@@ -26,7 +26,12 @@ export default buttonExample(
       'Enabling inverse makes solid, outlined, and ghost buttons clearly legible over dark banner surfaces.',
     controls: [
       check('inverse', 'Inverse', true),
-      { name: 'bannerColor', label: 'Banner color', type: 'text', default: '#111827' },
+      {
+        name: 'bannerColor',
+        label: 'Banner color',
+        type: 'text',
+        default: '#111827',
+      },
       choice('variant', 'Variant', 'outlined', variants),
     ],
     render(target, { inverse, bannerColor, variant }) {

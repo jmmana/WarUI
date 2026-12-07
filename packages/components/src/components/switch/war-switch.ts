@@ -5,6 +5,12 @@ import {
   type CSSResultGroup,
   type PropertyValues,
 } from 'lit';
+import {
+  colorScale,
+  createTheme,
+  themes,
+  type PaletteName,
+} from '@warlockcode/warui-themes';
 import { devWarn } from '../../base/dev-warn.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -18,6 +24,8 @@ import {
   type SwitchModel,
   type WarSwitchState,
 } from './switch-state.js';
+import { warSwitchAdapters, type WarSwitchAdapter } from './switch-adapters.js';
+import { pluralMessage, pseudoText, safeNumber } from './switch-format.js';
 
 export type {
   WarSwitchResolveMode,
@@ -26,6 +34,26 @@ export type {
 } from './switch-state.js';
 
 let bulk = false;
+
+/** One ResizeObserver shared by every switch that watches its width. */
+let sizeObserver: ResizeObserver | undefined;
+const sizeCallbacks = new WeakMap<Element, (width: number) => void>();
+function watchSize(
+  element: Element,
+  callback: (width: number) => void,
+): () => void {
+  if (typeof ResizeObserver !== 'function') return () => {};
+  sizeObserver ??= new ResizeObserver((entries) => {
+    for (const entry of entries)
+      sizeCallbacks.get(entry.target)?.(entry.contentRect.width);
+  });
+  sizeCallbacks.set(element, callback);
+  sizeObserver.observe(element);
+  return () => {
+    sizeCallbacks.delete(element);
+    sizeObserver?.unobserve(element);
+  };
+}
 
 export type WarSwitchCause = 'pointer' | 'keyboard' | 'programmatic' | 'reset';
 export interface WarSwitchChangeDetail {
@@ -84,6 +112,46 @@ const isUser = (cause: WarSwitchCause) =>
  * @attr {string} confirm-message - Text of the confirmation prompt.
  * @attr {'sm'|'md'|'lg'} size - Control size.
  * @attr {'primary'|'neutral'|'success'|'warning'|'danger'|'info'} tone - Colour of the on state.
+ * @attr {'off'|'state'|'verbose'} announce-level - How much is announced for changes.
+ * @attr {boolean} text-alternative - Shows the text form of the state.
+ * @attr {boolean} show-on-focus - Shows `tooltip` as visible content on focus and hover.
+ * @attr {'auto'|'reduce'|'full'} motion - Overrides the reduced motion preference.
+ * @attr {boolean} touch-targets - Enforces a 44px minimum target.
+ * @fires {CustomEvent<{key:string;action:string}>} war-key - A mapped key was used.
+ * @fires {CustomEvent<{message:string}>} war-announce - A (grouped) announcement was made.
+ * @csspart text-alternative - Text form of the state.
+ * @csspart tooltip - Focus and hover content.
+ * @attr {'light'|'dark'|'auto'|'high-contrast'} theme - Theme of this switch; unset inherits.
+ * @attr {string} brand - Brand colour as a hex string; builds a contrast-checked theme.
+ * @attr {string} palette - Name of a colour palette for the on state.
+ * @attr {number} font-scale - Multiplies the text size.
+ * @attr {'boolean'|'number'|'yesno'|'onoff'} adapter - Data shape used by `toData()` and `fromData()`.
+ * @attr {number} render-budget - Milliseconds one update may take.
+ * @attr {number} max-points - Most history entries kept; older ones are summarised.
+ * @attr {string} empty-content - Text used when no label is given.
+ * @attr {'none'|'auto'} resize-mode - `auto` hides detail when narrower than `min-size`.
+ * @attr {number} min-size - Width in pixels below which the switch is compact.
+ * @attr {boolean} show-diagnostics - Shows render timings (off by default).
+ * @fires {CustomEvent<{source:string;message:string;error:unknown}>} war-error - A hook or feature failed.
+ * @fires {CustomEvent<{compact:boolean;width:number}>} war-resize - Compact mode changed.
+ * @csspart error-state - Failure message with retry.
+ * @csspart retry - Retry button.
+ * @csspart diagnostics - Diagnostics panel.
+ * @attr {number} count - A number shown next to the label, formatted for the locale.
+ * @attr {string} numbering-system - Digit system such as `arab` or `thai`.
+ * @attr {string} calendar - Calendar of dates such as `islamic` or `buddhist`.
+ * @attr {'auto'|'ltr'|'rtl'} bidi - Direction of the isolated label.
+ * @attr {number} amount - A currency or unit value shown next to the label.
+ * @attr {string} currency - Currency code of `amount`.
+ * @attr {string} unit - Unit of `amount` such as `kilometer`.
+ * @attr {boolean} abbreviate - Uses compact notation.
+ * @attr {boolean} pseudo-locale - Expands and marks translated text for layout testing.
+ * @attr {'horizontal-tb'|'vertical-rl'|'vertical-lr'} writing-mode - Writing mode.
+ * @attr {number} line-height - Line height of the texts.
+ * @fires {CustomEvent<{locale:string}>} war-localechange - The `locale` changed.
+ * @csspart meta - Formatted count and amount.
+ * @slot description - Replaces the description text.
+ * @slot help - Replaces the help text.
  * @slot - Label.
  * @fires {CustomEvent<{checked:boolean;indeterminate:boolean;state:'on'|'off'|'mixed';value:string;mapped:unknown;previousState:'on'|'off'|'mixed';cause:'pointer'|'keyboard'|'programmatic'|'reset'}>} war-change - Cancelable for user causes; carries the new state.
  * @fires {CustomEvent<{status:'requested'|'confirmed'|'canceled';checked:boolean;indeterminate:boolean}>} war-confirm - Confirmation prompt lifecycle.
@@ -173,6 +241,20 @@ export class WarSwitch extends WarElement {
     conflict: {},
     trackHistory: { type: Boolean, attribute: 'track-history' },
     testing: { type: Boolean, reflect: true },
+    persistKey: { attribute: 'persist-key' },
+    syncTabs: { type: Boolean, attribute: 'sync-tabs' },
+    offlineQueue: { type: Boolean, attribute: 'offline-queue' },
+    optimistic: { type: Boolean },
+    ssr: { type: Boolean, reflect: true },
+    progressive: { type: Boolean },
+    conflictRule: { attribute: 'conflict-rule' },
+    updatedAt: { type: Number, attribute: 'updated-at' },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts' },
+    print: { converter: { fromAttribute: (v: string | null) => v !== 'false' } },
+    failSafe: { attribute: 'fail-safe' },
+    timeZone: { attribute: 'time-zone' },
+    locale: {},
+    partsShown: { state: true },
     keymap: {},
     enterToggles: { type: Boolean, attribute: 'enter-toggles' },
     draggable: { type: Boolean },
@@ -187,6 +269,43 @@ export class WarSwitch extends WarElement {
     sound: { type: Boolean },
     shortcut: {},
     touchTarget: { type: Number, attribute: 'touch-target' },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    maxPoints: { type: Number, attribute: 'max-points' },
+    emptyContent: { attribute: 'empty-content' },
+    resizeMode: { attribute: 'resize-mode' },
+    minSize: { type: Number, attribute: 'min-size' },
+    showDiagnostics: { type: Boolean, attribute: 'show-diagnostics' },
+    clock: { attribute: false },
+    errorState: { state: true },
+    adapter: {},
+    customAdapter: { attribute: false },
+    messages: { attribute: false },
+    numberFormat: { attribute: false },
+    count: { type: Number },
+    countForms: { attribute: false },
+    dateFormat: { attribute: false },
+    calendar: {},
+    numberingSystem: { attribute: 'numbering-system' },
+    bidi: { reflect: true },
+    amount: { type: Number },
+    currency: {},
+    unit: {},
+    collator: { attribute: false },
+    abbreviate: { type: Boolean },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale' },
+    writingMode: { attribute: 'writing-mode' },
+    lineHeight: { type: Number, attribute: 'line-height' },
+    theme: { reflect: true },
+    brand: {},
+    palette: {},
+    fontScale: { type: Number, attribute: 'font-scale' },
+    tokens: { attribute: false },
+    announceLevel: { attribute: 'announce-level' },
+    textAlternative: { type: Boolean, attribute: 'text-alternative' },
+    showOnFocus: { type: Boolean, attribute: 'show-on-focus' },
+    motion: { reflect: true },
+    touchTargets: { type: Boolean, attribute: 'touch-targets', reflect: true },
+    tooltipOpen: { state: true },
     formDisabled: { state: true },
     shown: { state: true },
     pending: { state: true },
@@ -295,6 +414,20 @@ export class WarSwitch extends WarElement {
       @media (prefers-reduced-motion: reduce) {
         [part='spinner'] {
           animation-duration: 2s;
+        }
+      }
+      [part='print'] {
+        display: none;
+      }
+      @media print {
+        [part='print'] {
+          display: inline;
+          margin-inline-start: 0.5em;
+          font-weight: 600;
+        }
+        [part='track'] {
+          border-color: CanvasText;
+          print-color-adjust: exact;
         }
       }
       :host([variant='cell']) {
@@ -446,9 +579,76 @@ export class WarSwitch extends WarElement {
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        * {
+        :host(:not([motion='full'])) * {
           transition: none !important;
         }
+      }
+      :host([motion='reduce']) * {
+        transition: none !important;
+        animation: none !important;
+      }
+      :host([theme]) {
+        color: var(--war-color-on-surface);
+        background: var(--war-color-surface);
+      }
+      :host([theme='high-contrast']) [part='track'] {
+        border-width: calc(var(--war-border-width) * 2);
+      }
+      :host([theme='high-contrast']) [part='base']:focus-visible {
+        outline-width: 4px;
+      }
+      [part='label'],
+      [part='description'],
+      [part='help'] {
+        font-family: var(--war-font-family, inherit);
+        font-size: calc(1em * var(--war-switch-font-scale, 1));
+      }
+      [part='track-label'] {
+        font-variant-numeric: tabular-nums;
+      }
+      [part='label'] {
+        unicode-bidi: isolate;
+      }
+      [part='meta'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
+        unicode-bidi: isolate;
+      }
+      :host([data-writing^='vertical']) [part='base'],
+      :host([data-writing^='vertical']) [part='label'] {
+        writing-mode: var(--war-switch-writing-mode);
+      }
+      :host([data-compact]) [part='description'],
+      :host([data-compact]) [part='help'],
+      :host([data-compact]) [part='meta'] {
+        display: none;
+      }
+      [part='error-state'] {
+        display: block;
+        color: var(--war-color-danger);
+      }
+      [part='diagnostics'] {
+        display: block;
+        font-family: monospace;
+        font-size: var(--war-font-size-sm);
+      }
+      [part='base']:focus-visible {
+        outline: 2px solid var(--war-color-focus-ring);
+        outline-offset: 2px;
+      }
+      :host([touch-targets]) [part='base'] {
+        min-block-size: max(44px, var(--war-switch-touch-target, 0px));
+        min-inline-size: 44px;
+      }
+      [part='text-alternative'],
+      [part='tooltip'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
+      }
+      [part='tooltip'] {
+        border: var(--war-border-width) solid var(--war-color-border);
+        padding: var(--war-space-xs);
+        max-inline-size: 20rem;
       }
     `,
   ];
@@ -523,6 +723,20 @@ export class WarSwitch extends WarElement {
   declare conflict: 'server' | 'local' | 'ask';
   declare trackHistory: boolean;
   declare testing: boolean;
+  declare persistKey: string;
+  declare syncTabs: boolean;
+  declare offlineQueue: boolean;
+  declare optimistic: boolean;
+  declare ssr: boolean;
+  declare progressive: boolean;
+  declare conflictRule: 'stored' | 'default' | 'newest';
+  declare updatedAt: number;
+  declare lazyParts: boolean;
+  declare print: boolean;
+  declare failSafe: '' | 'on' | 'off';
+  declare timeZone: string;
+  declare locale: string;
+  declare private partsShown: boolean;
   declare keymap: string;
   declare enterToggles: boolean;
   declare draggable: boolean;
@@ -542,6 +756,52 @@ export class WarSwitch extends WarElement {
   declare size: 'sm' | 'md' | 'lg';
   declare tone:
     'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  declare renderBudget: number;
+  declare maxPoints: number;
+  declare emptyContent: string;
+  declare resizeMode: 'none' | 'auto';
+  declare minSize: number;
+  declare showDiagnostics: boolean;
+  /** Replaces the system time, for deterministic tests. */
+  declare clock: (() => number) | undefined;
+  declare private errorState: string;
+  declare adapter: 'boolean' | 'number' | 'yesno' | 'onoff';
+  /** A custom adapter; wins over `adapter`. */
+  declare customAdapter:
+    | {
+        toModel(data: unknown): boolean;
+        fromModel(checked: boolean): unknown;
+      }
+    | undefined;
+  /** Per-instance message overrides; missing keys use the catalog. */
+  declare messages: { [key: string]: string } | undefined;
+  declare numberFormat: Intl.NumberFormatOptions | undefined;
+  declare count: number | undefined;
+  /** Plural templates of `count`; `#` is the number. */
+  declare countForms: { [category: string]: string } | undefined;
+  declare dateFormat: Intl.DateTimeFormatOptions | undefined;
+  declare calendar: string;
+  declare numberingSystem: string;
+  declare bidi: 'auto' | 'ltr' | 'rtl';
+  declare amount: number | undefined;
+  declare currency: string;
+  declare unit: string;
+  declare collator: Intl.CollatorOptions | undefined;
+  declare abbreviate: boolean;
+  declare pseudoLocale: boolean;
+  declare writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  declare lineHeight: number;
+  declare theme: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  declare brand: string;
+  declare palette: string;
+  declare fontScale: number;
+  declare tokens: { [name: string]: string } | undefined;
+  declare announceLevel: 'off' | 'state' | 'verbose';
+  declare textAlternative: boolean;
+  declare showOnFocus: boolean;
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare touchTargets: boolean;
+  declare private tooltipOpen: boolean;
   declare private formDisabled: boolean;
   declare private shown: boolean;
   declare private pending:
@@ -557,6 +817,9 @@ export class WarSwitch extends WarElement {
   #changed = false;
   #touched = false;
   #busy = false;
+  #queue: { checked: boolean; at: number }[] = [];
+  #optimisticInfo: WarSwitchChangeDetail | undefined;
+  #restoring = false;
   #log: { at: number; from: WarSwitchState; to: WarSwitchState; cause: string }[] = [];
   #stats = { changes: 0, pointer: 0, keyboard: 0, programmatic: 0, reset: 0, lastChangeAt: 0 };
   #remote: boolean | undefined;
@@ -568,6 +831,37 @@ export class WarSwitch extends WarElement {
   #holdTimer: ReturnType<typeof setTimeout> | undefined;
   #dragStart: { x: number; t: number; moved: boolean } | undefined;
   #warned = false;
+  #unnamedWarned = false;
+  #announceQueue: string[] = [];
+  #announceTimer: ReturnType<typeof setTimeout> | undefined;
+  #seen: WarSwitchState | undefined;
+  #applied: { [name: string]: string } = {};
+  #scheme: MediaQueryList | undefined;
+  #perf = { renders: 0, lastRenderMs: 0, maxRenderMs: 0, overBudget: 0 };
+  #startedAt = 0;
+  #paused = false;
+  #dropped = 0;
+  #events: { type: string; at: number }[] = [];
+  #unwatch: (() => void) | undefined;
+  #features = new Map<string, Promise<unknown>>();
+
+  static override get observedAttributes(): string[] {
+    return [
+      ...super.observedAttributes,
+      'aria-label',
+      'aria-labelledby',
+      'aria-describedby',
+    ];
+  }
+
+  override attributeChangedCallback(
+    name: string,
+    old: string | null,
+    value: string | null,
+  ): void {
+    super.attributeChangedCallback(name, old, value);
+    if (name.startsWith('aria-')) this.requestUpdate();
+  }
 
   constructor() {
     super();
@@ -628,6 +922,20 @@ export class WarSwitch extends WarElement {
     this.conflict = 'server';
     this.trackHistory = false;
     this.testing = false;
+    this.persistKey = '';
+    this.syncTabs = false;
+    this.offlineQueue = false;
+    this.optimistic = false;
+    this.ssr = false;
+    this.progressive = false;
+    this.conflictRule = 'stored';
+    this.updatedAt = 0;
+    this.lazyParts = false;
+    this.print = true;
+    this.failSafe = '';
+    this.timeZone = '';
+    this.locale = '';
+    this.partsShown = true;
     this.keymap = 'space,enter';
     this.enterToggles = true;
     this.draggable = false;
@@ -642,6 +950,43 @@ export class WarSwitch extends WarElement {
     this.sound = false;
     this.shortcut = '';
     this.touchTarget = 0;
+    this.renderBudget = 4;
+    this.maxPoints = 100;
+    this.emptyContent = '';
+    this.resizeMode = 'none';
+    this.minSize = 160;
+    this.showDiagnostics = false;
+    this.clock = undefined;
+    this.errorState = '';
+    this.adapter = 'boolean';
+    this.customAdapter = undefined;
+    this.messages = undefined;
+    this.numberFormat = undefined;
+    this.count = undefined;
+    this.countForms = undefined;
+    this.dateFormat = undefined;
+    this.calendar = '';
+    this.numberingSystem = '';
+    this.bidi = 'auto';
+    this.amount = undefined;
+    this.currency = '';
+    this.unit = '';
+    this.collator = undefined;
+    this.abbreviate = false;
+    this.pseudoLocale = false;
+    this.writingMode = 'horizontal-tb';
+    this.lineHeight = 0;
+    this.theme = '';
+    this.brand = '';
+    this.palette = '';
+    this.fontScale = 1;
+    this.tokens = undefined;
+    this.announceLevel = 'state';
+    this.textAlternative = false;
+    this.showOnFocus = false;
+    this.motion = 'auto';
+    this.touchTargets = false;
+    this.tooltipOpen = false;
     this.formDisabled = false;
     this.shown = false;
     this.pending = undefined;
@@ -732,9 +1077,13 @@ export class WarSwitch extends WarElement {
   private recordChange(from: WarSwitchState, cause: WarSwitchCause): void {
     const to = this.state;
     if (this.trackHistory)
-      this.#log.push({ at: Date.now(), from, to, cause });
+      this.#log.push({ at: this.now(), from, to, cause });
+    while (this.#log.length > Math.max(1, this.maxPoints)) {
+      this.#log.shift();
+      this.#dropped += 1;
+    }
     this.#stats.changes += 1;
-    this.#stats.lastChangeAt = Date.now();
+    this.#stats.lastChangeAt = this.now();
     if (cause === 'pointer') this.#stats.pointer += 1;
     else if (cause === 'keyboard') this.#stats.keyboard += 1;
     else if (cause === 'reset') this.#stats.reset += 1;
@@ -759,6 +1108,20 @@ export class WarSwitch extends WarElement {
       this.triState = true;
       if (!this.cycle) this.cycle = 'off on unset';
     }
+  }
+
+  private lazyHidden(): boolean {
+    return this.lazyParts && !this.partsShown;
+  }
+
+  private printText(): string {
+    return this.msg(
+      this.state === 'on'
+        ? 'switchOnText'
+        : this.state === 'off'
+          ? 'switchOffText'
+          : 'switchMixedText',
+    );
   }
 
   private differsFromDefault(): boolean {
@@ -791,6 +1154,145 @@ export class WarSwitch extends WarElement {
     }
     this.syncMaster();
   }
+
+  private verify(
+    info: WarSwitchChangeDetail,
+    before: { checked: boolean; indeterminate: boolean },
+  ): void {
+    const rollback = (): void => {
+      this.checked = before.checked;
+      this.indeterminate = before.indeterminate;
+      if (this.failSafe) this.checked = this.failSafe === 'on';
+      this.emit('rollback', { state: this.state, attempted: info.state });
+    };
+    let result: boolean | Promise<boolean>;
+    try {
+      result = this.beforeChange?.(info) ?? true;
+    } catch (error) {
+      this.fail('beforeChange', error);
+      rollback();
+      return;
+    }
+    void Promise.resolve(result).then(
+      (ok) => {
+        if (ok !== true) rollback();
+      },
+      (error: unknown) => {
+        this.fail('beforeChange', error);
+        rollback();
+      },
+    );
+  }
+
+  /** Changes made while offline and not yet synced. */
+  get queue(): readonly { checked: boolean; at: number }[] {
+    return [...this.#queue];
+  }
+
+  /** Emits `war-sync` for every queued change and clears the queue. */
+  flushQueue(): number {
+    const items = this.#queue.splice(0);
+    for (const item of items) this.emit('sync', item);
+    return items.length;
+  }
+
+  /** Current states of the group (or this switch) keyed by name, as plain data. */
+  exportState(): { [name: string]: WarSwitchState } {
+    const out: { [name: string]: WarSwitchState } = {};
+    for (const m of this.group ? this.members() : [this])
+      if (m.name) out[m.name] = m.state;
+    return out;
+  }
+
+  /** Applies an exported state; unknown names and invalid values are skipped. Returns the applied count. */
+  importState(data: unknown): number {
+    if (typeof data !== 'object' || data === null) return 0;
+    let applied = 0;
+    for (const m of this.group ? this.members() : [this]) {
+      const value = (data as { [name: string]: unknown })[m.name];
+      if (value === 'on' || value === 'off' || value === 'mixed') {
+        m.setChecked(value === 'mixed' ? 'mixed' : value === 'on');
+        applied += 1;
+      }
+    }
+    return applied;
+  }
+
+  /** The schedule formatted for `timeZone` and `locale`. */
+  getScheduleText(): string {
+    const at = Date.parse(this.schedule);
+    if (!this.schedule || !Number.isFinite(at)) return '';
+    const options: Intl.DateTimeFormatOptions = {
+      ...(this.dateFormat ?? { dateStyle: 'medium', timeStyle: 'short' }),
+      ...(this.timeZone ? { timeZone: this.timeZone } : {}),
+      ...(this.calendar ? { calendar: this.calendar } : {}),
+      ...(this.numberingSystem
+        ? { numberingSystem: this.numberingSystem }
+        : {}),
+    };
+    let text: string;
+    try {
+      text = new Intl.DateTimeFormat(this.activeLocale, options).format(at);
+    } catch {
+      text = new Intl.DateTimeFormat('en').format(at);
+    }
+    return this.msg('switchScheduledFor', { when: text });
+  }
+
+  private stored(): { c: boolean; i: boolean; t: number } | undefined {
+    if (!this.persistKey) return undefined;
+    try {
+      const raw = localStorage.getItem(this.persistKey);
+      if (raw === null) return undefined;
+      const data = JSON.parse(raw) as { c?: unknown; i?: unknown; t?: unknown };
+      if (typeof data.c !== 'boolean') throw new Error('bad state');
+      return { c: data.c, i: data.i === true, t: Number(data.t) || 0 };
+    } catch {
+      if (this.failSafe) {
+        this.checked = this.failSafe === 'on';
+        this.emit('failsafe', { state: this.state });
+      }
+      return undefined;
+    }
+  }
+
+  private restore(): void {
+    const saved = this.stored();
+    if (!saved) return;
+    const useIt =
+      this.conflictRule === 'default'
+        ? false
+        : this.conflictRule === 'newest'
+          ? saved.t >= this.updatedAt
+          : true;
+    if (!useIt) return;
+    this.#restoring = true;
+    this.checked = saved.c;
+    this.indeterminate = saved.i;
+    this.#restoring = false;
+  }
+
+  private persist(): void {
+    if (!this.persistKey || this.#restoring) return;
+    try {
+      localStorage.setItem(
+        this.persistKey,
+        JSON.stringify({ c: this.checked, i: this.indeterminate, t: this.now() }),
+      );
+    } catch {
+      /* storage may be unavailable */
+    }
+  }
+
+  private readonly onStorage = (event: StorageEvent): void => {
+    if (!this.syncTabs || !this.persistKey || event.key !== this.persistKey) return;
+    this.restore();
+    this.emit('tab-sync', { state: this.state });
+  };
+
+  private readonly onOnline = (): void => {
+    if (this.offlineQueue) this.flushQueue();
+  };
 
   /** Applies a server value; `conflict` decides what happens when the user already changed it. */
   applyRemote(checked: boolean): 'applied' | 'kept' | 'pending' {
@@ -913,6 +1415,9 @@ export class WarSwitch extends WarElement {
           if (this.state !== 'on') node.checked = false;
           node.requestUpdate();
         }
+    this.persist();
+    if (this.offlineQueue && typeof navigator !== 'undefined' && navigator.onLine === false)
+      this.#queue.push({ checked: this.checked, at: this.now() });
     if (this.autosave) {
       try {
         localStorage.setItem(this.autosave, String(this.checked));
@@ -994,6 +1499,413 @@ export class WarSwitch extends WarElement {
     this.error = String(message);
   }
 
+  // ---- performance and reliability ---------------------------------------------
+
+  private now(): number {
+    return this.clock ? this.clock() : globalThis.Date.now();
+  }
+
+  /** Local render timings; nothing leaves the page. */
+  diagnostics(): {
+    renders: number;
+    lastRenderMs: number;
+    maxRenderMs: number;
+    overBudget: number;
+  } {
+    return { ...this.#perf };
+  }
+
+  /** The state combinations a visual regression run should cover. */
+  static get referenceStates(): {
+    name: string;
+    checked?: boolean;
+    indeterminate?: boolean;
+    disabled?: boolean;
+    readOnly?: boolean;
+    loading?: boolean;
+    invalid?: boolean;
+  }[] {
+    return [
+      { name: 'off' },
+      { name: 'on', checked: true },
+      { name: 'mixed', indeterminate: true },
+      { name: 'disabled', disabled: true },
+      { name: 'readonly', checked: true, readOnly: true },
+      { name: 'loading', loading: true },
+      { name: 'invalid', invalid: true },
+    ];
+  }
+
+  /** The retained history plus how many older entries were summarised away. */
+  historySummary(): { kept: number; summarised: number } {
+    return { kept: this.#log.length, summarised: this.#dropped };
+  }
+
+  /** Defers rendering until `resume()`; state and events keep working. */
+  pause(): void {
+    this.#paused = true;
+  }
+
+  resume(): void {
+    this.#paused = false;
+    this.requestUpdate();
+  }
+
+  protected override shouldUpdate(): boolean {
+    return !this.#paused;
+  }
+
+  /** Removes the element and releases timers and observers. */
+  destroy(): void {
+    this.#events = [];
+    this.#log = [];
+    this.#features.clear();
+    this.remove();
+  }
+
+  /** Loads an optional feature once; a failure is reported and can be retried. */
+  loadFeature(name: string, loader: () => Promise<unknown>): Promise<unknown> {
+    let pending = this.#features.get(name);
+    if (!pending) {
+      this.toggleAttribute('data-loading-feature', true);
+      pending = loader().then(
+        (feature) => {
+          this.toggleAttribute('data-loading-feature', false);
+          return feature;
+        },
+        (error: unknown) => {
+          this.toggleAttribute('data-loading-feature', false);
+          this.#features.delete(name);
+          this.fail(name, error);
+          return undefined;
+        },
+      );
+      this.#features.set(name, pending);
+    }
+    return pending;
+  }
+
+  private fail(source: string, error: unknown): void {
+    const message = error instanceof Error ? error.message : String(error);
+    this.errorState = message;
+    this.emit('error', { source, message, error });
+  }
+
+  /** The message of the last failure, or an empty string. */
+  get failure(): string {
+    return this.errorState;
+  }
+
+  /** Clears the failure and performs the user change again. */
+  retry(): void {
+    this.errorState = '';
+    void this.request('pointer');
+  }
+
+  /** `war-*` events fired while `testing` is on. */
+  get eventLog(): readonly { type: string; at: number }[] {
+    return [...this.#events];
+  }
+
+  override dispatchEvent(event: Event): boolean {
+    if (this.testing && event.type.startsWith('war-')) {
+      this.#events.push({ type: event.type, at: this.now() });
+      if (this.#events.length > 100) this.#events.shift();
+    }
+    return super.dispatchEvent(event);
+  }
+
+  // ---- data adapters -----------------------------------------------------------
+
+  private get activeAdapter(): WarSwitchAdapter {
+    return (
+      this.customAdapter ??
+      warSwitchAdapters[this.adapter] ??
+      warSwitchAdapters.boolean
+    );
+  }
+
+  /** The state in the shape of the adapter. */
+  toData(): unknown {
+    return this.activeAdapter.fromModel(this.checked);
+  }
+
+  /** Sets the state from application data; fires `war-change` as programmatic. */
+  fromData(data: unknown): boolean {
+    return this.setChecked(this.activeAdapter.toModel(data));
+  }
+
+  // ---- internationalization ----------------------------------------------------
+
+  private get activeLocale(): string {
+    return this.locale || this.i18n.locale;
+  }
+
+  private msg(key: string, values?: { [name: string]: string }): string {
+    const own = this.messages?.[key];
+    const text = own
+      ? own.replace(/\{(\w+)\}/g, (all, name: string) => values?.[name] ?? all)
+      : this.i18n.message(key, values);
+    return this.pseudoLocale ? pseudoText(text) : text;
+  }
+
+  /** Merges message overrides; keys that are not given keep falling back. */
+  setMessages(messages: { [key: string]: string }): void {
+    this.messages = { ...this.messages, ...messages };
+  }
+
+  private numberOptions(
+    extra: Intl.NumberFormatOptions = {},
+  ): Intl.NumberFormatOptions {
+    return {
+      ...(this.abbreviate ? { notation: 'compact' as const } : {}),
+      ...(this.numberingSystem
+        ? { numberingSystem: this.numberingSystem }
+        : {}),
+      ...extra,
+      ...this.numberFormat,
+    };
+  }
+
+  /** `count` in words and `amount` with its currency or unit, for the active locale. */
+  get formattedValues(): string {
+    const parts: string[] = [];
+    const locale = this.activeLocale;
+    if (this.count !== undefined && Number.isFinite(this.count)) {
+      const number = safeNumber(this.count, locale, this.numberOptions());
+      parts.push(
+        this.countForms
+          ? pluralMessage(this.countForms, this.count, locale, number)
+          : number,
+      );
+    }
+    if (this.amount !== undefined && Number.isFinite(this.amount))
+      parts.push(
+        safeNumber(
+          this.amount,
+          locale,
+          this.numberOptions(
+            this.currency
+              ? { style: 'currency', currency: this.currency }
+              : this.unit
+                ? { style: 'unit', unit: this.unit }
+                : {},
+          ),
+        ),
+      );
+    return parts.join(' · ');
+  }
+
+  /** Labels of the group (or this switch) in the order of the locale. */
+  sortedLabels(): string[] {
+    const labels = (this.group ? this.members() : [this]).map(
+      (m) => m.accessibleName,
+    );
+    return labels.sort(
+      new Intl.Collator(this.activeLocale, this.collator).compare,
+    );
+  }
+
+  // ---- theming ---------------------------------------------------------------------
+
+  private readonly onScheme = (): void => this.applyTheme();
+
+  private themeTokens(): { [name: string]: string } {
+    const result: { [name: string]: string } = {};
+    const dark = this.#scheme?.matches === true;
+    const name = this.theme === 'auto' ? (dark ? 'dark' : 'light') : this.theme;
+    const colors = name
+      ? (themes as { [theme: string]: { [token: string]: string } })[name]
+      : undefined;
+    for (const [token, value] of Object.entries(colors ?? {}))
+      result[`--war-color-${token}`] = value;
+    try {
+      if (this.brand)
+        Object.assign(
+          result,
+          createTheme({
+            color: this.brand,
+            scheme: name === 'dark' ? 'dark' : 'light',
+          }).tokens,
+        );
+      if (this.palette) {
+        const scale = colorScale(this.palette as PaletteName, 5);
+        const index = this.group ? this.itemInfo().position - 1 : 3;
+        result['--war-switch-track-on'] = scale[index % scale.length] ?? '';
+      }
+    } catch (error) {
+      devWarn('war-switch', String(error));
+    }
+    if (this.color) result['--war-switch-track-on'] = this.color;
+    if (this.fontScale !== 1 && this.fontScale > 0)
+      result['--war-switch-font-scale'] = String(this.fontScale);
+    for (const [token, value] of Object.entries(this.tokens ?? {}))
+      if (token.startsWith('--war-')) result[token] = value;
+    return result;
+  }
+
+  private applyTheme(): void {
+    const next = this.themeTokens();
+    for (const token of Object.keys(this.#applied))
+      if (!(token in next)) this.style.removeProperty(token);
+    for (const [token, value] of Object.entries(next))
+      this.style.setProperty(token, value);
+    this.#applied = next;
+  }
+
+  /** Every design token in effect on this switch, as plain name and value pairs. */
+  exportTokens(): { [name: string]: string } {
+    const computed = getComputedStyle(this);
+    const result: { [name: string]: string } = {};
+    for (const name of [
+      '--war-switch-track-off',
+      '--war-switch-track-on',
+      '--war-switch-thumb',
+      '--war-switch-fill',
+      '--war-switch-text',
+      '--war-switch-height',
+      '--war-switch-duration',
+      '--war-switch-touch-target',
+      '--war-switch-font-scale',
+      '--war-color-primary',
+      '--war-color-on-primary',
+      '--war-color-surface',
+      '--war-color-border',
+      '--war-color-danger',
+      '--war-font-family',
+    ]) {
+      const value =
+        this.#applied[name] ?? computed.getPropertyValue(name).trim();
+      if (value) result[name] = value;
+    }
+    return { ...result, ...this.#applied };
+  }
+
+  // ---- accessibility ---------------------------------------------------------------
+
+  private referencedText(attribute: string): string {
+    const root = this.getRootNode() as Partial<Document>;
+    return (this.getAttribute(attribute) ?? '')
+      .split(/\s+/)
+      .map((id) => (id ? root.getElementById?.(id)?.textContent?.trim() : ''))
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  /** The computed accessible name: `aria-labelledby`, `aria-label`, then the label content. */
+  get accessibleName(): string {
+    return (
+      this.referencedText('aria-labelledby') ||
+      this.getAttribute('aria-label')?.trim() ||
+      this.textContent?.trim() ||
+      ''
+    );
+  }
+
+  private stateText(): string {
+    return this.msg(
+      this.state === 'on'
+        ? 'switchOn'
+        : this.state === 'off'
+          ? 'switchOff'
+          : 'switchMixed',
+    );
+  }
+
+  /** The text alternative: name, state and any description, reason or error. */
+  describe(): string {
+    return [
+      `${this.accessibleName}: ${this.stateText()}`,
+      this.description,
+      this.reason,
+      this.error,
+      this.referencedText('aria-describedby'),
+    ]
+      .filter(Boolean)
+      .join('. ');
+  }
+
+  /** Name, value and position of this switch inside its group. */
+  itemInfo(): { name: string; value: string; position: number; size: number } {
+    const items = (this.group ? this.members() : [this]).filter(
+      (m) => !m.hidden && !m.hasAttribute('data-filtered-out'),
+    );
+    return {
+      name: this.accessibleName,
+      value: this.state,
+      position: items.indexOf(this) + 1,
+      size: items.length,
+    };
+  }
+
+  /** Every key this switch responds to, for help screens. */
+  keyMap(): { key: string; action: string }[] {
+    const keys = this.keymap.split(',').map((k) => k.trim().toLowerCase());
+    const list: { key: string; action: string }[] = [];
+    if (keys.includes('space')) list.push({ key: 'Space', action: 'toggle' });
+    if (keys.includes('enter') && this.enterToggles)
+      list.push({ key: 'Enter', action: 'toggle' });
+    if (keys.includes('arrows'))
+      list.push(
+        { key: 'ArrowRight', action: this.rtl ? 'off' : 'on' },
+        { key: 'ArrowLeft', action: this.rtl ? 'on' : 'off' },
+      );
+    if (this.shortcut) list.push({ key: this.shortcut, action: 'toggle' });
+    if (this.showOnFocus) list.push({ key: 'Escape', action: 'dismiss' });
+    list.push({ key: 'Tab', action: 'move focus' });
+    return list;
+  }
+
+  /** The keyboard path for every pointer gesture that is turned on. */
+  get keyboardAlternatives(): { pointer: string; keyboard: string }[] {
+    const toggle =
+      this.keyMap().find((k) => k.action === 'toggle')?.key ??
+      'ArrowLeft / ArrowRight';
+    const list = [{ pointer: 'click', keyboard: toggle }];
+    if (this.draggable || this.flickVelocity > 0)
+      list.push({ pointer: 'drag or flick', keyboard: toggle });
+    if (this.holdToToggle)
+      list.push({ pointer: 'press and hold', keyboard: toggle });
+    return list;
+  }
+
+  /** Announces text politely; messages sent in the same burst are grouped. */
+  announce(message: string): void {
+    if (this.announceLevel === 'off' || !message) return;
+    this.#announceQueue.push(message);
+    clearTimeout(this.#announceTimer);
+    this.#announceTimer = setTimeout(() => {
+      const queue = this.#announceQueue.splice(0);
+      this.announcement =
+        queue.length > 1
+          ? `${queue.at(-1)} (${queue.length})`
+          : (queue[0] ?? '');
+      this.emit('announce', { message: this.announcement });
+    }, 100);
+  }
+
+  /** Summary of what changed since the last call (empty change says so). */
+  describeChanges(): string {
+    const before = this.#seen ?? stateOf(this.#baseline ?? this.model);
+    this.#seen = this.state;
+    const summary =
+      before === this.state
+        ? this.msg('switchNoChange')
+        : this.msg('switchChanged', {
+            name: this.accessibleName,
+            from: before,
+            to: this.state,
+          });
+    this.announce(summary);
+    return summary;
+  }
+
+  /** The latest change in words, without consuming it. */
+  get changeSummary(): string {
+    const before = this.#seen ?? stateOf(this.#baseline ?? this.model);
+    return before === this.state ? '' : `${before} → ${this.state}`;
+  }
+
   // ---- form callbacks -------------------------------------------------------------
 
   formResetCallback(): void {
@@ -1058,7 +1970,7 @@ export class WarSwitch extends WarElement {
     this.#changed = true;
     if (this.validateOn === 'change') this.shown = true;
     if (!isUser(cause)) {
-      this.announce(cause === 'reset' ? 'reset' : 'change');
+      this.announceState(cause === 'reset' ? 'reset' : 'change');
       this.emit('change', detail);
     }
     if (this.group)
@@ -1072,17 +1984,22 @@ export class WarSwitch extends WarElement {
     return true;
   }
 
-  private announce(kind: 'reset' | 'change'): void {
-    if (this.shadowRoot?.activeElement) return;
-    const state = this.i18n.message(
+  private announceState(kind: 'reset' | 'change'): void {
+    if (this.announceLevel === 'off' || this.shadowRoot?.activeElement) return;
+    const state = this.msg(
       this.state === 'on'
         ? 'switchOn'
         : this.state === 'off'
           ? 'switchOff'
           : 'switchMixed',
     );
+    const text =
+      kind === 'reset' ? this.msg('switchReset', { state }) : state;
     this.announcement =
-      kind === 'reset' ? this.i18n.message('switchReset', { state }) : state;
+      this.announceLevel === 'verbose'
+        ? `${this.accessibleName}: ${text}`
+        : text;
+    this.emit('announce', { message: this.announcement });
   }
 
   private needsConfirm(next: SwitchModel): boolean {
@@ -1098,24 +2015,29 @@ export class WarSwitch extends WarElement {
     next: SwitchModel,
     cause: WarSwitchCause,
   ): boolean | Promise<boolean> {
-    const now = Date.now();
+    const now = this.now();
     if (now < this.#lockedUntil) return false;
     if (this.debounce > 0 && now - this.#last < this.debounce) return false;
     const info = this.detail(next, cause);
     if (!this.emit('beforechange', info, { cancelable: true })) return false;
     const proceed = (): boolean => {
-      this.#last = Date.now();
+      this.#last = this.now();
       if (this.lock > 0) this.#lockedUntil = this.#last + this.lock;
       return true;
     };
     if (typeof this.beforeChange !== 'function') return proceed();
+    if (this.optimistic) {
+      this.#optimisticInfo = info;
+      return proceed();
+    }
     this.#busy = true;
     this.toggleAttribute('data-pending', true);
     return (async () => {
       let ok = false;
       try {
         ok = (await this.beforeChange?.(info)) === true;
-      } catch {
+      } catch (error) {
+        this.fail('beforeChange', error);
         ok = false;
       }
       this.#busy = false;
@@ -1158,6 +2080,7 @@ export class WarSwitch extends WarElement {
       this.#busy
     )
       return;
+    this.errorState = '';
     const next = forced ?? this.next();
     if (
       forced &&
@@ -1169,7 +2092,10 @@ export class WarSwitch extends WarElement {
     if (!(typeof allowed === 'boolean' ? allowed : await allowed)) return;
     if (this.haptics || this.sound) this.feedback();
     if (!this.needsConfirm(next)) {
-      this.commit(next, cause);
+      const before = { checked: this.checked, indeterminate: this.indeterminate };
+      const optimistic = this.#optimisticInfo;
+      this.#optimisticInfo = undefined;
+      if (this.commit(next, cause) && optimistic) this.verify(optimistic, before);
       return;
     }
     const info = this.detail(next, cause);
@@ -1183,7 +2109,8 @@ export class WarSwitch extends WarElement {
       let accepted = false;
       try {
         accepted = (await this.confirmHandler(info)) === true;
-      } catch {
+      } catch (error) {
+        this.fail('confirmHandler', error);
         accepted = false;
       }
       this.#busy = false;
@@ -1218,6 +2145,13 @@ export class WarSwitch extends WarElement {
     super.connectedCallback();
     this.addEventListener('invalid', this.onInvalid);
     document.addEventListener('keydown', this.onShortcut);
+    window.addEventListener('storage', this.onStorage);
+    window.addEventListener('online', this.onOnline);
+    this.#scheme = window.matchMedia?.('(prefers-color-scheme: dark)');
+    this.#scheme?.addEventListener?.('change', this.onScheme);
+    this.adoptFallback();
+    if (this.hasUpdated && this.resizeMode === 'auto') this.watchWidth();
+    this.restore();
     if (this.autosave) {
       try {
         const saved = localStorage.getItem(this.autosave);
@@ -1231,10 +2165,46 @@ export class WarSwitch extends WarElement {
   override disconnectedCallback(): void {
     this.removeEventListener('invalid', this.onInvalid);
     document.removeEventListener('keydown', this.onShortcut);
+    window.removeEventListener('storage', this.onStorage);
+    window.removeEventListener('online', this.onOnline);
+    this.#scheme?.removeEventListener?.('change', this.onScheme);
     clearTimeout(this.#holdTimer);
     clearTimeout(this.#scheduleTimer);
     clearTimeout(this.#autoOffTimer);
+    clearTimeout(this.#announceTimer);
+    this.#unwatch?.();
+    this.#unwatch = undefined;
     super.disconnectedCallback();
+  }
+
+  private watchWidth(): void {
+    this.#unwatch?.();
+    this.#unwatch = undefined;
+    if (this.resizeMode !== 'auto') {
+      this.toggleAttribute('data-compact', false);
+      return;
+    }
+    this.#unwatch = watchSize(this.parentElement ?? this, (width) => {
+      // Hidden containers report zero width and need no work.
+      if (width === 0) return;
+      const compact = width < this.minSize;
+      if (compact === this.hasAttribute('data-compact')) return;
+      this.toggleAttribute('data-compact', compact);
+      this.emit('resize', { compact, width });
+    });
+  }
+
+  /** Takes over a server-rendered native checkbox when `progressive`. */
+  private adoptFallback(): void {
+    if (!this.progressive) return;
+    const fallback = this.querySelector<HTMLInputElement>(
+      'input[type="checkbox"][data-fallback]',
+    );
+    if (!fallback) return;
+    this.checked = fallback.checked;
+    if (!this.name) this.name = fallback.name;
+    if (fallback.disabled) this.disabled = true;
+    fallback.remove();
   }
 
   private readonly onInvalid = (): void => {
@@ -1242,9 +2212,12 @@ export class WarSwitch extends WarElement {
   };
 
   protected override willUpdate(changed: PropertyValues): void {
+    this.#startedAt = performance.now();
     super.willUpdate(changed);
     if (changed.has('pattern')) this.applyPattern();
+    if (changed.has('lazyParts')) this.partsShown = !this.lazyParts;
     if (!this.#baseline) {
+      this.adoptFallback();
       this.#baseline = {
         checked: this.defaultChecked ?? this.checked,
         indeterminate: this.indeterminate,
@@ -1271,15 +2244,58 @@ export class WarSwitch extends WarElement {
     this.syncForm();
   }
 
+  /** Timers cannot wait longer than 32 bits of milliseconds, so long waits are chained. */
+  private armSchedule(at: number): void {
+    const wait = at - this.now();
+    this.#scheduleTimer = setTimeout(
+      () => {
+        if (wait > 2_147_483_647) this.armSchedule(at);
+        else this.setChecked(true);
+      },
+      Math.min(wait, 2_147_483_647),
+    );
+  }
+
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    const elapsed = performance.now() - this.#startedAt;
+    this.#perf.renders += 1;
+    this.#perf.lastRenderMs = elapsed;
+    this.#perf.maxRenderMs = Math.max(this.#perf.maxRenderMs, elapsed);
+    if (elapsed > this.renderBudget) this.#perf.overBudget += 1;
+    if (changed.has('resizeMode') || changed.has('minSize')) this.watchWidth();
+    if (!this.#unnamedWarned && !this.accessibleName) {
+      this.#unnamedWarned = true;
+      devWarn('war-switch', 'a switch needs a label or aria-label.');
+    }
     this.dataset.state = this.state;
+    if (this.ssr && !this.hasAttribute('data-hydrated')) {
+      this.setAttribute('data-hydrated', '');
+      this.emit('hydrated', { state: this.state });
+    }
     if (this.testing) {
       this.setAttribute('data-testid', this.getAttribute('data-testid') ?? (this.name || 'war-switch'));
       this.animation = 'none';
     }
-    if (changed.has('color') || changed.has('duration')) {
-      this.style.setProperty('--war-switch-track-on', this.color || '');
+    if (
+      ['theme', 'brand', 'palette', 'fontScale', 'tokens', 'color'].some((key) =>
+        changed.has(key),
+      )
+    )
+      this.applyTheme();
+    if (changed.has('locale') && (this.locale || changed.get('locale'))) {
+      if (this.locale) this.lang = this.locale;
+      else this.removeAttribute('lang');
+      this.emit('localechange', { locale: this.activeLocale });
+    }
+    if (changed.has('writingMode')) {
+      this.dataset.writing = this.writingMode;
+      this.style.setProperty('--war-switch-writing-mode', this.writingMode);
+    }
+    if (changed.has('lineHeight'))
+      this.style.lineHeight =
+        this.lineHeight > 0 ? String(this.lineHeight) : '';
+    if (changed.has('duration')) {
       this.style.setProperty('--war-switch-duration', String(this.duration));
     }
     if (changed.has('filter') && this.filter !== undefined) {
@@ -1293,8 +2309,8 @@ export class WarSwitch extends WarElement {
     if (changed.has('schedule')) {
       clearTimeout(this.#scheduleTimer);
       const at = Date.parse(this.schedule);
-      if (this.schedule && Number.isFinite(at) && at > Date.now())
-        this.#scheduleTimer = setTimeout(() => this.setChecked(true), at - Date.now());
+      if (this.schedule && Number.isFinite(at) && at > this.now())
+        this.armSchedule(at);
     }
     if (changed.has('touchTarget'))
       this.style.setProperty(
@@ -1307,6 +2323,8 @@ export class WarSwitch extends WarElement {
       invalid: this.showInvalid,
       dirty: this.dirty,
       touched: this.#touched,
+      disabled: this.effectivelyDisabled,
+      loading: this.loading,
     };
     const states = this.internals?.states;
     for (const [name, on] of Object.entries(flags)) {
@@ -1333,7 +2351,7 @@ export class WarSwitch extends WarElement {
 
   private get message(): string {
     if (this.error) return this.error;
-    if (this.shown && this.missing) return this.i18n.message('switchRequired');
+    if (this.shown && this.missing) return this.msg('switchRequired');
     return '';
   }
 
@@ -1358,13 +2376,13 @@ export class WarSwitch extends WarElement {
     else if (this.missing)
       this.internals?.setValidity(
         { valueMissing: true },
-        this.i18n.message('switchRequired'),
+        this.msg('switchRequired'),
         anchor,
       );
     else if (this.invalid)
       this.internals?.setValidity(
         { customError: true },
-        this.i18n.message('switchInvalid'),
+        this.msg('switchInvalid'),
         anchor,
       );
     else this.internals?.setValidity({});
@@ -1377,6 +2395,15 @@ export class WarSwitch extends WarElement {
   }
 
   private readonly onKeydown = (event: KeyboardEvent): void => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') this.tooltipOpen = false;
+    const name = event.key === ' ' ? 'Space' : event.key;
+    const mapped = this.keyMap().find((k) => k.key === name);
+    if (mapped && !event.repeat) this.emit('key', { ...mapped });
+    if (event.repeat && (name === 'Space' || name === 'Enter')) {
+      event.preventDefault();
+      return;
+    }
     const keys = this.keymap.split(',').map((k) => k.trim().toLowerCase());
     if (event.key === 'Enter' && (!this.enterToggles || !keys.includes('enter')))
       event.preventDefault();
@@ -1467,6 +2494,7 @@ export class WarSwitch extends WarElement {
   };
 
   private readonly onBlur = (): void => {
+    this.tooltipOpen = false;
     if (this.pending) return;
     this.#touched = true;
     if (this.validateOn === 'blur') this.shown = true;
@@ -1501,6 +2529,13 @@ export class WarSwitch extends WarElement {
         part="base"
         role="switch"
         aria-checked=${mixed ? 'mixed' : this.checked ? 'true' : 'false'}
+        aria-label=${this.hasAttribute('aria-label') ||
+        this.hasAttribute('aria-labelledby')
+          ? this.accessibleName
+          : nothing}
+        aria-description=${this.referencedText('aria-describedby') || nothing}
+        aria-posinset=${this.group ? this.itemInfo().position : nothing}
+        aria-setsize=${this.group ? this.itemInfo().size : nothing}
         aria-readonly=${this.readOnly ? 'true' : nothing}
         aria-required=${this.required ? 'true' : nothing}
         aria-invalid=${this.showInvalid ? 'true' : nothing}
@@ -1513,14 +2548,22 @@ export class WarSwitch extends WarElement {
         @pointermove=${this.onPointermove}
         @pointerup=${this.onPointerend}
         @pointercancel=${this.onPointerend}
-        @pointerenter=${() => this.states && this.toggleAttribute('data-hover', true)}
+        @pointerenter=${() => {
+          this.partsShown = true;
+          this.tooltipOpen = true;
+          if (this.states) this.toggleAttribute('data-hover', true);
+        }}
+        @focus=${() => {
+          this.partsShown = true;
+          this.tooltipOpen = true;
+        }}
         @pointerleave=${(e: PointerEvent) => {
           this.toggleAttribute('data-hover', false);
           this.onPointerend(e);
         }}
         aria-disabled=${this.locked ? 'true' : nothing}
         aria-busy=${this.hasAttribute('data-pending') || this.loading ? 'true' : nothing}
-        title=${this.tooltip || nothing}
+        title=${(!this.showOnFocus && this.tooltip) || nothing}
         @blur=${this.onBlur}
       >
         ${
@@ -1557,10 +2600,43 @@ export class WarSwitch extends WarElement {
                 ></span
               >`
         }
-        <span part="label"><slot></slot></span>
+        <span part="label" dir=${this.bidi}><slot>${this.emptyContent}</slot></span>
       </button>
-      ${this.description
-        ? html`<span id="description" part="description">${this.description}</span>`
+      ${this.showOnFocus && this.tooltipOpen
+        ? html`<span part="tooltip" role="tooltip"
+            ><slot name="tooltip">${this.tooltip}</slot></span
+          >`
+        : nothing}
+      ${this.textAlternative
+        ? html`<span part="text-alternative">${this.describe()}</span>`
+        : nothing}
+      ${this.errorState
+        ? html`<span part="error-state" role="alert"
+            >${this.errorState}
+            <button type="button" part="retry" @click=${() => this.retry()}>
+              ${this.msg('switchRetry')}
+            </button></span
+          >`
+        : nothing}
+      ${this.showDiagnostics
+        ? html`<span part="diagnostics"
+            >renders ${this.#perf.renders}, max
+            ${this.#perf.maxRenderMs.toFixed(2)} ms</span
+          >`
+        : nothing}
+      ${this.formattedValues
+        ? html`<span part="meta">${this.formattedValues}</span>`
+        : nothing}
+      ${this.print && !this.lazyHidden()
+        ? html`<span part="print" aria-hidden="true">${this.printText()}</span>`
+        : nothing}
+      ${this.schedule && !this.lazyHidden() && this.getScheduleText()
+        ? html`<span part="schedule">${this.getScheduleText()}</span>`
+        : nothing}
+      ${this.description && !this.lazyHidden()
+        ? html`<span id="description" part="description"
+            ><slot name="description">${this.description}</slot></span
+          >`
         : nothing}
       ${this.locked
         ? html`<span id="lock" part="lock">🔒 ${this.lockReason}</span>`
@@ -1568,8 +2644,10 @@ export class WarSwitch extends WarElement {
       ${this.showModified && this.differsFromDefault()
         ? html`<span part="modified" title=${this.modifiedLabel}>● ${this.modifiedLabel}</span>`
         : nothing}
-      ${this.helpText
-        ? html`<span id="help" part="help">${this.helpText}</span>`
+      ${this.helpText && !this.lazyHidden()
+        ? html`<span id="help" part="help"
+            ><slot name="help">${this.helpText}</slot></span
+          >`
         : nothing}
       ${
         this.reason
@@ -1584,7 +2662,7 @@ export class WarSwitch extends WarElement {
       ${
         this.group && (this.groupLabel || this.legend)
           ? html`<span id="group" class="visually-hidden"
-              >${this.i18n.message('switchGroup', { label: this.groupLabel || this.legend })}</span
+              >${this.msg('switchGroup', { label: this.groupLabel || this.legend })}</span
             >`
           : nothing
       }
@@ -1602,21 +2680,21 @@ export class WarSwitch extends WarElement {
               @keydown=${this.onPromptKey}
             >
               <span id="prompt-text"
-                >${this.confirmMessage || this.i18n.message('switchConfirm')}</span
+                >${this.confirmMessage || this.msg('switchConfirm')}</span
               >
               <button
                 type="button"
                 part="confirm"
                 @click=${() => this.answer(true)}
               >
-                ${this.i18n.message('switchConfirmYes')}
+                ${this.msg('switchConfirmYes')}
               </button>
               <button
                 type="button"
                 part="cancel"
                 @click=${() => this.answer(false)}
               >
-                ${this.i18n.message('switchConfirmNo')}
+                ${this.msg('switchConfirmNo')}
               </button>
             </div>`
           : nothing

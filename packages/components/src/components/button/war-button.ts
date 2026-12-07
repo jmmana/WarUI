@@ -1,9 +1,5 @@
-import {
-  html,
-  nothing,
-  type CSSResultGroup,
-  type PropertyValues,
-} from 'lit';
+import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import { html as staticHtml, literal } from 'lit/static-html.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { devWarn, isDevMode, WarUITestMode } from '../../base/dev-warn.js';
@@ -35,6 +31,34 @@ import {
   watchButtonConfig,
 } from './button-config.js';
 import { renderButtonStartGraphic } from './button-icons.js';
+import {
+  buttonContentStyles,
+  buttonLiveRegion,
+  formatButtonBadge,
+  parseButtonShortcut,
+  renderButtonAvatar,
+  renderButtonKbd,
+  renderButtonSvgSprite,
+} from './button-content.js';
+import {
+  buttonStateStyles,
+  isThenable,
+  resolveButtonState,
+  type WarButtonActivateEvent,
+  type WarButtonStateSnapshot,
+} from './button-state.js';
+import {
+  ButtonPressController,
+  buttonPressStyles,
+  type WarButtonIgnoredEvent,
+  type WarButtonPressEvent,
+  type WarButtonVetoEvent,
+} from './button-press.js';
+import {
+  buttonRel,
+  isButtonRouteActive,
+  shouldRouteButtonClick,
+} from './button-link.js';
 import {
   BUTTON_CONTENT_ALIGNS,
   BUTTON_DENSITIES,
@@ -91,17 +115,21 @@ const LEGACY_VARIANTS = ['primary', 'secondary', 'tertiary', 'danger'] as const;
 const ALL_VARIANTS = [...VISUAL_VARIANTS, ...LEGACY_VARIANTS] as const;
 const CONTRAST_MODES = ['auto', 'enforce', 'off'] as const;
 const LINK_UNDERLINES = ['always', 'hover', 'none'] as const;
-const ELEMENT_TAGS = ['button', 'a'] as const;
-const BUTTON_THEMES = ['auto', 'light', 'dark', 'high-contrast'] as const;
+const ELEMENT_TAGS = ['button', 'a', 'div', 'span'] as const;
+const BUTTON_THEMES = [
+  'auto',
+  'system',
+  'light',
+  'dark',
+  'high-contrast',
+] as const;
 const COLOR_SCHEMES = ['light', 'dark', 'system'] as const;
 const FORCED_STATES = ['rest', 'hover', 'active', 'focus', 'disabled'] as const;
 
 export type WarButtonVisualVariant = (typeof VISUAL_VARIANTS)[number];
 export type WarButtonVariant = (typeof ALL_VARIANTS)[number];
 export type WarButtonIntent =
-  | (typeof BUILTIN_BUTTON_INTENTS)[number]
-  | 'custom'
-  | (string & {});
+  (typeof BUILTIN_BUTTON_INTENTS)[number] | 'custom' | (string & {});
 export type {
   WarButtonBreakpointKey,
   WarButtonBreakpointMap,
@@ -489,6 +517,146 @@ export class WarButton extends WarElement {
       },
     },
     description: { reflect: true },
+    icon: { reflect: true },
+    iconPosition: { attribute: 'icon-position', reflect: true },
+    iconStart: { attribute: 'icon-start', reflect: true },
+    iconEnd: { attribute: 'icon-end', reflect: true },
+    iconDecorative: {
+      attribute: 'icon-decorative',
+      converter: (value: string | null) => value !== 'false',
+    },
+    iconLabel: { attribute: 'icon-label' },
+    iconClass: { attribute: 'icon-class' },
+    iconSprite: { attribute: 'icon-sprite' },
+    iconGap: { attribute: 'icon-gap' },
+    iconMirror: { type: Boolean, attribute: 'icon-mirror' },
+    iconStates: { type: Object, attribute: 'icon-states' },
+    iconPressed: { attribute: 'icon-pressed' },
+    descriptionPlacement: {
+      attribute: 'description-placement',
+      reflect: true,
+    },
+    describeDescription: {
+      attribute: 'describe-description',
+      converter: (value: string | null) => value !== 'false',
+    },
+    shortcut: {},
+    badge: { type: Number },
+    badgeMax: { type: Number, attribute: 'badge-max' },
+    badgeFormat: { attribute: 'badge-format' },
+    badgeLabel: { attribute: 'badge-label' },
+    badgePlacement: { attribute: 'badge-placement' },
+    hideWhenZero: { type: Boolean, attribute: 'hide-when-zero' },
+    locale: {},
+    dot: {},
+    dotLabel: { attribute: 'dot-label' },
+    avatarSrc: { attribute: 'avatar-src' },
+    avatarName: { attribute: 'avatar-name' },
+    imageSrc: { attribute: 'image-src' },
+    imageAlt: { attribute: 'image-alt' },
+    caret: { type: Boolean, reflect: true },
+    expanded: {
+      converter: (value: string | null) =>
+        value === null ? undefined : value !== 'false',
+    },
+    hasPopup: { attribute: 'has-popup' },
+    labelLines: { type: Number, attribute: 'label-lines' },
+    announceChanges: { type: Boolean, attribute: 'announce-changes' },
+    announceThrottleMs: { type: Number, attribute: 'announce-throttle-ms' },
+    announcePoliteness: { attribute: 'announce-politeness' },
+    renderContent: { attribute: false },
+    avatarFailed: { state: true },
+    toggleable: { type: Boolean, reflect: true },
+    selected: { type: Boolean },
+    controlled: { type: Boolean },
+    readOnly: { type: Boolean, attribute: 'readonly', reflect: true },
+    disabledReason: { attribute: 'disabled-reason' },
+    spinnerPlacement: { attribute: 'spinner-placement' },
+    spinnerDelay: { type: Number, attribute: 'spinner-delay' },
+    spinnerMinDuration: { type: Number, attribute: 'spinner-min-duration' },
+    autoLoading: {
+      attribute: 'auto-loading',
+      converter: (value: string | null) => value !== 'false',
+    },
+    pendingPolicy: { attribute: 'pending-policy' },
+    successText: { attribute: 'success-text' },
+    errorText: { attribute: 'error-text' },
+    feedbackDuration: { type: Number, attribute: 'feedback-duration' },
+    onActivate: { attribute: false },
+    pending: { state: true },
+    feedback: { state: true },
+    feedbackText: { state: true },
+    spinnerShown: { state: true },
+    doubleClickGuard: { type: Number, attribute: 'double-click-guard' },
+    throttleMs: { type: Number, attribute: 'throttle-ms' },
+    debounceMs: { type: Number, attribute: 'debounce-ms' },
+    longPressMs: { type: Number, attribute: 'long-press-ms' },
+    holdToConfirmMs: { type: Number, attribute: 'hold-to-confirm-ms' },
+    confirmTimeout: { type: Number, attribute: 'confirm-timeout' },
+    touchSlop: { type: Number, attribute: 'touch-slop' },
+    disarmOnBlur: { type: Boolean, attribute: 'disarm-on-blur' },
+    ripple: { type: Boolean, attribute: 'ripple' },
+    haptic: { type: Boolean, attribute: 'haptic' },
+    rearmOnReenter: { type: Boolean, attribute: 'rearm-on-reenter' },
+    submitGuard: { type: Boolean, attribute: 'submit-guard' },
+    allowKeyRepeat: { type: Boolean, attribute: 'allow-key-repeat' },
+    debounceMode: { attribute: 'debounce-mode' },
+    confirmMode: { attribute: 'confirm-mode' },
+    confirmText: { attribute: 'confirm-text' },
+    confirmMessage: { attribute: 'confirm-message' },
+    cancelText: { attribute: 'cancel-text' },
+    pressedClassName: { attribute: 'pressed-class' },
+    propagation: { attribute: 'propagation' },
+    onPressStart: { attribute: false },
+    onPressUp: { attribute: false },
+    onPressEnd: { attribute: false },
+    onPressCancel: { attribute: false },
+    onPressChange: { attribute: false },
+    onLongPress: { attribute: false },
+    onHoldProgress: { attribute: false },
+    onHoldConfirm: { attribute: false },
+    onHoldCancel: { attribute: false },
+    onBeforeActivate: { attribute: false },
+    onActivateIgnored: { attribute: false },
+    onActivateVetoed: { attribute: false },
+    onConfirmDisarm: { attribute: false },
+    onSettled: { attribute: false },
+    asChild: { type: Boolean, attribute: 'as-child', reflect: true },
+    newTabIndicator: {
+      type: Boolean,
+      attribute: 'new-tab-indicator',
+      reflect: true,
+    },
+    formNoValidate: {
+      type: Boolean,
+      attribute: 'formnovalidate',
+      reflect: true,
+    },
+    pendingOnSubmit: {
+      type: Boolean,
+      attribute: 'pending-on-submit',
+      reflect: true,
+    },
+    hrefLang: { attribute: 'hreflang' },
+    ping: { attribute: 'ping' },
+    referrerPolicy: { attribute: 'referrerpolicy' },
+    external: { attribute: 'external' },
+    newTabText: { attribute: 'new-tab-text' },
+    currentHref: { attribute: 'current-href' },
+    activeMatch: { attribute: 'active-match' },
+    ariaCurrentValue: { attribute: 'current-value' },
+    formAction: { attribute: 'formaction' },
+    formMethod: { attribute: 'formmethod' },
+    formEnctype: { attribute: 'formenctype' },
+    formTarget: { attribute: 'formtarget' },
+    navigate: { attribute: false },
+    controlRef: { attribute: false },
+    a11yWarnings: {
+      attribute: 'a11y-warnings',
+      converter: (value: string | null) => value !== 'false',
+    },
+    popupId: { attribute: 'controls' },
+    onThemeChange: { attribute: false },
     disabledByForm: { state: true },
     hasStartSlot: { state: true },
     hasEndSlot: { state: true },
@@ -506,7 +674,14 @@ export class WarButton extends WarElement {
     WarElement.styles,
     toneStyles('button'),
     buttonStyles,
+    buttonContentStyles,
+    buttonStateStyles,
+    buttonPressStyles,
   ];
+
+  static isHapticSupported(): boolean {
+    return typeof globalThis.navigator?.vibrate === 'function';
+  }
 
   declare variant:
     | 'solid'
@@ -535,14 +710,16 @@ export class WarButton extends WarElement {
   declare gradientTo: string | undefined;
   declare gradientAngle: number;
   declare underline: 'always' | 'hover' | 'none';
-  declare as: 'button' | 'a' | undefined;
+  declare as: 'button' | 'a' | 'div' | 'span' | undefined;
   declare focusableWhenDisabled: boolean;
   declare intentIcon: boolean;
   declare startIcon: string | undefined;
-  declare theme: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  declare theme:
+    'auto' | 'system' | 'light' | 'dark' | 'high-contrast' | undefined;
   declare colorScheme: 'light' | 'dark' | 'system' | undefined;
   declare forcedColors: boolean;
-  declare forcedState: 'rest' | 'hover' | 'active' | 'focus' | 'disabled' | undefined;
+  declare forcedState:
+    'rest' | 'hover' | 'active' | 'focus' | 'disabled' | undefined;
   declare size:
     | 'xs'
     | 'sm'
@@ -550,7 +727,9 @@ export class WarButton extends WarElement {
     | 'lg'
     | 'xl'
     | WarButtonCustomSize
-    | WarButtonBreakpointMap<'xs' | 'sm' | 'md' | 'lg' | 'xl' | WarButtonCustomSize>
+    | WarButtonBreakpointMap<
+        'xs' | 'sm' | 'md' | 'lg' | 'xl' | WarButtonCustomSize
+      >
     | undefined;
   declare density:
     | 'compact'
@@ -564,7 +743,9 @@ export class WarButton extends WarElement {
     | 'rounded'
     | 'pill'
     | 'circle'
-    | WarButtonBreakpointMap<'default' | 'square' | 'rounded' | 'pill' | 'circle'>
+    | WarButtonBreakpointMap<
+        'default' | 'square' | 'rounded' | 'pill' | 'circle'
+      >
     | undefined;
   declare iconSize: string | number | undefined;
   declare fluid: boolean;
@@ -595,6 +776,170 @@ export class WarButton extends WarElement {
   declare hitArea: 'none' | 'aa' | 'aaa' | (string & {}) | number | undefined;
   declare hitAreaPointer: 'coarse' | 'always' | undefined;
   declare stableWidth: boolean | 'lock' | readonly string[] | undefined;
+  /** Icon name or glyph placed according to `iconPosition`. */
+  declare icon: string | undefined;
+  declare iconPosition: 'start' | 'end' | undefined;
+  /** Leading icon; wins over the `icon` shorthand. */
+  declare iconStart: string | undefined;
+  /** Trailing icon; wins over the `icon` shorthand. */
+  declare iconEnd: string | undefined;
+  declare iconDecorative: boolean;
+  declare iconLabel: string | undefined;
+  /** Icon font classes, rendered as a light DOM element so page CSS applies. */
+  declare iconClass: string | undefined;
+  /** SVG sprite reference, for example `/icons.svg#save`. */
+  declare iconSprite: string | undefined;
+  declare iconGap: string | undefined;
+  declare iconMirror: boolean;
+  /** Icons per state: `default`, `pressed`, `loading`, `success`, `error`. */
+  declare iconStates: Record<string, string> | undefined;
+  declare iconPressed: string | undefined;
+  declare descriptionPlacement: 'below' | 'hidden' | undefined;
+  declare describeDescription: boolean;
+  /** Keyboard shortcut hint such as `Mod+S`. */
+  declare shortcut: string | undefined;
+  declare badge: number | undefined;
+  declare badgeMax: number | undefined;
+  declare badgeFormat: 'standard' | 'compact' | undefined;
+  /** Accessible badge text; `{count}` is replaced with the exact count. */
+  declare badgeLabel: string | undefined;
+  declare badgePlacement: 'inline' | 'corner' | undefined;
+  declare hideWhenZero: boolean;
+  declare locale: string | undefined;
+  declare dot: 'info' | 'success' | 'warning' | 'danger' | undefined;
+  declare dotLabel: string | undefined;
+  declare avatarSrc: string | undefined;
+  declare avatarName: string | undefined;
+  declare imageSrc: string | undefined;
+  declare imageAlt: string | undefined;
+  declare caret: boolean;
+  declare expanded: boolean | undefined;
+  declare hasPopup: 'menu' | 'listbox' | 'dialog' | 'tree' | 'grid' | undefined;
+  declare labelLines: number | undefined;
+  declare announceChanges: boolean;
+  declare announceThrottleMs: number;
+  declare announcePoliteness: 'polite' | 'assertive';
+  /** Replaces the default content; receives the current button context. */
+  declare renderContent:
+    | ((context: {
+        label: string;
+        pressed: boolean | undefined;
+        loading: boolean;
+        disabled: boolean;
+        badge: number | undefined;
+      }) => unknown)
+    | undefined;
+  declare private avatarFailed: boolean;
+  private classIcon?: HTMLElement;
+  private announceTimer?: ReturnType<typeof setTimeout>;
+
+  declare toggleable: boolean;
+  /** Toggle state; kept in sync with `pressed`. */
+  declare selected: boolean | undefined;
+  /** When set, activation requests a change and the owner updates `selected`. */
+  declare controlled: boolean;
+  declare readOnly: boolean;
+  declare disabledReason: string | undefined;
+  declare spinnerPlacement: 'start' | 'end' | 'center' | 'replace' | undefined;
+  declare spinnerDelay: number;
+  declare spinnerMinDuration: number;
+  declare autoLoading: boolean;
+  declare pendingPolicy: 'ignore' | 'restart' | 'allow';
+  declare successText: string | undefined;
+  declare errorText: string | ((error: unknown) => string) | undefined;
+  /** Milliseconds before success or error resets; `0` persists. */
+  declare feedbackDuration: number;
+  /** Activation handler; returning a promise shows the loading state. */
+  declare onActivate: ((event: WarButtonActivateEvent) => unknown) | undefined;
+  declare private pending: boolean;
+  declare private feedback: 'success' | 'error' | undefined;
+  declare private feedbackText: string;
+  declare private spinnerShown: boolean;
+  private spinnerTimer?: ReturnType<typeof setTimeout>;
+  private spinnerSince = 0;
+  private feedbackTimer?: ReturnType<typeof setTimeout>;
+  private activation?: AbortController;
+
+  declare doubleClickGuard: number;
+  declare throttleMs: number;
+  declare debounceMs: number;
+  declare longPressMs: number;
+  declare holdToConfirmMs: number;
+  declare confirmTimeout: number;
+  declare touchSlop: number;
+  declare disarmOnBlur: boolean;
+  declare ripple: boolean;
+  declare haptic: boolean;
+  declare rearmOnReenter: boolean;
+  /** Lets one successful, valid submission through until the form resets. */
+  declare submitGuard: boolean;
+  declare allowKeyRepeat: boolean;
+  declare debounceMode: 'leading' | 'trailing' | 'both';
+  declare confirmMode: 'two-step' | 'popover' | undefined;
+  declare confirmText: string;
+  declare confirmMessage: string;
+  declare cancelText: string;
+  declare pressedClassName: string | undefined;
+  declare propagation: 'bubble' | 'stop';
+  declare onPressStart?: (event: WarButtonPressEvent) => void;
+  declare onPressUp?: (event: WarButtonPressEvent) => void;
+  declare onPressEnd?: (event: WarButtonPressEvent) => void;
+  declare onPressCancel?: (event: WarButtonPressEvent) => void;
+  declare onPressChange?: (pressed: boolean) => void;
+  declare onLongPress?: (event: WarButtonPressEvent) => void;
+  declare onHoldProgress?: (progress: number) => void;
+  declare onHoldConfirm?: () => void;
+  declare onHoldCancel?: (progress: number) => void;
+  declare onBeforeActivate?: (
+    event: WarButtonPressEvent,
+  ) => boolean | Promise<boolean> | void;
+  declare onActivateIgnored?: (event: WarButtonIgnoredEvent) => void;
+  declare onActivateVetoed?: (event: WarButtonVetoEvent) => void;
+  declare onConfirmDisarm?: (reason: 'timeout' | 'escape' | 'blur') => void;
+  /** Called when an activation promise settles; `error` is set on rejection. */
+  declare onSettled?: (error?: unknown) => void;
+  private readonly press_ = new ButtonPressController(this);
+  private submitted = false;
+  private guardedForm?: HTMLFormElement;
+  private lastOutcome = false;
+  private submitting = false;
+
+  /** Applies button behaviour to the single light DOM child. */
+  declare asChild: boolean;
+  declare hrefLang: string | undefined;
+  declare ping: string | undefined;
+  declare referrerPolicy: string;
+  declare external: 'auto' | 'true' | 'false' | undefined;
+  declare newTabIndicator: boolean;
+  declare newTabText: string;
+  declare currentHref: string | undefined;
+  declare activeMatch: 'exact' | 'prefix';
+  declare ariaCurrentValue: 'page' | 'step' | 'location' | 'true';
+  declare formAction: string | undefined;
+  declare formMethod: 'get' | 'post' | 'dialog' | undefined;
+  declare formEnctype: string | undefined;
+  declare formTarget: string | undefined;
+  declare formNoValidate: boolean;
+  declare pendingOnSubmit: boolean;
+  /** Client-side router hook used for plain primary clicks on links. */
+  declare navigate: ((href: string) => void) | undefined;
+  /** Receives the rendered element: a callback or `{ current }` object. */
+  declare controlRef:
+    | ((element: HTMLElement | null) => void)
+    | { current: HTMLElement | null }
+    | undefined;
+
+  /** Set to false to silence accessible-name warnings. */
+  declare a11yWarnings: boolean;
+  /** Id of the popup this menu button opens. */
+  declare popupId: string | undefined;
+  declare onThemeChange?: (theme: {
+    mode: 'auto' | 'system' | 'light' | 'dark' | 'high-contrast';
+    resolved: 'light' | 'dark' | 'high-contrast';
+  }) => void;
+  private popup?: HTMLElement;
+  private lastTheme = '';
+
   declare tone: WarTone | undefined;
   declare appearance: WarAppearance | undefined;
   declare fullWidth: boolean | WarButtonBreakpointMap<boolean> | undefined;
@@ -677,6 +1022,66 @@ export class WarButton extends WarElement {
     this.type = 'button';
     this.name = '';
     this.value = '';
+    this.iconDecorative = true;
+    this.iconMirror = false;
+    this.describeDescription = true;
+    this.hideWhenZero = false;
+    this.caret = false;
+    this.announceChanges = false;
+    this.announceThrottleMs = 1000;
+    this.announcePoliteness = 'polite';
+    this.avatarFailed = false;
+    this.toggleable = false;
+    this.controlled = false;
+    this.readOnly = false;
+    this.spinnerDelay = 0;
+    this.spinnerMinDuration = 0;
+    this.autoLoading = true;
+    this.pendingPolicy = 'ignore';
+    this.feedbackDuration = 2000;
+    this.pending = false;
+    this.feedbackText = '';
+    this.spinnerShown = false;
+    this.doubleClickGuard = 0;
+    this.throttleMs = 0;
+    this.debounceMs = 0;
+    this.debounceMode = 'trailing';
+    this.longPressMs = 0;
+    this.holdToConfirmMs = 0;
+    this.confirmTimeout = 4000;
+    this.touchSlop = 10;
+    this.disarmOnBlur = true;
+    this.ripple = false;
+    this.haptic = false;
+    this.rearmOnReenter = false;
+    this.submitGuard = false;
+    this.allowKeyRepeat = false;
+    this.confirmText = 'Confirm?';
+    this.confirmMessage = 'Are you sure?';
+    this.cancelText = 'Cancel';
+    this.propagation = 'bubble';
+    for (const type of [
+      'pointerdown',
+      'pointerup',
+      'click',
+      'keydown',
+      'keyup',
+    ])
+      this.addEventListener(type, (event) => {
+        if (this.propagation === 'stop') event.stopPropagation();
+      });
+    this.asChild = false;
+    this.newTabIndicator = false;
+    this.newTabText = 'opens in a new tab';
+    this.activeMatch = 'exact';
+    this.ariaCurrentValue = 'page';
+    this.formNoValidate = false;
+    this.pendingOnSubmit = false;
+    this.addEventListener('click', (event) => {
+      if (this.asChild && event.target === this.firstElementChild)
+        this.handleClick(event);
+    });
+    this.a11yWarnings = true;
     this.disabledByForm = false;
     this.hasStartSlot = false;
     this.hasEndSlot = false;
@@ -746,7 +1151,78 @@ export class WarButton extends WarElement {
   }
 
   override click(): void {
-    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.click();
+    this.control?.click();
+  }
+
+  /** The element that carries the button semantics. */
+  get control(): HTMLElement | null {
+    const child = this.asChild ? this.firstElementChild : null;
+    return (
+      (child as HTMLElement | null) ??
+      this.renderRoot.querySelector<HTMLElement>('[part=base]')
+    );
+  }
+
+  private assignControlRef(element: HTMLElement | null): void {
+    if (typeof this.controlRef === 'function') this.controlRef(element);
+    else if (this.controlRef) this.controlRef.current = element;
+  }
+
+  private syncChild(): void {
+    const child = this.asChild ? this.firstElementChild : null;
+    if (!child) return;
+    child.classList.add(...this.classList);
+    if (!child.matches('a[href],button')) {
+      child.setAttribute('role', child.getAttribute('role') ?? 'button');
+      child.setAttribute('tabindex', child.getAttribute('tabindex') ?? '0');
+    }
+    child.toggleAttribute('data-war-button', true);
+    if (this.blocked) child.setAttribute('aria-disabled', 'true');
+    else child.removeAttribute('aria-disabled');
+  }
+
+  private checkMisuse(): void {
+    const rules: [boolean, string, string, string][] = [
+      [
+        this.download !== undefined && !this.href,
+        'download-without-href',
+        'download',
+        'download requires href; a <button> is rendered instead.',
+      ],
+      [
+        Boolean(this.href) && this.type !== 'button',
+        'link-with-type',
+        'type',
+        'type has no effect on a link.',
+      ],
+      [
+        this.target !== undefined && !this.href,
+        'target-without-href',
+        'target',
+        'target requires href.',
+      ],
+      [
+        Boolean(this.href) && Boolean(this.formAction || this.formMethod),
+        'form-override-on-link',
+        'formAction',
+        'form overrides have no effect on a link.',
+      ],
+      [
+        this.asChild && this.children.length !== 1,
+        'as-child-single-element',
+        'asChild',
+        'as-child expects exactly one element child.',
+      ],
+    ];
+    for (const [broken, code, prop, text] of rules)
+      if (broken)
+        this.emitDevWarningOnce(code, {
+          code,
+          prop,
+          value: '',
+          suggestion: prop,
+          message: `${text} (${code}) https://ui.warlockcode.com/components/button#${code}`,
+        });
   }
 
   override connectedCallback(): void {
@@ -763,17 +1239,34 @@ export class WarButton extends WarElement {
   }
 
   override disconnectedCallback(): void {
-    intentRegistryChanges.removeEventListener('change', this.onIntentRegistered);
+    intentRegistryChanges.removeEventListener(
+      'change',
+      this.onIntentRegistered,
+    );
     this.unsubscribeConfig?.();
     this.unsubscribeConfig = undefined;
     this.ancestorObserver?.disconnect();
     this.ancestorObserver = undefined;
     this.labelResizeObserver?.disconnect();
     this.labelResizeObserver = undefined;
-    this.darkMediaQuery?.removeEventListener?.('change', this.onColorSchemeMedia);
+    this.darkMediaQuery?.removeEventListener?.(
+      'change',
+      this.onColorSchemeMedia,
+    );
     this.darkMediaQuery = undefined;
     this.motionMediaQuery?.removeEventListener?.('change', this.onMotionMedia);
     this.motionMediaQuery = undefined;
+    this.clearTimers();
+    this.activation?.abort();
+    this.activation = undefined;
+    this.pending = false;
+    this.press_.dispose();
+    this.popup?.removeEventListener('keydown', this.onPopupKeydown);
+    this.popup = undefined;
+    this.assignControlRef(null);
+    this.watchForm(undefined);
+    clearTimeout(this.announceTimer);
+    this.announceTimer = undefined;
     super.disconnectedCallback();
   }
 
@@ -837,9 +1330,14 @@ export class WarButton extends WarElement {
     if (view?.matchMedia) {
       this.darkMediaQuery = view.matchMedia('(prefers-color-scheme: dark)');
       this.prefersDarkScheme = Boolean(this.darkMediaQuery?.matches);
-      this.darkMediaQuery?.addEventListener?.('change', this.onColorSchemeMedia);
+      this.darkMediaQuery?.addEventListener?.(
+        'change',
+        this.onColorSchemeMedia,
+      );
 
-      this.motionMediaQuery = view.matchMedia('(prefers-reduced-motion: reduce)');
+      this.motionMediaQuery = view.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+      );
       this.prefersReducedMotion = Boolean(this.motionMediaQuery?.matches);
       this.motionMediaQuery?.addEventListener?.('change', this.onMotionMedia);
     }
@@ -885,6 +1383,7 @@ export class WarButton extends WarElement {
   }
 
   private get effectiveDark(): boolean {
+    if (this.theme === 'system') return this.prefersDarkScheme;
     if (this.theme === 'dark') return true;
     if (this.theme === 'light' || this.theme === 'high-contrast') return false;
     if (this.colorScheme === 'dark') return true;
@@ -896,7 +1395,9 @@ export class WarButton extends WarElement {
   }
 
   private syncHostTheme(): void {
-    const theme = enumOr(this.theme, BUTTON_THEMES, 'auto');
+    const mode = enumOr(this.theme, BUTTON_THEMES, 'auto');
+    const theme =
+      mode === 'system' ? (this.prefersDarkScheme ? 'dark' : 'light') : mode;
     const scheme = enumOr(this.colorScheme, COLOR_SCHEMES, 'system');
     let explicit: 'light' | 'dark' | 'high-contrast' | undefined;
     if (theme !== 'auto') {
@@ -922,6 +1423,14 @@ export class WarButton extends WarElement {
       this.setAttribute('data-resolved-scheme', resolvedScheme);
     }
 
+    const resolved =
+      explicit === 'high-contrast' ? explicit : (resolvedScheme as 'dark');
+    if (this.lastTheme && this.lastTheme !== `${mode}:${resolved}`) {
+      this.onThemeChange?.({ mode, resolved });
+      this.emit('theme-change', { mode, resolved });
+    }
+    this.lastTheme = `${mode}:${resolved}`;
+
     if (this.prefersReducedMotion || WarUITestMode.instantTransitions) {
       this.setAttribute('data-reduced-motion', '');
     } else {
@@ -936,7 +1445,10 @@ export class WarButton extends WarElement {
     this.emit('button-dev-warning', warning);
   }
 
-  private emitDevWarningOnce(signature: string, warning: WarButtonDevWarning): void {
+  private emitDevWarningOnce(
+    signature: string,
+    warning: WarButtonDevWarning,
+  ): void {
     if (!(WarButton.development || isDevMode())) return;
     if (this.emittedWarnings.has(signature)) return;
     this.emittedWarnings.add(signature);
@@ -972,7 +1484,7 @@ export class WarButton extends WarElement {
   }
 
   private get loadingMode(): 'keep' | 'hide' | 'replace' {
-    return this.loading
+    return this.busy
       ? enumOr(this.labelWhileLoading, LOADING_LABELS, 'keep')
       : 'keep';
   }
@@ -989,7 +1501,10 @@ export class WarButton extends WarElement {
     return undefined;
   }
 
-  private syncHostAttr(name: string, value: string | boolean | undefined): void {
+  private syncHostAttr(
+    name: string,
+    value: string | boolean | undefined,
+  ): void {
     if (value === true) {
       if (!this.hasAttribute(name)) this.setAttribute(name, '');
     } else if (typeof value === 'string' && value !== '') {
@@ -1000,8 +1515,35 @@ export class WarButton extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
-    if (changed.has('loading') || changed.has('preserveWidth')) {
-      if (!this.loading || !this.preserveWidth) this.lockedWidth = undefined;
+    if (changed.has('toggleable') && this.toggleable)
+      this.pressed ??= this.selected ?? false;
+    if (changed.has('selected') && this.selected !== undefined)
+      this.pressed = this.selected;
+    if (changed.has('loading') && (this.hasUpdated || this.loading)) {
+      const to = this.loading ? 'loading' : 'idle';
+      if (!this.announceState(to, 'prop'))
+        this.loading = Boolean(changed.get('loading'));
+      else if (this.loading) this.clearFeedback();
+    }
+    if (
+      changed.has('loading') ||
+      (changed as Map<PropertyKey, unknown>).has('pending')
+    )
+      this.syncSpinner();
+    if (changed.has('avatarSrc')) this.avatarFailed = false;
+    if (changed.has('iconClass')) this.syncClassIcon();
+    if (
+      this.hasUpdated &&
+      this.announceChanges &&
+      (changed.has('badge') || changed.has('dot') || changed.has('dotLabel'))
+    )
+      this.scheduleAnnouncement();
+    if (
+      changed.has('loading') ||
+      (changed as Map<PropertyKey, unknown>).has('pending') ||
+      changed.has('preserveWidth')
+    ) {
+      if (!this.busy || !this.preserveWidth) this.lockedWidth = undefined;
       else if (this.lockedWidth === undefined && this.hasUpdated) {
         const width = this.renderRoot
           .querySelector('[part=base]')
@@ -1074,7 +1616,8 @@ export class WarButton extends WarElement {
       if (typeof this.density === 'string') {
         if (!(BUTTON_DENSITIES as readonly string[]).includes(this.density)) {
           const raw = this.density;
-          const suggestion = closestOption(raw, BUTTON_DENSITIES) ?? 'comfortable';
+          const suggestion =
+            closestOption(raw, BUTTON_DENSITIES) ?? 'comfortable';
           this.density = 'comfortable';
           this.emitDevWarning({
             code: 'invalid-density',
@@ -1126,7 +1669,11 @@ export class WarButton extends WarElement {
 
     if (changed.has('contentAlign') && this.contentAlign !== undefined) {
       if (typeof this.contentAlign === 'string') {
-        if (!(BUTTON_CONTENT_ALIGNS as readonly string[]).includes(this.contentAlign)) {
+        if (
+          !(BUTTON_CONTENT_ALIGNS as readonly string[]).includes(
+            this.contentAlign,
+          )
+        ) {
           const raw = this.contentAlign;
           this.contentAlign = 'center';
           this.emitDevWarning({
@@ -1186,7 +1733,11 @@ export class WarButton extends WarElement {
       this.textAlign = enumOr(this.textAlign, BUTTON_TEXT_ALIGNS, undefined);
     }
     if (changed.has('responsive')) {
-      this.responsive = enumOr(this.responsive, BUTTON_RESPONSIVE_MODES, 'viewport');
+      this.responsive = enumOr(
+        this.responsive,
+        BUTTON_RESPONSIVE_MODES,
+        'viewport',
+      );
     }
     if (changed.has('hitAreaPointer') && this.hitAreaPointer !== undefined) {
       this.hitAreaPointer = enumOr(
@@ -1256,7 +1807,8 @@ export class WarButton extends WarElement {
         raw === 'custom' ||
         getRegisteredIntent(raw) !== undefined;
       if (!valid) {
-        const suggestion = closestOption(raw, BUILTIN_BUTTON_INTENTS) ?? 'primary';
+        const suggestion =
+          closestOption(raw, BUILTIN_BUTTON_INTENTS) ?? 'primary';
         this.emitDevWarning({
           code: 'invalid-intent',
           prop: 'intent',
@@ -1283,7 +1835,13 @@ export class WarButton extends WarElement {
     }
 
     const variant = this.resolvedVariant;
-    if ((changed.has('dashed') || changed.has('variant') || changed.has('appearance')) && this.dashed && variant === 'solid') {
+    if (
+      (changed.has('dashed') ||
+        changed.has('variant') ||
+        changed.has('appearance')) &&
+      this.dashed &&
+      variant === 'solid'
+    ) {
       this.emitDevWarning({
         code: 'dashed-with-solid',
         prop: 'dashed',
@@ -1294,7 +1852,13 @@ export class WarButton extends WarElement {
       });
     }
 
-    if ((changed.has('cta') || changed.has('variant') || changed.has('appearance')) && this.cta && variant === 'link') {
+    if (
+      (changed.has('cta') ||
+        changed.has('variant') ||
+        changed.has('appearance')) &&
+      this.cta &&
+      variant === 'link'
+    ) {
       this.emitDevWarning({
         code: 'cta-with-link',
         prop: 'cta',
@@ -1305,7 +1869,11 @@ export class WarButton extends WarElement {
       });
     }
 
-    if (changed.has('gradientFrom') && this.gradientFrom && !parseButtonColor(this.gradientFrom)) {
+    if (
+      changed.has('gradientFrom') &&
+      this.gradientFrom &&
+      !parseButtonColor(this.gradientFrom)
+    ) {
       this.emitDevWarning({
         code: 'invalid-gradient-from',
         prop: 'gradientFrom',
@@ -1315,7 +1883,11 @@ export class WarButton extends WarElement {
       });
     }
 
-    if (changed.has('gradientTo') && this.gradientTo && !parseButtonColor(this.gradientTo)) {
+    if (
+      changed.has('gradientTo') &&
+      this.gradientTo &&
+      !parseButtonColor(this.gradientTo)
+    ) {
       this.emitDevWarning({
         code: 'invalid-gradient-to',
         prop: 'gradientTo',
@@ -1391,7 +1963,8 @@ export class WarButton extends WarElement {
       const otherRect = sibling.getBoundingClientRect();
       if (otherRect.width === 0 && otherRect.height === 0) continue;
       const otherHit = (sibling as WarButton).hitArea;
-      const otherHitPx = parseLengthApproxPx(resolveHitAreaLength(otherHit)) ?? 0;
+      const otherHitPx =
+        parseLengthApproxPx(resolveHitAreaLength(otherHit)) ?? 0;
       const oW = Math.max(otherRect.width, otherHitPx);
       const oH = Math.max(otherRect.height, otherHitPx);
       const oCx = otherRect.left + otherRect.width / 2;
@@ -1424,18 +1997,6 @@ export class WarButton extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     if (
-      this.iconOnly &&
-      !this.label.trim() &&
-      (changed.has('iconOnly') || changed.has('label'))
-    ) {
-      devWarn(
-        'war-button',
-        'requires a label when icon-only is set.',
-        WarButton.development || isDevMode(),
-      );
-    }
-
-    if (
       this.cta &&
       this.resolvedVariant !== 'link' &&
       this.isConnected &&
@@ -1457,6 +2018,38 @@ export class WarButton extends WarElement {
       }
     }
 
+    this.watchForm(
+      (this.submitGuard || this.pendingOnSubmit) && this.type === 'submit'
+        ? (this.form ?? undefined)
+        : undefined,
+    );
+    this.renderRoot
+      .querySelector('[part=base]')
+      ?.classList.toggle(
+        this.pressedClassName || 'is-pressed',
+        this.press_.pressing,
+      );
+    if (this.press_.asking)
+      this.renderRoot.querySelector<HTMLElement>('[data-cancel]')?.focus();
+    this.checkContentRules();
+    this.checkMisuse();
+    this.syncChild();
+    this.syncPopup();
+    if (
+      changed.has('label') &&
+      changed.has('pressed') &&
+      changed.get('label') &&
+      changed.get('pressed') !== undefined
+    )
+      this.emitDevWarningOnce('toggle-label-change', {
+        code: 'toggle-label-change',
+        prop: 'label',
+        value: this.label,
+        suggestion: 'keep one label',
+        message:
+          'a toggle button label must not change with its state; aria-pressed conveys it.',
+      });
+    this.assignControlRef(this.control);
     const baseEl = this.renderRoot.querySelector<HTMLElement>('[part=base]');
     if (this.size === undefined) {
       const reflectedSize = baseEl?.dataset.size ?? 'md';
@@ -1473,10 +2066,10 @@ export class WarButton extends WarElement {
     if (activeShape === 'circle') {
       const hasName = Boolean(
         this.label.trim() ||
-          this.getAttribute('aria-label')?.trim() ||
-          this.getAttribute('aria-labelledby')?.trim() ||
-          this.slottedLabelText.trim() ||
-          this.textContent?.trim(),
+        this.getAttribute('aria-label')?.trim() ||
+        this.getAttribute('aria-labelledby')?.trim() ||
+        this.slottedLabelText.trim() ||
+        this.textContent?.trim(),
       );
       if (!hasName) {
         this.emitDevWarningOnce('circle-name', {
@@ -1499,7 +2092,9 @@ export class WarButton extends WarElement {
       if (width > 0) this.lockedStableWidth = width;
     }
 
-    const provider = this.isConnected ? resolveButtonProviderConfig(this) : undefined;
+    const provider = this.isConnected
+      ? resolveButtonProviderConfig(this)
+      : undefined;
     const effectiveHit =
       this.hitArea !== undefined ? this.hitArea : provider?.hitArea;
     const hitLen = resolveHitAreaLength(effectiveHit);
@@ -1511,6 +2106,99 @@ export class WarButton extends WarElement {
     this.measureLabelOverflow();
   }
 
+  private syncClassIcon(): void {
+    this.classIcon?.remove();
+    this.classIcon = undefined;
+    if (!this.iconClass?.trim()) return;
+    const icon = this.ownerDocument.createElement('i');
+    icon.className = this.iconClass.trim();
+    icon.slot = 'start';
+    icon.setAttribute('aria-hidden', 'true');
+    this.append(icon);
+    this.classIcon = icon;
+  }
+
+  private get badgeText(): { visible: string; spoken: string } | undefined {
+    if (this.badge === undefined || !Number.isFinite(this.badge)) return;
+    if (this.badge === 0 && this.hideWhenZero) return;
+    const { visible, exact } = formatButtonBadge(
+      this.badge,
+      this.badgeMax,
+      this.badgeFormat === 'compact',
+      this.locale,
+    );
+    const spoken = this.badgeLabel?.replace('{count}', exact) ?? exact;
+    return { visible, spoken };
+  }
+
+  private scheduleAnnouncement(): void {
+    if (this.announceTimer !== undefined) return;
+    this.announceTimer = setTimeout(() => {
+      this.announceTimer = undefined;
+      const message = [
+        this.badgeText?.spoken,
+        this.dot ? this.dotLabel : undefined,
+      ]
+        .filter(Boolean)
+        .join(', ');
+      if (message)
+        buttonLiveRegion(
+          this.ownerDocument,
+          this.announcePoliteness,
+        ).textContent = message;
+    }, this.announceThrottleMs);
+  }
+
+  private checkContentRules(): void {
+    const named = Boolean(
+      this.label.trim() ||
+      this.getAttribute('aria-label')?.trim() ||
+      this.getAttribute('aria-labelledby')?.trim(),
+    );
+    const warn = (code: string, prop: string, message: string) =>
+      this.emitDevWarningOnce(code, {
+        code,
+        prop,
+        value: '',
+        suggestion: prop,
+        message,
+      });
+    if (this.iconOnly && !named && this.a11yWarnings)
+      warn(
+        'icon-only-missing-name',
+        'aria-label',
+        'icon-only buttons require an accessible name via label, aria-label or aria-labelledby.',
+      );
+    if (this.iconOnly && this.dot && !this.dotLabel)
+      warn(
+        'dot-missing-label',
+        'dotLabel',
+        'dot on an icon-only button requires dotLabel.',
+      );
+    if (this.imageSrc && !named && !this.imageAlt && !this.textContent?.trim())
+      warn(
+        'image-missing-name',
+        'imageAlt',
+        'image content without a label requires aria-label or imageAlt.',
+      );
+    if (this.caret && !this.hasPopup)
+      warn(
+        'caret-missing-popup',
+        'hasPopup',
+        'caret requires has-popup so the popup is announced.',
+      );
+    if (
+      this.querySelector(
+        '[slot] :is(a[href],button,input,select,textarea,[tabindex]), [slot]:is(a[href],button,input,select,textarea,[tabindex])',
+      )
+    )
+      warn(
+        'focusable-slot-content',
+        'slot',
+        'button slots must not contain focusable elements.',
+      );
+  }
+
   private get hardDisabled(): boolean {
     return this.disabled || this.disabledByForm;
   }
@@ -1519,12 +2207,162 @@ export class WarButton extends WarElement {
     return this.softDisabled || this.focusableWhenDisabled;
   }
 
+  private get busy(): boolean {
+    return this.loading || this.pending;
+  }
+
   private get blocked(): boolean {
     return (
       this.hardDisabled ||
       this.isSoftDisabled ||
       this.loading ||
+      (this.pending && this.pendingPolicy === 'ignore') ||
       this.forcedState === 'disabled'
+    );
+  }
+
+  /** Serialisable snapshot of the current interaction state. */
+  getState(): WarButtonStateSnapshot {
+    const flags = {
+      disabled: this.hardDisabled,
+      softDisabled: this.isSoftDisabled,
+      loading: this.busy,
+      feedback: this.feedback,
+      readOnly: this.readOnly,
+      selected: this.pressed === true,
+    };
+    return {
+      ...flags,
+      state: resolveButtonState(flags),
+      spinnerVisible: this.spinnerShown,
+    };
+  }
+
+  /** Moves to a state programmatically; returns false when vetoed. */
+  setState(state: 'idle' | 'loading' | 'success' | 'error'): boolean {
+    if (state === 'success' || state === 'error')
+      return this.showFeedback(state, 'api', undefined);
+    if (!this.announceState(state, 'api')) return false;
+    this.clearFeedback();
+    this.pending = state === 'loading';
+    if (state === 'idle') this.loading = false;
+    return true;
+  }
+
+  /** Cancels timers and pending work and returns to idle. */
+  reset(): void {
+    this.activation?.abort();
+    this.activation = undefined;
+    this.submitted = false;
+    this.clearTimers();
+    this.pending = false;
+    this.loading = false;
+    this.spinnerShown = false;
+    this.clearFeedback();
+  }
+
+  private announceState(
+    to: string,
+    source: 'user' | 'promise' | 'timer' | 'api' | 'prop',
+  ): boolean {
+    const detail = { from: this.getState().state, to, source };
+    if (!this.emit('before-state-change', detail, { cancelable: true }))
+      return false;
+    queueMicrotask(() => this.emit('state-change', detail));
+    return true;
+  }
+
+  private clearFeedback(): void {
+    clearTimeout(this.feedbackTimer);
+    this.feedback = undefined;
+    this.feedbackText = '';
+  }
+
+  private clearTimers(): void {
+    clearTimeout(this.spinnerTimer);
+    clearTimeout(this.feedbackTimer);
+    this.spinnerTimer = undefined;
+  }
+
+  private showFeedback(
+    state: 'success' | 'error',
+    source: 'promise' | 'api',
+    error: unknown,
+  ): boolean {
+    if (!this.announceState(state, source)) return false;
+    clearTimeout(this.feedbackTimer);
+    this.pending = false;
+    this.loading = false;
+    this.feedback = state;
+    const text =
+      state === 'success'
+        ? this.successText
+        : typeof this.errorText === 'function'
+          ? this.errorText(error)
+          : this.errorText;
+    this.feedbackText = text ?? '';
+    if (text)
+      buttonLiveRegion(
+        this.ownerDocument,
+        state === 'error' ? 'assertive' : 'polite',
+      ).textContent = text;
+    if (this.feedbackDuration > 0)
+      this.feedbackTimer = setTimeout(() => {
+        if (this.announceState('idle', 'timer')) this.clearFeedback();
+      }, this.feedbackDuration);
+    return true;
+  }
+
+  private syncSpinner(): void {
+    clearTimeout(this.spinnerTimer);
+    this.spinnerTimer = undefined;
+    const show = () => {
+      this.spinnerShown = true;
+      this.spinnerSince = Date.now();
+      buttonLiveRegion(this.ownerDocument, 'polite').textContent =
+        this.loadingText || 'Loading';
+    };
+    if (this.busy) {
+      if (this.spinnerShown) return;
+      if (this.spinnerDelay > 0)
+        this.spinnerTimer = setTimeout(show, this.spinnerDelay);
+      else show();
+      return;
+    }
+    if (!this.spinnerShown) return;
+    const rest = this.spinnerMinDuration - (Date.now() - this.spinnerSince);
+    if (rest > 0)
+      this.spinnerTimer = setTimeout(() => (this.spinnerShown = false), rest);
+    else this.spinnerShown = false;
+  }
+
+  private runActivation(nativeEvent: Event | undefined): void {
+    if (this.pendingPolicy === 'restart') this.activation?.abort();
+    const controller = new AbortController();
+    this.activation = controller;
+    const result = this.onActivate?.({
+      pointerType: this.press_.pointerType,
+      signal: controller.signal,
+      nativeEvent,
+    });
+    this.emit('activate', { pointerType: this.press_.pointerType });
+    this.press_.pointerType = 'virtual';
+    if (!isThenable(result) || !this.autoLoading) return;
+    if (!this.announceState('loading', 'promise')) return;
+    this.clearFeedback();
+    this.pending = true;
+    result.then(
+      () => {
+        if (controller.signal.aborted || this.activation !== controller) return;
+        this.onSettled?.();
+        this.showFeedback('success', 'promise', undefined);
+      },
+      (error: unknown) => {
+        if (controller.signal.aborted || this.activation !== controller) return;
+        this.onSettled?.(error);
+        this.emit('settled', { error });
+        this.showFeedback('error', 'promise', error);
+      },
     );
   }
 
@@ -1539,7 +2377,8 @@ export class WarButton extends WarElement {
       .some(
         (node) =>
           node.nodeType === Node.ELEMENT_NODE ||
-          (node.nodeType === Node.TEXT_NODE && (node.textContent?.trim() ?? '') !== ''),
+          (node.nodeType === Node.TEXT_NODE &&
+            (node.textContent?.trim() ?? '') !== ''),
       );
     if (hasContent !== this.hasStartSlot) {
       this.hasStartSlot = hasContent;
@@ -1553,7 +2392,8 @@ export class WarButton extends WarElement {
       .some(
         (node) =>
           node.nodeType === Node.ELEMENT_NODE ||
-          (node.nodeType === Node.TEXT_NODE && (node.textContent?.trim() ?? '') !== ''),
+          (node.nodeType === Node.TEXT_NODE &&
+            (node.textContent?.trim() ?? '') !== ''),
       );
     if (hasContent !== this.hasEndSlot) {
       this.hasEndSlot = hasContent;
@@ -1574,7 +2414,10 @@ export class WarButton extends WarElement {
   };
 
   private readonly handleTooltipOpen = (): void => {
-    if (this.truncateTooltip && this.isLabelTruncated && !this.tooltipDismissed) {
+    const hasText =
+      (this.truncateTooltip && this.isLabelTruncated) ||
+      (this.isSoftDisabled && Boolean(this.disabledReason));
+    if (hasText && !this.tooltipDismissed) {
       this.tooltipOpen = true;
     }
   };
@@ -1585,32 +2428,156 @@ export class WarButton extends WarElement {
   };
 
   private readonly handleButtonKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && this.tooltipOpen) {
-      this.tooltipOpen = false;
-      this.tooltipDismissed = true;
-      event.stopPropagation();
-    }
-  };
-
-  private readonly handleLinkKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && this.tooltipOpen) {
-      this.tooltipOpen = false;
-      this.tooltipDismissed = true;
-      event.stopPropagation();
+    if (event.key === 'Escape') {
+      this.press_.end(false, event);
+      this.press_.disarm('escape');
+      if (this.tooltipOpen) {
+        this.tooltipOpen = false;
+        this.tooltipDismissed = true;
+        event.stopPropagation();
+      }
       return;
     }
-    if (this.href === undefined && event.key === 'Enter' && !this.blocked) {
-      event.preventDefault();
-      this.click();
+    if (this.popupId && !this.blocked) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        void this.openPopup(event.key === 'ArrowDown' ? 'first' : 'last');
+        return;
+      }
+    }
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const link = (event.currentTarget as Element).matches('a[href]');
+    if (link && event.key === 'Enter') {
+      this.press_.pointerType = 'keyboard';
+      return;
+    }
+    event.preventDefault();
+    if (this.blocked || event.isComposing) return;
+    if (event.repeat && !(this.allowKeyRepeat && event.key === 'Enter')) return;
+    if (!this.press_.start('keyboard', event)) return;
+    if (event.key === 'Enter' && this.holdToConfirmMs <= 0) {
+      this.press_.end(true, event);
+      if (this.popupId && !this.expanded) void this.openPopup('first');
+      else this.click();
     }
   };
 
-  private readonly handleClick = (event: MouseEvent): void => {
+  private readonly handleKeyup = (event: KeyboardEvent): void => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    event.preventDefault();
+    if (!this.press_.pressing) return;
+    this.press_.end(true, event);
+    if (this.popupId && !this.expanded) void this.openPopup('first');
+    else this.click();
+  };
+
+  private readonly handlePointerDown = (event: PointerEvent): void => {
     if (this.blocked) {
       event.preventDefault();
-      event.stopImmediatePropagation();
       return;
     }
+    if (event.button > 0) return;
+    const type = event.pointerType;
+    this.press_.start(
+      type === 'touch' || type === 'pen' ? type : 'mouse',
+      event,
+    );
+  };
+
+  private readonly handlePointerUp = (event: PointerEvent): void => {
+    this.press_.end(true, event);
+  };
+
+  private readonly handlePointerCancel = (event: PointerEvent): void => {
+    this.press_.end(false, event);
+  };
+
+  private readonly handlePointerLeave = (event: PointerEvent): void => {
+    this.press_.leave(event);
+  };
+
+  private readonly handlePointerEnter = (event: PointerEvent): void => {
+    this.press_.enter(event);
+  };
+
+  private readonly handlePointerMove = (event: PointerEvent): void => {
+    this.press_.move(event);
+  };
+
+  private readonly handleBlur = (event: FocusEvent): void => {
+    this.press_.end(false, event);
+    if (this.disarmOnBlur) this.press_.disarm('blur');
+  };
+
+  /** Activates through every guard; resolves whether the action ran at once. */
+  async activate(): Promise<boolean> {
+    await this.updateComplete;
+    this.lastOutcome = false;
+    this.click();
+    return this.lastOutcome;
+  }
+
+  /** Reproduces the full press lifecycle, then activates. */
+  async press(): Promise<boolean> {
+    await this.updateComplete;
+    if (this.blocked || !this.press_.start('virtual')) return false;
+    this.press_.end(true);
+    return this.activate();
+  }
+
+  private readonly onGuardedSubmit = (): void => {
+    this.submitted = true;
+    if (this.pendingOnSubmit && this.submitting) this.setState('loading');
+  };
+
+  private readonly onGuardedReset = (): void => {
+    this.submitted = false;
+    if (this.pendingOnSubmit) this.setState('idle');
+  };
+
+  private watchForm(form: HTMLFormElement | undefined): void {
+    if (form === this.guardedForm) return;
+    this.guardedForm?.removeEventListener('submit', this.onGuardedSubmit);
+    this.guardedForm?.removeEventListener('reset', this.onGuardedReset);
+    form?.addEventListener('submit', this.onGuardedSubmit);
+    form?.addEventListener('reset', this.onGuardedReset);
+    this.guardedForm = form;
+  }
+
+  private readonly handleClick = (event: MouseEvent): void => {
+    const drop = () => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    if (this.blocked || this.readOnly) {
+      if (this.pending) this.press_.ignorePending();
+      drop();
+      return;
+    }
+    if (this.submitGuard && this.type === 'submit' && this.submitted) {
+      this.onActivateIgnored?.({ reason: 'submit-guard' });
+      drop();
+      return;
+    }
+    const verdict = this.press_.gate(event, () => {
+      if (this.blocked) return;
+      this.perform(event);
+      if (this.href !== undefined)
+        this.ownerDocument.defaultView?.open(
+          this.href,
+          this.target ?? '_self',
+          'noopener',
+        );
+    });
+    if (verdict !== 'now') {
+      drop();
+      return;
+    }
+    this.perform(event);
+  };
+
+  private perform(event: MouseEvent): void {
+    this.lastOutcome = true;
     if (!this.emit('click', { type: this.type }, { cancelable: true })) {
       event.preventDefault();
       return;
@@ -1621,11 +2588,17 @@ export class WarButton extends WarElement {
       !this.closest('war-button-group')
     ) {
       const next = !this.pressed;
-      this.pressed = next;
+      if (!this.controlled) this.pressed = next;
+      if (this.toggleable && !this.controlled) this.selected = next;
       this.onPressedChange?.(next);
       this.emit('button-pressed-change', { pressed: next });
+      this.emit('selected-change', { selected: next, originalEvent: event });
     }
-    if (this.href !== undefined || this.as === 'a') return;
+    this.press_.schedule(() => this.runActivation(event));
+    if (this.href || this.as === 'a') {
+      this.routeLink(event);
+      return;
+    }
     const form = this.form;
     if (!form) return;
     if (this.type === 'reset') form.reset();
@@ -1636,23 +2609,124 @@ export class WarButton extends WarElement {
     submitter.type = 'submit';
     submitter.name = this.name;
     submitter.value = this.value;
+    for (const [name, value] of [
+      ['formaction', this.formAction],
+      ['formmethod', this.formMethod],
+      ['formenctype', this.formEnctype],
+      ['formtarget', this.formTarget],
+    ] as const)
+      if (value) submitter.setAttribute(name, value);
+    submitter.formNoValidate = this.formNoValidate;
     form.append(submitter);
+    this.submitting = true;
     try {
       form.requestSubmit(submitter);
     } finally {
+      this.submitting = false;
       submitter.remove();
     }
+  }
+
+  private syncPopup(): void {
+    const popup =
+      this.popupId && this.expanded
+        ? (this.ownerDocument.getElementById(this.popupId) ?? undefined)
+        : undefined;
+    const control = this.control;
+    if (popup) control?.setAttribute('aria-controls', popup.id);
+    else control?.removeAttribute('aria-controls');
+    if (control && 'ariaControlsElements' in control)
+      control.ariaControlsElements = popup ? [popup] : null;
+    if (popup === this.popup) return;
+    this.popup?.removeEventListener('keydown', this.onPopupKeydown);
+    popup?.addEventListener('keydown', this.onPopupKeydown);
+    this.popup = popup;
+  }
+
+  private readonly onPopupKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' && event.key !== 'Tab') return;
+    // Focus returns to the button first, so Tab continues from it.
+    this.control?.focus();
+    this.click();
   };
 
+  private async openPopup(edge: 'first' | 'last'): Promise<void> {
+    if (!this.expanded) this.click();
+    // The owner renders the popup in response to the click.
+    await new Promise((done) => setTimeout(done));
+    const items = this.ownerDocument
+      .getElementById(this.popupId ?? '')
+      ?.querySelectorAll<HTMLElement>(
+        '[role^=menuitem],[role=option],button,a[href]',
+      );
+    items?.[edge === 'first' ? 0 : items.length - 1]?.focus();
+  }
+
+  private routeLink(event: MouseEvent): void {
+    const { href, target, download, navigate } = this;
+    if (!href || !navigate) return;
+    if (!shouldRouteButtonClick(event, target, download)) return;
+    event.preventDefault();
+    navigate(href);
+  }
+
+  private closeConfirm(confirmed: boolean): void {
+    this.press_.answer(confirmed);
+    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus();
+  }
+
+  private labelledByText(): string {
+    const ids = this.getAttribute('aria-labelledby')?.split(/\s+/u) ?? [];
+    return ids
+      .map((id) => this.ownerDocument.getElementById(id)?.textContent?.trim())
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  private wrapIcon(graphic: unknown, name: string | undefined): unknown {
+    if (graphic === nothing || !name) return graphic;
+    const decorative = this.iconDecorative;
+    return html`<span
+      part="icon"
+      data-icon=${name}
+      ?data-icon-mirror=${this.iconMirror}
+      role=${ifDefined(decorative ? undefined : 'img')}
+      aria-label=${ifDefined(decorative ? undefined : this.iconLabel)}
+      aria-hidden=${ifDefined(decorative ? 'true' : undefined)}
+      >${graphic}</span
+    >`;
+  }
+
   override render() {
+    if (this.asChild)
+      return html`<slot @slotchange=${() => this.requestUpdate()}></slot>`;
     const mode = this.loadingMode;
     const replaced = mode === 'replace' && (this.loadingText ?? '') !== '';
     const rawText = this.slottedLabelText || this.textContent?.trim() || '';
     const fullLabelText = this.label.trim() || rawText;
-    const label =
+    const badge = this.badgeText;
+    const spokenExtras = [
+      badge?.spoken,
+      this.dot ? this.dotLabel : undefined,
+      this.descriptionPlacement && !this.describeDescription
+        ? this.description
+        : undefined,
+    ].filter(Boolean);
+    const explicitName =
       this.label.trim() ||
+      this.getAttribute('aria-label')?.trim() ||
+      this.labelledByText() ||
       (mode === 'hide' ? rawText : '') ||
-      undefined;
+      (this.imageSrc && !rawText ? this.imageAlt : '') ||
+      '';
+    const newTab = this.newTabIndicator && this.target === '_blank';
+    const label = explicitName
+      ? [
+          explicitName,
+          ...spokenExtras,
+          ...(newTab ? [this.newTabText] : []),
+        ].join(', ')
+      : undefined;
     const locked = this.lockedWidth;
     const variant = this.resolvedVariant;
     const intent = this.resolvedIntent;
@@ -1677,7 +2751,9 @@ export class WarButton extends WarElement {
     const effSize =
       this.size !== undefined ? this.size : (provider.size ?? 'md');
     const effDensity =
-      this.density !== undefined ? this.density : (provider.density ?? 'comfortable');
+      this.density !== undefined
+        ? this.density
+        : (provider.density ?? 'comfortable');
     const effShape =
       this.shape !== undefined ? this.shape : (provider.shape ?? 'default');
     const effFullWidth = this.block
@@ -1690,7 +2766,9 @@ export class WarButton extends WarElement {
         ? this.contentAlign
         : (provider.contentAlign ?? 'center');
     const effOverflow =
-      this.overflow !== undefined ? this.overflow : (provider.overflow ?? 'visible');
+      this.overflow !== undefined
+        ? this.overflow
+        : (provider.overflow ?? 'visible');
     const effHitArea =
       this.hitArea !== undefined ? this.hitArea : (provider.hitArea ?? 'none');
     const effHitPointer =
@@ -1744,7 +2822,10 @@ export class WarButton extends WarElement {
         (v) => enumOr(v, BUTTON_OVERFLOWS, undefined),
       );
 
-      const combinedSeries = {} as Record<WarButtonBreakpointKey, ResponsiveRuleInput>;
+      const combinedSeries = {} as Record<
+        WarButtonBreakpointKey,
+        ResponsiveRuleInput
+      >;
       for (const bp of ['base', 'sm', 'md', 'lg', 'xl'] as const) {
         if (shapeSeries[bp] === 'circle' && fwSeries[bp]) {
           this.emitDevWarningOnce(`circle-fw:${bp}`, {
@@ -1777,17 +2858,14 @@ export class WarButton extends WarElement {
       if (this.responsive === 'container') {
         hasContainer = Boolean(findContainerAncestor(this, this.containerName));
         if (!hasContainer && this.isConnected) {
-          this.emitDevWarningOnce(
-            `no-container:${this.containerName ?? ''}`,
-            {
-              code: 'missing-container-ancestor',
-              prop: 'responsive',
-              value: 'container',
-              suggestion: 'add container-type: inline-size to an ancestor',
-              message:
-                'responsive="container" found no ancestor with container-type: inline-size; falling back to viewport breakpoints.',
-            },
-          );
+          this.emitDevWarningOnce(`no-container:${this.containerName ?? ''}`, {
+            code: 'missing-container-ancestor',
+            prop: 'responsive',
+            value: 'container',
+            suggestion: 'add container-type: inline-size to an ancestor',
+            message:
+              'responsive="container" found no ancestor with container-type: inline-size; falling back to viewport breakpoints.',
+          });
         }
       }
 
@@ -1814,11 +2892,18 @@ export class WarButton extends WarElement {
         });
       }
       baseFullWidth = rawFullWidth && baseShape !== 'circle';
-      baseContentAlign = enumOr(effContentAlign, BUTTON_CONTENT_ALIGNS, 'center');
+      baseContentAlign = enumOr(
+        effContentAlign,
+        BUTTON_CONTENT_ALIGNS,
+        'center',
+      );
       baseOverflow = enumOr(effOverflow, BUTTON_OVERFLOWS, 'visible');
     }
 
-    this.syncHostAttr('data-shape', baseShape !== 'default' ? baseShape : undefined);
+    this.syncHostAttr(
+      'data-shape',
+      baseShape !== 'default' ? baseShape : undefined,
+    );
     this.syncHostAttr('data-full-width', baseFullWidth || undefined);
     this.syncHostAttr(
       'data-fluid',
@@ -1862,12 +2947,13 @@ export class WarButton extends WarElement {
       customStyles['--war-button-max-width'] = maxW.value;
     }
 
+    const lines = this.maxLines ?? this.labelLines;
     const clampedLines =
       baseOverflow === 'wrap' &&
-      this.maxLines !== undefined &&
-      Number.isFinite(this.maxLines) &&
-      this.maxLines > 1
-        ? Math.round(this.maxLines)
+      lines !== undefined &&
+      Number.isFinite(lines) &&
+      lines > 1
+        ? Math.round(lines)
         : undefined;
     if (clampedLines !== undefined) {
       customStyles['--_btn-max-lines'] = String(clampedLines);
@@ -1878,11 +2964,13 @@ export class WarButton extends WarElement {
       customStyles['--_btn-hit-area'] = hitAreaLen;
     }
 
+    const gap = normalizeCssLength(this.iconGap);
+    if (gap.value && !gap.isNegative)
+      customStyles['--war-button-gap'] = gap.value;
+
     const registeredColor = getRegisteredIntent(intent);
     const activeCustomColor =
-      intent === 'custom'
-        ? this.customColor
-        : registeredColor;
+      intent === 'custom' ? this.customColor : registeredColor;
     const isCustomIntent = Boolean(
       activeCustomColor && parseButtonColor(activeCustomColor),
     );
@@ -1963,9 +3051,46 @@ export class WarButton extends WarElement {
       }
     }
 
+    const stateIcon =
+      this.iconStates?.[
+        this.busy
+          ? 'loading'
+          : (this.feedback ?? (this.pressed ? 'pressed' : 'default'))
+      ] ??
+      (this.pressed ? this.iconPressed : undefined) ??
+      this.iconStates?.['default'];
+    const shorthandEnd = this.iconPosition === 'end';
+    const startName =
+      stateIcon ??
+      this.iconStart ??
+      this.startIcon ??
+      (shorthandEnd ? undefined : this.icon);
+    const endName = this.iconEnd ?? (shorthandEnd ? this.icon : undefined);
     const startGraphic = this.hasStartSlot
       ? nothing
-      : renderButtonStartGraphic(this.startIcon, this.intentIcon, intent);
+      : this.avatarName !== undefined || this.avatarSrc
+        ? renderButtonAvatar(
+            this.avatarSrc,
+            this.avatarName ?? rawText,
+            this.avatarFailed,
+            () => (this.avatarFailed = true),
+          )
+        : this.imageSrc
+          ? html`<img
+              part="image"
+              src=${this.imageSrc}
+              alt=${explicitName || rawText ? '' : (this.imageAlt ?? '')}
+              draggable="false"
+            />`
+          : this.iconSprite
+            ? renderButtonSvgSprite(this.iconSprite)
+            : this.wrapIcon(
+                renderButtonStartGraphic(startName, this.intentIcon, intent),
+                startName,
+              );
+    const endGraphic = endName
+      ? this.wrapIcon(renderButtonStartGraphic(endName, false, intent), endName)
+      : nothing;
 
     const candidates =
       Array.isArray(this.stableWidth) && !baseFullWidth
@@ -1973,34 +3098,186 @@ export class WarButton extends WarElement {
         : undefined;
     const hasCandidates = Boolean(candidates && candidates.length > 0);
 
-    const activeLabelBody = replaced ? this.loadingText : html`<slot @slotchange=${this.onDefaultSlotChange}></slot>`;
+    const below = this.descriptionPlacement === 'below';
+    const shortcut = this.shortcut
+      ? parseButtonShortcut(
+          this.shortcut,
+          /Mac|iPhone|iPad/u.test(
+            this.ownerDocument.defaultView?.navigator.platform ?? '',
+          ),
+        )
+      : undefined;
+    const snapshot = this.getState();
+    const reason =
+      this.isSoftDisabled && this.disabledReason
+        ? this.disabledReason
+        : undefined;
+    const activeLabelBody = replaced
+      ? this.loadingText
+      : this.press_.armed
+        ? this.confirmText
+        : this.feedbackText
+          ? this.feedbackText
+          : html`<slot name="label"
+              ><slot @slotchange=${this.onDefaultSlotChange}></slot
+            ></slot>`;
     const labelHidden = mode === 'hide' || baseShape === 'circle';
     const hasTooltip =
       this.truncateTooltip && this.isLabelTruncated && fullLabelText !== '';
 
-    const contents = html`
-      ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}
+    const defaultContents = html`
+      ${
+        this.spinnerShown
+          ? html`<span part="spinner" aria-hidden="true"></span>`
+          : nothing
+      }
       <span part="start"
         ><slot name="start" @slotchange=${this.onStartSlotChange}
           >${startGraphic}</slot
         ></span
       >
-      <span
-        part="label"
-        ?data-hidden=${labelHidden}
-        ?data-stable-candidates=${hasCandidates}
-        >${hasCandidates
-          ? html`<span part="label-slot">${activeLabelBody}</span>${candidates!.map(
-                (candidate) =>
-                  html`<span part="label-candidate" aria-hidden="true">${candidate}</span>`,
-              )}`
-          : activeLabelBody}</span
+      <span part="text"
+        ><span
+          part="label"
+          ?data-hidden=${labelHidden}
+          ?data-stable-candidates=${hasCandidates}
+          >${
+            hasCandidates
+              ? html`<span part="label-slot">${activeLabelBody}</span
+                  >${candidates!.map(
+                    (candidate) =>
+                      html`<span part="label-candidate" aria-hidden="true"
+                        >${candidate}</span
+                      >`,
+                  )}`
+              : activeLabelBody
+          }</span
+        ><slot name="description"
+          >${
+            below && this.description
+              ? html`<span part="description" id=${`${this.tooltipId}-desc`}
+                  >${this.description}</span
+                >`
+              : nothing
+          }</slot
+        ></span
       >
       <span part="end"
-        ><slot name="end" @slotchange=${this.onEndSlotChange}></slot
+        >${endGraphic}<slot
+          name="end"
+          @slotchange=${this.onEndSlotChange}
+        ></slot
       ></span>
+      <slot name="shortcut">${renderButtonKbd(shortcut)}</slot>
+      <slot name="badge"
+        >${
+          badge
+            ? html`<span
+                  part="badge"
+                  aria-hidden="true"
+                  data-placement=${this.badgePlacement ?? 'inline'}
+                  >${badge.visible}</span
+                >${
+                  explicitName
+                    ? nothing
+                    : html`<span class="sr-only">${badge.spoken}</span>`
+                }`
+            : nothing
+        }</slot
+      >
+      ${
+        this.dot
+          ? html`<span
+                part="dot"
+                aria-hidden="true"
+                data-status=${this.dot}
+                data-placement=${this.iconOnly ? 'corner' : 'inline'}
+              ></span
+              >${
+                this.dotLabel && !explicitName
+                  ? html`<span class="sr-only">${this.dotLabel}</span>`
+                  : nothing
+              }`
+          : nothing
+      }
+      ${
+        this.caret
+          ? html`<slot name="caret"
+              ><svg
+                part="caret"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="m6 9 6 6 6-6" /></svg
+            ></slot>`
+          : nothing
+      }
     `;
+    const hold = this.press_.holdProgress
+      ? html`<span
+          part="hold"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="1"
+          aria-valuenow=${this.press_.holdProgress.toFixed(2)}
+          style=${styleMap({
+            'inline-size': `${this.press_.holdProgress * 100}%`,
+          })}
+        ></span>`
+      : nothing;
+    const newTabNode = newTab
+      ? html`<span part="new-tab" aria-hidden="true">↗</span>${
+            explicitName
+              ? nothing
+              : html`<span class="sr-only">${this.newTabText}</span>`
+          }`
+      : nothing;
+    const contents = this.renderContent
+      ? this.renderContent({
+          label: fullLabelText,
+          pressed: this.pressed,
+          loading: this.busy,
+          disabled: this.hardDisabled,
+          badge: this.badge,
+        })
+      : defaultContents;
 
+    const confirmNode = this.press_.asking
+      ? html`<span
+          part="confirm"
+          role="alertdialog"
+          aria-label=${this.confirmMessage}
+          @keydown=${(event: KeyboardEvent) => {
+            if (event.key === 'Escape') this.closeConfirm(false);
+          }}
+          >${this.confirmMessage}<button
+            type="button"
+            data-cancel
+            @click=${() => this.closeConfirm(false)}
+          >
+            ${this.cancelText}</button
+          ><button
+            type="button"
+            data-accept
+            @click=${() => this.closeConfirm(true)}
+          >
+            OK
+          </button></span
+        >`
+      : nothing;
+    const reasonNode = reason
+      ? html`<span
+          part="tooltip"
+          id=${`${this.tooltipId}-reason`}
+          role="tooltip"
+          ?hidden=${!this.tooltipOpen}
+          >${reason}</span
+        >`
+      : nothing;
     const tooltipNode = hasTooltip
       ? html`<span
           part="tooltip"
@@ -2012,16 +3289,164 @@ export class WarButton extends WarElement {
       : nothing;
 
     const renderAsLink =
-      this.as === 'a' || (this.as !== 'button' && this.href !== undefined);
+      this.as === 'a' || (this.as === undefined && Boolean(this.href));
+    const href =
+      this.hardDisabled || this.isSoftDisabled
+        ? undefined
+        : this.href || undefined;
+    const active = isButtonRouteActive(
+      this.href,
+      this.currentHref,
+      this.activeMatch,
+    );
+    const native = this.as !== 'div' && this.as !== 'span';
+    const tag =
+      this.as === 'div'
+        ? literal`div`
+        : this.as === 'span'
+          ? literal`span`
+          : literal`button`;
 
     const sizeAttr = typeof baseSize === 'string' ? baseSize : 'md';
     const customSizeFlag = typeof baseSize !== 'string';
 
     if (renderAsLink) {
-      return html`${responsiveStyleBlock
-          ? html`<style>${responsiveStyleBlock}</style>`
-          : nothing}<a
+      return html`${
+          responsiveStyleBlock
+            ? html`<style>
+                ${responsiveStyleBlock}
+              </style>`
+            : nothing
+        }<a
+          part="base"
+          data-variant=${variant}
+          data-intent=${intent}
+          data-size=${sizeAttr}
+          ?data-custom-size=${customSizeFlag}
+          data-density=${baseDensity}
+          data-shape=${baseShape}
+          data-content-align=${baseContentAlign}
+          data-overflow=${baseOverflow}
+          data-icon-align=${ifDefined(
+            this.iconAlign !== 'center' ? this.iconAlign : undefined,
+          )}
+          data-text-align=${ifDefined(this.textAlign)}
+          data-max-lines=${ifDefined(
+            this.maxLines !== undefined ? String(this.maxLines) : undefined,
+          )}
+          ?data-clamped=${clampedLines !== undefined}
+          ?data-multiline=${this.isMultiline}
+          ?data-full-width=${baseFullWidth}
+          ?data-has-end=${this.hasEndSlot}
+          ?data-min-width=${hasMinWidth}
+          ?data-mirror-rtl=${this.mirrorIconsInRtl}
+          data-dir=${this.resolvedDir}
+          data-hit-area=${ifDefined(hitAreaLen ? effHitPointer : undefined)}
+          ?data-custom-intent=${isCustomIntent}
+          ?data-inverse=${inverse}
+          ?data-dashed=${isDashed}
+          ?data-cta=${isCta}
+          ?data-attention=${isAttention}
+          ?data-gradient-flat=${isGradientFlat}
+          data-elevation=${ifDefined(
+            variant === 'elevated' ? String(this.elevation) : undefined,
+          )}
+          data-underline=${ifDefined(
+            variant === 'link' ? this.underline : undefined,
+          )}
+          data-forced-state=${ifDefined(
+            this.forcedState && this.forcedState !== 'rest'
+              ? this.forcedState
+              : undefined,
+          )}
+          href=${ifDefined(href)}
+          hreflang=${ifDefined(this.hrefLang)}
+          ping=${ifDefined(this.ping)}
+          referrerpolicy=${ifDefined(this.referrerPolicy || undefined)}
+          aria-current=${ifDefined(active ? this.ariaCurrentValue : undefined)}
+          ?data-active=${active}
+          target=${ifDefined(this.target)}
+          rel=${ifDefined(
+            buttonRel(
+              this.rel,
+              this.target,
+              this.href,
+              this.external,
+              this.ownerDocument.baseURI,
+            ),
+          )}
+          download=${ifDefined(this.download)}
+          role=${ifDefined(href === undefined ? 'link' : undefined)}
+          tabindex=${ifDefined(
+            this.hardDisabled && !this.focusableWhenDisabled
+              ? -1
+              : href === undefined
+                ? 0
+                : undefined,
+          )}
+          aria-busy=${String(this.busy)}
+          data-state=${snapshot.state}
+          ?data-loading=${this.busy}
+          ?data-spinner-visible=${this.spinnerShown}
+          data-spinner-placement=${this.spinnerPlacement ?? 'start'}
+          ?data-selected=${this.pressed === true}
+          ?data-readonly=${this.readOnly}
+          ?data-pressed=${this.press_.pressing}
+          @keyup=${this.handleKeyup}
+          @pointerdown=${this.handlePointerDown}
+          @pointerup=${this.handlePointerUp}
+          @pointercancel=${this.handlePointerCancel}
+          @pointerleave=${this.handlePointerLeave}
+          @pointerenter=${this.handlePointerEnter}
+          @pointermove=${this.handlePointerMove}
+          @blur=${this.handleBlur}
+          aria-disabled=${String(this.blocked)}
+          aria-describedby=${ifDefined(
+            [
+              hasTooltip ? this.tooltipId : '',
+              below && this.describeDescription && this.description
+                ? `${this.tooltipId}-desc`
+                : '',
+              reason ? `${this.tooltipId}-reason` : '',
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined,
+          )}
+          aria-expanded=${ifDefined(
+            this.expanded === undefined ? undefined : String(this.expanded),
+          )}
+          aria-haspopup=${ifDefined(this.hasPopup)}
+          aria-keyshortcuts=${ifDefined(shortcut?.aria)}
+          aria-label=${ifDefined(label)}
+          style=${styleMap(customStyles)}
+          ?data-locked=${locked !== undefined}
+          @click=${this.handleClick}
+          @keydown=${this.handleButtonKeydown}
+          @mouseenter=${this.handleTooltipOpen}
+          @mouseleave=${this.handleTooltipClose}
+          @focusin=${this.handleTooltipOpen}
+          @focusout=${this.handleTooltipClose}
+          >${contents}${hold}${newTabNode}</a
+        >${tooltipNode}${reasonNode}${confirmNode}`;
+    }
+
+    return staticHtml`${
+      responsiveStyleBlock
+        ? html`<style>
+            ${responsiveStyleBlock}
+          </style>`
+        : nothing
+    }<${tag}
         part="base"
+        type=${ifDefined(native ? 'button' : undefined)}
+        role=${ifDefined(native ? undefined : 'button')}
+        tabindex=${ifDefined(
+          native
+            ? undefined
+            : this.hardDisabled && !this.focusableWhenDisabled
+              ? -1
+              : 0,
+        )}
         data-variant=${variant}
         data-intent=${intent}
         data-size=${sizeAttr}
@@ -2062,99 +3487,60 @@ export class WarButton extends WarElement {
             ? this.forcedState
             : undefined,
         )}
-        href=${ifDefined(this.hardDisabled ? undefined : this.href)}
-        target=${ifDefined(this.target)}
-        rel=${ifDefined(
-          this.rel ?? (this.target === '_blank' ? 'noopener' : undefined),
-        )}
-        download=${ifDefined(this.download)}
-        role=${ifDefined(
-          this.hardDisabled || this.href === undefined ? 'link' : undefined,
-        )}
-        tabindex=${ifDefined(
-          this.hardDisabled ? -1 : this.href === undefined ? 0 : undefined,
-        )}
-        aria-busy=${String(this.loading)}
+        ?disabled=${native && this.hardDisabled}
+        aria-busy=${String(this.busy)}
+        data-state=${snapshot.state}
+        ?data-loading=${this.busy}
+        ?data-spinner-visible=${this.spinnerShown}
+        data-spinner-placement=${this.spinnerPlacement ?? 'start'}
+        ?data-selected=${this.pressed === true}
+        ?data-readonly=${this.readOnly}
+        ?data-pressed=${this.press_.pressing}
+        @keyup=${this.handleKeyup}
+        @pointerdown=${this.handlePointerDown}
+        @pointerup=${this.handlePointerUp}
+        @pointercancel=${this.handlePointerCancel}
+        @pointerleave=${this.handlePointerLeave}
+        @pointerenter=${this.handlePointerEnter}
+        @pointermove=${this.handlePointerMove}
+        @blur=${this.handleBlur}
         aria-disabled=${String(this.blocked)}
-        aria-describedby=${ifDefined(hasTooltip ? this.tooltipId : undefined)}
+        aria-pressed=${ifDefined(
+          this.pressed === undefined ? undefined : String(this.pressed),
+        )}
+        aria-description=${ifDefined(
+          this.descriptionPlacement
+            ? undefined
+            : this.description?.trim() || undefined,
+        )}
+        aria-describedby=${ifDefined(
+          [
+            hasTooltip ? this.tooltipId : '',
+            below && this.describeDescription && this.description
+              ? `${this.tooltipId}-desc`
+              : '',
+            reason ? `${this.tooltipId}-reason` : '',
+          ]
+            .filter(Boolean)
+            .join(' ') || undefined,
+        )}
+        aria-expanded=${ifDefined(
+          this.expanded === undefined ? undefined : String(this.expanded),
+        )}
+        aria-haspopup=${ifDefined(this.hasPopup)}
+        aria-keyshortcuts=${ifDefined(shortcut?.aria)}
         aria-label=${ifDefined(label)}
         style=${styleMap(customStyles)}
         ?data-locked=${locked !== undefined}
         @click=${this.handleClick}
-        @keydown=${this.handleLinkKeydown}
+        @keydown=${this.handleButtonKeydown}
         @mouseenter=${this.handleTooltipOpen}
         @mouseleave=${this.handleTooltipClose}
         @focusin=${this.handleTooltipOpen}
         @focusout=${this.handleTooltipClose}
-        >${contents}</a
-      >${tooltipNode}`;
-    }
-
-    return html`${responsiveStyleBlock
-        ? html`<style>${responsiveStyleBlock}</style>`
-        : nothing}<button
-      part="base"
-      type="button"
-      data-variant=${variant}
-      data-intent=${intent}
-      data-size=${sizeAttr}
-      ?data-custom-size=${customSizeFlag}
-      data-density=${baseDensity}
-      data-shape=${baseShape}
-      data-content-align=${baseContentAlign}
-      data-overflow=${baseOverflow}
-      data-icon-align=${ifDefined(
-        this.iconAlign !== 'center' ? this.iconAlign : undefined,
-      )}
-      data-text-align=${ifDefined(this.textAlign)}
-      data-max-lines=${ifDefined(
-        this.maxLines !== undefined ? String(this.maxLines) : undefined,
-      )}
-      ?data-clamped=${clampedLines !== undefined}
-      ?data-multiline=${this.isMultiline}
-      ?data-full-width=${baseFullWidth}
-      ?data-has-end=${this.hasEndSlot}
-      ?data-min-width=${hasMinWidth}
-      ?data-mirror-rtl=${this.mirrorIconsInRtl}
-      data-dir=${this.resolvedDir}
-      data-hit-area=${ifDefined(hitAreaLen ? effHitPointer : undefined)}
-      ?data-custom-intent=${isCustomIntent}
-      ?data-inverse=${inverse}
-      ?data-dashed=${isDashed}
-      ?data-cta=${isCta}
-      ?data-attention=${isAttention}
-      ?data-gradient-flat=${isGradientFlat}
-      data-elevation=${ifDefined(
-        variant === 'elevated' ? String(this.elevation) : undefined,
-      )}
-      data-underline=${ifDefined(
-        variant === 'link' ? this.underline : undefined,
-      )}
-      data-forced-state=${ifDefined(
-        this.forcedState && this.forcedState !== 'rest'
-          ? this.forcedState
-          : undefined,
-      )}
-      ?disabled=${this.hardDisabled}
-      aria-busy=${String(this.loading)}
-      aria-disabled=${String(this.blocked)}
-      aria-pressed=${ifDefined(
-        this.pressed === undefined ? undefined : String(this.pressed),
-      )}
-      aria-description=${ifDefined(this.description?.trim() || undefined)}
-      aria-describedby=${ifDefined(hasTooltip ? this.tooltipId : undefined)}
-      aria-label=${ifDefined(label)}
-      style=${styleMap(customStyles)}
-      ?data-locked=${locked !== undefined}
-      @click=${this.handleClick}
-      @keydown=${this.handleButtonKeydown}
-      @mouseenter=${this.handleTooltipOpen}
-      @mouseleave=${this.handleTooltipClose}
-      @focusin=${this.handleTooltipOpen}
-      @focusout=${this.handleTooltipClose}
-    >
-      ${contents}
-    </button>${tooltipNode}`;
+      >
+        ${contents}${hold}${newTabNode}</${tag}
+      >${tooltipNode}${reasonNode}${confirmNode}`;
   }
 }
 

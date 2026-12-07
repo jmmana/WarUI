@@ -7,6 +7,11 @@ export const en = {
   alertDismiss: 'Dismiss alert',
   alertShowMore: 'Show more',
   alertShowLess: 'Show less',
+  alertActions: 'More actions',
+  alertConfirm: 'Confirm',
+  alertCancel: 'Cancel',
+  alertSubmit: 'Submit',
+  alertFallback: 'This content could not be shown.',
 };
 
 export const es = {
@@ -18,4 +23,9 @@ export const es = {
   alertDismiss: 'Cerrar aviso',
   alertShowMore: 'Ver más',
   alertShowLess: 'Ver menos',
+  alertActions: 'Más acciones',
+  alertConfirm: 'Confirmar',
+  alertCancel: 'Cancelar',
+  alertSubmit: 'Enviar',
+  alertFallback: 'No se pudo mostrar este contenido.',
 };

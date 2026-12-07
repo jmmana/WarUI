@@ -17,6 +17,8 @@ export { WarPasswordInput } from './generated/WarPasswordInput.js';
 export { WarEmptyState } from './generated/WarEmptyState.js';
 
 export { WarCollapse } from './generated/WarCollapse.js';
+export { WarModal } from './generated/WarModal.js';
+export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './generated/WarSpinner.js';
 export { WarSpinnerComponent } from './war-spinner.js';
 export { WarLoadingOverlayDirective } from './war-loading-overlay.directive.js';

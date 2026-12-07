@@ -35,7 +35,8 @@ export function publicTypeImport(element: ElementModel): string {
       source.match(new RegExp(`\\b${prefix}[A-Za-z0-9_]+\\b`, 'g')) ?? [],
     ),
   ]
-    .filter((name) => name !== `${prefix}Props`)
+    // `nativeTypeImport` already brings the event map of native-typed elements.
+    .filter((name) => name !== `${prefix}Props` && name !== element.eventMap)
     .sort();
   return types.length
     ? `import type { ${types.join(', ')} } from '@warlockcode/warui';`

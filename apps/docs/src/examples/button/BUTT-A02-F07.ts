@@ -16,9 +16,26 @@ export default buttonExample(
       'With fullWidth enabled, the button tracks container width minus padding. Disabling it shrinks the button back to intrinsic content width.',
     controls: [
       check('fullWidth', 'Full width', true),
-      { name: 'containerWidth', label: 'Container width (px)', type: 'number', default: 320, min: 140, max: 600 },
-      choice('shape', 'Shape', 'default', ['default', 'square', 'rounded', 'pill']),
-      choice('contentAlign', 'Content align', 'center', ['start', 'center', 'end', 'space-between']),
+      {
+        name: 'containerWidth',
+        label: 'Container width (px)',
+        type: 'number',
+        default: 320,
+        min: 140,
+        max: 600,
+      },
+      choice('shape', 'Shape', 'default', [
+        'default',
+        'square',
+        'rounded',
+        'pill',
+      ]),
+      choice('contentAlign', 'Content align', 'center', [
+        'start',
+        'center',
+        'end',
+        'space-between',
+      ]),
     ],
     render(target, { fullWidth, containerWidth, shape, contentAlign }) {
       const doc = target.ownerDocument;

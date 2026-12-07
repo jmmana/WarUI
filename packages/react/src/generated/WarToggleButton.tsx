@@ -52,6 +52,8 @@ type NativeElement = HTMLElement & {
   density?: 'compact' | 'spacious' | undefined;
   labelledBy?: string | undefined;
   describedBy?: string | undefined;
+  locale?: string | undefined;
+  i18n?: { pressed?: string; notPressed?: string } | undefined;
   announceChanges?: boolean;
   respectReducedMotion?: boolean;
   pressed?: boolean;
@@ -96,6 +98,8 @@ export interface WarToggleButtonProps extends Omit<
   | 'density'
   | 'labelledBy'
   | 'describedBy'
+  | 'locale'
+  | 'i18n'
   | 'announceChanges'
   | 'respectReducedMotion'
   | 'pressed'
@@ -146,6 +150,8 @@ export interface WarToggleButtonProps extends Omit<
   density?: 'compact' | 'spacious' | undefined;
   labelledBy?: string | undefined;
   describedBy?: string | undefined;
+  locale?: string | undefined;
+  i18n?: { pressed?: string; notPressed?: string } | undefined;
   announceChanges?: boolean;
   respectReducedMotion?: boolean;
   pressed?: boolean;
@@ -207,6 +213,8 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       density,
       labelledBy,
       describedBy,
+      locale,
+      i18n,
       announceChanges,
       respectReducedMotion,
       pressed,
@@ -261,6 +269,8 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       if (density !== undefined) node.density = density;
       if (labelledBy !== undefined) node.labelledBy = labelledBy;
       if (describedBy !== undefined) node.describedBy = describedBy;
+      if (locale !== undefined) node.locale = locale;
+      if (i18n !== undefined) node.i18n = i18n;
       if (announceChanges !== undefined) node.announceChanges = announceChanges;
       if (respectReducedMotion !== undefined)
         node.respectReducedMotion = respectReducedMotion;

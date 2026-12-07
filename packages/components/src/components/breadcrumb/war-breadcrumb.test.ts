@@ -862,3 +862,146 @@ test('BREA-A06-F06/F07/F11/F12: group sync, hooks, permissions and persistence',
   b.remove();
   c.remove();
 });
+
+const a11yItems = [
+  { label: 'Home', href: '/' },
+  { label: 'Shop', href: '/shop' },
+  { label: 'Shoes', href: '/shop/shoes' },
+  { label: 'Trail', href: '/shop/shoes/trail' },
+  { label: 'Model' },
+];
+async function a11yTrail(
+  props: Partial<WarBreadcrumb>,
+): Promise<WarBreadcrumb> {
+  const trail = document.createElement('war-breadcrumb');
+  trail.items = a11yItems;
+  Object.assign(trail, props);
+  document.body.append(trail);
+  await trail.updateComplete;
+  return trail;
+}
+
+test('BREA-A07-F01/F02/F03/F08: landmark name, list, current and separators', async () => {
+  const t = await a11yTrail({
+    label: 'You are here',
+    reportSetSize: true,
+    currentValue: 'location',
+  });
+  const nav = t.shadowRoot!.querySelector('nav')!;
+  expect(nav.getAttribute('aria-label')).toBe('You are here');
+  t.labelledBy = 'heading';
+  await t.updateComplete;
+  expect(nav.getAttribute('aria-labelledby')).toBe('heading');
+  expect(nav.hasAttribute('aria-label')).toBe(false);
+  expect(t.shadowRoot!.querySelector('li')!.getAttribute('aria-setsize')).toBe(
+    '5',
+  );
+  expect(
+    t.shadowRoot!.querySelector('[aria-current]')!.getAttribute('aria-current'),
+  ).toBe('location');
+  expect(
+    t
+      .shadowRoot!.querySelector('[part=separator]')!
+      .getAttribute('aria-hidden'),
+  ).toBe('true');
+  t.listSemantics = 'none';
+  await t.updateComplete;
+  expect(t.shadowRoot!.querySelector('ol')!.hasAttribute('role')).toBe(false);
+  t.remove();
+});
+
+test('BREA-A07-F04/F05/F06: roving keys, ellipsis name and focus on expand', async () => {
+  const t = await a11yTrail({ keyboard: 'roving', maxItems: 3 });
+  const links = () =>
+    Array.from(t.shadowRoot!.querySelectorAll<HTMLElement>('a[part=link]'));
+  const ellipsis = t.shadowRoot!.querySelector<HTMLElement>('[part=ellipsis]')!;
+  expect(ellipsis.getAttribute('aria-label')).toBe('Show 3 hidden steps');
+  expect(ellipsis.getAttribute('aria-expanded')).toBe('false');
+  links()[0]!.focus();
+  links()[0]!.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'End',
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+  expect(t.shadowRoot!.activeElement).not.toBeNull();
+  ellipsis.click();
+  await t.updateComplete;
+  await t.updateComplete;
+  expect(t.shadowRoot!.activeElement?.textContent).toContain('Shop');
+  t.collapseTrail();
+  await t.updateComplete;
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(t.shadowRoot!.activeElement?.getAttribute('part')).toBe('ellipsis');
+  t.remove();
+});
+
+test('BREA-A07-F07: announcements skip the first load', async () => {
+  const t = await a11yTrail({ announce: true, announceLevel: 'detailed' });
+  const live = () =>
+    t.shadowRoot!.querySelector('[part=announcer]')!.textContent.trim();
+  expect(live()).toBe('');
+  t.items = [...a11yItems.slice(0, 2), { label: 'Cart' }];
+  await t.updateComplete;
+  await t.updateComplete;
+  expect(live()).toContain('Cart');
+  expect(live()).toContain('3 of 3');
+  t.remove();
+});
+
+test('BREA-A07-F09: type-ahead moves through menu entries and Escape returns focus', async () => {
+  const t = await a11yTrail({
+    siblingsMenu: true,
+    splitItems: true,
+    typeAhead: true,
+    items: [
+      {
+        label: 'Home',
+        href: '/',
+        siblings: [
+          { label: 'Apples', href: '/a' },
+          { label: 'Bananas', href: '/b' },
+        ],
+      },
+      { label: 'End' },
+    ],
+  });
+  const button =
+    t.shadowRoot!.querySelector<HTMLButtonElement>('[part=menu-button]')!;
+  button.click();
+  await t.updateComplete;
+  const entries =
+    t.shadowRoot!.querySelectorAll<HTMLElement>('[role=menuitem]');
+  entries[0]!.focus();
+  entries[0]!.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'b', bubbles: true, composed: true }),
+  );
+  expect(t.shadowRoot!.activeElement?.textContent).toContain('Bananas');
+  t.shadowRoot!.activeElement!.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  await t.updateComplete;
+  expect(t.shadowRoot!.activeElement).toBe(button);
+  t.remove();
+});
+
+test('BREA-A07-F10/F11/F12: ring, contrast and motion options reflect', async () => {
+  const t = await a11yTrail({
+    focusRing: 'strong',
+    contrastMode: 'more',
+    forcedColors: true,
+    motion: 'reduced',
+    respectReducedMotion: false,
+  });
+  expect(t.getAttribute('focus-ring')).toBe('strong');
+  expect(t.getAttribute('contrast-mode')).toBe('more');
+  expect(t.hasAttribute('forced-colors')).toBe(true);
+  expect(t.getAttribute('motion')).toBe('reduced');
+  expect(t.getAttribute('respect-reduced-motion')).toBe('false');
+  t.remove();
+});

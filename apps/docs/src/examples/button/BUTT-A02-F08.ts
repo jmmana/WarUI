@@ -18,11 +18,32 @@ export default buttonExample(
       check('fluidBack', 'Back fluid', false),
       check('fluidDraft', 'Save draft fluid', true),
       check('fluidPublish', 'Publish fluid', true),
-      { name: 'containerWidth', label: 'Container width (px)', type: 'number', default: 460, min: 200, max: 900 },
-      { name: 'gap', label: 'Gap (px)', type: 'number', default: 8, min: 0, max: 24 },
-      choice('overflow', 'Overflow mode', 'ellipsis', ['ellipsis', 'wrap', 'clip']),
+      {
+        name: 'containerWidth',
+        label: 'Container width (px)',
+        type: 'number',
+        default: 460,
+        min: 200,
+        max: 900,
+      },
+      {
+        name: 'gap',
+        label: 'Gap (px)',
+        type: 'number',
+        default: 8,
+        min: 0,
+        max: 24,
+      },
+      choice('overflow', 'Overflow mode', 'ellipsis', [
+        'ellipsis',
+        'wrap',
+        'clip',
+      ]),
     ],
-    render(target, { fluidBack, fluidDraft, fluidPublish, containerWidth, gap, overflow }) {
+    render(
+      target,
+      { fluidBack, fluidDraft, fluidPublish, containerWidth, gap, overflow },
+    ) {
       const doc = target.ownerDocument;
       const row = doc.createElement('div');
       row.style.display = 'flex';

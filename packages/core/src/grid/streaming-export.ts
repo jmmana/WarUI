@@ -206,6 +206,7 @@ export function supportsFileStreams(): boolean {
 
 export interface StreamExportHost<TRow extends object> {
   readonly grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>;
+  /** @internal */
   readonly events?: Pick<ReturnType<typeof createGridEvents>, 'emit' | 'emitCollect'>;
   readonly gridLocale?: string | undefined;
   /** Rows in scope, captured once (snapshot semantics). */
