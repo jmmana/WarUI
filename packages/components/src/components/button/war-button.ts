@@ -47,6 +47,13 @@ import {
   type WarButtonStateSnapshot,
 } from './button-state.js';
 import {
+  ButtonPressController,
+  buttonPressStyles,
+  type WarButtonIgnoredEvent,
+  type WarButtonPressEvent,
+  type WarButtonVetoEvent,
+} from './button-press.js';
+import {
   BUTTON_CONTENT_ALIGNS,
   BUTTON_DENSITIES,
   BUTTON_HIT_AREA_POINTERS,
@@ -568,7 +575,40 @@ export class WarButton extends WarElement {
     feedback: { state: true },
     feedbackText: { state: true },
     spinnerShown: { state: true },
-    isPressing: { state: true },
+    doubleClickGuard: { type: Number, attribute: 'double-click-guard' },
+    throttleMs: { type: Number, attribute: 'throttle-ms' },
+    debounceMs: { type: Number, attribute: 'debounce-ms' },
+    longPressMs: { type: Number, attribute: 'long-press-ms' },
+    holdToConfirmMs: { type: Number, attribute: 'hold-to-confirm-ms' },
+    confirmTimeout: { type: Number, attribute: 'confirm-timeout' },
+    touchSlop: { type: Number, attribute: 'touch-slop' },
+    disarmOnBlur: { type: Boolean, attribute: 'disarm-on-blur' },
+    ripple: { type: Boolean, attribute: 'ripple' },
+    haptic: { type: Boolean, attribute: 'haptic' },
+    rearmOnReenter: { type: Boolean, attribute: 'rearm-on-reenter' },
+    submitGuard: { type: Boolean, attribute: 'submit-guard' },
+    allowKeyRepeat: { type: Boolean, attribute: 'allow-key-repeat' },
+    debounceMode: { attribute: 'debounce-mode' },
+    confirmMode: { attribute: 'confirm-mode' },
+    confirmText: { attribute: 'confirm-text' },
+    confirmMessage: { attribute: 'confirm-message' },
+    cancelText: { attribute: 'cancel-text' },
+    pressedClassName: { attribute: 'pressed-class' },
+    propagation: { attribute: 'propagation' },
+    onPressStart: { attribute: false },
+    onPressUp: { attribute: false },
+    onPressEnd: { attribute: false },
+    onPressCancel: { attribute: false },
+    onPressChange: { attribute: false },
+    onLongPress: { attribute: false },
+    onHoldProgress: { attribute: false },
+    onHoldConfirm: { attribute: false },
+    onHoldCancel: { attribute: false },
+    onBeforeActivate: { attribute: false },
+    onActivateIgnored: { attribute: false },
+    onActivateVetoed: { attribute: false },
+    onConfirmDisarm: { attribute: false },
+    onSettled: { attribute: false },
     disabledByForm: { state: true },
     hasStartSlot: { state: true },
     hasEndSlot: { state: true },
@@ -588,7 +628,12 @@ export class WarButton extends WarElement {
     buttonStyles,
     buttonContentStyles,
     buttonStateStyles,
+    buttonPressStyles,
   ];
+
+  static isHapticSupported(): boolean {
+    return typeof globalThis.navigator?.vibrate === 'function';
+  }
 
   declare variant:
     | 'solid'
@@ -761,12 +806,51 @@ export class WarButton extends WarElement {
   declare private feedback: 'success' | 'error' | undefined;
   declare private feedbackText: string;
   declare private spinnerShown: boolean;
-  declare private isPressing: boolean;
   private spinnerTimer?: ReturnType<typeof setTimeout>;
   private spinnerSince = 0;
   private feedbackTimer?: ReturnType<typeof setTimeout>;
   private activation?: AbortController;
-  private lastPointerType: WarButtonActivateEvent['pointerType'] = 'virtual';
+
+  declare doubleClickGuard: number;
+  declare throttleMs: number;
+  declare debounceMs: number;
+  declare longPressMs: number;
+  declare holdToConfirmMs: number;
+  declare confirmTimeout: number;
+  declare touchSlop: number;
+  declare disarmOnBlur: boolean;
+  declare ripple: boolean;
+  declare haptic: boolean;
+  declare rearmOnReenter: boolean;
+  /** Lets one successful, valid submission through until the form resets. */
+  declare submitGuard: boolean;
+  declare allowKeyRepeat: boolean;
+  declare debounceMode: 'leading' | 'trailing' | 'both';
+  declare confirmMode: 'two-step' | 'popover' | undefined;
+  declare confirmText: string;
+  declare confirmMessage: string;
+  declare cancelText: string;
+  declare pressedClassName: string | undefined;
+  declare propagation: 'bubble' | 'stop';
+  declare onPressStart?: (event: WarButtonPressEvent) => void;
+  declare onPressUp?: (event: WarButtonPressEvent) => void;
+  declare onPressEnd?: (event: WarButtonPressEvent) => void;
+  declare onPressCancel?: (event: WarButtonPressEvent) => void;
+  declare onPressChange?: (pressed: boolean) => void;
+  declare onLongPress?: (event: WarButtonPressEvent) => void;
+  declare onHoldProgress?: (progress: number) => void;
+  declare onHoldConfirm?: () => void;
+  declare onHoldCancel?: (progress: number) => void;
+  declare onBeforeActivate?: (event: WarButtonPressEvent) => unknown;
+  declare onActivateIgnored?: (event: WarButtonIgnoredEvent) => void;
+  declare onActivateVetoed?: (event: WarButtonVetoEvent) => void;
+  declare onConfirmDisarm?: (reason: 'timeout' | 'escape' | 'blur') => void;
+  /** Called when an activation promise settles; `error` is set on rejection. */
+  declare onSettled?: (error?: unknown) => void;
+  private readonly press_ = new ButtonPressController(this);
+  private submitted = false;
+  private guardedForm?: HTMLFormElement;
+  private lastOutcome = false;
 
   declare tone: WarTone | undefined;
   declare appearance: WarAppearance | undefined;
@@ -870,7 +954,34 @@ export class WarButton extends WarElement {
     this.pending = false;
     this.feedbackText = '';
     this.spinnerShown = false;
-    this.isPressing = false;
+    this.doubleClickGuard = 0;
+    this.throttleMs = 0;
+    this.debounceMs = 0;
+    this.debounceMode = 'trailing';
+    this.longPressMs = 0;
+    this.holdToConfirmMs = 0;
+    this.confirmTimeout = 4000;
+    this.touchSlop = 10;
+    this.disarmOnBlur = true;
+    this.ripple = false;
+    this.haptic = false;
+    this.rearmOnReenter = false;
+    this.submitGuard = false;
+    this.allowKeyRepeat = false;
+    this.confirmText = 'Confirm?';
+    this.confirmMessage = 'Are you sure?';
+    this.cancelText = 'Cancel';
+    this.propagation = 'bubble';
+    for (const type of [
+      'pointerdown',
+      'pointerup',
+      'click',
+      'keydown',
+      'keyup',
+    ])
+      this.addEventListener(type, (event) => {
+        if (this.propagation === 'stop') event.stopPropagation();
+      });
     this.disabledByForm = false;
     this.hasStartSlot = false;
     this.hasEndSlot = false;
@@ -978,7 +1089,8 @@ export class WarButton extends WarElement {
     this.activation?.abort();
     this.activation = undefined;
     this.pending = false;
-    this.isPressing = false;
+    this.press_.dispose();
+    this.watchForm(undefined);
     clearTimeout(this.announceTimer);
     this.announceTimer = undefined;
     super.disconnectedCallback();
@@ -1717,6 +1829,19 @@ export class WarButton extends WarElement {
       }
     }
 
+    this.watchForm(
+      this.submitGuard && this.type === 'submit'
+        ? (this.form ?? undefined)
+        : undefined,
+    );
+    this.renderRoot
+      .querySelector('[part=base]')
+      ?.classList.toggle(
+        this.pressedClassName || 'is-pressed',
+        this.press_.pressing,
+      );
+    if (this.press_.asking)
+      this.renderRoot.querySelector<HTMLElement>('[data-cancel]')?.focus();
     this.checkContentRules();
     const baseEl = this.renderRoot.querySelector<HTMLElement>('[part=base]');
     if (this.size === undefined) {
@@ -1921,6 +2046,7 @@ export class WarButton extends WarElement {
   reset(): void {
     this.activation?.abort();
     this.activation = undefined;
+    this.submitted = false;
     this.clearTimers();
     this.pending = false;
     this.loading = false;
@@ -2008,11 +2134,12 @@ export class WarButton extends WarElement {
     const controller = new AbortController();
     this.activation = controller;
     const result = this.onActivate?.({
-      pointerType: this.lastPointerType,
+      pointerType: this.press_.pointerType,
       signal: controller.signal,
       nativeEvent,
     });
-    this.lastPointerType = 'virtual';
+    this.emit('activate', { pointerType: this.press_.pointerType });
+    this.press_.pointerType = 'virtual';
     if (!isThenable(result) || !this.autoLoading) return;
     if (!this.announceState('loading', 'promise')) return;
     this.clearFeedback();
@@ -2020,10 +2147,13 @@ export class WarButton extends WarElement {
     result.then(
       () => {
         if (controller.signal.aborted || this.activation !== controller) return;
+        this.onSettled?.();
         this.showFeedback('success', 'promise', undefined);
       },
       (error: unknown) => {
         if (controller.signal.aborted || this.activation !== controller) return;
+        this.onSettled?.(error);
+        this.emit('settled', { error });
         this.showFeedback('error', 'promise', error);
       },
     );
@@ -2092,7 +2222,8 @@ export class WarButton extends WarElement {
 
   private readonly handleButtonKeydown = (event: KeyboardEvent): void => {
     if (event.key === 'Escape') {
-      this.isPressing = false;
+      this.press_.end(false, event);
+      this.press_.disarm('escape');
       if (this.tooltipOpen) {
         this.tooltipOpen = false;
         this.tooltipDismissed = true;
@@ -2103,44 +2234,132 @@ export class WarButton extends WarElement {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     const link = (event.currentTarget as Element).matches('a[href]');
     if (link && event.key === 'Enter') {
-      this.lastPointerType = 'keyboard';
+      this.press_.pointerType = 'keyboard';
       return;
     }
     event.preventDefault();
     if (this.blocked || event.isComposing) return;
-    if (event.key === ' ') this.isPressing = true;
-    else if (!event.repeat) {
-      this.lastPointerType = 'keyboard';
+    if (event.repeat && !(this.allowKeyRepeat && event.key === 'Enter')) return;
+    if (!this.press_.start('keyboard', event)) return;
+    if (event.key === 'Enter' && this.holdToConfirmMs <= 0) {
+      this.press_.end(true, event);
       this.click();
     }
   };
 
   private readonly handleKeyup = (event: KeyboardEvent): void => {
-    if (event.key !== ' ') return;
+    if (event.key !== ' ' && event.key !== 'Enter') return;
     event.preventDefault();
-    if (!this.isPressing) return;
-    this.isPressing = false;
-    this.lastPointerType = 'keyboard';
+    if (!this.press_.pressing) return;
+    this.press_.end(true, event);
     this.click();
   };
 
   private readonly handlePointerDown = (event: PointerEvent): void => {
-    if (this.blocked) return;
-    this.isPressing = true;
-    const type = event.pointerType;
-    this.lastPointerType = type === 'touch' || type === 'pen' ? type : 'mouse';
-  };
-
-  private readonly handlePressEnd = (): void => {
-    this.isPressing = false;
-  };
-
-  private readonly handleClick = (event: MouseEvent): void => {
-    if (this.blocked || this.readOnly) {
+    if (this.blocked) {
       event.preventDefault();
-      event.stopImmediatePropagation();
       return;
     }
+    if (event.button > 0) return;
+    const type = event.pointerType;
+    this.press_.start(
+      type === 'touch' || type === 'pen' ? type : 'mouse',
+      event,
+    );
+  };
+
+  private readonly handlePointerUp = (event: PointerEvent): void => {
+    this.press_.end(true, event);
+  };
+
+  private readonly handlePointerCancel = (event: PointerEvent): void => {
+    this.press_.end(false, event);
+  };
+
+  private readonly handlePointerLeave = (event: PointerEvent): void => {
+    this.press_.leave(event);
+  };
+
+  private readonly handlePointerEnter = (event: PointerEvent): void => {
+    this.press_.enter(event);
+  };
+
+  private readonly handlePointerMove = (event: PointerEvent): void => {
+    this.press_.move(event);
+  };
+
+  private readonly handleBlur = (event: FocusEvent): void => {
+    this.press_.end(false, event);
+    if (this.disarmOnBlur) this.press_.disarm('blur');
+  };
+
+  /** Activates through every guard; resolves whether the action ran at once. */
+  async activate(): Promise<boolean> {
+    await this.updateComplete;
+    this.lastOutcome = false;
+    this.click();
+    return this.lastOutcome;
+  }
+
+  /** Reproduces the full press lifecycle, then activates. */
+  async press(): Promise<boolean> {
+    await this.updateComplete;
+    if (this.blocked || !this.press_.start('virtual')) return false;
+    this.press_.end(true);
+    return this.activate();
+  }
+
+  private readonly onGuardedSubmit = (): void => {
+    this.submitted = true;
+  };
+
+  private readonly onGuardedReset = (): void => {
+    this.submitted = false;
+  };
+
+  private watchForm(form: HTMLFormElement | undefined): void {
+    if (form === this.guardedForm) return;
+    this.guardedForm?.removeEventListener('submit', this.onGuardedSubmit);
+    this.guardedForm?.removeEventListener('reset', this.onGuardedReset);
+    form?.addEventListener('submit', this.onGuardedSubmit);
+    form?.addEventListener('reset', this.onGuardedReset);
+    this.guardedForm = form;
+  }
+
+  private readonly handleClick = (event: MouseEvent): void => {
+    const drop = () => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    if (this.blocked || this.readOnly) {
+      if (this.pending) this.press_.ignorePending();
+      drop();
+      return;
+    }
+    if (this.submitGuard && this.type === 'submit' && this.submitted) {
+      this.onActivateIgnored?.({ reason: 'submit-guard' });
+      drop();
+      return;
+    }
+    const verdict = this.press_.gate(event, () => {
+      if (this.blocked) return;
+      this.perform(event);
+      if (this.href !== undefined)
+        this.ownerDocument.defaultView?.open(
+          this.href,
+          this.target ?? '_self',
+          'noopener',
+        );
+    });
+    if (verdict !== 'now') {
+      drop();
+      return;
+    }
+    this.perform(event);
+  };
+
+  private perform(event: MouseEvent): void {
+    this.lastOutcome = true;
     if (!this.emit('click', { type: this.type }, { cancelable: true })) {
       event.preventDefault();
       return;
@@ -2157,7 +2376,7 @@ export class WarButton extends WarElement {
       this.emit('button-pressed-change', { pressed: next });
       this.emit('selected-change', { selected: next, originalEvent: event });
     }
-    this.runActivation(event);
+    this.press_.schedule(() => this.runActivation(event));
     if (this.href !== undefined || this.as === 'a') return;
     const form = this.form;
     if (!form) return;
@@ -2175,7 +2394,12 @@ export class WarButton extends WarElement {
     } finally {
       submitter.remove();
     }
-  };
+  }
+
+  private closeConfirm(confirmed: boolean): void {
+    this.press_.answer(confirmed);
+    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus();
+  }
 
   private labelledByText(): string {
     const ids = this.getAttribute('aria-labelledby')?.split(/\s+/u) ?? [];
@@ -2609,11 +2833,13 @@ export class WarButton extends WarElement {
         : undefined;
     const activeLabelBody = replaced
       ? this.loadingText
-      : this.feedbackText
-        ? this.feedbackText
-        : html`<slot name="label"
-            ><slot @slotchange=${this.onDefaultSlotChange}></slot
-          ></slot>`;
+      : this.press_.armed
+        ? this.confirmText
+        : this.feedbackText
+          ? this.feedbackText
+          : html`<slot name="label"
+              ><slot @slotchange=${this.onDefaultSlotChange}></slot
+            ></slot>`;
     const labelHidden = mode === 'hide' || baseShape === 'circle';
     const hasTooltip =
       this.truncateTooltip && this.isLabelTruncated && fullLabelText !== '';
@@ -2710,6 +2936,18 @@ export class WarButton extends WarElement {
           : nothing
       }
     `;
+    const hold = this.press_.holdProgress
+      ? html`<span
+          part="hold"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="1"
+          aria-valuenow=${this.press_.holdProgress.toFixed(2)}
+          style=${styleMap({
+            'inline-size': `${this.press_.holdProgress * 100}%`,
+          })}
+        ></span>`
+      : nothing;
     const contents = this.renderContent
       ? this.renderContent({
           label: fullLabelText,
@@ -2720,6 +2958,29 @@ export class WarButton extends WarElement {
         })
       : defaultContents;
 
+    const confirmNode = this.press_.asking
+      ? html`<span
+          part="confirm"
+          role="alertdialog"
+          aria-label=${this.confirmMessage}
+          @keydown=${(event: KeyboardEvent) => {
+            if (event.key === 'Escape') this.closeConfirm(false);
+          }}
+          >${this.confirmMessage}<button
+            type="button"
+            data-cancel
+            @click=${() => this.closeConfirm(false)}
+          >
+            ${this.cancelText}</button
+          ><button
+            type="button"
+            data-accept
+            @click=${() => this.closeConfirm(true)}
+          >
+            OK
+          </button></span
+        >`
+      : nothing;
     const reasonNode = reason
       ? html`<span
           part="tooltip"
@@ -2813,12 +3074,15 @@ export class WarButton extends WarElement {
           data-spinner-placement=${this.spinnerPlacement ?? 'start'}
           ?data-selected=${this.pressed === true}
           ?data-readonly=${this.readOnly}
-          ?data-pressed=${this.isPressing}
+          ?data-pressed=${this.press_.pressing}
           @keyup=${this.handleKeyup}
           @pointerdown=${this.handlePointerDown}
-          @pointerup=${this.handlePressEnd}
-          @pointercancel=${this.handlePressEnd}
-          @blur=${this.handlePressEnd}
+          @pointerup=${this.handlePointerUp}
+          @pointercancel=${this.handlePointerCancel}
+          @pointerleave=${this.handlePointerLeave}
+          @pointerenter=${this.handlePointerEnter}
+          @pointermove=${this.handlePointerMove}
+          @blur=${this.handleBlur}
           aria-disabled=${String(this.blocked)}
           aria-describedby=${ifDefined(
             [
@@ -2845,8 +3109,8 @@ export class WarButton extends WarElement {
           @mouseleave=${this.handleTooltipClose}
           @focusin=${this.handleTooltipOpen}
           @focusout=${this.handleTooltipClose}
-          >${contents}</a
-        >${tooltipNode}${reasonNode}`;
+          >${contents}${hold}</a
+        >${tooltipNode}${reasonNode}${confirmNode}`;
     }
 
     return html`${
@@ -2906,12 +3170,15 @@ export class WarButton extends WarElement {
         data-spinner-placement=${this.spinnerPlacement ?? 'start'}
         ?data-selected=${this.pressed === true}
         ?data-readonly=${this.readOnly}
-        ?data-pressed=${this.isPressing}
+        ?data-pressed=${this.press_.pressing}
         @keyup=${this.handleKeyup}
         @pointerdown=${this.handlePointerDown}
-        @pointerup=${this.handlePressEnd}
-        @pointercancel=${this.handlePressEnd}
-        @blur=${this.handlePressEnd}
+        @pointerup=${this.handlePointerUp}
+        @pointercancel=${this.handlePointerCancel}
+        @pointerleave=${this.handlePointerLeave}
+        @pointerenter=${this.handlePointerEnter}
+        @pointermove=${this.handlePointerMove}
+        @blur=${this.handleBlur}
         aria-disabled=${String(this.blocked)}
         aria-pressed=${ifDefined(
           this.pressed === undefined ? undefined : String(this.pressed),
@@ -2947,8 +3214,8 @@ export class WarButton extends WarElement {
         @focusin=${this.handleTooltipOpen}
         @focusout=${this.handleTooltipClose}
       >
-        ${contents}</button
-      >${tooltipNode}${reasonNode}`;
+        ${contents}${hold}</button
+      >${tooltipNode}${reasonNode}${confirmNode}`;
   }
 }
 
