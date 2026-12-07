@@ -502,6 +502,59 @@ type NativeElement = HTMLElement & {
   recentValues?: boolean | readonly string[];
   maxRecentValues?: number;
   sensitive?: boolean;
+  submitAs?: 'text' | 'trimmed' | 'json' | 'lines' | 'file';
+  preview?: boolean | ((text: string) => string | Node) | undefined;
+  prompts?: readonly {
+    id: string;
+    label: string;
+    hint?: string;
+    snippet?: string;
+    keywords?: readonly string[];
+    match?: string | RegExp;
+    completed?: boolean;
+  }[];
+  smsRules?:
+    | {
+        gsm7Single?: number;
+        gsm7Concat?: number;
+        ucs2Single?: number;
+        ucs2Concat?: number;
+        gsm7Charset?: string;
+        gsm7ExtendedCharset?: string;
+      }
+    | undefined;
+  signature?: string;
+  quotedText?: string;
+  sendGuard?: boolean;
+  rating?: number;
+  maxRating?: number;
+  reviewTags?: readonly string[];
+  selectedTags?: readonly string[];
+  deriveTitle?:
+    | boolean
+    | {
+        maxTitleLength?: number;
+        maxSummaryLength?: number;
+        stripMarkdown?: boolean;
+        fallbackTitle?: string;
+      }
+    | ((text: string) => { title: string; summary: string })
+    | undefined;
+  languages?: readonly (
+    | string
+    | {
+        code: string;
+        label: string;
+        dir?: 'ltr' | 'rtl' | 'auto';
+        required?: boolean;
+      }
+  )[];
+  activeLanguage?: string;
+  translations?: Record<string, string>;
+  codeLanguage?: string;
+  editing?: boolean;
+  emptyText?: string;
+  testing?: boolean;
 };
 
 @Component({
@@ -568,6 +621,17 @@ type NativeElement = HTMLElement & {
       (war-text-area-export)="handleonTextAreaExport($event)"
       (war-text-area-recent-select)="handleonTextAreaRecentSelect($event)"
       (war-text-area-recent-clear)="handleonTextAreaRecentClear($event)"
+      (war-text-area-preview-change)="handleonTextAreaPreviewChange($event)"
+      (war-text-area-sms-change)="handleonTextAreaSmsChange($event)"
+      (war-text-area-send-blocked)="handleonTextAreaSendBlocked($event)"
+      (war-text-area-review-change)="handleonTextAreaReviewChange($event)"
+      (war-text-area-note-change)="handleonTextAreaNoteChange($event)"
+      (war-text-area-language-change)="handleonTextAreaLanguageChange($event)"
+      (war-text-area-translations-change)="
+        handleonTextAreaTranslationsChange($event)
+      "
+      (war-text-area-inline-save)="handleonTextAreaInlineSave($event)"
+      (war-text-area-inline-cancel)="handleonTextAreaInlineCancel($event)"
       (focusout)="onTouched()"
     >
       <ng-content select="[slot='prefix']"></ng-content>
@@ -1103,6 +1167,67 @@ export class WarTextArea implements ControlValueAccessor {
   readonly recentValues = input<boolean | readonly string[]>();
   readonly maxRecentValues = input<number>();
   readonly sensitive = input<boolean>();
+  readonly submitAs = input<'text' | 'trimmed' | 'json' | 'lines' | 'file'>();
+  readonly preview = input<
+    boolean | ((text: string) => string | Node) | undefined
+  >();
+  readonly prompts = input<
+    readonly {
+      id: string;
+      label: string;
+      hint?: string;
+      snippet?: string;
+      keywords?: readonly string[];
+      match?: string | RegExp;
+      completed?: boolean;
+    }[]
+  >();
+  readonly smsRules = input<
+    | {
+        gsm7Single?: number;
+        gsm7Concat?: number;
+        ucs2Single?: number;
+        ucs2Concat?: number;
+        gsm7Charset?: string;
+        gsm7ExtendedCharset?: string;
+      }
+    | undefined
+  >();
+  readonly signature = input<string>();
+  readonly quotedText = input<string>();
+  readonly sendGuard = input<boolean>();
+  readonly rating = input<number>();
+  readonly maxRating = input<number>();
+  readonly reviewTags = input<readonly string[]>();
+  readonly selectedTags = input<readonly string[]>();
+  readonly deriveTitle = input<
+    | boolean
+    | {
+        maxTitleLength?: number;
+        maxSummaryLength?: number;
+        stripMarkdown?: boolean;
+        fallbackTitle?: string;
+      }
+    | ((text: string) => { title: string; summary: string })
+    | undefined
+  >();
+  readonly languages = input<
+    readonly (
+      | string
+      | {
+          code: string;
+          label: string;
+          dir?: 'ltr' | 'rtl' | 'auto';
+          required?: boolean;
+        }
+    )[]
+  >();
+  readonly activeLanguage = input<string>();
+  readonly translations = input<Record<string, string>>();
+  readonly codeLanguage = input<string>();
+  readonly editing = input<boolean>();
+  readonly emptyText = input<string>();
+  readonly testing = input<boolean>();
   readonly textAreaClear = output<CustomEvent<unknown>>();
   readonly textAreaCopy = output<CustomEvent<unknown>>();
   readonly textAreaFullscreen = output<CustomEvent<unknown>>();
@@ -1147,6 +1272,15 @@ export class WarTextArea implements ControlValueAccessor {
   readonly textAreaExport = output<CustomEvent<unknown>>();
   readonly textAreaRecentSelect = output<CustomEvent<unknown>>();
   readonly textAreaRecentClear = output<CustomEvent<unknown>>();
+  readonly textAreaPreviewChange = output<CustomEvent<unknown>>();
+  readonly textAreaSmsChange = output<CustomEvent<unknown>>();
+  readonly textAreaSendBlocked = output<CustomEvent<unknown>>();
+  readonly textAreaReviewChange = output<CustomEvent<unknown>>();
+  readonly textAreaNoteChange = output<CustomEvent<unknown>>();
+  readonly textAreaLanguageChange = output<CustomEvent<unknown>>();
+  readonly textAreaTranslationsChange = output<CustomEvent<unknown>>();
+  readonly textAreaInlineSave = output<CustomEvent<unknown>>();
+  readonly textAreaInlineCancel = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -1429,6 +1563,44 @@ export class WarTextArea implements ControlValueAccessor {
         control.maxRecentValues = maxRecentValues;
       const sensitive = this.sensitive();
       if (sensitive !== undefined) control.sensitive = sensitive;
+      const submitAs = this.submitAs();
+      if (submitAs !== undefined) control.submitAs = submitAs;
+      const preview = this.preview();
+      if (preview !== undefined) control.preview = preview;
+      const prompts = this.prompts();
+      if (prompts !== undefined) control.prompts = prompts;
+      const smsRules = this.smsRules();
+      if (smsRules !== undefined) control.smsRules = smsRules;
+      const signature = this.signature();
+      if (signature !== undefined) control.signature = signature;
+      const quotedText = this.quotedText();
+      if (quotedText !== undefined) control.quotedText = quotedText;
+      const sendGuard = this.sendGuard();
+      if (sendGuard !== undefined) control.sendGuard = sendGuard;
+      const rating = this.rating();
+      if (rating !== undefined) control.rating = rating;
+      const maxRating = this.maxRating();
+      if (maxRating !== undefined) control.maxRating = maxRating;
+      const reviewTags = this.reviewTags();
+      if (reviewTags !== undefined) control.reviewTags = reviewTags;
+      const selectedTags = this.selectedTags();
+      if (selectedTags !== undefined) control.selectedTags = selectedTags;
+      const deriveTitle = this.deriveTitle();
+      if (deriveTitle !== undefined) control.deriveTitle = deriveTitle;
+      const languages = this.languages();
+      if (languages !== undefined) control.languages = languages;
+      const activeLanguage = this.activeLanguage();
+      if (activeLanguage !== undefined) control.activeLanguage = activeLanguage;
+      const translations = this.translations();
+      if (translations !== undefined) control.translations = translations;
+      const codeLanguage = this.codeLanguage();
+      if (codeLanguage !== undefined) control.codeLanguage = codeLanguage;
+      const editing = this.editing();
+      if (editing !== undefined) control.editing = editing;
+      const emptyText = this.emptyText();
+      if (emptyText !== undefined) control.emptyText = emptyText;
+      const testing = this.testing();
+      if (testing !== undefined) control.testing = testing;
     });
   }
 
@@ -1714,5 +1886,59 @@ export class WarTextArea implements ControlValueAccessor {
     const customEvent = event as CustomEvent<unknown>;
 
     this.textAreaRecentClear.emit(customEvent);
+  }
+
+  protected handleonTextAreaPreviewChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaPreviewChange.emit(customEvent);
+  }
+
+  protected handleonTextAreaSmsChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaSmsChange.emit(customEvent);
+  }
+
+  protected handleonTextAreaSendBlocked(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaSendBlocked.emit(customEvent);
+  }
+
+  protected handleonTextAreaReviewChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaReviewChange.emit(customEvent);
+  }
+
+  protected handleonTextAreaNoteChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaNoteChange.emit(customEvent);
+  }
+
+  protected handleonTextAreaLanguageChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaLanguageChange.emit(customEvent);
+  }
+
+  protected handleonTextAreaTranslationsChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaTranslationsChange.emit(customEvent);
+  }
+
+  protected handleonTextAreaInlineSave(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaInlineSave.emit(customEvent);
+  }
+
+  protected handleonTextAreaInlineCancel(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaInlineCancel.emit(customEvent);
   }
 }

@@ -497,6 +497,59 @@ type NativeElement = HTMLElement & {
   recentValues?: boolean | readonly string[];
   maxRecentValues?: number;
   sensitive?: boolean;
+  submitAs?: 'text' | 'trimmed' | 'json' | 'lines' | 'file';
+  preview?: boolean | ((text: string) => string | Node) | undefined;
+  prompts?: readonly {
+    id: string;
+    label: string;
+    hint?: string;
+    snippet?: string;
+    keywords?: readonly string[];
+    match?: string | RegExp;
+    completed?: boolean;
+  }[];
+  smsRules?:
+    | {
+        gsm7Single?: number;
+        gsm7Concat?: number;
+        ucs2Single?: number;
+        ucs2Concat?: number;
+        gsm7Charset?: string;
+        gsm7ExtendedCharset?: string;
+      }
+    | undefined;
+  signature?: string;
+  quotedText?: string;
+  sendGuard?: boolean;
+  rating?: number;
+  maxRating?: number;
+  reviewTags?: readonly string[];
+  selectedTags?: readonly string[];
+  deriveTitle?:
+    | boolean
+    | {
+        maxTitleLength?: number;
+        maxSummaryLength?: number;
+        stripMarkdown?: boolean;
+        fallbackTitle?: string;
+      }
+    | ((text: string) => { title: string; summary: string })
+    | undefined;
+  languages?: readonly (
+    | string
+    | {
+        code: string;
+        label: string;
+        dir?: 'ltr' | 'rtl' | 'auto';
+        required?: boolean;
+      }
+  )[];
+  activeLanguage?: string;
+  translations?: Record<string, string>;
+  codeLanguage?: string;
+  editing?: boolean;
+  emptyText?: string;
+  testing?: boolean;
 };
 
 export const WarTextArea = defineComponent({
@@ -1107,6 +1160,81 @@ export const WarTextArea = defineComponent({
     },
     maxRecentValues: Number,
     sensitive: { type: Boolean, default: undefined },
+    submitAs: {
+      type: null as unknown as PropType<
+        'text' | 'trimmed' | 'json' | 'lines' | 'file'
+      >,
+    },
+    preview: {
+      type: null as unknown as PropType<
+        boolean | ((text: string) => string | Node) | undefined
+      >,
+    },
+    prompts: {
+      type: null as unknown as PropType<
+        readonly {
+          id: string;
+          label: string;
+          hint?: string;
+          snippet?: string;
+          keywords?: readonly string[];
+          match?: string | RegExp;
+          completed?: boolean;
+        }[]
+      >,
+    },
+    smsRules: {
+      type: null as unknown as PropType<
+        | {
+            gsm7Single?: number;
+            gsm7Concat?: number;
+            ucs2Single?: number;
+            ucs2Concat?: number;
+            gsm7Charset?: string;
+            gsm7ExtendedCharset?: string;
+          }
+        | undefined
+      >,
+    },
+    signature: String,
+    quotedText: String,
+    sendGuard: { type: Boolean, default: undefined },
+    rating: Number,
+    maxRating: Number,
+    reviewTags: { type: null as unknown as PropType<readonly string[]> },
+    selectedTags: { type: null as unknown as PropType<readonly string[]> },
+    deriveTitle: {
+      type: null as unknown as PropType<
+        | boolean
+        | {
+            maxTitleLength?: number;
+            maxSummaryLength?: number;
+            stripMarkdown?: boolean;
+            fallbackTitle?: string;
+          }
+        | ((text: string) => { title: string; summary: string })
+        | undefined
+      >,
+    },
+    languages: {
+      type: null as unknown as PropType<
+        readonly (
+          | string
+          | {
+              code: string;
+              label: string;
+              dir?: 'ltr' | 'rtl' | 'auto';
+              required?: boolean;
+            }
+        )[]
+      >,
+    },
+    activeLanguage: String,
+    translations: { type: null as unknown as PropType<Record<string, string>> },
+    codeLanguage: String,
+    editing: { type: Boolean, default: undefined },
+    emptyText: String,
+    testing: { type: Boolean, default: undefined },
   },
   emits: {
     'text-area-clear': (event: CustomEvent<unknown>) =>
@@ -1196,6 +1324,24 @@ export const WarTextArea = defineComponent({
     'text-area-recent-select': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'text-area-recent-clear': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-preview-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-sms-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-send-blocked': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-review-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-note-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-language-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-translations-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-inline-save': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-inline-cancel': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -1390,6 +1536,30 @@ export const WarTextArea = defineComponent({
         if (props.maxRecentValues !== undefined)
           node.maxRecentValues = props.maxRecentValues;
         if (props.sensitive !== undefined) node.sensitive = props.sensitive;
+        if (props.submitAs !== undefined) node.submitAs = props.submitAs;
+        if (props.preview !== undefined) node.preview = props.preview;
+        if (props.prompts !== undefined) node.prompts = props.prompts;
+        if (props.smsRules !== undefined) node.smsRules = props.smsRules;
+        if (props.signature !== undefined) node.signature = props.signature;
+        if (props.quotedText !== undefined) node.quotedText = props.quotedText;
+        if (props.sendGuard !== undefined) node.sendGuard = props.sendGuard;
+        if (props.rating !== undefined) node.rating = props.rating;
+        if (props.maxRating !== undefined) node.maxRating = props.maxRating;
+        if (props.reviewTags !== undefined) node.reviewTags = props.reviewTags;
+        if (props.selectedTags !== undefined)
+          node.selectedTags = props.selectedTags;
+        if (props.deriveTitle !== undefined)
+          node.deriveTitle = props.deriveTitle;
+        if (props.languages !== undefined) node.languages = props.languages;
+        if (props.activeLanguage !== undefined)
+          node.activeLanguage = props.activeLanguage;
+        if (props.translations !== undefined)
+          node.translations = props.translations;
+        if (props.codeLanguage !== undefined)
+          node.codeLanguage = props.codeLanguage;
+        if (props.editing !== undefined) node.editing = props.editing;
+        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
+        if (props.testing !== undefined) node.testing = props.testing;
       },
       { flush: 'post' },
     );
@@ -1541,6 +1711,35 @@ export const WarTextArea = defineComponent({
           },
           'on:war-text-area-recent-clear': (event: CustomEvent<unknown>) => {
             emit('text-area-recent-clear', event);
+          },
+          'on:war-text-area-preview-change': (event: CustomEvent<unknown>) => {
+            emit('text-area-preview-change', event);
+          },
+          'on:war-text-area-sms-change': (event: CustomEvent<unknown>) => {
+            emit('text-area-sms-change', event);
+          },
+          'on:war-text-area-send-blocked': (event: CustomEvent<unknown>) => {
+            emit('text-area-send-blocked', event);
+          },
+          'on:war-text-area-review-change': (event: CustomEvent<unknown>) => {
+            emit('text-area-review-change', event);
+          },
+          'on:war-text-area-note-change': (event: CustomEvent<unknown>) => {
+            emit('text-area-note-change', event);
+          },
+          'on:war-text-area-language-change': (event: CustomEvent<unknown>) => {
+            emit('text-area-language-change', event);
+          },
+          'on:war-text-area-translations-change': (
+            event: CustomEvent<unknown>,
+          ) => {
+            emit('text-area-translations-change', event);
+          },
+          'on:war-text-area-inline-save': (event: CustomEvent<unknown>) => {
+            emit('text-area-inline-save', event);
+          },
+          'on:war-text-area-inline-cancel': (event: CustomEvent<unknown>) => {
+            emit('text-area-inline-cancel', event);
           },
         },
         [
