@@ -1,5 +1,6 @@
 import { createGrid, type GridApi } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Product {
   sku: string;
@@ -15,7 +16,7 @@ api.getRowNode('SKU-2')?.id; // 'SKU-2'
 api.setRows(refetchedRows); // selection stays on SKU-2`;
 
 const initial = (): Product[] =>
-  Array.from({ length: 6 }, (_, i) => ({
+  Array.from({ length: 500 }, (_, i) => ({
     sku: `SKU-${i + 1}`,
     name: `Product ${i + 1}`,
   }));
@@ -54,30 +55,8 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const toggle = doc.createElement('input');
-    toggle.type = 'checkbox';
-    toggle.checked = true;
-    const toggleLabel = doc.createElement('label');
-    toggleLabel.append(toggle, ' Use getRowId');
-    const button = (label: string, run: () => void) => {
-      const el = doc.createElement('button');
-      el.type = 'button';
-      el.textContent = label;
-      el.addEventListener('click', run);
-      return el;
-    };
-    const result = doc.createElement('p');
-    result.setAttribute('role', 'status');
-    result.setAttribute('aria-label', 'Identity result');
-    const selection = doc.createElement('p');
-    selection.setAttribute('role', 'status');
-    selection.setAttribute('aria-label', 'Selection');
-    const list = doc.createElement('ul');
-    list.setAttribute('aria-label', 'Rows');
-
     let current = initial();
-    let reversed = false;
+    let useRowId = true;
     let grid: GridApi<Product>;
     const create = (data: Product[]) =>
       createGrid<Product>({
@@ -85,74 +64,61 @@ export default {
         development: false,
         rows: data,
         columns: [
-          { id: 'sku', field: 'sku' },
-          { id: 'name', field: 'name' },
+          { id: 'sku', field: 'sku', header: 'Sku', width: 140 },
+          { id: 'name', field: 'name', header: 'Name', width: 280 },
         ],
-        ...(toggle.checked && { getRowId: (row: Product) => row.sku }),
+        defaultColDef: { sortable: true },
+        ...(useRowId && { getRowId: (row: Product) => row.sku }),
         onDuplicateRowId: (info) => {
-          result.textContent = `onDuplicateRowId: ${info.id}`;
+          result.value = `onDuplicateRowId: ${info.id}`;
         },
       });
-    const render = () => {
+    grid = create(current);
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Products',
+      height: 300,
+      rowId: (row, index) => (useRowId ? row.sku : String(index)),
+    });
+    const selection = demo.output('Selection', 'Selected: none', 'Selection');
+    const result = demo.output('Identity result', '', 'Identity result');
+    const sync = () => {
       const selected = grid.getState().selection.rowIds;
-      selection.textContent = `Selected: ${selected.join(', ') || 'none'}`;
-      list.replaceChildren(
-        ...current.map((row, i) => {
-          const id = toggle.checked ? row.sku : String(i);
-          const node = grid.getRowNode(id);
-          const li = doc.createElement('li');
-          if (node?.data === row) {
-            const box = doc.createElement('input');
-            box.type = 'checkbox';
-            box.checked = selected.includes(id);
-            box.setAttribute('aria-label', `Select ${id}`);
-            box.addEventListener('change', () => {
-              const now = grid.getState().selection.rowIds;
-              grid.setSelection(
-                box.checked ? [...now, id] : now.filter((x) => x !== id),
-              );
-              render();
-            });
-            li.append(box, ` ${row.name} (id: ${node.id})`);
-          } else li.append(`${row.name} (duplicate id ignored)`);
-          return li;
-        }),
-      );
+      selection.value = `Selected: ${selected.join(', ') || 'none'}`;
     };
     const rebuild = (preselect: boolean) => {
-      grid?.dispose();
+      grid.dispose();
       grid = create(current);
       if (preselect)
-        grid.setSelection(toggle.checked ? ['SKU-2', 'SKU-4'] : ['1', '3']);
-      render();
+        grid.setSelection(useRowId ? ['SKU-2', 'SKU-4'] : ['1', '3']);
+      demo.setGrid(grid);
+      grid.subscribe((s) => s.selection, sync);
+      sync();
     };
-    toggle.addEventListener('change', () => {
-      result.textContent = '';
+    demo.toggle('Use getRowId', true, (on) => {
+      useRowId = on;
+      result.value = '';
       current = current.filter(
         (row, i) => current.findIndex((r) => r.sku === row.sku) === i,
       );
       rebuild(true);
     });
-    const refetch = button('Refetch', () => {
-      result.textContent = '';
-      reversed = !reversed;
-      current = current.map((row) => ({ ...row })).reverse();
-      if (toggle.checked) {
-        grid.setRows(current);
-        render();
-      } else rebuild(false);
+    demo.button('Refetch', () => {
+      result.value = '';
+      const copy = current.map((row) => ({ ...row }));
+      current = [...copy.slice(0, 6).reverse(), ...copy.slice(6)];
+      if (useRowId) grid.setRows(current);
+      else rebuild(false);
     });
-    const inject = button('Inject duplicate id', () => {
-      if (!toggle.checked) {
-        result.textContent = 'Enable getRowId first.';
+    demo.button('Inject duplicate id', () => {
+      if (!useRowId) {
+        result.value = 'Enable getRowId first.';
         return;
       }
-      result.textContent = '';
+      result.value = '';
       current = [...current, { sku: 'SKU-1', name: 'Duplicate of SKU-1' }];
       grid.setRows(current);
-      render();
     });
-    target.append(toggleLabel, refetch, inject, result, selection, list);
     rebuild(true);
   },
 } satisfies Example;
