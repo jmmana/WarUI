@@ -25,6 +25,17 @@ type NativeElement = HTMLElement & {
   disabled?: boolean;
   readOnly?: boolean;
   invalid?: boolean;
+  required?: boolean;
+  allowIndeterminateAsValid?: boolean;
+  submitWhenIndeterminate?: boolean;
+  submitWhenUnchecked?: boolean;
+  validator?:
+    ((state: WarTriState) => boolean | string | null | undefined) | undefined;
+  errorMessage?: string;
+  validationTiming?: 'onChange' | 'onBlur' | 'onSubmit';
+  description?: string;
+  showRequiredIndicator?: boolean;
+  errorShown?: boolean;
   state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
   indeterminate?: boolean;
   value?: string;
@@ -65,6 +76,18 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
   readonly disabled = input<boolean>();
   readonly readOnly = input<boolean>();
   readonly invalid = input<boolean>();
+  readonly required = input<boolean>();
+  readonly allowIndeterminateAsValid = input<boolean>();
+  readonly submitWhenIndeterminate = input<boolean>();
+  readonly submitWhenUnchecked = input<boolean>();
+  readonly validator = input<
+    ((state: WarTriState) => boolean | string | null | undefined) | undefined
+  >();
+  readonly errorMessage = input<string>();
+  readonly validationTiming = input<'onChange' | 'onBlur' | 'onSubmit'>();
+  readonly description = input<string>();
+  readonly showRequiredIndicator = input<boolean>();
+  readonly errorShown = input<boolean>();
   readonly state = input<
     'unchecked' | 'indeterminate' | 'checked' | undefined
   >();
@@ -126,6 +149,31 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
       if (readOnly !== undefined) control.readOnly = readOnly;
       const invalid = this.invalid();
       if (invalid !== undefined) control.invalid = invalid;
+      const required = this.required();
+      if (required !== undefined) control.required = required;
+      const allowIndeterminateAsValid = this.allowIndeterminateAsValid();
+      if (allowIndeterminateAsValid !== undefined)
+        control.allowIndeterminateAsValid = allowIndeterminateAsValid;
+      const submitWhenIndeterminate = this.submitWhenIndeterminate();
+      if (submitWhenIndeterminate !== undefined)
+        control.submitWhenIndeterminate = submitWhenIndeterminate;
+      const submitWhenUnchecked = this.submitWhenUnchecked();
+      if (submitWhenUnchecked !== undefined)
+        control.submitWhenUnchecked = submitWhenUnchecked;
+      const validator = this.validator();
+      if (validator !== undefined) control.validator = validator;
+      const errorMessage = this.errorMessage();
+      if (errorMessage !== undefined) control.errorMessage = errorMessage;
+      const validationTiming = this.validationTiming();
+      if (validationTiming !== undefined)
+        control.validationTiming = validationTiming;
+      const description = this.description();
+      if (description !== undefined) control.description = description;
+      const showRequiredIndicator = this.showRequiredIndicator();
+      if (showRequiredIndicator !== undefined)
+        control.showRequiredIndicator = showRequiredIndicator;
+      const errorShown = this.errorShown();
+      if (errorShown !== undefined) control.errorShown = errorShown;
       const state = this.state();
       if (state !== undefined) control.state = state;
       const indeterminate = this.indeterminate();

@@ -31,6 +31,16 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public bool? AllowIndeterminateAsValid { get; set; }
+    [Parameter] public bool? SubmitWhenIndeterminate { get; set; }
+    [Parameter] public bool? SubmitWhenUnchecked { get; set; }
+    [Parameter] public JsonElement? Validator { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public string? ValidationTiming { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public bool? ShowRequiredIndicator { get; set; }
+    [Parameter] public bool? ErrorShown { get; set; }
     [Parameter] public string? State { get; set; }
     [Parameter] public bool? Indeterminate { get; set; }
     [Parameter] public string? Value { get; set; }
@@ -54,6 +64,15 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
         ["disabled"] = Disabled,
         ["readonly"] = ReadOnly,
         ["invalid"] = Invalid,
+        ["required"] = Required,
+        ["allow-indeterminate-as-valid"] = AllowIndeterminateAsValid,
+        ["submit-when-indeterminate"] = SubmitWhenIndeterminate,
+        ["submit-when-unchecked"] = SubmitWhenUnchecked,
+        ["error-message"] = ErrorMessage,
+        ["validation-timing"] = ValidationTiming,
+        ["description"] = Description,
+        ["show-required-indicator"] = ShowRequiredIndicator,
+        ["errorShown"] = ErrorShown,
         ["state"] = State,
         ["indeterminate"] = Indeterminate,
     };
@@ -86,6 +105,16 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
             ["disabled"] = Disabled,
             ["readOnly"] = ReadOnly,
             ["invalid"] = Invalid,
+            ["required"] = Required,
+            ["allowIndeterminateAsValid"] = AllowIndeterminateAsValid,
+            ["submitWhenIndeterminate"] = SubmitWhenIndeterminate,
+            ["submitWhenUnchecked"] = SubmitWhenUnchecked,
+            ["validator"] = Validator,
+            ["errorMessage"] = ErrorMessage,
+            ["validationTiming"] = ValidationTiming,
+            ["description"] = Description,
+            ["showRequiredIndicator"] = ShowRequiredIndicator,
+            ["errorShown"] = ErrorShown,
             ["state"] = State,
             ["indeterminate"] = Indeterminate,
             ["value"] = Value,

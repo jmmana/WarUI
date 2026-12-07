@@ -20,6 +20,17 @@ type NativeElement = HTMLElement & {
   disabled?: boolean;
   readOnly?: boolean;
   invalid?: boolean;
+  required?: boolean;
+  allowIndeterminateAsValid?: boolean;
+  submitWhenIndeterminate?: boolean;
+  submitWhenUnchecked?: boolean;
+  validator?:
+    ((state: WarTriState) => boolean | string | null | undefined) | undefined;
+  errorMessage?: string;
+  validationTiming?: 'onChange' | 'onBlur' | 'onSubmit';
+  description?: string;
+  showRequiredIndicator?: boolean;
+  errorShown?: boolean;
   state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
   indeterminate?: boolean;
   value?: string;
@@ -51,6 +62,23 @@ export const WarTriStateCheckbox = defineComponent({
     disabled: { type: Boolean, default: undefined },
     readOnly: { type: Boolean, default: undefined },
     invalid: { type: Boolean, default: undefined },
+    required: { type: Boolean, default: undefined },
+    allowIndeterminateAsValid: { type: Boolean, default: undefined },
+    submitWhenIndeterminate: { type: Boolean, default: undefined },
+    submitWhenUnchecked: { type: Boolean, default: undefined },
+    validator: {
+      type: null as unknown as PropType<
+        | ((state: WarTriState) => boolean | string | null | undefined)
+        | undefined
+      >,
+    },
+    errorMessage: String,
+    validationTiming: {
+      type: null as unknown as PropType<'onChange' | 'onBlur' | 'onSubmit'>,
+    },
+    description: String,
+    showRequiredIndicator: { type: Boolean, default: undefined },
+    errorShown: { type: Boolean, default: undefined },
     state: {
       type: null as unknown as PropType<
         'unchecked' | 'indeterminate' | 'checked' | undefined
@@ -106,6 +134,23 @@ export const WarTriStateCheckbox = defineComponent({
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.readOnly !== undefined) node.readOnly = props.readOnly;
         if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.required !== undefined) node.required = props.required;
+        if (props.allowIndeterminateAsValid !== undefined)
+          node.allowIndeterminateAsValid = props.allowIndeterminateAsValid;
+        if (props.submitWhenIndeterminate !== undefined)
+          node.submitWhenIndeterminate = props.submitWhenIndeterminate;
+        if (props.submitWhenUnchecked !== undefined)
+          node.submitWhenUnchecked = props.submitWhenUnchecked;
+        if (props.validator !== undefined) node.validator = props.validator;
+        if (props.errorMessage !== undefined)
+          node.errorMessage = props.errorMessage;
+        if (props.validationTiming !== undefined)
+          node.validationTiming = props.validationTiming;
+        if (props.description !== undefined)
+          node.description = props.description;
+        if (props.showRequiredIndicator !== undefined)
+          node.showRequiredIndicator = props.showRequiredIndicator;
+        if (props.errorShown !== undefined) node.errorShown = props.errorShown;
         if (props.state !== undefined) node.state = props.state;
         if (props.indeterminate !== undefined)
           node.indeterminate = props.indeterminate;

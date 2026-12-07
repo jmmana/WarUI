@@ -1,4 +1,4 @@
-import { css, html } from 'lit';
+import { css, html, nothing } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -53,6 +53,25 @@ export class WarTriStateCheckbox extends WarElement {
     disabled: { type: Boolean, reflect: true },
     readOnly: { type: Boolean, attribute: 'readonly' },
     invalid: { type: Boolean, reflect: true },
+    required: { type: Boolean, reflect: true },
+    allowIndeterminateAsValid: {
+      type: Boolean,
+      attribute: 'allow-indeterminate-as-valid',
+    },
+    submitWhenIndeterminate: {
+      type: Boolean,
+      attribute: 'submit-when-indeterminate',
+    },
+    submitWhenUnchecked: { type: Boolean, attribute: 'submit-when-unchecked' },
+    validator: { attribute: false },
+    errorMessage: { type: String, attribute: 'error-message' },
+    validationTiming: { type: String, attribute: 'validation-timing' },
+    description: { type: String },
+    showRequiredIndicator: {
+      type: Boolean,
+      attribute: 'show-required-indicator',
+    },
+    errorShown: { state: true },
   };
 
   static override styles = css`
@@ -104,6 +123,18 @@ export class WarTriStateCheckbox extends WarElement {
   declare disabled: boolean;
   declare readOnly: boolean;
   declare invalid: boolean;
+  declare required: boolean;
+  declare allowIndeterminateAsValid: boolean;
+  declare submitWhenIndeterminate: boolean;
+  declare submitWhenUnchecked: boolean;
+  declare validator:
+    | ((state: WarTriState) => boolean | string | null | undefined)
+    | undefined;
+  declare errorMessage: string;
+  declare validationTiming: 'onChange' | 'onBlur' | 'onSubmit';
+  declare description: string;
+  declare showRequiredIndicator: boolean;
+  declare errorShown: boolean;
 
   private readonly localize = new LocalizeController(this);
   private readonly internals = this.attachInternals?.();
@@ -129,6 +160,104 @@ export class WarTriStateCheckbox extends WarElement {
     this.disabled = false;
     this.readOnly = false;
     this.invalid = false;
+    this.required = false;
+    this.allowIndeterminateAsValid = false;
+    this.submitWhenIndeterminate = true;
+    this.submitWhenUnchecked = true;
+    this.validator = undefined;
+    this.errorMessage = '';
+    this.validationTiming = 'onChange';
+    this.description = '';
+    this.showRequiredIndicator = false;
+    this.errorShown = false;
+    this.customMessage = '';
+  }
+
+  private customMessage: string;
+
+  /** Validity flags computed from required, validator and custom errors. */
+  get validity(): { valueMissing: boolean; customError: boolean; valid: boolean } {
+    const state = this.getState();
+    const valueMissing =
+      this.required &&
+      (state === 'unchecked' ||
+        (state === 'indeterminate' && !this.allowIndeterminateAsValid));
+    const customError =
+      this.invalid || !!this.customMessage || !!this.validatorMessage();
+    return { valueMissing, customError, valid: !valueMissing && !customError };
+  }
+  get validationMessage(): string {
+    const v = this.validity;
+    if (v.valid) return '';
+    if (this.customMessage) return this.customMessage;
+    const fromValidator = this.validatorMessage();
+    if (fromValidator) return fromValidator;
+    if (this.invalid && this.errorMessage) return this.errorMessage;
+    return this.errorMessage || this.localize.message('triStateCheckboxLabel');
+  }
+  private validatorMessage(): string {
+    if (typeof this.validator !== 'function') return '';
+    const result = this.validator(this.getState());
+    if (result === true || result == null || result === '') return '';
+    return typeof result === 'string' ? result : 'Invalid value';
+  }
+  checkValidity(): boolean {
+    const valid = this.validity.valid;
+    if (!valid) this.emitInvalid('programmatic');
+    return valid;
+  }
+  reportValidity(): boolean {
+    const valid = this.validity.valid;
+    if (!valid) {
+      this.errorShown = true;
+      this.emitInvalid('report');
+      this.shadowRoot?.querySelector<HTMLElement>('[part=control]')?.focus();
+    }
+    return valid;
+  }
+  setCustomValidity(message: string): void {
+    this.customMessage = message ?? '';
+    this.requestUpdate();
+  }
+  private emitInvalid(source: string): void {
+    this.emit('invalid', {
+      state: this.getState(),
+      validity: this.validity,
+      validationMessage: this.validationMessage,
+      source,
+    });
+  }
+  getFormSnapshot(): Record<string, unknown> {
+    return {
+      name: this.name,
+      state: this.getState(),
+      value: this.value,
+      dirty: this.dirty,
+      touched: this.touched,
+      required: this.required,
+      valid: this.validity.valid,
+      validationMessage: this.validationMessage,
+    };
+  }
+  toJSON(): Record<string, unknown> {
+    return this.getFormSnapshot();
+  }
+  formStateRestoreCallback(restored: string | File | FormData | null): void {
+    const value = typeof restored === 'string' ? restored : '';
+    const state = ([...defaultOrder] as string[]).find(
+      (s) => this.valueFor(s as WarTriState) === value || s === value,
+    );
+    if (state) this.setState(state as WarTriState);
+  }
+  private formValue(): string | null {
+    if (this.disabled || this.formDisabled) return null;
+    const state = this.getState();
+    if (state === 'indeterminate' && !this.submitWhenIndeterminate) return null;
+    if (state === 'unchecked' && !this.submitWhenUnchecked) return null;
+    return this.value;
+  }
+  private showError(): boolean {
+    return this.invalid || this.errorShown;
   }
 
   /** Controlled value. Set undefined to keep the current state in uncontrolled mode. */
@@ -232,12 +361,11 @@ export class WarTriStateCheckbox extends WarElement {
   }
 
   protected override updated(): void {
-    this.internals?.setFormValue?.(
-      this.disabled || this.formDisabled ? null : this.value,
-    );
+    this.internals?.setFormValue?.(this.formValue());
+    const v = this.validity;
     this.internals?.setValidity?.(
-      this.invalid ? { customError: true } : {},
-      this.invalid ? this.localize.message('triStateCheckboxLabel') : undefined,
+      v.valid ? {} : { valueMissing: v.valueMissing, customError: v.customError },
+      v.valid ? undefined : this.validationMessage,
     );
   }
 
@@ -268,9 +396,10 @@ export class WarTriStateCheckbox extends WarElement {
   }
 
   private updateIndicator(): void {
-    this.internals?.setFormValue?.(
-      this.disabled || this.formDisabled ? null : this.value,
-    );
+    this.internals?.setFormValue?.(this.formValue());
+    if (this.validationTiming === 'onChange' && this.validity.valueMissing)
+      this.errorShown = true;
+    else if (this.validity.valid) this.errorShown = false;
     this.requestUpdate('indeterminate', !this.indeterminate);
     this.requestUpdate();
   }
@@ -344,19 +473,27 @@ export class WarTriStateCheckbox extends WarElement {
       role="checkbox"
       aria-checked=${ariaChecked[state]}
       aria-readonly=${String(this.readOnly)}
-      aria-invalid=${String(this.invalid)}
+      aria-invalid=${String(this.showError() && !this.validity.valid)}
+      aria-required=${String(this.required)}
+      aria-describedby=${this.description || this.showError() ? 'desc' : nothing}
       ?disabled=${this.disabled || this.formDisabled}
       @click=${(event: MouseEvent) => this.step(1, event.detail ? 'pointer' : 'keyboard')}
       @keydown=${(event: KeyboardEvent) => {
         if (event.key === 'Enter') event.preventDefault();
       }}
-      @blur=${() => this.markAsTouched()}
+      @blur=${() => {
+        this.markAsTouched();
+        if (this.validationTiming === 'onBlur' && !this.validity.valid)
+          this.errorShown = true;
+      }}
     >
       <span part="indicator" aria-hidden="true"
         >${state === 'checked' ? '✓' : state === 'indeterminate' ? '−' : ''}</span
       >
-      <span part="label">${label}</span>
-    </button>`;
+      <span part="label">${label}${this.required && this.showRequiredIndicator ? html`<span part="required" aria-hidden="true"> *</span>` : nothing}</span>
+    </button>${this.description || (this.showError() && !this.validity.valid)
+      ? html`<div id="desc" part="description">${this.showError() && !this.validity.valid ? this.validationMessage : this.description}</div>`
+      : nothing}`;
   }
 }
 
