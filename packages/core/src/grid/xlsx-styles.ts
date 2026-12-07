@@ -43,6 +43,8 @@ export interface XlsxCellStyle {
   readonly alignment?: XlsxAlignment;
   /** Custom number format code. Invalid codes fall back to General. */
   readonly numberFormat?: string;
+  /** Sheet-protection flags: `locked` defaults to true; `hidden` hides formulas. */
+  readonly protection?: { readonly locked?: boolean; readonly hidden?: boolean };
 }
 
 export type XlsxStyleWarning = 'invalid-number-format' | 'invalid-color';
@@ -118,6 +120,7 @@ interface Xf {
   readonly fillId: number;
   readonly borderId: number;
   readonly alignment: string;
+  readonly protection: string;
 }
 
 /**
@@ -140,7 +143,7 @@ export function createStyleRegistry(
   const customFormats: string[] = [];
   const formatIds = new Map<string, number>();
   const xfs: Xf[] = [
-    { numFmtId: 0, fontId: 0, fillId: 0, borderId: 0, alignment: '' },
+    { numFmtId: 0, fontId: 0, fillId: 0, borderId: 0, alignment: '', protection: '' },
   ];
   const xfIndex = new Map<string, number>();
   xfIndex.set(JSON.stringify(xfs[0]), 0);
@@ -183,6 +186,7 @@ export function createStyleRegistry(
     fillId: 0,
     borderId: 0,
     alignment: '',
+    protection: '',
   };
   xfs.push(dateXf);
   xfIndex.set(JSON.stringify(dateXf), 1);
@@ -250,12 +254,16 @@ export function createStyleRegistry(
               : ''
           }${style.alignment.wrapText ? ' wrapText="1"' : ''}/>`
         : '';
+      const protection = style.protection
+        ? `<protection${style.protection.locked === false ? ' locked="0"' : ''}${style.protection.hidden ? ' hidden="1"' : ''}/>`
+        : '';
       const xf: Xf = {
         numFmtId: numFmt(style.numberFormat),
         fontId,
         fillId,
         borderId,
         alignment,
+        protection,
       };
       const key = JSON.stringify(xf);
       const known = xfIndex.get(key);
@@ -277,9 +285,9 @@ export function createStyleRegistry(
             xf.fillId ? ' applyFill="1"' : ''
           }${xf.borderId ? ' applyBorder="1"' : ''}${
             xf.alignment ? ' applyAlignment="1"' : ''
-          }`;
-          return xf.alignment
-            ? `<xf ${attributes}>${xf.alignment}</xf>`
+          }${xf.protection ? ' applyProtection="1"' : ''}`;
+          return xf.alignment || xf.protection
+            ? `<xf ${attributes}>${xf.alignment}${xf.protection}</xf>`
             : `<xf ${attributes}/>`;
         })
         .join('');
