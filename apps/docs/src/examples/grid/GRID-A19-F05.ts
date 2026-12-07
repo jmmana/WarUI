@@ -68,7 +68,9 @@ export default {
       pagination: true,
       paginationPageSize: 50,
       onPaginationStateChange: ({ previous, next, source: origin }) => {
-        log.add(`${origin}: page ${previous.pageIndex + 1} -> ${next.pageIndex + 1}`);
+        log.add(
+          `${origin}: page ${previous.pageIndex + 1} -> ${next.pageIndex + 1}`,
+        );
         show();
       },
     });

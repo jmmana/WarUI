@@ -80,7 +80,11 @@ export default {
       editable: [],
       height: 300,
     });
-    const status = demo.output('Transaction report', 'Ready', 'Transaction report');
+    const status = demo.output(
+      'Transaction report',
+      'Ready',
+      'Transaction report',
+    );
     const report = (updated: number, missing: number) => {
       const first = grid.getVisibleRows()[0];
       status.value = `Updated ${updated} rows, ${missing} missing. First row: ${first?.name ?? 'none'}`;
