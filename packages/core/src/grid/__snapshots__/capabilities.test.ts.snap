@@ -164,6 +164,11 @@ export interface ColumnDef<TRow extends object> {
     readonly allowFormula?: boolean;
     readonly exportValueGetter?: (context: GridExportValueContext<TRow>) => unknown;
     readonly exportFormatter?: (value: unknown) => string;
+    /** GRID-A20-F33: exported cells become hyperlinks; unsafe protocols are dropped. */
+    readonly exportLink?: {
+        readonly href: (row: TRow) => string | undefined;
+        readonly text?: (row: TRow) => string | undefined;
+    };
     readonly hidden?: boolean;
     readonly exportOrder?: number;
     /** Excel number format code for exported numbers and dates, such as \`$#,##0.00\`. */
@@ -1545,6 +1550,17 @@ export interface GridExpressionColumns<TRow extends object> {
  */
 export declare function createExpressionColumns<TRow extends object>(options: GridExpressionColumnsOptions<TRow>): GridExpressionColumns<TRow>;
 export {};",
+  "external-links.d.ts": "export interface GridExternalLinkPolicy {
+    readonly target?: '_self' | '_blank';
+    readonly rel?: string;
+    readonly showHost?: boolean;
+    readonly confirmExternal?: boolean;
+}
+export interface GridExternalLinkActivation {
+    readonly url: URL;
+    readonly event: MouseEvent;
+}
+export declare function hardenGridLink(anchor: HTMLAnchorElement, url: URL, text: string, policy?: GridExternalLinkPolicy, activate?: (activation: GridExternalLinkActivation) => boolean | void): void;",
   "features.d.ts": "import { type GridApi } from './create-grid.js';
 /**
  * A feature adds typed methods to a grid. It lives in its own module, so an
@@ -2192,6 +2208,31 @@ export interface GridAttachment {
 export declare class GridLifecycleError extends Error {
     name: string;
 }",
+  "link-column.d.ts": "import { type GridExternalLinkActivation, type GridExternalLinkPolicy } from './external-links.js';
+export interface GridUrlPolicy {
+    readonly allowedProtocols?: readonly string[];
+    readonly allowRelative?: boolean;
+    readonly allowedHosts?: readonly string[];
+}
+export type GridUrlBlockReason = 'invalid' | 'protocol' | 'relative' | 'host' | 'credentials';
+export type GridUrlDecision = {
+    readonly allowed: true;
+    readonly url: URL;
+} | {
+    readonly allowed: false;
+    readonly reason: GridUrlBlockReason;
+};
+export declare function inspectGridUrl(value: string, base: string, policy?: GridUrlPolicy): GridUrlDecision;
+export interface GridLinkColumnOptions {
+    readonly urlPolicy?: GridUrlPolicy;
+    readonly linkPolicy?: GridExternalLinkPolicy;
+    readonly onExternalLinkActivate?: (activation: GridExternalLinkActivation) => boolean | void;
+    readonly onUrlBlocked?: (event: {
+        readonly value: string;
+        readonly reason: GridUrlBlockReason;
+    }) => void;
+}
+export declare function renderGridLink(cell: HTMLElement, value: string, text?: string, options?: GridLinkColumnOptions): HTMLAnchorElement | undefined;",
   "locale.d.ts": "/** Flat catalog of message templates keyed by dotted names. Placeholders look like \`{name}\`. */
 export type GridMessageCatalog = Readonly<Record<string, string>>;
 /** Built-in English catalog. It is always available. */
@@ -4130,10 +4171,11 @@ export declare function logicalScrollStart(scrollLeft: number, scrollWidth: numb
 export declare function createViewportModel(options: ViewportModelOptions): ViewportModel;",
   "xlsx-export.d.ts": "import type { ColumnDef, GridApi } from './create-grid.js';
 import { type GridExportOptions } from './csv-export.js';
+import { type ExportBanner, type XlsxAutoFilterOptions, type XlsxHookContext, type XlsxNotesOptions, type XlsxProtectionOptions, type XlsxSheetBundle, type XlsxTableOptions, type XlsxWorkbookContext } from './xlsx-parts.js';
 import { type ExportRowGrid } from './export-rows.js';
 import { type XlsxAutoWidth, type XlsxCellStyle, type XlsxHeaderPreset, type XlsxStyleWarning } from './xlsx-styles.js';
 export type XlsxCellType = 'string' | 'number' | 'boolean' | 'date';
-export type XlsxWarning = 'sheet-name' | 'early-date' | 'truncated-string' | 'invalid-type' | XlsxStyleWarning | 'formula-fallback' | 'formula-type';
+export type XlsxWarning = 'sheet-name' | 'early-date' | 'truncated-string' | 'invalid-type' | XlsxStyleWarning | 'formula-fallback' | 'formula-type' | 'table-name' | 'table-merge' | 'table-empty' | 'table-grouped' | 'table-header' | 'link-blocked' | 'filter-skipped' | 'protection-unresolved' | 'hook-failed';
 export interface XlsxCellStyleContext {
     readonly row: object;
     readonly column: {
@@ -4157,7 +4199,22 @@ export interface XlsxExportOptions extends Omit<GridExportOptions, 'format'> {
         readonly outline?: boolean;
         /** Writes live formulas, with cached values, in subtotal and total cells. */
         readonly totalsAsFormulas?: boolean;
+        /** GRID-A20-F30: write the data as a native Excel table. */
+        readonly asTable?: boolean | XlsxTableOptions;
+        /** GRID-A20-F51: filter buttons on the last header row (the table's own filters win). */
+        readonly autoFilter?: boolean | XlsxAutoFilterOptions;
+        /** GRID-A20-F34 */
+        readonly protection?: XlsxProtectionOptions;
+        /** GRID-A20-F36 */
+        readonly notes?: XlsxNotesOptions;
+        /** GRID-A20-F33: base URL that resolves relative links; without it they are skipped. */
+        readonly linkBase?: string;
+        /** GRID-A20-F45: synchronous hooks around the row writing. */
+        readonly beforeRows?: (context: XlsxHookContext) => void;
+        readonly afterRows?: (context: XlsxHookContext) => void;
     };
+    /** GRID-A20-F39: report title and note rows above and below the data. */
+    readonly exportBanner?: ExportBanner;
     /** Mirrors grid conditional formatting: returns a style per cell. */
     readonly exportCellStyle?: (context: XlsxCellStyleContext) => XlsxCellStyle | undefined;
 }
@@ -4175,6 +4232,8 @@ export declare function coordinate(index: number, row: number): string;
 export declare function toCell<TRow extends object>(reference: string, value: unknown, column: ColumnDef<TRow> | undefined, options: XlsxExportOptions, warn: (code: XlsxWarning) => void, row?: TRow, styleOf?: (isDate: boolean) => number): string;
 type XlsxGrid<TRow extends object> = ExportRowGrid<TRow> & Pick<GridApi<TRow>, 'getVisibleRows'>;
 export declare function createXlsxExport<TRow extends object>(grid: XlsxGrid<TRow>, options: XlsxExportOptions, onError: (columnId: string, error: unknown) => void, onWarning: (code: XlsxWarning, columnId?: string) => void, scopedRows?: readonly TRow[]): XlsxExport;
+/** One worksheet and its parts; \`createXlsxExport\` and \`exportWorkbook\` package the bundles. */
+export declare function buildXlsxSheet<TRow extends object>(grid: XlsxGrid<TRow>, options: XlsxExportOptions, onError: (columnId: string, error: unknown) => void, onWarning: (code: XlsxWarning, columnId?: string) => void, scopedRows: readonly TRow[] | undefined, context: XlsxWorkbookContext): XlsxSheetBundle;
 export declare function downloadXlsx(file: XlsxExport): void;
 export {};",
   "xlsx-import.d.ts": "/**
@@ -4242,6 +4301,166 @@ export declare function xlsxSerialToDate(serial: number, system: '1900' | '1904'
 export declare function listXlsxSheets(input: ArrayBuffer | Uint8Array): readonly XlsxSheetInfo[];
 /** Reads one sheet into a typed table. Formulas are never evaluated. */
 export declare function parseXlsxImport(input: ArrayBuffer | Uint8Array | string, options?: XlsxImportOptions): XlsxImportTable;",
+  "xlsx-parts.d.ts": "import { createStyleRegistry, type XlsxCellStyle, type XlsxStyleWarning } from './xlsx-styles.js';
+/**
+ * GRID-A20-F30, F31, F33, F34, F36, F39, F45 and F51: the workbook-level
+ * pieces of the XLSX writer (tables, notes, hyperlinks, protection,
+ * autofilter, hooks) and the packager shared by single and multi-sheet exports.
+ */
+export declare const xmlHeader = "<?xml version=\\"1.0\\" encoding=\\"UTF-8\\" standalone=\\"yes\\"?>";
+export declare const sheetNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+export declare const relationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+export declare const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+export declare function xmlEscape(text: string): string;
+export declare function columnLetters(index: number): string;
+export interface XlsxTableOptions {
+    /** Excel table name. Invalid or duplicate names are fixed (warning \`table-name\`). */
+    readonly name?: string;
+    /** Built-in style such as \`TableStyleMedium2\` (default) or \`TableStyleLight1\`. */
+    readonly style?: string;
+    readonly bandedRows?: boolean;
+    readonly bandedColumns?: boolean;
+    /** Adds a totals row with \`SUBTOTAL(109, ...)\` formulas over numeric columns. */
+    readonly totalsRow?: boolean;
+}
+export interface XlsxFilterCriterion {
+    readonly columnId: string;
+    /** Excel can express "equals one of these"; anything else is skipped and warned. */
+    readonly equals?: readonly string[];
+    readonly kind?: 'equals' | 'custom';
+}
+export interface XlsxAutoFilterOptions {
+    /** Carry \`filters\` over as autofilter criteria; rows that do not match are hidden. */
+    readonly applyGridFilters?: boolean;
+    readonly filters?: readonly XlsxFilterCriterion[];
+}
+export type XlsxProtectedAction = 'sort' | 'filter' | 'formatColumns' | 'formatRows' | 'formatCells' | 'insertRows' | 'deleteRows';
+export interface XlsxProtectionOptions {
+    /** Legacy Excel password (a 16-bit hash is stored: it deters edits, it is not security). */
+    readonly password?: string;
+    /** Lock read-only cells and unlock editable ones. Needs \`isEditable\` or \`editableColumns\`. */
+    readonly lockReadOnly?: boolean;
+    readonly isEditable?: (row: object, columnId: string) => boolean;
+    readonly editableColumns?: readonly string[];
+    /** Hide formulas from the formula bar (totals written with \`totalsAsFormulas\`). */
+    readonly hideFormulas?: boolean;
+    readonly allow?: readonly XlsxProtectedAction[];
+}
+export interface XlsxNote {
+    readonly text: string;
+    readonly author?: string;
+}
+export interface XlsxNotesOptions {
+    /** Default true when \`getNote\` is set. */
+    readonly include?: boolean;
+    readonly hideAuthor?: boolean;
+    readonly author?: string;
+    readonly getNote?: (cell: {
+        readonly row: object;
+        readonly column: {
+            readonly id: string;
+        };
+        readonly rowIndex: number;
+        readonly value: unknown;
+    }) => string | XlsxNote | undefined | null;
+}
+export interface XlsxHookSheet {
+    readonly name: string;
+    /** Appends a row below the data (and any bottom banner rows). */
+    appendRow(values: readonly unknown[]): void;
+}
+export interface XlsxHookWorkbook {
+    readonly sheetNames: readonly string[];
+    /** Adds a sheet of plain values; returns the final (cleaned, unique) name. */
+    addSheet(name: string, rows: readonly (readonly unknown[])[], options?: {
+        readonly position?: 'before' | 'after';
+    }): string;
+    /** Defines a workbook-level name, for example \`defineName('Sales', "'Sheet1'!$A$2:$D$20")\`. */
+    defineName(name: string, reference: string): void;
+}
+export interface XlsxHookContext {
+    readonly workbook: XlsxHookWorkbook;
+    readonly sheet: XlsxHookSheet;
+    /** A1 range of the data rows (below the header rows). */
+    readonly range: string;
+}
+export interface ExportBannerItem {
+    readonly text: string;
+    readonly style?: XlsxCellStyle;
+}
+export interface ExportBanner {
+    readonly top?: readonly (ExportBannerItem | string)[];
+    readonly bottom?: readonly (ExportBannerItem | string)[];
+    /** Adds the lines of \`describeFilters()\` as one top row ("Filters: ..."). */
+    readonly includeFilters?: boolean;
+    readonly describeFilters?: () => readonly string[];
+    /** Merge each banner row across all exported columns. Default true. */
+    readonly mergeAcross?: boolean;
+}
+/** Legacy ECMA-376 sheet password hash (4 hex digits). */
+export declare function legacyPasswordHash(password: string): string;
+export declare function sheetProtectionXml(options: XlsxProtectionOptions): string;
+/** A valid Excel table name: letters, digits, \`_\` and \`.\`; not a cell reference. */
+export declare function cleanTableName(raw: string | undefined, fallback: string): string;
+export declare function tableXml(input: {
+    readonly id: number;
+    readonly name: string;
+    readonly ref: string;
+    readonly filterRef: string;
+    readonly headers: readonly string[];
+    readonly totals: readonly boolean[] | undefined;
+    readonly options: XlsxTableOptions;
+}): string;
+export declare function commentsXml(notes: readonly {
+    readonly ref: string;
+    readonly text: string;
+    readonly author: string;
+}[]): string;
+export declare function notesDrawingXml(sheetIndex: number, cells: readonly {
+    readonly row: number;
+    readonly column: number;
+}[]): string;
+export interface SheetRel {
+    readonly id: string;
+    readonly type: string;
+    readonly target: string;
+    readonly external?: boolean;
+}
+export interface XlsxSheetBundle {
+    readonly name: string;
+    readonly sheetXml: string;
+    readonly rels: readonly SheetRel[];
+    readonly parts: Readonly<Record<string, string>>;
+    readonly overrides: readonly (readonly [part: string, contentType: string])[];
+    /** \`_xlnm._FilterDatabase\` range, without the sheet name. */
+    readonly filterRange?: string;
+}
+interface ExtraSheet {
+    readonly name: string;
+    readonly rows: readonly (readonly unknown[])[];
+    readonly position: 'before' | 'after';
+}
+export interface XlsxWorkbookContext {
+    readonly registry: ReturnType<typeof createStyleRegistry>;
+    readonly sheetNames: Set<string>;
+    readonly tableNames: Set<string>;
+    readonly extraSheets: ExtraSheet[];
+    readonly definedNames: {
+        name: string;
+        reference: string;
+    }[];
+    tableCount: number;
+    commentCount: number;
+    sheetCount: number;
+}
+export declare function createWorkbookContext(warn: (code: XlsxStyleWarning) => void): XlsxWorkbookContext;
+/** Excel sheet rules: no \`[]:*?/\\\`, 31 characters, unique ignoring case. Returns whether it changed. */
+export declare function cleanSheetName(raw: string, used: Set<string>): {
+    name: string;
+    changed: boolean;
+};
+export declare function packageXlsx(bundles: readonly XlsxSheetBundle[], context: XlsxWorkbookContext, dateSystem: '1900' | '1904'): Uint8Array<ArrayBuffer>;
+export {};",
   "xlsx-styles.d.ts": "/** GRID-A20-F09: style table, number formats and widths for XLSX output. */
 export interface XlsxFont {
     readonly bold?: boolean;
@@ -4279,6 +4498,11 @@ export interface XlsxCellStyle {
     readonly alignment?: XlsxAlignment;
     /** Custom number format code. Invalid codes fall back to General. */
     readonly numberFormat?: string;
+    /** Sheet-protection flags: \`locked\` defaults to true; \`hidden\` hides formulas. */
+    readonly protection?: {
+        readonly locked?: boolean;
+        readonly hidden?: boolean;
+    };
 }
 export type XlsxStyleWarning = 'invalid-number-format' | 'invalid-color';
 export declare const xlsxHeaderPresets: {
