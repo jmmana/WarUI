@@ -106,6 +106,22 @@ type NativeElement = HTMLElement & {
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  messages?: { [key: string]: string } | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  count?: number | undefined;
+  countForms?: { [category: string]: string } | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  numberingSystem?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: number;
   theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
   brand?: string;
   palette?: string;
@@ -209,6 +225,22 @@ export interface WarSwitchProps extends Omit<
   | 'touchTarget'
   | 'size'
   | 'tone'
+  | 'messages'
+  | 'numberFormat'
+  | 'count'
+  | 'countForms'
+  | 'dateFormat'
+  | 'calendar'
+  | 'numberingSystem'
+  | 'bidi'
+  | 'amount'
+  | 'currency'
+  | 'unit'
+  | 'collator'
+  | 'abbreviate'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'lineHeight'
   | 'theme'
   | 'brand'
   | 'palette'
@@ -221,6 +253,7 @@ export interface WarSwitchProps extends Omit<
   | 'touchTargets'
   | 'onKey'
   | 'onAnnounce'
+  | 'onLocalechange'
   | 'onChange'
   | 'onConfirm'
   | 'onGroupChange'
@@ -321,6 +354,22 @@ export interface WarSwitchProps extends Omit<
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  messages?: { [key: string]: string } | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  count?: number | undefined;
+  countForms?: { [category: string]: string } | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  numberingSystem?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: number;
   theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
   brand?: string;
   palette?: string;
@@ -333,6 +382,7 @@ export interface WarSwitchProps extends Omit<
   touchTargets?: boolean;
   onKey?: (event: CustomEvent<{ key: string; action: string }>) => void;
   onAnnounce?: (event: CustomEvent<{ message: string }>) => void;
+  onLocalechange?: (event: CustomEvent<{ locale: string }>) => void;
   onChange?: (
     event: CustomEvent<{
       checked: boolean;
@@ -452,6 +502,22 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       touchTarget,
       size,
       tone,
+      messages,
+      numberFormat,
+      count,
+      countForms,
+      dateFormat,
+      calendar,
+      numberingSystem,
+      bidi,
+      amount,
+      currency,
+      unit,
+      collator,
+      abbreviate,
+      pseudoLocale,
+      writingMode,
+      lineHeight,
       theme,
       brand,
       palette,
@@ -464,6 +530,7 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       touchTargets,
       onKey,
       onAnnounce,
+      onLocalechange,
       onChange,
       onConfirm,
       onGroupChange,
@@ -566,6 +633,22 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       if (touchTarget !== undefined) node.touchTarget = touchTarget;
       if (size !== undefined) node.size = size;
       if (tone !== undefined) node.tone = tone;
+      if (messages !== undefined) node.messages = messages;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (count !== undefined) node.count = count;
+      if (countForms !== undefined) node.countForms = countForms;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (amount !== undefined) node.amount = amount;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (collator !== undefined) node.collator = collator;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
       if (theme !== undefined) node.theme = theme;
       if (brand !== undefined) node.brand = brand;
       if (palette !== undefined) node.palette = palette;
@@ -584,6 +667,10 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
         onAnnounce?.(event as CustomEvent<{ message: string }>);
       };
       node.addEventListener('war-announce', handleonAnnounce);
+      const handleonLocalechange = (event: Event) => {
+        onLocalechange?.(event as CustomEvent<{ locale: string }>);
+      };
+      node.addEventListener('war-localechange', handleonLocalechange);
       const handleonChange = (event: Event) => {
         onChange?.(
           event as CustomEvent<{
@@ -622,6 +709,7 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       return () => {
         node.removeEventListener('war-key', handleonKey);
         node.removeEventListener('war-announce', handleonAnnounce);
+        node.removeEventListener('war-localechange', handleonLocalechange);
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-confirm', handleonConfirm);
         node.removeEventListener('war-group-change', handleonGroupChange);

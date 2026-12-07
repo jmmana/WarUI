@@ -110,6 +110,22 @@ type NativeElement = HTMLElement & {
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  messages?: { [key: string]: string } | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  count?: number | undefined;
+  countForms?: { [category: string]: string } | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  numberingSystem?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: number;
   theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
   brand?: string;
   palette?: string;
@@ -138,6 +154,7 @@ type NativeElement = HTMLElement & {
       #control
       (war-key)="handleonKey($event)"
       (war-announce)="handleonAnnounce($event)"
+      (war-localechange)="handleonLocalechange($event)"
       (war-change)="handleonChange($event)"
       (war-confirm)="handleonConfirm($event)"
       (war-group-change)="handleonGroupChange($event)"
@@ -254,6 +271,24 @@ export class WarSwitch implements ControlValueAccessor {
   readonly tone = input<
     'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
   >();
+  readonly messages = input<{ [key: string]: string } | undefined>();
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly count = input<number | undefined>();
+  readonly countForms = input<{ [category: string]: string } | undefined>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions | undefined>();
+  readonly calendar = input<string>();
+  readonly numberingSystem = input<string>();
+  readonly bidi = input<'auto' | 'ltr' | 'rtl'>();
+  readonly amount = input<number | undefined>();
+  readonly currency = input<string>();
+  readonly unit = input<string>();
+  readonly collator = input<Intl.CollatorOptions | undefined>();
+  readonly abbreviate = input<boolean>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<
+    'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+  >();
+  readonly lineHeight = input<number>();
   readonly theme = input<'' | 'light' | 'dark' | 'auto' | 'high-contrast'>();
   readonly brand = input<string>();
   readonly palette = input<string>();
@@ -266,6 +301,7 @@ export class WarSwitch implements ControlValueAccessor {
   readonly touchTargets = input<boolean>();
   readonly key = output<CustomEvent<{ key: string; action: string }>>();
   readonly announce = output<CustomEvent<{ message: string }>>();
+  readonly localechange = output<CustomEvent<{ locale: string }>>();
   readonly change =
     output<
       CustomEvent<{
@@ -479,6 +515,39 @@ export class WarSwitch implements ControlValueAccessor {
       if (size !== undefined) control.size = size;
       const tone = this.tone();
       if (tone !== undefined) control.tone = tone;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const count = this.count();
+      if (count !== undefined) control.count = count;
+      const countForms = this.countForms();
+      if (countForms !== undefined) control.countForms = countForms;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const amount = this.amount();
+      if (amount !== undefined) control.amount = amount;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
       const brand = this.brand();
@@ -533,6 +602,12 @@ export class WarSwitch implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ message: string }>;
 
     this.announce.emit(customEvent);
+  }
+
+  protected handleonLocalechange(event: Event): void {
+    const customEvent = event as CustomEvent<{ locale: string }>;
+
+    this.localechange.emit(customEvent);
   }
 
   protected handleonChange(event: Event): void {

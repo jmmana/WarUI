@@ -24,6 +24,7 @@ import {
   type SwitchModel,
   type WarSwitchState,
 } from './switch-state.js';
+import { pluralMessage, pseudoText, safeNumber } from './switch-format.js';
 
 export type {
   WarSwitchResolveMode,
@@ -103,6 +104,19 @@ const isUser = (cause: WarSwitchCause) =>
  * @attr {string} brand - Brand colour as a hex string; builds a contrast-checked theme.
  * @attr {string} palette - Name of a colour palette for the on state.
  * @attr {number} font-scale - Multiplies the text size.
+ * @attr {number} count - A number shown next to the label, formatted for the locale.
+ * @attr {string} numbering-system - Digit system such as `arab` or `thai`.
+ * @attr {string} calendar - Calendar of dates such as `islamic` or `buddhist`.
+ * @attr {'auto'|'ltr'|'rtl'} bidi - Direction of the isolated label.
+ * @attr {number} amount - A currency or unit value shown next to the label.
+ * @attr {string} currency - Currency code of `amount`.
+ * @attr {string} unit - Unit of `amount` such as `kilometer`.
+ * @attr {boolean} abbreviate - Uses compact notation.
+ * @attr {boolean} pseudo-locale - Expands and marks translated text for layout testing.
+ * @attr {'horizontal-tb'|'vertical-rl'|'vertical-lr'} writing-mode - Writing mode.
+ * @attr {number} line-height - Line height of the texts.
+ * @fires {CustomEvent<{locale:string}>} war-localechange - The `locale` changed.
+ * @csspart meta - Formatted count and amount.
  * @slot description - Replaces the description text.
  * @slot help - Replaces the help text.
  * @slot - Label.
@@ -222,6 +236,22 @@ export class WarSwitch extends WarElement {
     sound: { type: Boolean },
     shortcut: {},
     touchTarget: { type: Number, attribute: 'touch-target' },
+    messages: { attribute: false },
+    numberFormat: { attribute: false },
+    count: { type: Number },
+    countForms: { attribute: false },
+    dateFormat: { attribute: false },
+    calendar: {},
+    numberingSystem: { attribute: 'numbering-system' },
+    bidi: { reflect: true },
+    amount: { type: Number },
+    currency: {},
+    unit: {},
+    collator: { attribute: false },
+    abbreviate: { type: Boolean },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale' },
+    writingMode: { attribute: 'writing-mode' },
+    lineHeight: { type: Number, attribute: 'line-height' },
     theme: { reflect: true },
     brand: {},
     palette: {},
@@ -533,6 +563,18 @@ export class WarSwitch extends WarElement {
       [part='track-label'] {
         font-variant-numeric: tabular-nums;
       }
+      [part='label'] {
+        unicode-bidi: isolate;
+      }
+      [part='meta'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
+        unicode-bidi: isolate;
+      }
+      :host([data-writing^='vertical']) [part='base'],
+      :host([data-writing^='vertical']) [part='label'] {
+        writing-mode: var(--war-switch-writing-mode);
+      }
       [part='base']:focus-visible {
         outline: 2px solid var(--war-color-focus-ring);
         outline-offset: 2px;
@@ -657,6 +699,24 @@ export class WarSwitch extends WarElement {
   declare size: 'sm' | 'md' | 'lg';
   declare tone:
     'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  /** Per-instance message overrides; missing keys use the catalog. */
+  declare messages: { [key: string]: string } | undefined;
+  declare numberFormat: Intl.NumberFormatOptions | undefined;
+  declare count: number | undefined;
+  /** Plural templates of `count`; `#` is the number. */
+  declare countForms: { [category: string]: string } | undefined;
+  declare dateFormat: Intl.DateTimeFormatOptions | undefined;
+  declare calendar: string;
+  declare numberingSystem: string;
+  declare bidi: 'auto' | 'ltr' | 'rtl';
+  declare amount: number | undefined;
+  declare currency: string;
+  declare unit: string;
+  declare collator: Intl.CollatorOptions | undefined;
+  declare abbreviate: boolean;
+  declare pseudoLocale: boolean;
+  declare writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  declare lineHeight: number;
   declare theme: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
   declare brand: string;
   declare palette: string;
@@ -809,6 +869,22 @@ export class WarSwitch extends WarElement {
     this.sound = false;
     this.shortcut = '';
     this.touchTarget = 0;
+    this.messages = undefined;
+    this.numberFormat = undefined;
+    this.count = undefined;
+    this.countForms = undefined;
+    this.dateFormat = undefined;
+    this.calendar = '';
+    this.numberingSystem = '';
+    this.bidi = 'auto';
+    this.amount = undefined;
+    this.currency = '';
+    this.unit = '';
+    this.collator = undefined;
+    this.abbreviate = false;
+    this.pseudoLocale = false;
+    this.writingMode = 'horizontal-tb';
+    this.lineHeight = 0;
     this.theme = '';
     this.brand = '';
     this.palette = '';
@@ -944,7 +1020,7 @@ export class WarSwitch extends WarElement {
   }
 
   private printText(): string {
-    return this.i18n.message(
+    return this.msg(
       this.state === 'on'
         ? 'switchOnText'
         : this.state === 'off'
@@ -1047,12 +1123,21 @@ export class WarSwitch extends WarElement {
   getScheduleText(): string {
     const at = Date.parse(this.schedule);
     if (!this.schedule || !Number.isFinite(at)) return '';
-    const text = new Intl.DateTimeFormat(this.locale || this.i18n.locale, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
+    const options: Intl.DateTimeFormatOptions = {
+      ...(this.dateFormat ?? { dateStyle: 'medium', timeStyle: 'short' }),
       ...(this.timeZone ? { timeZone: this.timeZone } : {}),
-    }).format(at);
-    return this.i18n.message('switchScheduledFor', { when: text });
+      ...(this.calendar ? { calendar: this.calendar } : {}),
+      ...(this.numberingSystem
+        ? { numberingSystem: this.numberingSystem }
+        : {}),
+    };
+    let text: string;
+    try {
+      text = new Intl.DateTimeFormat(this.activeLocale, options).format(at);
+    } catch {
+      text = new Intl.DateTimeFormat('en').format(at);
+    }
+    return this.msg('switchScheduledFor', { when: text });
   }
 
   private stored(): { c: boolean; i: boolean; t: number } | undefined {
@@ -1315,6 +1400,77 @@ export class WarSwitch extends WarElement {
     this.error = String(message);
   }
 
+  // ---- internationalization ----------------------------------------------------
+
+  private get activeLocale(): string {
+    return this.locale || this.i18n.locale;
+  }
+
+  private msg(key: string, values?: { [name: string]: string }): string {
+    const own = this.messages?.[key];
+    const text = own
+      ? own.replace(/\{(\w+)\}/g, (all, name: string) => values?.[name] ?? all)
+      : this.i18n.message(key, values);
+    return this.pseudoLocale ? pseudoText(text) : text;
+  }
+
+  /** Merges message overrides; keys that are not given keep falling back. */
+  setMessages(messages: { [key: string]: string }): void {
+    this.messages = { ...this.messages, ...messages };
+  }
+
+  private numberOptions(
+    extra: Intl.NumberFormatOptions = {},
+  ): Intl.NumberFormatOptions {
+    return {
+      ...(this.abbreviate ? { notation: 'compact' as const } : {}),
+      ...(this.numberingSystem
+        ? { numberingSystem: this.numberingSystem }
+        : {}),
+      ...extra,
+      ...this.numberFormat,
+    };
+  }
+
+  /** `count` in words and `amount` with its currency or unit, for the active locale. */
+  get formattedValues(): string {
+    const parts: string[] = [];
+    const locale = this.activeLocale;
+    if (this.count !== undefined && Number.isFinite(this.count)) {
+      const number = safeNumber(this.count, locale, this.numberOptions());
+      parts.push(
+        this.countForms
+          ? pluralMessage(this.countForms, this.count, locale, number)
+          : number,
+      );
+    }
+    if (this.amount !== undefined && Number.isFinite(this.amount))
+      parts.push(
+        safeNumber(
+          this.amount,
+          locale,
+          this.numberOptions(
+            this.currency
+              ? { style: 'currency', currency: this.currency }
+              : this.unit
+                ? { style: 'unit', unit: this.unit }
+                : {},
+          ),
+        ),
+      );
+    return parts.join(' · ');
+  }
+
+  /** Labels of the group (or this switch) in the order of the locale. */
+  sortedLabels(): string[] {
+    const labels = (this.group ? this.members() : [this]).map(
+      (m) => m.accessibleName,
+    );
+    return labels.sort(
+      new Intl.Collator(this.activeLocale, this.collator).compare,
+    );
+  }
+
   // ---- theming ---------------------------------------------------------------------
 
   private readonly onScheme = (): void => this.applyTheme();
@@ -1412,7 +1568,7 @@ export class WarSwitch extends WarElement {
   }
 
   private stateText(): string {
-    return this.i18n.message(
+    return this.msg(
       this.state === 'on'
         ? 'switchOn'
         : this.state === 'off'
@@ -1499,8 +1655,8 @@ export class WarSwitch extends WarElement {
     this.#seen = this.state;
     const summary =
       before === this.state
-        ? this.i18n.message('switchNoChange')
-        : this.i18n.message('switchChanged', {
+        ? this.msg('switchNoChange')
+        : this.msg('switchChanged', {
             name: this.accessibleName,
             from: before,
             to: this.state,
@@ -1595,7 +1751,7 @@ export class WarSwitch extends WarElement {
 
   private announceState(kind: 'reset' | 'change'): void {
     if (this.announceLevel === 'off' || this.shadowRoot?.activeElement) return;
-    const state = this.i18n.message(
+    const state = this.msg(
       this.state === 'on'
         ? 'switchOn'
         : this.state === 'off'
@@ -1603,7 +1759,7 @@ export class WarSwitch extends WarElement {
           : 'switchMixed',
     );
     const text =
-      kind === 'reset' ? this.i18n.message('switchReset', { state }) : state;
+      kind === 'reset' ? this.msg('switchReset', { state }) : state;
     this.announcement =
       this.announceLevel === 'verbose'
         ? `${this.accessibleName}: ${text}`
@@ -1856,6 +2012,18 @@ export class WarSwitch extends WarElement {
       )
     )
       this.applyTheme();
+    if (changed.has('locale') && (this.locale || changed.get('locale'))) {
+      if (this.locale) this.lang = this.locale;
+      else this.removeAttribute('lang');
+      this.emit('localechange', { locale: this.activeLocale });
+    }
+    if (changed.has('writingMode')) {
+      this.dataset.writing = this.writingMode;
+      this.style.setProperty('--war-switch-writing-mode', this.writingMode);
+    }
+    if (changed.has('lineHeight'))
+      this.style.lineHeight =
+        this.lineHeight > 0 ? String(this.lineHeight) : '';
     if (changed.has('duration')) {
       this.style.setProperty('--war-switch-duration', String(this.duration));
     }
@@ -1912,7 +2080,7 @@ export class WarSwitch extends WarElement {
 
   private get message(): string {
     if (this.error) return this.error;
-    if (this.shown && this.missing) return this.i18n.message('switchRequired');
+    if (this.shown && this.missing) return this.msg('switchRequired');
     return '';
   }
 
@@ -1937,13 +2105,13 @@ export class WarSwitch extends WarElement {
     else if (this.missing)
       this.internals?.setValidity(
         { valueMissing: true },
-        this.i18n.message('switchRequired'),
+        this.msg('switchRequired'),
         anchor,
       );
     else if (this.invalid)
       this.internals?.setValidity(
         { customError: true },
-        this.i18n.message('switchInvalid'),
+        this.msg('switchInvalid'),
         anchor,
       );
     else this.internals?.setValidity({});
@@ -2161,7 +2329,7 @@ export class WarSwitch extends WarElement {
                 ></span
               >`
         }
-        <span part="label"><slot></slot></span>
+        <span part="label" dir=${this.bidi}><slot></slot></span>
       </button>
       ${this.showOnFocus && this.tooltipOpen
         ? html`<span part="tooltip" role="tooltip"
@@ -2170,6 +2338,9 @@ export class WarSwitch extends WarElement {
         : nothing}
       ${this.textAlternative
         ? html`<span part="text-alternative">${this.describe()}</span>`
+        : nothing}
+      ${this.formattedValues
+        ? html`<span part="meta">${this.formattedValues}</span>`
         : nothing}
       ${this.print && !this.lazyHidden()
         ? html`<span part="print" aria-hidden="true">${this.printText()}</span>`
@@ -2206,7 +2377,7 @@ export class WarSwitch extends WarElement {
       ${
         this.group && (this.groupLabel || this.legend)
           ? html`<span id="group" class="visually-hidden"
-              >${this.i18n.message('switchGroup', { label: this.groupLabel || this.legend })}</span
+              >${this.msg('switchGroup', { label: this.groupLabel || this.legend })}</span
             >`
           : nothing
       }
@@ -2224,21 +2395,21 @@ export class WarSwitch extends WarElement {
               @keydown=${this.onPromptKey}
             >
               <span id="prompt-text"
-                >${this.confirmMessage || this.i18n.message('switchConfirm')}</span
+                >${this.confirmMessage || this.msg('switchConfirm')}</span
               >
               <button
                 type="button"
                 part="confirm"
                 @click=${() => this.answer(true)}
               >
-                ${this.i18n.message('switchConfirmYes')}
+                ${this.msg('switchConfirmYes')}
               </button>
               <button
                 type="button"
                 part="cancel"
                 @click=${() => this.answer(false)}
               >
-                ${this.i18n.message('switchConfirmNo')}
+                ${this.msg('switchConfirmNo')}
               </button>
             </div>`
           : nothing

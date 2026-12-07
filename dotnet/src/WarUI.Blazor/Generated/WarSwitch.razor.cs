@@ -10,6 +10,7 @@ namespace WarUI.Blazor.Generated;
 
 public sealed record WarSwitchKeyDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("action")] string Action);
 public sealed record WarSwitchAnnounceDetail([property: JsonPropertyName("message")] string Message);
+public sealed record WarSwitchLocalechangeDetail([property: JsonPropertyName("locale")] string Locale);
 
 public partial class WarSwitch : IAsyncDisposable
 {
@@ -108,6 +109,22 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public double? TouchTarget { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Tone { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? Count { get; set; }
+    [Parameter] public JsonElement? CountForms { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Bidi { get; set; }
+    [Parameter] public JsonElement? Amount { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? Collator { get; set; }
+    [Parameter] public bool? Abbreviate { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public double? LineHeight { get; set; }
     [Parameter] public JsonElement? Theme { get; set; }
     [Parameter] public string? Brand { get; set; }
     [Parameter] public string? Palette { get; set; }
@@ -120,6 +137,7 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public bool? TouchTargets { get; set; }
     [Parameter] public EventCallback<WarSwitchKeyDetail> OnKey { get; set; }
     [Parameter] public EventCallback<WarSwitchAnnounceDetail> OnAnnounce { get; set; }
+    [Parameter] public EventCallback<WarSwitchLocalechangeDetail> OnLocalechange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnConfirm { get; set; }
     [Parameter] public EventCallback<JsonElement> OnGroupChange { get; set; }
@@ -211,6 +229,15 @@ public partial class WarSwitch : IAsyncDisposable
         ["touch-target"] = TouchTarget,
         ["size"] = Size,
         ["tone"] = Tone,
+        ["calendar"] = Calendar,
+        ["numbering-system"] = NumberingSystem,
+        ["bidi"] = Bidi,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["abbreviate"] = Abbreviate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["line-height"] = LineHeight,
         ["brand"] = Brand,
         ["palette"] = Palette,
         ["font-scale"] = FontScale,
@@ -231,6 +258,7 @@ public partial class WarSwitch : IAsyncDisposable
             {
                 ["war-key"] = nameof(ReceiveOnKey),
                 ["war-announce"] = nameof(ReceiveOnAnnounce),
+                ["war-localechange"] = nameof(ReceiveOnLocalechange),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-confirm"] = nameof(ReceiveOnConfirm),
                 ["war-group-change"] = nameof(ReceiveOnGroupChange),
@@ -329,6 +357,22 @@ public partial class WarSwitch : IAsyncDisposable
             ["touchTarget"] = TouchTarget,
             ["size"] = Size,
             ["tone"] = Tone,
+            ["messages"] = Messages,
+            ["numberFormat"] = NumberFormat,
+            ["count"] = Count,
+            ["countForms"] = CountForms,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["numberingSystem"] = NumberingSystem,
+            ["bidi"] = Bidi,
+            ["amount"] = Amount,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["collator"] = Collator,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
             ["theme"] = Theme,
             ["brand"] = Brand,
             ["palette"] = Palette,
@@ -352,6 +396,12 @@ public partial class WarSwitch : IAsyncDisposable
     public async Task ReceiveOnAnnounce(WarSwitchAnnounceDetail detail)
     {
         await OnAnnounce.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocalechange(WarSwitchLocalechangeDetail detail)
+    {
+        await OnLocalechange.InvokeAsync(detail);
     }
 
     [JSInvokable]

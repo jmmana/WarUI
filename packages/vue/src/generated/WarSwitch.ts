@@ -105,6 +105,22 @@ type NativeElement = HTMLElement & {
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  messages?: { [key: string]: string } | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  count?: number | undefined;
+  countForms?: { [category: string]: string } | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  numberingSystem?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: number;
   theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
   brand?: string;
   palette?: string;
@@ -260,6 +276,38 @@ export const WarSwitch = defineComponent({
         'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
       >,
     },
+    messages: {
+      type: null as unknown as PropType<{ [key: string]: string } | undefined>,
+    },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    count: { type: null as unknown as PropType<number | undefined> },
+    countForms: {
+      type: null as unknown as PropType<
+        { [category: string]: string } | undefined
+      >,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<Intl.DateTimeFormatOptions | undefined>,
+    },
+    calendar: String,
+    numberingSystem: String,
+    bidi: { type: null as unknown as PropType<'auto' | 'ltr' | 'rtl'> },
+    amount: { type: null as unknown as PropType<number | undefined> },
+    currency: String,
+    unit: String,
+    collator: {
+      type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
+    },
+    abbreviate: { type: Boolean, default: undefined },
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: {
+      type: null as unknown as PropType<
+        'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+      >,
+    },
+    lineHeight: Number,
     theme: {
       type: null as unknown as PropType<
         '' | 'light' | 'dark' | 'auto' | 'high-contrast'
@@ -283,6 +331,8 @@ export const WarSwitch = defineComponent({
     key: (event: CustomEvent<{ key: string; action: string }>) =>
       event instanceof CustomEvent,
     announce: (event: CustomEvent<{ message: string }>) =>
+      event instanceof CustomEvent,
+    localechange: (event: CustomEvent<{ locale: string }>) =>
       event instanceof CustomEvent,
     change: (
       event: CustomEvent<{
@@ -427,6 +477,26 @@ export const WarSwitch = defineComponent({
           node.touchTarget = props.touchTarget;
         if (props.size !== undefined) node.size = props.size;
         if (props.tone !== undefined) node.tone = props.tone;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.count !== undefined) node.count = props.count;
+        if (props.countForms !== undefined) node.countForms = props.countForms;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.amount !== undefined) node.amount = props.amount;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.collator !== undefined) node.collator = props.collator;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
         if (props.theme !== undefined) node.theme = props.theme;
         if (props.brand !== undefined) node.brand = props.brand;
         if (props.palette !== undefined) node.palette = props.palette;
@@ -458,6 +528,9 @@ export const WarSwitch = defineComponent({
           },
           'on:war-announce': (event: CustomEvent<{ message: string }>) => {
             emit('announce', event);
+          },
+          'on:war-localechange': (event: CustomEvent<{ locale: string }>) => {
+            emit('localechange', event);
           },
           'on:war-change': (
             event: CustomEvent<{
