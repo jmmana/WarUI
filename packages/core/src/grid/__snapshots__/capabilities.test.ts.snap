@@ -2389,7 +2389,33 @@ export interface PdfMargins {
     readonly bottom: number;
     readonly left: number;
 }
+export interface PdfWatermark {
+    /** Latin-1 text (the built-in Helvetica Bold is used). */
+    readonly text: string;
+    /** Degrees counter-clockwise. Default 45. */
+    readonly angle?: number;
+    /** 0 to 1. Default 0.15. */
+    readonly opacity?: number;
+    /** Points. Default 72. */
+    readonly fontSize?: number;
+    /** \`#rrggbb\`. Default \`#808080\`. */
+    readonly color?: string;
+    /** Default \`behind\` the table. */
+    readonly layer?: 'behind' | 'above';
+}
 export interface PdfExportOptions {
+    /** GRID-A20-F37: text drawn across every page. */
+    readonly watermark?: PdfWatermark;
+    /** GRID-A20-F43: \`width\` (default) shrinks columns to the printable width; \`none\` applies \`scale\`; \`page\` is treated as \`width\`. */
+    readonly fit?: 'none' | 'width' | 'page';
+    /** Factor applied to the font and columns when \`fit\` is \`none\`. Default 1. */
+    readonly scale?: number;
+    /** Smallest body font size when fitting; below it the export warns (\`pdf-min-font-size\`). */
+    readonly minFontSize?: number;
+    /** GRID-A20-F50: \`paginate\` splits columns across pages instead of shrinking them. */
+    readonly horizontalOverflow?: 'shrink' | 'paginate';
+    /** Columns repeated on every horizontal page (same as \`keyColumns\`). */
+    readonly repeatColumns?: readonly string[];
     /** Default \`A4\`. A pair is \`[width, height]\` in points. */
     readonly pageSize?: PdfPageSize;
     readonly orientation?: 'portrait' | 'landscape';
