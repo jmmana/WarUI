@@ -1,5 +1,6 @@
 import { createColumnFilters, createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Ticket {
   id: number;
@@ -91,9 +92,15 @@ export default {
     const doc = target.ownerDocument;
     const grid = createGrid<Ticket>({
       rows: tickets,
-      columns: ids.map((id) => ({ id, field: id })),
+      columns: ids.map((id) => ({
+        id,
+        field: id,
+        header: headers[id],
+        width: id === 'id' ? 80 : 190,
+      })),
       getRowId: (row) => row.id,
     });
+    let demoRef: ReturnType<typeof mountGridDemo<Ticket>> | undefined;
     const filters = createColumnFilters(grid, {
       enableFiltering: true,
       showFilterRow: true,
@@ -102,117 +109,54 @@ export default {
         headerName: headers[id],
         filterable: id !== 'id',
       })),
-      onFilterChanged: () => renderBody(),
+      onFilterChanged: () => update(),
     });
-
-    const check = (label: string, checked: boolean) => {
-      const input = doc.createElement('input');
-      input.type = 'checkbox';
-      input.checked = checked;
-      const wrap = doc.createElement('label');
-      wrap.append(input, ` ${label}`);
-      return { input, wrap };
-    };
-    const enable = check('Enable filtering', true);
-    const showRow = check('Show filter row', true);
-    const perColumn = doc.createElement('fieldset');
-    const legend = doc.createElement('legend');
-    legend.textContent = 'Filterable columns';
-    perColumn.append(legend);
-    const columnChecks = ids.map((id) => {
-      const c = check(`${headers[id]} filterable`, id !== 'id');
-      c.input.addEventListener('change', () => {
-        filters.setColumnFilterable(id, c.input.checked);
-        renderHead();
-        renderBody();
+    const inputs = new Map<string, HTMLInputElement>();
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Tickets',
+      selection: 'none',
+      editable: [],
+      emptyText: 'No rows match the current filter',
+      headerExtras: (columnId) => {
+        const cell = filters
+          .getFilterRow()
+          .find((c) => c.columnId === columnId);
+        if (!cell?.filterable) return undefined;
+        let input = inputs.get(columnId);
+        if (!input) {
+          input = doc.createElement('input');
+          input.type = 'search';
+          input.placeholder = 'Filter';
+          input.addEventListener('input', () =>
+            filters.setFilter(columnId, input?.value ?? ''),
+          );
+          inputs.set(columnId, input);
+        }
+        input.setAttribute('aria-label', cell.label);
+        if (input.value !== cell.value) input.value = cell.value;
+        return input;
+      },
+    });
+    demoRef = demo;
+    const readout = demo.output('Filter result', '', 'Filter result');
+    function update() {
+      readout.value = `${filters.getDisplayedRowCount()} of ${grid.getState().rows.length} rows`;
+      demoRef?.refresh();
+    }
+    demo.toggle('Enable filtering', true, (on) => {
+      filters.setEnableFiltering(on);
+      update();
+    });
+    demo.toggle('Show filter row', true, (on) => {
+      filters.setShowFilterRow(on);
+      update();
+    });
+    for (const id of ids)
+      demo.toggle(`${headers[id]} filterable`, id !== 'id', (on) => {
+        filters.setColumnFilterable(id, on);
+        update();
       });
-      perColumn.append(c.wrap);
-      return c;
-    });
-    void columnChecks;
-    const readout = doc.createElement('output');
-    readout.setAttribute('role', 'status');
-    readout.setAttribute('aria-live', 'polite');
-    readout.setAttribute('aria-label', 'Filter result');
-    const table = doc.createElement('div');
-    table.setAttribute('role', 'grid');
-    table.setAttribute('aria-label', 'Tickets');
-    const head = doc.createElement('div');
-    head.setAttribute('role', 'rowgroup');
-    const body = doc.createElement('div');
-    body.setAttribute('role', 'rowgroup');
-    body.style.cssText = 'max-height:260px;overflow:auto';
-    const empty = doc.createElement('p');
-    empty.setAttribute('role', 'status');
-    table.append(head, body);
-
-    const rowEl = (...cells: HTMLElement[]) => {
-      const row = doc.createElement('div');
-      row.setAttribute('role', 'row');
-      row.style.cssText =
-        'display:grid;grid-template-columns:3rem repeat(4,1fr)';
-      row.append(...cells);
-      return row;
-    };
-    const cell = (role: string, text: string) => {
-      const el = doc.createElement('div');
-      el.setAttribute('role', role);
-      el.textContent = text;
-      el.style.cssText =
-        'padding:2px 6px;overflow:hidden;text-overflow:ellipsis';
-      return el;
-    };
-    const renderHead = () => {
-      const header = rowEl(
-        ...ids.map((id) => cell('columnheader', headers[id])),
-      );
-      const filterRow = filters.getFilterRow();
-      head.replaceChildren(header);
-      if (!filterRow.length) return;
-      head.append(
-        rowEl(
-          ...filterRow.map((c) => {
-            const holder = cell('gridcell', '');
-            if (!c.filterable) return holder;
-            const input = doc.createElement('input');
-            input.type = 'search';
-            input.setAttribute('aria-label', c.label);
-            input.placeholder = 'Filter';
-            input.value = c.value;
-            input.style.cssText =
-              'width:100%;min-width:0;text-overflow:ellipsis';
-            input.addEventListener('input', () =>
-              filters.setFilter(c.columnId, input.value),
-            );
-            holder.append(input);
-            return holder;
-          }),
-        ),
-      );
-    };
-    const renderBody = () => {
-      const rows = grid.getVisibleRows();
-      body.replaceChildren(
-        ...rows.map((t) =>
-          rowEl(...ids.map((id) => cell('gridcell', String(t[id])))),
-        ),
-      );
-      const total = grid.getState().rows.length;
-      table.setAttribute('aria-rowcount', String(rows.length + 1));
-      readout.value = `${filters.getDisplayedRowCount()} of ${total} rows`;
-      empty.textContent = rows.length ? '' : 'No rows match the current filter';
-    };
-    enable.input.addEventListener('change', () => {
-      filters.setEnableFiltering(enable.input.checked);
-      renderHead();
-      renderBody();
-    });
-    showRow.input.addEventListener('change', () => {
-      filters.setShowFilterRow(showRow.input.checked);
-      renderHead();
-    });
-    target.append(enable.wrap, showRow.wrap, perColumn, readout, table, empty);
-    renderHead();
-    renderBody();
+    update();
   },
 } satisfies Example;

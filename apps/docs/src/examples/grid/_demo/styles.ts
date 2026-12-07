@@ -92,6 +92,11 @@ export const demoCss = /* css */ `
 .wgd-cell.fill, .wgd-hcell.fill { flex: 1 0 0; border-inline-end: 0; padding: 0; }
 .wgd-hcell { block-size: calc(var(--wgd-row-h) + 6px); font-weight: 650; cursor: default; user-select: none; }
 .wgd-hcell.sortable { cursor: pointer; }
+.wgd-hcell.has-extras { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; block-size: auto; min-block-size: calc(var(--wgd-row-h) + 6px); padding-block: 4px; overflow: visible; }
+.wgd-hcell.has-extras > .wgd-label { align-self: flex-start; }
+.wgd-extras { display: flex; align-items: center; gap: 4px; font-weight: 400; position: relative; min-inline-size: 0; }
+.wgd .wgd-extras input, .wgd .wgd-extras select, .wgd .wgd-extras button { font: 500 12px/1.2 var(--war-font-family, system-ui, sans-serif); color: var(--wgd-fg); background: var(--wgd-bg); border: 1px solid var(--wgd-strong-line); border-radius: 6px; padding: 3px 8px; min-block-size: 26px; min-inline-size: 0; margin: 0; }
+.wgd .wgd-extras input { flex: 1; inline-size: 100%; }
 .wgd-cell.pinned, .wgd-hcell.pinned { position: sticky; z-index: 1; background: inherit; }
 .wgd-cell.pinned-left, .wgd-hcell.pinned-left { border-inline-end: 2px solid var(--wgd-strong-line); }
 .wgd-cell.pinned-right, .wgd-hcell.pinned-right { border-inline-start: 2px solid var(--wgd-strong-line); }
