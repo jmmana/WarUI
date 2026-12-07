@@ -110,6 +110,11 @@ type NativeElement = HTMLElement & {
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  brand?: string;
+  palette?: string;
+  fontScale?: number;
+  tokens?: { [name: string]: string } | undefined;
   announceLevel?: 'off' | 'state' | 'verbose';
   textAlternative?: boolean;
   showOnFocus?: boolean;
@@ -138,6 +143,8 @@ type NativeElement = HTMLElement & {
       (war-group-change)="handleonGroupChange($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='description']"></ng-content>
+      <ng-content select="[slot='help']"></ng-content>
       <ng-content></ng-content>
     </war-switch>
   `,
@@ -247,6 +254,11 @@ export class WarSwitch implements ControlValueAccessor {
   readonly tone = input<
     'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
   >();
+  readonly theme = input<'' | 'light' | 'dark' | 'auto' | 'high-contrast'>();
+  readonly brand = input<string>();
+  readonly palette = input<string>();
+  readonly fontScale = input<number>();
+  readonly tokens = input<{ [name: string]: string } | undefined>();
   readonly announceLevel = input<'off' | 'state' | 'verbose'>();
   readonly textAlternative = input<boolean>();
   readonly showOnFocus = input<boolean>();
@@ -467,6 +479,16 @@ export class WarSwitch implements ControlValueAccessor {
       if (size !== undefined) control.size = size;
       const tone = this.tone();
       if (tone !== undefined) control.tone = tone;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const brand = this.brand();
+      if (brand !== undefined) control.brand = brand;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const tokens = this.tokens();
+      if (tokens !== undefined) control.tokens = tokens;
       const announceLevel = this.announceLevel();
       if (announceLevel !== undefined) control.announceLevel = announceLevel;
       const textAlternative = this.textAlternative();

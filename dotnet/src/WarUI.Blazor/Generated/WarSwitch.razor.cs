@@ -108,6 +108,11 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public double? TouchTarget { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Tone { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public string? Brand { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public double? FontScale { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
     [Parameter] public string? AnnounceLevel { get; set; }
     [Parameter] public bool? TextAlternative { get; set; }
     [Parameter] public bool? ShowOnFocus { get; set; }
@@ -118,6 +123,8 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnConfirm { get; set; }
     [Parameter] public EventCallback<JsonElement> OnGroupChange { get; set; }
+    [Parameter] public RenderFragment? DescriptionContent { get; set; }
+    [Parameter] public RenderFragment? HelpContent { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
@@ -204,6 +211,9 @@ public partial class WarSwitch : IAsyncDisposable
         ["touch-target"] = TouchTarget,
         ["size"] = Size,
         ["tone"] = Tone,
+        ["brand"] = Brand,
+        ["palette"] = Palette,
+        ["font-scale"] = FontScale,
         ["announce-level"] = AnnounceLevel,
         ["text-alternative"] = TextAlternative,
         ["show-on-focus"] = ShowOnFocus,
@@ -319,6 +329,11 @@ public partial class WarSwitch : IAsyncDisposable
             ["touchTarget"] = TouchTarget,
             ["size"] = Size,
             ["tone"] = Tone,
+            ["theme"] = Theme,
+            ["brand"] = Brand,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
+            ["tokens"] = Tokens,
             ["announceLevel"] = AnnounceLevel,
             ["textAlternative"] = TextAlternative,
             ["showOnFocus"] = ShowOnFocus,

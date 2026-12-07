@@ -5,6 +5,12 @@ import {
   type CSSResultGroup,
   type PropertyValues,
 } from 'lit';
+import {
+  colorScale,
+  createTheme,
+  themes,
+  type PaletteName,
+} from '@warlockcode/warui-themes';
 import { devWarn } from '../../base/dev-warn.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -93,6 +99,12 @@ const isUser = (cause: WarSwitchCause) =>
  * @fires {CustomEvent<{message:string}>} war-announce - A (grouped) announcement was made.
  * @csspart text-alternative - Text form of the state.
  * @csspart tooltip - Focus and hover content.
+ * @attr {'light'|'dark'|'auto'|'high-contrast'} theme - Theme of this switch; unset inherits.
+ * @attr {string} brand - Brand colour as a hex string; builds a contrast-checked theme.
+ * @attr {string} palette - Name of a colour palette for the on state.
+ * @attr {number} font-scale - Multiplies the text size.
+ * @slot description - Replaces the description text.
+ * @slot help - Replaces the help text.
  * @slot - Label.
  * @fires {CustomEvent<{checked:boolean;indeterminate:boolean;state:'on'|'off'|'mixed';value:string;mapped:unknown;previousState:'on'|'off'|'mixed';cause:'pointer'|'keyboard'|'programmatic'|'reset'}>} war-change - Cancelable for user causes; carries the new state.
  * @fires {CustomEvent<{status:'requested'|'confirmed'|'canceled';checked:boolean;indeterminate:boolean}>} war-confirm - Confirmation prompt lifecycle.
@@ -210,6 +222,11 @@ export class WarSwitch extends WarElement {
     sound: { type: Boolean },
     shortcut: {},
     touchTarget: { type: Number, attribute: 'touch-target' },
+    theme: { reflect: true },
+    brand: {},
+    palette: {},
+    fontScale: { type: Number, attribute: 'font-scale' },
+    tokens: { attribute: false },
     announceLevel: { attribute: 'announce-level' },
     textAlternative: { type: Boolean, attribute: 'text-alternative' },
     showOnFocus: { type: Boolean, attribute: 'show-on-focus' },
@@ -497,6 +514,25 @@ export class WarSwitch extends WarElement {
         transition: none !important;
         animation: none !important;
       }
+      :host([theme]) {
+        color: var(--war-color-on-surface);
+        background: var(--war-color-surface);
+      }
+      :host([theme='high-contrast']) [part='track'] {
+        border-width: calc(var(--war-border-width) * 2);
+      }
+      :host([theme='high-contrast']) [part='base']:focus-visible {
+        outline-width: 4px;
+      }
+      [part='label'],
+      [part='description'],
+      [part='help'] {
+        font-family: var(--war-font-family, inherit);
+        font-size: calc(1em * var(--war-switch-font-scale, 1));
+      }
+      [part='track-label'] {
+        font-variant-numeric: tabular-nums;
+      }
       [part='base']:focus-visible {
         outline: 2px solid var(--war-color-focus-ring);
         outline-offset: 2px;
@@ -621,6 +657,11 @@ export class WarSwitch extends WarElement {
   declare size: 'sm' | 'md' | 'lg';
   declare tone:
     'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  declare theme: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  declare brand: string;
+  declare palette: string;
+  declare fontScale: number;
+  declare tokens: { [name: string]: string } | undefined;
   declare announceLevel: 'off' | 'state' | 'verbose';
   declare textAlternative: boolean;
   declare showOnFocus: boolean;
@@ -660,6 +701,8 @@ export class WarSwitch extends WarElement {
   #announceQueue: string[] = [];
   #announceTimer: ReturnType<typeof setTimeout> | undefined;
   #seen: WarSwitchState | undefined;
+  #applied: { [name: string]: string } = {};
+  #scheme: MediaQueryList | undefined;
 
   static override get observedAttributes(): string[] {
     return [
@@ -766,6 +809,11 @@ export class WarSwitch extends WarElement {
     this.sound = false;
     this.shortcut = '';
     this.touchTarget = 0;
+    this.theme = '';
+    this.brand = '';
+    this.palette = '';
+    this.fontScale = 1;
+    this.tokens = undefined;
     this.announceLevel = 'state';
     this.textAlternative = false;
     this.showOnFocus = false;
@@ -1267,6 +1315,81 @@ export class WarSwitch extends WarElement {
     this.error = String(message);
   }
 
+  // ---- theming ---------------------------------------------------------------------
+
+  private readonly onScheme = (): void => this.applyTheme();
+
+  private themeTokens(): { [name: string]: string } {
+    const result: { [name: string]: string } = {};
+    const dark = this.#scheme?.matches === true;
+    const name = this.theme === 'auto' ? (dark ? 'dark' : 'light') : this.theme;
+    const colors = name
+      ? (themes as { [theme: string]: { [token: string]: string } })[name]
+      : undefined;
+    for (const [token, value] of Object.entries(colors ?? {}))
+      result[`--war-color-${token}`] = value;
+    try {
+      if (this.brand)
+        Object.assign(
+          result,
+          createTheme({
+            color: this.brand,
+            scheme: name === 'dark' ? 'dark' : 'light',
+          }).tokens,
+        );
+      if (this.palette) {
+        const scale = colorScale(this.palette as PaletteName, 5);
+        const index = this.group ? this.itemInfo().position - 1 : 3;
+        result['--war-switch-track-on'] = scale[index % scale.length] ?? '';
+      }
+    } catch (error) {
+      devWarn('war-switch', String(error));
+    }
+    if (this.color) result['--war-switch-track-on'] = this.color;
+    if (this.fontScale !== 1 && this.fontScale > 0)
+      result['--war-switch-font-scale'] = String(this.fontScale);
+    for (const [token, value] of Object.entries(this.tokens ?? {}))
+      if (token.startsWith('--war-')) result[token] = value;
+    return result;
+  }
+
+  private applyTheme(): void {
+    const next = this.themeTokens();
+    for (const token of Object.keys(this.#applied))
+      if (!(token in next)) this.style.removeProperty(token);
+    for (const [token, value] of Object.entries(next))
+      this.style.setProperty(token, value);
+    this.#applied = next;
+  }
+
+  /** Every design token in effect on this switch, as plain name and value pairs. */
+  exportTokens(): { [name: string]: string } {
+    const computed = getComputedStyle(this);
+    const result: { [name: string]: string } = {};
+    for (const name of [
+      '--war-switch-track-off',
+      '--war-switch-track-on',
+      '--war-switch-thumb',
+      '--war-switch-fill',
+      '--war-switch-text',
+      '--war-switch-height',
+      '--war-switch-duration',
+      '--war-switch-touch-target',
+      '--war-switch-font-scale',
+      '--war-color-primary',
+      '--war-color-on-primary',
+      '--war-color-surface',
+      '--war-color-border',
+      '--war-color-danger',
+      '--war-font-family',
+    ]) {
+      const value =
+        this.#applied[name] ?? computed.getPropertyValue(name).trim();
+      if (value) result[name] = value;
+    }
+    return { ...result, ...this.#applied };
+  }
+
   // ---- accessibility ---------------------------------------------------------------
 
   private referencedText(attribute: string): string {
@@ -1630,6 +1753,8 @@ export class WarSwitch extends WarElement {
     document.addEventListener('keydown', this.onShortcut);
     window.addEventListener('storage', this.onStorage);
     window.addEventListener('online', this.onOnline);
+    this.#scheme = window.matchMedia?.('(prefers-color-scheme: dark)');
+    this.#scheme?.addEventListener?.('change', this.onScheme);
     if (this.progressive) {
       const fallback = this.querySelector<HTMLInputElement>('input[type="checkbox"][data-fallback]');
       if (fallback) {
@@ -1655,6 +1780,7 @@ export class WarSwitch extends WarElement {
     document.removeEventListener('keydown', this.onShortcut);
     window.removeEventListener('storage', this.onStorage);
     window.removeEventListener('online', this.onOnline);
+    this.#scheme?.removeEventListener?.('change', this.onScheme);
     clearTimeout(this.#holdTimer);
     clearTimeout(this.#scheduleTimer);
     clearTimeout(this.#autoOffTimer);
@@ -1724,8 +1850,13 @@ export class WarSwitch extends WarElement {
       this.setAttribute('data-testid', this.getAttribute('data-testid') ?? (this.name || 'war-switch'));
       this.animation = 'none';
     }
-    if (changed.has('color') || changed.has('duration')) {
-      this.style.setProperty('--war-switch-track-on', this.color || '');
+    if (
+      ['theme', 'brand', 'palette', 'fontScale', 'tokens', 'color'].some((key) =>
+        changed.has(key),
+      )
+    )
+      this.applyTheme();
+    if (changed.has('duration')) {
       this.style.setProperty('--war-switch-duration', String(this.duration));
     }
     if (changed.has('filter') && this.filter !== undefined) {
@@ -1753,6 +1884,8 @@ export class WarSwitch extends WarElement {
       invalid: this.showInvalid,
       dirty: this.dirty,
       touched: this.#touched,
+      disabled: this.effectivelyDisabled,
+      loading: this.loading,
     };
     const states = this.internals?.states;
     for (const [name, on] of Object.entries(flags)) {
@@ -2045,7 +2178,9 @@ export class WarSwitch extends WarElement {
         ? html`<span part="schedule">${this.getScheduleText()}</span>`
         : nothing}
       ${this.description && !this.lazyHidden()
-        ? html`<span id="description" part="description">${this.description}</span>`
+        ? html`<span id="description" part="description"
+            ><slot name="description">${this.description}</slot></span
+          >`
         : nothing}
       ${this.locked
         ? html`<span id="lock" part="lock">🔒 ${this.lockReason}</span>`
@@ -2054,7 +2189,9 @@ export class WarSwitch extends WarElement {
         ? html`<span part="modified" title=${this.modifiedLabel}>● ${this.modifiedLabel}</span>`
         : nothing}
       ${this.helpText && !this.lazyHidden()
-        ? html`<span id="help" part="help">${this.helpText}</span>`
+        ? html`<span id="help" part="help"
+            ><slot name="help">${this.helpText}</slot></span
+          >`
         : nothing}
       ${
         this.reason

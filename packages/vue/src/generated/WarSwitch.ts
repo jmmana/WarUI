@@ -105,6 +105,11 @@ type NativeElement = HTMLElement & {
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  brand?: string;
+  palette?: string;
+  fontScale?: number;
+  tokens?: { [name: string]: string } | undefined;
   announceLevel?: 'off' | 'state' | 'verbose';
   textAlternative?: boolean;
   showOnFocus?: boolean;
@@ -254,6 +259,17 @@ export const WarSwitch = defineComponent({
       type: null as unknown as PropType<
         'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
       >,
+    },
+    theme: {
+      type: null as unknown as PropType<
+        '' | 'light' | 'dark' | 'auto' | 'high-contrast'
+      >,
+    },
+    brand: String,
+    palette: String,
+    fontScale: Number,
+    tokens: {
+      type: null as unknown as PropType<{ [name: string]: string } | undefined>,
     },
     announceLevel: {
       type: null as unknown as PropType<'off' | 'state' | 'verbose'>,
@@ -411,6 +427,11 @@ export const WarSwitch = defineComponent({
           node.touchTarget = props.touchTarget;
         if (props.size !== undefined) node.size = props.size;
         if (props.tone !== undefined) node.tone = props.tone;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.brand !== undefined) node.brand = props.brand;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
+        if (props.tokens !== undefined) node.tokens = props.tokens;
         if (props.announceLevel !== undefined)
           node.announceLevel = props.announceLevel;
         if (props.textAlternative !== undefined)
@@ -472,7 +493,23 @@ export const WarSwitch = defineComponent({
             emit('group-change', event);
           },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['description']
+            ? h(
+                'span',
+                { slot: 'description', style: 'display: contents' },
+                slots['description']?.(),
+              )
+            : null,
+          slots['help']
+            ? h(
+                'span',
+                { slot: 'help', style: 'display: contents' },
+                slots['help']?.(),
+              )
+            : null,
+        ],
       );
   },
 });

@@ -106,6 +106,11 @@ type NativeElement = HTMLElement & {
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  brand?: string;
+  palette?: string;
+  fontScale?: number;
+  tokens?: { [name: string]: string } | undefined;
   announceLevel?: 'off' | 'state' | 'verbose';
   textAlternative?: boolean;
   showOnFocus?: boolean;
@@ -204,6 +209,11 @@ export interface WarSwitchProps extends Omit<
   | 'touchTarget'
   | 'size'
   | 'tone'
+  | 'theme'
+  | 'brand'
+  | 'palette'
+  | 'fontScale'
+  | 'tokens'
   | 'announceLevel'
   | 'textAlternative'
   | 'showOnFocus'
@@ -311,6 +321,11 @@ export interface WarSwitchProps extends Omit<
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  brand?: string;
+  palette?: string;
+  fontScale?: number;
+  tokens?: { [name: string]: string } | undefined;
   announceLevel?: 'off' | 'state' | 'verbose';
   textAlternative?: boolean;
   showOnFocus?: boolean;
@@ -437,6 +452,11 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       touchTarget,
       size,
       tone,
+      theme,
+      brand,
+      palette,
+      fontScale,
+      tokens,
       announceLevel,
       textAlternative,
       showOnFocus,
@@ -546,6 +566,11 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       if (touchTarget !== undefined) node.touchTarget = touchTarget;
       if (size !== undefined) node.size = size;
       if (tone !== undefined) node.tone = tone;
+      if (theme !== undefined) node.theme = theme;
+      if (brand !== undefined) node.brand = brand;
+      if (palette !== undefined) node.palette = palette;
+      if (fontScale !== undefined) node.fontScale = fontScale;
+      if (tokens !== undefined) node.tokens = tokens;
       if (announceLevel !== undefined) node.announceLevel = announceLevel;
       if (textAlternative !== undefined) node.textAlternative = textAlternative;
       if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
