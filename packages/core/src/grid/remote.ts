@@ -94,6 +94,11 @@ export interface BlockInfo {
   readonly endIndex: number;
 }
 
+export interface BlockFailed extends BlockInfo {
+  readonly blockIndex: number;
+  readonly error: unknown;
+}
+
 export interface BlockEvicted extends BlockInfo {
   readonly policy: EvictionPolicy;
 }
@@ -304,6 +309,7 @@ export function createRemote<TRow extends object>(
     prefetchIssued?: (payload: PrefetchIssued) => void;
     retry?: RetryOptions;
     retried?: (payload: RequestRetry) => void;
+    blockFailed?: (payload: BlockFailed) => void;
   },
 ) {
   const cache = new Map<number, TRow>();
@@ -345,6 +351,7 @@ export function createRemote<TRow extends object>(
   }
   const inflight = new Set<number>();
   const failedIdx = new Set<number>();
+  const failedErr = new Map<number, unknown>();
   interface Pending {
     readonly requestId: number;
     readonly start: number;
@@ -515,6 +522,7 @@ export function createRemote<TRow extends object>(
       failedIdx.delete(i);
     }
     pending++;
+    if (block !== undefined) failedErr.delete(block);
     if (block !== undefined) blockInflight.add(block);
     if (priority === 'prefetch' && block !== undefined)
       hooks.prefetchIssued?.({
@@ -544,7 +552,16 @@ export function createRemote<TRow extends object>(
       for (let i = start; i < end; i++) failedIdx.add(i);
       wanted = -1;
       deferred = undefined;
+      if (block !== undefined) failedErr.set(block, error);
       hooks.failed({ requestId, startIndex: start, endIndex: end, error });
+      if (block !== undefined)
+        hooks.blockFailed?.({
+          blockIndex: block,
+          index: block,
+          startIndex: start,
+          endIndex: end,
+          error,
+        });
       drainPrefetch();
     };
     const succeed = (result: WindowResult<TRow>) => {
@@ -966,6 +983,7 @@ export function createRemote<TRow extends object>(
       idAt.clear();
       inflight.clear();
       failedIdx.clear();
+      failedErr.clear();
       total = undefined;
       countKind = 'unknown';
       countRequest = 0;
@@ -984,6 +1002,37 @@ export function createRemote<TRow extends object>(
       modeKnown = false;
       viewStart = -1;
       viewEnd = -1;
+    },
+    failedBlockList(): {
+      index: number;
+      startIndex: number;
+      endIndex: number;
+      error: unknown;
+    }[] {
+      if (blockSize === undefined) return [];
+      return [...failedErr]
+        .sort((a, b) => a[0] - b[0])
+        .map(([index, error]) => ({ ...blockInfo(index), error }));
+    },
+    retryFailed(only?: number): number {
+      const size = blockSize;
+      if (size === undefined) return 0;
+      const list = [...failedErr.keys()]
+        .filter((b) => only === undefined || b === only)
+        .sort((a, b) => a - b);
+      if (!list.length) return 0;
+      if (cursorMode) {
+        wanted = Math.max(wanted, list[0] as number);
+        pump();
+        return 1;
+      }
+      let n = 0;
+      for (const b of list) {
+        if (blockInflight.has(b)) continue;
+        load(b * size, (b + 1) * size);
+        n++;
+      }
+      return n;
     },
     cacheState(): CacheState {
       const blocks: CacheBlockInfo[] = [];
