@@ -56,6 +56,8 @@ type NativeElement = HTMLElement & {
   density?: 'compact' | 'spacious' | undefined;
   labelledBy?: string | undefined;
   describedBy?: string | undefined;
+  locale?: string | undefined;
+  i18n?: { pressed?: string; notPressed?: string } | undefined;
   announceChanges?: boolean;
   respectReducedMotion?: boolean;
   pressed?: boolean;
@@ -143,6 +145,10 @@ export class WarToggleButton implements ControlValueAccessor {
   readonly density = input<'compact' | 'spacious' | undefined>();
   readonly labelledBy = input<string | undefined>();
   readonly describedBy = input<string | undefined>();
+  readonly locale = input<string | undefined>();
+  readonly i18n = input<
+    { pressed?: string; notPressed?: string } | undefined
+  >();
   readonly announceChanges = input<boolean>();
   readonly respectReducedMotion = input<boolean>();
   readonly pressed = input<boolean>();
@@ -247,6 +253,10 @@ export class WarToggleButton implements ControlValueAccessor {
       if (labelledBy !== undefined) control.labelledBy = labelledBy;
       const describedBy = this.describedBy();
       if (describedBy !== undefined) control.describedBy = describedBy;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const i18n = this.i18n();
+      if (i18n !== undefined) control.i18n = i18n;
       const announceChanges = this.announceChanges();
       if (announceChanges !== undefined)
         control.announceChanges = announceChanges;
