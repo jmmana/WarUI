@@ -323,6 +323,10 @@ export class WarSwitch extends WarElement {
       :host([data-filtered-out]) {
         display: none;
       }
+      [part='legend'] {
+        display: block;
+        font-weight: 600;
+      }
       [part='modified'],
       [part='lock'] {
         font-size: var(--war-font-size-sm);
@@ -1330,7 +1334,7 @@ export class WarSwitch extends WarElement {
     const describedBy = [
       this.reason ? 'reason' : '',
       message ? 'error' : '',
-      this.group && this.groupLabel ? 'group' : '',
+      this.group && (this.groupLabel || this.legend) ? 'group' : '',
       this.description ? 'description' : '',
       this.helpText ? 'help' : '',
       this.locked && this.lockReason ? 'lock' : '',
@@ -1338,6 +1342,7 @@ export class WarSwitch extends WarElement {
       .filter(Boolean)
       .join(' ');
     return html`
+      ${this.legend ? html`<span part="legend">${this.legend}</span>` : nothing}
       <button
         type="button"
         part="base"
@@ -1424,9 +1429,9 @@ export class WarSwitch extends WarElement {
           : nothing
       }
       ${
-        this.group && this.groupLabel
+        this.group && (this.groupLabel || this.legend)
           ? html`<span id="group" class="visually-hidden"
-              >${this.i18n.message('switchGroup', { label: this.groupLabel })}</span
+              >${this.i18n.message('switchGroup', { label: this.groupLabel || this.legend })}</span
             >`
           : nothing
       }

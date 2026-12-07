@@ -77,3 +77,10 @@ test('filter, modified indicator, autosave and autoOff', async () => {
   await new Promise((r) => setTimeout(r, 40));
   expect(b!.checked).toBe(false);
 });
+
+test('legend renders visibly and names the group', async () => {
+  const [a] = await make(1, [{ legend: 'Notifications' }]);
+  expect(a!.shadowRoot!.querySelector('[part=legend]')?.textContent).toBe('Notifications');
+  expect(a!.shadowRoot!.querySelector('#group')?.textContent).toContain('Notifications');
+  expect(a!.shadowRoot!.querySelector('[part=base]')?.getAttribute('aria-describedby')).toContain('group');
+});
