@@ -8,7 +8,7 @@ import {
   type StandardRow,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { mountGridDemo } from './_demo/index.js';
+import { mountGridDemo, mountGridView } from './_demo/index.js';
 
 const source = `const result = await runStandardSuite({
   datasetSeed: 42,
@@ -31,7 +31,7 @@ export default {
   description:
     'Runs render, sort, filter, group and edit on a deterministic 10,000 by 20 dataset and reports p50 and p95 per operation.',
   expectedBehavior:
-    'Operations run in a fixed order, each with a warm-up, and fill a results table with p50 and p95 in milliseconds.',
+    'Operations run in a fixed order, each with a warm-up, and fill a results grid with p50 and p95 in milliseconds.',
   controls: [],
   api: [
     {
@@ -113,7 +113,6 @@ export default {
     );
 
     const doc = target.ownerDocument;
-    const setup = demo.box('Suite setup');
     const fieldset = doc.createElement('fieldset');
     const legend = doc.createElement('legend');
     legend.textContent = 'Operations';
@@ -129,23 +128,35 @@ export default {
       label.append(input, ` ${labels[op]}`);
       fieldset.append(label);
     }
-    setup.append(fieldset);
+    demo.toolbar.append(fieldset);
 
     const status = demo.output('Suite status', 'Not run yet', 'Suite run');
-    const results = demo.box('Results');
-    const table = doc.createElement('table');
-    table.className = 'wgd-table';
-    const caption = table.createCaption();
-    caption.textContent = 'Suite results';
-    const headRow = table.createTHead().insertRow();
-    for (const text of ['Operation', 'p50 (ms)', 'p95 (ms)', 'Samples']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = text;
-      headRow.append(th);
-    }
-    const body = table.createTBody();
-    results.append(table);
+    type Result = {
+      id: string;
+      operation: string;
+      p50: string;
+      p95: string;
+      samples: number;
+    };
+    const resultsGrid = createGrid<Result>({
+      batching: 'sync',
+      getRowId: (row) => row.id,
+      rows: [],
+      columns: [
+        { id: 'operation', field: 'operation', header: 'Operation' },
+        { id: 'p50', field: 'p50', header: 'p50 (ms)' },
+        { id: 'p95', field: 'p95', header: 'p95 (ms)' },
+        { id: 'samples', field: 'samples', header: 'Samples' },
+      ],
+    });
+    const results = doc.createElement('div');
+    demo.panel.before(results);
+    mountGridView(results, resultsGrid, {
+      label: 'Suite results',
+      height: 220,
+      selection: 'none',
+      emptyText: 'Run the suite to see results',
+    });
 
     const run = demo.button(
       'Run suite',
@@ -167,19 +178,17 @@ export default {
           warmup: 1,
         })
           .then((result) => {
-            body.replaceChildren();
             const fmt = (n: number | undefined) =>
               n === undefined ? '—' : n.toFixed(1);
-            for (const r of result.results) {
-              const tr = body.insertRow();
-              const th = doc.createElement('th');
-              th.scope = 'row';
-              th.textContent = labels[r.operation];
-              tr.append(th);
-              tr.insertCell().textContent = fmt(r.summary.p50);
-              tr.insertCell().textContent = fmt(r.summary.p95);
-              tr.insertCell().textContent = String(r.summary.count);
-            }
+            resultsGrid.setRows(
+              result.results.map((r) => ({
+                id: r.operation,
+                operation: labels[r.operation],
+                p50: fmt(r.summary.p50),
+                p95: fmt(r.summary.p95),
+                samples: r.summary.count,
+              })),
+            );
             status.value = `Suite complete: ${result.results.length} operations`;
           })
           .catch((error: unknown) => {

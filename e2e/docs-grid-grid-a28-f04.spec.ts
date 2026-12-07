@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.use({ baseURL: 'http://127.0.0.1:4321' });
 
-test('runs the standard suite and fills the results table', async ({
+test('runs the standard suite and fills the results grid', async ({
   page,
 }) => {
   test.setTimeout(90000);
@@ -13,7 +13,7 @@ test('runs the standard suite and fills the results table', async ({
   const operations = page.getByRole('group', { name: 'Operations' });
   await expect(operations.getByRole('checkbox')).toHaveCount(5);
   const status = page.getByRole('status', { name: 'Suite status' });
-  const table = page.getByRole('table', { name: 'Suite results' });
+  const table = page.getByRole('grid', { name: 'Suite results' });
   await page.getByRole('button', { name: 'Run suite' }).click();
   await expect(status).toContainText('Suite complete: 5 operations', {
     timeout: 60000,
