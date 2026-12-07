@@ -59,6 +59,19 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public double? Duration { get; set; }
     [Parameter] public string? Tooltip { get; set; }
     [Parameter] public string? HelpText { get; set; }
+    [Parameter] public string? Legend { get; set; }
+    [Parameter] public bool? Master { get; set; }
+    [Parameter] public string? DependsOn { get; set; }
+    [Parameter] public bool? Exclusive { get; set; }
+    [Parameter] public JsonElement? Presets { get; set; }
+    [Parameter] public string? Filter { get; set; }
+    [Parameter] public bool? ShowModified { get; set; }
+    [Parameter] public string? ModifiedLabel { get; set; }
+    [Parameter] public bool? Locked { get; set; }
+    [Parameter] public string? LockReason { get; set; }
+    [Parameter] public string? Schedule { get; set; }
+    [Parameter] public double? AutoOff { get; set; }
+    [Parameter] public string? Autosave { get; set; }
     [Parameter] public string? Keymap { get; set; }
     [Parameter] public bool? EnterToggles { get; set; }
     [Parameter] public bool? Draggable { get; set; }
@@ -121,6 +134,18 @@ public partial class WarSwitch : IAsyncDisposable
         ["duration"] = Duration,
         ["tooltip"] = Tooltip,
         ["help-text"] = HelpText,
+        ["legend"] = Legend,
+        ["master"] = Master,
+        ["depends-on"] = DependsOn,
+        ["exclusive"] = Exclusive,
+        ["filter"] = Filter,
+        ["show-modified"] = ShowModified,
+        ["modified-label"] = ModifiedLabel,
+        ["locked"] = Locked,
+        ["lock-reason"] = LockReason,
+        ["schedule"] = Schedule,
+        ["auto-off"] = AutoOff,
+        ["autosave"] = Autosave,
         ["keymap"] = Keymap,
         ["enter-toggles"] = EnterToggles,
         ["draggable"] = Draggable,
@@ -197,6 +222,19 @@ public partial class WarSwitch : IAsyncDisposable
             ["duration"] = Duration,
             ["tooltip"] = Tooltip,
             ["helpText"] = HelpText,
+            ["legend"] = Legend,
+            ["master"] = Master,
+            ["dependsOn"] = DependsOn,
+            ["exclusive"] = Exclusive,
+            ["presets"] = Presets,
+            ["filter"] = Filter,
+            ["showModified"] = ShowModified,
+            ["modifiedLabel"] = ModifiedLabel,
+            ["locked"] = Locked,
+            ["lockReason"] = LockReason,
+            ["schedule"] = Schedule,
+            ["autoOff"] = AutoOff,
+            ["autosave"] = Autosave,
             ["keymap"] = Keymap,
             ["enterToggles"] = EnterToggles,
             ["draggable"] = Draggable,

@@ -58,6 +58,19 @@ type NativeElement = HTMLElement & {
   duration?: number;
   tooltip?: string;
   helpText?: string;
+  legend?: string;
+  master?: boolean;
+  dependsOn?: string;
+  exclusive?: boolean;
+  presets?: { [name: string]: { [member: string]: boolean } } | undefined;
+  filter?: string;
+  showModified?: boolean;
+  modifiedLabel?: string;
+  locked?: boolean;
+  lockReason?: string;
+  schedule?: string;
+  autoOff?: number;
+  autosave?: string;
   keymap?: string;
   enterToggles?: boolean;
   draggable?: boolean;
@@ -121,6 +134,19 @@ export interface WarSwitchProps extends Omit<
   | 'duration'
   | 'tooltip'
   | 'helpText'
+  | 'legend'
+  | 'master'
+  | 'dependsOn'
+  | 'exclusive'
+  | 'presets'
+  | 'filter'
+  | 'showModified'
+  | 'modifiedLabel'
+  | 'locked'
+  | 'lockReason'
+  | 'schedule'
+  | 'autoOff'
+  | 'autosave'
   | 'keymap'
   | 'enterToggles'
   | 'draggable'
@@ -189,6 +215,19 @@ export interface WarSwitchProps extends Omit<
   duration?: number;
   tooltip?: string;
   helpText?: string;
+  legend?: string;
+  master?: boolean;
+  dependsOn?: string;
+  exclusive?: boolean;
+  presets?: { [name: string]: { [member: string]: boolean } } | undefined;
+  filter?: string;
+  showModified?: boolean;
+  modifiedLabel?: string;
+  locked?: boolean;
+  lockReason?: string;
+  schedule?: string;
+  autoOff?: number;
+  autosave?: string;
   keymap?: string;
   enterToggles?: boolean;
   draggable?: boolean;
@@ -278,6 +317,19 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       duration,
       tooltip,
       helpText,
+      legend,
+      master,
+      dependsOn,
+      exclusive,
+      presets,
+      filter,
+      showModified,
+      modifiedLabel,
+      locked,
+      lockReason,
+      schedule,
+      autoOff,
+      autosave,
       keymap,
       enterToggles,
       draggable,
@@ -349,6 +401,19 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       if (duration !== undefined) node.duration = duration;
       if (tooltip !== undefined) node.tooltip = tooltip;
       if (helpText !== undefined) node.helpText = helpText;
+      if (legend !== undefined) node.legend = legend;
+      if (master !== undefined) node.master = master;
+      if (dependsOn !== undefined) node.dependsOn = dependsOn;
+      if (exclusive !== undefined) node.exclusive = exclusive;
+      if (presets !== undefined) node.presets = presets;
+      if (filter !== undefined) node.filter = filter;
+      if (showModified !== undefined) node.showModified = showModified;
+      if (modifiedLabel !== undefined) node.modifiedLabel = modifiedLabel;
+      if (locked !== undefined) node.locked = locked;
+      if (lockReason !== undefined) node.lockReason = lockReason;
+      if (schedule !== undefined) node.schedule = schedule;
+      if (autoOff !== undefined) node.autoOff = autoOff;
+      if (autosave !== undefined) node.autosave = autosave;
       if (keymap !== undefined) node.keymap = keymap;
       if (enterToggles !== undefined) node.enterToggles = enterToggles;
       if (draggable !== undefined) node.draggable = draggable;
