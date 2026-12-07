@@ -296,3 +296,109 @@ test('BREA-A02: separators, size, limits, label modes and sticky offset', async 
   expect(trail.wrap).toBe(false);
   trail.remove();
 });
+
+const long = Array.from({ length: 6 }, (_, i) => ({
+  label: `Level ${i + 1}`,
+  href: `#l${i + 1}`,
+}));
+async function make(props: Partial<WarBreadcrumb>): Promise<WarBreadcrumb> {
+  const trail = document.createElement('war-breadcrumb');
+  trail.items = long;
+  Object.assign(trail, props);
+  document.body.append(trail);
+  await trail.updateComplete;
+  return trail;
+}
+const labels = (t: WarBreadcrumb) =>
+  Array.from(t.shadowRoot!.querySelectorAll('li[part="item"]')).map((li) =>
+    li.hasAttribute('data-gap')
+      ? '…'
+      : li.textContent.replace(/[/\s]+/g, ' ').trim(),
+  );
+
+test('BREA-A03-F01/F02/F03: maxItems collapses, before/after, expand', async () => {
+  const t = await make({ maxItems: 4, itemsAfterCollapse: 2 });
+  expect(labels(t)).toEqual(['Level 1', '…', 'Level 5', 'Level 6']);
+  t.itemsBeforeCollapse = 2;
+  t.itemsAfterCollapse = 1;
+  t.maxItems = 4;
+  await t.updateComplete;
+  expect(labels(t)).toEqual(['Level 1', 'Level 2', '…', 'Level 6']);
+  const events: boolean[] = [];
+  t.addEventListener('war-breadcrumb-expand-change', (e) =>
+    events.push((e as CustomEvent<{ expanded: boolean }>).detail.expanded),
+  );
+  t.shadowRoot!.querySelector<HTMLButtonElement>('[part="ellipsis"]')!.click();
+  await t.updateComplete;
+  expect(labels(t)).toHaveLength(6);
+  expect(events).toEqual([true]);
+  t.remove();
+});
+
+test('BREA-A03-F04: menu mode lists hidden items as links', async () => {
+  const t = await make({ maxItems: 3, overflowMode: 'menu' });
+  t.shadowRoot!.querySelector<HTMLButtonElement>('[part="ellipsis"]')!.click();
+  await t.updateComplete;
+  expect(t.shadowRoot!.querySelectorAll('[part="menu"] a')).toHaveLength(4);
+  t.remove();
+});
+
+test('BREA-A03-F05/F07/F11: width, budget and breakpoint limits', async () => {
+  const t = await make({ responsive: true, containerWidth: 160 });
+  expect(labels(t)).toContain('…');
+  t.containerWidth = 2000;
+  await t.updateComplete;
+  expect(labels(t)).toHaveLength(6);
+  t.responsive = false;
+  t.characterBudget = 20;
+  await t.updateComplete;
+  expect(labels(t)).toContain('…');
+  t.characterBudget = 0;
+  t.maxItemsByBreakpoint = { '0': 3, '600': 5 };
+  t.containerWidth = 400;
+  await t.updateComplete;
+  expect(labels(t)).toHaveLength(3);
+  t.containerWidth = 700;
+  await t.updateComplete;
+  expect(labels(t)).toHaveLength(5);
+  t.remove();
+});
+
+test('BREA-A03-F06: priority and pinned decide what collapses first', async () => {
+  const items = long.map((item, i) => ({ ...item, priority: i === 2 ? 9 : 0 }));
+  const t = await make({ items, maxItems: 4, itemsAfterCollapse: 1 });
+  expect(labels(t).join()).toContain('Level 3');
+  t.remove();
+});
+
+test('BREA-A03-F08/F12: mobile back link and scroll mode', async () => {
+  const t = await make({
+    mobileMode: 'back',
+    breakpoint: 500,
+    containerWidth: 300,
+  });
+  expect(labels(t)).toHaveLength(1);
+  expect(t.shadowRoot!.querySelector('a')!.getAttribute('href')).toBe('#l5');
+  t.mobileMode = 'none';
+  t.overflowMode = 'scroll';
+  t.maxItems = 3;
+  await t.updateComplete;
+  expect(labels(t)).toHaveLength(6);
+  t.remove();
+});
+
+test('BREA-A03-F09/F10: animation and hidden preview', async () => {
+  const t = await make({
+    maxItems: 3,
+    previewHidden: true,
+    previewDelay: 50,
+    animated: true,
+    animationDuration: 120,
+  });
+  expect(t.hasAttribute('animate')).toBe(true);
+  expect(t.shadowRoot!.querySelector('war-tooltip')).not.toBeNull();
+  expect(t.shadowRoot!.querySelector('ol')!.getAttribute('style')).toContain(
+    '120ms',
+  );
+  t.remove();
+});
