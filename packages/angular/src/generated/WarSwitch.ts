@@ -110,6 +110,11 @@ type NativeElement = HTMLElement & {
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  announceLevel?: 'off' | 'state' | 'verbose';
+  textAlternative?: boolean;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
 };
 
 @Component({
@@ -126,6 +131,8 @@ type NativeElement = HTMLElement & {
   template: `
     <war-switch
       #control
+      (war-key)="handleonKey($event)"
+      (war-announce)="handleonAnnounce($event)"
       (war-change)="handleonChange($event)"
       (war-confirm)="handleonConfirm($event)"
       (war-group-change)="handleonGroupChange($event)"
@@ -240,6 +247,13 @@ export class WarSwitch implements ControlValueAccessor {
   readonly tone = input<
     'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
   >();
+  readonly announceLevel = input<'off' | 'state' | 'verbose'>();
+  readonly textAlternative = input<boolean>();
+  readonly showOnFocus = input<boolean>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<boolean>();
+  readonly key = output<CustomEvent<{ key: string; action: string }>>();
+  readonly announce = output<CustomEvent<{ message: string }>>();
   readonly change =
     output<
       CustomEvent<{
@@ -453,6 +467,17 @@ export class WarSwitch implements ControlValueAccessor {
       if (size !== undefined) control.size = size;
       const tone = this.tone();
       if (tone !== undefined) control.tone = tone;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
     });
   }
 
@@ -476,6 +501,18 @@ export class WarSwitch implements ControlValueAccessor {
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
   }
+  protected handleonKey(event: Event): void {
+    const customEvent = event as CustomEvent<{ key: string; action: string }>;
+
+    this.key.emit(customEvent);
+  }
+
+  protected handleonAnnounce(event: Event): void {
+    const customEvent = event as CustomEvent<{ message: string }>;
+
+    this.announce.emit(customEvent);
+  }
+
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<{
       checked: boolean;

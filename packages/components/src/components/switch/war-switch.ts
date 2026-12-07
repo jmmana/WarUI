@@ -84,6 +84,15 @@ const isUser = (cause: WarSwitchCause) =>
  * @attr {string} confirm-message - Text of the confirmation prompt.
  * @attr {'sm'|'md'|'lg'} size - Control size.
  * @attr {'primary'|'neutral'|'success'|'warning'|'danger'|'info'} tone - Colour of the on state.
+ * @attr {'off'|'state'|'verbose'} announce-level - How much is announced for changes.
+ * @attr {boolean} text-alternative - Shows the text form of the state.
+ * @attr {boolean} show-on-focus - Shows `tooltip` as visible content on focus and hover.
+ * @attr {'auto'|'reduce'|'full'} motion - Overrides the reduced motion preference.
+ * @attr {boolean} touch-targets - Enforces a 44px minimum target.
+ * @fires {CustomEvent<{key:string;action:string}>} war-key - A mapped key was used.
+ * @fires {CustomEvent<{message:string}>} war-announce - A (grouped) announcement was made.
+ * @csspart text-alternative - Text form of the state.
+ * @csspart tooltip - Focus and hover content.
  * @slot - Label.
  * @fires {CustomEvent<{checked:boolean;indeterminate:boolean;state:'on'|'off'|'mixed';value:string;mapped:unknown;previousState:'on'|'off'|'mixed';cause:'pointer'|'keyboard'|'programmatic'|'reset'}>} war-change - Cancelable for user causes; carries the new state.
  * @fires {CustomEvent<{status:'requested'|'confirmed'|'canceled';checked:boolean;indeterminate:boolean}>} war-confirm - Confirmation prompt lifecycle.
@@ -201,6 +210,12 @@ export class WarSwitch extends WarElement {
     sound: { type: Boolean },
     shortcut: {},
     touchTarget: { type: Number, attribute: 'touch-target' },
+    announceLevel: { attribute: 'announce-level' },
+    textAlternative: { type: Boolean, attribute: 'text-alternative' },
+    showOnFocus: { type: Boolean, attribute: 'show-on-focus' },
+    motion: { reflect: true },
+    touchTargets: { type: Boolean, attribute: 'touch-targets', reflect: true },
+    tooltipOpen: { state: true },
     formDisabled: { state: true },
     shown: { state: true },
     pending: { state: true },
@@ -474,9 +489,31 @@ export class WarSwitch extends WarElement {
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        * {
+        :host(:not([motion='full'])) * {
           transition: none !important;
         }
+      }
+      :host([motion='reduce']) * {
+        transition: none !important;
+        animation: none !important;
+      }
+      [part='base']:focus-visible {
+        outline: 2px solid var(--war-color-focus-ring);
+        outline-offset: 2px;
+      }
+      :host([touch-targets]) [part='base'] {
+        min-block-size: max(44px, var(--war-switch-touch-target, 0px));
+        min-inline-size: 44px;
+      }
+      [part='text-alternative'],
+      [part='tooltip'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
+      }
+      [part='tooltip'] {
+        border: var(--war-border-width) solid var(--war-color-border);
+        padding: var(--war-space-xs);
+        max-inline-size: 20rem;
       }
     `,
   ];
@@ -584,6 +621,12 @@ export class WarSwitch extends WarElement {
   declare size: 'sm' | 'md' | 'lg';
   declare tone:
     'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  declare announceLevel: 'off' | 'state' | 'verbose';
+  declare textAlternative: boolean;
+  declare showOnFocus: boolean;
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare touchTargets: boolean;
+  declare private tooltipOpen: boolean;
   declare private formDisabled: boolean;
   declare private shown: boolean;
   declare private pending:
@@ -613,6 +656,28 @@ export class WarSwitch extends WarElement {
   #holdTimer: ReturnType<typeof setTimeout> | undefined;
   #dragStart: { x: number; t: number; moved: boolean } | undefined;
   #warned = false;
+  #unnamedWarned = false;
+  #announceQueue: string[] = [];
+  #announceTimer: ReturnType<typeof setTimeout> | undefined;
+  #seen: WarSwitchState | undefined;
+
+  static override get observedAttributes(): string[] {
+    return [
+      ...super.observedAttributes,
+      'aria-label',
+      'aria-labelledby',
+      'aria-describedby',
+    ];
+  }
+
+  override attributeChangedCallback(
+    name: string,
+    old: string | null,
+    value: string | null,
+  ): void {
+    super.attributeChangedCallback(name, old, value);
+    if (name.startsWith('aria-')) this.requestUpdate();
+  }
 
   constructor() {
     super();
@@ -701,6 +766,12 @@ export class WarSwitch extends WarElement {
     this.sound = false;
     this.shortcut = '';
     this.touchTarget = 0;
+    this.announceLevel = 'state';
+    this.textAlternative = false;
+    this.showOnFocus = false;
+    this.motion = 'auto';
+    this.touchTargets = false;
+    this.tooltipOpen = false;
     this.formDisabled = false;
     this.shown = false;
     this.pending = undefined;
@@ -1196,6 +1267,131 @@ export class WarSwitch extends WarElement {
     this.error = String(message);
   }
 
+  // ---- accessibility ---------------------------------------------------------------
+
+  private referencedText(attribute: string): string {
+    const root = this.getRootNode() as Partial<Document>;
+    return (this.getAttribute(attribute) ?? '')
+      .split(/\s+/)
+      .map((id) => (id ? root.getElementById?.(id)?.textContent?.trim() : ''))
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  /** The computed accessible name: `aria-labelledby`, `aria-label`, then the label content. */
+  get accessibleName(): string {
+    return (
+      this.referencedText('aria-labelledby') ||
+      this.getAttribute('aria-label')?.trim() ||
+      this.textContent?.trim() ||
+      ''
+    );
+  }
+
+  private stateText(): string {
+    return this.i18n.message(
+      this.state === 'on'
+        ? 'switchOn'
+        : this.state === 'off'
+          ? 'switchOff'
+          : 'switchMixed',
+    );
+  }
+
+  /** The text alternative: name, state and any description, reason or error. */
+  describe(): string {
+    return [
+      `${this.accessibleName}: ${this.stateText()}`,
+      this.description,
+      this.reason,
+      this.error,
+      this.referencedText('aria-describedby'),
+    ]
+      .filter(Boolean)
+      .join('. ');
+  }
+
+  /** Name, value and position of this switch inside its group. */
+  itemInfo(): { name: string; value: string; position: number; size: number } {
+    const items = (this.group ? this.members() : [this]).filter(
+      (m) => !m.hidden && !m.hasAttribute('data-filtered-out'),
+    );
+    return {
+      name: this.accessibleName,
+      value: this.state,
+      position: items.indexOf(this) + 1,
+      size: items.length,
+    };
+  }
+
+  /** Every key this switch responds to, for help screens. */
+  keyMap(): { key: string; action: string }[] {
+    const keys = this.keymap.split(',').map((k) => k.trim().toLowerCase());
+    const list: { key: string; action: string }[] = [];
+    if (keys.includes('space')) list.push({ key: 'Space', action: 'toggle' });
+    if (keys.includes('enter') && this.enterToggles)
+      list.push({ key: 'Enter', action: 'toggle' });
+    if (keys.includes('arrows'))
+      list.push(
+        { key: 'ArrowRight', action: this.rtl ? 'off' : 'on' },
+        { key: 'ArrowLeft', action: this.rtl ? 'on' : 'off' },
+      );
+    if (this.shortcut) list.push({ key: this.shortcut, action: 'toggle' });
+    if (this.showOnFocus) list.push({ key: 'Escape', action: 'dismiss' });
+    list.push({ key: 'Tab', action: 'move focus' });
+    return list;
+  }
+
+  /** The keyboard path for every pointer gesture that is turned on. */
+  get keyboardAlternatives(): { pointer: string; keyboard: string }[] {
+    const toggle =
+      this.keyMap().find((k) => k.action === 'toggle')?.key ??
+      'ArrowLeft / ArrowRight';
+    const list = [{ pointer: 'click', keyboard: toggle }];
+    if (this.draggable || this.flickVelocity > 0)
+      list.push({ pointer: 'drag or flick', keyboard: toggle });
+    if (this.holdToToggle)
+      list.push({ pointer: 'press and hold', keyboard: toggle });
+    return list;
+  }
+
+  /** Announces text politely; messages sent in the same burst are grouped. */
+  announce(message: string): void {
+    if (this.announceLevel === 'off' || !message) return;
+    this.#announceQueue.push(message);
+    clearTimeout(this.#announceTimer);
+    this.#announceTimer = setTimeout(() => {
+      const queue = this.#announceQueue.splice(0);
+      this.announcement =
+        queue.length > 1
+          ? `${queue.at(-1)} (${queue.length})`
+          : (queue[0] ?? '');
+      this.emit('announce', { message: this.announcement });
+    }, 100);
+  }
+
+  /** Summary of what changed since the last call (empty change says so). */
+  describeChanges(): string {
+    const before = this.#seen ?? stateOf(this.#baseline ?? this.model);
+    this.#seen = this.state;
+    const summary =
+      before === this.state
+        ? this.i18n.message('switchNoChange')
+        : this.i18n.message('switchChanged', {
+            name: this.accessibleName,
+            from: before,
+            to: this.state,
+          });
+    this.announce(summary);
+    return summary;
+  }
+
+  /** The latest change in words, without consuming it. */
+  get changeSummary(): string {
+    const before = this.#seen ?? stateOf(this.#baseline ?? this.model);
+    return before === this.state ? '' : `${before} → ${this.state}`;
+  }
+
   // ---- form callbacks -------------------------------------------------------------
 
   formResetCallback(): void {
@@ -1260,7 +1456,7 @@ export class WarSwitch extends WarElement {
     this.#changed = true;
     if (this.validateOn === 'change') this.shown = true;
     if (!isUser(cause)) {
-      this.announce(cause === 'reset' ? 'reset' : 'change');
+      this.announceState(cause === 'reset' ? 'reset' : 'change');
       this.emit('change', detail);
     }
     if (this.group)
@@ -1274,8 +1470,8 @@ export class WarSwitch extends WarElement {
     return true;
   }
 
-  private announce(kind: 'reset' | 'change'): void {
-    if (this.shadowRoot?.activeElement) return;
+  private announceState(kind: 'reset' | 'change'): void {
+    if (this.announceLevel === 'off' || this.shadowRoot?.activeElement) return;
     const state = this.i18n.message(
       this.state === 'on'
         ? 'switchOn'
@@ -1283,8 +1479,13 @@ export class WarSwitch extends WarElement {
           ? 'switchOff'
           : 'switchMixed',
     );
-    this.announcement =
+    const text =
       kind === 'reset' ? this.i18n.message('switchReset', { state }) : state;
+    this.announcement =
+      this.announceLevel === 'verbose'
+        ? `${this.accessibleName}: ${text}`
+        : text;
+    this.emit('announce', { message: this.announcement });
   }
 
   private needsConfirm(next: SwitchModel): boolean {
@@ -1457,6 +1658,7 @@ export class WarSwitch extends WarElement {
     clearTimeout(this.#holdTimer);
     clearTimeout(this.#scheduleTimer);
     clearTimeout(this.#autoOffTimer);
+    clearTimeout(this.#announceTimer);
     super.disconnectedCallback();
   }
 
@@ -1495,8 +1697,24 @@ export class WarSwitch extends WarElement {
     this.syncForm();
   }
 
+  /** Timers cannot wait longer than 32 bits of milliseconds, so long waits are chained. */
+  private armSchedule(at: number): void {
+    const wait = at - Date.now();
+    this.#scheduleTimer = setTimeout(
+      () => {
+        if (wait > 2_147_483_647) this.armSchedule(at);
+        else this.setChecked(true);
+      },
+      Math.min(wait, 2_147_483_647),
+    );
+  }
+
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    if (!this.#unnamedWarned && !this.accessibleName) {
+      this.#unnamedWarned = true;
+      devWarn('war-switch', 'a switch needs a label or aria-label.');
+    }
     this.dataset.state = this.state;
     if (this.ssr && !this.hasAttribute('data-hydrated')) {
       this.setAttribute('data-hydrated', '');
@@ -1522,7 +1740,7 @@ export class WarSwitch extends WarElement {
       clearTimeout(this.#scheduleTimer);
       const at = Date.parse(this.schedule);
       if (this.schedule && Number.isFinite(at) && at > Date.now())
-        this.#scheduleTimer = setTimeout(() => this.setChecked(true), at - Date.now());
+        this.armSchedule(at);
     }
     if (changed.has('touchTarget'))
       this.style.setProperty(
@@ -1605,6 +1823,15 @@ export class WarSwitch extends WarElement {
   }
 
   private readonly onKeydown = (event: KeyboardEvent): void => {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') this.tooltipOpen = false;
+    const name = event.key === ' ' ? 'Space' : event.key;
+    const mapped = this.keyMap().find((k) => k.key === name);
+    if (mapped && !event.repeat) this.emit('key', { ...mapped });
+    if (event.repeat && (name === 'Space' || name === 'Enter')) {
+      event.preventDefault();
+      return;
+    }
     const keys = this.keymap.split(',').map((k) => k.trim().toLowerCase());
     if (event.key === 'Enter' && (!this.enterToggles || !keys.includes('enter')))
       event.preventDefault();
@@ -1695,6 +1922,7 @@ export class WarSwitch extends WarElement {
   };
 
   private readonly onBlur = (): void => {
+    this.tooltipOpen = false;
     if (this.pending) return;
     this.#touched = true;
     if (this.validateOn === 'blur') this.shown = true;
@@ -1729,6 +1957,13 @@ export class WarSwitch extends WarElement {
         part="base"
         role="switch"
         aria-checked=${mixed ? 'mixed' : this.checked ? 'true' : 'false'}
+        aria-label=${this.hasAttribute('aria-label') ||
+        this.hasAttribute('aria-labelledby')
+          ? this.accessibleName
+          : nothing}
+        aria-description=${this.referencedText('aria-describedby') || nothing}
+        aria-posinset=${this.group ? this.itemInfo().position : nothing}
+        aria-setsize=${this.group ? this.itemInfo().size : nothing}
         aria-readonly=${this.readOnly ? 'true' : nothing}
         aria-required=${this.required ? 'true' : nothing}
         aria-invalid=${this.showInvalid ? 'true' : nothing}
@@ -1743,10 +1978,12 @@ export class WarSwitch extends WarElement {
         @pointercancel=${this.onPointerend}
         @pointerenter=${() => {
           this.partsShown = true;
+          this.tooltipOpen = true;
           if (this.states) this.toggleAttribute('data-hover', true);
         }}
         @focus=${() => {
           this.partsShown = true;
+          this.tooltipOpen = true;
         }}
         @pointerleave=${(e: PointerEvent) => {
           this.toggleAttribute('data-hover', false);
@@ -1754,7 +1991,7 @@ export class WarSwitch extends WarElement {
         }}
         aria-disabled=${this.locked ? 'true' : nothing}
         aria-busy=${this.hasAttribute('data-pending') || this.loading ? 'true' : nothing}
-        title=${this.tooltip || nothing}
+        title=${(!this.showOnFocus && this.tooltip) || nothing}
         @blur=${this.onBlur}
       >
         ${
@@ -1793,6 +2030,14 @@ export class WarSwitch extends WarElement {
         }
         <span part="label"><slot></slot></span>
       </button>
+      ${this.showOnFocus && this.tooltipOpen
+        ? html`<span part="tooltip" role="tooltip"
+            ><slot name="tooltip">${this.tooltip}</slot></span
+          >`
+        : nothing}
+      ${this.textAlternative
+        ? html`<span part="text-alternative">${this.describe()}</span>`
+        : nothing}
       ${this.print && !this.lazyHidden()
         ? html`<span part="print" aria-hidden="true">${this.printText()}</span>`
         : nothing}

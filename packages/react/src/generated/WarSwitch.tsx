@@ -106,6 +106,11 @@ type NativeElement = HTMLElement & {
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  announceLevel?: 'off' | 'state' | 'verbose';
+  textAlternative?: boolean;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
 };
 
 export interface WarSwitchProps extends Omit<
@@ -199,6 +204,13 @@ export interface WarSwitchProps extends Omit<
   | 'touchTarget'
   | 'size'
   | 'tone'
+  | 'announceLevel'
+  | 'textAlternative'
+  | 'showOnFocus'
+  | 'motion'
+  | 'touchTargets'
+  | 'onKey'
+  | 'onAnnounce'
   | 'onChange'
   | 'onConfirm'
   | 'onGroupChange'
@@ -299,6 +311,13 @@ export interface WarSwitchProps extends Omit<
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  announceLevel?: 'off' | 'state' | 'verbose';
+  textAlternative?: boolean;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  onKey?: (event: CustomEvent<{ key: string; action: string }>) => void;
+  onAnnounce?: (event: CustomEvent<{ message: string }>) => void;
   onChange?: (
     event: CustomEvent<{
       checked: boolean;
@@ -418,6 +437,13 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       touchTarget,
       size,
       tone,
+      announceLevel,
+      textAlternative,
+      showOnFocus,
+      motion,
+      touchTargets,
+      onKey,
+      onAnnounce,
       onChange,
       onConfirm,
       onGroupChange,
@@ -520,6 +546,19 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       if (touchTarget !== undefined) node.touchTarget = touchTarget;
       if (size !== undefined) node.size = size;
       if (tone !== undefined) node.tone = tone;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      const handleonKey = (event: Event) => {
+        onKey?.(event as CustomEvent<{ key: string; action: string }>);
+      };
+      node.addEventListener('war-key', handleonKey);
+      const handleonAnnounce = (event: Event) => {
+        onAnnounce?.(event as CustomEvent<{ message: string }>);
+      };
+      node.addEventListener('war-announce', handleonAnnounce);
       const handleonChange = (event: Event) => {
         onChange?.(
           event as CustomEvent<{
@@ -556,6 +595,8 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       };
       node.addEventListener('war-group-change', handleonGroupChange);
       return () => {
+        node.removeEventListener('war-key', handleonKey);
+        node.removeEventListener('war-announce', handleonAnnounce);
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-confirm', handleonConfirm);
         node.removeEventListener('war-group-change', handleonGroupChange);

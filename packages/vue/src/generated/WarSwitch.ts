@@ -105,6 +105,11 @@ type NativeElement = HTMLElement & {
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  announceLevel?: 'off' | 'state' | 'verbose';
+  textAlternative?: boolean;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
 };
 
 export const WarSwitch = defineComponent({
@@ -250,8 +255,19 @@ export const WarSwitch = defineComponent({
         'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
       >,
     },
+    announceLevel: {
+      type: null as unknown as PropType<'off' | 'state' | 'verbose'>,
+    },
+    textAlternative: { type: Boolean, default: undefined },
+    showOnFocus: { type: Boolean, default: undefined },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: { type: Boolean, default: undefined },
   },
   emits: {
+    key: (event: CustomEvent<{ key: string; action: string }>) =>
+      event instanceof CustomEvent,
+    announce: (event: CustomEvent<{ message: string }>) =>
+      event instanceof CustomEvent,
     change: (
       event: CustomEvent<{
         checked: boolean;
@@ -395,6 +411,15 @@ export const WarSwitch = defineComponent({
           node.touchTarget = props.touchTarget;
         if (props.size !== undefined) node.size = props.size;
         if (props.tone !== undefined) node.tone = props.tone;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.showOnFocus !== undefined)
+          node.showOnFocus = props.showOnFocus;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
       },
       { flush: 'post' },
     );
@@ -405,6 +430,14 @@ export const WarSwitch = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-key': (
+            event: CustomEvent<{ key: string; action: string }>,
+          ) => {
+            emit('key', event);
+          },
+          'on:war-announce': (event: CustomEvent<{ message: string }>) => {
+            emit('announce', event);
+          },
           'on:war-change': (
             event: CustomEvent<{
               checked: boolean;

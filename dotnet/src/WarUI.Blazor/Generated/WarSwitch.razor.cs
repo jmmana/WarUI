@@ -8,6 +8,8 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarSwitchKeyDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("action")] string Action);
+public sealed record WarSwitchAnnounceDetail([property: JsonPropertyName("message")] string Message);
 
 public partial class WarSwitch : IAsyncDisposable
 {
@@ -106,6 +108,13 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public double? TouchTarget { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Tone { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public bool? TextAlternative { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public EventCallback<WarSwitchKeyDetail> OnKey { get; set; }
+    [Parameter] public EventCallback<WarSwitchAnnounceDetail> OnAnnounce { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnConfirm { get; set; }
     [Parameter] public EventCallback<JsonElement> OnGroupChange { get; set; }
@@ -195,6 +204,11 @@ public partial class WarSwitch : IAsyncDisposable
         ["touch-target"] = TouchTarget,
         ["size"] = Size,
         ["tone"] = Tone,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["show-on-focus"] = ShowOnFocus,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -205,6 +219,8 @@ public partial class WarSwitch : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-key"] = nameof(ReceiveOnKey),
+                ["war-announce"] = nameof(ReceiveOnAnnounce),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-confirm"] = nameof(ReceiveOnConfirm),
                 ["war-group-change"] = nameof(ReceiveOnGroupChange),
@@ -303,7 +319,24 @@ public partial class WarSwitch : IAsyncDisposable
             ["touchTarget"] = TouchTarget,
             ["size"] = Size,
             ["tone"] = Tone,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["showOnFocus"] = ShowOnFocus,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnKey(WarSwitchKeyDetail detail)
+    {
+        await OnKey.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAnnounce(WarSwitchAnnounceDetail detail)
+    {
+        await OnAnnounce.InvokeAsync(detail);
     }
 
     [JSInvokable]
