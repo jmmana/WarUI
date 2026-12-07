@@ -1,3 +1,4 @@
+import { createStorageApi, storeRemoteSource } from './storage-wiring.js';
 import {
   runPrint,
   type GridPrintOptions,
@@ -378,6 +379,10 @@ export interface GridOptions<TRow extends object> {
   /** `remote` loads rows by index window from `remoteSource`. Defaults to `local`. */
   readonly rowModel?: 'local' | 'remote';
   readonly remoteSource?: RemoteSource<TRow>;
+  /** GRID-A01-F29: opened column store used as the remote row source. Pass `rows: []`. */
+  readonly columnStore?: import('./column-store/column-store.js').ColumnStore;
+  /** GRID-A01-F30: columnar engine used by `aggregateColumn` (wasm64, wasm32 or TypeScript fallback). */
+  readonly columnarEngine?: import('./columnar-engine/columnar-engine.js').ColumnarEngine;
   /** GRID-A20-F25: creates the worker that streaming exports and imports use with `useWorker`. */
   readonly createExportWorker?: () => StreamWorkerLike;
   /** How very large row counts map to scroll height. Defaults to 'scale'. */
@@ -775,6 +780,12 @@ export interface GridApi<TRow extends object> {
   isDisposed(): boolean;
   onDispose(release: () => void): Unsubscribe;
   dispose(): void;
+  /** GRID-A01-F29: the injected column store, if any. */
+  getColumnStore(): import('./column-store/column-store.js').ColumnStore | undefined;
+  /** GRID-A01-F30: the injected columnar engine, if any. */
+  getColumnarEngine(): import('./columnar-engine/columnar-engine.js').ColumnarEngine | undefined;
+  /** Aggregates a numeric column over all rows through the columnar engine, or in TypeScript when none is set. */
+  aggregateColumn(op: 'sum' | 'min' | 'max' | 'count', columnId: string): Promise<import('./storage-wiring.js').AggregateOutcome>;
 }
 
 const isArray: (value: unknown) => boolean = Array.isArray;
@@ -795,7 +806,11 @@ export function createGrid<TRow extends object>(
   const environment = options.environment ?? getDefaultGridEnvironment();
   const instanceId = environment.claimInstanceId(options.instanceId);
   try {
-    const api = createGridCore(options, { id: instanceId, environment });
+    const coreOptions =
+      options.columnStore && !options.remoteSource
+        ? { ...options, rowModel: 'remote' as const, remoteSource: storeRemoteSource<TRow>(options.columnStore) }
+        : options;
+    const api = createGridCore(coreOptions, { id: instanceId, environment });
     api.onDispose(() => environment.releaseInstanceId(instanceId));
     const host = createFeatureHost(api, api);
     api.onDispose(() => host.dispose());
@@ -2032,6 +2047,14 @@ function createGridCore<TRow extends object>(
     redo: () => replayResult(() => importer.redo()),
   });
   const api: GridApi<TRow> = {
+    ...createStorageApi<TRow>(
+      {
+        getColumns: () => api.getColumns(),
+        getVisibleRows: () => api.getVisibleRows(),
+        getCellValue: (row, columnId) => api.getCellValue(row, columnId),
+      },
+      options,
+    ),
     version: VERSION,
     getInstanceId: () => instance.id,
     registerFeature() {
