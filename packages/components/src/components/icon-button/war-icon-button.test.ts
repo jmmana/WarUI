@@ -845,3 +845,158 @@ test('A02 badge, progress, tooltip, background, indicator', async () => {
   );
   expect(base(el).style.background).toContain('linear-gradient');
 });
+
+const flush = async (el: WarIconButton): Promise<void> => {
+  await Promise.resolve();
+  await el.updateComplete;
+};
+const click = (el: WarIconButton): void => base(el).click();
+
+test('ICON-A03-F01/F02 submit, link and controlled toggle', async () => {
+  const el = await add({ toggle: '' });
+  const seen: boolean[] = [];
+  el.addEventListener('war-icon-button-toggle', (e) =>
+    seen.push((e as CustomEvent<{ active: boolean }>).detail.active),
+  );
+  click(el);
+  expect(el.active).toBe(true);
+  el.setAttribute('controlled', '');
+  click(el);
+  expect(el.active).toBe(true);
+  expect(seen).toEqual([true, false]);
+});
+
+test('ICON-A03-F03/F04 loading blocks clicks and disabled reason stays focusable', async () => {
+  const el = await add({ loading: '' });
+  const spy = vi.fn();
+  el.addEventListener('war-icon-button-click', spy);
+  click(el);
+  expect(spy).not.toHaveBeenCalled();
+  expect(base(el).getAttribute('aria-busy')).toBe('true');
+  expect(el.shadowRoot!.querySelector('[part=state]')).not.toBeNull();
+  const off = await add({
+    disabled: '',
+    'disabled-reason': 'No permission',
+    'focusable-disabled': '',
+  });
+  expect(base(off).hasAttribute('disabled')).toBe(false);
+  expect(base(off).title).toBe('No permission');
+  expect(base(off).getAttribute('aria-describedby')).toBe('reason');
+});
+
+test('ICON-A03-F05/F09 async action: busy, ignores repeats, feedback', async () => {
+  let resolve!: () => void;
+  const el = await add();
+  const run = vi.fn(() => new Promise<void>((r) => (resolve = r)));
+  el.action = run;
+  click(el);
+  await el.updateComplete;
+  click(el);
+  expect(run).toHaveBeenCalledTimes(1);
+  expect(base(el).getAttribute('aria-busy')).toBe('true');
+  resolve();
+  await flush(el);
+  await flush(el);
+  expect(base(el).getAttribute('data-state')).toBe('success');
+  el.action = () => Promise.reject(new Error('x'));
+  const errors = vi.fn();
+  el.addEventListener('war-icon-button-action-error', errors);
+  await new Promise((r) => setTimeout(r, 1600));
+  click(el);
+  await flush(el);
+  await flush(el);
+  expect(errors).toHaveBeenCalledTimes(1);
+  expect(base(el).getAttribute('data-state')).toBe('error');
+});
+
+test('ICON-A03-F06 confirm needs a second click and cancels on Escape', async () => {
+  const el = await add({ confirm: 'Delete?' });
+  const spy = vi.fn();
+  el.addEventListener('war-icon-button-click', spy);
+  click(el);
+  await el.updateComplete;
+  expect(spy).not.toHaveBeenCalled();
+  expect(base(el).hasAttribute('data-confirming')).toBe(true);
+  el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  await el.updateComplete;
+  expect(base(el).hasAttribute('data-confirming')).toBe(false);
+  click(el);
+  click(el);
+  expect(spy).toHaveBeenCalledTimes(1);
+});
+
+test('ICON-A03-F07/F08 long press repeats and secondary actions', async () => {
+  vi.useFakeTimers();
+  const el = await add({ 'long-press': '300', repeat: '100', secondary: '' });
+  const rep = vi.fn();
+  const sec = vi.fn();
+  el.addEventListener('war-icon-button-repeat', rep);
+  el.addEventListener('war-icon-button-secondary', sec);
+  el.dispatchEvent(new Event('pointerdown'));
+  vi.advanceTimersByTime(560);
+  el.dispatchEvent(new Event('pointerup'));
+  vi.advanceTimersByTime(500);
+  expect(rep).toHaveBeenCalledTimes(2);
+  el.dispatchEvent(new MouseEvent('dblclick'));
+  el.dispatchEvent(new MouseEvent('contextmenu', { cancelable: true }));
+  expect(
+    sec.mock.calls.map(
+      (c) => (c[0] as CustomEvent<{ kind: string }>).detail.kind,
+    ),
+  ).toEqual(['double-click', 'context']);
+  vi.useRealTimers();
+});
+
+test('ICON-A03-F10 throttle and debounce limit repeat clicks', async () => {
+  vi.useFakeTimers();
+  const t = await add({ throttle: '500' });
+  const a = vi.fn();
+  t.addEventListener('war-icon-button-click', a);
+  click(t);
+  click(t);
+  expect(a).toHaveBeenCalledTimes(1);
+  const d = await add({ debounce: '200' });
+  const b = vi.fn();
+  d.addEventListener('war-icon-button-click', b);
+  click(d);
+  click(d);
+  vi.advanceTimersByTime(250);
+  expect(b).toHaveBeenCalledTimes(1);
+  vi.useRealTimers();
+});
+
+test('ICON-A03-F11 shortcut triggers once and reports conflicts', async () => {
+  const a = await add({ shortcut: 'Ctrl+K' });
+  const conflicts = vi.fn();
+  const b = new WarIconButton();
+  b.setAttribute('label', 'B');
+  b.setAttribute('shortcut', 'ctrl+k');
+  b.addEventListener('war-icon-button-shortcut-conflict', conflicts);
+  document.body.append(b);
+  await b.updateComplete;
+  const hitA = vi.fn();
+  const hitB = vi.fn();
+  a.addEventListener('war-icon-button-click', hitA);
+  b.addEventListener('war-icon-button-click', hitB);
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true }),
+  );
+  expect(hitA).toHaveBeenCalledTimes(1);
+  expect(hitB).not.toHaveBeenCalled();
+  expect(conflicts).toHaveBeenCalledTimes(1);
+  expect(base(a).getAttribute('aria-keyshortcuts')).toBe('Ctrl+K');
+});
+
+test('ICON-A03-F12 menu toggles with aria-expanded and closes on Escape', async () => {
+  const el = await add({ menu: '' });
+  expect(base(el).getAttribute('aria-haspopup')).toBe('menu');
+  click(el);
+  await el.updateComplete;
+  expect(base(el).getAttribute('aria-expanded')).toBe('true');
+  expect(
+    el.shadowRoot!.querySelector('[part=menu]')!.hasAttribute('hidden'),
+  ).toBe(false);
+  el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+  await el.updateComplete;
+  expect(base(el).getAttribute('aria-expanded')).toBe('false');
+});

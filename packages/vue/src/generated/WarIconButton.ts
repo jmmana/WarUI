@@ -41,7 +41,29 @@ type NativeElement = HTMLElement & {
   rel?: string | undefined;
   type?: 'button' | 'submit' | 'reset';
   name?: string;
+  badge?: string | undefined;
+  progress?: number | undefined;
+  elevation?: string | undefined;
+  background?: string | undefined;
+  tooltip?: string | undefined;
+  density?: string | undefined;
+  indicator?: string | undefined;
   value?: string;
+  loading?: boolean;
+  disabledReason?: string | undefined;
+  focusableDisabled?: boolean;
+  confirm?: string | undefined;
+  confirmTimeout?: number | undefined;
+  longPress?: number | undefined;
+  repeat?: number | undefined;
+  secondary?: boolean;
+  feedbackDuration?: number | undefined;
+  debounce?: number | undefined;
+  throttle?: number | undefined;
+  shortcut?: string | undefined;
+  menu?: boolean;
+  controlled?: boolean;
+  action?: (() => unknown) | undefined;
 };
 
 export const WarIconButton = defineComponent({
@@ -100,7 +122,29 @@ export const WarIconButton = defineComponent({
     rel: { type: null as unknown as PropType<string | undefined> },
     type: { type: null as unknown as PropType<'button' | 'submit' | 'reset'> },
     name: String,
+    badge: { type: null as unknown as PropType<string | undefined> },
+    progress: { type: null as unknown as PropType<number | undefined> },
+    elevation: { type: null as unknown as PropType<string | undefined> },
+    background: { type: null as unknown as PropType<string | undefined> },
+    tooltip: { type: null as unknown as PropType<string | undefined> },
+    density: { type: null as unknown as PropType<string | undefined> },
+    indicator: { type: null as unknown as PropType<string | undefined> },
     value: String,
+    loading: { type: Boolean, default: undefined },
+    disabledReason: { type: null as unknown as PropType<string | undefined> },
+    focusableDisabled: { type: Boolean, default: undefined },
+    confirm: { type: null as unknown as PropType<string | undefined> },
+    confirmTimeout: { type: null as unknown as PropType<number | undefined> },
+    longPress: { type: null as unknown as PropType<number | undefined> },
+    repeat: { type: null as unknown as PropType<number | undefined> },
+    secondary: { type: Boolean, default: undefined },
+    feedbackDuration: { type: null as unknown as PropType<number | undefined> },
+    debounce: { type: null as unknown as PropType<number | undefined> },
+    throttle: { type: null as unknown as PropType<number | undefined> },
+    shortcut: { type: null as unknown as PropType<string | undefined> },
+    menu: { type: Boolean, default: undefined },
+    controlled: { type: Boolean, default: undefined },
+    action: { type: null as unknown as PropType<(() => unknown) | undefined> },
   },
   emits: {
     'icon-button-click': (event: CustomEvent<{ type: string }>) =>
@@ -145,7 +189,33 @@ export const WarIconButton = defineComponent({
         if (props.rel !== undefined) node.rel = props.rel;
         if (props.type !== undefined) node.type = props.type;
         if (props.name !== undefined) node.name = props.name;
+        if (props.badge !== undefined) node.badge = props.badge;
+        if (props.progress !== undefined) node.progress = props.progress;
+        if (props.elevation !== undefined) node.elevation = props.elevation;
+        if (props.background !== undefined) node.background = props.background;
+        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.indicator !== undefined) node.indicator = props.indicator;
         if (props.value !== undefined) node.value = props.value;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.disabledReason !== undefined)
+          node.disabledReason = props.disabledReason;
+        if (props.focusableDisabled !== undefined)
+          node.focusableDisabled = props.focusableDisabled;
+        if (props.confirm !== undefined) node.confirm = props.confirm;
+        if (props.confirmTimeout !== undefined)
+          node.confirmTimeout = props.confirmTimeout;
+        if (props.longPress !== undefined) node.longPress = props.longPress;
+        if (props.repeat !== undefined) node.repeat = props.repeat;
+        if (props.secondary !== undefined) node.secondary = props.secondary;
+        if (props.feedbackDuration !== undefined)
+          node.feedbackDuration = props.feedbackDuration;
+        if (props.debounce !== undefined) node.debounce = props.debounce;
+        if (props.throttle !== undefined) node.throttle = props.throttle;
+        if (props.shortcut !== undefined) node.shortcut = props.shortcut;
+        if (props.menu !== undefined) node.menu = props.menu;
+        if (props.controlled !== undefined) node.controlled = props.controlled;
+        if (props.action !== undefined) node.action = props.action;
       },
       { flush: 'post' },
     );

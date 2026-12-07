@@ -46,7 +46,29 @@ public partial class WarIconButton : IAsyncDisposable
     [Parameter] public string? Rel { get; set; }
     [Parameter] public string? Type { get; set; }
     [Parameter] public string? Name { get; set; }
+    [Parameter] public string? Badge { get; set; }
+    [Parameter] public JsonElement? Progress { get; set; }
+    [Parameter] public string? Elevation { get; set; }
+    [Parameter] public string? Background { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Indicator { get; set; }
     [Parameter] public string? Value { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? DisabledReason { get; set; }
+    [Parameter] public bool? FocusableDisabled { get; set; }
+    [Parameter] public string? Confirm { get; set; }
+    [Parameter] public JsonElement? ConfirmTimeout { get; set; }
+    [Parameter] public JsonElement? LongPress { get; set; }
+    [Parameter] public JsonElement? Repeat { get; set; }
+    [Parameter] public bool? Secondary { get; set; }
+    [Parameter] public JsonElement? FeedbackDuration { get; set; }
+    [Parameter] public JsonElement? Debounce { get; set; }
+    [Parameter] public JsonElement? Throttle { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public bool? Menu { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public JsonElement? Action { get; set; }
     [Parameter] public EventCallback<WarIconButtonIconButtonClickDetail> OnIconButtonClick { get; set; }
     [Parameter] public EventCallback<WarIconButtonIconButtonToggleDetail> OnIconButtonToggle { get; set; }
     [Parameter] public EventCallback<WarIconButtonIconButtonErrorDetail> OnIconButtonError { get; set; }
@@ -81,7 +103,21 @@ public partial class WarIconButton : IAsyncDisposable
         ["rel"] = Rel,
         ["type"] = Type,
         ["name"] = Name,
+        ["badge"] = Badge,
+        ["elevation"] = Elevation,
+        ["background"] = Background,
+        ["tooltip"] = Tooltip,
+        ["density"] = Density,
+        ["indicator"] = Indicator,
         ["value"] = Value,
+        ["loading"] = Loading,
+        ["disabled-reason"] = DisabledReason,
+        ["focusable-disabled"] = FocusableDisabled,
+        ["confirm"] = Confirm,
+        ["secondary"] = Secondary,
+        ["shortcut"] = Shortcut,
+        ["menu"] = Menu,
+        ["controlled"] = Controlled,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -127,7 +163,29 @@ public partial class WarIconButton : IAsyncDisposable
             ["rel"] = Rel,
             ["type"] = Type,
             ["name"] = Name,
+            ["badge"] = Badge,
+            ["progress"] = Progress,
+            ["elevation"] = Elevation,
+            ["background"] = Background,
+            ["tooltip"] = Tooltip,
+            ["density"] = Density,
+            ["indicator"] = Indicator,
             ["value"] = Value,
+            ["loading"] = Loading,
+            ["disabledReason"] = DisabledReason,
+            ["focusableDisabled"] = FocusableDisabled,
+            ["confirm"] = Confirm,
+            ["confirmTimeout"] = ConfirmTimeout,
+            ["longPress"] = LongPress,
+            ["repeat"] = Repeat,
+            ["secondary"] = Secondary,
+            ["feedbackDuration"] = FeedbackDuration,
+            ["debounce"] = Debounce,
+            ["throttle"] = Throttle,
+            ["shortcut"] = Shortcut,
+            ["menu"] = Menu,
+            ["controlled"] = Controlled,
+            ["action"] = Action,
         });
     }
 
