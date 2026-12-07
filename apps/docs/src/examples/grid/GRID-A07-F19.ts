@@ -1,6 +1,6 @@
 import { createClassRules, createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const rules = createClassRules(grid, {
   columns: [{ id: 'change', classRules: { 'is-negative': ({ value }) => value < 0 } }],
@@ -14,13 +14,6 @@ interface Tick {
   change: number;
   halted: boolean;
 }
-
-const columns = [
-  { id: 'symbol', header: 'Symbol' },
-  { id: 'price', header: 'Price' },
-  { id: 'change', header: 'Change' },
-  { id: 'status', header: 'Status' },
-] as const;
 
 export default {
   featureId: 'GRID-A07-F19',
@@ -86,16 +79,30 @@ export default {
       { symbol: 'BETA', price: 20, change: 1.5, halted: false },
       { symbol: 'GAMA', price: 80, change: -0.5, halted: false },
       { symbol: 'HALT', price: 10, change: 0, halted: true },
+      ...Array.from({ length: 496 }, (_, i) => ({
+        symbol: `S${String(i + 5).padStart(3, '0')}`,
+        price: 10 + ((i * 17) % 90),
+        change: ((i * 7) % 11) - 5 + 0.25,
+        halted: i % 40 === 0,
+      })),
     ];
+    const fixed = (value: unknown) => Number(value).toFixed(2);
     const grid = createGrid<Tick>({
       batching: 'sync',
       rows,
       columns: [
-        { id: 'symbol', field: 'symbol' },
-        { id: 'price', field: 'price' },
-        { id: 'change', field: 'change' },
-        { id: 'status', valueGetter: (r) => (r.halted ? 'Halted' : 'Trading') },
+        { id: 'symbol', field: 'symbol', header: 'Symbol', width: 120 },
+        { id: 'price', field: 'price', header: 'Price', width: 120, valueFormatter: fixed },
+        { id: 'change', field: 'change', header: 'Change', width: 120, valueFormatter: fixed },
+        {
+          id: 'status',
+          header: 'Status',
+          width: 140,
+          valueGetter: (r) => (r.halted ? 'Halted' : 'Trading'),
+        },
       ],
+      getRowId: (r) => r.symbol,
+      defaultColDef: { sortable: true },
     });
     const rules = createClassRules(grid, {
       columns: [
@@ -112,59 +119,35 @@ export default {
         'row-halted': ({ row }) => values.halted === true && row.halted,
       },
     });
-    const text = (row: Tick, id: string) =>
-      id === 'price' || id === 'change'
-        ? Number(grid.getCellValue(row, id)).toFixed(2)
-        : String(grid.getCellValue(row, id));
-    const root = doc.createElement('div');
-    root.setAttribute('role', 'grid');
-    root.setAttribute('aria-label', 'Ticker');
-    const head = doc.createElement('div');
-    head.setAttribute('role', 'row');
-    for (const c of columns) {
-      const h = doc.createElement('span');
-      h.setAttribute('role', 'columnheader');
-      h.textContent = c.header;
-      head.append(h, ' ');
-    }
-    root.append(head);
-    const overlay = doc.createElement('p');
-    overlay.setAttribute('role', 'status');
-    overlay.setAttribute('aria-label', 'Applied classes');
-    overlay.textContent = 'Focus a cell to list its classes';
-    const rowEls: HTMLElement[] = [];
-    const cellEls: HTMLElement[][] = [];
-    rows.forEach((_row, r) => {
-      const rowEl = doc.createElement('div');
-      rowEl.setAttribute('role', 'row');
-      const cells: HTMLElement[] = [];
-      for (const c of columns) {
-        const cell = doc.createElement('span');
-        cell.setAttribute('role', 'gridcell');
-        cell.tabIndex = 0;
-        cell.style.marginInlineEnd = '1rem';
-        cell.addEventListener('focus', () => {
-          if (values.overlay !== true) return;
-          const list = [...cell.classList].join(' ') || '(none)';
-          overlay.textContent = `${c.header}: ${list}`;
-        });
-        rowEl.append(cell, ' ');
-        cells.push(cell);
-      }
-      rowEls.push(rowEl);
-      cellEls.push(cells);
-      root.append(rowEl);
-    });
-    const paint = () => {
-      rows.forEach((row, r) => {
-        rules.applyRow(rowEls[r] as HTMLElement, row, r);
-        columns.forEach((c, i) => {
-          const cell = cellEls[r]?.[i] as HTMLElement;
-          cell.textContent = text(row, c.id);
-          rules.applyCell(cell, row, c.id, r);
-        });
-      });
+    const scratch = doc.createElement('span');
+    const classesOf = (row: Tick, columnId: string) => {
+      scratch.className = '';
+      rules.applyCell(scratch, row, columnId, 0);
+      return scratch.className;
     };
+    const overlay = { value: '' } as { value: string };
+    let output: HTMLOutputElement | undefined;
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Ticker',
+      selection: 'none',
+      cellClass: (row, columnId) => classesOf(row, columnId),
+      rowClass: (row) => {
+        scratch.className = '';
+        rules.applyRow(scratch, row, 0);
+        return scratch.className;
+      },
+      onActiveCellChange: (cell) => {
+        if (!output || !cell || cell.rowIndex < 0) return;
+        const row = grid.getVisibleRows()[cell.rowIndex];
+        if (!row) return;
+        const header = grid.getColumns().find((c) => c.id === cell.columnId)?.header;
+        overlay.value = `${header ?? cell.columnId}: ${classesOf(row, cell.columnId) || '(none)'}`;
+        output.value = overlay.value;
+      },
+    });
+    if (values.overlay === true)
+      output = demo.output('Applied classes', 'Focus a cell to list its classes', 'Applied classes');
     const tick = (deltas: number[]) => {
       rows = rows.map((row, i) =>
         row.halted
@@ -176,10 +159,9 @@ export default {
             },
       );
       grid.setRows(rows);
-      paint();
+      demo.refresh();
     };
-    paint();
-    const advance = action(doc, 'Advance prices', () => tick([4, 0, -2, 0]));
+    demo.button('Advance prices', () => tick([4, 0, -2, 0]));
     if (values.live === true) {
       const timer = window.setInterval(() => {
         if (!target.isConnected) {
@@ -189,7 +171,5 @@ export default {
         tick(rows.map(() => Math.round((Math.random() - 0.5) * 4)));
       }, 1000);
     }
-    target.append(advance, root);
-    if (values.overlay === true) target.append(overlay);
   },
 } satisfies Example;

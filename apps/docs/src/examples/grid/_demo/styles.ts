@@ -103,6 +103,10 @@ export const demoCss = /* css */ `
 .wgd-hcell:hover .wgd-resize::after, .wgd-resize.active::after { background: var(--wgd-accent); }
 .wgd-cell:focus, .wgd-hcell:focus { outline: none; }
 .wgd-cell:focus-visible, .wgd-hcell:focus-visible, .wgd-cell.active:focus-within { outline: 2px solid var(--wgd-focus); outline-offset: -2px; }
+.wgd-cell.is-positive { color: var(--war-color-success, #166534); font-weight: 600; }
+.wgd-cell.is-negative { color: var(--wgd-danger); font-weight: 600; }
+.wgd-cell.is-crash { background: color-mix(in srgb, var(--wgd-danger) 18%, transparent); }
+.wgd-row.row-halted { opacity: 0.6; font-style: italic; }
 .wgd-cell.invalid { box-shadow: inset 0 0 0 2px var(--wgd-danger); }
 .wgd-editor { all: unset; box-sizing: border-box; inline-size: 100%; block-size: calc(100% - 6px); padding-inline: 6px; border-radius: 4px; background: var(--wgd-bg); color: var(--wgd-fg); box-shadow: inset 0 0 0 2px var(--wgd-accent); font: inherit; }
 .wgd-cell.num .wgd-editor { text-align: end; }

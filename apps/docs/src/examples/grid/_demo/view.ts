@@ -488,6 +488,8 @@ export function mountGridView<TRow extends object>(
   const fillRow = (line: HTMLElement, index: number, allowed: Set<string>) => {
     const row = rows[index] as TRow;
     line.className = index % 2 === 1 ? 'wgd-row even' : 'wgd-row';
+    const rowExtra = options.rowClass?.(row);
+    if (rowExtra) line.className += ` ${rowExtra}`;
     line.setAttribute('aria-rowindex', String(index + 2));
     line.dataset.row = String(index);
     line.style.insetBlockStart = `${index * rowH}px`;
