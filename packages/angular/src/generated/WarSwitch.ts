@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type { WarSwitchChangeDetail } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -44,6 +45,21 @@ type NativeElement = HTMLElement & {
         state: 'on' | 'off' | 'mixed';
       }) => boolean | Promise<boolean>)
     | undefined;
+  keymap?: string;
+  enterToggles?: boolean;
+  draggable?: boolean;
+  flickVelocity?: number;
+  holdToToggle?: boolean;
+  holdDuration?: number;
+  debounce?: number;
+  lock?: number;
+  beforeChange?:
+    ((detail: WarSwitchChangeDetail) => boolean | Promise<boolean>) | undefined;
+  states?: boolean;
+  haptics?: boolean;
+  sound?: boolean;
+  shortcut?: string;
+  touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 };
@@ -104,6 +120,22 @@ export class WarSwitch implements ControlValueAccessor {
       }) => boolean | Promise<boolean>)
     | undefined
   >();
+  readonly keymap = input<string>();
+  readonly enterToggles = input<boolean>();
+  readonly draggable = input<boolean>();
+  readonly flickVelocity = input<number>();
+  readonly holdToToggle = input<boolean>();
+  readonly holdDuration = input<number>();
+  readonly debounce = input<number>();
+  readonly lock = input<number>();
+  readonly beforeChange = input<
+    ((detail: WarSwitchChangeDetail) => boolean | Promise<boolean>) | undefined
+  >();
+  readonly states = input<boolean>();
+  readonly haptics = input<boolean>();
+  readonly sound = input<boolean>();
+  readonly shortcut = input<string>();
+  readonly touchTarget = input<number>();
   readonly size = input<'sm' | 'md' | 'lg'>();
   readonly tone = input<
     'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
@@ -193,6 +225,34 @@ export class WarSwitch implements ControlValueAccessor {
       if (confirmMessage !== undefined) control.confirmMessage = confirmMessage;
       const confirmHandler = this.confirmHandler();
       if (confirmHandler !== undefined) control.confirmHandler = confirmHandler;
+      const keymap = this.keymap();
+      if (keymap !== undefined) control.keymap = keymap;
+      const enterToggles = this.enterToggles();
+      if (enterToggles !== undefined) control.enterToggles = enterToggles;
+      const draggable = this.draggable();
+      if (draggable !== undefined) control.draggable = draggable;
+      const flickVelocity = this.flickVelocity();
+      if (flickVelocity !== undefined) control.flickVelocity = flickVelocity;
+      const holdToToggle = this.holdToToggle();
+      if (holdToToggle !== undefined) control.holdToToggle = holdToToggle;
+      const holdDuration = this.holdDuration();
+      if (holdDuration !== undefined) control.holdDuration = holdDuration;
+      const debounce = this.debounce();
+      if (debounce !== undefined) control.debounce = debounce;
+      const lock = this.lock();
+      if (lock !== undefined) control.lock = lock;
+      const beforeChange = this.beforeChange();
+      if (beforeChange !== undefined) control.beforeChange = beforeChange;
+      const states = this.states();
+      if (states !== undefined) control.states = states;
+      const haptics = this.haptics();
+      if (haptics !== undefined) control.haptics = haptics;
+      const sound = this.sound();
+      if (sound !== undefined) control.sound = sound;
+      const shortcut = this.shortcut();
+      if (shortcut !== undefined) control.shortcut = shortcut;
+      const touchTarget = this.touchTarget();
+      if (touchTarget !== undefined) control.touchTarget = touchTarget;
       const size = this.size();
       if (size !== undefined) control.size = size;
       const tone = this.tone();
