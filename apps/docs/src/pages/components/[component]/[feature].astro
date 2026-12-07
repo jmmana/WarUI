@@ -1,6 +1,7 @@
 ---
 import Docs from '../../../layouts/Docs.astro';
 import { apiRows } from '../../../lib/api.js';
+import { featureNumber } from '../../../lib/numbering.js';
 import { usesLayoutV2 } from '../../../lib/layout.js';
 import { examples, frameworks, type Framework } from '../../../lib/examples.js';
 import {
@@ -40,6 +41,8 @@ const shipped = Boolean(example);
 const api = example ? (example.api ?? apiRows(example.element)) : [];
 const sources = Object.entries(frameworks) as [Framework, string][];
 const componentName = componentBySlug.get(component)?.name ?? (component === 'fixture' ? 'Test fixtures' : component);
+const num = featureNumber(id, componentBySlug.get(component)?.name);
+const anchor = num ? `c${num.componentNo}-f${num.featureNo}` : undefined;
 const area = spec ? areaByCode.get(spec.area) : undefined;
 
 const sequence: { id: string; title: string; path: string }[] =
@@ -50,17 +53,18 @@ const index = sequence.findIndex((item) => item.id === id);
 const prev = index > 0 ? sequence[index - 1] : undefined;
 const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : undefined;
 ---
-<Docs v2={v2} title={title} component={component} current={id} description={example?.description ?? spec?.summary}>
+<Docs v2={v2} title={v2 && num ? `${num.code} ${title}` : title} component={component} current={id} description={example?.description ?? spec?.summary}>
   {v2 ? (
-  <article class="feature fv2">
+  <article class="feature fv2" data-feature-id={id}>
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href={href('/components/')}>Components</a><span aria-hidden="true">/</span>
       <a href={href(`/components/${component}/`)}>{componentName}</a>
       {area && <><span aria-hidden="true">/</span><span>{area.code} {area.title}</span></>}
     </nav>
-    <h1>{title}</h1>
+    <h1 id={anchor}>{title}{anchor && <a class="permalink" href={`#${anchor}`} aria-label="Link to this feature">#</a>}</h1>
+    {num && <p class="numbers"><span class="code">{num.code}</span><span class="label">{num.label}</span></p>}
     <div class="feature-meta">
-      {spec && <span class="tag">{spec.id}</span>}
+      {spec && !num && <span class="tag">{spec.id}</span>}
       {spec && <span class="tag">{spec.priority}</span>}
       {spec?.scope && <span class="tag">{spec.scope}</span>}
       <span class={`pill s-${shipped ? 'shipped' : 'planned'}`}>{shipped ? STATUS_LABEL.shipped : STATUS_LABEL.planned}</span>
@@ -78,6 +82,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
       </div>
       <div class="tabpanels">
         <div role="tabpanel" id="example" aria-labelledby="tab-example" tabindex="0" data-tabpanel="example">
+          <h2 class="sr-only">Example source</h2>
           {example ? (
             <div class="source">
               <div class="source-bar">
@@ -101,6 +106,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
           )}
         </div>
         <div role="tabpanel" id="demo" aria-labelledby="tab-demo" tabindex="0" data-tabpanel="demo">
+          <h2 class="sr-only">Live demo</h2>
           <div class="stage">
             {example ? (
               <>

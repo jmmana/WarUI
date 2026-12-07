@@ -36,7 +36,9 @@ test('a stored theme is applied before first paint', async ({ browser }) => {
   await page.goto(page1, { waitUntil: 'commit' });
   // The inline head script runs while the document is still parsing, before the body exists.
   await page.waitForFunction(() => document.documentElement.getAttribute('data-war-theme') === 'dark');
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark');
+  await expect
+    .poll(() => page.evaluate(() => getComputedStyle(document.documentElement).colorScheme).catch(() => ''))
+    .toBe('dark');
   await context.close();
 });
 

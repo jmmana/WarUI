@@ -9,6 +9,7 @@ import {
   featureStatus,
   specs,
 } from '../lib/portal.js';
+import { featureNumber } from '../lib/numbering.js';
 
 interface Props {
   title: string;
@@ -26,6 +27,11 @@ const currentArea = current ? specs.find((spec) => spec.id === current)?.area : 
 const groups = component
   ? [[component, examplesByComponent.get(component) ?? []] as const]
   : [...examplesByComponent.entries()].sort(([a], [b]) => a.localeCompare(b));
+const gridName = componentBySlug.get('grid')?.name ?? 'WarGrid';
+const numSearch = (id: string, name: string): string => {
+  const n = featureNumber(id, name);
+  return n ? `${n.code} ${n.featureNo} c${n.componentNo} c${n.componentNo}-${n.featureNo}` : '';
+};
 const label = (slug: string) =>
   slug === 'fixture' ? 'Test fixtures' : (componentBySlug.get(slug)?.name ?? slug);
 ---
@@ -49,10 +55,10 @@ const label = (slug: string) =>
                   <summary><span class="tag">{area.code}</span><span>{area.title}</span></summary>
                   <ul>
                     {open ? items.map((spec) => (
-                      <li data-search={`${spec.id} ${spec.title}`}>
+                      <li data-search={`${spec.id} ${spec.title} ${numSearch(spec.id, gridName)}`}>
                         <a class={featureStatus(spec.id)} href={featurePath('grid', spec.id)}
                           aria-current={spec.id === current ? 'page' : undefined}>
-                          <span class:list={['dot', featureStatus(spec.id)]} aria-hidden="true"></span>{spec.title}
+                          <span class:list={['dot', featureStatus(spec.id)]} aria-hidden="true"></span>{v2 && featureNumber(spec.id, gridName) && <span class="fno">{featureNumber(spec.id, gridName)?.featureNo}</span>}{spec.title}
                         </a>
                       </li>
                     )) : (
@@ -71,7 +77,7 @@ const label = (slug: string) =>
               <h2>{label(slug)}</h2>
               <ul>
                 {list.map((entry) => (
-                  <li data-search={`${entry.component} ${entry.featureId} ${entry.title} ${entry.description}`}>
+                  <li data-search={`${entry.component} ${entry.featureId} ${entry.title} ${entry.description} ${numSearch(entry.featureId, componentBySlug.get(entry.component)?.name ?? '')}`}>
                     <a href={entry.path} aria-current={entry.featureId === current ? 'page' : undefined}>{entry.title}</a>
                   </li>
                 ))}

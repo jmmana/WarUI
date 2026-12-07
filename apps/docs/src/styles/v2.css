@@ -87,3 +87,11 @@ html[data-docs-tab='demo'] #tab-demo::after, html[data-docs-tab='example'] #tab-
 .v2 .panel > summary { cursor: pointer; padding: 12px 0; font: 650 16px/1.3 var(--p-display); }
 .v2 .panel[open] > summary { border-block-end: 1px solid var(--p-line); margin-block-end: 12px; }
 .v2 .panel > :last-child { margin-block-end: 14px; }
+
+/* Component and feature numbers (owner requirement) */
+.v2 .numbers { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-block: 8px 0; }
+.v2 .numbers .code { padding: 4px 12px; border-radius: 10px; background: var(--p-accent-soft); color: var(--p-accent); border: 1px solid var(--p-accent); font: 700 clamp(16px, 2vw, 22px)/1.3 var(--p-mono); letter-spacing: 0.02em; }
+.v2 .numbers .label { color: var(--p-muted); font-size: 14px; font-weight: 600; }
+.v2 .fno { flex: none; font: 600 12px/1.6 var(--p-mono); color: var(--p-muted); min-inline-size: 3.2ch; }
+.v2 .permalink { margin-inline-start: 10px; font-size: 0.55em; text-decoration: none; opacity: 0.5; }
+.v2 h1:hover .permalink, .v2 .permalink:focus-visible { opacity: 1; }
