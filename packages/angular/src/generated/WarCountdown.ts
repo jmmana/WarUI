@@ -37,6 +37,18 @@ type NativeElement = HTMLElement & {
   warningAt?: number | string | undefined;
   dangerAt?: number | string | undefined;
   compact?: boolean;
+  milestones?: string | number[];
+  reminders?: string | number[];
+  cueAt?: string | number[];
+  startAt?: string | number | Date | undefined;
+  startWhen?: 'load' | 'visible' | 'manual' | undefined;
+  persistKey?: string | undefined;
+  persistStorage?: 'local' | 'session';
+  syncKey?: string | undefined;
+  pauseWhenHidden?: boolean;
+  calendarTitle?: string | undefined;
+  calendarDetails?: string | undefined;
+  calendarDuration?: number | string;
   workCalendar?:
     | {
         days?: readonly number[];
@@ -94,6 +106,18 @@ export class WarCountdown {
   readonly warningAt = input<number | string | undefined>();
   readonly dangerAt = input<number | string | undefined>();
   readonly compact = input<boolean>();
+  readonly milestones = input<string | number[]>();
+  readonly reminders = input<string | number[]>();
+  readonly cueAt = input<string | number[]>();
+  readonly startAt = input<string | number | Date | undefined>();
+  readonly startWhen = input<'load' | 'visible' | 'manual' | undefined>();
+  readonly persistKey = input<string | undefined>();
+  readonly persistStorage = input<'local' | 'session'>();
+  readonly syncKey = input<string | undefined>();
+  readonly pauseWhenHidden = input<boolean>();
+  readonly calendarTitle = input<string | undefined>();
+  readonly calendarDetails = input<string | undefined>();
+  readonly calendarDuration = input<number | string>();
   readonly workCalendar = input<
     | {
         days?: readonly number[];
@@ -174,6 +198,33 @@ export class WarCountdown {
       if (dangerAt !== undefined) control.dangerAt = dangerAt;
       const compact = this.compact();
       if (compact !== undefined) control.compact = compact;
+      const milestones = this.milestones();
+      if (milestones !== undefined) control.milestones = milestones;
+      const reminders = this.reminders();
+      if (reminders !== undefined) control.reminders = reminders;
+      const cueAt = this.cueAt();
+      if (cueAt !== undefined) control.cueAt = cueAt;
+      const startAt = this.startAt();
+      if (startAt !== undefined) control.startAt = startAt;
+      const startWhen = this.startWhen();
+      if (startWhen !== undefined) control.startWhen = startWhen;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const persistStorage = this.persistStorage();
+      if (persistStorage !== undefined) control.persistStorage = persistStorage;
+      const syncKey = this.syncKey();
+      if (syncKey !== undefined) control.syncKey = syncKey;
+      const pauseWhenHidden = this.pauseWhenHidden();
+      if (pauseWhenHidden !== undefined)
+        control.pauseWhenHidden = pauseWhenHidden;
+      const calendarTitle = this.calendarTitle();
+      if (calendarTitle !== undefined) control.calendarTitle = calendarTitle;
+      const calendarDetails = this.calendarDetails();
+      if (calendarDetails !== undefined)
+        control.calendarDetails = calendarDetails;
+      const calendarDuration = this.calendarDuration();
+      if (calendarDuration !== undefined)
+        control.calendarDuration = calendarDuration;
       const workCalendar = this.workCalendar();
       if (workCalendar !== undefined) control.workCalendar = workCalendar;
       const targets = this.targets();

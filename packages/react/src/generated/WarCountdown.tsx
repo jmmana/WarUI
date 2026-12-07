@@ -36,6 +36,18 @@ type NativeElement = HTMLElement & {
   warningAt?: number | string | undefined;
   dangerAt?: number | string | undefined;
   compact?: boolean;
+  milestones?: string | number[];
+  reminders?: string | number[];
+  cueAt?: string | number[];
+  startAt?: string | number | Date | undefined;
+  startWhen?: 'load' | 'visible' | 'manual' | undefined;
+  persistKey?: string | undefined;
+  persistStorage?: 'local' | 'session';
+  syncKey?: string | undefined;
+  pauseWhenHidden?: boolean;
+  calendarTitle?: string | undefined;
+  calendarDetails?: string | undefined;
+  calendarDuration?: number | string;
   workCalendar?:
     | {
         days?: readonly number[];
@@ -75,6 +87,18 @@ export interface WarCountdownProps extends Omit<
   | 'warningAt'
   | 'dangerAt'
   | 'compact'
+  | 'milestones'
+  | 'reminders'
+  | 'cueAt'
+  | 'startAt'
+  | 'startWhen'
+  | 'persistKey'
+  | 'persistStorage'
+  | 'syncKey'
+  | 'pauseWhenHidden'
+  | 'calendarTitle'
+  | 'calendarDetails'
+  | 'calendarDuration'
   | 'workCalendar'
   | 'targets'
   | 'onTick'
@@ -110,6 +134,18 @@ export interface WarCountdownProps extends Omit<
   warningAt?: number | string | undefined;
   dangerAt?: number | string | undefined;
   compact?: boolean;
+  milestones?: string | number[];
+  reminders?: string | number[];
+  cueAt?: string | number[];
+  startAt?: string | number | Date | undefined;
+  startWhen?: 'load' | 'visible' | 'manual' | undefined;
+  persistKey?: string | undefined;
+  persistStorage?: 'local' | 'session';
+  syncKey?: string | undefined;
+  pauseWhenHidden?: boolean;
+  calendarTitle?: string | undefined;
+  calendarDetails?: string | undefined;
+  calendarDuration?: number | string;
   workCalendar?:
     | {
         days?: readonly number[];
@@ -161,6 +197,18 @@ export const WarCountdown = forwardRef<HTMLElement, WarCountdownProps>(
       warningAt,
       dangerAt,
       compact,
+      milestones,
+      reminders,
+      cueAt,
+      startAt,
+      startWhen,
+      persistKey,
+      persistStorage,
+      syncKey,
+      pauseWhenHidden,
+      calendarTitle,
+      calendarDetails,
+      calendarDuration,
       workCalendar,
       targets,
       onTick,
@@ -205,6 +253,19 @@ export const WarCountdown = forwardRef<HTMLElement, WarCountdownProps>(
       if (warningAt !== undefined) node.warningAt = warningAt;
       if (dangerAt !== undefined) node.dangerAt = dangerAt;
       if (compact !== undefined) node.compact = compact;
+      if (milestones !== undefined) node.milestones = milestones;
+      if (reminders !== undefined) node.reminders = reminders;
+      if (cueAt !== undefined) node.cueAt = cueAt;
+      if (startAt !== undefined) node.startAt = startAt;
+      if (startWhen !== undefined) node.startWhen = startWhen;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (persistStorage !== undefined) node.persistStorage = persistStorage;
+      if (syncKey !== undefined) node.syncKey = syncKey;
+      if (pauseWhenHidden !== undefined) node.pauseWhenHidden = pauseWhenHidden;
+      if (calendarTitle !== undefined) node.calendarTitle = calendarTitle;
+      if (calendarDetails !== undefined) node.calendarDetails = calendarDetails;
+      if (calendarDuration !== undefined)
+        node.calendarDuration = calendarDuration;
       if (workCalendar !== undefined) node.workCalendar = workCalendar;
       if (targets !== undefined) node.targets = targets;
       const handleonTick = (event: Event) => {

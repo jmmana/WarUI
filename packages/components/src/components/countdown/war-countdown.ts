@@ -13,6 +13,11 @@ import { enumOr } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
+  crossedAll,
+  googleCalendarUrl,
+  icsDataUrl,
+} from './countdown-actions.js';
+import {
   breakdown,
   pad,
   parseFraction,
@@ -30,6 +35,7 @@ import {
   parseSpan,
   parseTarget,
   parseThresholds,
+  type WarCountdownParts,
   safeZone,
   spokenDuration,
   splitTime,
@@ -47,6 +53,7 @@ export type WarCountdownDirection = 'down' | 'up';
 export type WarCountdownClock = number | Date | (() => number);
 
 export interface WarCountdownTickDetail {
+  parts: WarCountdownParts;
   remaining: number;
   elapsed: number;
   state: WarCountdownState;
@@ -129,6 +136,18 @@ export class WarCountdown extends WarElement {
     warningAt: { attribute: 'warning-at' },
     dangerAt: { attribute: 'danger-at' },
     compact: { type: Boolean, reflect: true },
+    milestones: {},
+    reminders: {},
+    cueAt: { attribute: 'cue-at' },
+    startAt: { attribute: 'start-at' },
+    startWhen: { attribute: 'start-when' },
+    persistKey: { attribute: 'persist-key' },
+    persistStorage: { attribute: 'persist-storage' },
+    syncKey: { attribute: 'sync-key' },
+    pauseWhenHidden: { type: Boolean, attribute: 'pause-when-hidden' },
+    calendarTitle: { attribute: 'calendar-title' },
+    calendarDetails: { attribute: 'calendar-details' },
+    calendarDuration: { attribute: 'calendar-duration' },
     announcement: { state: true },
   };
 
@@ -283,6 +302,23 @@ export class WarCountdown extends WarElement {
   declare warningAt: number | string | undefined;
   declare dangerAt: number | string | undefined;
   declare compact: boolean;
+  declare milestones: string | number[];
+  declare reminders: string | number[];
+  declare cueAt: string | number[];
+  declare startAt: string | number | Date | undefined;
+  declare startWhen: 'load' | 'visible' | 'manual' | undefined;
+  declare persistKey: string | undefined;
+  declare persistStorage: 'local' | 'session';
+  declare syncKey: string | undefined;
+  declare pauseWhenHidden: boolean;
+  declare calendarTitle: string | undefined;
+  declare calendarDetails: string | undefined;
+  declare calendarDuration: number | string;
+  private fired = new Set<string>();
+  private hiddenPause = false;
+  private lastSnapshot = '';
+  private channel: BroadcastChannel | undefined;
+  private startTimer: ReturnType<typeof setTimeout> | undefined;
   private peakMs = 0;
   declare workCalendar:
     | {
@@ -323,6 +359,12 @@ export class WarCountdown extends WarElement {
     this.progress = 'none';
     this.layout = 'inline';
     this.compact = false;
+    this.milestones = '';
+    this.reminders = '';
+    this.cueAt = '';
+    this.persistStorage = 'local';
+    this.pauseWhenHidden = false;
+    this.calendarDuration = '1h';
     this.announcement = '';
   }
 
@@ -347,17 +389,205 @@ export class WarCountdown extends WarElement {
     super.connectedCallback();
     const doc = this.ownerDocument;
     const onVisible = (): void => {
-      if (doc.visibilityState !== 'hidden') this.refresh();
+      if (doc.visibilityState === 'hidden') {
+        if (this.pauseWhenHidden && this.current === 'running') {
+          this.hiddenPause = true;
+          this.pause();
+        }
+        return;
+      }
+      if (this.hiddenPause) {
+        this.hiddenPause = false;
+        this.resume();
+      } else this.refresh();
     };
     doc.addEventListener('visibilitychange', onVisible);
     this.disposables.add(() => {
       doc.removeEventListener('visibilitychange', onVisible);
       this.stopTimer();
     });
+    this.openSync();
+    this.restore();
+    this.scheduleStart();
+    this.disposables.add(() => {
+      this.channel?.close();
+      this.channel = undefined;
+      clearTimeout(this.startTimer);
+      this.observer?.disconnect();
+    });
     if (this.hasUpdated) {
       this.captureServerOffset();
       this.refresh();
     }
+  }
+
+  private observer: IntersectionObserver | undefined;
+
+  /** Starts per the explicit rule: `start-at` instant first, then `start-when="visible"`; otherwise manual or `autostart`. */
+  private scheduleStart(): void {
+    clearTimeout(this.startTimer);
+    this.observer?.disconnect();
+    if (!this.usesStart()) return;
+    const at = parseTarget(this.startAt, this.timeZone);
+    if (at !== undefined) {
+      const wait = at - this.clockNow();
+      if (wait <= 0) this.start();
+      else
+        this.startTimer = setTimeout(
+          () => this.start(),
+          Math.min(wait, 2 ** 31 - 1),
+        );
+      return;
+    }
+    if (
+      this.startWhen === 'visible' &&
+      typeof IntersectionObserver === 'function'
+    ) {
+      this.observer = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          this.observer?.disconnect();
+          this.start();
+        }
+      });
+      this.observer.observe(this);
+    } else if (this.startWhen === 'load') this.start();
+  }
+
+  private storage(): Storage | undefined {
+    try {
+      const view = this.ownerDocument.defaultView;
+      return this.persistStorage === 'session'
+        ? view?.sessionStorage
+        : view?.localStorage;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private snapshot(): string {
+    return this.startedAt === undefined
+      ? ''
+      : JSON.stringify({
+          s: this.startedAt,
+          h: this.shift,
+          p: this.pausedAt ?? null,
+        });
+  }
+
+  private apply(raw: string): void {
+    this.lastSnapshot = raw;
+    if (!raw) {
+      this.startedAt = undefined;
+      this.shift = 0;
+      this.pausedAt = undefined;
+      this.lastSeconds = undefined;
+      this.fired.clear();
+    } else {
+      try {
+        const v = JSON.parse(raw) as { s: number; h: number; p: number | null };
+        if (![v.s, v.h].every(Number.isFinite)) return;
+        this.startedAt = v.s;
+        this.shift = v.h;
+        this.pausedAt = typeof v.p === 'number' ? v.p : undefined;
+      } catch {
+        return;
+      }
+    }
+    this.refresh();
+  }
+
+  /** Restores a stored run (absolute start time) after a reload. */
+  private restore(): void {
+    const key = this.persistKey;
+    if (!key || !this.usesStart() || this.startedAt !== undefined) return;
+    const raw = this.storage()?.getItem(`war-countdown:${key}`);
+    if (raw) this.apply(raw);
+  }
+
+  private openSync(): void {
+    this.channel?.close();
+    this.channel = undefined;
+    const key = this.syncKey;
+    if (!key || typeof BroadcastChannel !== 'function') return;
+    this.channel = new BroadcastChannel(`war-countdown:${key}`);
+    this.channel.onmessage = (event: MessageEvent<string>) => {
+      if (typeof event.data === 'string' && event.data !== this.lastSnapshot)
+        this.apply(event.data);
+    };
+  }
+
+  /** Writes the run to storage and other tabs whenever it changes. */
+  private publish(): void {
+    const raw = this.snapshot();
+    if (raw === this.lastSnapshot) return;
+    this.lastSnapshot = raw;
+    const key = this.persistKey;
+    if (key) {
+      try {
+        const store = this.storage();
+        if (raw) store?.setItem(`war-countdown:${key}`, raw);
+        else store?.removeItem(`war-countdown:${key}`);
+      } catch {
+        /* storage is optional */
+      }
+    }
+    this.channel?.postMessage(raw);
+  }
+
+  /** Fires `war-milestone`, `war-reminder` and `war-cue` once per threshold, even when time jumped past several. */
+  private fireThresholds(
+    before: number | undefined,
+    seconds: number,
+    direction: WarCountdownDirection,
+  ): void {
+    if (before === undefined || this.current === 'paused') return;
+    for (const [kind, list] of [
+      ['milestone', this.milestones],
+      ['reminder', this.reminders],
+      ['cue', this.cueAt],
+    ] as const) {
+      const thresholds = parseThresholds(list);
+      for (const at of crossedAll(thresholds, before, seconds, direction)) {
+        const id = `${kind}:${at}`;
+        if (this.fired.has(id)) continue;
+        this.fired.add(id);
+        this.emit(kind, {
+          at,
+          remaining: this.remainingMs,
+          elapsed: this.elapsedMs,
+        });
+      }
+    }
+  }
+
+  /** Calendar link for the active target: `google` URL or an `ics` data URL. */
+  calendarLink(kind: 'google' | 'ics' = 'google'): string | undefined {
+    const start = this.activeInstant;
+    if (start === undefined) return undefined;
+    const entry = {
+      title:
+        this.calendarTitle ||
+        this.label ||
+        this.i18n.message('countdownCalendarTitle'),
+      details: this.calendarDetails,
+      start,
+      durationMs: parseSpan(this.calendarDuration) ?? 3_600_000,
+    };
+    return kind === 'ics' ? icsDataUrl(entry) : googleCalendarUrl(entry);
+  }
+
+  /** Replaces the target and restarts the run. Safe before the element is connected. */
+  setTarget(value: string | number | Date | undefined): void {
+    this.target = value;
+    this.clearRun();
+    this.fired.clear();
+    this.refresh();
+  }
+
+  /** Milliseconds left (or elapsed for a stopwatch), evaluated now. */
+  getRemaining(): number {
+    this.evaluate();
+    return this.way() === 'up' ? this.elapsedMs : this.remainingMs;
   }
 
   /** Starts a duration or stopwatch, or resumes when paused. */
@@ -391,6 +621,7 @@ export class WarCountdown extends WarElement {
     this.shift = 0;
     this.pausedAt = undefined;
     this.lastSeconds = undefined;
+    this.fired.clear();
     if (this.autostart && this.needsStart()) this.begin();
     this.refresh();
   }
@@ -418,6 +649,9 @@ export class WarCountdown extends WarElement {
       )
     )
       this.clearRun();
+    if (this.hasUpdated && changed.has('syncKey')) this.openSync();
+    if (this.hasUpdated && (changed.has('startAt') || changed.has('startWhen')))
+      this.scheduleStart();
     if (changed.has('serverTime') || changed.has('now'))
       this.captureServerOffset();
     if (this.autostart && this.needsStart()) this.begin();
@@ -450,6 +684,11 @@ export class WarCountdown extends WarElement {
                 ><slot name="finished">${this.finishedText}</slot></span
               >`
             : this.renderValue(ms, direction)
+        }
+        ${
+          finished
+            ? html`<span part="action"><slot name="action"></slot></span>`
+            : nothing
         }
         ${this.renderProgress(share)}
       </div>
@@ -680,6 +919,7 @@ export class WarCountdown extends WarElement {
     this.lastSeconds = undefined;
     this.activeIndex = -1;
     this.peakMs = 0;
+    this.fired.clear();
   }
 
   /** The instant the schedule is anchored to, before pauses and `add()`. */
@@ -786,11 +1026,16 @@ export class WarCountdown extends WarElement {
         this.emit('finish', { target: this.activeInstant });
     }
     this.emit<WarCountdownTickDetail>('tick', {
+      parts: splitTime(
+        direction === 'up' ? this.elapsedMs : this.remainingMs,
+        direction,
+      ),
       remaining: this.remainingMs,
       elapsed: this.elapsedMs,
       state: next,
     });
     this.announce(direction, previous);
+    this.publish();
     this.arm();
   }
 
@@ -805,6 +1050,7 @@ export class WarCountdown extends WarElement {
     ).total;
     const before = this.lastSeconds;
     this.lastSeconds = seconds;
+    this.fireThresholds(before, seconds, direction);
     if (!thresholds.length || before === undefined || this.current === 'paused')
       return;
     const hit = crossedThreshold(thresholds, before, seconds, direction);
