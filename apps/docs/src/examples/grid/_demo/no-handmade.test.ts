@@ -10,14 +10,6 @@ import { describe, expect, it } from 'vitest';
  * convert one, delete it from the list (the last test enforces that).
  */
 const pending: readonly string[] = [
-  'GRID-A04-F01',
-  'GRID-A04-F02',
-  'GRID-A04-F03',
-  'GRID-A04-F04',
-  'GRID-A04-F05',
-  'GRID-A04-F07',
-  'GRID-A04-F14',
-  'GRID-A04-F16',
   'GRID-A12-F01',
   'GRID-A12-F02',
   'GRID-A12-F08',

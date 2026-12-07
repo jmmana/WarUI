@@ -4,6 +4,7 @@ import {
   type WindowResult,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountRemoteDemo } from './_demo/remote-demo.js';
 
 interface Row {
   id: number;
@@ -64,59 +65,36 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const button = (label: string, run: () => void) => {
-      const b = doc.createElement('button');
-      b.type = 'button';
-      b.textContent = label;
-      b.addEventListener('click', run);
-      return b;
-    };
-    const checkbox = (label: string) => {
-      const input = doc.createElement('input');
-      input.type = 'checkbox';
-      input.checked = true;
-      const wrap = doc.createElement('label');
-      wrap.append(input, ' ' + label);
-      return { input, wrap };
-    };
-    const range = checkbox('Cancel out-of-range requests');
-    const honours = checkbox('Source honours signal');
-    const log = doc.createElement('ul');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Request log');
-
-    let api: GridApi<Row>;
+    let outOfRange = true;
+    let honours = true;
     let counter = 0;
     let filterCount = 0;
-    const create = () => {
+    let addLine: (text: string) => HTMLElement | undefined = () => undefined;
+    const create = (): GridApi<Row> => {
       const items = new Map<
         number,
-        { item: HTMLElement; label: string; n: number }
+        { item: HTMLElement | undefined; label: string }
       >();
       const grid = createGrid<Row>({
         batching: 'sync',
         rows: [],
-        columns: [{ id: 'id', field: 'id' }],
+        columns: [{ id: 'id', field: 'id', header: 'Id', width: 200 }],
         rowModel: 'remote',
         blockSize: 10,
-        cancelOutOfRangeRequests: range.input.checked,
+        cancelOutOfRangeRequests: outOfRange,
         remoteSource: {
           fetchWindow: (request) => {
-            const n = ++counter;
-            const label = `Request ${n} rows ${request.startIndex}-${request.endIndex}`;
-            const item = doc.createElement('li');
-            item.textContent = `${label}: pending`;
-            log.append(item);
-            items.set(request.requestId, { item, label, n });
+            const label = `Request ${++counter} rows ${request.startIndex}-${request.endIndex}`;
+            const item = addLine(`${label}: pending`);
+            items.set(request.requestId, { item, label });
             const delay = request.startIndex === 0 ? 0 : 2000;
             return new Promise<WindowResult<Row>>((resolve, reject) => {
               const timer = setTimeout(() => {
-                if (request.signal.aborted) {
+                if (item && request.signal.aborted) {
                   const was = item.textContent ?? '';
                   const reason = was.split(': ').slice(1).join(': ');
                   item.textContent = `${label}: discarded (${reason})`;
-                } else item.textContent = `${label}: loaded`;
+                } else if (item) item.textContent = `${label}: loaded`;
                 resolve({
                   rows: Array.from(
                     { length: request.endIndex - request.startIndex },
@@ -126,7 +104,7 @@ export default {
                 });
               }, delay);
               request.signal.addEventListener('abort', () => {
-                if (!honours.input.checked) return;
+                if (!honours) return;
                 clearTimeout(timer);
                 reject(new DOMException('Aborted', 'AbortError'));
               });
@@ -136,33 +114,50 @@ export default {
       });
       grid.on('requestCancelled', (event) => {
         const entry = items.get(event.requestId);
-        if (entry)
+        if (entry?.item)
           entry.item.textContent = `${entry.label}: cancelled: ${event.reason}`;
       });
-      api = grid;
+      return grid;
+    };
+    let api = create();
+    const remote = mountRemoteDemo(target, api, {
+      label: 'Requested rows',
+      hideStatus: true,
+      height: 300,
+      // Requests are made by the buttons only, so the log stays predictable.
+      request: () => undefined,
+    });
+    const { demo } = remote;
+    const log = demo.log('Request log', 'Requests');
+    addLine = (text) => {
+      log.add(text);
+      return log.element.lastElementChild as HTMLElement;
+    };
+    const mount = () => {
+      const previous = api;
+      api = create();
+      remote.useGrid(api);
+      previous.dispose();
       api.requestWindow(0, 10);
     };
-    range.input.addEventListener('change', () => {
-      api.dispose();
-      create();
+    demo.toggle('Cancel out-of-range requests', outOfRange, (on) => {
+      outOfRange = on;
+      mount();
     });
-    target.append(
-      range.wrap,
-      honours.wrap,
-      button('Request rows 10 to 20', () => api.requestWindow(10, 20)),
-      button('Request rows 20 to 30', () => api.requestWindow(20, 30)),
-      button('Request rows 50 to 60', () => api.requestWindow(50, 60)),
-      button('Change filter', () =>
-        api.setPipeline({
-          filterText: { columnId: 'id', text: String(++filterCount) },
-        }),
-      ),
-      button('Destroy and recreate grid', () => {
-        api.dispose();
-        create();
+    demo.toggle('Source honours signal', honours, (on) => {
+      honours = on;
+    });
+    for (const start of [10, 20, 50])
+      demo.button(`Request rows ${start} to ${start + 10}`, () => {
+        api.requestWindow(start, start + 10);
+        remote.scrollTo(start);
+      });
+    demo.button('Change filter', () =>
+      api.setPipeline({
+        filterText: { columnId: 'id', text: String(++filterCount) },
       }),
-      log,
     );
-    create();
+    demo.button('Destroy and recreate grid', mount);
+    api.requestWindow(0, 10);
   },
 } satisfies Example;
