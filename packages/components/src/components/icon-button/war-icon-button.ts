@@ -120,6 +120,18 @@ export function parseIconColor(value: unknown): string | undefined {
     : text;
 }
 
+/** Accepts only gradients and plain colours; URLs, scripts and braces are dropped. */
+export function safeBackground(value: unknown): string | undefined {
+  const v = typeof value === 'string' ? value.trim() : '';
+  if (!v || v.length > 300 || /url\(|expression|[;{}<>\\]|@import/i.test(v))
+    return undefined;
+  return /^(linear-gradient|radial-gradient|conic-gradient|#|rgb|hsl|var\()/i.test(
+    v,
+  ) || /^[a-z]+$/i.test(v)
+    ? v
+    : undefined;
+}
+
 /**
  * Icon-only action: a native button (or link) whose accessible name is `label`.
  * @tag war-icon-button
@@ -193,6 +205,13 @@ export class WarIconButton extends WarElement {
     type: { reflect: true },
     name: { reflect: true },
     value: { reflect: true },
+    badge: { reflect: true },
+    progress: { type: Number, reflect: true },
+    elevation: { reflect: true },
+    background: { reflect: true },
+    tooltip: { reflect: true },
+    density: { reflect: true },
+    indicator: { reflect: true },
     view: { state: true },
     hasSlotted: { state: true },
     labelNarrow: { state: true },
@@ -253,6 +272,82 @@ export class WarIconButton extends WarElement {
         font: inherit;
         text-decoration: none;
         cursor: pointer;
+      }
+      :host([density='compact']) [part='base'] {
+        padding: var(--war-space-xs);
+        min-inline-size: var(--_size);
+        min-block-size: var(--_size);
+      }
+      :host([density='compact']) {
+        padding: var(--war-space-xs);
+      }
+      :host {
+        position: relative;
+      }
+      :host([elevation='1']) [part='base'] {
+        box-shadow: var(--war-shadow-sm, 0 1px 3px color-mix(in srgb, currentColor 30%, transparent));
+      }
+      :host([elevation='2']) [part='base'] {
+        box-shadow: var(--war-shadow-md, 0 3px 8px color-mix(in srgb, currentColor 30%, transparent));
+      }
+      :host([elevation='3']) [part='base'] {
+        box-shadow: var(--war-shadow-lg, 0 8px 20px color-mix(in srgb, currentColor 35%, transparent));
+      }
+      [part='badge'] {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline-end: 0;
+        transform: translate(25%, -25%);
+        min-inline-size: 1.1em;
+        block-size: 1.1em;
+        padding-inline: 0.25em;
+        box-sizing: border-box;
+        border-radius: 9999px;
+        background: var(--war-color-danger);
+        color: var(--war-color-on-danger);
+        font-size: 0.7rem;
+        line-height: 1.1em;
+        text-align: center;
+        pointer-events: none;
+      }
+      :host(:dir(rtl)) [part='badge'] {
+        transform: translate(-25%, -25%);
+      }
+      [part='badge'][data-dot] {
+        min-inline-size: 0.6em;
+        block-size: 0.6em;
+        padding: 0;
+      }
+      [part='ring'] {
+        position: absolute;
+        inset: -3px;
+        border-radius: var(--_radius);
+        pointer-events: none;
+        background: conic-gradient(
+          var(--war-icon-button-stroke) calc(var(--_progress) * 1%),
+          transparent 0
+        );
+        mask: radial-gradient(
+          closest-side,
+          transparent calc(100% - 3px),
+          canvastext calc(100% - 2px)
+        );
+      }
+      [part='indicator'] {
+        position: absolute;
+        inset-inline: 20%;
+        inset-block-end: 0;
+        block-size: 3px;
+        border-radius: 2px;
+        background: currentColor;
+        pointer-events: none;
+      }
+      [part='indicator'][data-style='fill'] {
+        inset: 0;
+        block-size: auto;
+        border-radius: var(--_radius);
+        background: currentColor;
+        opacity: 0.18;
       }
       [part='base'][data-label='start'] {
         flex-direction: row-reverse;
@@ -445,6 +540,13 @@ export class WarIconButton extends WarElement {
   declare rel: string | undefined;
   declare type: 'button' | 'submit' | 'reset';
   declare name: string;
+  declare badge: string | undefined;
+  declare progress: number | undefined;
+  declare elevation: string | undefined;
+  declare background: string | undefined;
+  declare tooltip: string | undefined;
+  declare density: string | undefined;
+  declare indicator: string | undefined;
   declare value: string;
   declare private view: IconView;
   declare private hasSlotted: boolean;
@@ -901,52 +1003,93 @@ export class WarIconButton extends WarElement {
     )}`;
   }
 
+  private renderOverlays(
+    badge: string,
+    progress: number | undefined,
+  ): TemplateResult {
+    return html`${
+      progress === undefined
+        ? nothing
+        : html`<span
+            part="ring"
+            aria-hidden="true"
+            style="--_progress:${progress}"
+          ></span>`
+    }${
+      badge
+        ? html`<span
+            part="badge"
+            aria-hidden="true"
+            ?data-dot=${badge === 'dot'}
+            >${badge === 'dot' ? '' : badge}</span
+          >`
+        : nothing
+    }`;
+  }
+
   override render() {
     const label = String(this.label ?? '').trim();
     const baseStyle = styleMap({
+      background: safeBackground(this.background),
       '--war-icon-button-icon-size': parseIconSize(this.iconSize),
     });
     const textVisible = this.showLabel && !!label && !this.labelNarrow;
+    const badge = String(this.badge ?? '').trim();
+    const spoken =
+      badge && badge !== 'dot' && label ? `${label}, ${badge}` : label;
+    const tip = String(this.tooltip ?? '').trim();
     const common = {
-      'aria-label': label || undefined,
-      title: !textVisible && label ? label : undefined,
+      'aria-label': spoken || undefined,
+      title: tip || (!textVisible && label ? label : undefined),
     };
-    const contents = html`${this.renderIcon()}${
+    const progress = Number.isFinite(this.progress)
+      ? clamp(Number(this.progress), 0, 100)
+      : undefined;
+    const extras = html`${
+      this.indicator && this.active
+        ? html`<span
+            part="indicator"
+            data-style=${this.indicator === 'fill' ? 'fill' : 'bar'}
+            aria-hidden="true"
+          ></span>`
+        : nothing
+    }`;
+    const contents = html`${extras}${this.renderIcon()}${
       textVisible ? html`<span part="label">${label}</span>` : nothing
     }`;
     const position = textVisible ? this.labelPosition : undefined;
     if (this.href !== undefined) {
       const href = this.hardDisabled ? undefined : safeHref(this.href);
       return html`<a
+          part="base"
+          href=${ifDefined(href)}
+          target=${ifDefined(this.target)}
+          rel=${ifDefined(this.rel ?? (this.target === '_blank' ? 'noopener' : undefined))}
+          role=${ifDefined(href === undefined ? 'link' : undefined)}
+          tabindex=${ifDefined(this.hardDisabled ? -1 : undefined)}
+          aria-disabled=${String(this.hardDisabled)}
+          aria-label=${ifDefined(common['aria-label'])}
+          title=${ifDefined(common.title)}
+          data-label=${ifDefined(position)}
+          style=${baseStyle}
+          @click=${this.handleClick}
+          >${contents}</a
+        >${this.renderOverlays(badge, progress)}`;
+    }
+    return html`<button
         part="base"
-        href=${ifDefined(href)}
-        target=${ifDefined(this.target)}
-        rel=${ifDefined(this.rel ?? (this.target === '_blank' ? 'noopener' : undefined))}
-        role=${ifDefined(href === undefined ? 'link' : undefined)}
-        tabindex=${ifDefined(this.hardDisabled ? -1 : undefined)}
+        type="button"
+        ?disabled=${this.hardDisabled}
         aria-disabled=${String(this.hardDisabled)}
+        aria-pressed=${ifDefined(this.toggle ? String(this.active) : undefined)}
         aria-label=${ifDefined(common['aria-label'])}
         title=${ifDefined(common.title)}
         data-label=${ifDefined(position)}
         style=${baseStyle}
         @click=${this.handleClick}
-        >${contents}</a
-      >`;
-    }
-    return html`<button
-      part="base"
-      type="button"
-      ?disabled=${this.hardDisabled}
-      aria-disabled=${String(this.hardDisabled)}
-      aria-pressed=${ifDefined(this.toggle ? String(this.active) : undefined)}
-      aria-label=${ifDefined(common['aria-label'])}
-      title=${ifDefined(common.title)}
-      data-label=${ifDefined(position)}
-      style=${baseStyle}
-      @click=${this.handleClick}
-    >
-      ${contents}
-    </button>`;
+      >
+        ${contents}</button
+      >${this.renderOverlays(badge, progress)}`;
   }
 }
 
