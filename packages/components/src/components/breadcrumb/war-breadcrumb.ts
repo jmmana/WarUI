@@ -21,6 +21,7 @@ import {
   highlight,
   shortcutHelp,
 } from './breadcrumb-menu.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import { keyed } from 'lit/directives/keyed.js';
 import {
   addVisit,
@@ -219,6 +220,38 @@ export class WarBreadcrumb extends WarElement {
     deniedPolicy: { type: String, attribute: 'denied-policy' },
     persistKey: { type: String, attribute: 'persist-key' },
     storage: { type: String },
+    label: { type: String },
+    labelledBy: { type: String, attribute: 'labelled-by' },
+    landmark: { type: String },
+    listSemantics: { type: String, attribute: 'list-semantics' },
+    reportSetSize: { type: Boolean, attribute: 'report-set-size' },
+    currentValue: { type: String, attribute: 'current-value' },
+    keyboard: { type: String },
+    ellipsisLabel: { type: String, attribute: 'ellipsis-label' },
+    focusOnExpand: { type: String, attribute: 'focus-on-expand' },
+    focusOnCollapse: { type: String, attribute: 'focus-on-collapse' },
+    announce: { type: Boolean },
+    announceLevel: { type: String, attribute: 'announce-level' },
+    decorative: {
+      converter: {
+        fromAttribute: (value: string | null) => value !== 'false',
+        toAttribute: (value: boolean) => (value ? 'true' : 'false'),
+      },
+    },
+    typeAhead: { type: Boolean, attribute: 'type-ahead' },
+    focusRing: { type: String, attribute: 'focus-ring', reflect: true },
+    contrastMode: { type: String, attribute: 'contrast-mode', reflect: true },
+    forcedColors: { type: Boolean, attribute: 'forced-colors', reflect: true },
+    motion: { type: String, reflect: true },
+    respectReducedMotion: {
+      reflect: true,
+      attribute: 'respect-reduced-motion',
+      converter: {
+        fromAttribute: (value: string | null) => value !== 'false',
+        toAttribute: (value: boolean) => (value ? 'true' : 'false'),
+      },
+    },
+    announcement: { state: true },
   };
 
   static override styles = css`
@@ -407,6 +440,64 @@ export class WarBreadcrumb extends WarElement {
     @media (prefers-reduced-motion: reduce) {
       :host([animate]) li {
         animation: none;
+      }
+    }
+    :host([focus-ring='strong']) a:focus-visible,
+    :host([focus-ring='strong']) button:focus-visible {
+      outline: 3px solid currentColor;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 5px Canvas;
+    }
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+    a[part='link'],
+    [part='ellipsis'],
+    [part='menu-button'] {
+      min-block-size: var(--war-breadcrumb-target-size, 0);
+      display: inline-flex;
+      align-items: center;
+    }
+    :host([contrast-mode='more']) a[part='link'],
+    :host([forced-colors]) a[part='link'] {
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+    :host([contrast-mode='more']) [aria-current],
+    :host([forced-colors]) [aria-current] {
+      font-weight: 700;
+      text-decoration: none;
+      border-block-end: 2px solid currentColor;
+    }
+    :host([forced-colors]) a[part='link'] {
+      color: LinkText;
+    }
+    :host([forced-colors]) [aria-current] {
+      color: CanvasText;
+    }
+    :host([forced-colors]) nav {
+      background: Canvas;
+      color: CanvasText;
+      forced-color-adjust: none;
+    }
+    :host([motion='reduced']) li {
+      animation: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :host(:not([respect-reduced-motion='false'])) li {
+        animation: none;
+      }
+    }
+    @media (forced-colors: active) {
+      a[part='link'] {
+        color: LinkText;
+        text-decoration: underline;
+      }
+      [aria-current] {
+        color: CanvasText;
+        border-block-end: 2px solid currentColor;
       }
     }
     [part='tools'] {
@@ -692,6 +783,30 @@ export class WarBreadcrumb extends WarElement {
   declare deniedPolicy: 'hide' | 'dim' | 'text';
   declare persistKey: string;
   declare storage: 'local' | 'session' | 'memory';
+  /** Accessible name of the landmark; the default is the translated "Breadcrumb". */
+  declare label: string;
+  /** Id of an element that names the landmark; wins over `label`. */
+  declare labelledBy: string;
+  declare landmark: 'navigation' | 'region';
+  declare listSemantics: 'list' | 'none';
+  /** Reports the full length to assistive technology even when steps collapse. */
+  declare reportSetSize: boolean;
+  /** Value of `aria-current` on the current step. */
+  declare currentValue: 'page' | 'location' | 'step' | 'true';
+  declare keyboard: 'tab' | 'roving';
+  declare ellipsisLabel: string;
+  declare focusOnExpand: 'first-hidden' | 'current' | 'none';
+  declare focusOnCollapse: 'ellipsis' | 'none';
+  declare announce: boolean;
+  declare announceLevel: 'brief' | 'detailed';
+  declare decorative: boolean;
+  declare typeAhead: boolean;
+  declare focusRing: 'default' | 'strong';
+  declare contrastMode: 'auto' | 'more';
+  declare forcedColors: boolean;
+  declare motion: 'auto' | 'reduced';
+  declare respectReducedMotion: boolean;
+  declare private announcement: string;
 
   declare fromUrl: string | undefined;
   declare segmentLabels: Readonly<Record<string, string>>;
@@ -821,6 +936,26 @@ export class WarBreadcrumb extends WarElement {
     this.deniedPolicy = 'hide';
     this.persistKey = '';
     this.storage = 'memory';
+    this.label = '';
+    this.labelledBy = '';
+    this.landmark = 'navigation';
+    this.listSemantics = 'list';
+    this.reportSetSize = false;
+    this.currentValue = 'page';
+    this.keyboard = 'tab';
+    this.ellipsisLabel = '';
+    this.focusOnExpand = 'first-hidden';
+    this.focusOnCollapse = 'ellipsis';
+    this.announce = false;
+    this.announceLevel = 'brief';
+    this.decorative = true;
+    this.typeAhead = false;
+    this.focusRing = 'default';
+    this.contrastMode = 'auto';
+    this.forcedColors = false;
+    this.motion = 'auto';
+    this.respectReducedMotion = true;
+    this.announcement = '';
     this.addEventListener('keydown', (event) => {
       if (this.shortcuts && !this.editing) this.onShortcut(event);
       if (this.upShortcut && event.altKey && event.key === 'ArrowUp') {
@@ -1152,9 +1287,39 @@ export class WarBreadcrumb extends WarElement {
 
   private onMenuKey(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
+      this.renderRoot
+        .querySelector<HTMLElement>(
+          '[part="menu-button"][aria-expanded="true"], [part="favorites-button"][aria-expanded="true"]',
+        )
+        ?.focus();
       this.menu = undefined;
       this.contextFor = -1;
       this.requestUpdate();
+      return;
+    }
+    if (
+      this.typeAhead &&
+      event.key.length === 1 &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !(event.target instanceof HTMLInputElement)
+    ) {
+      const items = Array.from(
+        this.renderRoot.querySelectorAll<HTMLElement>(
+          '[part="menu"] [role="menuitem"]',
+        ),
+      );
+      const at = items.indexOf(event.target as HTMLElement);
+      const order = [...items.slice(at + 1), ...items.slice(0, at + 1)];
+      order
+        .find((entry) =>
+          entry.textContent
+            .trim()
+            .toLowerCase()
+            .startsWith(event.key.toLowerCase()),
+        )
+        ?.focus();
       return;
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
@@ -1630,7 +1795,57 @@ export class WarBreadcrumb extends WarElement {
     this.expanded = expanded;
     this.menuOpen = false;
     this.emit('breadcrumb-expand-change', { expanded });
+    void this.updateComplete.then(() => {
+      const root = this.renderRoot;
+      if (expanded && this.focusOnExpand !== 'none') {
+        const links = Array.from(
+          root.querySelectorAll<HTMLElement>('a[part="link"]'),
+        );
+        const target =
+          this.focusOnExpand === 'current'
+            ? root.querySelector<HTMLElement>('[aria-current]')
+            : links[this.itemsBeforeCollapse];
+        (target ?? links[0])?.focus();
+      } else if (!expanded && this.focusOnCollapse === 'ellipsis')
+        root.querySelector<HTMLElement>('[part="ellipsis"]')?.focus();
+    });
   }
+
+  /** Collapses the trail again after an expand. */
+  collapseTrail(): void {
+    this.setExpanded(false);
+  }
+
+  private announceChange(text: string): void {
+    this.announcement = text;
+  }
+
+  private readonly onListKey = (event: KeyboardEvent): void => {
+    if (this.keyboard !== 'roving') return;
+    const links = Array.from(
+      this.renderRoot.querySelectorAll<HTMLElement>(
+        'ol a[part="link"], ol [part="ellipsis"]',
+      ),
+    );
+    const at = links.indexOf(event.target as HTMLElement);
+    if (at < 0) return;
+    const rtl = this.direction === 'rtl';
+    const forward = rtl ? 'ArrowLeft' : 'ArrowRight';
+    const back = rtl ? 'ArrowRight' : 'ArrowLeft';
+    const next =
+      event.key === forward
+        ? at + 1
+        : event.key === back
+          ? at - 1
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? links.length - 1
+              : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    links[(next + links.length) % links.length]?.focus();
+  };
 
   protected override willUpdate(changes: PropertyValues<this>): void {
     if (changes.has('labelResolver')) {
@@ -1668,7 +1883,25 @@ export class WarBreadcrumb extends WarElement {
     }
   }
 
+  private lastAnnounced = '';
+
   protected override updated(): void {
+    if (this.announce) {
+      const items = this.trail;
+      const index = this.activeIndex(items);
+      const label = items[index]?.label ?? '';
+      if (this.lastAnnounced && label && label !== this.lastAnnounced)
+        this.announceChange(
+          this.announceLevel === 'detailed'
+            ? this.localize.message('breadcrumbNavigatedDetail', {
+                label,
+                n: index + 1,
+                total: items.length,
+              })
+            : this.localize.message('breadcrumbNavigated', { label }),
+        );
+      this.lastAnnounced = label;
+    }
     this.bindSections();
     this.syncDocument();
     if (this.overflowMode === 'scroll' && this.scrollToCurrent) {
@@ -1741,18 +1974,35 @@ export class WarBreadcrumb extends WarElement {
   protected override render() {
     const items = this.trail;
     const currentIndex = this.activeIndex(items);
+    const named = this.labelledBy
+      ? undefined
+      : this.label || this.localize.message('breadcrumbNavigation');
     return html`<nav
       part="navigation"
-      aria-label=${this.localize.message('breadcrumbNavigation')}
+      role=${this.landmark === 'region' ? 'region' : nothing}
+      aria-label=${ifDefined(named)}
+      aria-labelledby=${ifDefined(this.labelledBy || undefined)}
     >
       ${
         this.editing
           ? this.renderEditor()
-          : html`<ol part="list" role="list" style=${this.listStyle()}>
+          : html`<ol
+              part="list"
+              role=${this.listSemantics === 'list' ? 'list' : nothing}
+              style=${this.listStyle()}
+              @keydown=${this.onListKey}
+            >
               ${this.renderEntries(items, currentIndex)}
             </ol>`
       }
       ${this.renderTools()} ${shortcutHelp(this.shortcuts && this.helpOpen)}
+      <span
+        class="visually-hidden"
+        part="announcer"
+        role="status"
+        aria-live=${this.announceLevel === 'detailed' ? 'assertive' : 'polite'}
+        >${this.announce ? this.announcement : ''}</span
+      >
     </nav>`;
   }
 
@@ -1834,13 +2084,15 @@ export class WarBreadcrumb extends WarElement {
     hidden: readonly { item: WarBreadcrumbItem; index: number }[],
     position: number,
   ) {
-    const label = this.localize.message('breadcrumbMore');
+    const label =
+      this.ellipsisLabel ||
+      this.localize.message('breadcrumbMoreCount', { n: hidden.length });
     const menu = this.overflowMode === 'menu';
     const button = html`<button
       type="button"
       part="ellipsis"
       aria-label=${label}
-      aria-expanded=${menu ? String(this.menuOpen) : nothing}
+      aria-expanded=${menu ? String(this.menuOpen) : 'false'}
       aria-haspopup=${menu ? 'true' : nothing}
       @click=${() => {
         if (menu) {
@@ -1906,7 +2158,9 @@ export class WarBreadcrumb extends WarElement {
 
   private renderSeparator() {
     const custom = this.separatorTemplate?.();
-    return html`<span part="separator" aria-hidden="true"
+    return html`<span
+      part="separator"
+      aria-hidden=${this.decorative ? 'true' : nothing}
       >${
         custom ??
         (this.mode === 'filesystem'
@@ -1933,7 +2187,7 @@ export class WarBreadcrumb extends WarElement {
       rel.add('noopener');
       rel.add('noreferrer');
     }
-    const currentPage = current ? 'page' : nothing;
+    const currentPage = current ? this.currentValue : nothing;
     const icon = item.icon
       ? html`<span part="icon" inert aria-hidden="true"
           >${typeof item.icon === 'string' ? item.icon : item.icon.cloneNode(true)}</span
@@ -2016,8 +2270,11 @@ export class WarBreadcrumb extends WarElement {
           ▾
         </button>`
       : nothing;
+    const total = this.trail.length;
     return html`<li
       part="item"
+      aria-setsize=${this.reportSetSize ? total : nothing}
+      aria-posinset=${this.reportSetSize ? index + 1 : nothing}
       ?data-drop-over=${this.dropOver === index}
       @dragover=${
         this.dropTarget
