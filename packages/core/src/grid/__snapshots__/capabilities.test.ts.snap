@@ -1413,7 +1413,6 @@ export declare function hasLocaleOptions(options: ExportLocaleOptions): boolean;
  * CSV, JSON, XLSX and later PDF or print share one event flow.
  */
 import type { GridExportOptions, GridExportScope } from './csv-export.js';
-import type { createGridEvents } from './events.js';
 export type ExportStartOptions = {
     -readonly [K in keyof Omit<GridExportOptions, 'format'>]: Omit<GridExportOptions, 'format'>[K];
 } & {
@@ -1487,7 +1486,6 @@ export interface ExportRequest {
     readonly produce: (options: ExportStartOptions, warn: (code: string, columnId?: string) => void) => ExportProduced | Promise<ExportProduced>;
 }
 export interface ExportRunHost {
-    readonly events: ReturnType<typeof createGridEvents>;
     /** Override for tests and non-DOM hosts. */
     readonly download?: (blob: Blob, fileName: string) => boolean;
     /** Override for tests: opens a preview tab; returns false when it was blocked. */
@@ -4135,7 +4133,6 @@ export {};",
 import type { GridApi } from './create-grid.js';
 import { type GridExportScope } from './csv-export.js';
 import { type ExportResult, type ExportStartOptions } from './export-output.js';
-import type { createGridEvents } from './events.js';
 import type { RemoteSource } from './remote.js';
 import type { StreamExportFormat } from './stream-codec.js';
 import { type StreamWorkerLike } from './stream-worker.js';
@@ -4249,7 +4246,6 @@ export declare const streamExportFormats: readonly StreamExportFormat[];
 export declare function supportsFileStreams(): boolean;
 export interface StreamExportHost<TRow extends object> {
     readonly grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>;
-    readonly events?: Pick<ReturnType<typeof createGridEvents>, 'emit' | 'emitCollect'>;
     readonly gridLocale?: string | undefined;
     /** Rows in scope, captured once (snapshot semantics). */
     readonly getRows?: (scope: GridExportScope | undefined) => readonly TRow[];
