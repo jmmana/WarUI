@@ -1,6 +1,10 @@
-import { defineWarGrid } from '@warlockcode/warui-core';
+import {
+  createGrid,
+  defineWarGrid,
+  type ColumnDef,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `import { defineWarGrid } from '@warlockcode/warui-core';
 defineWarGrid();
@@ -12,7 +16,19 @@ el.addEventListener('war-cell-click', (e) => console.log(e.detail));
 document.body.append(el);`;
 
 type GridEl = HTMLElement & { rowData: Record<string, unknown>[] };
-const make = (prefix: string): Record<string, unknown>[] =>
+type Item = { id: number; name: string };
+const mirrorColumns: ColumnDef<Item>[] = [
+  { id: 'id', field: 'id', header: 'Id', width: 80, sortable: true },
+  { id: 'name', field: 'name', header: 'Name', width: 200, sortable: true },
+];
+const mirror = (rows: readonly Item[]) =>
+  createGrid<Item>({
+    batching: 'sync',
+    rows,
+    columns: mirrorColumns,
+    getRowId: (row) => String(row.id),
+  });
+const make = (prefix: string): Item[] =>
   Array.from({ length: 5 }, (_, i) => ({
     id: i + 1,
     name: `${prefix} ${i + 1}`,
@@ -63,17 +79,19 @@ export default {
     el.setAttribute('theme', 'light');
     el.setAttribute('row-height', '24');
     el.setAttribute('selection-mode', 'single');
-    el.rowData = make('Product');
-    const stage = doc.createElement('div');
+    el.rowData = make('Product') as unknown as Record<string, unknown>[];
+    // The real grid shows the same rows; the <war-grid> element is the adapter under test.
+    const demo = mountGridDemo<Item>(target, {
+      grid: mirror(make('Product')),
+      label: 'Source rows',
+      selection: 'single',
+      editable: [],
+      height: 220,
+    });
+    const stage = demo.box('<war-grid> element');
     stage.append(el);
-    const log = doc.createElement('ul');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Event log');
-    const note = (text: string) => {
-      const item = doc.createElement('li');
-      item.textContent = text;
-      log.append(item);
-    };
+    const log = demo.log('Event log');
+    const note = (text: string) => log.add(text);
     el.addEventListener('war-cell-click', (e) =>
       note(`war-cell-click ${JSON.stringify((e as CustomEvent).detail)}`),
     );
@@ -81,27 +99,27 @@ export default {
       note(`war-selection-change ${JSON.stringify((e as CustomEvent).detail)}`),
     );
     let updates = 0;
-    target.append(
-      action(doc, 'Edit row-height', () => {
-        el.setAttribute(
-          'row-height',
-          el.getAttribute('row-height') === '24' ? '48' : '24',
-        );
-      }),
-      action(doc, 'Switch theme', () => {
-        el.setAttribute(
-          'theme',
-          el.getAttribute('theme') === 'dark' ? 'light' : 'dark',
-        );
-      }),
-      action(doc, 'Assign new rowData', () => {
-        updates++;
-        el.rowData = make(`Updated ${updates}`);
-      }),
-      action(doc, 'Remove element', () => el.remove()),
-      action(doc, 'Re-append element', () => stage.append(el)),
-      stage,
-      log,
-    );
+    demo.button('Edit row-height', () => {
+      el.setAttribute(
+        'row-height',
+        el.getAttribute('row-height') === '24' ? '48' : '24',
+      );
+    });
+    demo.button('Switch theme', () => {
+      el.setAttribute(
+        'theme',
+        el.getAttribute('theme') === 'dark' ? 'light' : 'dark',
+      );
+    });
+    demo.button('Assign new rowData', () => {
+      updates++;
+      const next = make(`Updated ${updates}`);
+      el.rowData = next as unknown as Record<string, unknown>[];
+      const previous = demo.grid;
+      demo.setGrid(mirror(next));
+      previous.dispose();
+    });
+    demo.button('Remove element', () => el.remove());
+    demo.button('Re-append element', () => stage.append(el));
   },
 } satisfies Example;

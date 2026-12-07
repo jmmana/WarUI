@@ -1,5 +1,7 @@
 import {
   ColumnStoreError,
+  createGrid,
+  type ColumnDef,
   memoryBackend,
   openColumnStore,
   opfsBackend,
@@ -7,7 +9,7 @@ import {
   type ColumnStoreBackend,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const store = await openColumnStore({
   name: 'transactions',
@@ -25,8 +27,30 @@ const api = createGrid({ rows: [], columns, rowModel: 'remote', remoteSource: co
 
 const PAGE_ROWS = 500;
 const TOTAL = 20_000;
-const VISIBLE = 10;
-const COLUMNS = ['id', 'amount', 'category'] as const;
+type Transaction = {
+  id: number;
+  amount: number | null;
+  category: string | null;
+};
+const gridColumns: ColumnDef<Transaction>[] = [
+  { id: 'id', field: 'id', header: 'Id', width: 90, sortable: true },
+  {
+    id: 'amount',
+    field: 'amount',
+    header: 'Amount',
+    width: 130,
+    sortable: true,
+    valueFormatter: (value) =>
+      typeof value === 'number' ? String(value) : '—',
+  },
+  {
+    id: 'category',
+    field: 'category',
+    header: 'Category',
+    width: 150,
+    sortable: true,
+  },
+];
 const CATEGORIES = ['rent', 'food', 'travel', 'tools'];
 
 /** Deterministic transaction fixture: no randomness, so values can be compared after reloads. */
@@ -92,20 +116,18 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   async render(target) {
-    const doc = target.ownerDocument;
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    const info = doc.createElement('p');
-    const statsLine = doc.createElement('p');
-    const current = doc.createElement('p');
-    const grid = doc.createElement('div');
-    grid.setAttribute('role', 'grid');
-    grid.setAttribute('aria-label', 'Transactions');
-    grid.setAttribute('aria-rowcount', String(TOTAL + 1));
-    grid.setAttribute('aria-colcount', String(COLUMNS.length));
-    grid.style.cssText =
-      'display:block;max-width:32rem;font-variant-numeric:tabular-nums';
-
+    const demo = mountGridDemo<Transaction>(target, {
+      data: [],
+      columns: gridColumns,
+      gridOptions: { getRowId: (row) => String(row.id) },
+      label: 'Transactions',
+      selection: 'single',
+      editable: [],
+      height: 320,
+    });
+    const status = demo.output('Page status', '', 'Column store');
+    const info = demo.output('Backend', '', 'Storage backend');
+    const statsLine = demo.output('Storage stats', '', 'Cache and versions');
     let failWrites = false;
     let inner: ColumnStoreBackend = memoryBackend();
     let backendNote = 'memory (persistence unavailable)';
@@ -157,8 +179,7 @@ export default {
         onStorageError: (error) => (lastError = error.code),
       });
 
-    status.textContent = `Writing ${TOTAL.toLocaleString('en')} rows…`;
-    target.append(status);
+    status.value = `Writing ${TOTAL.toLocaleString('en')} rows…`;
     let store: ColumnStore = await open(true);
     store.append(Array.from({ length: TOTAL }, (_, i) => transaction(i)));
     try {
@@ -171,168 +192,91 @@ export default {
       store.append(Array.from({ length: TOTAL }, (_, i) => transaction(i)));
       await store.commit();
     }
-    info.textContent = `Backend: ${backendNote}.`;
+    info.value = `Backend: ${backendNote}.`;
 
     let page = 0;
-    let cell = { row: 0, column: 0 };
     let generation = 0;
     const paintStats = () => {
       const s = store.getStorageStats();
-      statsLine.textContent = `Version ${s.committedVersion}; rows ${s.rowCount}; resident ${s.residentBytes} / ${s.maxResidentBytes} bytes in ${s.residentPages} pages; loads: ${s.loads}; evictions: ${s.evictions}.`;
+      statsLine.value = `Version ${s.committedVersion}; rows ${s.rowCount}; resident ${s.residentBytes} / ${s.maxResidentBytes} bytes in ${s.residentPages} pages; loads: ${s.loads}; evictions: ${s.evictions}.`;
     };
-    const cellId = () =>
-      `Current cell: row ${page * PAGE_ROWS + cell.row + 1}, ${COLUMNS[cell.column]}`;
     const show = async (next: number) => {
       const pages = Math.ceil(store.getRowCount() / PAGE_ROWS);
       page = Math.max(0, Math.min(pages - 1, next));
       const mine = ++generation;
       const fromCache = store.isResident(page * PAGE_ROWS);
-      status.textContent = `Loading page ${page + 1}…`;
-      grid.setAttribute('aria-busy', 'true');
-      const rows = await store.readRows(page * PAGE_ROWS, VISIBLE);
+      status.value = `Loading page ${page + 1}…`;
+      const rows = (await store.readRows(
+        page * PAGE_ROWS,
+        PAGE_ROWS,
+      )) as unknown as Transaction[];
       if (mine !== generation) return;
-      const hadFocus = grid.contains(doc.activeElement);
-      const header = COLUMNS.map((name) => {
-        const th = doc.createElement('div');
-        th.setAttribute('role', 'columnheader');
-        th.textContent = name;
-        th.style.flex = '1';
-        return th;
-      });
-      const headRow = doc.createElement('div');
-      headRow.setAttribute('role', 'row');
-      headRow.setAttribute('aria-rowindex', '1');
-      headRow.style.cssText = 'display:flex;font-weight:600';
-      headRow.append(...header);
-      const body = rows.map((record, r) => {
-        const line = doc.createElement('div');
-        line.setAttribute('role', 'row');
-        line.setAttribute('aria-rowindex', String(page * PAGE_ROWS + r + 2));
-        line.style.display = 'flex';
-        COLUMNS.forEach((name, c) => {
-          const td = doc.createElement('div');
-          td.setAttribute('role', 'gridcell');
-          td.tabIndex = r === cell.row && c === cell.column ? 0 : -1;
-          td.dataset.cell = `${r}:${c}`;
-          td.style.flex = '1';
-          const value = record[name];
-          td.textContent =
-            value === null || value === undefined ? '—' : String(value);
-          line.append(td);
-        });
-        return line;
-      });
-      grid.replaceChildren(headRow, ...body);
-      grid.removeAttribute('aria-busy');
-      // Keep the same current cell after the page reloads; move DOM focus only if it was in the grid.
-      if (hadFocus) grid.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
-      current.textContent = cellId();
-      status.textContent = `Page ${page + 1} loaded (${fromCache ? 'from cache' : 'from disk'}). Resident: ${store.getStorageStats().residentBytes} / ${budget} bytes.`;
+      const previous = demo.grid;
+      demo.setGrid(
+        createGrid<Transaction>({
+          batching: 'sync',
+          rows,
+          columns: gridColumns,
+          getRowId: (row) => String(row.id),
+        }),
+      );
+      previous.dispose();
+      status.value = `Page ${page + 1} loaded (${fromCache ? 'from cache' : 'from disk'}). Resident: ${store.getStorageStats().residentBytes} / ${budget} bytes.`;
       paintStats();
     };
-    grid.addEventListener('click', (event) => {
-      const td = (event.target as Element).closest<HTMLElement>('[data-cell]');
-      const [row, column] = (td?.dataset.cell ?? '').split(':').map(Number);
-      if (!td || row === undefined || column === undefined) return;
-      cell = { row, column };
-      for (const other of grid.querySelectorAll<HTMLElement>('[data-cell]'))
-        other.tabIndex = other === td ? 0 : -1;
-      current.textContent = cellId();
-    });
-    grid.addEventListener('keydown', (event) => {
-      const move: Record<string, [number, number]> = {
-        ArrowUp: [-1, 0],
-        ArrowDown: [1, 0],
-        ArrowLeft: [0, -1],
-        ArrowRight: [0, 1],
-      };
-      const delta = move[event.key];
-      if (!delta) return;
-      event.preventDefault();
-      cell = {
-        row: Math.max(0, Math.min(VISIBLE - 1, cell.row + delta[0])),
-        column: Math.max(
-          0,
-          Math.min(COLUMNS.length - 1, cell.column + delta[1]),
-        ),
-      };
-      for (const td of grid.querySelectorAll<HTMLElement>('[data-cell]'))
-        td.tabIndex = td.dataset.cell === `${cell.row}:${cell.column}` ? 0 : -1;
-      grid.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
-      current.textContent = cellId();
-    });
 
-    const label = doc.createElement('label');
-    label.textContent = 'Cache budget ';
-    const select = doc.createElement('select');
-    for (const [value, text] of [
-      [12 * 1024, '12 KB (one page set)'],
-      [48 * 1024, '48 KB'],
-      [256 * 1024, '256 KB'],
-    ] as const)
-      select.add(
-        new Option(text, String(value), value === budget, value === budget),
-      );
-    select.addEventListener('change', () => {
-      budget = Number(select.value);
-      store.setMaxResidentBytes(budget);
-      paintStats();
-      status.textContent = `Budget set to ${budget} bytes. Resident: ${store.getStorageStats().residentBytes} bytes.`;
-    });
-    label.append(select);
-    const failLabel = doc.createElement('label');
-    const fail = doc.createElement('input');
-    fail.type = 'checkbox';
-    fail.addEventListener('change', () => (failWrites = fail.checked));
-    failLabel.append(fail, ' Simulate storage failure');
-
-    const nav = doc.createElement('div');
-    nav.setAttribute('role', 'group');
-    nav.setAttribute('aria-label', 'Page jumps');
+    demo.select(
+      'Cache budget',
+      [
+        ['12288', '12 KB (one page set)'],
+        ['49152', '48 KB'],
+        ['262144', '256 KB'],
+      ],
+      (value) => {
+        budget = Number(value);
+        store.setMaxResidentBytes(budget);
+        paintStats();
+        status.value = `Budget set to ${budget} bytes. Resident: ${store.getStorageStats().residentBytes} bytes.`;
+      },
+      String(budget),
+    );
+    demo.toggle('Simulate storage failure', false, (on) => (failWrites = on));
     const last = () => Math.ceil(store.getRowCount() / PAGE_ROWS) - 1;
-    nav.append(
-      action(doc, 'First page', () => void show(0)),
-      action(doc, 'Previous page', () => void show(page - 1)),
-      action(doc, 'Next page', () => void show(page + 1)),
-      action(doc, 'Page 20', () => void show(19)),
-      action(doc, 'Last page', () => void show(last())),
-    );
-    const write = doc.createElement('div');
-    write.append(
-      action(doc, 'Append 500 rows and commit', () => {
-        const start = store.getRowCount() + store.getStorageStats().pendingRows;
-        store.append(
-          Array.from({ length: PAGE_ROWS }, (_, i) => transaction(start + i)),
-        );
-        store.commit().then(
-          (version) => {
-            status.textContent = `Committed version ${version} with ${store.getRowCount()} rows.`;
-            paintStats();
-          },
-          (error: unknown) => {
-            const code =
-              error instanceof ColumnStoreError ? error.code : 'unknown';
-            status.textContent = `Commit failed: ${code === 'quota' ? 'quota exceeded' : code}. Version ${store.getStorageStats().committedVersion} is still committed.`;
-            paintStats();
-          },
-        );
-      }),
-      action(doc, 'Reopen store', () => {
-        store.close();
-        void open().then((next) => {
-          store = next;
-          status.textContent = `Reopened version ${store.getStorageStats().committedVersion} with ${store.getRowCount()} rows${lastError ? ` (last error: ${lastError})` : ''}.`;
+    demo.button('First page', () => void show(0));
+    demo.button('Previous page', () => void show(page - 1));
+    demo.button('Next page', () => void show(page + 1));
+    demo.button('Page 20', () => void show(19));
+    demo.button('Last page', () => void show(last()));
+    demo.button('Append 500 rows and commit', () => {
+      const start = store.getRowCount() + store.getStorageStats().pendingRows;
+      store.append(
+        Array.from({ length: PAGE_ROWS }, (_, i) => transaction(start + i)),
+      );
+      store.commit().then(
+        (version) => {
+          status.value = `Committed version ${version} with ${store.getRowCount()} rows.`;
           paintStats();
-          void show(page).then(
-            () =>
-              (status.textContent = `Reopened version ${store.getStorageStats().committedVersion} with ${store.getRowCount()} rows.`),
-          );
-        });
-      }),
-    );
-    const controls = doc.createElement('div');
-    controls.append(label, ' ', failLabel);
-    target.append(info, controls, nav, grid, current, write, statsLine);
+        },
+        (error: unknown) => {
+          const code =
+            error instanceof ColumnStoreError ? error.code : 'unknown';
+          status.value = `Commit failed: ${code === 'quota' ? 'quota exceeded' : code}. Version ${store.getStorageStats().committedVersion} is still committed.`;
+          paintStats();
+        },
+      );
+    });
+    demo.button('Reopen store', () => {
+      store.close();
+      void open().then((next) => {
+        store = next;
+        status.value = `Reopened version ${store.getStorageStats().committedVersion} with ${store.getRowCount()} rows${lastError ? ` (last error: ${lastError})` : ''}.`;
+        paintStats();
+        void show(page).then(
+          () =>
+            (status.value = `Reopened version ${store.getStorageStats().committedVersion} with ${store.getRowCount()} rows.`),
+        );
+      });
+    });
     await show(0);
   },
 } satisfies Example;

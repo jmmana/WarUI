@@ -4,7 +4,7 @@ import {
   type MountedGrid,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 type Row = { id: number; name: string; price: number; stock: number };
 
@@ -64,13 +64,6 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const container = doc.createElement('div');
-    const counter = doc.createElement('output');
-    counter.setAttribute('role', 'status');
-    counter.setAttribute('aria-label', 'Instance counter');
-    const alert = doc.createElement('p');
-    alert.setAttribute('role', 'alert');
     const rowData: Row[] = Array.from({ length: 100 }, (_, i) => ({
       id: i + 1,
       name: `Product ${i + 1}`,
@@ -79,6 +72,23 @@ export default {
     }));
     let mounted: MountedGrid<Row> | undefined;
     let withStock = true;
+    // The mounted instance is shown in the real grid; the adapter's own DOM sits below it.
+    const demo = mountGridDemo<Row>(target, {
+      data: rowData,
+      columns: columns.map((c) => ({ ...c, sortable: true })),
+      gridOptions: { getRowId: (row) => String(row.id) },
+      label: 'Instance data',
+      selection: 'single',
+      editable: [],
+      height: 280,
+    });
+    const doc = target.ownerDocument;
+    const container = doc.createElement('div');
+    demo.box('mountGrid container').append(container);
+    const counter = demo.output('Instance counter', '', 'Active grids');
+    const alert = doc.createElement('p');
+    alert.setAttribute('role', 'alert');
+    demo.panel.append(alert);
     const count = () => {
       counter.value = `Active grids: ${getActiveGridCount()}`;
     };
@@ -98,28 +108,23 @@ export default {
       });
       mounted.getRoot().setAttribute('aria-label', 'Mounted grid');
     };
-    target.append(
-      action(doc, 'Mount', () => guard(mount)),
-      action(doc, 'Destroy', () => guard(() => mounted?.destroy())),
-      action(doc, 'Remount 10x', () =>
-        guard(() => {
-          for (let i = 0; i < 10; i++) {
-            mounted?.destroy();
-            mount();
-          }
-        }),
-      ),
-      action(doc, 'Update config (toggle a column)', () =>
-        guard(() => {
-          withStock = !withStock;
-          mounted?.updateConfig({
-            columns: withStock ? columns : columns.slice(0, 3),
-          });
-        }),
-      ),
-      counter,
-      alert,
-      container,
+    demo.button('Mount', () => guard(mount));
+    demo.button('Destroy', () => guard(() => mounted?.destroy()));
+    demo.button('Remount 10x', () =>
+      guard(() => {
+        for (let i = 0; i < 10; i++) {
+          mounted?.destroy();
+          mount();
+        }
+      }),
+    );
+    demo.button('Update config (toggle a column)', () =>
+      guard(() => {
+        withStock = !withStock;
+        mounted?.updateConfig({
+          columns: withStock ? columns : columns.slice(0, 3),
+        });
+      }),
     );
     guard(mount);
   },
