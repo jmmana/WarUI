@@ -8,6 +8,7 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarTextAreaChangeDetail([property: JsonPropertyName("value")] string Value, [property: JsonPropertyName("previousValue")] string PreviousValue, [property: JsonPropertyName("programmatic")] bool Programmatic, [property: JsonPropertyName("source")] string Source);
 
 public partial class WarTextArea : IAsyncDisposable
 {
@@ -207,6 +208,10 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public JsonElement? Abbreviate { get; set; }
     [Parameter] public bool? PseudoLocale { get; set; }
     [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public bool? DeferExternalUpdates { get; set; }
+    [Parameter] public JsonElement? Container { get; set; }
+    [Parameter] public string? TagPrefix { get; set; }
+    [Parameter] public EventCallback<WarTextAreaChangeDetail> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaClear { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaCopy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaFullscreen { get; set; }
@@ -404,6 +409,8 @@ public partial class WarTextArea : IAsyncDisposable
         ["unit-system"] = UnitSystem,
         ["pseudo-locale"] = PseudoLocale,
         ["writing-mode"] = WritingMode,
+        ["defer-external-updates"] = DeferExternalUpdates,
+        ["tag-prefix"] = TagPrefix,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -414,6 +421,7 @@ public partial class WarTextArea : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-change"] = nameof(ReceiveOnChange),
                 ["war-text-area-clear"] = nameof(ReceiveOnTextAreaClear),
                 ["war-text-area-copy"] = nameof(ReceiveOnTextAreaCopy),
                 ["war-text-area-fullscreen"] = nameof(ReceiveOnTextAreaFullscreen),
@@ -667,7 +675,20 @@ public partial class WarTextArea : IAsyncDisposable
             ["abbreviate"] = Abbreviate,
             ["pseudoLocale"] = PseudoLocale,
             ["writingMode"] = WritingMode,
+            ["deferExternalUpdates"] = DeferExternalUpdates,
+            ["container"] = Container,
+            ["tagPrefix"] = TagPrefix,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChange(WarTextAreaChangeDetail detail)
+    {
+        Value = detail.Value;
+        await ValueChanged.InvokeAsync(Value);
+        if (EditContext is not null && ValueExpression is not null)
+            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+        await OnChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

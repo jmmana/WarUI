@@ -1,4 +1,4 @@
-import { css, html, nothing, unsafeCSS, type PropertyValues } from 'lit';
+import { css, html, nothing, render, unsafeCSS, type PropertyValues } from 'lit';
 import { palettes } from '@warlockcode/warui-themes';
 import {
   detectDirection,
@@ -232,6 +232,7 @@ import {
   type WarTextAreaBidi,
   type WarTextAreaLocaleChangeDetail,
 } from './text-area-i18n-helpers.js';
+import { resolvePortalContainer } from './text-area-framework-helpers.js';
 
 export interface WarTextAreaInputDetail {
   value: string;
@@ -794,6 +795,9 @@ export interface WarTextAreaStrings {
   textAreaItemsCount?: string;
   textAreaDateLabel?: string;
   textAreaLocaleChanged?: string;
+  textAreaExternalUpdateDeferred?: string;
+  textAreaExternalUpdateApplied?: string;
+  textAreaPortalLabel?: string;
 }
 
 interface ValidationSnapshot {
@@ -1018,6 +1022,9 @@ const localizedRowsConverter = {
  * @attr {number} abbreviate - Maximum grapheme length for abbreviated labels while preserving full titles.
  * @attr {boolean} pseudo-locale - Enables expanded pseudo-locale rendering for overflow and untranslated-text QA.
  * @attr {'horizontal-tb' | 'vertical-rl' | 'vertical-lr'} writing-mode - Writing mode for labels and tall/vertical scripts.
+ * @attr {boolean} defer-external-updates - Defers outside `value` changes while the textarea is focused/composing.
+ * @attr {string} container - CSS selector or `HTMLElement` container where popups portal.
+ * @attr {string} tag-prefix - Tag prefix for micro-frontend scoped registration.
  * @prop {Intl.NumberFormatOptions} numberFormat - Options passed to `Intl.NumberFormat` for localized counts.
  * @prop {Intl.DateTimeFormatOptions} dateFormat - Options passed to `Intl.DateTimeFormat` for dates and timestamps.
  * @prop {Record<string, unknown>} messages - Per-instance message catalog overrides (plain, plural, or select templates).
@@ -1032,6 +1039,7 @@ const localizedRowsConverter = {
  * @slot header - Optional custom content rendered in the header toolbar area.
  * @slot footer - Optional custom content rendered in the footer toolbar area.
  * @slot actions - Optional corner action buttons (e.g., send or attach).
+ * @fires {CustomEvent<{value:string;previousValue:string;programmatic:boolean;source:string}>} war-change - Fired when the field value changes for framework two-way binding. Detail: `{ value, previousValue, programmatic, source }`.
  * @fires war-text-area-clear - Fired when `clear()` clears the text. Detail: `{ previousValue }`.
  * @fires war-text-area-copy - Fired after a copy attempt. Detail: `{ value, success, error }`.
  * @fires war-text-area-fullscreen - Fired when fullscreen editor opens or closes. Detail: `{ open }`.
@@ -1731,6 +1739,13 @@ export class WarTextArea extends WarElement {
     abbreviate: { converter: localizedNumberConverter, reflect: true },
     pseudoLocale: { type: Boolean, attribute: 'pseudo-locale', reflect: true },
     writingMode: { type: String, attribute: 'writing-mode', reflect: true },
+    deferExternalUpdates: {
+      type: Boolean,
+      attribute: 'defer-external-updates',
+      reflect: true,
+    },
+    container: { attribute: 'container' },
+    tagPrefix: { type: String, attribute: 'tag-prefix', reflect: true },
     focused: { state: true },
     hovered: { state: true },
     hasSelection: { state: true },
@@ -4870,6 +4885,9 @@ export class WarTextArea extends WarElement {
   declare abbreviate: number | undefined;
   declare pseudoLocale: boolean;
   declare writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  declare deferExternalUpdates: boolean;
+  declare container: string | HTMLElement | undefined;
+  declare tagPrefix: string;
   private declare focusVisible: boolean;
   private declare tooltipOpen: boolean;
   private declare systemReducedMotion: boolean;
@@ -4915,6 +4933,11 @@ export class WarTextArea extends WarElement {
   private readonly internals: ElementInternals | undefined;
   private readonly live: LiveRegionController;
   private committedValue = '';
+  private lastWarChangeValue: string | undefined;
+  private pendingExternalValue: string | undefined;
+  private portalHost: HTMLElement | null = null;
+  private portalShadow: ShadowRoot | null = null;
+  private readonly portalInstanceId = ++nextId;
   private initializedDefault = false;
   private isComposing = false;
   private pendingInternalValue: string | undefined;
@@ -5023,6 +5046,13 @@ export class WarTextArea extends WarElement {
 
   constructor() {
     super();
+    const preUpgradeProps: Array<[string, unknown]> = [];
+    for (const key of Object.keys(WarTextArea.properties)) {
+      if (Object.prototype.hasOwnProperty.call(this, key)) {
+        preUpgradeProps.push([key, (this as unknown as Record<string, unknown>)[key]]);
+        delete (this as unknown as Record<string, unknown>)[key];
+      }
+    }
     this.value = '';
     this.defaultValue = '';
     this.name = '';
@@ -5269,6 +5299,9 @@ export class WarTextArea extends WarElement {
     this.abbreviate = undefined;
     this.pseudoLocale = false;
     this.writingMode = 'horizontal-tb';
+    this.deferExternalUpdates = false;
+    this.container = undefined;
+    this.tagPrefix = '';
     this.focusVisible = false;
     this.tooltipOpen = false;
     this.systemReducedMotion = false;
@@ -5287,6 +5320,9 @@ export class WarTextArea extends WarElement {
         ? this.attachInternals()
         : undefined;
     this.live = new LiveRegionController(this, { debounce: 0 });
+    for (const [key, val] of preUpgradeProps) {
+      (this as unknown as Record<string, unknown>)[key] = val;
+    }
   }
 
   static readonly tokens = textAreaTokens;
@@ -5294,6 +5330,103 @@ export class WarTextArea extends WarElement {
   static readonly states = textAreaStates;
   static readonly palettes = palettes;
   static readonly ThemeProvider = createTextAreaThemeProvider;
+
+  /** Registers an isolated custom-element tag name for micro-frontends without global clashes. */
+  static registerAs(
+    tagName: string,
+    registry: CustomElementRegistry = customElements,
+  ): typeof WarTextArea {
+    if (!/^[a-z][.0-9_a-z-]*-[.0-9_a-z-]*$/.test(tagName)) {
+      throw new TypeError(`Invalid custom element name: ${tagName}`);
+    }
+    const existing = registry.get(tagName);
+    if (existing) {
+      if (
+        existing !== WarTextArea &&
+        !(existing.prototype instanceof WarTextArea)
+      ) {
+        throw new DOMException(
+          `Custom element already defined: ${tagName}`,
+          'NotSupportedError',
+        );
+      }
+      return existing as typeof WarTextArea;
+    }
+    const inferredPrefix = tagName.endsWith('-text-area')
+      ? tagName.slice(0, -'-text-area'.length)
+      : '';
+    class ScopedWarTextArea extends WarTextArea {
+      override connectedCallback(): void {
+        if (inferredPrefix && !this.tagPrefix && !this.hasAttribute('tag-prefix')) {
+          this.tagPrefix = inferredPrefix;
+        }
+        super.connectedCallback();
+      }
+    }
+    registry.define(tagName, ScopedWarTextArea);
+    return ScopedWarTextArea;
+  }
+
+  /** Effective tag prefix for this instance (explicit `tagPrefix`, tag name prefix, or `'war'`). */
+  get resolvedTagPrefix(): string {
+    if (this.tagPrefix) return this.tagPrefix;
+    return this.localName.endsWith('-text-area')
+      ? this.localName.slice(0, -'-text-area'.length)
+      : 'war';
+  }
+
+  /** Whether an external update is waiting until the user finishes editing. */
+  get hasPendingExternalUpdate(): boolean {
+    return this.pendingExternalValue !== undefined;
+  }
+
+  /** Pending external value queued while `deferExternalUpdates` is active, if any. */
+  get pendingExternalUpdateValue(): string | undefined {
+    return this.pendingExternalValue;
+  }
+
+  /** Returns the active portal host element when `container` is used, or `null`. */
+  getPortalElement(): HTMLElement | null {
+    return this.portalHost;
+  }
+
+  /**
+   * Applies an external value update, deferring it until editing ends if
+   * `deferExternalUpdates` is enabled and the textarea is focused or composing.
+   */
+  applyExternalUpdate(nextValue: string): boolean {
+    const valid = safeString(nextValue);
+    if (valid === undefined) return false;
+    if (
+      this.deferExternalUpdates &&
+      !this.controlled &&
+      (this.focused || this.isComposing)
+    ) {
+      this.pendingExternalValue = valid;
+      const notice = this.t('textAreaExternalUpdateDeferred');
+      this.transientNotice = notice;
+      this.announce(notice);
+      return false;
+    }
+    this.pendingExternalValue = undefined;
+    this.setValue(valid);
+    const notice = this.t('textAreaExternalUpdateApplied');
+    this.transientNotice = notice;
+    this.announce(notice);
+    return true;
+  }
+
+  /** Flushes any deferred external update immediately. */
+  flushExternalUpdate(): boolean {
+    if (this.pendingExternalValue === undefined) return false;
+    const nextValue = this.pendingExternalValue;
+    this.pendingExternalValue = undefined;
+    this.setValue(nextValue);
+    const notice = this.t('textAreaExternalUpdateApplied');
+    this.transientNotice = notice;
+    this.announce(notice);
+    return true;
+  }
 
   /**
    * Registers or overrides built-in message templates for a locale across all
@@ -6438,6 +6571,13 @@ export class WarTextArea extends WarElement {
     if (this.hasAttribute('density')) {
       this.densityExplicitlySet = true;
     }
+    const ssrFallback = this.querySelector('textarea[data-war-ssr-fallback]');
+    if (ssrFallback instanceof HTMLTextAreaElement) {
+      if (this.value === '' && ssrFallback.value !== '') {
+        this.value = ssrFallback.value;
+      }
+      ssrFallback.remove();
+    }
     super.connectedCallback();
     WarTextArea.instances.add(this);
     this.lastNotifiedLocale = this.activeLocale();
@@ -6533,6 +6673,7 @@ export class WarTextArea extends WarElement {
 
   override disconnectedCallback(): void {
     WarTextArea.instances.delete(this);
+    this.cleanupPortal();
     this.cancelAsyncValidation();
     if (this.autosaveTimer !== undefined) {
       clearTimeout(this.autosaveTimer);
@@ -6757,6 +6898,24 @@ export class WarTextArea extends WarElement {
       }
       if (!this.autocompleteSet) {
         this.autocomplete = isCode ? 'off' : '';
+      }
+    }
+    if (
+      changed.has('value') &&
+      this.hasUpdated &&
+      this.deferExternalUpdates &&
+      !this.controlled &&
+      this.pendingInternalValue !== this.value &&
+      (this.focused || this.isComposing)
+    ) {
+      const prevVal = changed.get('value');
+      if (typeof prevVal === 'string' && prevVal !== this.value) {
+        this.pendingExternalValue = this.value;
+        this.pendingInternalValue = prevVal;
+        this.value = prevVal;
+        const notice = this.t('textAreaExternalUpdateDeferred');
+        this.transientNotice = notice;
+        this.announce(notice);
       }
     }
     if (changed.has('value') && this.hasUpdated) {
@@ -6985,7 +7144,101 @@ export class WarTextArea extends WarElement {
     this.emitValidationIfChanged(validation);
     this.announceValidationChanges(validation);
     this.syncDynamicStyles();
+    this.syncPortal();
     this.syncLocaleChange();
+  }
+
+  private cleanupPortal(): void {
+    if (this.portalShadow) {
+      render(nothing, this.portalShadow);
+    }
+    if (this.portalHost) {
+      this.portalHost.remove();
+    }
+    this.portalHost = null;
+    this.portalShadow = null;
+  }
+
+  private syncPortal(): void {
+    if (!this.isConnected || !this.container) {
+      this.cleanupPortal();
+      return;
+    }
+    const target = resolvePortalContainer(this.container, this.ownerDocument);
+    if (!target) {
+      this.cleanupPortal();
+      return;
+    }
+    const mentionTpl = this.renderMentionList();
+    const emojiTpl = this.renderEmojiPicker();
+    const snippetsTpl = this.renderSnippetsMenu();
+    const tooltipTpl =
+      this.tooltipOpen && this.hasTooltipContent()
+        ? html`<div
+            part="tooltip"
+            id=${this.tooltipId}
+            role="tooltip"
+            class="tooltip"
+            @pointerenter=${this.handleTooltipPointerEnter}
+            @pointerleave=${this.handleTooltipPointerLeave}
+          >
+            ${this.tooltip}
+          </div>`
+        : nothing;
+    const hasPopup =
+      mentionTpl !== nothing ||
+      emojiTpl !== nothing ||
+      snippetsTpl !== nothing ||
+      tooltipTpl !== nothing;
+    if (!hasPopup) {
+      this.cleanupPortal();
+      return;
+    }
+    if (!this.portalHost || !this.portalShadow) {
+      const host = this.ownerDocument.createElement('div');
+      host.setAttribute(
+        'data-war-text-area-portal',
+        String(this.portalInstanceId),
+      );
+      host.setAttribute('data-tag-prefix', this.resolvedTagPrefix);
+      host.setAttribute('role', 'region');
+      host.setAttribute('aria-label', this.t('textAreaPortalLabel'));
+      if (this.theme && this.theme !== 'auto') {
+        host.setAttribute('data-theme', this.theme);
+      }
+      const shadow = host.attachShadow({ mode: 'open' });
+      this.portalHost = host;
+      this.portalShadow = shadow;
+    } else {
+      this.portalHost.setAttribute('data-tag-prefix', this.resolvedTagPrefix);
+      this.portalHost.setAttribute('aria-label', this.t('textAreaPortalLabel'));
+      if (this.theme && this.theme !== 'auto') {
+        this.portalHost.setAttribute('data-theme', this.theme);
+      } else {
+        this.portalHost.removeAttribute('data-theme');
+      }
+    }
+    if (this.portalHost.parentNode !== target) {
+      target.append(this.portalHost);
+    }
+    const baseCss = WarTextArea.styles
+      .map((s) => ('cssText' in s ? s.cssText : ''))
+      .join('\n');
+    const tokenOverrides = this.getTokens();
+    const tokenLines = Object.entries(tokenOverrides)
+      .map(([name, val]) => `${name}: ${val};`)
+      .join(' ');
+    const nonce = this.getEffectiveNonce();
+    render(
+      html`<style nonce=${nonce || nothing}>
+          :host { display: block; ${tokenLines} }
+          ${baseCss}
+        </style>
+        <div class="portal-content" dir=${this.resolvedDirection}>
+          ${mentionTpl}${emojiTpl}${snippetsTpl}${tooltipTpl}
+        </div>`,
+      this.portalShadow,
+    );
   }
 
   private attachThemeMutationObserver(): void {
@@ -7160,12 +7413,14 @@ export class WarTextArea extends WarElement {
     this.emitMentionsIfChanged();
 
     if (changed) {
-      this.emit<WarTextAreaChangeDetail>('text-area-change', {
+      const detail: WarTextAreaChangeDetail = {
         value: next,
         previousValue: previous,
         programmatic: true,
         source: 'reset',
-      });
+      };
+      this.emit<WarTextAreaChangeDetail>('text-area-change', detail);
+      this.emitWarChange(detail);
     }
 
     this.announce(this.t('textAreaReset'));
@@ -7181,7 +7436,7 @@ export class WarTextArea extends WarElement {
     const previous = this.value;
 
     if (this.controlled) {
-      this.emit<WarTextAreaInputDetail>(
+      const allowed = this.emit<WarTextAreaInputDetail>(
         'text-area-input',
         {
           value: valid,
@@ -7191,6 +7446,14 @@ export class WarTextArea extends WarElement {
         },
         { cancelable: true },
       );
+      if (allowed && valid !== previous) {
+        this.emitWarChange({
+          value: valid,
+          previousValue: previous,
+          programmatic: true,
+          source: 'programmatic',
+        });
+      }
       return;
     }
 
@@ -7238,13 +7501,20 @@ export class WarTextArea extends WarElement {
     this.emitMentionsIfChanged();
 
     if (valid !== previous) {
-      this.emit<WarTextAreaChangeDetail>('text-area-change', {
+      const detail: WarTextAreaChangeDetail = {
         value: valid,
         previousValue: previous,
         programmatic: true,
         source: 'programmatic',
-      });
+      };
+      this.emit<WarTextAreaChangeDetail>('text-area-change', detail);
+      this.emitWarChange(detail);
     }
+  }
+
+  private emitWarChange(detail: WarTextAreaChangeDetail): void {
+    this.lastWarChangeValue = detail.value;
+    this.emit<WarTextAreaChangeDetail>('change', detail);
   }
 
   /** Focuses the inner textarea safely; announces programmatic focus. */
@@ -10001,7 +10271,7 @@ export class WarTextArea extends WarElement {
     caretEnd = clampSelectionIndex(caretEnd, proposed.length);
 
     if (this.controlled) {
-      this.emit<WarTextAreaInputDetail>(
+      const allowed = this.emit<WarTextAreaInputDetail>(
         'text-area-input',
         {
           value: proposed,
@@ -10011,6 +10281,14 @@ export class WarTextArea extends WarElement {
         },
         { cancelable: true },
       );
+      if (allowed && proposed !== previous) {
+        this.emitWarChange({
+          value: proposed,
+          previousValue: previous,
+          programmatic: source === 'programmatic',
+          source,
+        });
+      }
 
       const textarea = this.textareaElement;
       if (textarea) {
@@ -10100,6 +10378,14 @@ export class WarTextArea extends WarElement {
     }
     this.scheduleAutosave();
     this.emitMentionsIfChanged();
+    if (proposed !== previous) {
+      this.emitWarChange({
+        value: proposed,
+        previousValue: previous,
+        programmatic: source === 'programmatic',
+        source,
+      });
+    }
 
     return { applied: true, value: proposed, caretStart, caretEnd };
   }
@@ -11084,12 +11370,16 @@ export class WarTextArea extends WarElement {
     const previous = this.committedValue;
     if (this.value === previous) return;
     this.committedValue = this.value;
-    this.emit<WarTextAreaChangeDetail>('text-area-change', {
+    const detail: WarTextAreaChangeDetail = {
       value: this.value,
       previousValue: previous,
       programmatic: false,
       source: 'user',
-    });
+    };
+    this.emit<WarTextAreaChangeDetail>('text-area-change', detail);
+    if (this.lastWarChangeValue !== this.value) {
+      this.emitWarChange(detail);
+    }
   };
 
   private handleFocus = (): void => {
@@ -11125,6 +11415,9 @@ export class WarTextArea extends WarElement {
     this.emit<WarTextAreaFocusDetail>('text-area-blur', {
       value: this.value,
     });
+    if (this.pendingExternalValue !== undefined) {
+      this.flushExternalUpdate();
+    }
     if (this.pattern === 'inline' && this.editing) {
       const related = event.relatedTarget as Node | null;
       if (!related || !this.shadowRoot?.contains(related)) {
@@ -15122,9 +15415,9 @@ export class WarTextArea extends WarElement {
           ${this.renderTransformPreview()}
           ${this.renderRecentValuesMenu()}
           ${this.renderToolbar('footer')}
-          ${this.renderMentionList()}
-          ${this.renderEmojiPicker()}
-          ${this.renderSnippetsMenu()}
+          ${this.container ? nothing : this.renderMentionList()}
+          ${this.container ? nothing : this.renderEmojiPicker()}
+          ${this.container ? nothing : this.renderSnippetsMenu()}
           ${this.renderDebugPanel()}
           ${resizeMode !== 'none' && !this.isEffectivelyDisabled && !isInlineDisplay && !showCommentPreviewPanel
             ? html`<button
@@ -15240,7 +15533,7 @@ export class WarTextArea extends WarElement {
               ${this.renderCounter(validation, box.showCount)}
             </div>`
           : nothing}
-        ${hasTooltip
+        ${hasTooltip && !this.container
           ? html`<div
               part="tooltip"
               id=${this.tooltipId}
@@ -15313,9 +15606,18 @@ export type WarTextAreaElement = WarTextArea;
 /** Registers `<war-text-area>` (or `<prefix>-text-area`). */
 export function registerWarTextArea(options?: {
   prefix?: string;
+  tagName?: string;
   registry?: CustomElementRegistry;
 }): string {
-  return defineWarElement('text-area', WarTextArea, options);
+  const tagName =
+    options?.tagName ?? `${options?.prefix ?? 'war'}-text-area`;
+  if (tagName === 'war-text-area') {
+    const registry = options?.registry ?? globalThis.customElements;
+    if (registry?.get('war-text-area')) return 'war-text-area';
+    return defineWarElement('text-area', WarTextArea, options);
+  }
+  WarTextArea.registerAs(tagName, options?.registry);
+  return tagName;
 }
 
 registerWarTextArea();

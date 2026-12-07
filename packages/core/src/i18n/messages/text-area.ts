@@ -304,6 +304,9 @@ export const en = {
   },
   textAreaDateLabel: 'Date',
   textAreaLocaleChanged: 'Language changed to {locale}',
+  textAreaExternalUpdateDeferred: 'External update pending until editing finishes',
+  textAreaExternalUpdateApplied: 'External update applied',
+  textAreaPortalLabel: 'Text editor popup',
 } as const;
 
 export const es = {
@@ -614,4 +617,8 @@ export const es = {
   },
   textAreaDateLabel: 'Fecha',
   textAreaLocaleChanged: 'Idioma cambiado a {locale}',
+  textAreaExternalUpdateDeferred:
+    'Actualización externa pendiente hasta finalizar la edición',
+  textAreaExternalUpdateApplied: 'Actualización externa aplicada',
+  textAreaPortalLabel: 'Panel emergente del editor de texto',
 } as const;
