@@ -2,6 +2,7 @@ import { parseCsv, type CsvDelimiter } from './csv-import.js';
 import type { ImportCell, ImportTable } from './import-table.js';
 import { parseJsonImport } from './json-import.js';
 import { parseXlsxImport } from './xlsx-import.js';
+import { NdjsonImportError, parseNdjson } from './ndjson.js';
 
 /**
  * GRID-A20-F24: import parser registry. Parsers stream header and row records
@@ -174,12 +175,57 @@ const xlsxParser: ImportParser = {
     ),
 };
 
+/** GRID-A20-F47: invalid lines throw with their line number; use `importNdjson` to skip and report them. */
+const ndjsonParser: ImportParser = {
+  id: 'ndjson',
+  label: 'NDJSON',
+  extensions: ['ndjson', 'jsonl'],
+  mimeTypes: ['application/x-ndjson', 'application/jsonl'],
+  sniff: (sample) => {
+    const lines = sample.split('\n').filter((line) => line.trim() !== '');
+    return (
+      lines.length >= 2 &&
+      lines
+        .slice(0, 5)
+        .every((line) => /^\s*\{.*\}\s*$/u.test(line))
+    );
+  },
+  parse: (input, options) => {
+    const text =
+      typeof input === 'string'
+        ? input
+        : new TextDecoder(
+            typeof options.encoding === 'string' ? options.encoding : 'utf-8',
+          ).decode(input instanceof Uint8Array ? input : new Uint8Array(input));
+    let table;
+    try {
+      table = parseNdjson(text, { onInvalid: 'fail' }).table;
+    } catch (error) {
+      if (error instanceof NdjsonImportError)
+        throw new ImportParserError(error.reason, 'ndjson', error.line, {
+          cause: error,
+        });
+      throw error;
+    }
+    return importTableEvents(table);
+  },
+};
+
 /** Built-in parsers, registered in order. */
-const builtInParsers: readonly ImportParser[] = [csvParser, jsonParser, xlsxParser];
+const builtInParsers: readonly ImportParser[] = [
+  csvParser,
+  jsonParser,
+  xlsxParser,
+  ndjsonParser,
+];
 
 export function resetImportParsers(): void {
   registry.clear();
-  for (const parser of builtInParsers) registerImportParser(parser);
+  for (const parser of builtInParsers)
+    registerImportParser(
+      parser,
+      parser.id === 'ndjson' ? { priority: 1 } : undefined,
+    );
 }
 resetImportParsers();
 
