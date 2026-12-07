@@ -16,9 +16,18 @@ export default buttonExample(
       'In RTL, start icons move to the right, space-between pins the end icon to the left, and directional icons flip only when mirrorIconsInRtl is enabled.',
     controls: [
       choice('direction', 'Direction', 'rtl', ['rtl', 'ltr']),
-      choice('contentAlign', 'contentAlign', 'space-between', ['start', 'center', 'end', 'space-between']),
+      choice('contentAlign', 'contentAlign', 'space-between', [
+        'start',
+        'center',
+        'end',
+        'space-between',
+      ]),
       check('mirrorIconsInRtl', 'mirrorIconsInRtl', true),
-      choice('overflow', 'Overflow', 'ellipsis', ['ellipsis', 'visible', 'wrap']),
+      choice('overflow', 'Overflow', 'ellipsis', [
+        'ellipsis',
+        'visible',
+        'wrap',
+      ]),
     ],
     render(target, { direction, contentAlign, mirrorIconsInRtl, overflow }) {
       const doc = target.ownerDocument;
@@ -27,7 +36,10 @@ export default buttonExample(
       grid.style.gap = 'var(--war-space-sm)';
       grid.style.gridTemplateColumns = 'repeat(auto-fit, minmax(220px, 1fr))';
 
-      for (const dir of [String(direction), direction === 'rtl' ? 'ltr' : 'rtl']) {
+      for (const dir of [
+        String(direction),
+        direction === 'rtl' ? 'ltr' : 'rtl',
+      ]) {
         const box = doc.createElement('div');
         box.dir = dir;
         box.style.display = 'grid';
@@ -39,7 +51,9 @@ export default buttonExample(
 
         const directional = button(
           doc,
-          dir === 'rtl' ? 'التالي إلى لوحة التحكم الرئيسية' : 'Next to main dashboard overview',
+          dir === 'rtl'
+            ? 'التالي إلى لوحة التحكم الرئيسية'
+            : 'Next to main dashboard overview',
           [
             ['full-width', ''],
             ['content-align', String(contentAlign)],
@@ -47,7 +61,8 @@ export default buttonExample(
             ['start-icon', 'arrow-right'],
           ],
         );
-        if (mirrorIconsInRtl) directional.setAttribute('mirror-icons-in-rtl', '');
+        if (mirrorIconsInRtl)
+          directional.setAttribute('mirror-icons-in-rtl', '');
         const endArrow = doc.createElement('span');
         endArrow.slot = 'end';
         endArrow.setAttribute('data-directional', '');
@@ -63,7 +78,8 @@ export default buttonExample(
             ['start-icon', 'check'],
           ],
         );
-        if (mirrorIconsInRtl) nonDirectional.setAttribute('mirror-icons-in-rtl', '');
+        if (mirrorIconsInRtl)
+          nonDirectional.setAttribute('mirror-icons-in-rtl', '');
 
         box.append(heading, directional, nonDirectional);
         grid.append(box);

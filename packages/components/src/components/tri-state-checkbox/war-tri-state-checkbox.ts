@@ -324,6 +324,9 @@ export class WarTriStateCheckbox extends WarElement {
 
   private readonly localize = new LocalizeController(this);
   private readonly internals = this.attachInternals?.();
+  /** When true every transition collapses to 0ms so tests never wait on timers. */
+  static testMode = false;
+
   private controlled: WarTriState | undefined;
   private active: WarTriState = 'unchecked';
   private initialized = false;
@@ -600,12 +603,26 @@ export class WarTriStateCheckbox extends WarElement {
   }
 
   protected override updated(): void {
+    this.syncTestHooks();
     this.internals?.setFormValue?.(this.formValue());
     const v = this.validity;
     this.internals?.setValidity?.(
       v.valid ? {} : { valueMissing: v.valueMissing, customError: v.customError },
       v.valid ? undefined : this.validationMessage,
     );
+  }
+
+  /** Mirrors the control state onto data-war-* attributes for deterministic tests. */
+  private syncTestHooks(): void {
+    const state = this.getState();
+    const flag = (name: string, on: boolean) =>
+      this.toggleAttribute(`data-war-${name}`, on);
+    this.dataset.warState = state;
+    flag('indeterminate', state === 'indeterminate');
+    flag('checked', state === 'checked');
+    flag('disabled', this.disabled || this.formDisabled);
+    flag('readonly', this.readOnly);
+    flag('invalid', this.showError() && !this.validity.valid);
   }
 
   private initialState(): WarTriState {
@@ -814,7 +831,7 @@ export class WarTriStateCheckbox extends WarElement {
       }}
     >
       <span part="box" class="box"><span part="indicator" aria-hidden="true"
-        style=${`transition: all ${this.animated ? this.transitionDuration : 0}ms`}
+        style=${`transition: all ${this.animated && !WarTriStateCheckbox.testMode ? this.transitionDuration : 0}ms`}
         >${state === 'checked'
           ? html`<slot name="checked-icon">${this.checkedIcon}</slot>`
           : state === 'indeterminate'

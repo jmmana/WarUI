@@ -1,6 +1,12 @@
 export {
   WarAlert,
   type WarAlertAccentPosition,
+  type WarAlertAction,
+  type WarAlertEventMap,
+  type WarAlertFormControl,
+  type WarAlertPluralForms,
+  type WarAlertSelection,
+  type WarAlertStore,
   type WarAlertBuiltinSeverity,
   type WarAlertDensity,
   type WarAlertPoliteness,

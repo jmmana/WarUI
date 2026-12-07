@@ -36,9 +36,14 @@ export function renderVue(element: ElementModel): string {
     ({ name, type }) =>
       `    ${JSON.stringify(eventName(name))}: (event: ${type}) => event instanceof CustomEvent,`,
   );
+  const untyped = element.properties.some(
+    ({ name, type }) => name === 'value' && type === 'unknown',
+  );
   if (modelsValue)
     emitDeclarations.push(
-      "    'update:modelValue': (value: string) => typeof value === \'string\',",
+      untyped
+        ? "    'update:modelValue': (value: unknown) => value !== undefined,"
+        : "    'update:modelValue': (value: string) => typeof value === \'string\',",
     );
   const listeners = element.events.map(({ name, type }) => {
     const model =

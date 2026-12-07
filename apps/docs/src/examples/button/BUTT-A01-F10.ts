@@ -26,7 +26,12 @@ export default buttonExample(
     expectedBehavior:
       'Changing customColor updates all derived shades live and lists the computed palette and contrast ratio.',
     controls: [
-      { name: 'customColor', label: 'Custom color', type: 'text', default: '#7c3aed' },
+      {
+        name: 'customColor',
+        label: 'Custom color',
+        type: 'text',
+        default: '#7c3aed',
+      },
       choice('variant', 'Variant', 'solid', variants),
       check('showPalette', 'Show derived palette', true),
     ],

@@ -332,9 +332,13 @@ test('ALER-A02 composes title, description, media, meta, messages and clamping',
   expect(part(alert, 'title')?.textContent).toBe('Update');
   expect(part(alert, 'description')?.textContent).toBe('Details');
   expect(part(alert, 'media')?.getAttribute('src')).toContain('a.png');
-  expect(part(alert, 'content')?.getAttribute('data-media-position')).toBe('top');
+  expect(part(alert, 'content')?.getAttribute('data-media-position')).toBe(
+    'top',
+  );
   expect(part(alert, 'meta')?.textContent).toContain('System');
-  expect(alert.shadowRoot?.querySelectorAll('[part="messages"] li')).toHaveLength(2);
+  expect(
+    alert.shadowRoot?.querySelectorAll('[part="messages"] li'),
+  ).toHaveLength(2);
   expect(part(alert, 'body')?.getAttribute('data-clamped')).toBe('true');
   part(alert, 'expand')?.click();
   await alert.updateComplete;
@@ -346,7 +350,12 @@ test('ALER-A02 composes title, description, media, meta, messages and clamping',
 });
 
 test('ALER-A02 loading shows a skeleton and priority collapses secondary content', async () => {
-  const alert = await make({ loading: true, priority: 'primary', compact: true, singleLine: true });
+  const alert = await make({
+    loading: true,
+    priority: 'primary',
+    compact: true,
+    singleLine: true,
+  });
   expect(part(alert, 'skeleton')).not.toBeNull();
   expect(part(alert, 'content')?.getAttribute('aria-busy')).toBe('true');
   expect(part(alert, 'base')?.getAttribute('data-density')).toBe('compact');
@@ -390,7 +399,9 @@ test('ALER-A03 auto-closes after the duration and pauses on hover', async () => 
 
 test('ALER-A03 can prevent close, show, hide, toggle and restore', async () => {
   const alert = await make();
-  alert.addEventListener('war-dismiss', (e) => e.preventDefault(), { once: true });
+  alert.addEventListener('war-dismiss', (e) => e.preventDefault(), {
+    once: true,
+  });
   expect(alert.close()).toBe(false);
   expect(alert.open).toBe(true);
   expect(alert.hide()).toBe(true);

@@ -1,4 +1,7 @@
-import type { WarButtonBreakpointMap, WarButtonNamedSize } from '@warlockcode/warui';
+import type {
+  WarButtonBreakpointMap,
+  WarButtonNamedSize,
+} from '@warlockcode/warui';
 import {
   button,
   buttonExample,
@@ -15,10 +18,32 @@ export default buttonExample(
     expectedBehavior:
       'In container mode, narrow and wide cards render different button sizes at the same viewport width; switching to viewport mode makes them match.',
     controls: [
-      choice('responsive', 'Responsive mode', 'container', ['container', 'viewport']),
-      { name: 'narrowWidth', label: 'Left card width (px)', type: 'number', default: 260, min: 160, max: 720 },
-      { name: 'wideWidth', label: 'Right card width (px)', type: 'number', default: 680, min: 200, max: 900 },
-      { name: 'containerName', label: 'containerName (optional)', type: 'text', default: 'panel' },
+      choice('responsive', 'Responsive mode', 'container', [
+        'container',
+        'viewport',
+      ]),
+      {
+        name: 'narrowWidth',
+        label: 'Left card width (px)',
+        type: 'number',
+        default: 260,
+        min: 160,
+        max: 720,
+      },
+      {
+        name: 'wideWidth',
+        label: 'Right card width (px)',
+        type: 'number',
+        default: 680,
+        min: 200,
+        max: 900,
+      },
+      {
+        name: 'containerName',
+        label: 'containerName (optional)',
+        type: 'text',
+        default: 'panel',
+      },
     ],
     render(target, { responsive, narrowWidth, wideWidth, containerName }) {
       const doc = target.ownerDocument;
@@ -50,9 +75,14 @@ export default buttonExample(
         const el = button(doc, 'Card action', [
           ['responsive', String(responsive)],
           ...(String(containerName).trim()
-            ? ([['container-name', String(containerName).trim()]] as [string, string][])
+            ? ([['container-name', String(containerName).trim()]] as [
+                string,
+                string,
+              ][])
             : []),
-        ]) as HTMLElement & { size: WarButtonBreakpointMap<WarButtonNamedSize> };
+        ]) as HTMLElement & {
+          size: WarButtonBreakpointMap<WarButtonNamedSize>;
+        };
         el.size = { base: 'xs', sm: 'lg' };
 
         card.append(heading, el);

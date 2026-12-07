@@ -104,6 +104,7 @@ export interface ExportRequest {
 }
 
 export interface ExportRunHost {
+  /** @internal */
   readonly events: ReturnType<typeof createGridEvents>;
   /** Override for tests and non-DOM hosts. */
   readonly download?: (blob: Blob, fileName: string) => boolean;

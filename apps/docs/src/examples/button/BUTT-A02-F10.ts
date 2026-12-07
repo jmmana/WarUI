@@ -16,8 +16,17 @@ export default buttonExample(
     controls: [
       { name: 'minWidth', label: 'minWidth', type: 'text', default: '6rem' },
       { name: 'maxWidth', label: 'maxWidth', type: 'text', default: '12rem' },
-      { name: 'labelText', label: 'Second label', type: 'text', default: 'Cancel changes and exit' },
-      choice('overflow', 'Overflow mode', 'ellipsis', ['ellipsis', 'wrap', 'clip']),
+      {
+        name: 'labelText',
+        label: 'Second label',
+        type: 'text',
+        default: 'Cancel changes and exit',
+      },
+      choice('overflow', 'Overflow mode', 'ellipsis', [
+        'ellipsis',
+        'wrap',
+        'clip',
+      ]),
     ],
     render(target, { minWidth, maxWidth, labelText, overflow }) {
       const doc = target.ownerDocument;
