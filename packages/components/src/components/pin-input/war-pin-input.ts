@@ -173,7 +173,7 @@ const MAX_LENGTH = 32;
  * @attr {boolean} paused - Freezes countdowns and animation.
  * @attr {boolean} loading - Locks the boxes and marks the group busy.
  * @attr {boolean} invalid - Marks the code invalid without counting an attempt.
- * @attr {string} empty-content - Text shown while nothing is entered.
+ * @attr {string} empty-text - Text shown while nothing is entered.
  * @attr {string} resize-mode - `fixed` (default) or `fit` (boxes shrink to the container).
  * @attr {string} test-id - Adds stable `data-testid` hooks.
  * @attr {boolean} log-events - Keeps a local, content-free event log.
@@ -304,7 +304,7 @@ export class WarPinInput extends WarElement {
     paused: { type: Boolean, reflect: true },
     loading: { type: Boolean, reflect: true },
     invalid: { type: Boolean, reflect: true },
-    emptyContent: { attribute: 'empty-content', reflect: true },
+    emptyText: { attribute: 'empty-text', reflect: true },
     resizeMode: { attribute: 'resize-mode', reflect: true },
     testId: { attribute: 'test-id', reflect: true },
     logEvents: { attribute: 'log-events', type: Boolean, reflect: true },
@@ -702,7 +702,7 @@ export class WarPinInput extends WarElement {
   declare paused: boolean;
   declare loading: boolean;
   declare invalid: boolean;
-  declare emptyContent: string;
+  declare emptyText: string;
   declare resizeMode: 'fixed' | 'fit';
   declare testId: string;
   declare logEvents: boolean;
@@ -758,7 +758,7 @@ export class WarPinInput extends WarElement {
     this.paused = false;
     this.loading = false;
     this.invalid = false;
-    this.emptyContent = '';
+    this.emptyText = '';
     this.resizeMode = 'fixed';
     this.testId = '';
     this.logEvents = false;
@@ -1812,8 +1812,8 @@ export class WarPinInput extends WarElement {
         this.chars.length === 0
           ? html`<slot name="empty"
               >${
-                this.emptyContent
-                  ? html`<span part="empty">${this.emptyContent}</span>`
+                this.emptyText
+                  ? html`<span part="empty">${this.emptyText}</span>`
                   : nothing
               }</slot
             >`

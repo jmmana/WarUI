@@ -90,7 +90,7 @@ test('PINI-A09-F07 errors are contained and retried', async () => {
 });
 
 test('PINI-A09-F08 empty, loading and invalid states', async () => {
-  const el = await make({ 'empty-content': 'Waiting', loading: '' });
+  const el = await make({ 'empty-text': 'Waiting', loading: '' });
   expect(el.shadowRoot?.querySelector('[part=empty]')?.textContent).toBe(
     'Waiting',
   );

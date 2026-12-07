@@ -6,7 +6,7 @@ export default pinInputDemo({
   expectedBehavior: 'Each state is visible.',
   controls: [check('loading', 'Loading'), check('invalid', 'Invalid')],
   attributes: (v) => [
-    ['empty-content', 'Type the code'],
+    ['empty-text', 'Type the code'],
     ...(v.loading ? [['loading', true] as const] : []),
     ...(v.invalid ? [['invalid', true] as const] : []),
   ],
