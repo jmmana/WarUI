@@ -31,7 +31,34 @@ export interface PdfMargins {
   readonly left: number;
 }
 
+export interface PdfWatermark {
+  /** Latin-1 text (the built-in Helvetica Bold is used). */
+  readonly text: string;
+  /** Degrees counter-clockwise. Default 45. */
+  readonly angle?: number;
+  /** 0 to 1. Default 0.15. */
+  readonly opacity?: number;
+  /** Points. Default 72. */
+  readonly fontSize?: number;
+  /** `#rrggbb`. Default `#808080`. */
+  readonly color?: string;
+  /** Default `behind` the table. */
+  readonly layer?: 'behind' | 'above';
+}
+
 export interface PdfExportOptions {
+  /** GRID-A20-F37: text drawn across every page. */
+  readonly watermark?: PdfWatermark;
+  /** GRID-A20-F43: `width` (default) shrinks columns to the printable width; `none` applies `scale`; `page` is treated as `width`. */
+  readonly fit?: 'none' | 'width' | 'page';
+  /** Factor applied to the font and columns when `fit` is `none`. Default 1. */
+  readonly scale?: number;
+  /** Smallest body font size when fitting; below it the export warns (`pdf-min-font-size`). */
+  readonly minFontSize?: number;
+  /** GRID-A20-F50: `paginate` splits columns across pages instead of shrinking them. */
+  readonly horizontalOverflow?: 'shrink' | 'paginate';
+  /** Columns repeated on every horizontal page (same as `keyColumns`). */
+  readonly repeatColumns?: readonly string[];
   /** Default `A4`. A pair is `[width, height]` in points. */
   readonly pageSize?: PdfPageSize;
   readonly orientation?: 'portrait' | 'landscape';
@@ -180,7 +207,9 @@ export function createPdf(
   const contentWidth = pageWidth - margin.left - margin.right;
   if (contentWidth < 72 || pageHeight - margin.top - margin.bottom < 144)
     throw new RangeError('The PDF margins leave no room for the table.');
-  const requestedSize = options.fontSize ?? 9;
+  const userScale =
+    options.fit === 'none' ? Math.min(4, Math.max(0.25, options.scale ?? 1)) : 1;
+  const requestedSize = (options.fontSize ?? 9) * userScale;
   const labels = {
     noRows: options.labels?.noRows ?? 'No rows',
     continued: options.labels?.continued ?? 'continued on next page',
@@ -210,14 +239,31 @@ export function createPdf(
   const natural = columns.map((_, index) => naturalAt(index, requestedSize));
 
   // Column chunks and widths per fit mode.
-  const fitMode = options.fitMode ?? 'fitWidth';
+  let fitMode: PdfFitMode =
+    options.fitMode ??
+    (options.horizontalOverflow === 'paginate' ? 'splitColumns' : 'fitWidth');
+  if (options.fit === 'none' && options.fitMode === undefined)
+    fitMode = options.horizontalOverflow === 'paginate' ? 'splitColumns' : 'clip';
+  if (fitMode === 'fitWidth' && columns.length) {
+    const wide = natural.reduce((sum, width) => sum + width, 0);
+    const factor = contentWidth / wide;
+    if (
+      factor < 1 &&
+      options.minFontSize !== undefined &&
+      requestedSize * factor < options.minFontSize
+    ) {
+      warn('pdf-min-font-size');
+      if (options.horizontalOverflow === 'paginate') fitMode = 'splitColumns';
+    }
+  }
   let size = requestedSize;
   let chunks: { indexes: number[]; widths: number[] }[];
   if (!columns.length) chunks = [{ indexes: [], widths: [] }];
   else if (fitMode === 'fitWidth') {
     const total = natural.reduce((sum, width) => sum + width, 0);
     const scale = contentWidth / total;
-    if (scale < 1) size = Math.max(requestedSize * 0.55, requestedSize * scale);
+    if (scale < 1)
+      size = Math.max(options.minFontSize ?? requestedSize * 0.55, requestedSize * scale);
     chunks = [{ indexes: columns.map((_, index) => index), widths: natural.map((width) => width * scale) }];
   } else if (fitMode === 'clip') {
     const indexes: number[] = [];
@@ -235,7 +281,7 @@ export function createPdf(
     if (total <= contentWidth + 0.01) {
       chunks = [{ indexes: columns.map((_, index) => index), widths: natural }];
     } else {
-      const keyIds = options.keyColumns ?? [columns[0]!.id];
+      const keyIds = options.repeatColumns ?? options.keyColumns ?? [columns[0]!.id];
       let keys = columns.flatMap((column, index) => (keyIds.includes(column.id) ? [index] : []));
       let keyWidths = keys.map((index) => natural[index]!);
       const keyTotal = keyWidths.reduce((sum, width) => sum + width, 0);
@@ -258,8 +304,10 @@ export function createPdf(
         current = [];
         used = 0;
       };
-      columns.forEach((_, index) => {
+      columns.forEach((column, index) => {
         if (keys.includes(index)) return;
+        if (natural[index]! >= contentWidth * 0.45 - 0.01 || natural[index]! > room + 0.01)
+          warn('pdf-column-shrunk', column.id);
         const width = Math.min(natural[index]!, room);
         if (current.length && used + width > room + 0.01) flush();
         current.push(index);
@@ -539,6 +587,7 @@ export function createPdf(
     subject: options.subject,
     rtl,
     padX,
+    watermark: options.watermark,
   });
   return {
     bytes,
@@ -572,6 +621,7 @@ interface WriteOptions {
   readonly subject: string | undefined;
   readonly rtl: boolean;
   readonly padX: number;
+  readonly watermark: PdfWatermark | undefined;
 }
 
 const encoder = new TextEncoder();
@@ -649,6 +699,8 @@ function writePdf(pages: readonly PageDraw[], options: WriteOptions): Uint8Array
     visit(options.document);
     structRoot = next++;
   }
+  const wmFont = options.watermark ? next++ : 0;
+  const wmGs = options.watermark ? next++ : 0;
   const info = next++;
   const metadata = next++;
   const total = next;
@@ -666,6 +718,25 @@ function writePdf(pages: readonly PageDraw[], options: WriteOptions): Uint8Array
   pages.forEach((page, pageIndex) => {
     const ops: string[] = [];
     const marks: StructNode[] = [];
+    const mark = options.watermark;
+    const watermarkOps = (): string[] => {
+      if (!mark || !mark.text) return [];
+      const size = Math.max(6, mark.fontSize ?? 72);
+      const angle = ((mark.angle ?? 45) * Math.PI) / 180;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const width = mark.text.length * size * 0.6;
+      const x = options.width / 2 - (cos * width) / 2 + sin * size * 0.35;
+      const y = options.height / 2 - (sin * width) / 2 - cos * size * 0.35;
+      const hex = /^#([0-9a-f]{6})$/iu.exec(mark.color ?? '#808080')?.[1] ?? '808080';
+      const [r, g, b] = [0, 2, 4].map((i) => n(parseInt(hex.slice(i, i + 2), 16) / 255));
+      return [
+        `/Artifact BMC q /WmGs gs ${r} ${g} ${b} rg`,
+        `BT /WmF ${n(size)} Tf ${n(cos)} ${n(sin)} ${n(-sin)} ${n(cos)} ${n(x)} ${n(y)} Tm ${textString(mark.text.replace(/[^\x20-\x7e]/gu, '?'))} Tj ET`,
+        'Q EMC',
+      ];
+    };
+    if (mark?.layer !== 'above') ops.push(...watermarkOps());
     if (page.fills.length) {
       ops.push('/Artifact BMC');
       for (const fill of page.fills)
@@ -717,6 +788,7 @@ function writePdf(pages: readonly PageDraw[], options: WriteOptions): Uint8Array
       });
       ops.push('EMC');
     }
+    if (mark?.layer === 'above') ops.push(...watermarkOps());
     put(contentNumbers[pageIndex]!, ...stream('', encoder.encode(ops.join('\n'))));
     parentTree.push(`${pageIndex} [${marks.map((mark) => `${mark.number} 0 R`).join(' ')}]`);
     const resources = [...fonts.entries()]
@@ -724,9 +796,15 @@ function writePdf(pages: readonly PageDraw[], options: WriteOptions): Uint8Array
       .join(' ');
     put(
       pageNumbers[pageIndex]!,
-      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(options.width)} ${n(options.height)}] /Resources << /Font << ${resources} >> >> /Contents ${contentNumbers[pageIndex]} 0 R${options.tagged ? ` /StructParents ${pageIndex} /Tabs /S` : ''} >>`,
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(options.width)} ${n(options.height)}] /Resources << /Font << ${resources}${options.watermark ? ` /WmF ${wmFont} 0 R` : ''} >>${options.watermark ? ` /ExtGState << /WmGs ${wmGs} 0 R >>` : ''} >> /Contents ${contentNumbers[pageIndex]} 0 R${options.tagged ? ` /StructParents ${pageIndex} /Tabs /S` : ''} >>`,
     );
   });
+
+  if (options.watermark) {
+    put(wmFont, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    const opacity = Math.min(1, Math.max(0, options.watermark.opacity ?? 0.15));
+    put(wmGs, `<< /Type /ExtGState /ca ${n(opacity)} /CA ${n(opacity)} >>`);
+  }
 
   // Fonts.
   for (const [font, entry] of fonts) {
