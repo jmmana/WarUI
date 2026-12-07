@@ -22,7 +22,9 @@ test('hook failures show an error state that retry clears', async () => {
   });
   const errors: string[] = [];
   el.addEventListener('war-error', (e) =>
-    errors.push((e as CustomEvent<{ message: string }>).detail.message),
+    errors.push(
+      (e as unknown as CustomEvent<{ message: string }>).detail.message,
+    ),
   );
   el.shadowRoot!.querySelector('button')!.click();
   await wait();

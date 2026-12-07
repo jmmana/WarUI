@@ -367,8 +367,9 @@ export const WarSwitch = defineComponent({
       event instanceof CustomEvent,
     announce: (event: CustomEvent<{ message: string }>) =>
       event instanceof CustomEvent,
-    error: (event: CustomEvent<{ source: string; message: string }>) =>
-      event instanceof CustomEvent,
+    error: (
+      event: CustomEvent<{ source: string; message: string; error: unknown }>,
+    ) => event instanceof CustomEvent,
     resize: (event: CustomEvent<{ compact: boolean; width: number }>) =>
       event instanceof CustomEvent,
     localechange: (event: CustomEvent<{ locale: string }>) =>
@@ -582,7 +583,11 @@ export const WarSwitch = defineComponent({
             emit('announce', event);
           },
           'on:war-error': (
-            event: CustomEvent<{ source: string; message: string }>,
+            event: CustomEvent<{
+              source: string;
+              message: string;
+              error: unknown;
+            }>,
           ) => {
             emit('error', event);
           },

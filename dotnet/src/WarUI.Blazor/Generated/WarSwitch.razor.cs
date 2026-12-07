@@ -10,7 +10,6 @@ namespace WarUI.Blazor.Generated;
 
 public sealed record WarSwitchKeyDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("action")] string Action);
 public sealed record WarSwitchAnnounceDetail([property: JsonPropertyName("message")] string Message);
-public sealed record WarSwitchErrorDetail([property: JsonPropertyName("source")] string Source, [property: JsonPropertyName("message")] string Message);
 public sealed record WarSwitchResizeDetail([property: JsonPropertyName("compact")] bool Compact, [property: JsonPropertyName("width")] double Width);
 public sealed record WarSwitchLocalechangeDetail([property: JsonPropertyName("locale")] string Locale);
 
@@ -148,7 +147,7 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public bool? TouchTargets { get; set; }
     [Parameter] public EventCallback<WarSwitchKeyDetail> OnKey { get; set; }
     [Parameter] public EventCallback<WarSwitchAnnounceDetail> OnAnnounce { get; set; }
-    [Parameter] public EventCallback<WarSwitchErrorDetail> OnError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnError { get; set; }
     [Parameter] public EventCallback<WarSwitchResizeDetail> OnResize { get; set; }
     [Parameter] public EventCallback<WarSwitchLocalechangeDetail> OnLocalechange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
@@ -430,7 +429,7 @@ public partial class WarSwitch : IAsyncDisposable
     }
 
     [JSInvokable]
-    public async Task ReceiveOnError(WarSwitchErrorDetail detail)
+    public async Task ReceiveOnError(JsonElement detail)
     {
         await OnError.InvokeAsync(detail);
     }

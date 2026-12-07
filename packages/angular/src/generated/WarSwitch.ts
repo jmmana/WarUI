@@ -333,7 +333,7 @@ export class WarSwitch implements ControlValueAccessor {
   readonly key = output<CustomEvent<{ key: string; action: string }>>();
   readonly announce = output<CustomEvent<{ message: string }>>();
   readonly errorEvent =
-    output<CustomEvent<{ source: string; message: string }>>();
+    output<CustomEvent<{ source: string; message: string; error: unknown }>>();
   readonly resize = output<CustomEvent<{ compact: boolean; width: number }>>();
   readonly localechange = output<CustomEvent<{ locale: string }>>();
   readonly change =
@@ -661,6 +661,7 @@ export class WarSwitch implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{
       source: string;
       message: string;
+      error: unknown;
     }>;
 
     this.errorEvent.emit(customEvent);

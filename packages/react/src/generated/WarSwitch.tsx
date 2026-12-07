@@ -421,7 +421,9 @@ export interface WarSwitchProps extends Omit<
   touchTargets?: boolean;
   onKey?: (event: CustomEvent<{ key: string; action: string }>) => void;
   onAnnounce?: (event: CustomEvent<{ message: string }>) => void;
-  onError?: (event: CustomEvent<{ source: string; message: string }>) => void;
+  onError?: (
+    event: CustomEvent<{ source: string; message: string; error: unknown }>,
+  ) => void;
   onResize?: (event: CustomEvent<{ compact: boolean; width: number }>) => void;
   onLocalechange?: (event: CustomEvent<{ locale: string }>) => void;
   onChange?: (
@@ -729,7 +731,13 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       };
       node.addEventListener('war-announce', handleonAnnounce);
       const handleonError = (event: Event) => {
-        onError?.(event as CustomEvent<{ source: string; message: string }>);
+        onError?.(
+          event as CustomEvent<{
+            source: string;
+            message: string;
+            error: unknown;
+          }>,
+        );
       };
       node.addEventListener('war-error', handleonError);
       const handleonResize = (event: Event) => {

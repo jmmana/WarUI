@@ -132,7 +132,7 @@ const isUser = (cause: WarSwitchCause) =>
  * @attr {'none'|'auto'} resize-mode - `auto` hides detail when narrower than `min-size`.
  * @attr {number} min-size - Width in pixels below which the switch is compact.
  * @attr {boolean} show-diagnostics - Shows render timings (off by default).
- * @fires {CustomEvent<{source:string;message:string}>} war-error - A hook or feature failed.
+ * @fires {CustomEvent<{source:string;message:string;error:unknown}>} war-error - A hook or feature failed.
  * @fires {CustomEvent<{compact:boolean;width:number}>} war-resize - Compact mode changed.
  * @csspart error-state - Failure message with retry.
  * @csspart retry - Retry button.
@@ -1588,7 +1588,7 @@ export class WarSwitch extends WarElement {
   private fail(source: string, error: unknown): void {
     const message = error instanceof Error ? error.message : String(error);
     this.errorState = message;
-    this.emit('error', { source, message });
+    this.emit('error', { source, message, error });
   }
 
   /** The message of the last failure, or an empty string. */
