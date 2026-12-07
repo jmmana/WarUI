@@ -1,5 +1,6 @@
-import { createTextColumn } from '@warlockcode/warui-core';
+import { createGrid, createTextColumn } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const subject = createTextColumn({
   type: 'text',
@@ -79,95 +80,99 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const overflow = doc.createElement('select');
-    overflow.add(new Option('ellipsis', 'ellipsis'));
-    overflow.add(new Option('clip', 'clip'));
-    const overflowLabel = doc.createElement('label');
-    overflowLabel.append('Text overflow ', overflow);
-    const toggle = (label: string) => {
-      const input = doc.createElement('input');
-      input.type = 'checkbox';
-      const wrap = doc.createElement('label');
-      wrap.append(input, ` ${label}`);
-      return { input, wrap };
-    };
-    const wrapText = toggle('Wrap text');
-    const autoRow = toggle('Auto row height');
-    const placeholder = doc.createElement('input');
-    placeholder.value = '\u2014';
-    const placeholderLabel = doc.createElement('label');
-    placeholderLabel.append('Empty placeholder ', placeholder);
-    const locale = doc.createElement('select');
-    for (const l of ['en', 'de', 'sv']) locale.add(new Option(l, l));
-    const localeLabel = doc.createElement('label');
-    localeLabel.append('Collation locale ', locale);
-    const sortButton = doc.createElement('button');
-    sortButton.type = 'button';
-    sortButton.textContent = 'Sort by subject';
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Subject order');
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Tickets');
-    table.style.cssText = 'table-layout:fixed;width:28em';
+    const rows = (sorted: Ticket[]): Ticket[] => [
+      ...sorted,
+      ...Array.from({ length: 493 }, (_, i) => ({
+        id: `T-${i + 8}`,
+        subject: `Ticket ${i + 8}: reset password`,
+      })),
+    ];
+    const grid = createGrid<Ticket>({
+      batching: 'sync',
+      rows: rows(tickets),
+      columns: [
+        { id: 'id', field: 'id', header: 'Id', width: 90 },
+        { id: 'subject', field: 'subject', header: 'Subject', width: 420 },
+      ],
+      getRowId: (row) => row.id,
+    });
+    let column = createTextColumn();
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Tickets',
+      selection: 'none',
+      renderCell: (cell, _row, columnId, value) => {
+        if (columnId !== 'subject') return false;
+        column.renderCell(cell, value as string | null);
+        column.syncTitle(cell);
+      },
+    });
+    const status = demo.output(
+      'Subject order',
+      tickets
+        .map((t) => t.subject)
+        .filter((s): s is string => !!s)
+        .join(' | '),
+      'Subject order',
+    );
+    let overflow: 'ellipsis' | 'clip' = 'ellipsis';
+    let wrapText = false;
+    let autoRow = false;
+    let placeholder = '—';
+    let locale = 'en';
     let sorted = false;
-
     const update = () => {
-      const column = createTextColumn({
-        textOverflow: overflow.value as 'ellipsis' | 'clip',
-        wrapText: wrapText.input.checked,
-        autoRowHeight: autoRow.input.checked,
-        collator: locale.value,
-        emptyPlaceholder: placeholder.value,
+      column = createTextColumn({
+        textOverflow: overflow,
+        wrapText,
+        autoRowHeight: autoRow,
+        collator: locale,
+        emptyPlaceholder: placeholder,
       });
-      const rows = sorted ? column.sort(tickets, (t) => t.subject) : tickets;
-      const head = doc.createElement('tr');
-      for (const name of ['Id', 'Subject']) {
-        const th = doc.createElement('th');
-        th.scope = 'col';
-        th.textContent = name;
-        head.append(th);
-      }
-      const cells: HTMLElement[] = [];
-      const body = rows.map((ticket) => {
-        const tr = doc.createElement('tr');
-        const id = doc.createElement('td');
-        id.textContent = ticket.id;
-        const td = doc.createElement('td');
-        const content = doc.createElement('div');
-        column.renderCell(content, ticket.subject);
-        if (column.getRowHeightMode() === 'fixed')
-          content.style.cssText += ';height:1.5em;overflow:hidden';
-        td.append(content);
-        cells.push(content);
-        tr.append(id, td);
-        return tr;
-      });
-      table.replaceChildren(head, ...body);
-      for (const cell of cells) column.syncTitle(cell);
-      status.textContent = rows
+      const ordered = sorted ? column.sort(tickets, (t) => t.subject) : tickets;
+      grid.setRows(rows(ordered));
+      demo.refresh();
+      status.value = ordered
         .map((t) => t.subject)
         .filter((s): s is string => !!s)
         .join(' | ');
     };
-    sortButton.addEventListener('click', () => {
+    demo.select(
+      'Text overflow',
+      [
+        ['ellipsis', 'ellipsis'],
+        ['clip', 'clip'],
+      ],
+      (value) => {
+        overflow = value === 'clip' ? 'clip' : 'ellipsis';
+        update();
+      },
+    );
+    demo.toggle('Wrap text', false, (on) => {
+      wrapText = on;
+      update();
+    });
+    demo.toggle('Auto row height', false, (on) => {
+      autoRow = on;
+      update();
+    });
+    const input = demo.input('Empty placeholder', { type: 'text' }, (text) => {
+      placeholder = text;
+      update();
+    });
+    input.value = placeholder;
+    demo.select(
+      'Collation locale',
+      ['en', 'de', 'sv'].map((l) => [l, l] as const),
+      (value) => {
+        locale = value;
+        update();
+      },
+    );
+    demo.button('Sort by subject', () => {
       sorted = true;
       update();
     });
-    for (const el of [overflow, locale, wrapText.input, autoRow.input])
-      el.addEventListener('change', update);
-    placeholder.addEventListener('input', update);
-    target.append(
-      overflowLabel,
-      wrapText.wrap,
-      autoRow.wrap,
-      placeholderLabel,
-      localeLabel,
-      sortButton,
-      status,
-      table,
-    );
     update();
   },
 } satisfies Example;
