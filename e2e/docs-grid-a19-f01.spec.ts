@@ -6,9 +6,9 @@ test('pages through 500 tickets and toggles button states', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A19-F01/');
-  const table = page.getByRole('table', { name: 'Tickets' });
+  const table = page.getByRole('grid', { name: 'Tickets' });
   const nav = page.getByRole('navigation', { name: 'Pagination' });
-  await expect(table.getByRole('row')).toHaveCount(26);
+  await expect(table).toHaveAttribute('aria-rowcount', '26');
   await expect(nav.getByRole('status')).toContainText('Rows 1–25 of 500');
   await expect(nav.getByRole('button', { name: 'First page' })).toHaveAttribute(
     'aria-disabled',
@@ -27,7 +27,7 @@ test('pages through 500 tickets and toggles button states', async ({
     'true',
   );
   await page.getByLabel('Enable pagination').uncheck();
-  await expect(table.getByRole('row')).toHaveCount(501);
+  await expect(table).toHaveAttribute('aria-rowcount', '501');
   await expect(
     page.getByRole('navigation', { name: 'Pagination' }),
   ).toHaveCount(0);
