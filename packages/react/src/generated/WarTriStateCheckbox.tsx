@@ -26,7 +26,10 @@ type NativeElement = HTMLElement & {
   submitWhenIndeterminate?: boolean;
   submitWhenUnchecked?: boolean;
   validator?:
-    ((state: WarTriState) => boolean | string | null | undefined) | undefined;
+    | ((
+        state: 'unchecked' | 'indeterminate' | 'checked',
+      ) => boolean | string | null | undefined)
+    | undefined;
   errorMessage?: string;
   validationTiming?: 'onChange' | 'onBlur' | 'onSubmit';
   description?: string;
@@ -84,7 +87,10 @@ export interface WarTriStateCheckboxProps extends Omit<
   submitWhenIndeterminate?: boolean;
   submitWhenUnchecked?: boolean;
   validator?:
-    ((state: WarTriState) => boolean | string | null | undefined) | undefined;
+    | ((
+        state: 'unchecked' | 'indeterminate' | 'checked',
+      ) => boolean | string | null | undefined)
+    | undefined;
   errorMessage?: string;
   validationTiming?: 'onChange' | 'onBlur' | 'onSubmit';
   description?: string;

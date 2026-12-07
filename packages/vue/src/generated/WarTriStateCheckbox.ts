@@ -25,7 +25,10 @@ type NativeElement = HTMLElement & {
   submitWhenIndeterminate?: boolean;
   submitWhenUnchecked?: boolean;
   validator?:
-    ((state: WarTriState) => boolean | string | null | undefined) | undefined;
+    | ((
+        state: 'unchecked' | 'indeterminate' | 'checked',
+      ) => boolean | string | null | undefined)
+    | undefined;
   errorMessage?: string;
   validationTiming?: 'onChange' | 'onBlur' | 'onSubmit';
   description?: string;
@@ -68,7 +71,9 @@ export const WarTriStateCheckbox = defineComponent({
     submitWhenUnchecked: { type: Boolean, default: undefined },
     validator: {
       type: null as unknown as PropType<
-        | ((state: WarTriState) => boolean | string | null | undefined)
+        | ((
+            state: 'unchecked' | 'indeterminate' | 'checked',
+          ) => boolean | string | null | undefined)
         | undefined
       >,
     },

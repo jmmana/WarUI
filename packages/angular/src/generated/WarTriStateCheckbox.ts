@@ -30,7 +30,10 @@ type NativeElement = HTMLElement & {
   submitWhenIndeterminate?: boolean;
   submitWhenUnchecked?: boolean;
   validator?:
-    ((state: WarTriState) => boolean | string | null | undefined) | undefined;
+    | ((
+        state: 'unchecked' | 'indeterminate' | 'checked',
+      ) => boolean | string | null | undefined)
+    | undefined;
   errorMessage?: string;
   validationTiming?: 'onChange' | 'onBlur' | 'onSubmit';
   description?: string;
@@ -81,7 +84,10 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
   readonly submitWhenIndeterminate = input<boolean>();
   readonly submitWhenUnchecked = input<boolean>();
   readonly validator = input<
-    ((state: WarTriState) => boolean | string | null | undefined) | undefined
+    | ((
+        state: 'unchecked' | 'indeterminate' | 'checked',
+      ) => boolean | string | null | undefined)
+    | undefined
   >();
   readonly errorMessage = input<string>();
   readonly validationTiming = input<'onChange' | 'onBlur' | 'onSubmit'>();

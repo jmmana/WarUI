@@ -128,7 +128,9 @@ export class WarTriStateCheckbox extends WarElement {
   declare submitWhenIndeterminate: boolean;
   declare submitWhenUnchecked: boolean;
   declare validator:
-    | ((state: WarTriState) => boolean | string | null | undefined)
+    | ((
+        state: 'unchecked' | 'indeterminate' | 'checked',
+      ) => boolean | string | null | undefined)
     | undefined;
   declare errorMessage: string;
   declare validationTiming: 'onChange' | 'onBlur' | 'onSubmit';
