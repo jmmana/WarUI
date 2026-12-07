@@ -7,7 +7,7 @@
 **137 components · Web Components, React, Angular, Vue and Blazor · one live example for every feature · no premium tier, ever**
 
 <!-- Header buttons, download cards and the last sections: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
-<a href="https://ui.warlockcode.com/components/"><img alt="Live examples" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/button-live-examples.svg" height="36"></a>
+<a href="https://warui.warlockcode.com/components/"><img alt="Live examples" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/button-live-examples.svg" height="36"></a>
 <a href="https://warui.warlockcode.com"><img alt="Website" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/button-website.svg" height="36"></a>
 
 <a href="#downloads"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/WarUI/badges/total-dark.svg"><img alt="Total downloads across PyPI, npm and NuGet" src="https://raw.githubusercontent.com/jmmana/WarUI/badges/total-light.svg"></picture></a>
@@ -22,7 +22,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/jmmana/warui?style=flat)](https://github.com/jmmana/warui/stargazers)
 [![Issues](https://img.shields.io/github/issues/jmmana/warui)](https://github.com/jmmana/warui/issues)
 
-[Website](https://warui.warlockcode.com) · [Live examples](https://ui.warlockcode.com/components/) · [Progress](#progress-by-component) · [Roadmap](#roadmap) · [Contribute](#join-the-project)
+[Website](https://warui.warlockcode.com) · [Live examples](https://warui.warlockcode.com/components/) · [Progress](#progress-by-component) · [Roadmap](#roadmap) · [Contribute](#join-the-project)
 
 </div>
 
@@ -281,7 +281,7 @@ Performance targets are hypotheses until independently measured.
 
 ## Learn by doing
 
-The docs portal at **[warui.warlockcode.com](https://warui.warlockcode.com)** (live examples at [ui.warlockcode.com/components](https://ui.warlockcode.com/components/)) shows every shipped feature with a live example, controls you can change, source for each framework, the API reference and the expected behaviour. Every example links to its issue, so you can follow a feature from idea to release.
+The docs portal at **[warui.warlockcode.com](https://warui.warlockcode.com)** (live examples at [warui.warlockcode.com/components](https://warui.warlockcode.com/components/)) shows every shipped feature with a live example, controls you can change, source for each framework, the API reference and the expected behaviour. Every example links to its issue, so you can follow a feature from idea to release.
 
 ## Roadmap
 

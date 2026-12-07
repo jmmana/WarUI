@@ -13,7 +13,7 @@ nuget = ["WarUI.Blazor"]
 [[buttons]]
 label = "Live examples"
 icon = "play"
-url = "https://ui.warlockcode.com/components/"
+url = "https://warui.warlockcode.com/components/"
 
 [[buttons]]
 label = "Website"
