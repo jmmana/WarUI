@@ -43,10 +43,13 @@ test.describe('example page', () => {
       page.getByRole('textbox', { name: 'Fixture value' }),
     ).toHaveValue('WarUI');
 
-    await page.getByRole('tab', { name: 'React' }).click();
-    await expect(page.getByRole('tabpanel', { name: 'React' })).toContainText(
+    // Layout v2: source is in the Example tab (frameworks with identical code share a tab) and the API is a collapsed panel.
+    await page.getByRole('tab', { name: 'Example', exact: true }).click();
+    await page.getByRole('tab', { name: /React/ }).click();
+    await expect(page.getByRole('tabpanel', { name: /React/ })).toContainText(
       '<WarFixture',
     );
+    await page.getByText('API reference', { exact: true }).click();
     await expect(
       page.getByRole('table', { name: 'war-fixture manifest' }),
     ).toContainText('war-change');
@@ -61,7 +64,9 @@ test('persists theme, density and direction through navigation', async ({
   page,
 }) => {
   await page.goto('/');
-  await page.getByLabel('Theme').selectOption('high-contrast');
+  // Layout v2 header: high contrast is a switch and density and direction live in the Display menu.
+  await page.getByText('Display', { exact: true }).click();
+  await page.getByLabel('High contrast').check();
   await page.getByLabel('Density').selectOption('compact');
   await page.getByLabel('Direction').selectOption('rtl');
   await page.reload();
