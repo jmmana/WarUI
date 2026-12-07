@@ -18,6 +18,13 @@ public partial class WarPasswordInput : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public string? Value { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public double? MinLength { get; set; }
+    [Parameter] public double? MaxLength { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? AccessibleName { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Autocomplete { get; set; }
     [Parameter] public bool? Revealable { get; set; }
@@ -39,9 +46,19 @@ public partial class WarPasswordInput : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnVisibilityChange { get; set; }
     [Parameter] public RenderFragment? ToggleContent { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
+    [CascadingParameter] private EditContext? EditContext { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["name"] = Name,
+        ["required"] = Required,
+        ["minlength"] = MinLength,
+        ["maxlength"] = MaxLength,
+        ["hint"] = Hint,
+        ["error"] = Error,
+        ["aria-label"] = AccessibleName,
         ["label"] = Label,
         ["autocomplete"] = Autocomplete,
         ["revealable"] = Revealable,
@@ -79,6 +96,13 @@ public partial class WarPasswordInput : IAsyncDisposable
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
             ["value"] = Value,
+            ["name"] = Name,
+            ["required"] = Required,
+            ["minLength"] = MinLength,
+            ["maxLength"] = MaxLength,
+            ["hint"] = Hint,
+            ["error"] = Error,
+            ["accessibleName"] = AccessibleName,
             ["label"] = Label,
             ["autocomplete"] = Autocomplete,
             ["revealable"] = Revealable,

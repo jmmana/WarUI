@@ -10,6 +10,13 @@ import {
 
 type NativeElement = HTMLElement & {
   value?: string;
+  name?: string;
+  required?: boolean;
+  minLength?: number;
+  maxLength?: number;
+  hint?: string;
+  error?: string;
+  accessibleName?: string;
   label?: string;
   autocomplete?: string;
   revealable?: boolean;
@@ -33,6 +40,13 @@ type NativeElement = HTMLElement & {
 export interface WarPasswordInputProps extends Omit<
   HTMLAttributes<HTMLElement>,
   | 'value'
+  | 'name'
+  | 'required'
+  | 'minLength'
+  | 'maxLength'
+  | 'hint'
+  | 'error'
+  | 'accessibleName'
   | 'label'
   | 'autocomplete'
   | 'revealable'
@@ -55,6 +69,13 @@ export interface WarPasswordInputProps extends Omit<
   | 'onVisibilityChange'
 > {
   value?: string;
+  name?: string;
+  required?: boolean;
+  minLength?: number;
+  maxLength?: number;
+  hint?: string;
+  error?: string;
+  accessibleName?: string;
   label?: string;
   autocomplete?: string;
   revealable?: boolean;
@@ -81,6 +102,13 @@ export const WarPasswordInput = forwardRef<HTMLElement, WarPasswordInputProps>(
   function WarPasswordInput(
     {
       value,
+      name,
+      required,
+      minLength,
+      maxLength,
+      hint,
+      error,
+      accessibleName,
       label,
       autocomplete,
       revealable,
@@ -112,6 +140,13 @@ export const WarPasswordInput = forwardRef<HTMLElement, WarPasswordInputProps>(
       const node = element.current;
       if (!node) return;
       if (value !== undefined) node.value = value;
+      if (name !== undefined) node.name = name;
+      if (required !== undefined) node.required = required;
+      if (minLength !== undefined) node.minLength = minLength;
+      if (maxLength !== undefined) node.maxLength = maxLength;
+      if (hint !== undefined) node.hint = hint;
+      if (error !== undefined) node.error = error;
+      if (accessibleName !== undefined) node.accessibleName = accessibleName;
       if (label !== undefined) node.label = label;
       if (autocomplete !== undefined) node.autocomplete = autocomplete;
       if (revealable !== undefined) node.revealable = revealable;

@@ -9,6 +9,13 @@ import {
 
 type NativeElement = HTMLElement & {
   value?: string;
+  name?: string;
+  required?: boolean;
+  minLength?: number;
+  maxLength?: number;
+  hint?: string;
+  error?: string;
+  accessibleName?: string;
   label?: string;
   autocomplete?: string;
   revealable?: boolean;
@@ -34,6 +41,13 @@ export const WarPasswordInput = defineComponent({
   inheritAttrs: false,
   props: {
     value: String,
+    name: String,
+    required: { type: Boolean, default: undefined },
+    minLength: Number,
+    maxLength: Number,
+    hint: String,
+    error: String,
+    accessibleName: String,
     label: String,
     autocomplete: String,
     revealable: { type: Boolean, default: undefined },
@@ -65,6 +79,14 @@ export const WarPasswordInput = defineComponent({
         const node = control.value;
         if (!node) return;
         if (props.value !== undefined) node.value = props.value;
+        if (props.name !== undefined) node.name = props.name;
+        if (props.required !== undefined) node.required = props.required;
+        if (props.minLength !== undefined) node.minLength = props.minLength;
+        if (props.maxLength !== undefined) node.maxLength = props.maxLength;
+        if (props.hint !== undefined) node.hint = props.hint;
+        if (props.error !== undefined) node.error = props.error;
+        if (props.accessibleName !== undefined)
+          node.accessibleName = props.accessibleName;
         if (props.label !== undefined) node.label = props.label;
         if (props.autocomplete !== undefined)
           node.autocomplete = props.autocomplete;
