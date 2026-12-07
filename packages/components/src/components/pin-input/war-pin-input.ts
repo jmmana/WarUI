@@ -6,9 +6,15 @@ import {
   type PropertyValues,
 } from 'lit';
 import { live } from 'lit/directives/live.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { clamp, enumOr } from '../../base/variants.js';
+import {
+  normalizeDigits,
+  type Message,
+  type MessageValues,
+} from '@warlockcode/warui-core';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   PIN_AUTOCOMPLETE,
@@ -24,6 +30,27 @@ import {
   placeChars,
   type PinRules,
 } from './pin-input-model.js';
+import {
+  PIN_INPUT_KEYMAP,
+  describePinInput,
+  summarizePinInputChanges,
+  type PinInputKey,
+} from './pin-input-a11y.js';
+import { PIN_INPUT_STATES } from './pin-input-theme.js';
+import {
+  formatPinInputNumber,
+  formatPinInputTime,
+  localizePinDigit,
+  onPinInputMessages,
+  pinInputMessage,
+  pinInputPseudo,
+} from './pin-input-i18n.js';
+import {
+  subscribePinInputTick,
+  type PinInputSnapshot,
+} from './pin-input-runtime.js';
+import { devWarn } from '../../base/dev-warn.js';
+import { LiveRegionController } from '../../controllers/live-region.js';
 
 export type WarPinInputType = 'numeric' | 'alphanumeric' | 'custom';
 export type WarPinInputCase = 'preserve' | 'upper' | 'lower';
@@ -110,6 +137,48 @@ const MAX_LENGTH = 32;
  * @fires {CustomEvent<{value:string}>} war-change - The user changed the code.
  * @fires {CustomEvent<{value:string}>} war-complete - The user filled every box.
  * @fires {CustomEvent<{reason:'charset'}>} war-reject - Characters were refused; carries no text.
+ * @attr {string} announce - Screen-reader verbosity: `off`, `errors` (default, only the visible messages) or `all` (progress too).
+ * @attr {string} text-alternative - `off` (default), `hidden` or `visible` text form of the boxes.
+ * @attr {boolean} keyboard-alternatives - Shows Paste and Clear buttons so no gesture is needed.
+ * @attr {string} tooltip - Help text shown on hover and focus; Escape dismisses it.
+ * @attr {boolean} show-on-focus - Opens the tooltip on focus (default true).
+ * @attr {string} motion - `auto` (default, follows the system), `reduce` or `full`.
+ * @attr {boolean} touch-targets - Enlarges boxes and buttons to at least 2.75rem.
+ * @attr {string} theme - `light`, `dark`, `auto` (follows the system) or `high-contrast`; unset inherits the page.
+ * @attr {string} density - `compact`, `comfortable` (default) or `spacious`; independent of `size`.
+ * @attr {string} palette - Group border colours: `default`, `sequential`, `diverging` or `categorical`.
+ * @attr {number} font-scale - Multiplies the text size inside the boxes (default 1).
+ * @slot label - Visible title above the boxes.
+ * @slot hint - Rich helper content below the boxes.
+ * @slot empty - Shown while no character is entered.
+ * @slot tooltip - Replaces the tooltip text.
+ * @cssprop --war-pin-input-radius - Box corner radius.
+ * @cssprop --war-pin-input-background - Box background.
+ * @cssprop --war-pin-input-color - Box text colour.
+ * @cssprop --war-pin-input-border-color - Box border colour.
+ * @attr {string} locale - Language tag; same as `lang`. Direction follows `dir` (`ltr`, `rtl`, `auto`) or the language.
+ * @attr {boolean} pseudo-locale - Expands and accents every built-in text for layout testing.
+ * @attr {string} numbering-system - Displays digits natively (`arab`, `deva`...); the value stays ASCII.
+ * @attr {string} expiry-format - `countdown` (default) or `time` (clock time of expiry).
+ * @attr {string} calendar - Calendar for the expiry time, such as `buddhist`.
+ * @attr {string} time-zone - Time zone for the expiry time.
+ * @attr {number} amount - Optional amount being confirmed, shown with `currency` or `unit`.
+ * @attr {string} currency - ISO 4217 code for `amount`.
+ * @attr {string} unit - Intl unit for `amount`.
+ * @attr {boolean} abbreviate - Short countdown texts.
+ * @attr {string} writing-mode - `horizontal-tb` (default), `vertical-rl` or `vertical-lr`.
+ * @fires {CustomEvent<{locale:string,direction:string}>} war-localechange - The resolved language changed.
+ * @attr {number} render-budget - Milliseconds per update; slower updates fire `war-perf`. 0 (default) is off.
+ * @attr {number} max-paste - Longest text processed from a paste (default 256).
+ * @attr {boolean} paused - Freezes countdowns and animation.
+ * @attr {boolean} loading - Locks the boxes and marks the group busy.
+ * @attr {boolean} invalid - Marks the code invalid without counting an attempt.
+ * @attr {string} empty-text - Text shown while nothing is entered.
+ * @attr {string} resize-mode - `fixed` (default) or `fit` (boxes shrink to the container).
+ * @attr {string} test-id - Adds stable `data-testid` hooks.
+ * @attr {boolean} log-events - Keeps a local, content-free event log.
+ * @fires {CustomEvent<{ms:number,budget:number}>} war-perf - An update exceeded the budget.
+ * @fires {CustomEvent<{message:string}>} war-error - Verification threw; call `retry()`.
  * @csspart base - Group wrapper.
  * @csspart group - Boxes of one group.
  * @csspart cell - One input box (or the single field).
@@ -188,6 +257,57 @@ export class WarPinInput extends WarElement {
     shape: { reflect: true },
     defaultValue: { attribute: 'default-value' },
     alternative: { reflect: true },
+    hostLabel: { attribute: 'aria-label' },
+    labelledBy: { attribute: 'aria-labelledby' },
+    describedBy: { attribute: 'aria-describedby' },
+    announce: { reflect: true },
+    textAlternative: { attribute: 'text-alternative', reflect: true },
+    keyboardAlternatives: {
+      attribute: 'keyboard-alternatives',
+      type: Boolean,
+      reflect: true,
+    },
+    tooltip: { reflect: true },
+    showOnFocus: {
+      attribute: 'show-on-focus',
+      converter: {
+        fromAttribute: (value: string | null) => value !== 'false',
+        toAttribute: (value: unknown) => (value ? '' : 'false'),
+      },
+    },
+    tooltipOpen: { state: true },
+    motion: { reflect: true },
+    touchTargets: { attribute: 'touch-targets', type: Boolean, reflect: true },
+    theme: { reflect: true },
+    density: { reflect: true },
+    palette: { reflect: true },
+    fontScale: { attribute: 'font-scale', type: Number, reflect: true },
+    locale: { reflect: true },
+    messages: { attribute: false },
+    pseudoLocale: {
+      attribute: 'pseudo-locale',
+      type: Boolean,
+      reflect: true,
+    },
+    numberingSystem: { attribute: 'numbering-system', reflect: true },
+    expiryFormat: { attribute: 'expiry-format', reflect: true },
+    calendar: { reflect: true },
+    timeZone: { attribute: 'time-zone', reflect: true },
+    amount: { type: Number, reflect: true },
+    currency: { reflect: true },
+    unit: { reflect: true },
+    abbreviate: { type: Boolean, reflect: true },
+    writingMode: { attribute: 'writing-mode', reflect: true },
+    clock: { attribute: false },
+    renderBudget: { attribute: 'render-budget', type: Number, reflect: true },
+    maxPaste: { attribute: 'max-paste', type: Number, reflect: true },
+    paused: { type: Boolean, reflect: true },
+    loading: { type: Boolean, reflect: true },
+    invalid: { type: Boolean, reflect: true },
+    emptyText: { attribute: 'empty-text', reflect: true },
+    resizeMode: { attribute: 'resize-mode', reflect: true },
+    testId: { attribute: 'test-id', reflect: true },
+    logEvents: { attribute: 'log-events', type: Boolean, reflect: true },
     allSelected: { state: true },
     used: { state: true },
     resendLeft: { state: true },
@@ -228,11 +348,15 @@ export class WarPinInput extends WarElement {
         inline-size: var(--war-pin-input-cell-size);
         block-size: var(--war-pin-input-cell-size);
         padding: 0;
-        border: var(--war-border-width) solid var(--war-color-border);
-        border-radius: var(--war-radius-md);
-        background: var(--war-color-surface);
-        color: var(--war-color-on-surface);
+        border: var(--war-border-width) solid
+          var(--war-pin-input-border-color, var(--war-color-border));
+        border-radius: var(--war-pin-input-radius, var(--war-radius-md));
+        background: var(--war-pin-input-background, var(--war-color-surface));
+        color: var(--war-pin-input-color, var(--war-color-on-surface));
         font: inherit;
+        font-family: var(--war-pin-input-font-family, inherit);
+        font-size: calc(1em * var(--war-pin-input-font-scale, 1));
+        font-variant-numeric: tabular-nums;
         font-weight: var(--war-font-weight-semibold);
         text-align: center;
       }
@@ -278,10 +402,15 @@ export class WarPinInput extends WarElement {
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        [part='base'][data-shake],
-        :host([success-animation][state='success']) [part='group'] {
+        :host(:not([motion='full'])) [part='base'][data-shake],
+        :host(:not([motion='full'])[success-animation][state='success'])
+          [part='group'] {
           animation: none;
         }
+      }
+      :host([motion='reduce']) * {
+        animation: none !important;
+        transition: none !important;
       }
       [part='message'] {
         display: block;
@@ -329,6 +458,139 @@ export class WarPinInput extends WarElement {
           var(--war-color-border) calc(var(--war-pin-input-cell-size) - 1px),
           var(--war-color-border) var(--war-pin-input-cell-size)
         );
+      }
+      [part='cell']:focus-visible {
+        outline: 2px solid var(--war-color-focus-ring);
+        outline-offset: 2px;
+      }
+      :host([touch-targets]) {
+        --war-pin-input-cell-size: 3rem;
+      }
+      :host([touch-targets]) button {
+        min-block-size: 2.75rem;
+        min-inline-size: 2.75rem;
+      }
+      .sr {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      [part='tooltip'],
+      [part='text'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
+      }
+      @media (forced-colors: active) {
+        [part='cell'] {
+          border-color: CanvasText;
+        }
+        [part='cell']:focus-visible {
+          outline-color: Highlight;
+        }
+        [part='cell'][data-selected] {
+          background: Highlight;
+          color: HighlightText;
+        }
+        :host([state='error']) [part='cell'] {
+          border-style: dashed;
+        }
+        :host([state='success']) [part='cell'] {
+          border-style: double;
+        }
+      }
+      :host([theme]) {
+        --war-pin-input-background: Canvas;
+        --war-pin-input-color: CanvasText;
+      }
+      :host([theme='light']) {
+        color-scheme: light;
+      }
+      :host([theme='dark']) {
+        color-scheme: dark;
+      }
+      :host([theme='auto']) {
+        color-scheme: light dark;
+      }
+      :host([theme='high-contrast']) {
+        color-scheme: light dark;
+        --war-pin-input-border-color: CanvasText;
+        --war-border-width: 3px;
+      }
+      :host([theme='high-contrast']) [part='cell']:focus-visible {
+        outline: 4px solid Highlight;
+      }
+      :host([density='compact']) {
+        --war-pin-input-gap: 0.125rem;
+      }
+      :host([density='spacious']) {
+        --war-pin-input-gap: var(--war-space-md);
+      }
+      :host([palette='sequential']) {
+        --war-pin-input-group-1: color-mix(
+          in srgb,
+          var(--war-color-primary) 50%,
+          Canvas
+        );
+        --war-pin-input-group-2: var(--war-color-primary);
+      }
+      :host([palette='diverging']) {
+        --war-pin-input-group-1: var(--war-color-info);
+        --war-pin-input-group-2: var(--war-color-warning);
+      }
+      :host([palette='categorical']) {
+        --war-pin-input-group-1: var(--war-color-primary);
+        --war-pin-input-group-2: var(--war-color-warning);
+      }
+      [part='group']:nth-of-type(odd) [part='cell'] {
+        border-color: var(
+          --war-pin-input-group-1,
+          var(--war-pin-input-border-color, var(--war-color-border))
+        );
+      }
+      [part='group']:nth-of-type(even) [part='cell'] {
+        border-color: var(
+          --war-pin-input-group-2,
+          var(--war-pin-input-border-color, var(--war-color-border))
+        );
+      }
+      :host([state='success']) [part='group'] [part='cell'] {
+        border-color: var(--war-color-success);
+      }
+      :host([state='error']) [part='group'] [part='cell'],
+      [part='group'] [part='cell'][data-mismatch] {
+        border-color: var(--war-color-danger);
+      }
+      :host([writing-mode='vertical-rl']) {
+        writing-mode: vertical-rl;
+      }
+      :host([writing-mode='vertical-lr']) {
+        writing-mode: vertical-lr;
+      }
+      [part='message'],
+      [part='amount'] {
+        display: block;
+        line-height: 1.6;
+        unicode-bidi: isolate;
+      }
+      :host([resize-mode='fit']) {
+        display: block;
+        container-type: inline-size;
+      }
+      :host([resize-mode='fit']) [part='cell']:not([data-single]) {
+        inline-size: min(
+          var(--war-pin-input-cell-size),
+          calc(80cqi / var(--war-pin-length, 6))
+        );
+      }
+      :host([paused]) * {
+        animation-play-state: paused;
+      }
+      [part='empty'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
       }
       [part='toggle'] {
         font: inherit;
@@ -398,13 +660,64 @@ export class WarPinInput extends WarElement {
   declare readonly: boolean;
   declare private disabledByForm: boolean;
 
+  declare hostLabel: string | null;
+  declare labelledBy: string | null;
+  declare describedBy: string | null;
+  declare announce: 'off' | 'errors' | 'all';
+  declare textAlternative: 'off' | 'hidden' | 'visible';
+  declare keyboardAlternatives: boolean;
+  declare tooltip: string;
+  declare showOnFocus: boolean;
+  declare private tooltipOpen: boolean;
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare touchTargets: boolean;
+  private readonly live = new LiveRegionController(this);
+  private changeLog: { filled: number; state: string }[] = [];
+  declare theme: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  declare density: 'compact' | 'comfortable' | 'spacious';
+  declare palette: 'default' | 'sequential' | 'diverging' | 'categorical';
+  declare fontScale: number;
+  declare locale: string;
+  declare messages: Readonly<Record<string, Message>> | undefined;
+  declare pseudoLocale: boolean;
+  declare numberingSystem: string;
+  declare expiryFormat: 'countdown' | 'time';
+  declare calendar: string;
+  declare timeZone: string;
+  declare amount: number | undefined;
+  declare currency: string;
+  declare unit: string;
+  declare abbreviate: boolean;
+  declare writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  private lastLocale: string | undefined;
+  private unsubscribeMessages: (() => void) | undefined;
+  declare clock:
+    | {
+        setInterval(run: () => void, ms: number): unknown;
+        clearInterval(handle: unknown): void;
+      }
+    | undefined;
+  declare renderBudget: number;
+  declare maxPaste: number;
+  declare paused: boolean;
+  declare loading: boolean;
+  declare invalid: boolean;
+  declare emptyText: string;
+  declare resizeMode: 'fixed' | 'fit';
+  declare testId: string;
+  declare logEvents: boolean;
+  private stopTimer: (() => void) | undefined;
+  private shakeTimer: ReturnType<typeof setTimeout> | undefined;
+  private renders = 0;
+  private renderStart = 0;
+  private lastError: string | undefined;
+  private readonly log: string[] = [];
   private readonly localize = new LocalizeController(this);
   private readonly internals =
     typeof this.attachInternals === 'function'
       ? this.attachInternals()
       : undefined;
   private composing = false;
-  private timer: ReturnType<typeof setInterval> | undefined;
   private shaking = false;
   private past: string[] = [];
   private future: string[] = [];
@@ -439,6 +752,43 @@ export class WarPinInput extends WarElement {
     this.defaultValue = undefined;
     this.alternative = '';
     this.autoSubmit = false;
+    this.clock = undefined;
+    this.renderBudget = 0;
+    this.maxPaste = 256;
+    this.paused = false;
+    this.loading = false;
+    this.invalid = false;
+    this.emptyText = '';
+    this.resizeMode = 'fixed';
+    this.testId = '';
+    this.logEvents = false;
+    this.locale = '';
+    this.messages = undefined;
+    this.pseudoLocale = false;
+    this.numberingSystem = '';
+    this.expiryFormat = 'countdown';
+    this.calendar = '';
+    this.timeZone = '';
+    this.amount = undefined;
+    this.currency = '';
+    this.unit = '';
+    this.abbreviate = false;
+    this.writingMode = 'horizontal-tb';
+    this.theme = undefined;
+    this.density = 'comfortable';
+    this.palette = 'default';
+    this.fontScale = 1;
+    this.hostLabel = null;
+    this.labelledBy = null;
+    this.describedBy = null;
+    this.announce = 'errors';
+    this.textAlternative = 'off';
+    this.keyboardAlternatives = false;
+    this.tooltip = '';
+    this.showOnFocus = true;
+    this.tooltipOpen = false;
+    this.motion = 'auto';
+    this.touchTargets = false;
     this.state = 'idle';
     this.errorBehavior = 'none';
     this.attempts = 0;
@@ -509,6 +859,8 @@ export class WarPinInput extends WarElement {
   }
 
   private interact(action: string): void {
+    if (this.logEvents) this.log.push(action);
+    if (this.log.length > 100) this.log.shift();
     this.emit<{ action: string }>('interaction', { action });
   }
 
@@ -556,10 +908,10 @@ export class WarPinInput extends WarElement {
   }
 
   private startTimer(): void {
-    clearInterval(this.timer);
-    this.timer = undefined;
+    this.endTimer();
+    if (this.paused) return;
     if (this.resendLeft <= 0 && this.expiresLeft <= 0) return;
-    this.timer = setInterval(() => {
+    const tick = (): void => {
       if (this.resendLeft > 0) this.resendLeft -= 1;
       if (this.expiresLeft > 0) {
         this.expiresLeft -= 1;
@@ -568,27 +920,46 @@ export class WarPinInput extends WarElement {
           this.emit<WarPinInputValueDetail>('expire', { value: this.value });
         }
       }
-      if (this.resendLeft <= 0 && this.expiresLeft <= 0) {
-        clearInterval(this.timer);
-        this.timer = undefined;
-      }
-    }, 1000);
+      if (this.resendLeft <= 0 && this.expiresLeft <= 0) this.endTimer();
+    };
+    const clock = this.clock;
+    if (clock) {
+      const handle = clock.setInterval(tick, 1000);
+      this.stopTimer = () => clock.clearInterval(handle);
+    } else this.stopTimer = subscribePinInputTick(tick);
+  }
+
+  private endTimer(): void {
+    this.stopTimer?.();
+    this.stopTimer = undefined;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.unsubscribeMessages = onPinInputMessages(() => this.requestUpdate());
+    if (this.hasUpdated) this.startTimer();
   }
 
   override disconnectedCallback(): void {
+    this.unsubscribeMessages?.();
     super.disconnectedCallback();
-    clearInterval(this.timer);
-    this.timer = undefined;
+    this.endTimer();
+    clearTimeout(this.shakeTimer);
+    this.shaking = false;
   }
 
   private async runComplete(value: string): Promise<void> {
     if (this.verify) {
       this.state = 'verifying';
+      this.lastError = undefined;
       let ok = false;
       try {
         ok = await this.verify(value);
-      } catch {
+      } catch (error) {
         ok = false;
+        this.lastError =
+          error instanceof Error ? error.message : 'Verification failed';
+        this.emit<{ message: string }>('error', { message: this.lastError });
       }
       this.state = ok ? 'success' : 'error';
     }
@@ -663,7 +1034,11 @@ export class WarPinInput extends WarElement {
 
   private get locked(): boolean {
     return (
-      this.disabled || this.disabledByForm || this.readonly || this.lockedOut
+      this.disabled ||
+      this.disabledByForm ||
+      this.readonly ||
+      this.lockedOut ||
+      this.loading
     );
   }
 
@@ -689,7 +1064,8 @@ export class WarPinInput extends WarElement {
 
   private display(index: number): string {
     const char = this.chars[index] ?? '';
-    return char && this.masked ? (this.glyph ?? char) : char;
+    if (char && this.masked) return this.glyph ?? char;
+    return localizePinDigit(char, this.localize.locale, this.numberingSystem);
   }
 
   private syncInputs(): void {
@@ -706,9 +1082,36 @@ export class WarPinInput extends WarElement {
   protected override firstUpdated(changed: PropertyValues<this>): void {
     super.firstUpdated(changed);
     if (this.autoFocus && !this.locked) this.focus();
+    if (!this.label.trim() && !this.hostLabel && !this.labelledBy)
+      devWarn('war-pin-input', 'set label, aria-label or aria-labelledby.');
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('value') || changed.has('state')) this.trackChange();
+    this.syncStates();
+    if (changed.has('paused') && this.hasUpdated) this.startTimer();
+    if (this.renderBudget > 0) {
+      const ms = performance.now() - this.renderStart;
+      if (ms > this.renderBudget)
+        this.emit<{ ms: number; budget: number }>('perf', {
+          ms,
+          budget: this.renderBudget,
+        });
+    }
+    const locale = this.localize.locale;
+    if (this.lastLocale !== undefined && this.lastLocale !== locale) {
+      this.syncInputs();
+      this.emit<{ locale: string; direction: string }>('localechange', {
+        locale,
+        direction: this.localize.direction,
+      });
+    }
+    this.lastLocale = locale;
+    if (changed.has('fontScale') && this.fontScale !== 1)
+      this.style.setProperty(
+        '--war-pin-input-font-scale',
+        String(this.fontScale),
+      );
     if (changed.has('resendIn') || changed.has('expiresIn')) {
       this.resendLeft = Math.max(0, Math.trunc(Number(this.resendIn) || 0));
       this.expiresLeft = Math.max(0, Math.trunc(Number(this.expiresIn) || 0));
@@ -720,7 +1123,7 @@ export class WarPinInput extends WarElement {
       const behavior = this.errorBehavior;
       if (behavior === 'shake' || behavior === 'shake-clear') {
         this.shaking = true;
-        setTimeout(() => {
+        this.shakeTimer = setTimeout(() => {
           this.shaking = false;
           this.requestUpdate();
         }, 400);
@@ -736,7 +1139,14 @@ export class WarPinInput extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (this.renderBudget > 0) this.renderStart = performance.now();
+    this.renders += 1;
     if (changed.has('pattern')) this.applyPattern();
+    if (changed.has('locale') && (this.locale || changed.get('locale'))) {
+      if (this.locale) this.lang = this.locale;
+      else this.removeAttribute('lang');
+      this.localize.refresh();
+    }
     if (
       this.defaultValue !== undefined &&
       !this.hasAttribute('value') &&
@@ -764,7 +1174,7 @@ export class WarPinInput extends WarElement {
     if (this.required && this.chars.length < this.count) {
       this.internals?.setValidity(
         this.chars.length === 0 ? { valueMissing: true } : { tooShort: true },
-        this.localize.message('pinIncomplete', { total: this.count }),
+        this.t('pinIncomplete', { total: this.count }),
         this.cells[0],
       );
     } else this.internals?.setValidity({});
@@ -810,7 +1220,10 @@ export class WarPinInput extends WarElement {
 
   /** Replaces the whole code with a pasted or autofilled text. */
   private setCode(text: string): void {
-    const { chars, rejected } = filterText(text, this.rules);
+    const { chars, rejected } = filterText(
+      normalizeDigits(text.slice(0, this.maxPaste)),
+      this.rules,
+    );
     if (rejected) {
       this.reject();
       this.syncInputs();
@@ -821,7 +1234,8 @@ export class WarPinInput extends WarElement {
     this.commit(next, Math.min(next.length, this.count - 1));
   }
 
-  private typeAt(index: number, text: string): void {
+  private typeAt(index: number, input: string): void {
+    const text = normalizeDigits(input);
     const { chars, rejected } = filterText(text, this.rules);
     if (rejected) this.reject();
     if (chars.length > 1) return this.setCode(text);
@@ -864,7 +1278,7 @@ export class WarPinInput extends WarElement {
     if (this.composing) return;
     if (this.locked) return this.syncInputs();
     const { chars, rejected } = filterText(
-      (event.target as HTMLInputElement).value,
+      normalizeDigits((event.target as HTMLInputElement).value),
       this.rules,
     );
     if (rejected) this.reject();
@@ -978,18 +1392,234 @@ export class WarPinInput extends WarElement {
     return this.rules.type === 'numeric' ? 'numeric' : 'text';
   }
 
+  /** Keys the component handles, for help screens. */
+  get keymap(): readonly PinInputKey[] {
+    return PIN_INPUT_KEYMAP;
+  }
+
+  /** Text form of the current state; never contains the code. */
+  describe(): string {
+    return describePinInput({
+      length: this.count,
+      filled: this.chars.length,
+      masked: this.masked,
+      state: this.state,
+    });
+  }
+
+  /** Summary of what changed since the component was created. */
+  describeChanges(): string {
+    return summarizePinInputChanges(this.changeLog);
+  }
+
+  private idText(ids: string | null): string {
+    const root = this.getRootNode() as Document | ShadowRoot;
+    return (ids ?? '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((id) => root.getElementById?.(id)?.textContent?.trim() ?? '')
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  private get accessibleName(): string {
+    return (
+      this.idText(this.labelledBy) ||
+      this.hostLabel?.trim() ||
+      this.label.trim() ||
+      this.t('pinCode')
+    );
+  }
+
+  private trackChange(): void {
+    const entry = { filled: this.chars.length, state: this.state };
+    const last = this.changeLog[this.changeLog.length - 1];
+    if (last && last.filled === entry.filled && last.state === entry.state)
+      return;
+    this.changeLog = [...this.changeLog.slice(-49), entry];
+    if (last && this.announce === 'all') this.live.announce(this.describe());
+  }
+
+  private pasteFromClipboard = async (): Promise<void> => {
+    const text = await navigator.clipboard?.readText().catch(() => '');
+    if (text && !this.locked) this.setCode(text);
+  };
+
+  private renderAssist() {
+    const description = [this.describe(), this.idText(this.describedBy)]
+      .filter(Boolean)
+      .join(' ');
+    const text = this.textAlternative;
+    return html`<span class="sr" id="description">${description}</span>${
+        text === 'visible' || text === 'hidden'
+          ? html`<span part="text" class=${text === 'hidden' ? 'sr' : ''}
+              >${this.describe()}</span
+            >`
+          : nothing
+      }${
+        this.tooltip && this.tooltipOpen
+          ? html`<span part="tooltip" role="tooltip"
+              ><slot name="tooltip">${this.tooltip}</slot></span
+            >`
+          : nothing
+      }${
+        this.keyboardAlternatives
+          ? html`<button
+                part="paste"
+                type="button"
+                ?disabled=${this.locked}
+                @click=${this.pasteFromClipboard}
+              >
+                Paste code</button
+              ><button
+                part="clear"
+                type="button"
+                ?disabled=${this.locked}
+                @click=${() => this.commit([], 0)}
+              >
+                Clear code
+              </button>`
+          : nothing
+      }`;
+  }
+
+  private syncStates(): void {
+    const filled = this.chars.length;
+    const progress =
+      filled === 0 ? 'empty' : this.complete ? 'complete' : 'partial';
+    const current = this.state === 'idle' ? progress : this.state;
+    this.dataset.state = current;
+    const states = this.internals?.states;
+    if (!states) return;
+    for (const name of PIN_INPUT_STATES) {
+      if (name === current || name === progress) states.add(name);
+      else states.delete(name);
+    }
+  }
+
+  private t(key: string, values?: MessageValues): string {
+    const locale = this.localize.locale;
+    const formatted = values
+      ? Object.fromEntries(
+          Object.entries(values).map(([name, value]) => [
+            name,
+            typeof value === 'number' && key === 'pinExpiresIn'
+              ? formatPinInputNumber(value, locale, {
+                  ...(this.numberingSystem
+                    ? { numberingSystem: this.numberingSystem }
+                    : {}),
+                })
+              : value,
+          ]),
+        )
+      : undefined;
+    const text =
+      pinInputMessage(key, locale, formatted, this.messages) ??
+      this.localize.message(key, formatted);
+    return this.pseudoLocale ? pinInputPseudo(text) : text;
+  }
+
+  private get expiryText(): string {
+    if (this.expiryFormat === 'time') {
+      return formatPinInputTime(
+        new Date(Date.now() + this.expiresLeft * 1000),
+        this.localize.locale,
+        { calendar: this.calendar, timeZone: this.timeZone },
+      );
+    }
+    if (this.abbreviate)
+      return formatPinInputNumber(this.expiresLeft, this.localize.locale, {
+        style: 'unit',
+        unit: 'second',
+        unitDisplay: 'narrow',
+      });
+    return this.t('pinExpiresIn', { s: this.expiresLeft });
+  }
+
+  private renderAmount() {
+    if (this.amount === undefined || !Number.isFinite(this.amount))
+      return nothing;
+    const options: Intl.NumberFormatOptions = this.currency
+      ? { style: 'currency', currency: this.currency }
+      : this.unit
+        ? { style: 'unit', unit: this.unit }
+        : {};
+    return html`<bdi part="amount"
+      >${formatPinInputNumber(this.amount, this.localize.locale, options)}</bdi
+    >`;
+  }
+
+  /** Content-free event log, filled while `log-events` is on. */
+  get eventLog(): readonly string[] {
+    return [...this.log];
+  }
+
+  /** Message of the last verification failure. */
+  get errorState(): string | undefined {
+    return this.lastError;
+  }
+
+  /** Runs `verify` again for the current code. */
+  async retry(): Promise<void> {
+    if (!this.complete) return;
+    this.state = 'idle';
+    await this.runComplete(this.value);
+  }
+
+  /** Snapshot for tests; never contains the code. */
+  getState(): PinInputSnapshot {
+    return {
+      length: this.count,
+      filled: this.chars.length,
+      state: this.state,
+      disabled: this.disabled || this.disabledByForm,
+      readonly: this.readonly,
+      lockedOut: this.lockedOut,
+      complete: this.complete,
+    };
+  }
+
+  /** Local diagnostics; nothing is sent anywhere. */
+  diagnostics(): { renders: number; timer: boolean; history: number } {
+    return {
+      renders: this.renders,
+      timer: this.stopTimer !== undefined,
+      history: this.past.length,
+    };
+  }
+
+  /** Releases timers and history and removes the element. */
+  destroy(): void {
+    this.past = [];
+    this.future = [];
+    this.log.length = 0;
+    this.remove();
+  }
+
+  /** Loads rarely used helpers on demand; undefined if loading fails. */
+  async loadFeature(name: 'testing' | 'theme'): Promise<unknown> {
+    try {
+      return name === 'testing'
+        ? await import('./pin-input-testing.js')
+        : await import('./pin-input-theme.js');
+    } catch {
+      return undefined;
+    }
+  }
+
   private cellLabel(index: number): string {
     const key = this.rules.type === 'numeric' ? 'pinDigit' : 'pinCharacter';
-    return this.localize.message(key, { n: index + 1, total: this.count });
+    return this.t(key, { n: index + 1, total: this.count });
   }
 
   private renderCell(index: number) {
     const numeric = this.rules.type === 'numeric';
     return html`<input
       part="cell"
+      data-testid=${this.testId ? `${this.testId}-${index}` : nothing}
       type="text"
       inputmode=${this.keyboard}
-      pattern=${numeric ? '[0-9]*' : '.*'}
+      pattern=${numeric && !this.numberingSystem ? '[0-9]*' : '.*'}
       autocomplete=${enumOr(this.autocomplete, PIN_AUTOCOMPLETE, 'one-time-code')}
       autocapitalize="off"
       autocorrect="off"
@@ -997,11 +1627,12 @@ export class WarPinInput extends WarElement {
       aria-label=${this.cellLabel(index)}
       aria-required=${this.required ? 'true' : 'false'}
       tabindex=${this.tabMode === 'each' || index === this.stop ? 0 : -1}
+      aria-description=${this.chars[index] ? 'filled' : 'empty'}
       ?data-mismatch=${index === Number(this.mismatchIndex)}
-      aria-invalid=${this.state === 'error' ? 'true' : 'false'}
+      aria-invalid=${this.state === 'error' || this.invalid ? 'true' : 'false'}
       ?data-selected=${this.allSelected && index < this.chars.length}
       ?disabled=${this.disabled || this.disabledByForm || this.boxDisabled(index)}
-      ?readonly=${this.readonly}
+      ?readonly=${this.readonly || this.loading}
       .value=${live(this.display(index))}
       @input=${(event: Event) => this.handleCellInput(event, index)}
       @keydown=${(event: KeyboardEvent) => this.handleKeydown(event, index)}
@@ -1045,9 +1676,9 @@ export class WarPinInput extends WarElement {
       autocapitalize="off"
       autocorrect="off"
       spellcheck="false"
-      aria-label=${this.label.trim() || this.localize.message('pinCode')}
+      aria-label=${this.accessibleName}
       aria-required=${this.required ? 'true' : 'false'}
-      style=${`--war-pin-length: ${this.count}`}
+      style=${styleMap({ '--war-pin-length': String(this.count) })}
       ?disabled=${this.disabled || this.disabledByForm}
       ?readonly=${this.readonly}
       .value=${live(this.value)}
@@ -1066,37 +1697,34 @@ export class WarPinInput extends WarElement {
     let text = '';
     let isError = false;
     if (this.lockedOut) {
-      text = this.localize.message('pinLocked');
+      text = this.t('pinLocked');
       isError = true;
     } else if (this.state === 'verifying') {
-      text = this.localize.message('pinVerifying');
+      text = this.t('pinVerifying');
     } else if (this.state === 'success') {
-      text = this.localize.message('pinVerified');
+      text = this.t('pinVerified');
     } else if (
       this.state === 'error' &&
       this.expiresIn > 0 &&
       this.expiresLeft === 0
     ) {
-      text = this.localize.message('pinExpired');
+      text = this.t('pinExpired');
       isError = true;
     } else if (this.error && gate) {
       text = this.error;
       isError = true;
     } else if (this.state === 'error') {
-      text = this.localize.message('pinWrong');
+      text = this.t('pinWrong');
       isError = true;
     } else if (this.hint) text = this.hint;
     const extra: string[] = [];
     if (this.attempts > 0 && this.used > 0 && !this.lockedOut)
       extra.push(
-        this.localize.message('pinAttemptsLeft', {
+        this.t('pinAttemptsLeft', {
           n: this.attempts - this.used,
         }),
       );
-    if (this.expiresLeft > 0)
-      extra.push(
-        this.localize.message('pinExpiresIn', { s: this.expiresLeft }),
-      );
+    if (this.expiresLeft > 0) extra.push(this.expiryText);
     const lines = [text, ...extra].filter(Boolean);
     return lines.length
       ? html`<span
@@ -1135,8 +1763,8 @@ export class WarPinInput extends WarElement {
     >
       ${
         this.resendLeft > 0
-          ? this.localize.message('pinResendIn', { s: this.resendLeft })
-          : this.localize.message('pinResend')
+          ? this.t('pinResendIn', { s: this.resendLeft })
+          : this.t('pinResend')
       }
     </button>`;
   }
@@ -1151,22 +1779,48 @@ export class WarPinInput extends WarElement {
             ?disabled=${this.disabled || this.disabledByForm}
             @click=${() => (this.revealed = !this.revealed)}
           >
-            ${this.localize.message('pinReveal')}
+            ${this.t('pinReveal')}
           </button>`
         : nothing;
-    return html`<div
+    return html`<slot name="label"></slot>
+      <div
         part="base"
         ?data-shake=${this.shaking}
-        aria-busy=${this.state === 'verifying' ? 'true' : 'false'}
-        aria-describedby="message"
+        aria-busy=${this.state === 'verifying' || this.loading ? 'true' : 'false'}
+        data-testid=${this.testId || nothing}
+        style=${styleMap({ '--war-pin-length': String(this.count) })}
+        aria-describedby="description message"
         role="group"
-        aria-label=${this.label.trim() || this.localize.message('pinCode')}
-        @focusin=${() => this.interact('focus')}
-        @focusout=${this.handleFocusOut}
+        aria-label=${this.accessibleName}
+        @focusin=${() => {
+          if (this.showOnFocus) this.tooltipOpen = true;
+          this.interact('focus');
+        }}
+        @focusout=${(event: FocusEvent) => {
+          this.tooltipOpen = false;
+          this.handleFocusOut(event);
+        }}
+        @pointerenter=${() => (this.tooltipOpen = true)}
+        @pointerleave=${() => (this.tooltipOpen = false)}
+        @keydown=${(event: KeyboardEvent) => {
+          if (event.key === 'Escape') this.tooltipOpen = false;
+        }}
       >
         ${this.single ? this.renderSingle() : this.renderBoxes()}${toggle}
       </div>
-      ${this.renderMessage()}${this.renderResend()}${this.renderAlternative()}`;
+      ${
+        this.chars.length === 0
+          ? html`<slot name="empty"
+              >${
+                this.emptyText
+                  ? html`<span part="empty">${this.emptyText}</span>`
+                  : nothing
+              }</slot
+            >`
+          : nothing
+      }
+      <slot name="hint"></slot>
+      ${this.renderAmount()}${this.renderAssist()}${this.renderMessage()}${this.renderResend()}${this.renderAlternative()}`;
   }
 }
 
