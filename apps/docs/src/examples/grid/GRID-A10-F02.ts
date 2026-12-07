@@ -328,7 +328,7 @@ export default {
     );
     demo.panel.append(warning);
     readout = demo.output('Filter result', '', 'Filter result');
-    json = demo.code('Email filter model');
+    json = demo.code('Serialized email model');
     json.setAttribute('aria-label', 'Filter model');
     build();
   },
