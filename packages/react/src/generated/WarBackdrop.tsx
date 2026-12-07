@@ -39,6 +39,9 @@ type NativeElement = HTMLElement & {
   closeButton?: string;
   closeLabel?: string;
   modal?: boolean;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  size?: 'sm' | 'md' | 'lg';
   label?: string | undefined;
   description?: string | undefined;
   textAlt?: 'visible' | 'sr' | undefined;
@@ -116,6 +119,9 @@ export interface WarBackdropProps extends Omit<
   | 'closeButton'
   | 'closeLabel'
   | 'modal'
+  | 'theme'
+  | 'density'
+  | 'size'
   | 'label'
   | 'description'
   | 'textAlt'
@@ -194,6 +200,9 @@ export interface WarBackdropProps extends Omit<
   closeButton?: string;
   closeLabel?: string;
   modal?: boolean;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  size?: 'sm' | 'md' | 'lg';
   label?: string | undefined;
   description?: string | undefined;
   textAlt?: 'visible' | 'sr' | undefined;
@@ -293,6 +302,9 @@ export const WarBackdrop = forwardRef<HTMLElement, WarBackdropProps>(
       closeButton,
       closeLabel,
       modal,
+      theme,
+      density,
+      size,
       label,
       description,
       textAlt,
@@ -381,6 +393,9 @@ export const WarBackdrop = forwardRef<HTMLElement, WarBackdropProps>(
       if (closeButton !== undefined) node.closeButton = closeButton;
       if (closeLabel !== undefined) node.closeLabel = closeLabel;
       if (modal !== undefined) node.modal = modal;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (size !== undefined) node.size = size;
       if (label !== undefined) node.label = label;
       if (description !== undefined) node.description = description;
       if (textAlt !== undefined) node.textAlt = textAlt;

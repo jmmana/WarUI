@@ -48,6 +48,9 @@ public partial class WarBackdrop : IAsyncDisposable
     [Parameter] public string? CloseButton { get; set; }
     [Parameter] public string? CloseLabel { get; set; }
     [Parameter] public bool? Modal { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Size { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Description { get; set; }
     [Parameter] public string? TextAlt { get; set; }
@@ -126,6 +129,9 @@ public partial class WarBackdrop : IAsyncDisposable
         ["close-button"] = CloseButton,
         ["close-label"] = CloseLabel,
         ["modal"] = Modal,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["size"] = Size,
         ["label"] = Label,
         ["description"] = Description,
         ["text-alt"] = TextAlt,
@@ -211,6 +217,9 @@ public partial class WarBackdrop : IAsyncDisposable
             ["closeButton"] = CloseButton,
             ["closeLabel"] = CloseLabel,
             ["modal"] = Modal,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["size"] = Size,
             ["label"] = Label,
             ["description"] = Description,
             ["textAlt"] = TextAlt,

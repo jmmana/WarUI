@@ -40,6 +40,9 @@ type NativeElement = HTMLElement & {
   closeButton?: string;
   closeLabel?: string;
   modal?: boolean;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  size?: 'sm' | 'md' | 'lg';
   label?: string | undefined;
   description?: string | undefined;
   textAlt?: 'visible' | 'sr' | undefined;
@@ -134,6 +137,9 @@ export class WarBackdrop {
   readonly closeButton = input<string>();
   readonly closeLabel = input<string>();
   readonly modal = input<boolean>();
+  readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly size = input<'sm' | 'md' | 'lg'>();
   readonly label = input<string | undefined>();
   readonly description = input<string | undefined>();
   readonly textAlt = input<'visible' | 'sr' | undefined>();
@@ -267,6 +273,12 @@ export class WarBackdrop {
       if (closeLabel !== undefined) control.closeLabel = closeLabel;
       const modal = this.modal();
       if (modal !== undefined) control.modal = modal;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const description = this.description();
