@@ -109,6 +109,36 @@ import {
   type WarTextAreaSyntaxSegment,
   type WarTextAreaToolbarItem,
 } from './text-area-presentation-helpers.js';
+import {
+  applyRemoteEditToText,
+  buildAnnotationSegments,
+  buildRemoteCursorSegments,
+  computeTextDiff,
+  decodeTextBytes,
+  DEFAULT_LARGE_IMPORT_WARN_BYTES,
+  DEFAULT_MAX_RECENT_VALUES,
+  DEFAULT_MAX_VERSIONS,
+  encodeTextBytes,
+  formatSavedTimestamp,
+  normalizeAutosaveInterval,
+  normalizeLineEndings,
+  parseDraftRecord,
+  parseRecentValuesStorage,
+  pushRecentValue,
+  reconcileAnnotations,
+  resolveMentionsFromText,
+  trimVersionsToLimit,
+  type WarTextAreaAnnotation,
+  type WarTextAreaAnnotationReply,
+  type WarTextAreaDiffResult,
+  type WarTextAreaDraftRecord,
+  type WarTextAreaFileEncoding,
+  type WarTextAreaLineEnding,
+  type WarTextAreaRemoteChange,
+  type WarTextAreaResolvedMention,
+  type WarTextAreaSaveState,
+  type WarTextAreaVersion,
+} from './text-area-collaboration-helpers.js';
 
 export interface WarTextAreaInputDetail {
   value: string;
@@ -252,6 +282,123 @@ export interface WarTextAreaAttachmentsChangeDetail {
   attachments: readonly WarTextAreaAttachment[];
 }
 
+export interface WarTextAreaDraftSaveDetail {
+  key: string;
+  value: string;
+  savedAt: number;
+  success: boolean;
+  error?: string;
+}
+
+export interface WarTextAreaDraftRestoreDetail {
+  key: string;
+  value: string;
+  savedAt: number;
+  conflict: boolean;
+}
+
+export interface WarTextAreaDraftClearDetail {
+  key: string;
+}
+
+export interface WarTextAreaSaveRetryDetail {
+  value: string;
+}
+
+export interface WarTextAreaAttachmentErrorDetail {
+  reason: 'max-files' | 'too-large' | 'unsupported-type' | 'upload-failed';
+  fileName?: string;
+  size?: number;
+  limit?: number;
+  message: string;
+}
+
+export interface WarTextAreaImagePasteDetail {
+  attachment: WarTextAreaAttachment;
+  mode: 'attachment' | 'inline';
+  inlineMarker?: string;
+}
+
+export interface WarTextAreaAnnotationsChangeDetail {
+  annotations: readonly WarTextAreaAnnotation[];
+}
+
+export interface WarTextAreaAnnotationSelectDetail {
+  annotation: WarTextAreaAnnotation;
+}
+
+export interface WarTextAreaAnnotationReplyDetail {
+  annotationId: string;
+  reply: WarTextAreaAnnotationReply;
+  annotations: readonly WarTextAreaAnnotation[];
+}
+
+export interface WarTextAreaVersionSaveDetail {
+  version: WarTextAreaVersion;
+  versions: readonly WarTextAreaVersion[];
+}
+
+export interface WarTextAreaVersionRestoreDetail {
+  version: WarTextAreaVersion;
+  previousValue: string;
+}
+
+export interface WarTextAreaRemoteChangeDetail {
+  change: WarTextAreaRemoteChange;
+  value: string;
+  previousValue: string;
+  selectionStart: number;
+  selectionEnd: number;
+}
+
+export interface WarTextAreaMentionsChangeDetail {
+  mentions: readonly WarTextAreaResolvedMention[];
+  ids: readonly string[];
+}
+
+export interface WarTextAreaTransformDetail {
+  action?: string;
+  originalText: string;
+  transformedText?: string;
+  applied: boolean;
+  error?: string;
+}
+
+export interface WarTextAreaImportDetail {
+  fileName: string;
+  size: number;
+  encoding: string;
+  lineEnding: string;
+  warning?: string;
+}
+
+export interface WarTextAreaExportDetail {
+  fileName: string;
+  encoding: string;
+  lineEnding: string;
+  size: number;
+}
+
+export interface WarTextAreaRecentSelectDetail {
+  value: string;
+}
+
+export interface WarTextAreaRecentClearDetail {
+  key: string;
+}
+
+export interface WarTextAreaInvalidDetail {
+  valid: false;
+  errors: readonly string[];
+  warnings: readonly string[];
+  valueMissing: boolean;
+  tooShort: boolean;
+  tooLong: boolean;
+  patternMismatch: boolean;
+  customError: boolean;
+  source: 'check' | 'report' | 'submit' | 'input' | 'blur';
+}
+
 export interface WarTextAreaStrings {
   textAreaField?: string;
   textAreaResizeHandle?: string;
@@ -357,6 +504,82 @@ export interface WarTextAreaStrings {
   textAreaChatHintModEnter?: string;
   textAreaChatSent?: string;
   textAreaAttachmentsLabel?: string;
+  textAreaDraftSaved?: string;
+  textAreaDraftRestored?: string;
+  textAreaDraftRestoredBanner?: string;
+  textAreaDraftConflictBanner?: string;
+  textAreaDraftRestoreButton?: string;
+  textAreaDraftClearButton?: string;
+  textAreaDraftCleared?: string;
+  textAreaDraftSaveFailed?: string;
+  textAreaSaveUnsaved?: string;
+  textAreaSaveSaving?: string;
+  textAreaSaveSavedJustNow?: string;
+  textAreaSaveSavedSecondsAgo?: string;
+  textAreaSaveSavedMinutesAgo?: string;
+  textAreaSaveSavedAt?: string;
+  textAreaSaveError?: string;
+  textAreaSaveRetry?: string;
+  textAreaAttachmentsLimitReached?: string;
+  textAreaAttachmentTooLarge?: string;
+  textAreaAttachmentUnsupportedType?: string;
+  textAreaAttachmentUploadFailed?: string;
+  textAreaAttachmentAltButton?: string;
+  textAreaAttachmentAltLabel?: string;
+  textAreaAttachmentAltPlaceholder?: string;
+  textAreaAttachmentAltSaved?: string;
+  textAreaImageDefaultAlt?: string;
+  textAreaImagePasted?: string;
+  textAreaAnnotationsLabel?: string;
+  textAreaAnnotationAddButton?: string;
+  textAreaAnnotationPlaceholder?: string;
+  textAreaAnnotationSubmit?: string;
+  textAreaAnnotationCancel?: string;
+  textAreaAnnotationReplyPlaceholder?: string;
+  textAreaAnnotationReplySubmit?: string;
+  textAreaAnnotationResolve?: string;
+  textAreaAnnotationReopen?: string;
+  textAreaAnnotationResolved?: string;
+  textAreaAnnotationClose?: string;
+  textAreaAnnotationMarkerLabel?: string;
+  textAreaAnnotationAdded?: string;
+  textAreaVersionsButton?: string;
+  textAreaVersionsLabel?: string;
+  textAreaVersionsSave?: string;
+  textAreaVersionsRestore?: string;
+  textAreaVersionsCompare?: string;
+  textAreaVersionsEmpty?: string;
+  textAreaVersionsClose?: string;
+  textAreaVersionRestored?: string;
+  textAreaDiffSummary?: string;
+  textAreaDiffAddedLabel?: string;
+  textAreaDiffRemovedLabel?: string;
+  textAreaCollaboratorsLabel?: string;
+  textAreaRemoteEditedBy?: string;
+  textAreaRemoteUpdated?: string;
+  textAreaTransformButton?: string;
+  textAreaTransformLoading?: string;
+  textAreaTransformPreviewTitle?: string;
+  textAreaTransformApply?: string;
+  textAreaTransformDiscard?: string;
+  textAreaTransformUndo?: string;
+  textAreaTransformApplied?: string;
+  textAreaTransformError?: string;
+  textAreaImportButton?: string;
+  textAreaExportButton?: string;
+  textAreaEncodingLabel?: string;
+  textAreaLineEndingLabel?: string;
+  textAreaImportLargeWarning?: string;
+  textAreaImportSuccess?: string;
+  textAreaImportError?: string;
+  textAreaExportSuccess?: string;
+  textAreaExportError?: string;
+  textAreaRecentValuesButton?: string;
+  textAreaRecentValuesMenuLabel?: string;
+  textAreaRecentValuesEmpty?: string;
+  textAreaRecentValuesClear?: string;
+  textAreaRecentValuesCleared?: string;
+  textAreaRecentValueSelected?: string;
 }
 
 interface ValidationSnapshot {
@@ -482,6 +705,25 @@ let nextId = 0;
  * @attr {string} highlight - Syntax highlighting preset (`query`, `mentions`, `markdown`) or JSON rules.
  * @attr {string} send-on-enter - Enter behavior (`enter`, `mod-enter`, `ctrl-enter`, `meta-enter`, `shift-enter`, `none`).
  * @attr {boolean} clear-on-send - Clears draft and attachments after an uncanceled `war-text-area-send`.
+ * @attr {boolean | number} autosave - Auto-saves drafts at an interval (default 1000ms when `true`).
+ * @attr {string} draft-key - Storage key for persisting and restoring drafts.
+ * @attr {'idle' | 'unsaved' | 'saving' | 'saved' | 'error'} save-state - External save status shown in the indicator.
+ * @attr {number | string} saved-at - Timestamp for the last successful save.
+ * @attr {boolean} attachable - Enables file attachments and previews outside chat mode.
+ * @attr {number} max-files - Maximum number of attached files allowed.
+ * @attr {number} max-file-size - Maximum size per attachment in bytes.
+ * @attr {boolean | 'attachment' | 'inline'} paste-images - Accepts pasted clipboard images as attachments or inline markers.
+ * @attr {number} max-images - Maximum number of pasted/attached images.
+ * @attr {boolean} annotatable - Enables adding comments/annotations on selected text.
+ * @attr {boolean} version-history - Enables the revision history and local diff viewer.
+ * @attr {number} max-versions - Maximum number of saved versions retained locally.
+ * @attr {boolean} import-export - Shows local file import and export controls with encoding options.
+ * @attr {'utf-8' | 'utf-16le' | 'iso-8859-1'} default-encoding - Default character encoding for import/export.
+ * @attr {'lf' | 'crlf'} default-line-ending - Default line ending mode for import/export.
+ * @attr {number} import-large-file-warn-bytes - File size threshold in bytes for displaying a large-file warning on import.
+ * @attr {boolean} recent-values - Opt-in per-field history of recent values stored locally.
+ * @attr {number} max-recent-values - Maximum number of recent field values retained.
+ * @attr {boolean} sensitive - Disables local persistence for drafts and recent values.
  * @slot prefix - Leading icon, text, or control placed before the textarea.
  * @slot suffix - Trailing icon, text, or action button placed after the textarea.
  * @slot header - Optional custom content rendered in the header toolbar area.
@@ -512,6 +754,25 @@ let nextId = 0;
  * @fires war-text-area-drop - Fired when text or a file is dropped or picked. Detail: `{ kind, text, fileName, size }`.
  * @fires war-text-area-dictation - Fired when dictation state or transcript updates. Detail: `{ state, transcript, error }`.
  * @fires war-text-area-speak - Fired when read-aloud state changes. Detail: `{ state }`.
+ * @fires war-text-area-invalid - Cancelable event fired when validation fails in `checkValidity()` or `reportValidity()`. Detail: `{ valid, errors, warnings, valueMissing, tooShort, tooLong, patternMismatch, customError, source }`.
+ * @fires war-text-area-draft-save - Fired after saving a draft. Detail: `{ key, value, savedAt, success, error }`.
+ * @fires war-text-area-draft-restore - Fired when a draft is restored. Detail: `{ key, value, savedAt, conflict }`.
+ * @fires war-text-area-draft-clear - Fired when a stored draft is cleared. Detail: `{ key }`.
+ * @fires war-text-area-save-retry - Fired when the user clicks retry on a save error. Detail: `{ value }`.
+ * @fires war-text-area-attachment-error - Fired when an attachment violates limits or fails upload. Detail: `{ reason, fileName, size, limit, message }`.
+ * @fires war-text-area-image-paste - Fired when a clipboard image is pasted. Detail: `{ attachment, mode, inlineMarker }`.
+ * @fires war-text-area-annotations-change - Fired when annotations list changes. Detail: `{ annotations }`.
+ * @fires war-text-area-annotation-select - Fired when an annotation thread is opened. Detail: `{ annotation }`.
+ * @fires war-text-area-annotation-reply - Fired when a reply is added to an annotation. Detail: `{ annotationId, reply, annotations }`.
+ * @fires war-text-area-version-save - Fired when a revision snapshot is saved. Detail: `{ version, versions }`.
+ * @fires war-text-area-version-restore - Fired when a revision is restored. Detail: `{ version, previousValue }`.
+ * @fires war-text-area-remote-change - Fired when a remote collaboration edit is applied. Detail: `{ change, value, previousValue, selectionStart, selectionEnd }`.
+ * @fires war-text-area-mentions-change - Fired when resolved mentions list changes. Detail: `{ mentions, ids }`.
+ * @fires war-text-area-transform - Fired when a transform/translate hook completes or applies. Detail: `{ action, originalText, transformedText, applied, error }`.
+ * @fires war-text-area-import - Fired when a local text file is imported. Detail: `{ fileName, size, encoding, lineEnding, warning }`.
+ * @fires war-text-area-export - Fired when text is exported to a local file. Detail: `{ fileName, encoding, lineEnding, size }`.
+ * @fires war-text-area-recent-select - Fired when a recent field value is selected. Detail: `{ value }`.
+ * @fires war-text-area-recent-clear - Fired when per-field recent values are cleared. Detail: `{ key }`.
  * @csspart base - Outer field wrapper.
  * @csspart label - Linked `<label>` element.
  * @csspart container - Box wrapping the textarea and resize handle.
@@ -571,6 +832,40 @@ let nextId = 0;
  * @csspart footer-toolbar - Toolbar rendered below the editor.
  * @csspart toolbar-item - Data-driven toolbar button item.
  * @csspart chat-hint - Documented keyboard hint in chat pattern mode.
+ * @csspart draft-bar - Draft restore or conflict notification bar.
+ * @csspart draft-clear - Button to discard a restored or conflicting draft.
+ * @csspart draft-restore - Button to apply a conflicting local draft.
+ * @csspart save-indicator - Status badge showing saving, saved with timestamp, or error state.
+ * @csspart save-retry - Retry button shown when save-state is error.
+ * @csspart attachment-preview - Image thumbnail preview inside an attachment chip.
+ * @csspart attachment-alt-button - Toggle button to edit alternative text for an image attachment.
+ * @csspart attachment-alt-input - Input for editing alternative text on an image attachment.
+ * @csspart annotation-add-button - Toolbar button to attach a comment to selected text.
+ * @csspart annotation-composer - Inline composer for adding a new annotation.
+ * @csspart annotation-markers - List of annotation markers below the field.
+ * @csspart annotation-marker - Clickable marker button for an annotation.
+ * @csspart annotation-thread - Open annotation thread with replies and resolve control.
+ * @csspart annotation-reply - Individual reply inside an annotation thread.
+ * @csspart annotation-reply-input - Input for replying to an annotation thread.
+ * @csspart versions-button - Toolbar button to toggle the revision history panel.
+ * @csspart versions-panel - Revision history and diff panel.
+ * @csspart versions-list - List of saved document versions.
+ * @csspart diff-view - Semantic diff view highlighting insertions and deletions.
+ * @csspart diff-summary - Accessible summary of character additions and removals.
+ * @csspart collaborators - Presence strip listing active remote collaborators.
+ * @csspart remote-cursors - Backdrop layer rendering remote collaborator cursor flags.
+ * @csspart remote-cursor - Remote collaborator cursor marker.
+ * @csspart transform-button - Toolbar button to invoke host transform/translate hook.
+ * @csspart transform-preview - Preview panel for host transform/translate output.
+ * @csspart transform-apply - Button to apply the transform preview.
+ * @csspart transform-discard - Button to discard the transform preview.
+ * @csspart import-button - Toolbar button to import a local file.
+ * @csspart export-button - Toolbar button to export text as a file.
+ * @csspart encoding-select - Selector for import/export character encoding.
+ * @csspart line-ending-select - Selector for import/export line endings.
+ * @csspart recent-values-button - Toolbar button to open per-field recent values menu.
+ * @csspart recent-values-menu - Menu listing recent field values.
+ * @csspart recent-values-clear - Button to clear stored recent values.
  */
 export class WarTextArea extends WarElement {
   static formAssociated = true;
@@ -818,6 +1113,79 @@ export class WarTextArea extends WarElement {
     },
     attachments: { attribute: false },
     clearOnSend: { type: Boolean, attribute: 'clear-on-send' },
+    autosave: {
+      converter: {
+        fromAttribute(value: string | null): boolean | number {
+          if (value === null) return false;
+          const trimmed = value.trim().toLowerCase();
+          if (trimmed === '' || trimmed === 'true') return true;
+          if (trimmed === 'false' || trimmed === 'off') return false;
+          const parsed = Number(trimmed);
+          return Number.isFinite(parsed) && parsed > 0 ? parsed : true;
+        },
+      },
+    },
+    draftKey: { type: String, attribute: 'draft-key' },
+    draftStorage: { attribute: false },
+    saveState: { type: String, attribute: 'save-state', reflect: true },
+    savedAt: { attribute: 'saved-at' },
+    attachable: { type: Boolean, reflect: true },
+    maxFiles: { type: Number, attribute: 'max-files' },
+    maxFileSize: { type: Number, attribute: 'max-file-size' },
+    pasteImages: {
+      attribute: 'paste-images',
+      converter: {
+        fromAttribute(value: string | null): boolean | 'attachment' | 'inline' {
+          if (value === null) return false;
+          const trimmed = value.trim().toLowerCase();
+          if (trimmed === '' || trimmed === 'true') return true;
+          if (trimmed === 'false' || trimmed === 'off') return false;
+          if (trimmed === 'inline' || trimmed === 'attachment') return trimmed;
+          return true;
+        },
+      },
+    },
+    maxImages: { type: Number, attribute: 'max-images' },
+    imagePasteHandler: { attribute: false },
+    uploadHandler: { attribute: false },
+    annotations: { attribute: false },
+    annotatable: { type: Boolean, reflect: true },
+    versions: { attribute: false },
+    versionHistory: { type: Boolean, attribute: 'version-history', reflect: true },
+    maxVersions: { type: Number, attribute: 'max-versions' },
+    cursors: { attribute: false },
+    remoteChange: { attribute: false },
+    transform: { attribute: false },
+    transformActions: { attribute: false },
+    importExport: { type: Boolean, attribute: 'import-export', reflect: true },
+    defaultEncoding: { type: String, attribute: 'default-encoding' },
+    defaultLineEnding: { type: String, attribute: 'default-line-ending' },
+    importLargeFileWarnBytes: {
+      type: Number,
+      attribute: 'import-large-file-warn-bytes',
+    },
+    recentValues: {
+      attribute: 'recent-values',
+      converter: {
+        fromAttribute(value: string | null): boolean | readonly string[] {
+          if (value === null) return false;
+          const trimmed = value.trim();
+          if (trimmed === '' || trimmed.toLowerCase() === 'true') return true;
+          if (trimmed.toLowerCase() === 'false') return false;
+          if (trimmed.startsWith('[')) {
+            try {
+              const parsed: unknown = JSON.parse(trimmed);
+              if (Array.isArray(parsed)) return parsed.map(String);
+            } catch {
+              // Ignore malformed JSON.
+            }
+          }
+          return true;
+        },
+      },
+    },
+    maxRecentValues: { type: Number, attribute: 'max-recent-values' },
+    sensitive: { type: Boolean, reflect: true },
     focused: { state: true },
     manualHeight: { state: true },
     manualWidth: { state: true },
@@ -849,6 +1217,27 @@ export class WarTextArea extends WarElement {
     hasActionsSlot: { state: true },
     hasHeaderSlot: { state: true },
     hasFooterSlot: { state: true },
+    internalSaveState: { state: true },
+    internalSavedAt: { state: true },
+    saveTimeTick: { state: true },
+    draftBannerState: { state: true },
+    draftConflictRecord: { state: true },
+    editingAltAttachmentId: { state: true },
+    altDraftText: { state: true },
+    activeAnnotationId: { state: true },
+    annotationComposerOpen: { state: true },
+    annotationComposerText: { state: true },
+    annotationReplyText: { state: true },
+    versionsOpen: { state: true },
+    selectedVersionId: { state: true },
+    transformLoading: { state: true },
+    transformPreview: { state: true },
+    transformError: { state: true },
+    canUndoTransform: { state: true },
+    selectedEncoding: { state: true },
+    selectedLineEnding: { state: true },
+    recentValuesOpen: { state: true },
+    storedRecentValues: { state: true },
   };
 
   static override styles = [
@@ -2042,6 +2431,343 @@ export class WarTextArea extends WarElement {
           border-radius: 0;
         }
       }
+
+      .draft-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--war-space-xs, 0.25rem);
+        padding-block: var(--war-space-2xs, 0.2rem);
+        padding-inline: var(--_pad-x);
+        border-block-end: 1px solid var(--war-color-border-subtle);
+        background: color-mix(in srgb, var(--war-color-info) 10%, var(--war-color-surface));
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-xs, 0.75rem);
+      }
+
+      .draft-bar-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-space-2xs, 0.25rem);
+      }
+
+      .collaborators-strip {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--war-space-xs, 0.25rem);
+        padding-block: var(--war-space-2xs, 0.2rem);
+        padding-inline: var(--_pad-x);
+        border-block-end: 1px solid var(--war-color-border-subtle);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+        font-size: var(--war-font-size-xs, 0.75rem);
+      }
+
+      .collaborator-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding-block: 0.1rem;
+        padding-inline: var(--war-space-xs, 0.35rem);
+        border-radius: var(--war-radius-full, 9999px);
+        border: 1px solid var(--war-color-border-subtle);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+      }
+
+      .collaborator-dot {
+        inline-size: 0.45rem;
+        block-size: 0.45rem;
+        border-radius: var(--war-radius-full, 9999px);
+        background: var(--war-color-primary);
+      }
+
+      .tone-primary {
+        --_cursor-color: var(--war-color-primary);
+      }
+      .tone-secondary {
+        --_cursor-color: var(--war-color-info, var(--war-color-primary));
+      }
+      .tone-accent {
+        --_cursor-color: var(--war-color-warning);
+      }
+      .tone-success {
+        --_cursor-color: var(--war-color-success);
+      }
+      .tone-warning {
+        --_cursor-color: var(--war-color-danger);
+      }
+
+      .collaborator-dot.tone-primary,
+      .collaborator-dot.tone-secondary,
+      .collaborator-dot.tone-accent,
+      .collaborator-dot.tone-success,
+      .collaborator-dot.tone-warning {
+        background: var(--_cursor-color, var(--war-color-primary));
+      }
+
+      .backdrop.is-cursors {
+        z-index: 1;
+        color: transparent;
+      }
+
+      .remote-cursor {
+        position: relative;
+        display: inline-block;
+        inline-size: 0;
+        border-inline-start: 2px solid var(--_cursor-color, var(--war-color-primary));
+        block-size: 1.1em;
+        vertical-align: text-bottom;
+      }
+
+      .remote-cursor-label {
+        position: absolute;
+        inset-block-end: 100%;
+        inset-inline-start: -1px;
+        padding-block: 0;
+        padding-inline: 0.25rem;
+        border-radius: var(--war-radius-sm, 0.2rem);
+        background: var(--_cursor-color, var(--war-color-primary));
+        color: var(--war-color-on-primary, var(--war-color-surface));
+        font-size: 0.65rem;
+        line-height: 1.25;
+        white-space: nowrap;
+      }
+
+      .remote-selection {
+        background: color-mix(in srgb, var(--_cursor-color, var(--war-color-primary)) 20%, transparent);
+        color: transparent;
+        border-radius: 2px;
+      }
+
+      mark.hl-annotation {
+        background: color-mix(in srgb, var(--war-color-warning) 24%, transparent);
+        border-block-end: 2px solid var(--war-color-warning);
+        color: transparent;
+        border-radius: 2px;
+      }
+
+      .save-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-space-xs, 0.25rem);
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-on-surface-muted, GrayText);
+      }
+
+      .save-indicator.state-saving {
+        color: var(--war-color-primary);
+      }
+
+      .save-indicator.state-saved {
+        color: var(--war-color-success);
+      }
+
+      .save-indicator.state-error {
+        color: var(--war-color-danger);
+      }
+
+      .attachment-preview {
+        inline-size: 1.75rem;
+        block-size: 1.75rem;
+        object-fit: cover;
+        border-radius: var(--war-radius-sm, 0.25rem);
+        border: 1px solid var(--war-color-border-subtle);
+      }
+
+      .attachment-chip.is-error {
+        border-color: var(--war-color-danger);
+        color: var(--war-color-danger);
+      }
+
+      .attachment-alt-editor {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-space-2xs, 0.2rem);
+      }
+
+      .inline-mini-input {
+        min-inline-size: 8rem;
+        padding-block: 0.15rem;
+        padding-inline: var(--war-space-xs, 0.35rem);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-xs, 0.75rem);
+      }
+
+      .panel-section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--war-space-xs, 0.35rem);
+        padding-block: var(--war-space-xs, 0.35rem);
+        padding-inline: var(--_pad-x);
+        border-block-start: 1px solid var(--war-color-border-subtle);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+        font-size: var(--war-font-size-xs, 0.75rem);
+      }
+
+      .panel-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--war-space-xs, 0.25rem);
+        font-weight: var(--war-font-weight-medium, 500);
+      }
+
+      .annotation-markers {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--war-space-xs, 0.25rem);
+      }
+
+      .annotation-marker {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-space-2xs, 0.25rem);
+        min-block-size: var(--_control-min);
+        padding-block: 0.15rem;
+        padding-inline: var(--war-space-xs, 0.4rem);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-xs, 0.75rem);
+        cursor: pointer;
+      }
+
+      .annotation-marker.is-active {
+        border-color: var(--war-color-primary);
+        background: color-mix(in srgb, var(--war-color-primary) 12%, var(--war-color-surface));
+      }
+
+      .annotation-marker.is-resolved {
+        opacity: 0.7;
+      }
+
+      .annotation-thread {
+        display: flex;
+        flex-direction: column;
+        gap: var(--war-space-xs, 0.35rem);
+        padding: var(--war-space-xs, 0.45rem);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface);
+      }
+
+      .annotation-quote {
+        margin: 0;
+        padding-inline-start: var(--war-space-xs, 0.4rem);
+        border-inline-start: 2px solid var(--war-color-warning);
+        color: var(--war-color-on-surface-muted, GrayText);
+        font-style: italic;
+      }
+
+      .annotation-reply {
+        padding: var(--war-space-2xs, 0.25rem) var(--war-space-xs, 0.4rem);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+      }
+
+      .versions-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--war-space-2xs, 0.25rem);
+        max-block-size: 9rem;
+        overflow-y: auto;
+      }
+
+      .version-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--war-space-xs, 0.25rem);
+        padding: var(--war-space-2xs, 0.25rem) var(--war-space-xs, 0.4rem);
+        border: 1px solid var(--war-color-border-subtle);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface);
+      }
+
+      .diff-view {
+        padding: var(--war-space-xs, 0.45rem);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface);
+        white-space: pre-wrap;
+        word-break: break-word;
+        line-height: 1.5;
+      }
+
+      .diff-view ins {
+        background: color-mix(in srgb, var(--war-color-success) 20%, transparent);
+        color: var(--war-color-on-surface);
+        text-decoration: underline;
+      }
+
+      .diff-view del {
+        background: color-mix(in srgb, var(--war-color-danger) 20%, transparent);
+        color: var(--war-color-on-surface);
+        text-decoration: line-through;
+      }
+
+      .transform-preview-text {
+        margin: 0;
+        padding: var(--war-space-xs, 0.4rem);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface);
+        white-space: pre-wrap;
+      }
+
+      .tool-select {
+        min-block-size: var(--_control-min);
+        padding-block: 0.15rem;
+        padding-inline: var(--war-space-xs, 0.35rem);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-xs, 0.75rem);
+      }
+
+      .recent-values-menu {
+        display: flex;
+        flex-direction: column;
+        gap: var(--war-space-2xs, 0.2rem);
+        padding: var(--war-space-xs, 0.4rem);
+        border-block-start: 1px solid var(--war-color-border-subtle);
+        background: var(--war-color-surface);
+      }
+
+      .recent-value-option {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        inline-size: 100%;
+        min-block-size: var(--_control-min);
+        padding-block: var(--war-space-2xs, 0.2rem);
+        padding-inline: var(--war-space-xs, 0.4rem);
+        border: 1px solid transparent;
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: transparent;
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-xs, 0.75rem);
+        text-align: start;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .recent-value-option:hover,
+      .recent-value-option:focus-visible {
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+        border-color: var(--war-color-border);
+      }
     `,
   ];
 
@@ -2395,8 +3121,127 @@ export class WarTextArea extends WarElement {
     size: number;
     type?: string;
     file?: File;
+    previewUrl?: string;
+    alt?: string;
+    status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+    error?: string;
+    inlineMarker?: string;
   }[];
   declare clearOnSend: boolean;
+  declare autosave: boolean | number;
+  declare draftKey: string;
+  declare draftStorage:
+    | {
+        getItem(key: string): string | null | Promise<string | null>;
+        setItem(key: string, value: string): void | Promise<void>;
+        removeItem(key: string): void | Promise<void>;
+      }
+    | undefined;
+  declare saveState: 'idle' | 'unsaved' | 'saving' | 'saved' | 'error';
+  declare savedAt: number | string | undefined;
+  declare attachable: boolean;
+  declare maxFiles: number | undefined;
+  declare maxFileSize: number | undefined;
+  declare pasteImages: boolean | 'attachment' | 'inline';
+  declare maxImages: number | undefined;
+  declare imagePasteHandler:
+    | ((
+        file: File,
+        attachment: {
+          id: string;
+          name: string;
+          size: number;
+          type?: string;
+          file?: File;
+          previewUrl?: string;
+          alt?: string;
+        },
+      ) =>
+        | Promise<{ url?: string; alt?: string; inlineMarker?: string } | void>
+        | { url?: string; alt?: string; inlineMarker?: string }
+        | void)
+    | undefined;
+  declare uploadHandler:
+    | ((attachment: {
+        id: string;
+        name: string;
+        size: number;
+        type?: string;
+        file?: File;
+      }) => Promise<{
+        previewUrl?: string;
+        status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+        error?: string;
+      } | void>)
+    | undefined;
+  declare annotations: readonly {
+    id: string;
+    start: number;
+    end: number;
+    quote?: string;
+    author?: string;
+    body: string;
+    createdAt?: string | number;
+    resolved?: boolean;
+    replies?: readonly {
+      id: string;
+      author?: string;
+      body: string;
+      createdAt?: string | number;
+    }[];
+  }[];
+  declare annotatable: boolean;
+  declare versions: readonly {
+    id: string;
+    value: string;
+    label?: string;
+    author?: string;
+    timestamp: number;
+  }[];
+  declare versionHistory: boolean;
+  declare maxVersions: number;
+  declare cursors: readonly {
+    id: string;
+    name: string;
+    index: number;
+    selectionEnd?: number;
+    tone?: 'primary' | 'secondary' | 'accent' | 'success' | 'warning';
+  }[];
+  declare remoteChange:
+    | {
+        id?: string;
+        start: number;
+        end: number;
+        text: string;
+        author?: string;
+        value?: string;
+      }
+    | undefined;
+  declare transform:
+    | ((request: {
+        text: string;
+        selectionStart: number;
+        selectionEnd: number;
+        selectedText: string;
+        action?: string;
+        targetLanguage?: string;
+      }) =>
+        | Promise<string | { text: string; summary?: string; language?: string }>
+        | string
+        | { text: string; summary?: string; language?: string })
+    | undefined;
+  declare transformActions: readonly {
+    id: string;
+    label: string;
+    targetLanguage?: string;
+  }[];
+  declare importExport: boolean;
+  declare defaultEncoding: 'utf-8' | 'utf-16le' | 'iso-8859-1';
+  declare defaultLineEnding: 'lf' | 'crlf';
+  declare importLargeFileWarnBytes: number;
+  declare recentValues: boolean | readonly string[];
+  declare maxRecentValues: number;
+  declare sensitive: boolean;
 
   private declare focused: boolean;
   private declare manualHeight: number | undefined;
@@ -2436,6 +3281,35 @@ export class WarTextArea extends WarElement {
   private declare hasActionsSlot: boolean;
   private declare hasHeaderSlot: boolean;
   private declare hasFooterSlot: boolean;
+  private declare internalSaveState: WarTextAreaSaveState;
+  private declare internalSavedAt: number | undefined;
+  private declare saveTimeTick: number;
+  private declare draftBannerState: 'none' | 'restored' | 'conflict';
+  private declare draftConflictRecord: WarTextAreaDraftRecord | undefined;
+  private declare editingAltAttachmentId: string | null;
+  private declare altDraftText: string;
+  private declare activeAnnotationId: string | null;
+  private declare annotationComposerOpen: boolean;
+  private declare annotationComposerText: string;
+  private declare annotationReplyText: string;
+  private declare versionsOpen: boolean;
+  private declare selectedVersionId: string | null;
+  private declare transformLoading: boolean;
+  private declare transformPreview:
+    | {
+        action?: string;
+        originalText: string;
+        text: string;
+        summary?: string;
+        language?: string;
+      }
+    | undefined;
+  private declare transformError: string;
+  private declare canUndoTransform: boolean;
+  private declare selectedEncoding: WarTextAreaFileEncoding;
+  private declare selectedLineEnding: WarTextAreaLineEnding;
+  private declare recentValuesOpen: boolean;
+  private declare storedRecentValues: readonly string[];
 
   private readonly textareaId = `war-text-area-${++nextId}`;
   private readonly reasonId = `${this.textareaId}-reason`;
@@ -2502,6 +3376,14 @@ export class WarTextArea extends WarElement {
   private lastAnnouncedError = '';
   private lastAnnouncedWarning = '';
   private lastValidateKey = '';
+  private autosaveTimer: ReturnType<typeof setTimeout> | undefined;
+  private saveTimeInterval: ReturnType<typeof setInterval> | undefined;
+  private lastAnnouncedSaveKey = '';
+  private draftRestoreChecked = false;
+  private readonly createdObjectUrls = new Set<string>();
+  private transformRequestId = 0;
+  private lastResolvedMentionsKey = '';
+  private lastRemoteAnnounceAt = 0;
   private activePointerDrag:
     | {
         pointerId: number;
@@ -2617,6 +3499,34 @@ export class WarTextArea extends WarElement {
     this.sendOnEnter = undefined;
     this.attachments = [];
     this.clearOnSend = true;
+    this.autosave = false;
+    this.draftKey = '';
+    this.draftStorage = undefined;
+    this.saveState = 'idle';
+    this.savedAt = undefined;
+    this.attachable = false;
+    this.maxFiles = undefined;
+    this.maxFileSize = undefined;
+    this.pasteImages = false;
+    this.maxImages = undefined;
+    this.imagePasteHandler = undefined;
+    this.uploadHandler = undefined;
+    this.annotations = [];
+    this.annotatable = false;
+    this.versions = [];
+    this.versionHistory = false;
+    this.maxVersions = DEFAULT_MAX_VERSIONS;
+    this.cursors = [];
+    this.remoteChange = undefined;
+    this.transform = undefined;
+    this.transformActions = [];
+    this.importExport = false;
+    this.defaultEncoding = 'utf-8';
+    this.defaultLineEnding = 'lf';
+    this.importLargeFileWarnBytes = DEFAULT_LARGE_IMPORT_WARN_BYTES;
+    this.recentValues = false;
+    this.maxRecentValues = DEFAULT_MAX_RECENT_VALUES;
+    this.sensitive = false;
     this.focused = false;
     this.manualHeight = undefined;
     this.manualWidth = undefined;
@@ -2648,6 +3558,27 @@ export class WarTextArea extends WarElement {
     this.hasActionsSlot = false;
     this.hasHeaderSlot = false;
     this.hasFooterSlot = false;
+    this.internalSaveState = 'idle';
+    this.internalSavedAt = undefined;
+    this.saveTimeTick = 0;
+    this.draftBannerState = 'none';
+    this.draftConflictRecord = undefined;
+    this.editingAltAttachmentId = null;
+    this.altDraftText = '';
+    this.activeAnnotationId = null;
+    this.annotationComposerOpen = false;
+    this.annotationComposerText = '';
+    this.annotationReplyText = '';
+    this.versionsOpen = false;
+    this.selectedVersionId = null;
+    this.transformLoading = false;
+    this.transformPreview = undefined;
+    this.transformError = '';
+    this.canUndoTransform = false;
+    this.selectedEncoding = 'utf-8';
+    this.selectedLineEnding = 'lf';
+    this.recentValuesOpen = false;
+    this.storedRecentValues = [];
     this.internals =
       typeof this.attachInternals === 'function'
         ? this.attachInternals()
@@ -2728,6 +3659,25 @@ export class WarTextArea extends WarElement {
   /** Current read-aloud state (`idle`, `speaking`, or `error`). */
   getSpeakingState(): WarTextAreaSpeakingState {
     return this.speakingState;
+  }
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    const event = new CustomEvent<T>(`war-${name}`, {
+      detail,
+      bubbles: true,
+      composed: true,
+      cancelable: options.cancelable ?? false,
+    });
+    try {
+      this.dispatchEvent(event);
+    } catch {
+      // Isolate throwing host event listeners like native DOM dispatchEvent.
+    }
+    return !event.defaultPrevented;
   }
 
   private get textareaElement(): HTMLTextAreaElement | null {
@@ -2827,6 +3777,13 @@ export class WarTextArea extends WarElement {
       this.historyIndex = 0;
     }
     this.loadEmojiPreferences();
+    this.selectedEncoding = this.defaultEncoding;
+    this.selectedLineEnding = this.defaultLineEnding;
+    this.loadRecentValues();
+    this.syncSaveTimeTicker();
+    if (!this.draftRestoreChecked && (this.draftKey || this.draftStorage)) {
+      void this.checkAndRestoreDraft();
+    }
     this.syncFormValue();
     this.syncHostFlags();
     this.disposables.add(watchLocale(this, () => this.requestUpdate()));
@@ -2857,10 +3814,19 @@ export class WarTextArea extends WarElement {
 
   override disconnectedCallback(): void {
     this.cancelAsyncValidation();
+    if (this.autosaveTimer !== undefined) {
+      clearTimeout(this.autosaveTimer);
+      this.autosaveTimer = undefined;
+    }
+    if (this.saveTimeInterval !== undefined) {
+      clearInterval(this.saveTimeInterval);
+      this.saveTimeInterval = undefined;
+    }
     if (this.copyResetTimer !== undefined) {
       clearTimeout(this.copyResetTimer);
       this.copyResetTimer = undefined;
     }
+    this.revokeCreatedObjectUrls();
     this.gutterMirror?.remove();
     this.gutterMirror = undefined;
     this.stopDictation();
@@ -2931,19 +3897,62 @@ export class WarTextArea extends WarElement {
       if (this.pendingInternalValue === this.value) {
         this.pendingInternalValue = undefined;
       } else {
+        const previousVal = this.committedValue;
         this.pendingInternalValue = undefined;
         this.applyProgrammaticHistoryRule(this.value);
         this.mentionTokens = reconcileMentionTokens(this.mentionTokens, this.value);
+        this.annotations = reconcileAnnotations(
+          this.annotations,
+          previousVal,
+          this.value,
+        );
+        this.committedValue = this.value;
         if (this.findOpen && this.findQuery) {
           this.refreshFindMatches(false);
         }
+        this.emitMentionsIfChanged();
       }
+    }
+    if (changed.has('remoteChange') && this.remoteChange) {
+      this.applyRemoteChange(this.remoteChange);
+    }
+    if (changed.has('saveState') || changed.has('savedAt')) {
+      if (this.saveState === 'saved' && this.savedAt === undefined) {
+        this.internalSavedAt = Date.now();
+      }
+      this.syncSaveTimeTicker();
+      this.announceSaveStateIfChanged();
+    }
+    if (changed.has('defaultEncoding')) {
+      this.selectedEncoding = this.defaultEncoding;
+    }
+    if (changed.has('defaultLineEnding')) {
+      this.selectedLineEnding = this.defaultLineEnding;
+    }
+    if (
+      (changed.has('draftKey') || changed.has('draftStorage')) &&
+      !this.draftRestoreChecked &&
+      (this.draftKey || this.draftStorage)
+    ) {
+      void this.checkAndRestoreDraft();
+    }
+    if (
+      changed.has('recentValues') ||
+      changed.has('name') ||
+      changed.has('sensitive')
+    ) {
+      this.loadRecentValues();
     }
     if (changed.has('historyLimit')) {
       this.trimHistoryToLimit();
     }
-    if (changed.has('mentions') && this.mentionOpen && this.activeMention) {
-      this.refreshActiveMentionItems();
+    if (changed.has('mentions') || changed.has('triggers')) {
+      if (this.mentionOpen && this.activeMention) {
+        this.refreshActiveMentionItems();
+      }
+      if (this.hasUpdated) {
+        this.emitMentionsIfChanged();
+      }
     }
     if (changed.has('value') || changed.has('disabled')) {
       this.syncFormValue();
@@ -3038,17 +4047,23 @@ export class WarTextArea extends WarElement {
   checkValidity(): boolean {
     const snapshot = this.computeValidationState();
     this.syncFormValidity(snapshot);
+    if (!snapshot.valid) {
+      this.emitInvalidEvent(snapshot, 'check');
+    }
     return snapshot.valid;
   }
 
-  /** Checks validity, reveals error messages immediately, and focuses if invalid. */
+  /** Checks validity, reveals error messages immediately, and focuses if invalid unless canceled. */
   reportValidity(): boolean {
     this.reported = true;
     const snapshot = this.computeValidationState();
     this.syncFormValidity(snapshot);
     this.announceValidationChanges(snapshot);
-    if (!snapshot.valid && !this.disabled) {
-      this.focusTextarea(undefined, false);
+    if (!snapshot.valid) {
+      const allowed = this.emitInvalidEvent(snapshot, 'report');
+      if (allowed && !this.disabled) {
+        this.focusTextarea(undefined, false);
+      }
     }
     return snapshot.valid;
   }
@@ -3062,6 +4077,16 @@ export class WarTextArea extends WarElement {
     const next = safeString(this.defaultValue) ?? '';
     const previous = this.value;
     const changed = next !== previous;
+
+    const resetAllowed = this.emit<WarTextAreaResetDetail>(
+      'text-area-reset',
+      {
+        value: next,
+        previousValue: previous,
+      },
+      { cancelable: true },
+    );
+    if (!resetAllowed) return;
 
     this.cancelAsyncValidation();
     this.touched = false;
@@ -3096,11 +4121,7 @@ export class WarTextArea extends WarElement {
     this.syncFormValue();
     this.syncHostFlags();
     if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
-
-    this.emit<WarTextAreaResetDetail>('text-area-reset', {
-      value: next,
-      previousValue: previous,
-    });
+    this.emitMentionsIfChanged();
 
     if (changed) {
       this.emit<WarTextAreaChangeDetail>('text-area-change', {
@@ -3137,15 +4158,37 @@ export class WarTextArea extends WarElement {
       return;
     }
 
+    this.pendingInternalValue = valid;
+    this.value = valid;
+    const allowed = this.emit<WarTextAreaInputDetail>(
+      'text-area-input',
+      {
+        value: valid,
+        previousValue: previous,
+        programmatic: true,
+        source: 'programmatic',
+      },
+      { cancelable: true },
+    );
+
+    if (!allowed) {
+      this.pendingInternalValue = previous;
+      this.value = previous;
+      const textarea = this.textareaElement;
+      if (textarea) textarea.value = previous;
+      this.syncFormValue();
+      this.syncHostFlags();
+      return;
+    }
+
     this.transientNotice = '';
     this.pendingTypographyRevert = undefined;
     this.activePlaceholders = [];
     this.activePlaceholderIndex = -1;
-    this.pendingInternalValue = valid;
-    this.value = valid;
     this.committedValue = valid;
     this.applyProgrammaticHistoryRule(valid);
     this.mentionTokens = reconcileMentionTokens(this.mentionTokens, valid);
+    this.annotations = reconcileAnnotations(this.annotations, previous, valid);
     if (this.findOpen && this.findQuery) {
       this.refreshFindMatches(false);
     }
@@ -3156,17 +4199,7 @@ export class WarTextArea extends WarElement {
     this.syncHostFlags();
     if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
     if (this.asyncValidator) this.scheduleAsyncValidation(valid);
-
-    this.emit<WarTextAreaInputDetail>(
-      'text-area-input',
-      {
-        value: valid,
-        previousValue: previous,
-        programmatic: true,
-        source: 'programmatic',
-      },
-      { cancelable: true },
-    );
+    this.emitMentionsIfChanged();
 
     if (valid !== previous) {
       this.emit<WarTextAreaChangeDetail>('text-area-change', {
@@ -3625,8 +4658,13 @@ export class WarTextArea extends WarElement {
   clear(): boolean {
     if (this.disabled || this.readOnly || this.value.length === 0) return false;
     const previousValue = this.value;
+    const allowed = this.emit<WarTextAreaClearDetail>(
+      'text-area-clear',
+      { previousValue },
+      { cancelable: true },
+    );
+    if (!allowed) return false;
     this.commitEditedValue('', 0, 0, 'clear', { groupKind: 'discrete' });
-    this.emit<WarTextAreaClearDetail>('text-area-clear', { previousValue });
     this.live.announce(this.t('textAreaCleared'));
     this.focusTextarea(undefined, false);
     return true;
@@ -3733,7 +4771,7 @@ export class WarTextArea extends WarElement {
     return this.fullscreenOpen;
   }
 
-  /** Appends chat attachments and emits `war-text-area-attachments-change`. */
+  /** Appends attachments (enforcing `maxFiles`, `maxImages`, `maxFileSize`, `acceptFiles`) and emits `war-text-area-attachments-change`. */
   addAttachments(
     files:
       | FileList
@@ -3743,61 +4781,986 @@ export class WarTextArea extends WarElement {
           size: number;
           type?: string;
           file?: File;
+          previewUrl?: string;
+          alt?: string;
+          status?: 'pending' | 'uploading' | 'uploaded' | 'error';
+          error?: string;
+          inlineMarker?: string;
         }[],
   ): void {
     const list = Array.from(files as Iterable<File | WarTextAreaAttachment>);
     if (list.length === 0) return;
-    const added: WarTextAreaAttachment[] = list.map((item, idx) => {
-      if (typeof File !== 'undefined' && item instanceof File) {
-        return {
-          id: `att-${Date.now()}-${idx}-${item.name}`,
-          name: item.name,
-          size: item.size,
-          type: item.type,
-          file: item,
-        };
+
+    const maxFilesLim = normalizePositiveLimit(this.maxFiles);
+    const maxImagesLim = normalizePositiveLimit(this.maxImages);
+    const maxSizeLim = normalizeNonNegativeLimit(this.maxFileSize);
+    const acceptRule = this.acceptFiles.trim();
+
+    const added: WarTextAreaAttachment[] = [];
+    let currentTotal = this.attachments.length;
+    let currentImages = this.attachments.filter((a) =>
+      Boolean(a.type?.startsWith('image/')),
+    ).length;
+
+    for (let idx = 0; idx < list.length; idx += 1) {
+      const raw = list[idx]!;
+      const isFile = typeof File !== 'undefined' && raw instanceof File;
+      const attName = raw.name;
+      const attSize = raw.size;
+      const attType = raw.type;
+      const rawFile = isFile ? raw : (raw as WarTextAreaAttachment).file;
+      const isImg = Boolean(attType?.startsWith('image/'));
+
+      if (maxFilesLim !== undefined && currentTotal >= maxFilesLim) {
+        const msg = this.t('textAreaAttachmentsLimitReached', {
+          max: maxFilesLim,
+        });
+        this.transientNotice = msg;
+        this.live.announce(msg);
+        this.emit<WarTextAreaAttachmentErrorDetail>(
+          'text-area-attachment-error',
+          {
+            reason: 'max-files',
+            fileName: attName,
+            size: attSize,
+            limit: maxFilesLim,
+            message: msg,
+          },
+        );
+        continue;
       }
-      const obj = item as {
-        id?: string;
-        name: string;
-        size: number;
-        type?: string;
-        file?: File;
+
+      if (isImg && maxImagesLim !== undefined && currentImages >= maxImagesLim) {
+        const msg = this.t('textAreaAttachmentsLimitReached', {
+          max: maxImagesLim,
+        });
+        this.transientNotice = msg;
+        this.live.announce(msg);
+        this.emit<WarTextAreaAttachmentErrorDetail>(
+          'text-area-attachment-error',
+          {
+            reason: 'max-files',
+            fileName: attName,
+            size: attSize,
+            limit: maxImagesLim,
+            message: msg,
+          },
+        );
+        continue;
+      }
+
+      if (
+        acceptRule &&
+        !isAcceptedDropFile(
+          rawFile ?? { name: attName, type: attType ?? '' },
+          acceptRule,
+        )
+      ) {
+        const msg = this.t('textAreaAttachmentUnsupportedType');
+        this.transientNotice = msg;
+        this.live.announce(msg);
+        this.emit<WarTextAreaAttachmentErrorDetail>(
+          'text-area-attachment-error',
+          {
+            reason: 'unsupported-type',
+            fileName: attName,
+            size: attSize,
+            message: msg,
+          },
+        );
+        continue;
+      }
+
+      if (maxSizeLim !== undefined && attSize > maxSizeLim) {
+        const msg = this.t('textAreaAttachmentTooLarge', {
+          max: formatByteSize(maxSizeLim),
+        });
+        this.transientNotice = msg;
+        this.live.announce(msg);
+        this.emit<WarTextAreaAttachmentErrorDetail>(
+          'text-area-attachment-error',
+          {
+            reason: 'too-large',
+            fileName: attName,
+            size: attSize,
+            limit: maxSizeLim,
+            message: msg,
+          },
+        );
+        continue;
+      }
+
+      const obj = isFile ? undefined : (raw as WarTextAreaAttachment);
+      let previewUrl = obj?.previewUrl;
+      if (
+        !previewUrl &&
+        isImg &&
+        rawFile &&
+        typeof URL !== 'undefined' &&
+        typeof URL.createObjectURL === 'function'
+      ) {
+        try {
+          previewUrl = URL.createObjectURL(rawFile);
+          this.createdObjectUrls.add(previewUrl);
+        } catch {
+          // Ignore object URL errors in restricted test environments.
+        }
+      }
+
+      const id = obj?.id ?? `att-${Date.now()}-${idx}-${attName}`;
+      const nextAtt: WarTextAreaAttachment = {
+        id,
+        name: attName,
+        size: attSize,
+        type: attType,
+        file: rawFile,
+        ...(previewUrl ? { previewUrl } : {}),
+        ...(obj?.alt !== undefined
+          ? { alt: obj.alt }
+          : isImg
+            ? { alt: attName }
+            : {}),
+        ...(obj?.status
+          ? { status: obj.status }
+          : this.uploadHandler
+            ? { status: 'uploading' as const }
+            : {}),
+        ...(obj?.error ? { error: obj.error } : {}),
+        ...(obj?.inlineMarker ? { inlineMarker: obj.inlineMarker } : {}),
       };
-      return {
-        id: obj.id ?? `att-${Date.now()}-${idx}-${obj.name}`,
-        name: obj.name,
-        size: obj.size,
-        type: obj.type,
-        file: obj.file,
-      };
-    });
+      added.push(nextAtt);
+      currentTotal += 1;
+      if (isImg) currentImages += 1;
+    }
+
+    if (added.length === 0) return;
+
     this.attachments = [...this.attachments, ...added];
     this.emit<WarTextAreaAttachmentsChangeDetail>(
       'text-area-attachments-change',
       { attachments: [...this.attachments] },
     );
+
+    if (this.uploadHandler) {
+      for (const att of added) {
+        void this.runAttachmentUpload(att);
+      }
+    }
   }
 
-  /** Removes a pending chat attachment by ID. */
+  private async runAttachmentUpload(att: WarTextAreaAttachment): Promise<void> {
+    if (!this.uploadHandler) return;
+    try {
+      const res = await this.uploadHandler(att);
+      this.attachments = this.attachments.map((item) =>
+        item.id === att.id
+          ? {
+              ...item,
+              status: res?.status ?? 'uploaded',
+              ...(res?.previewUrl ? { previewUrl: res.previewUrl } : {}),
+              ...(res?.error ? { error: res.error } : {}),
+            }
+          : item,
+      );
+      this.emit<WarTextAreaAttachmentsChangeDetail>(
+        'text-area-attachments-change',
+        { attachments: [...this.attachments] },
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : this.t('textAreaAttachmentUploadFailed');
+      this.attachments = this.attachments.map((item) =>
+        item.id === att.id ? { ...item, status: 'error', error: msg } : item,
+      );
+      this.live.announce(msg);
+      this.emit<WarTextAreaAttachmentErrorDetail>(
+        'text-area-attachment-error',
+        {
+          reason: 'upload-failed',
+          fileName: att.name,
+          size: att.size,
+          message: msg,
+        },
+      );
+      this.emit<WarTextAreaAttachmentsChangeDetail>(
+        'text-area-attachments-change',
+        { attachments: [...this.attachments] },
+      );
+    }
+  }
+
+  /** Updates alternative text for an image attachment (and syncs inline marker if any). */
+  setAttachmentAlt(id: string, alt: string): boolean {
+    const idx = this.attachments.findIndex((item) => item.id === id);
+    if (idx === -1) return false;
+    const prev = this.attachments[idx]!;
+    const cleanAlt = alt.trim();
+    const updatedMarker = prev.inlineMarker
+      ? prev.inlineMarker.replace(/^!\[[^\]]*\]/, `![${cleanAlt || prev.name}]`)
+      : undefined;
+
+    this.attachments = this.attachments.map((item) =>
+      item.id === id
+        ? {
+            ...item,
+            alt: cleanAlt,
+            ...(updatedMarker ? { inlineMarker: updatedMarker } : {}),
+          }
+        : item,
+    );
+
+    if (
+      prev.inlineMarker &&
+      updatedMarker &&
+      this.value.includes(prev.inlineMarker)
+    ) {
+      const nextVal = this.value.replace(prev.inlineMarker, updatedMarker);
+      this.commitEditedValue(nextVal, nextVal.length, nextVal.length, 'programmatic', {
+        groupKind: 'discrete',
+      });
+    }
+
+    this.editingAltAttachmentId = null;
+    this.altDraftText = '';
+    this.live.announce(this.t('textAreaAttachmentAltSaved'));
+    this.emit<WarTextAreaAttachmentsChangeDetail>(
+      'text-area-attachments-change',
+      { attachments: [...this.attachments] },
+    );
+    return true;
+  }
+
+  /** Removes a pending attachment by ID and revokes any generated preview URL. */
   removeAttachment(id: string): void {
-    const next = this.attachments.filter((item) => item.id !== id);
-    if (next.length === this.attachments.length) return;
-    this.attachments = next;
+    const target = this.attachments.find((item) => item.id === id);
+    if (!target) return;
+    if (target.previewUrl && this.createdObjectUrls.has(target.previewUrl)) {
+      try {
+        URL.revokeObjectURL(target.previewUrl);
+      } catch {
+        // Ignore cleanup errors.
+      }
+      this.createdObjectUrls.delete(target.previewUrl);
+    }
+    this.attachments = this.attachments.filter((item) => item.id !== id);
+    if (this.editingAltAttachmentId === id) {
+      this.editingAltAttachmentId = null;
+      this.altDraftText = '';
+    }
     this.emit<WarTextAreaAttachmentsChangeDetail>(
       'text-area-attachments-change',
       { attachments: [...this.attachments] },
     );
   }
 
-  /** Clears all pending chat attachments. */
+  /** Clears all pending attachments and revokes generated preview URLs. */
   clearAttachments(): void {
     if (this.attachments.length === 0) return;
+    this.revokeCreatedObjectUrls();
     this.attachments = [];
+    this.editingAltAttachmentId = null;
+    this.altDraftText = '';
     this.emit<WarTextAreaAttachmentsChangeDetail>(
       'text-area-attachments-change',
       { attachments: [] },
     );
+  }
+
+  /** Saves the current text as a local draft immediately. */
+  async saveDraft(): Promise<boolean> {
+    const key = this.resolvedDraftStorageKey();
+    const savedAt = Date.now();
+    if (!key && !this.draftStorage) {
+      return false;
+    }
+    if (this.sensitive) {
+      return false;
+    }
+    this.internalSaveState = 'saving';
+    const payload = JSON.stringify({ value: this.value, updatedAt: savedAt });
+    try {
+      if (this.draftStorage) {
+        await this.draftStorage.setItem(key || 'default', payload);
+      } else {
+        const storage = this.ownerDocument.defaultView?.localStorage;
+        if (!storage) throw new Error('Storage unavailable');
+        storage.setItem(key, payload);
+      }
+      this.internalSavedAt = savedAt;
+      this.internalSaveState = 'saved';
+      this.syncSaveTimeTicker();
+      this.emit<WarTextAreaDraftSaveDetail>('text-area-draft-save', {
+        key: this.draftKey || key,
+        value: this.value,
+        savedAt,
+        success: true,
+      });
+      return true;
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : this.t('textAreaDraftSaveFailed');
+      this.internalSaveState = 'error';
+      this.syncSaveTimeTicker();
+      this.live.announce(this.t('textAreaDraftSaveFailed'));
+      this.emit<WarTextAreaDraftSaveDetail>('text-area-draft-save', {
+        key: this.draftKey || key,
+        value: this.value,
+        savedAt,
+        success: false,
+        error: msg,
+      });
+      return false;
+    }
+  }
+
+  /** Restores a stored or conflicting draft into the editor and announces once. */
+  async restoreDraft(): Promise<boolean> {
+    if (this.draftConflictRecord) {
+      const record = this.draftConflictRecord;
+      this.draftConflictRecord = undefined;
+      this.draftBannerState = 'restored';
+      this.internalSavedAt = record.updatedAt;
+      this.setValue(record.value);
+      this.live.announce(this.t('textAreaDraftRestored'));
+      this.emit<WarTextAreaDraftRestoreDetail>('text-area-draft-restore', {
+        key: this.draftKey || this.resolvedDraftStorageKey(),
+        value: record.value,
+        savedAt: record.updatedAt,
+        conflict: true,
+      });
+      return true;
+    }
+    const record = await this.readStoredDraft();
+    if (!record) return false;
+    this.draftBannerState = 'restored';
+    this.internalSavedAt = record.updatedAt;
+    this.setValue(record.value);
+    this.live.announce(this.t('textAreaDraftRestored'));
+    this.emit<WarTextAreaDraftRestoreDetail>('text-area-draft-restore', {
+      key: this.draftKey || this.resolvedDraftStorageKey(),
+      value: record.value,
+      savedAt: record.updatedAt,
+      conflict: false,
+    });
+    return true;
+  }
+
+  /** Clears any stored draft from local/custom storage and dismisses the draft bar. */
+  async clearDraft(): Promise<void> {
+    const key = this.resolvedDraftStorageKey();
+    this.draftBannerState = 'none';
+    this.draftConflictRecord = undefined;
+    if (this.autosaveTimer !== undefined) {
+      clearTimeout(this.autosaveTimer);
+      this.autosaveTimer = undefined;
+    }
+    try {
+      if (this.draftStorage) {
+        await this.draftStorage.removeItem(key || 'default');
+      } else if (key) {
+        this.ownerDocument.defaultView?.localStorage?.removeItem(key);
+      }
+    } catch {
+      // Ignore storage errors in private mode.
+    }
+    if (this.saveState === 'idle') {
+      this.internalSaveState = 'idle';
+      this.internalSavedAt = undefined;
+      this.syncSaveTimeTicker();
+    }
+    this.live.announce(this.t('textAreaDraftCleared'));
+    this.emit<WarTextAreaDraftClearDetail>('text-area-draft-clear', {
+      key: this.draftKey || key,
+    });
+  }
+
+  /** Adds a comment/annotation on the current selection or provided range. */
+  addAnnotation(input: {
+    start?: number;
+    end?: number;
+    body: string;
+    author?: string;
+    id?: string;
+  }): WarTextAreaAnnotation | undefined {
+    const body = input.body.trim();
+    if (!body) return undefined;
+    const activeRange = this.getActiveSelectionRange();
+    const rawStart = input.start ?? activeRange.start;
+    const rawEnd = input.end ?? activeRange.end;
+    const start = clampSelectionIndex(rawStart, this.value.length);
+    const end = Math.max(start, clampSelectionIndex(rawEnd, this.value.length));
+    const quote = this.value.slice(start, end);
+    const annotation: WarTextAreaAnnotation = {
+      id: input.id ?? `ann-${Date.now()}-${this.annotations.length + 1}`,
+      start,
+      end,
+      quote,
+      author: input.author,
+      body,
+      createdAt: Date.now(),
+      resolved: false,
+      replies: [],
+    };
+    this.annotations = [...this.annotations, annotation];
+    this.activeAnnotationId = annotation.id;
+    this.annotationComposerOpen = false;
+    this.annotationComposerText = '';
+    this.live.announce(this.t('textAreaAnnotationAdded'));
+    this.emit<WarTextAreaAnnotationsChangeDetail>(
+      'text-area-annotations-change',
+      { annotations: [...this.annotations] },
+    );
+    return annotation;
+  }
+
+  /** Adds a reply to an existing annotation thread. */
+  replyToAnnotation(
+    id: string,
+    body: string,
+    author?: string,
+  ): WarTextAreaAnnotationReply | undefined {
+    const clean = body.trim();
+    if (!clean) return undefined;
+    const target = this.annotations.find((item) => item.id === id);
+    if (!target) return undefined;
+    const reply: WarTextAreaAnnotationReply = {
+      id: `reply-${Date.now()}-${(target.replies?.length ?? 0) + 1}`,
+      author,
+      body: clean,
+      createdAt: Date.now(),
+    };
+    this.annotations = this.annotations.map((item) =>
+      item.id === id
+        ? { ...item, replies: [...(item.replies ?? []), reply] }
+        : item,
+    );
+    this.annotationReplyText = '';
+    this.emit<WarTextAreaAnnotationReplyDetail>('text-area-annotation-reply', {
+      annotationId: id,
+      reply,
+      annotations: [...this.annotations],
+    });
+    this.emit<WarTextAreaAnnotationsChangeDetail>(
+      'text-area-annotations-change',
+      { annotations: [...this.annotations] },
+    );
+    return reply;
+  }
+
+  /** Marks an annotation thread resolved or reopened. */
+  resolveAnnotation(id: string, resolved = true): boolean {
+    const exists = this.annotations.some((item) => item.id === id);
+    if (!exists) return false;
+    this.annotations = this.annotations.map((item) =>
+      item.id === id ? { ...item, resolved } : item,
+    );
+    this.emit<WarTextAreaAnnotationsChangeDetail>(
+      'text-area-annotations-change',
+      { annotations: [...this.annotations] },
+    );
+    return true;
+  }
+
+  /** Opens or closes an annotation thread by ID. */
+  openAnnotation(id: string | null): void {
+    this.activeAnnotationId = id;
+    if (id) {
+      const found = this.annotations.find((item) => item.id === id);
+      if (found) {
+        this.emit<WarTextAreaAnnotationSelectDetail>(
+          'text-area-annotation-select',
+          { annotation: found },
+        );
+      }
+    }
+  }
+
+  /** Saves a revision snapshot locally, enforcing `maxVersions`. */
+  saveVersion(label?: string, author?: string): WarTextAreaVersion {
+    const version: WarTextAreaVersion = {
+      id: `ver-${Date.now()}-${this.versions.length + 1}`,
+      value: this.value,
+      ...(label ? { label } : {}),
+      ...(author ? { author } : {}),
+      timestamp: Date.now(),
+    };
+    const limit = normalizePositiveLimit(this.maxVersions) ?? DEFAULT_MAX_VERSIONS;
+    this.versions = trimVersionsToLimit([...this.versions, version], limit);
+    this.selectedVersionId = version.id;
+    this.emit<WarTextAreaVersionSaveDetail>('text-area-version-save', {
+      version,
+      versions: [...this.versions],
+    });
+    return version;
+  }
+
+  /** Computes a local diff between two versions or raw text strings. */
+  diff(
+    fromValueOrVersionId?: string,
+    toValueOrVersionId?: string,
+  ): WarTextAreaDiffResult {
+    const resolveInput = (input: string | undefined, fallback: string): string => {
+      if (input === undefined) return fallback;
+      const found = this.versions.find((v) => v.id === input);
+      return found ? found.value : input;
+    };
+    const latest = this.versions.at(-1)?.value ?? '';
+    const fromText = resolveInput(fromValueOrVersionId, latest);
+    const toText = resolveInput(toValueOrVersionId, this.value);
+    const result = computeTextDiff(fromText, toText);
+    return {
+      ...result,
+      summary: this.t('textAreaDiffSummary', {
+        added: result.addedCount,
+        removed: result.removedCount,
+      }),
+    };
+  }
+
+  /** Restores a previously saved revision version by ID. */
+  restoreVersion(versionId: string): boolean {
+    const target = this.versions.find((v) => v.id === versionId);
+    if (!target) return false;
+    const previousValue = this.value;
+    if (!this.controlled) {
+      this.commitEditedValue(
+        target.value,
+        target.value.length,
+        target.value.length,
+        'programmatic',
+        { groupKind: 'discrete' },
+      );
+    } else {
+      this.setValue(target.value);
+    }
+    this.live.announce(this.t('textAreaVersionRestored'));
+    this.emit<WarTextAreaVersionRestoreDetail>('text-area-version-restore', {
+      version: target,
+      previousValue,
+    });
+    return true;
+  }
+
+  /** Opens the revision history and diff panel. */
+  openVersions(): void {
+    this.versionsOpen = true;
+    if (!this.selectedVersionId && this.versions.length > 0) {
+      this.selectedVersionId = this.versions.at(-1)!.id;
+    }
+  }
+
+  /** Closes the revision history and diff panel. */
+  closeVersions(): void {
+    this.versionsOpen = false;
+  }
+
+  /** Applies a remote collaborator edit while keeping the local caret stable. */
+  applyRemoteChange(change: WarTextAreaRemoteChange): boolean {
+    if (!change || typeof change !== 'object') return false;
+    const previous = this.value;
+    const ta = this.textareaElement;
+    const curStart = ta ? ta.selectionStart : (this.selectionStart ?? previous.length);
+    const curEnd = ta ? ta.selectionEnd : (this.selectionEnd ?? curStart);
+
+    const applied = applyRemoteEditToText(previous, curStart, curEnd, change);
+    this.pendingInternalValue = applied.value;
+    this.value = applied.value;
+    this.committedValue = applied.value;
+    this.selectionStart = applied.selectionStart;
+    this.selectionEnd = applied.selectionEnd;
+    this.savedSelection = {
+      start: applied.selectionStart,
+      end: applied.selectionEnd,
+    };
+    this.mentionTokens = reconcileMentionTokens(
+      this.mentionTokens,
+      applied.value,
+    );
+    this.annotations = reconcileAnnotations(
+      this.annotations,
+      previous,
+      applied.value,
+    );
+
+    if (ta) {
+      ta.value = applied.value;
+      this.applySelectionToElement(applied.selectionStart, applied.selectionEnd);
+    }
+    this.syncFormValue();
+    this.syncHostFlags();
+    if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
+    this.emitMentionsIfChanged();
+
+    const now = Date.now();
+    if (now - this.lastRemoteAnnounceAt > 1200) {
+      this.lastRemoteAnnounceAt = now;
+      this.live.announce(
+        change.author
+          ? this.t('textAreaRemoteEditedBy', { author: change.author })
+          : this.t('textAreaRemoteUpdated'),
+      );
+    }
+
+    this.emit<WarTextAreaRemoteChangeDetail>('text-area-remote-change', {
+      change,
+      value: applied.value,
+      previousValue: previous,
+      selectionStart: applied.selectionStart,
+      selectionEnd: applied.selectionEnd,
+    });
+    return true;
+  }
+
+  /** Resolves all mentions present in the text into stable IDs and display metadata. */
+  resolveMentions(): readonly WarTextAreaResolvedMention[] {
+    const activeTriggers = normalizeMentionTriggers(
+      this.triggers,
+      this.mentions.length > 0,
+    );
+    return resolveMentionsFromText(
+      this.value,
+      this.mentionTokens,
+      this.mentions,
+      activeTriggers,
+    );
+  }
+
+  /** Returns unique stable IDs of mentions currently present in the text. */
+  getMentionIds(): readonly string[] {
+    return this.resolveMentions().map((m) => m.id);
+  }
+
+  /** Invokes the host-supplied transform/translate hook and opens a preview with undo support. */
+  async runTransform(options?: {
+    action?: string;
+    targetLanguage?: string;
+  }): Promise<boolean> {
+    if (!this.transform || this.disabled || this.readOnly) return false;
+    const reqId = ++this.transformRequestId;
+    const range = this.getActiveSelectionRange();
+    this.transformLoading = true;
+    this.transformError = '';
+    this.transformPreview = undefined;
+
+    try {
+      const result = await this.transform({
+        text: this.value,
+        selectionStart: range.start,
+        selectionEnd: range.end,
+        selectedText: this.value.slice(range.start, range.end),
+        action: options?.action,
+        targetLanguage: options?.targetLanguage,
+      });
+      if (reqId !== this.transformRequestId) return false;
+      const normalized =
+        typeof result === 'string' ? { text: result } : result;
+      this.transformLoading = false;
+      this.transformPreview = {
+        action: options?.action,
+        originalText: this.value,
+        text: normalized.text,
+        summary: normalized.summary,
+        language: normalized.language,
+      };
+      this.emit<WarTextAreaTransformDetail>('text-area-transform', {
+        action: options?.action,
+        originalText: this.value,
+        transformedText: normalized.text,
+        applied: false,
+      });
+      return true;
+    } catch (err) {
+      if (reqId !== this.transformRequestId) return false;
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : this.t('textAreaTransformError');
+      this.transformLoading = false;
+      this.transformError = msg;
+      this.live.announce(msg);
+      this.emit<WarTextAreaTransformDetail>('text-area-transform', {
+        action: options?.action,
+        originalText: this.value,
+        applied: false,
+        error: msg,
+      });
+      return false;
+    }
+  }
+
+  /** Applies the active transform preview text and supports undo via `undo()`. */
+  applyTransformPreview(): boolean {
+    if (!this.transformPreview || this.disabled || this.readOnly) return false;
+    const preview = this.transformPreview;
+    this.transformPreview = undefined;
+    this.transformError = '';
+    this.canUndoTransform = true;
+    this.commitEditedValue(
+      preview.text,
+      preview.text.length,
+      preview.text.length,
+      'programmatic',
+      { groupKind: 'discrete' },
+    );
+    this.live.announce(this.t('textAreaTransformApplied'));
+    this.emit<WarTextAreaTransformDetail>('text-area-transform', {
+      action: preview.action,
+      originalText: preview.originalText,
+      transformedText: preview.text,
+      applied: true,
+    });
+    return true;
+  }
+
+  /** Discards the active transform preview without altering text. */
+  discardTransformPreview(): void {
+    this.transformRequestId += 1;
+    this.transformLoading = false;
+    this.transformPreview = undefined;
+    this.transformError = '';
+  }
+
+  /** Imports text from a local File with encoding and line-ending options, warning on large files. */
+  async importFile(
+    file: File,
+    options?: {
+      encoding?: WarTextAreaFileEncoding;
+      lineEnding?: WarTextAreaLineEnding | 'preserve';
+      mode?: 'replace' | 'insert';
+    },
+  ): Promise<{ ok: boolean; text?: string; warning?: string; error?: string }> {
+    if (!file || this.disabled || this.readOnly) {
+      return { ok: false, error: this.t('textAreaImportError') };
+    }
+    const encoding = options?.encoding ?? this.selectedEncoding ?? this.defaultEncoding;
+    const lineEnding = options?.lineEnding ?? this.selectedLineEnding ?? 'lf';
+    const warnLimit =
+      normalizePositiveLimit(this.importLargeFileWarnBytes) ??
+      DEFAULT_LARGE_IMPORT_WARN_BYTES;
+
+    try {
+      let decoded: string;
+      if (typeof file.arrayBuffer === 'function') {
+        const buffer = await file.arrayBuffer();
+        decoded = decodeTextBytes(buffer, encoding);
+      } else if (typeof file.text === 'function') {
+        decoded = (await file.text()).replace(/^\uFEFF/, '');
+      } else {
+        decoded = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () =>
+            resolve(
+              reader.result instanceof ArrayBuffer
+                ? decodeTextBytes(reader.result, encoding)
+                : typeof reader.result === 'string'
+                  ? reader.result.replace(/^\uFEFF/, '')
+                  : '',
+            );
+          reader.onerror = () =>
+            reject(reader.error ?? new Error('File read failed'));
+          reader.readAsArrayBuffer(file);
+        });
+      }
+
+      const normalized = normalizeLineEndings(decoded, lineEnding);
+      const warning =
+        file.size > warnLimit
+          ? this.t('textAreaImportLargeWarning', {
+              size: formatByteSize(file.size),
+            })
+          : undefined;
+
+      if (options?.mode === 'insert') {
+        const range = this.getActiveSelectionRange();
+        const nextVal =
+          this.value.slice(0, range.start) +
+          normalized +
+          this.value.slice(range.end);
+        const caret = range.start + normalized.length;
+        this.commitEditedValue(nextVal, caret, caret, 'programmatic', {
+          groupKind: 'discrete',
+          notice: warning,
+        });
+      } else {
+        this.setValue(normalized);
+        if (warning) this.transientNotice = warning;
+      }
+
+      const announcement =
+        warning || this.t('textAreaImportSuccess', { name: file.name });
+      this.live.announce(announcement);
+      this.emit<WarTextAreaImportDetail>('text-area-import', {
+        fileName: file.name,
+        size: file.size,
+        encoding,
+        lineEnding,
+        ...(warning ? { warning } : {}),
+      });
+      return { ok: true, text: normalized, ...(warning ? { warning } : {}) };
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : this.t('textAreaImportError');
+      this.transientNotice = msg;
+      this.live.announce(msg);
+      return { ok: false, error: msg };
+    }
+  }
+
+  /** Exports current text as a local file download with encoding and line-ending options. */
+  exportFile(options?: {
+    fileName?: string;
+    encoding?: WarTextAreaFileEncoding;
+    lineEnding?: WarTextAreaLineEnding;
+    mimeType?: string;
+  }): {
+    ok: boolean;
+    fileName: string;
+    encoding: WarTextAreaFileEncoding;
+    lineEnding: WarTextAreaLineEnding;
+    size: number;
+    content: string;
+    error?: string;
+  } {
+    const encoding =
+      options?.encoding ?? this.selectedEncoding ?? this.defaultEncoding;
+    const lineEnding =
+      options?.lineEnding ?? this.selectedLineEnding ?? this.defaultLineEnding;
+    const fileName =
+      options?.fileName?.trim() ||
+      `${this.name?.trim() || 'notes'}.txt`;
+    const content = normalizeLineEndings(this.value, lineEnding);
+    const bytes = encodeTextBytes(content, encoding);
+    const mimeType = options?.mimeType || `text/plain;charset=${encoding}`;
+
+    try {
+      if (
+        typeof Blob !== 'undefined' &&
+        typeof URL !== 'undefined' &&
+        typeof URL.createObjectURL === 'function'
+      ) {
+        const blob = new Blob([bytes as unknown as BlobPart], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const anchor = this.ownerDocument.createElement('a');
+        anchor.href = url;
+        anchor.download = fileName;
+        anchor.style.display = 'none';
+        this.ownerDocument.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        if (typeof URL.revokeObjectURL === 'function') {
+          URL.revokeObjectURL(url);
+        }
+      }
+      this.live.announce(this.t('textAreaExportSuccess', { name: fileName }));
+      this.emit<WarTextAreaExportDetail>('text-area-export', {
+        fileName,
+        encoding,
+        lineEnding,
+        size: bytes.byteLength,
+      });
+      return {
+        ok: true,
+        fileName,
+        encoding,
+        lineEnding,
+        size: bytes.byteLength,
+        content,
+      };
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : this.t('textAreaExportError');
+      this.live.announce(msg);
+      return {
+        ok: false,
+        fileName,
+        encoding,
+        lineEnding,
+        size: bytes.byteLength,
+        content,
+        error: msg,
+      };
+    }
+  }
+
+  /** Returns the current per-field list of recent values. */
+  getRecentValues(): readonly string[] {
+    if (typeof this.recentValues === 'object' && this.recentValues !== null) {
+      return [...this.recentValues];
+    }
+    if (this.recentValues === true) {
+      return [...this.storedRecentValues];
+    }
+    return [];
+  }
+
+  /** Saves a value into the per-field recent values list when enabled and not sensitive. */
+  saveRecentValue(value = this.value): void {
+    if (this.recentValues !== true || this.sensitive) return;
+    if (this.autocomplete === 'off') return;
+    const limit =
+      normalizePositiveLimit(this.maxRecentValues) ?? DEFAULT_MAX_RECENT_VALUES;
+    const next = pushRecentValue(this.storedRecentValues, value, limit);
+    this.storedRecentValues = next;
+    const key = this.resolvedRecentValuesKey();
+    if (!key) return;
+    try {
+      this.ownerDocument.defaultView?.localStorage?.setItem(
+        key,
+        JSON.stringify(next),
+      );
+    } catch {
+      // Ignore storage failures in private mode.
+    }
+  }
+
+  /** Clears per-field recent values from local storage and state. */
+  clearRecentValues(): void {
+    const key = this.resolvedRecentValuesKey();
+    this.storedRecentValues = [];
+    this.recentValuesOpen = false;
+    try {
+      if (key) {
+        this.ownerDocument.defaultView?.localStorage?.removeItem(key);
+      }
+    } catch {
+      // Ignore storage errors safely.
+    }
+    this.live.announce(this.t('textAreaRecentValuesCleared'));
+    this.emit<WarTextAreaRecentClearDetail>('text-area-recent-clear', {
+      key: this.name || this.draftKey || 'default',
+    });
+  }
+
+  /** Opens the per-field recent values menu. */
+  openRecentValuesMenu(): void {
+    if (this.recentValues === false) return;
+    this.recentValuesOpen = true;
+  }
+
+  /** Closes the per-field recent values menu. */
+  closeRecentValuesMenu(): void {
+    this.recentValuesOpen = false;
+  }
+
+  /** Returns the documented lifecycle event order for user edits and validation. */
+  getEventOrderReference(): readonly string[] {
+    return [
+      'war-text-area-focus',
+      'war-text-area-input',
+      'war-text-area-select',
+      'war-text-area-change',
+      'war-text-area-blur',
+      'war-text-area-validate',
+      'war-text-area-invalid',
+    ];
   }
 
   /** Emits a chat send event and clears the draft when `clearOnSend` is enabled. */
@@ -4359,6 +6322,13 @@ export class WarTextArea extends WarElement {
       backdrop.scrollTop = textarea.scrollTop;
       backdrop.scrollLeft = textarea.scrollLeft;
     }
+    const cursorLayer = this.shadowRoot?.querySelector<HTMLElement>(
+      '[part="remote-cursors"]',
+    );
+    if (cursorLayer) {
+      cursorLayer.scrollTop = textarea.scrollTop;
+      cursorLayer.scrollLeft = textarea.scrollLeft;
+    }
     const gutter = this.gutterElement;
     if (gutter) {
       gutter.scrollTop = textarea.scrollTop;
@@ -4871,9 +6841,42 @@ export class WarTextArea extends WarElement {
       return { applied: this.value === proposed, value: this.value, caretStart, caretEnd };
     }
 
-    this.transientNotice = notice;
     this.pendingInternalValue = proposed;
     this.value = proposed;
+    const allowed = this.emit<WarTextAreaInputDetail>(
+      'text-area-input',
+      {
+        value: proposed,
+        previousValue: previous,
+        programmatic: source === 'programmatic',
+        source,
+      },
+      { cancelable: true },
+    );
+
+    if (!allowed) {
+      this.pendingInternalValue = previous;
+      this.value = previous;
+      const textarea = this.textareaElement;
+      if (textarea && textarea.value !== previous) {
+        textarea.value = previous;
+      }
+      const prevStart = clampSelectionIndex(
+        this.selectionStart ?? previous.length,
+        previous.length,
+      );
+      const prevEnd = clampSelectionIndex(
+        this.selectionEnd ?? prevStart,
+        previous.length,
+      );
+      this.savedSelection = { start: prevStart, end: prevEnd };
+      this.applySelectionToElement(prevStart, prevEnd);
+      this.syncFormValue();
+      this.syncHostFlags();
+      return { applied: false, value: previous, caretStart: prevStart, caretEnd: prevEnd };
+    }
+
+    this.transientNotice = notice;
     this.selectionStart = caretStart;
     this.selectionEnd = caretEnd;
     this.recordHistoryStep(
@@ -4883,6 +6886,7 @@ export class WarTextArea extends WarElement {
       options.groupKind ?? 'discrete',
     );
     this.mentionTokens = reconcileMentionTokens(this.mentionTokens, proposed);
+    this.annotations = reconcileAnnotations(this.annotations, previous, proposed);
 
     const textarea = this.textareaElement;
     if (textarea && textarea.value !== proposed) {
@@ -4897,17 +6901,8 @@ export class WarTextArea extends WarElement {
     if (this.findOpen && this.findQuery) {
       this.refreshFindMatches(false);
     }
-
-    this.emit<WarTextAreaInputDetail>(
-      'text-area-input',
-      {
-        value: proposed,
-        previousValue: previous,
-        programmatic: source === 'programmatic',
-        source,
-      },
-      { cancelable: true },
-    );
+    this.scheduleAutosave();
+    this.emitMentionsIfChanged();
 
     return { applied: true, value: proposed, caretStart, caretEnd };
   }
@@ -5635,6 +7630,16 @@ export class WarTextArea extends WarElement {
       event.preventDefault();
       return;
     }
+
+    if (this.pasteImages && event.clipboardData) {
+      const imageFiles = this.collectClipboardImages(event.clipboardData);
+      if (imageFiles.length > 0) {
+        event.preventDefault();
+        void this.processPastedImages(imageFiles);
+        return;
+      }
+    }
+
     if (!this.pasteRules) return;
     const raw = event.clipboardData?.getData('text/plain');
     if (typeof raw !== 'string' || raw.length === 0) return;
@@ -5673,7 +7678,10 @@ export class WarTextArea extends WarElement {
     return (
       !this.disabled &&
       !this.readOnly &&
-      (this.dropText || Boolean(this.acceptFiles.trim()))
+      (this.dropText ||
+        this.attachable ||
+        this.pattern === 'chat' ||
+        Boolean(this.acceptFiles.trim()))
     );
   }
 
@@ -5706,7 +7714,11 @@ export class WarTextArea extends WarElement {
     if (!dt) return;
 
     if (dt.files && dt.files.length > 0) {
-      void this.processDroppedFile(dt.files[0]!);
+      if (this.attachable || this.pattern === 'chat') {
+        this.addAttachments(dt.files);
+      } else {
+        void this.processDroppedFile(dt.files[0]!);
+      }
       return;
     }
 
@@ -5820,6 +7832,7 @@ export class WarTextArea extends WarElement {
     this.tabEscaped = false;
     this.pendingTypographyRevert = undefined;
     this.mentionOpen = false;
+    this.saveRecentValue(this.value);
     this.syncHostFlags();
     this.emit<WarTextAreaFocusDetail>('text-area-blur', {
       value: this.value,
@@ -6299,6 +8312,420 @@ export class WarTextArea extends WarElement {
     });
   }
 
+  private emitInvalidEvent(
+    snapshot: ValidationSnapshot,
+    source: WarTextAreaInvalidDetail['source'],
+  ): boolean {
+    const errors =
+      snapshot.visibleErrors.length > 0
+        ? snapshot.visibleErrors
+        : snapshot.ruleErrors;
+    return this.emit<WarTextAreaInvalidDetail>(
+      'text-area-invalid',
+      {
+        valid: false,
+        errors,
+        warnings: snapshot.warnings,
+        valueMissing: snapshot.valueMissing,
+        tooShort: snapshot.tooShort,
+        tooLong: snapshot.tooLong,
+        patternMismatch: snapshot.patternMismatch,
+        customError: snapshot.customError,
+        source,
+      },
+      { cancelable: true },
+    );
+  }
+
+  private resolvedDraftStorageKey(): string {
+    const raw = this.draftKey.trim();
+    if (raw) return `war-text-area:draft:${raw}`;
+    if (this.draftStorage && this.name.trim()) {
+      return `war-text-area:draft:${this.name.trim()}`;
+    }
+    return '';
+  }
+
+  private async readStoredDraft(): Promise<WarTextAreaDraftRecord | undefined> {
+    if (this.sensitive) return undefined;
+    const key = this.resolvedDraftStorageKey();
+    if (!key && !this.draftStorage) return undefined;
+    try {
+      const raw = this.draftStorage
+        ? await this.draftStorage.getItem(key || 'default')
+        : this.ownerDocument.defaultView?.localStorage?.getItem(key) ?? null;
+      return parseDraftRecord(raw);
+    } catch {
+      return undefined;
+    }
+  }
+
+  private async checkAndRestoreDraft(): Promise<void> {
+    this.draftRestoreChecked = true;
+    const record = await this.readStoredDraft();
+    if (!record || !record.value) return;
+    const defaultVal = safeString(this.defaultValue) ?? '';
+    if (record.value === this.value) return;
+
+    if (this.value === '' || this.value === defaultVal) {
+      this.draftBannerState = 'restored';
+      this.internalSavedAt = record.updatedAt;
+      this.setValue(record.value);
+      this.live.announce(this.t('textAreaDraftRestored'));
+      this.emit<WarTextAreaDraftRestoreDetail>('text-area-draft-restore', {
+        key: this.draftKey || this.resolvedDraftStorageKey(),
+        value: record.value,
+        savedAt: record.updatedAt,
+        conflict: false,
+      });
+    } else {
+      this.draftConflictRecord = record;
+      this.draftBannerState = 'conflict';
+    }
+  }
+
+  private scheduleAutosave(): void {
+    if (this.autosaveTimer !== undefined) {
+      clearTimeout(this.autosaveTimer);
+      this.autosaveTimer = undefined;
+    }
+    const interval = normalizeAutosaveInterval(this.autosave);
+    if (!interval || this.sensitive) return;
+    if (!this.draftKey.trim() && !this.draftStorage) return;
+
+    if (this.saveState === 'idle') {
+      this.internalSaveState = 'unsaved';
+    }
+    this.autosaveTimer = setTimeout(() => {
+      this.autosaveTimer = undefined;
+      void this.saveDraft();
+    }, interval);
+  }
+
+  private effectiveSaveState(): WarTextAreaSaveState {
+    if (this.saveState !== 'idle') return this.saveState;
+    return this.internalSaveState;
+  }
+
+  private effectiveSavedAt(): number | undefined {
+    if (this.savedAt !== undefined) {
+      if (typeof this.savedAt === 'number' && Number.isFinite(this.savedAt)) {
+        return this.savedAt;
+      }
+      const parsed = Date.parse(String(this.savedAt));
+      if (Number.isFinite(parsed)) return parsed;
+    }
+    return this.internalSavedAt;
+  }
+
+  private syncSaveTimeTicker(): void {
+    const state = this.effectiveSaveState();
+    if (state === 'saved' && this.isConnected) {
+      if (this.saveTimeInterval === undefined) {
+        this.saveTimeInterval = setInterval(() => {
+          this.saveTimeTick += 1;
+        }, 10_000);
+      }
+    } else if (this.saveTimeInterval !== undefined) {
+      clearInterval(this.saveTimeInterval);
+      this.saveTimeInterval = undefined;
+    }
+  }
+
+  private announceSaveStateIfChanged(): void {
+    if (!this.isConnected) return;
+    const state = this.effectiveSaveState();
+    if (state === 'idle' || state === 'unsaved') {
+      this.lastAnnouncedSaveKey = state;
+      return;
+    }
+    const key = `${state}:${this.effectiveSavedAt() ?? ''}`;
+    if (key === this.lastAnnouncedSaveKey) return;
+    this.lastAnnouncedSaveKey = key;
+    if (state === 'saving') {
+      this.live.announce(this.t('textAreaSaveSaving'));
+    } else if (state === 'saved') {
+      this.live.announce(this.formatSaveStateLabel());
+    } else if (state === 'error') {
+      this.live.announce(this.t('textAreaSaveError'));
+    }
+  }
+
+  private formatSaveStateLabel(): string {
+    const state = this.effectiveSaveState();
+    if (state === 'unsaved') return this.t('textAreaSaveUnsaved');
+    if (state === 'saving') return this.t('textAreaSaveSaving');
+    if (state === 'error') return this.t('textAreaSaveError');
+    if (state === 'saved') {
+      void this.saveTimeTick;
+      const ts = this.effectiveSavedAt() ?? Date.now();
+      return formatSavedTimestamp(ts, Date.now(), this.activeLocale(), (k, v) =>
+        this.t(k, v),
+      );
+    }
+    return '';
+  }
+
+  private revokeCreatedObjectUrls(): void {
+    if (this.createdObjectUrls.size === 0) return;
+    for (const url of this.createdObjectUrls) {
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        // Ignore cleanup errors.
+      }
+    }
+    this.createdObjectUrls.clear();
+  }
+
+  private collectClipboardImages(dt: DataTransfer): File[] {
+    const files: File[] = [];
+    if (dt.files && dt.files.length > 0) {
+      for (const f of Array.from(dt.files)) {
+        if (f.type.startsWith('image/')) files.push(f);
+      }
+    }
+    if (files.length === 0 && dt.items) {
+      for (const item of Array.from(dt.items)) {
+        if (item.kind === 'file' && item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) files.push(f);
+        }
+      }
+    }
+    return files;
+  }
+
+  private async processPastedImages(files: File[]): Promise<void> {
+    const mode: 'attachment' | 'inline' =
+      this.pasteImages === 'inline' ? 'inline' : 'attachment';
+    const maxFilesLim = normalizePositiveLimit(this.maxFiles);
+    const maxImagesLim = normalizePositiveLimit(this.maxImages);
+    const maxSizeLim =
+      normalizeNonNegativeLimit(this.maxFileSize) ??
+      normalizeNonNegativeLimit(this.maxDropFileSize);
+    const acceptRule = this.acceptFiles.trim();
+
+    let totalCount = this.attachments.length;
+    let imageCount = this.attachments.filter((a) =>
+      Boolean(a.type?.startsWith('image/')),
+    ).length;
+
+    for (let i = 0; i < files.length; i += 1) {
+      const file = files[i]!;
+      if (maxFilesLim !== undefined && totalCount >= maxFilesLim) {
+        const msg = this.t('textAreaAttachmentsLimitReached', {
+          max: maxFilesLim,
+        });
+        this.transientNotice = msg;
+        this.live.announce(msg);
+        this.emit<WarTextAreaAttachmentErrorDetail>(
+          'text-area-attachment-error',
+          {
+            reason: 'max-files',
+            fileName: file.name,
+            size: file.size,
+            limit: maxFilesLim,
+            message: msg,
+          },
+        );
+        continue;
+      }
+      if (maxImagesLim !== undefined && imageCount >= maxImagesLim) {
+        const msg = this.t('textAreaAttachmentsLimitReached', {
+          max: maxImagesLim,
+        });
+        this.transientNotice = msg;
+        this.live.announce(msg);
+        this.emit<WarTextAreaAttachmentErrorDetail>(
+          'text-area-attachment-error',
+          {
+            reason: 'max-files',
+            fileName: file.name,
+            size: file.size,
+            limit: maxImagesLim,
+            message: msg,
+          },
+        );
+        continue;
+      }
+      if (acceptRule && !isAcceptedDropFile(file, acceptRule)) {
+        const msg = this.t('textAreaAttachmentUnsupportedType');
+        this.transientNotice = msg;
+        this.live.announce(msg);
+        this.emit<WarTextAreaAttachmentErrorDetail>(
+          'text-area-attachment-error',
+          {
+            reason: 'unsupported-type',
+            fileName: file.name,
+            size: file.size,
+            message: msg,
+          },
+        );
+        continue;
+      }
+      if (maxSizeLim !== undefined && file.size > maxSizeLim) {
+        const msg = this.t('textAreaAttachmentTooLarge', {
+          max: formatByteSize(maxSizeLim),
+        });
+        this.transientNotice = msg;
+        this.live.announce(msg);
+        this.emit<WarTextAreaAttachmentErrorDetail>(
+          'text-area-attachment-error',
+          {
+            reason: 'too-large',
+            fileName: file.name,
+            size: file.size,
+            limit: maxSizeLim,
+            message: msg,
+          },
+        );
+        continue;
+      }
+
+      let previewUrl: string | undefined;
+      if (
+        typeof URL !== 'undefined' &&
+        typeof URL.createObjectURL === 'function'
+      ) {
+        try {
+          previewUrl = URL.createObjectURL(file);
+          this.createdObjectUrls.add(previewUrl);
+        } catch {
+          // Ignore object URL failures in restricted contexts.
+        }
+      }
+
+      const id = `img-${Date.now()}-${i}-${file.name || 'image'}`;
+      let alt = file.name || this.t('textAreaImageDefaultAlt');
+      let inlineMarker =
+        mode === 'inline' ? `![${alt}](attachment:${id})` : undefined;
+      let status: WarTextAreaAttachment['status'] = 'pending';
+      let errorMsg: string | undefined;
+
+      const baseAtt: WarTextAreaAttachment = {
+        id,
+        name: file.name || 'pasted-image.png',
+        size: file.size,
+        type: file.type,
+        file,
+        ...(previewUrl ? { previewUrl } : {}),
+        alt,
+        ...(inlineMarker ? { inlineMarker } : {}),
+      };
+
+      if (this.imagePasteHandler) {
+        try {
+          const hookRes = await this.imagePasteHandler(file, baseAtt);
+          if (hookRes) {
+            if (hookRes.alt) alt = hookRes.alt;
+            if (hookRes.url) {
+              previewUrl = hookRes.url;
+            }
+            if (hookRes.inlineMarker) {
+              inlineMarker = hookRes.inlineMarker;
+            } else if (mode === 'inline') {
+              inlineMarker = `![${alt}](${hookRes.url ?? `attachment:${id}`})`;
+            }
+          }
+          status = 'uploaded';
+        } catch (err) {
+          status = 'error';
+          errorMsg =
+            err instanceof Error && err.message
+              ? err.message
+              : this.t('textAreaAttachmentUploadFailed');
+          this.emit<WarTextAreaAttachmentErrorDetail>(
+            'text-area-attachment-error',
+            {
+              reason: 'upload-failed',
+              fileName: baseAtt.name,
+              size: file.size,
+              message: errorMsg,
+            },
+          );
+        }
+      }
+
+      const finalAtt: WarTextAreaAttachment = {
+        ...baseAtt,
+        alt,
+        ...(previewUrl ? { previewUrl } : {}),
+        ...(inlineMarker ? { inlineMarker } : {}),
+        ...(status !== 'pending' ? { status } : {}),
+        ...(errorMsg ? { error: errorMsg } : {}),
+      };
+
+      this.attachments = [...this.attachments, finalAtt];
+      totalCount += 1;
+      imageCount += 1;
+
+      if (mode === 'inline' && inlineMarker) {
+        const range = this.getActiveSelectionRange();
+        const nextVal =
+          this.value.slice(0, range.start) +
+          inlineMarker +
+          this.value.slice(range.end);
+        const caret = range.start + inlineMarker.length;
+        this.commitEditedValue(nextVal, caret, caret, 'paste', {
+          groupKind: 'discrete',
+        });
+      }
+
+      this.live.announce(
+        this.t('textAreaImagePasted', { name: finalAtt.name }),
+      );
+      this.emit<WarTextAreaImagePasteDetail>('text-area-image-paste', {
+        attachment: finalAtt,
+        mode,
+        ...(inlineMarker ? { inlineMarker } : {}),
+      });
+      this.emit<WarTextAreaAttachmentsChangeDetail>(
+        'text-area-attachments-change',
+        { attachments: [...this.attachments] },
+      );
+    }
+  }
+
+  private emitMentionsIfChanged(): void {
+    const resolved = this.resolveMentions();
+    const key = JSON.stringify(
+      resolved.map((m) => [
+        m.id,
+        m.label,
+        m.occurrences.length,
+        m.renamed ?? false,
+        m.deleted ?? false,
+      ]),
+    );
+    if (key === this.lastResolvedMentionsKey) return;
+    this.lastResolvedMentionsKey = key;
+    this.emit<WarTextAreaMentionsChangeDetail>('text-area-mentions-change', {
+      mentions: resolved,
+      ids: resolved.map((m) => m.id),
+    });
+  }
+
+  private resolvedRecentValuesKey(): string {
+    const fieldId = this.name.trim() || this.draftKey.trim() || 'default';
+    return `war-text-area:recent:${fieldId}`;
+  }
+
+  private loadRecentValues(): void {
+    if (this.recentValues !== true || this.sensitive) {
+      this.storedRecentValues = [];
+      return;
+    }
+    const key = this.resolvedRecentValuesKey();
+    try {
+      const raw =
+        this.ownerDocument.defaultView?.localStorage?.getItem(key) ?? null;
+      this.storedRecentValues = parseRecentValuesStorage(raw);
+    } catch {
+      this.storedRecentValues = [];
+    }
+  }
+
   private renderToolbar(position: 'header' | 'footer') {
     const canDictate =
       this.dictation && Boolean(this.getSpeechRecognitionCtor());
@@ -6306,8 +8733,12 @@ export class WarTextArea extends WarElement {
       this.readAloud &&
       Boolean(this.getSpeechSynthesis() && this.getSpeechSynthesisUtteranceCtor());
     const isChat = this.pattern === 'chat';
-    const hasFileButton = !isChat && Boolean(this.acceptFiles.trim());
+    const hasFileButton =
+      !isChat && !this.attachable && Boolean(this.acceptFiles.trim());
     const hasSnippets = Array.isArray(this.snippets) && this.snippets.length > 0;
+    const hasRecentTool =
+      this.recentValues === true ||
+      (Array.isArray(this.recentValues) && this.recentValues.length > 0);
     const hasBuiltinTools =
       this.historyControls ||
       this.emojiPicker ||
@@ -6315,7 +8746,12 @@ export class WarTextArea extends WarElement {
       this.findEnabled ||
       hasFileButton ||
       canDictate ||
-      canSpeak;
+      canSpeak ||
+      this.annotatable ||
+      this.versionHistory ||
+      Boolean(this.transform) ||
+      this.importExport ||
+      hasRecentTool;
 
     const resolvedPos = normalizeToolbarPosition(this.toolbarPosition);
     const { headerItems, footerItems } = resolveToolbarItems(
@@ -6504,6 +8940,151 @@ export class WarTextArea extends WarElement {
                     : this.t('textAreaSpeakStart')}
                 </button>`
               : nothing}
+            ${this.annotatable
+              ? html`<button
+                  type="button"
+                  part="annotation-add-button"
+                  class="tool-btn"
+                  aria-label=${this.t('textAreaAnnotationAddButton')}
+                  aria-expanded=${this.annotationComposerOpen ? 'true' : 'false'}
+                  ?disabled=${roOrDis}
+                  @mousedown=${(e: MouseEvent) => e.preventDefault()}
+                  @click=${() => {
+                    this.annotationComposerOpen = !this.annotationComposerOpen;
+                  }}
+                >
+                  ${this.t('textAreaAnnotationAddButton')}
+                </button>`
+              : nothing}
+            ${this.versionHistory
+              ? html`<button
+                  type="button"
+                  part="versions-button"
+                  class="tool-btn"
+                  aria-label=${this.t('textAreaVersionsButton')}
+                  aria-expanded=${this.versionsOpen ? 'true' : 'false'}
+                  ?disabled=${this.disabled}
+                  @click=${() => {
+                    if (this.versionsOpen) this.closeVersions();
+                    else this.openVersions();
+                  }}
+                >
+                  ${this.t('textAreaVersionsButton')}
+                </button>`
+              : nothing}
+            ${this.transform
+              ? this.transformActions.length > 0
+                ? this.transformActions.map(
+                    (act) => html`<button
+                      type="button"
+                      part="transform-button"
+                      class="tool-btn"
+                      ?disabled=${roOrDis || this.transformLoading}
+                      @click=${() =>
+                        void this.runTransform({
+                          action: act.id,
+                          targetLanguage: act.targetLanguage,
+                        })}
+                    >
+                      ${act.label}
+                    </button>`,
+                  )
+                : html`<button
+                    type="button"
+                    part="transform-button"
+                    class="tool-btn"
+                    ?disabled=${roOrDis || this.transformLoading}
+                    @click=${() => void this.runTransform()}
+                  >
+                    ${this.t('textAreaTransformButton')}
+                  </button>`
+              : nothing}
+            ${this.importExport
+              ? html`<button
+                    type="button"
+                    part="import-button"
+                    class="tool-btn"
+                    ?disabled=${roOrDis}
+                    @click=${() => {
+                      const input =
+                        this.shadowRoot?.querySelector<HTMLInputElement>(
+                          'input.import-file-input',
+                        );
+                      input?.click();
+                    }}
+                  >
+                    ${this.t('textAreaImportButton')}
+                  </button>
+                  <input
+                    type="file"
+                    class="hidden-file-input import-file-input"
+                    accept=${this.acceptFiles || '.txt,.md,.json,.csv,text/*'}
+                    tabindex="-1"
+                    aria-hidden="true"
+                    ?disabled=${roOrDis}
+                    @change=${(e: Event) => {
+                      const input = e.target as HTMLInputElement;
+                      const file = input.files?.[0];
+                      input.value = '';
+                      if (file) void this.importFile(file);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    part="export-button"
+                    class="tool-btn"
+                    ?disabled=${this.disabled}
+                    @click=${() => this.exportFile()}
+                  >
+                    ${this.t('textAreaExportButton')}
+                  </button>
+                  <select
+                    part="encoding-select"
+                    class="tool-select"
+                    aria-label=${this.t('textAreaEncodingLabel')}
+                    .value=${this.selectedEncoding}
+                    ?disabled=${this.disabled}
+                    @change=${(e: Event) => {
+                      this.selectedEncoding = (e.target as HTMLSelectElement)
+                        .value as WarTextAreaFileEncoding;
+                    }}
+                  >
+                    <option value="utf-8">UTF-8</option>
+                    <option value="utf-16le">UTF-16LE</option>
+                    <option value="iso-8859-1">ISO-8859-1</option>
+                  </select>
+                  <select
+                    part="line-ending-select"
+                    class="tool-select"
+                    aria-label=${this.t('textAreaLineEndingLabel')}
+                    .value=${this.selectedLineEnding}
+                    ?disabled=${this.disabled}
+                    @change=${(e: Event) => {
+                      this.selectedLineEnding = (e.target as HTMLSelectElement)
+                        .value as WarTextAreaLineEnding;
+                    }}
+                  >
+                    <option value="lf">LF</option>
+                    <option value="crlf">CRLF</option>
+                  </select>`
+              : nothing}
+            ${hasRecentTool
+              ? html`<button
+                  type="button"
+                  part="recent-values-button"
+                  class="tool-btn"
+                  aria-label=${this.t('textAreaRecentValuesButton')}
+                  aria-haspopup="menu"
+                  aria-expanded=${this.recentValuesOpen ? 'true' : 'false'}
+                  ?disabled=${roOrDis}
+                  @click=${() => {
+                    if (this.recentValuesOpen) this.closeRecentValuesMenu();
+                    else this.openRecentValuesMenu();
+                  }}
+                >
+                  ${this.t('textAreaRecentValuesButton')}
+                </button>`
+              : nothing}
           `
         : nothing}
       ${this.renderDataToolbarItems(dataItems, position)}
@@ -6543,7 +9124,8 @@ export class WarTextArea extends WarElement {
       this.copyButton && this.value.length > 0 && !this.disabled;
     const showFullscreenEnter = this.fullscreen && !this.fullscreenOpen;
     const showFullscreenClose = this.fullscreenOpen;
-    const showAttach = isChat && !this.disabled && !this.readOnly;
+    const showAttach =
+      (isChat || this.attachable) && !this.disabled && !this.readOnly;
     const showSend = isChat;
 
     const actionsSlotEl = html`<slot
@@ -6683,14 +9265,78 @@ export class WarTextArea extends WarElement {
       role="list"
       aria-label=${this.t('textAreaAttachmentsLabel')}
     >
-      ${this.attachments.map(
-        (att) => html`<span
+      ${this.attachments.map((att) => {
+        const isImage = Boolean(
+          att.type?.startsWith('image/') || att.previewUrl,
+        );
+        const isEditingAlt = this.editingAltAttachmentId === att.id;
+        return html`<span
           part="attachment-chip"
-          class="attachment-chip"
+          class=${`attachment-chip ${att.status === 'error' ? 'is-error' : ''}`}
           role="listitem"
         >
+          ${isImage && att.previewUrl
+            ? html`<img
+                part="attachment-preview"
+                class="attachment-preview"
+                src=${att.previewUrl}
+                alt=${att.alt || att.name || this.t('textAreaImageDefaultAlt')}
+              />`
+            : nothing}
           <span>${att.name}</span>
           <span class="option-meta">(${formatByteSize(att.size)})</span>
+          ${att.status === 'error' && att.error
+            ? html`<span class="option-meta">${att.error}</span>`
+            : nothing}
+          ${isImage && !this.disabled && !this.readOnly
+            ? isEditingAlt
+              ? html`<span class="attachment-alt-editor">
+                  <input
+                    type="text"
+                    part="attachment-alt-input"
+                    class="inline-mini-input"
+                    aria-label=${this.t('textAreaAttachmentAltLabel', {
+                      name: att.name,
+                    })}
+                    placeholder=${this.t('textAreaAttachmentAltPlaceholder')}
+                    .value=${this.altDraftText}
+                    @input=${(e: Event) => {
+                      this.altDraftText = (e.target as HTMLInputElement).value;
+                    }}
+                    @keydown=${(e: KeyboardEvent) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.setAttachmentAlt(att.id, this.altDraftText);
+                      } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        this.editingAltAttachmentId = null;
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    class="action-btn"
+                    @click=${() =>
+                      this.setAttachmentAlt(att.id, this.altDraftText)}
+                  >
+                    ✓
+                  </button>
+                </span>`
+              : html`<button
+                  type="button"
+                  part="attachment-alt-button"
+                  class="action-btn"
+                  aria-label=${this.t('textAreaAttachmentAltLabel', {
+                    name: att.name,
+                  })}
+                  @click=${() => {
+                    this.editingAltAttachmentId = att.id;
+                    this.altDraftText = att.alt ?? '';
+                  }}
+                >
+                  ${this.t('textAreaAttachmentAltButton')}
+                </button>`
+            : nothing}
           ${!this.disabled && !this.readOnly
             ? html`<button
                 type="button"
@@ -6703,9 +9349,529 @@ export class WarTextArea extends WarElement {
                 ×
               </button>`
             : nothing}
+        </span>`;
+      })}
+    </div>`;
+  }
+
+  private renderDraftBanner() {
+    if (this.draftBannerState === 'none') return nothing;
+    const isConflict = this.draftBannerState === 'conflict';
+    const timeStr = new Intl.DateTimeFormat(this.activeLocale(), {
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(
+      new Date(
+        this.draftConflictRecord?.updatedAt ??
+          this.internalSavedAt ??
+          Date.now(),
+      ),
+    );
+    return html`<div part="draft-bar" class="draft-bar" role="status">
+      <span>
+        ${isConflict
+          ? this.t('textAreaDraftConflictBanner')
+          : this.t('textAreaDraftRestoredBanner', { time: timeStr })}
+      </span>
+      <span class="draft-bar-actions">
+        ${isConflict
+          ? html`<button
+              type="button"
+              part="draft-restore"
+              class="tool-btn"
+              @click=${() => void this.restoreDraft()}
+            >
+              ${this.t('textAreaDraftRestoreButton')}
+            </button>`
+          : nothing}
+        <button
+          type="button"
+          part="draft-clear"
+          class="tool-btn"
+          @click=${() => void this.clearDraft()}
+        >
+          ${this.t('textAreaDraftClearButton')}
+        </button>
+      </span>
+    </div>`;
+  }
+
+  private renderCollaboratorsStrip() {
+    if (!this.cursors || this.cursors.length === 0) return nothing;
+    return html`<div
+      part="collaborators"
+      class="collaborators-strip"
+      role="status"
+      aria-label=${this.t('textAreaCollaboratorsLabel')}
+    >
+      ${this.cursors.map(
+        (cursor) => html`<span class="collaborator-badge">
+          <span
+            class=${`collaborator-dot tone-${cursor.tone ?? 'primary'}`}
+            aria-hidden="true"
+          ></span>
+          <span>${cursor.name}</span>
         </span>`,
       )}
     </div>`;
+  }
+
+  private renderRemoteCursorsLayer(
+    backdropStyles: string,
+    wrapMode: string,
+  ) {
+    if (!this.cursors || this.cursors.length === 0) return nothing;
+    const segments = buildRemoteCursorSegments(this.value, this.cursors);
+    return html`<div
+      part="remote-cursors"
+      class=${`backdrop is-cursors ${wrapMode === 'off' ? 'wrap-off' : ''}`}
+      style=${backdropStyles}
+      aria-hidden="true"
+    >
+      ${segments.map((seg) => {
+        const cursorFlags = seg.cursors.map(
+          (c) => html`<span
+            part="remote-cursor"
+            class=${`remote-cursor tone-${c.tone ?? 'primary'}`}
+            data-cursor-id=${c.id}
+            ><span class="remote-cursor-label">${c.name}</span></span
+          >`,
+        );
+        const textNode =
+          seg.selectedBy.length > 0 && seg.text
+            ? html`<span
+                class=${`remote-selection tone-${seg.selectedBy[0]!.tone ?? 'primary'}`}
+                >${seg.text}</span
+              >`
+            : seg.text;
+        return html`${cursorFlags}${textNode}`;
+      })}${this.value.endsWith('\n') ? '\u200b' : ''}
+    </div>`;
+  }
+
+  private renderAnnotationsSection() {
+    if (!this.annotationComposerOpen && this.annotations.length === 0) {
+      return nothing;
+    }
+    const active = this.annotations.find(
+      (a) => a.id === this.activeAnnotationId,
+    );
+    return html`<div class="panel-section">
+      ${this.annotationComposerOpen
+        ? html`<div part="annotation-composer" class="annotation-thread">
+            <input
+              type="text"
+              class="inline-mini-input"
+              placeholder=${this.t('textAreaAnnotationPlaceholder')}
+              aria-label=${this.t('textAreaAnnotationPlaceholder')}
+              .value=${this.annotationComposerText}
+              @input=${(e: Event) => {
+                this.annotationComposerText = (
+                  e.target as HTMLInputElement
+                ).value;
+              }}
+              @keydown=${(e: KeyboardEvent) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  this.addAnnotation({ body: this.annotationComposerText });
+                } else if (e.key === 'Escape') {
+                  e.preventDefault();
+                  this.annotationComposerOpen = false;
+                }
+              }}
+            />
+            <div class="draft-bar-actions">
+              <button
+                type="button"
+                class="tool-btn"
+                @click=${() =>
+                  this.addAnnotation({ body: this.annotationComposerText })}
+              >
+                ${this.t('textAreaAnnotationSubmit')}
+              </button>
+              <button
+                type="button"
+                class="tool-btn"
+                @click=${() => {
+                  this.annotationComposerOpen = false;
+                }}
+              >
+                ${this.t('textAreaAnnotationCancel')}
+              </button>
+            </div>
+          </div>`
+        : nothing}
+      ${this.annotations.length > 0
+        ? html`<div
+            part="annotation-markers"
+            class="annotation-markers"
+            role="list"
+            aria-label=${this.t('textAreaAnnotationsLabel')}
+          >
+            ${this.annotations.map((ann) => {
+              const isOpen = this.activeAnnotationId === ann.id;
+              const quote =
+                ann.quote ||
+                this.value.slice(ann.start, ann.end) ||
+                '...';
+              return html`<button
+                type="button"
+                role="listitem"
+                part="annotation-marker"
+                class=${`annotation-marker ${isOpen ? 'is-active' : ''} ${
+                  ann.resolved ? 'is-resolved' : ''
+                }`}
+                aria-expanded=${isOpen ? 'true' : 'false'}
+                aria-label=${this.t('textAreaAnnotationMarkerLabel', {
+                  quote,
+                  body: ann.body,
+                })}
+                @click=${() =>
+                  this.openAnnotation(isOpen ? null : ann.id)}
+              >
+                <span>“${quote.slice(0, 24)}”</span>
+                <span>${ann.body.slice(0, 28)}</span>
+                ${ann.replies && ann.replies.length > 0
+                  ? html`<span class="option-meta">(${ann.replies.length})</span>`
+                  : nothing}
+              </button>`;
+            })}
+          </div>`
+        : nothing}
+      ${active
+        ? html`<div
+            part="annotation-thread"
+            class="annotation-thread"
+            role="region"
+            aria-label=${this.t('textAreaAnnotationsLabel')}
+            @keydown=${(e: KeyboardEvent) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                this.openAnnotation(null);
+              }
+            }}
+          >
+            <div class="panel-header">
+              <span>${active.author ?? this.t('textAreaAnnotationsLabel')}</span>
+              <span class="draft-bar-actions">
+                <button
+                  type="button"
+                  class="tool-btn"
+                  @click=${() =>
+                    this.resolveAnnotation(active.id, !active.resolved)}
+                >
+                  ${active.resolved
+                    ? this.t('textAreaAnnotationReopen')
+                    : this.t('textAreaAnnotationResolve')}
+                </button>
+                <button
+                  type="button"
+                  class="tool-btn"
+                  aria-label=${this.t('textAreaAnnotationClose')}
+                  @click=${() => this.openAnnotation(null)}
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+            ${active.quote
+              ? html`<blockquote class="annotation-quote">
+                  ${active.quote}
+                </blockquote>`
+              : nothing}
+            <div>${active.body}</div>
+            ${(active.replies ?? []).map(
+              (rep) => html`<div part="annotation-reply" class="annotation-reply">
+                ${rep.author ? html`<strong>${rep.author}: </strong>` : nothing}
+                <span>${rep.body}</span>
+              </div>`,
+            )}
+            ${!this.disabled && !this.readOnly
+              ? html`<div class="draft-bar-actions">
+                  <input
+                    type="text"
+                    part="annotation-reply-input"
+                    class="inline-mini-input"
+                    placeholder=${this.t('textAreaAnnotationReplyPlaceholder')}
+                    aria-label=${this.t('textAreaAnnotationReplyPlaceholder')}
+                    .value=${this.annotationReplyText}
+                    @input=${(e: Event) => {
+                      this.annotationReplyText = (
+                        e.target as HTMLInputElement
+                      ).value;
+                    }}
+                    @keydown=${(e: KeyboardEvent) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        this.replyToAnnotation(
+                          active.id,
+                          this.annotationReplyText,
+                        );
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    class="tool-btn"
+                    @click=${() =>
+                      this.replyToAnnotation(
+                        active.id,
+                        this.annotationReplyText,
+                      )}
+                  >
+                    ${this.t('textAreaAnnotationReplySubmit')}
+                  </button>
+                </div>`
+              : nothing}
+          </div>`
+        : nothing}
+    </div>`;
+  }
+
+  private renderVersionsPanel() {
+    if (!this.versionsOpen) return nothing;
+    const selectedId =
+      this.selectedVersionId ?? this.versions.at(-1)?.id ?? undefined;
+    const activeDiff =
+      selectedId !== undefined ? this.diff(selectedId, this.value) : undefined;
+    return html`<div
+      part="versions-panel"
+      class="panel-section"
+      role="region"
+      aria-label=${this.t('textAreaVersionsLabel')}
+    >
+      <div class="panel-header">
+        <span>${this.t('textAreaVersionsLabel')}</span>
+        <span class="draft-bar-actions">
+          ${!this.disabled && !this.readOnly
+            ? html`<button
+                type="button"
+                class="tool-btn"
+                @click=${() => this.saveVersion()}
+              >
+                ${this.t('textAreaVersionsSave')}
+              </button>`
+            : nothing}
+          <button
+            type="button"
+            class="tool-btn"
+            aria-label=${this.t('textAreaVersionsClose')}
+            @click=${() => this.closeVersions()}
+          >
+            ×
+          </button>
+        </span>
+      </div>
+      ${this.versions.length === 0
+        ? html`<p class="option-meta">${this.t('textAreaVersionsEmpty')}</p>`
+        : html`<div part="versions-list" class="versions-list" role="list">
+            ${this.versions.map((ver) => {
+              const timeStr = new Intl.DateTimeFormat(this.activeLocale(), {
+                hour: 'numeric',
+                minute: '2-digit',
+                second: '2-digit',
+              }).format(new Date(ver.timestamp));
+              return html`<div class="version-row" role="listitem">
+                <span>${ver.label || timeStr}</span>
+                <span class="draft-bar-actions">
+                  <button
+                    type="button"
+                    class="tool-btn"
+                    @click=${() => {
+                      this.selectedVersionId = ver.id;
+                    }}
+                  >
+                    ${this.t('textAreaVersionsCompare')}
+                  </button>
+                  ${!this.disabled && !this.readOnly
+                    ? html`<button
+                        type="button"
+                        class="tool-btn"
+                        @click=${() => this.restoreVersion(ver.id)}
+                      >
+                        ${this.t('textAreaVersionsRestore')}
+                      </button>`
+                    : nothing}
+                </span>
+              </div>`;
+            })}
+          </div>`}
+      ${activeDiff
+        ? html`<div
+            part="diff-view"
+            class="diff-view"
+            aria-label=${activeDiff.summary}
+          >
+            <div part="diff-summary" class="option-meta">
+              ${activeDiff.summary}
+            </div>
+            <div>
+              ${activeDiff.chunks.map((chunk) =>
+                chunk.kind === 'insert'
+                  ? html`<ins
+                      aria-label=${this.t('textAreaDiffAddedLabel', {
+                        text: chunk.text,
+                      })}
+                      >${chunk.text}</ins
+                    >`
+                  : chunk.kind === 'delete'
+                    ? html`<del
+                        aria-label=${this.t('textAreaDiffRemovedLabel', {
+                          text: chunk.text,
+                        })}
+                        >${chunk.text}</del
+                      >`
+                    : html`<span>${chunk.text}</span>`,
+              )}
+            </div>
+          </div>`
+        : nothing}
+    </div>`;
+  }
+
+  private renderTransformPreview() {
+    if (
+      !this.transformLoading &&
+      !this.transformPreview &&
+      !this.transformError
+    ) {
+      return nothing;
+    }
+    return html`<div
+      part="transform-preview"
+      class="panel-section"
+      role="region"
+      aria-label=${this.t('textAreaTransformPreviewTitle')}
+    >
+      ${this.transformLoading
+        ? html`<span class="message message-busy">
+            <span class="busy-spinner" aria-hidden="true"></span>
+            <span>${this.t('textAreaTransformLoading')}</span>
+          </span>`
+        : this.transformError
+          ? html`<p class="message message-error" role="alert">
+              ${this.transformError}
+            </p>`
+          : this.transformPreview
+            ? html`
+                <div class="panel-header">
+                  <span>
+                    ${this.t('textAreaTransformPreviewTitle')}
+                    ${this.transformPreview.language
+                      ? ` (${this.transformPreview.language})`
+                      : ''}
+                  </span>
+                  <span class="draft-bar-actions">
+                    <button
+                      type="button"
+                      part="transform-apply"
+                      class="tool-btn"
+                      @click=${() => this.applyTransformPreview()}
+                    >
+                      ${this.t('textAreaTransformApply')}
+                    </button>
+                    <button
+                      type="button"
+                      part="transform-discard"
+                      class="tool-btn"
+                      @click=${() => this.discardTransformPreview()}
+                    >
+                      ${this.t('textAreaTransformDiscard')}
+                    </button>
+                  </span>
+                </div>
+                <p class="transform-preview-text">
+                  ${this.transformPreview.text}
+                </p>
+              `
+            : nothing}
+    </div>`;
+  }
+
+  private renderRecentValuesMenu() {
+    if (!this.recentValuesOpen) return nothing;
+    const items = this.getRecentValues();
+    return html`<div
+      part="recent-values-menu"
+      class="recent-values-menu"
+      role="menu"
+      aria-label=${this.t('textAreaRecentValuesMenuLabel')}
+      @keydown=${(e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          this.closeRecentValuesMenu();
+          this.focusTextarea(undefined, false);
+        }
+      }}
+    >
+      ${items.length === 0
+        ? html`<span class="option-meta">
+            ${this.t('textAreaRecentValuesEmpty')}
+          </span>`
+        : items.map(
+            (val) => html`<button
+              type="button"
+              role="menuitem"
+              class="recent-value-option"
+              title=${val}
+              @click=${() => {
+                this.recentValuesOpen = false;
+                this.commitEditedValue(val, val.length, val.length, 'programmatic', {
+                  groupKind: 'discrete',
+                });
+                this.live.announce(this.t('textAreaRecentValueSelected'));
+                this.emit<WarTextAreaRecentSelectDetail>(
+                  'text-area-recent-select',
+                  { value: val },
+                );
+                this.focusTextarea(undefined, false);
+              }}
+            >
+              ${val}
+            </button>`,
+          )}
+      ${this.recentValues === true && items.length > 0
+        ? html`<button
+            type="button"
+            part="recent-values-clear"
+            class="tool-btn"
+            @click=${() => this.clearRecentValues()}
+          >
+            ${this.t('textAreaRecentValuesClear')}
+          </button>`
+        : nothing}
+    </div>`;
+  }
+
+  private renderSaveIndicator() {
+    const state = this.effectiveSaveState();
+    if (state === 'idle') return nothing;
+    const label = this.formatSaveStateLabel();
+    return html`<span
+      part="save-indicator"
+      class=${`save-indicator state-${state}`}
+      role="status"
+      aria-live="polite"
+    >
+      <span>${label}</span>
+      ${state === 'error'
+        ? html`<button
+            type="button"
+            part="save-retry"
+            class="tool-btn"
+            @click=${() => {
+              this.emit<WarTextAreaSaveRetryDetail>('text-area-save-retry', {
+                value: this.value,
+              });
+              if (normalizeAutosaveInterval(this.autosave)) {
+                void this.saveDraft();
+              }
+            }}
+          >
+            ${this.t('textAreaSaveRetry')}
+          </button>`
+        : nothing}
+    </span>`;
   }
 
   private renderFindBar() {
@@ -7082,6 +10248,7 @@ export class WarTextArea extends WarElement {
     const successText = !hasVisibleError ? this.success.trim() : '';
     const hintText = this.hint.trim();
     const hasCounter = this.showCount || this.showWords || this.showLines;
+    const hasSaveIndicator = this.effectiveSaveState() !== 'idle';
     const hasFooterMessages =
       hasVisibleError ||
       hasWarning ||
@@ -7175,6 +10342,13 @@ export class WarTextArea extends WarElement {
     const syntaxSegments: WarTextAreaSyntaxSegment[] = showSyntaxOverlay
       ? buildSyntaxHighlightSegments(this.value, syntaxData.spans)
       : [];
+    const showAnnotationOverlay =
+      highlightSegments.length === 0 &&
+      !showSyntaxOverlay &&
+      this.annotations.some((a) => !a.resolved && a.end > a.start);
+    const annotationSegments = showAnnotationOverlay
+      ? buildAnnotationSegments(this.value, this.annotations)
+      : [];
 
     const hasMentionFeature =
       normalizeMentionTriggers(this.triggers, this.mentions.length > 0)
@@ -7238,6 +10412,8 @@ export class WarTextArea extends WarElement {
           @drop=${this.handleDrop}
         >
           ${placement === 'inside' ? labelTemplate : nothing}
+          ${this.renderDraftBanner()}
+          ${this.renderCollaboratorsStrip()}
           ${this.renderToolbar('header')}
           ${this.renderFindBar()}
           ${this.speechStatusMessage
@@ -7307,7 +10483,21 @@ export class WarTextArea extends WarElement {
                           : seg.text,
                       )}${this.value.endsWith('\n') ? '\u200b' : ''}
                     </div>`
-                  : nothing}
+                  : showAnnotationOverlay
+                    ? html`<div
+                        part="backdrop"
+                        class=${`backdrop ${wrapMode === 'off' ? 'wrap-off' : ''}`}
+                        style=${backdropStyles}
+                        aria-hidden="true"
+                      >
+                        ${annotationSegments.map((seg) =>
+                          seg.annotationIds.length > 0
+                            ? html`<mark class="hl-annotation">${seg.text}</mark>`
+                            : seg.text,
+                        )}${this.value.endsWith('\n') ? '\u200b' : ''}
+                      </div>`
+                    : nothing}
+              ${this.renderRemoteCursorsLayer(backdropStyles, wrapMode)}
               <textarea
                 part="textarea"
                 id=${this.textareaId}
@@ -7383,6 +10573,10 @@ export class WarTextArea extends WarElement {
             ${this.renderCornerActions(box.isChat)}
           </div>
           ${this.renderAttachments()}
+          ${this.renderAnnotationsSection()}
+          ${this.renderVersionsPanel()}
+          ${this.renderTransformPreview()}
+          ${this.renderRecentValuesMenu()}
           ${this.renderToolbar('footer')}
           ${this.renderMentionList()}
           ${this.renderEmojiPicker()}
@@ -7403,7 +10597,7 @@ export class WarTextArea extends WarElement {
               </button>`
             : nothing}
         </div>
-        ${hasFooterMessages || hasCounter
+        ${hasFooterMessages || hasCounter || hasSaveIndicator
           ? html`<div part="footer" class="footer">
               ${hasFooterMessages
                 ? html`<div part="messages" class="messages">
@@ -7479,6 +10673,7 @@ export class WarTextArea extends WarElement {
                       : nothing}
                   </div>`
                 : nothing}
+              ${this.renderSaveIndicator()}
               ${this.renderCounter(validation)}
             </div>`
           : nothing}
