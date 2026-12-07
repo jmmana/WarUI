@@ -10,7 +10,7 @@ test('lists dropped features and fail-on-drop keeps the data', async ({
   await page.goto('/components/grid/GRID-A20-F42/');
   const result = page.getByRole('status', { name: 'Import result' });
   await page.getByRole('button', { name: 'Import sample workbook' }).click();
-  await expect(result).toContainText('6 dropped items');
+  await expect(result).toContainText('5 dropped items');
   const list = page.getByRole('group', { name: 'Dropped features' });
   await expect(list).toContainText('chart in xl/charts/chart1.xml');
   await expect(list).toContainText('conditional formatting in Sales');

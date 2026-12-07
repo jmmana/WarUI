@@ -1,5 +1,4 @@
 import type { ImportCell, ImportTable } from './import-table.js';
-import type { CsvExport } from './csv-export.js';
 import type { GridApi } from './create-grid.js';
 import type { ExportResult } from './export-output.js';
 import type { JsonExportOptions } from './json-export.js';
@@ -160,10 +159,21 @@ async function* streamChunks(
   }
 }
 
-async function* once(
-  chunk: string | Uint8Array,
-): AsyncGenerator<string | Uint8Array> {
-  yield chunk;
+function once(chunk: string | Uint8Array): AsyncIterable<string | Uint8Array> {
+  return {
+    [Symbol.asyncIterator]() {
+      let finished = false;
+      return {
+        next: () => {
+          const result: IteratorResult<string | Uint8Array> = finished
+            ? { done: true, value: undefined }
+            : { done: false, value: chunk };
+          finished = true;
+          return Promise.resolve(result);
+        },
+      };
+    },
+  };
 }
 
 export async function importNdjson(

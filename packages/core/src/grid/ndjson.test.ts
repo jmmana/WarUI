@@ -82,8 +82,8 @@ describe('NDJSON export', () => {
     });
     const file = await exportNdjson(grid);
     expect(file.fileName).toMatch(/\.jsonl$/u);
-    const lines = (file.text ?? '').trimEnd().split('\n').map((l) => JSON.parse(l));
+    const lines = (file.text ?? '').trimEnd().split('\n').map((l) => JSON.parse(l) as Record<string, unknown>);
     expect(lines).toHaveLength(2);
-    expect(Object.keys(lines[0])).toEqual(['id', 'name']);
+    expect(Object.keys(lines[0] ?? {})).toEqual(['id', 'name']);
   });
 });

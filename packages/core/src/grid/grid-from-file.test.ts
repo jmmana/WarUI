@@ -4,7 +4,7 @@ import { createGridFromFile, columnsFromDefs } from './grid-from-file.js';
 const file = (name: string, text: string, type = '') => ({
   name,
   type,
-  arrayBuffer: async () => new TextEncoder().encode(text).buffer as ArrayBuffer,
+  arrayBuffer: () => Promise.resolve(new TextEncoder().encode(text).buffer),
 });
 const csv =
   'Name,Joined,Amount,Active,Name,\nAda,2024-01-05,10.5,yes,x\nGrace,2024-02-10,20,no,y,extra\nAlan,2024-03-01,5,yes\n';

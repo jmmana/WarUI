@@ -1,4 +1,5 @@
 import {
+  createGrid,
   createGridFromFile,
   type GeneratedColumnDef,
 } from '@warlockcode/warui-core';
@@ -48,7 +49,17 @@ export default {
         inferTypes: infer,
         maxRows,
       });
-      demo.setGrid(created.grid as never);
+      demo.setGrid(
+        (created.status === 'created'
+          ? created.grid
+          : createGrid({
+              rows: [],
+              columns: [{ id: 'empty', field: 'empty', header: 'No data' }],
+            })) as never,
+      );
+      demo.view.element
+        .querySelector('[role="grid"]')
+        ?.setAttribute('aria-label', file.name);
       result.value = created.message;
       code.textContent = JSON.stringify(
         created.getColumnDefs().map((c: GeneratedColumnDef) => ({

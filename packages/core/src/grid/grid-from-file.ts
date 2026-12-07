@@ -1,5 +1,5 @@
 import { createGrid, type ColumnDef, type GridApi } from './create-grid.js';
-import { parseImportTable, type ImportInput } from './import-parsers.js';
+import { parseImportTable } from './import-parsers.js';
 import type { ImportCell } from './import-table.js';
 import {
   applyInferredTypes,
@@ -78,6 +78,8 @@ export interface FileLike {
 }
 
 const numberFormat = new Intl.NumberFormat();
+const text = (value: unknown): string =>
+  typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value);
 
 function uniqueHeaders(
   headers: readonly string[],
@@ -104,16 +106,16 @@ function toColumn(def: GeneratedColumnDef): ColumnDef<Record<string, unknown>> {
       valueFormatter: (value: unknown) =>
         value instanceof Date && !Number.isNaN(value.getTime())
           ? value.toISOString().replace(/T00:00:00\.000Z$/u, '').replace('T', ' ').replace(/\.000Z$/u, 'Z')
-          : String(value ?? ''),
+          : text(value),
     }),
     ...(def.type === 'number' && {
       exportType: 'number' as const,
       valueFormatter: (value: unknown) =>
-        typeof value === 'number' ? numberFormat.format(value) : String(value ?? ''),
+        typeof value === 'number' ? numberFormat.format(value) : text(value),
     }),
     ...(def.type === 'boolean' && {
       valueFormatter: (value: unknown) =>
-        typeof value === 'boolean' ? (value ? 'Yes' : 'No') : String(value ?? ''),
+        typeof value === 'boolean' ? (value ? 'Yes' : 'No') : text(value),
     }),
   };
 }
@@ -180,7 +182,7 @@ export async function createGridFromFile(
     const bytes = new Uint8Array(await file.arrayBuffer());
     const withHeader = options.headerRow !== false;
     const parsed = await parseImportTable({
-      file: bytes as ImportInput,
+      file: bytes,
       fileName: file.name,
       ...(file.type && { mimeType: file.type }),
       hasHeader: withHeader,
