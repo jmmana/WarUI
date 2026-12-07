@@ -61,6 +61,59 @@ type NativeElement = HTMLElement & {
   required?: boolean;
   disabled?: boolean;
   readonly?: boolean;
+  hostLabel?: string | null;
+  labelledBy?: string | null;
+  describedBy?: string | null;
+  announce?: 'off' | 'errors' | 'all';
+  textAlternative?: 'off' | 'hidden' | 'visible';
+  keyboardAlternatives?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical';
+  fontScale?: number;
+  locale?: string;
+  messages?:
+    | Readonly<
+        Record<
+          string,
+          | string
+          | {
+              type: 'plural' | 'select';
+              argument: string;
+              variants: Record<string, unknown>;
+            }
+        >
+      >
+    | undefined;
+  pseudoLocale?: boolean;
+  numberingSystem?: string;
+  expiryFormat?: 'countdown' | 'time';
+  calendar?: string;
+  timeZone?: string;
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  abbreviate?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  clock?:
+    | {
+        setInterval(run: () => void, ms: number): unknown;
+        clearInterval(handle: unknown): void;
+      }
+    | undefined;
+  renderBudget?: number;
+  maxPaste?: number;
+  paused?: boolean;
+  loading?: boolean;
+  invalid?: boolean;
+  emptyContent?: string;
+  resizeMode?: 'fixed' | 'fit';
+  testId?: string;
+  logEvents?: boolean;
 };
 
 @Component({
@@ -86,8 +139,15 @@ type NativeElement = HTMLElement & {
       (war-change)="handleonChange($event)"
       (war-complete)="handleonComplete($event)"
       (war-reject)="handleonReject($event)"
+      (war-localechange)="handleonLocalechange($event)"
+      (war-perf)="handleonPerf($event)"
+      (war-error)="handleonError($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='label']"></ng-content>
+      <ng-content select="[slot='hint']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
+      <ng-content select="[slot='tooltip']"></ng-content>
     </war-pin-input>
   `,
 })
@@ -144,6 +204,67 @@ export class WarPinInput implements ControlValueAccessor {
   readonly required = input<boolean>();
   readonly disabled = input<boolean>();
   readonly readonly = input<boolean>();
+  readonly hostLabel = input<string | null>();
+  readonly labelledBy = input<string | null>();
+  readonly describedBy = input<string | null>();
+  readonly announce = input<'off' | 'errors' | 'all'>();
+  readonly textAlternative = input<'off' | 'hidden' | 'visible'>();
+  readonly keyboardAlternatives = input<boolean>();
+  readonly tooltip = input<string>();
+  readonly showOnFocus = input<boolean>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<boolean>();
+  readonly theme = input<
+    'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+  >();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly palette = input<
+    'default' | 'sequential' | 'diverging' | 'categorical'
+  >();
+  readonly fontScale = input<number>();
+  readonly locale = input<string>();
+  readonly messages = input<
+    | Readonly<
+        Record<
+          string,
+          | string
+          | {
+              type: 'plural' | 'select';
+              argument: string;
+              variants: Record<string, unknown>;
+            }
+        >
+      >
+    | undefined
+  >();
+  readonly pseudoLocale = input<boolean>();
+  readonly numberingSystem = input<string>();
+  readonly expiryFormat = input<'countdown' | 'time'>();
+  readonly calendar = input<string>();
+  readonly timeZone = input<string>();
+  readonly amount = input<number | undefined>();
+  readonly currency = input<string>();
+  readonly unit = input<string>();
+  readonly abbreviate = input<boolean>();
+  readonly writingMode = input<
+    'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+  >();
+  readonly clock = input<
+    | {
+        setInterval(run: () => void, ms: number): unknown;
+        clearInterval(handle: unknown): void;
+      }
+    | undefined
+  >();
+  readonly renderBudget = input<number>();
+  readonly maxPaste = input<number>();
+  readonly paused = input<boolean>();
+  readonly loading = input<boolean>();
+  readonly invalid = input<boolean>();
+  readonly emptyContent = input<string>();
+  readonly resizeMode = input<'fixed' | 'fit'>();
+  readonly testId = input<string>();
+  readonly logEvents = input<boolean>();
   readonly resend = output<CustomEvent<{ value: string }>>();
   readonly expire = output<CustomEvent<{ value: string }>>();
   readonly lockout = output<CustomEvent<{ value: string }>>();
@@ -153,6 +274,10 @@ export class WarPinInput implements ControlValueAccessor {
   readonly change = output<CustomEvent<{ value: string }>>();
   readonly complete = output<CustomEvent<{ value: string }>>();
   readonly reject = output<CustomEvent<{ reason: 'charset' }>>();
+  readonly localechange =
+    output<CustomEvent<{ locale: string; direction: string }>>();
+  readonly perf = output<CustomEvent<{ ms: number; budget: number }>>();
+  readonly errorEvent = output<CustomEvent<{ message: string }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -258,6 +383,81 @@ export class WarPinInput implements ControlValueAccessor {
       if (disabled !== undefined) control.disabled = disabled;
       const readonly = this.readonly();
       if (readonly !== undefined) control.readonly = readonly;
+      const hostLabel = this.hostLabel();
+      if (hostLabel !== undefined) control.hostLabel = hostLabel;
+      const labelledBy = this.labelledBy();
+      if (labelledBy !== undefined) control.labelledBy = labelledBy;
+      const describedBy = this.describedBy();
+      if (describedBy !== undefined) control.describedBy = describedBy;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const keyboardAlternatives = this.keyboardAlternatives();
+      if (keyboardAlternatives !== undefined)
+        control.keyboardAlternatives = keyboardAlternatives;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const expiryFormat = this.expiryFormat();
+      if (expiryFormat !== undefined) control.expiryFormat = expiryFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const amount = this.amount();
+      if (amount !== undefined) control.amount = amount;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPaste = this.maxPaste();
+      if (maxPaste !== undefined) control.maxPaste = maxPaste;
+      const paused = this.paused();
+      if (paused !== undefined) control.paused = paused;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const emptyContent = this.emptyContent();
+      if (emptyContent !== undefined) control.emptyContent = emptyContent;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const logEvents = this.logEvents();
+      if (logEvents !== undefined) control.logEvents = logEvents;
     });
   }
 
@@ -337,5 +537,26 @@ export class WarPinInput implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ reason: 'charset' }>;
 
     this.reject.emit(customEvent);
+  }
+
+  protected handleonLocalechange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      locale: string;
+      direction: string;
+    }>;
+
+    this.localechange.emit(customEvent);
+  }
+
+  protected handleonPerf(event: Event): void {
+    const customEvent = event as CustomEvent<{ ms: number; budget: number }>;
+
+    this.perf.emit(customEvent);
+  }
+
+  protected handleonError(event: Event): void {
+    const customEvent = event as CustomEvent<{ message: string }>;
+
+    this.errorEvent.emit(customEvent);
   }
 }

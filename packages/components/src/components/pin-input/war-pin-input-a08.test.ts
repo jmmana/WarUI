@@ -79,26 +79,26 @@ test('PINI-A08-F06 form libraries get dirty, touched and reset', async () => {
   expect([control.dirty, el.value]).toEqual([false, '']);
 });
 
-test('PINI-A08-F07 server markup works without scripts', async () => {
+test('PINI-A08-F07 server markup works without scripts', () => {
   const html = renderPinInputToString({ label: '<x>', length: 4 });
   expect(html).toContain('maxlength="4"');
   expect(html).not.toContain('<x>');
 });
 
-test('PINI-A08-F08 typed events', async () => {
+test('PINI-A08-F08 typed events', () => {
   expectTypeOf<WarPinInputEventMap['war-change']['detail']>().toEqualTypeOf<{
     value: string;
   }>();
 });
 
-test('PINI-A08-F09 adapters convert both ways', async () => {
+test('PINI-A08-F09 adapters convert both ways', () => {
   const { characters, dashed } = pinInputAdapters;
   expect(characters.fromModel(characters.toModel('12'))).toBe('12');
   expect(dashed.toModel('ABCDEFGH')).toBe('ABCD-EFGH');
   expect(dashed.fromModel('ABCD-EFGH')).toBe('ABCDEFGH');
 });
 
-test('PINI-A08-F10 micro-frontend tag and cleanup', async () => {
+test('PINI-A08-F10 micro-frontend tag and cleanup', () => {
   registerPinInputAs('team-pin');
   expect(
     customElements.get('war-team-pin') ?? customElements.get('team-pin'),

@@ -45,6 +45,10 @@ import {
   pinInputMessage,
   pinInputPseudo,
 } from './pin-input-i18n.js';
+import {
+  subscribePinInputTick,
+  type PinInputSnapshot,
+} from './pin-input-runtime.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 
@@ -164,6 +168,17 @@ const MAX_LENGTH = 32;
  * @attr {boolean} abbreviate - Short countdown texts.
  * @attr {string} writing-mode - `horizontal-tb` (default), `vertical-rl` or `vertical-lr`.
  * @fires {CustomEvent<{locale:string,direction:string}>} war-localechange - The resolved language changed.
+ * @attr {number} render-budget - Milliseconds per update; slower updates fire `war-perf`. 0 (default) is off.
+ * @attr {number} max-paste - Longest text processed from a paste (default 256).
+ * @attr {boolean} paused - Freezes countdowns and animation.
+ * @attr {boolean} loading - Locks the boxes and marks the group busy.
+ * @attr {boolean} invalid - Marks the code invalid without counting an attempt.
+ * @attr {string} empty-content - Text shown while nothing is entered.
+ * @attr {string} resize-mode - `fixed` (default) or `fit` (boxes shrink to the container).
+ * @attr {string} test-id - Adds stable `data-testid` hooks.
+ * @attr {boolean} log-events - Keeps a local, content-free event log.
+ * @fires {CustomEvent<{ms:number,budget:number}>} war-perf - An update exceeded the budget.
+ * @fires {CustomEvent<{message:string}>} war-error - Verification threw; call `retry()`.
  * @csspart base - Group wrapper.
  * @csspart group - Boxes of one group.
  * @csspart cell - One input box (or the single field).
@@ -283,6 +298,16 @@ export class WarPinInput extends WarElement {
     unit: { reflect: true },
     abbreviate: { type: Boolean, reflect: true },
     writingMode: { attribute: 'writing-mode', reflect: true },
+    clock: { attribute: false },
+    renderBudget: { attribute: 'render-budget', type: Number, reflect: true },
+    maxPaste: { attribute: 'max-paste', type: Number, reflect: true },
+    paused: { type: Boolean, reflect: true },
+    loading: { type: Boolean, reflect: true },
+    invalid: { type: Boolean, reflect: true },
+    emptyContent: { attribute: 'empty-content', reflect: true },
+    resizeMode: { attribute: 'resize-mode', reflect: true },
+    testId: { attribute: 'test-id', reflect: true },
+    logEvents: { attribute: 'log-events', type: Boolean, reflect: true },
     allSelected: { state: true },
     used: { state: true },
     resendLeft: { state: true },
@@ -550,6 +575,23 @@ export class WarPinInput extends WarElement {
         line-height: 1.6;
         unicode-bidi: isolate;
       }
+      :host([resize-mode='fit']) {
+        display: block;
+        container-type: inline-size;
+      }
+      :host([resize-mode='fit']) [part='cell']:not([data-single]) {
+        inline-size: min(
+          var(--war-pin-input-cell-size),
+          calc(80cqi / var(--war-pin-length, 6))
+        );
+      }
+      :host([paused]) * {
+        animation-play-state: paused;
+      }
+      [part='empty'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
+      }
       [part='toggle'] {
         font: inherit;
         padding-inline: var(--war-space-xs);
@@ -649,13 +691,33 @@ export class WarPinInput extends WarElement {
   declare writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   private lastLocale: string | undefined;
   private unsubscribeMessages: (() => void) | undefined;
+  declare clock:
+    | {
+        setInterval(run: () => void, ms: number): unknown;
+        clearInterval(handle: unknown): void;
+      }
+    | undefined;
+  declare renderBudget: number;
+  declare maxPaste: number;
+  declare paused: boolean;
+  declare loading: boolean;
+  declare invalid: boolean;
+  declare emptyContent: string;
+  declare resizeMode: 'fixed' | 'fit';
+  declare testId: string;
+  declare logEvents: boolean;
+  private stopTimer: (() => void) | undefined;
+  private shakeTimer: ReturnType<typeof setTimeout> | undefined;
+  private renders = 0;
+  private renderStart = 0;
+  private lastError: string | undefined;
+  private readonly log: string[] = [];
   private readonly localize = new LocalizeController(this);
   private readonly internals =
     typeof this.attachInternals === 'function'
       ? this.attachInternals()
       : undefined;
   private composing = false;
-  private timer: ReturnType<typeof setInterval> | undefined;
   private shaking = false;
   private past: string[] = [];
   private future: string[] = [];
@@ -690,6 +752,16 @@ export class WarPinInput extends WarElement {
     this.defaultValue = undefined;
     this.alternative = '';
     this.autoSubmit = false;
+    this.clock = undefined;
+    this.renderBudget = 0;
+    this.maxPaste = 256;
+    this.paused = false;
+    this.loading = false;
+    this.invalid = false;
+    this.emptyContent = '';
+    this.resizeMode = 'fixed';
+    this.testId = '';
+    this.logEvents = false;
     this.locale = '';
     this.messages = undefined;
     this.pseudoLocale = false;
@@ -787,6 +859,8 @@ export class WarPinInput extends WarElement {
   }
 
   private interact(action: string): void {
+    if (this.logEvents) this.log.push(action);
+    if (this.log.length > 100) this.log.shift();
     this.emit<{ action: string }>('interaction', { action });
   }
 
@@ -834,10 +908,10 @@ export class WarPinInput extends WarElement {
   }
 
   private startTimer(): void {
-    clearInterval(this.timer);
-    this.timer = undefined;
+    this.endTimer();
+    if (this.paused) return;
     if (this.resendLeft <= 0 && this.expiresLeft <= 0) return;
-    this.timer = setInterval(() => {
+    const tick = (): void => {
       if (this.resendLeft > 0) this.resendLeft -= 1;
       if (this.expiresLeft > 0) {
         this.expiresLeft -= 1;
@@ -846,33 +920,46 @@ export class WarPinInput extends WarElement {
           this.emit<WarPinInputValueDetail>('expire', { value: this.value });
         }
       }
-      if (this.resendLeft <= 0 && this.expiresLeft <= 0) {
-        clearInterval(this.timer);
-        this.timer = undefined;
-      }
-    }, 1000);
+      if (this.resendLeft <= 0 && this.expiresLeft <= 0) this.endTimer();
+    };
+    const clock = this.clock;
+    if (clock) {
+      const handle = clock.setInterval(tick, 1000);
+      this.stopTimer = () => clock.clearInterval(handle);
+    } else this.stopTimer = subscribePinInputTick(tick);
+  }
+
+  private endTimer(): void {
+    this.stopTimer?.();
+    this.stopTimer = undefined;
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.unsubscribeMessages = onPinInputMessages(() => this.requestUpdate());
+    if (this.hasUpdated) this.startTimer();
   }
 
   override disconnectedCallback(): void {
     this.unsubscribeMessages?.();
     super.disconnectedCallback();
-    clearInterval(this.timer);
-    this.timer = undefined;
+    this.endTimer();
+    clearTimeout(this.shakeTimer);
+    this.shaking = false;
   }
 
   private async runComplete(value: string): Promise<void> {
     if (this.verify) {
       this.state = 'verifying';
+      this.lastError = undefined;
       let ok = false;
       try {
         ok = await this.verify(value);
-      } catch {
+      } catch (error) {
         ok = false;
+        this.lastError =
+          error instanceof Error ? error.message : 'Verification failed';
+        this.emit<{ message: string }>('error', { message: this.lastError });
       }
       this.state = ok ? 'success' : 'error';
     }
@@ -947,7 +1034,11 @@ export class WarPinInput extends WarElement {
 
   private get locked(): boolean {
     return (
-      this.disabled || this.disabledByForm || this.readonly || this.lockedOut
+      this.disabled ||
+      this.disabledByForm ||
+      this.readonly ||
+      this.lockedOut ||
+      this.loading
     );
   }
 
@@ -998,6 +1089,15 @@ export class WarPinInput extends WarElement {
   protected override updated(changed: PropertyValues<this>): void {
     if (changed.has('value') || changed.has('state')) this.trackChange();
     this.syncStates();
+    if (changed.has('paused') && this.hasUpdated) this.startTimer();
+    if (this.renderBudget > 0) {
+      const ms = performance.now() - this.renderStart;
+      if (ms > this.renderBudget)
+        this.emit<{ ms: number; budget: number }>('perf', {
+          ms,
+          budget: this.renderBudget,
+        });
+    }
     const locale = this.localize.locale;
     if (this.lastLocale !== undefined && this.lastLocale !== locale) {
       this.syncInputs();
@@ -1023,7 +1123,7 @@ export class WarPinInput extends WarElement {
       const behavior = this.errorBehavior;
       if (behavior === 'shake' || behavior === 'shake-clear') {
         this.shaking = true;
-        setTimeout(() => {
+        this.shakeTimer = setTimeout(() => {
           this.shaking = false;
           this.requestUpdate();
         }, 400);
@@ -1039,6 +1139,8 @@ export class WarPinInput extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (this.renderBudget > 0) this.renderStart = performance.now();
+    this.renders += 1;
     if (changed.has('pattern')) this.applyPattern();
     if (changed.has('locale') && (this.locale || changed.get('locale'))) {
       if (this.locale) this.lang = this.locale;
@@ -1118,7 +1220,10 @@ export class WarPinInput extends WarElement {
 
   /** Replaces the whole code with a pasted or autofilled text. */
   private setCode(text: string): void {
-    const { chars, rejected } = filterText(normalizeDigits(text), this.rules);
+    const { chars, rejected } = filterText(
+      normalizeDigits(text.slice(0, this.maxPaste)),
+      this.rules,
+    );
     if (rejected) {
       this.reject();
       this.syncInputs();
@@ -1444,6 +1549,64 @@ export class WarPinInput extends WarElement {
     >`;
   }
 
+  /** Content-free event log, filled while `log-events` is on. */
+  get eventLog(): readonly string[] {
+    return [...this.log];
+  }
+
+  /** Message of the last verification failure. */
+  get errorState(): string | undefined {
+    return this.lastError;
+  }
+
+  /** Runs `verify` again for the current code. */
+  async retry(): Promise<void> {
+    if (!this.complete) return;
+    this.state = 'idle';
+    await this.runComplete(this.value);
+  }
+
+  /** Snapshot for tests; never contains the code. */
+  getState(): PinInputSnapshot {
+    return {
+      length: this.count,
+      filled: this.chars.length,
+      state: this.state,
+      disabled: this.disabled || this.disabledByForm,
+      readonly: this.readonly,
+      lockedOut: this.lockedOut,
+      complete: this.complete,
+    };
+  }
+
+  /** Local diagnostics; nothing is sent anywhere. */
+  diagnostics(): { renders: number; timer: boolean; history: number } {
+    return {
+      renders: this.renders,
+      timer: this.stopTimer !== undefined,
+      history: this.past.length,
+    };
+  }
+
+  /** Releases timers and history and removes the element. */
+  destroy(): void {
+    this.past = [];
+    this.future = [];
+    this.log.length = 0;
+    this.remove();
+  }
+
+  /** Loads rarely used helpers on demand; undefined if loading fails. */
+  async loadFeature(name: 'testing' | 'theme'): Promise<unknown> {
+    try {
+      return name === 'testing'
+        ? await import('./pin-input-testing.js')
+        : await import('./pin-input-theme.js');
+    } catch {
+      return undefined;
+    }
+  }
+
   private cellLabel(index: number): string {
     const key = this.rules.type === 'numeric' ? 'pinDigit' : 'pinCharacter';
     return this.t(key, { n: index + 1, total: this.count });
@@ -1453,6 +1616,7 @@ export class WarPinInput extends WarElement {
     const numeric = this.rules.type === 'numeric';
     return html`<input
       part="cell"
+      data-testid=${this.testId ? `${this.testId}-${index}` : nothing}
       type="text"
       inputmode=${this.keyboard}
       pattern=${numeric && !this.numberingSystem ? '[0-9]*' : '.*'}
@@ -1465,10 +1629,10 @@ export class WarPinInput extends WarElement {
       tabindex=${this.tabMode === 'each' || index === this.stop ? 0 : -1}
       aria-description=${this.chars[index] ? 'filled' : 'empty'}
       ?data-mismatch=${index === Number(this.mismatchIndex)}
-      aria-invalid=${this.state === 'error' ? 'true' : 'false'}
+      aria-invalid=${this.state === 'error' || this.invalid ? 'true' : 'false'}
       ?data-selected=${this.allSelected && index < this.chars.length}
       ?disabled=${this.disabled || this.disabledByForm || this.boxDisabled(index)}
-      ?readonly=${this.readonly}
+      ?readonly=${this.readonly || this.loading}
       .value=${live(this.display(index))}
       @input=${(event: Event) => this.handleCellInput(event, index)}
       @keydown=${(event: KeyboardEvent) => this.handleKeydown(event, index)}
@@ -1622,7 +1786,9 @@ export class WarPinInput extends WarElement {
       <div
         part="base"
         ?data-shake=${this.shaking}
-        aria-busy=${this.state === 'verifying' ? 'true' : 'false'}
+        aria-busy=${this.state === 'verifying' || this.loading ? 'true' : 'false'}
+        data-testid=${this.testId || nothing}
+        style=${styleMap({ '--war-pin-length': String(this.count) })}
         aria-describedby="description message"
         role="group"
         aria-label=${this.accessibleName}
@@ -1642,7 +1808,17 @@ export class WarPinInput extends WarElement {
       >
         ${this.single ? this.renderSingle() : this.renderBoxes()}${toggle}
       </div>
-      ${this.chars.length === 0 ? html`<slot name="empty"></slot>` : nothing}
+      ${
+        this.chars.length === 0
+          ? html`<slot name="empty"
+              >${
+                this.emptyContent
+                  ? html`<span part="empty">${this.emptyContent}</span>`
+                  : nothing
+              }</slot
+            >`
+          : nothing
+      }
       <slot name="hint"></slot>
       ${this.renderAmount()}${this.renderAssist()}${this.renderMessage()}${this.renderResend()}${this.renderAlternative()}`;
   }

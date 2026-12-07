@@ -45,7 +45,7 @@ test('PINI-A07-F02 messages are overridable and fall back', async () => {
   expect(part(el, 'message')).toBe('That code is not right.');
 });
 
-test('PINI-A07-F03 locale numbers', async () => {
+test('PINI-A07-F03 locale numbers', () => {
   expect(formatPinInputNumber(1234.5, 'de')).toBe('1.234,5');
   expect(
     formatPinInputNumber(5, 'en', { currency: 'x', style: 'currency' }),

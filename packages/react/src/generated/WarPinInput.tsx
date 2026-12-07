@@ -57,6 +57,59 @@ type NativeElement = HTMLElement & {
   required?: boolean;
   disabled?: boolean;
   readonly?: boolean;
+  hostLabel?: string | null;
+  labelledBy?: string | null;
+  describedBy?: string | null;
+  announce?: 'off' | 'errors' | 'all';
+  textAlternative?: 'off' | 'hidden' | 'visible';
+  keyboardAlternatives?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical';
+  fontScale?: number;
+  locale?: string;
+  messages?:
+    | Readonly<
+        Record<
+          string,
+          | string
+          | {
+              type: 'plural' | 'select';
+              argument: string;
+              variants: Record<string, unknown>;
+            }
+        >
+      >
+    | undefined;
+  pseudoLocale?: boolean;
+  numberingSystem?: string;
+  expiryFormat?: 'countdown' | 'time';
+  calendar?: string;
+  timeZone?: string;
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  abbreviate?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  clock?:
+    | {
+        setInterval(run: () => void, ms: number): unknown;
+        clearInterval(handle: unknown): void;
+      }
+    | undefined;
+  renderBudget?: number;
+  maxPaste?: number;
+  paused?: boolean;
+  loading?: boolean;
+  invalid?: boolean;
+  emptyContent?: string;
+  resizeMode?: 'fixed' | 'fit';
+  testId?: string;
+  logEvents?: boolean;
 };
 
 export interface WarPinInputProps extends Omit<
@@ -109,6 +162,42 @@ export interface WarPinInputProps extends Omit<
   | 'required'
   | 'disabled'
   | 'readonly'
+  | 'hostLabel'
+  | 'labelledBy'
+  | 'describedBy'
+  | 'announce'
+  | 'textAlternative'
+  | 'keyboardAlternatives'
+  | 'tooltip'
+  | 'showOnFocus'
+  | 'motion'
+  | 'touchTargets'
+  | 'theme'
+  | 'density'
+  | 'palette'
+  | 'fontScale'
+  | 'locale'
+  | 'messages'
+  | 'pseudoLocale'
+  | 'numberingSystem'
+  | 'expiryFormat'
+  | 'calendar'
+  | 'timeZone'
+  | 'amount'
+  | 'currency'
+  | 'unit'
+  | 'abbreviate'
+  | 'writingMode'
+  | 'clock'
+  | 'renderBudget'
+  | 'maxPaste'
+  | 'paused'
+  | 'loading'
+  | 'invalid'
+  | 'emptyContent'
+  | 'resizeMode'
+  | 'testId'
+  | 'logEvents'
   | 'onResend'
   | 'onExpire'
   | 'onLockout'
@@ -118,6 +207,9 @@ export interface WarPinInputProps extends Omit<
   | 'onChange'
   | 'onComplete'
   | 'onReject'
+  | 'onLocalechange'
+  | 'onPerf'
+  | 'onError'
 > {
   length?: number;
   type?: 'numeric' | 'alphanumeric' | 'custom';
@@ -167,6 +259,59 @@ export interface WarPinInputProps extends Omit<
   required?: boolean;
   disabled?: boolean;
   readonly?: boolean;
+  hostLabel?: string | null;
+  labelledBy?: string | null;
+  describedBy?: string | null;
+  announce?: 'off' | 'errors' | 'all';
+  textAlternative?: 'off' | 'hidden' | 'visible';
+  keyboardAlternatives?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical';
+  fontScale?: number;
+  locale?: string;
+  messages?:
+    | Readonly<
+        Record<
+          string,
+          | string
+          | {
+              type: 'plural' | 'select';
+              argument: string;
+              variants: Record<string, unknown>;
+            }
+        >
+      >
+    | undefined;
+  pseudoLocale?: boolean;
+  numberingSystem?: string;
+  expiryFormat?: 'countdown' | 'time';
+  calendar?: string;
+  timeZone?: string;
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  abbreviate?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  clock?:
+    | {
+        setInterval(run: () => void, ms: number): unknown;
+        clearInterval(handle: unknown): void;
+      }
+    | undefined;
+  renderBudget?: number;
+  maxPaste?: number;
+  paused?: boolean;
+  loading?: boolean;
+  invalid?: boolean;
+  emptyContent?: string;
+  resizeMode?: 'fixed' | 'fit';
+  testId?: string;
+  logEvents?: boolean;
   onResend?: (event: CustomEvent<{ value: string }>) => void;
   onExpire?: (event: CustomEvent<{ value: string }>) => void;
   onLockout?: (event: CustomEvent<{ value: string }>) => void;
@@ -176,6 +321,11 @@ export interface WarPinInputProps extends Omit<
   onChange?: (event: CustomEvent<{ value: string }>) => void;
   onComplete?: (event: CustomEvent<{ value: string }>) => void;
   onReject?: (event: CustomEvent<{ reason: 'charset' }>) => void;
+  onLocalechange?: (
+    event: CustomEvent<{ locale: string; direction: string }>,
+  ) => void;
+  onPerf?: (event: CustomEvent<{ ms: number; budget: number }>) => void;
+  onError?: (event: CustomEvent<{ message: string }>) => void;
 }
 
 export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
@@ -229,6 +379,42 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       required,
       disabled,
       readonly,
+      hostLabel,
+      labelledBy,
+      describedBy,
+      announce,
+      textAlternative,
+      keyboardAlternatives,
+      tooltip,
+      showOnFocus,
+      motion,
+      touchTargets,
+      theme,
+      density,
+      palette,
+      fontScale,
+      locale,
+      messages,
+      pseudoLocale,
+      numberingSystem,
+      expiryFormat,
+      calendar,
+      timeZone,
+      amount,
+      currency,
+      unit,
+      abbreviate,
+      writingMode,
+      clock,
+      renderBudget,
+      maxPaste,
+      paused,
+      loading,
+      invalid,
+      emptyContent,
+      resizeMode,
+      testId,
+      logEvents,
       onResend,
       onExpire,
       onLockout,
@@ -238,6 +424,9 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       onChange,
       onComplete,
       onReject,
+      onLocalechange,
+      onPerf,
+      onError,
       ...attributes
     },
     ref,
@@ -297,6 +486,43 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       if (required !== undefined) node.required = required;
       if (disabled !== undefined) node.disabled = disabled;
       if (readonly !== undefined) node.readonly = readonly;
+      if (hostLabel !== undefined) node.hostLabel = hostLabel;
+      if (labelledBy !== undefined) node.labelledBy = labelledBy;
+      if (describedBy !== undefined) node.describedBy = describedBy;
+      if (announce !== undefined) node.announce = announce;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (keyboardAlternatives !== undefined)
+        node.keyboardAlternatives = keyboardAlternatives;
+      if (tooltip !== undefined) node.tooltip = tooltip;
+      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (palette !== undefined) node.palette = palette;
+      if (fontScale !== undefined) node.fontScale = fontScale;
+      if (locale !== undefined) node.locale = locale;
+      if (messages !== undefined) node.messages = messages;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (expiryFormat !== undefined) node.expiryFormat = expiryFormat;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (amount !== undefined) node.amount = amount;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (clock !== undefined) node.clock = clock;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (maxPaste !== undefined) node.maxPaste = maxPaste;
+      if (paused !== undefined) node.paused = paused;
+      if (loading !== undefined) node.loading = loading;
+      if (invalid !== undefined) node.invalid = invalid;
+      if (emptyContent !== undefined) node.emptyContent = emptyContent;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (testId !== undefined) node.testId = testId;
+      if (logEvents !== undefined) node.logEvents = logEvents;
       const handleonResend = (event: Event) => {
         onResend?.(event as CustomEvent<{ value: string }>);
       };
@@ -334,6 +560,20 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
         onReject?.(event as CustomEvent<{ reason: 'charset' }>);
       };
       node.addEventListener('war-reject', handleonReject);
+      const handleonLocalechange = (event: Event) => {
+        onLocalechange?.(
+          event as CustomEvent<{ locale: string; direction: string }>,
+        );
+      };
+      node.addEventListener('war-localechange', handleonLocalechange);
+      const handleonPerf = (event: Event) => {
+        onPerf?.(event as CustomEvent<{ ms: number; budget: number }>);
+      };
+      node.addEventListener('war-perf', handleonPerf);
+      const handleonError = (event: Event) => {
+        onError?.(event as CustomEvent<{ message: string }>);
+      };
+      node.addEventListener('war-error', handleonError);
       return () => {
         node.removeEventListener('war-resend', handleonResend);
         node.removeEventListener('war-expire', handleonExpire);
@@ -344,6 +584,9 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-complete', handleonComplete);
         node.removeEventListener('war-reject', handleonReject);
+        node.removeEventListener('war-localechange', handleonLocalechange);
+        node.removeEventListener('war-perf', handleonPerf);
+        node.removeEventListener('war-error', handleonError);
       };
     });
 

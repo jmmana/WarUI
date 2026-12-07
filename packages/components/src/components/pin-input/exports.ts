@@ -54,3 +54,10 @@ export {
   type WarPinInputEventMap,
 } from './pin-input-integration.js';
 export { enterPinInputCode, pastePinInputCode } from './pin-input-testing.js';
+export {
+  PIN_INPUT_REFERENCE_STATES,
+  createPinInputFakeClock,
+  pinInputTickSubscribers,
+  type PinInputClock,
+  type PinInputSnapshot,
+} from './pin-input-runtime.js';

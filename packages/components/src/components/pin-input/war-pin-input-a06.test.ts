@@ -23,7 +23,7 @@ const styles = (): string =>
 
 afterEach(() => document.body.replaceChildren());
 
-test('PINI-A06-F01 tokens drive the visuals', async () => {
+test('PINI-A06-F01 tokens drive the visuals', () => {
   for (const name of PIN_INPUT_TOKENS.slice(0, 6))
     expect(styles()).toContain(name);
 });
@@ -62,7 +62,7 @@ test('PINI-A06-F06 state attributes', async () => {
   expect(el.dataset.state).toBe('error');
 });
 
-test('PINI-A06-F07 brand kit checks contrast', async () => {
+test('PINI-A06-F07 brand kit checks contrast', () => {
   const theme = createPinInputTheme({
     color: ['rgb', '(0 0 0)'].join(''),
     radius: '4px',
@@ -92,7 +92,7 @@ test('PINI-A06-F10 slots', async () => {
   expect(names).toEqual(['label', 'empty', 'hint']);
 });
 
-test('PINI-A06-F11 scoped theme', async () => {
+test('PINI-A06-F11 scoped theme', () => {
   const scope = document.createElement('div');
   const undo = applyPinInputTheme(scope, { '--war-pin-input-gap': '1px' });
   expect(scope.style.getPropertyValue('--war-pin-input-gap')).toBe('1px');

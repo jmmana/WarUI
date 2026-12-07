@@ -16,6 +16,9 @@ public sealed record WarPinInputInteractionDetail([property: JsonPropertyName("a
 public sealed record WarPinInputAlternativeDetail([property: JsonPropertyName("value")] string Value);
 public sealed record WarPinInputChangeDetail([property: JsonPropertyName("value")] string Value);
 public sealed record WarPinInputCompleteDetail([property: JsonPropertyName("value")] string Value);
+public sealed record WarPinInputLocalechangeDetail([property: JsonPropertyName("locale")] string Locale, [property: JsonPropertyName("direction")] string Direction);
+public sealed record WarPinInputPerfDetail([property: JsonPropertyName("ms")] double Ms, [property: JsonPropertyName("budget")] double Budget);
+public sealed record WarPinInputErrorDetail([property: JsonPropertyName("message")] string Message);
 
 public partial class WarPinInput : IAsyncDisposable
 {
@@ -73,6 +76,42 @@ public partial class WarPinInput : IAsyncDisposable
     [Parameter] public bool? Required { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? Readonly { get; set; }
+    [Parameter] public JsonElement? HostLabel { get; set; }
+    [Parameter] public JsonElement? LabelledBy { get; set; }
+    [Parameter] public JsonElement? DescribedBy { get; set; }
+    [Parameter] public string? Announce { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public bool? KeyboardAlternatives { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public double? FontScale { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? ExpiryFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public JsonElement? Amount { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public bool? Abbreviate { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPaste { get; set; }
+    [Parameter] public bool? Paused { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public string? EmptyContent { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public bool? LogEvents { get; set; }
     [Parameter] public EventCallback<WarPinInputResendDetail> OnResend { get; set; }
     [Parameter] public EventCallback<WarPinInputExpireDetail> OnExpire { get; set; }
     [Parameter] public EventCallback<WarPinInputLockoutDetail> OnLockout { get; set; }
@@ -82,7 +121,13 @@ public partial class WarPinInput : IAsyncDisposable
     [Parameter] public EventCallback<WarPinInputChangeDetail> OnChange { get; set; }
     [Parameter] public EventCallback<WarPinInputCompleteDetail> OnComplete { get; set; }
     [Parameter] public EventCallback<JsonElement> OnReject { get; set; }
-
+    [Parameter] public EventCallback<WarPinInputLocalechangeDetail> OnLocalechange { get; set; }
+    [Parameter] public EventCallback<WarPinInputPerfDetail> OnPerf { get; set; }
+    [Parameter] public EventCallback<WarPinInputErrorDetail> OnError { get; set; }
+    [Parameter] public RenderFragment? LabelContent { get; set; }
+    [Parameter] public RenderFragment? HintContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
+    [Parameter] public RenderFragment? TooltipContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -136,6 +181,36 @@ public partial class WarPinInput : IAsyncDisposable
         ["required"] = Required,
         ["disabled"] = Disabled,
         ["readonly"] = Readonly,
+        ["announce"] = Announce,
+        ["text-alternative"] = TextAlternative,
+        ["keyboard-alternatives"] = KeyboardAlternatives,
+        ["tooltip"] = Tooltip,
+        ["show-on-focus"] = ShowOnFocus,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["palette"] = Palette,
+        ["font-scale"] = FontScale,
+        ["locale"] = Locale,
+        ["pseudo-locale"] = PseudoLocale,
+        ["numbering-system"] = NumberingSystem,
+        ["expiry-format"] = ExpiryFormat,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["abbreviate"] = Abbreviate,
+        ["writing-mode"] = WritingMode,
+        ["render-budget"] = RenderBudget,
+        ["max-paste"] = MaxPaste,
+        ["paused"] = Paused,
+        ["loading"] = Loading,
+        ["invalid"] = Invalid,
+        ["empty-content"] = EmptyContent,
+        ["resize-mode"] = ResizeMode,
+        ["test-id"] = TestId,
+        ["log-events"] = LogEvents,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -155,6 +230,9 @@ public partial class WarPinInput : IAsyncDisposable
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-complete"] = nameof(ReceiveOnComplete),
                 ["war-reject"] = nameof(ReceiveOnReject),
+                ["war-localechange"] = nameof(ReceiveOnLocalechange),
+                ["war-perf"] = nameof(ReceiveOnPerf),
+                ["war-error"] = nameof(ReceiveOnError),
             });
         }
 
@@ -209,6 +287,42 @@ public partial class WarPinInput : IAsyncDisposable
             ["required"] = Required,
             ["disabled"] = Disabled,
             ["readonly"] = Readonly,
+            ["hostLabel"] = HostLabel,
+            ["labelledBy"] = LabelledBy,
+            ["describedBy"] = DescribedBy,
+            ["announce"] = Announce,
+            ["textAlternative"] = TextAlternative,
+            ["keyboardAlternatives"] = KeyboardAlternatives,
+            ["tooltip"] = Tooltip,
+            ["showOnFocus"] = ShowOnFocus,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["pseudoLocale"] = PseudoLocale,
+            ["numberingSystem"] = NumberingSystem,
+            ["expiryFormat"] = ExpiryFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["amount"] = Amount,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["abbreviate"] = Abbreviate,
+            ["writingMode"] = WritingMode,
+            ["clock"] = Clock,
+            ["renderBudget"] = RenderBudget,
+            ["maxPaste"] = MaxPaste,
+            ["paused"] = Paused,
+            ["loading"] = Loading,
+            ["invalid"] = Invalid,
+            ["emptyContent"] = EmptyContent,
+            ["resizeMode"] = ResizeMode,
+            ["testId"] = TestId,
+            ["logEvents"] = LogEvents,
         });
     }
 
@@ -268,6 +382,24 @@ public partial class WarPinInput : IAsyncDisposable
     public async Task ReceiveOnReject(JsonElement detail)
     {
         await OnReject.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocalechange(WarPinInputLocalechangeDetail detail)
+    {
+        await OnLocalechange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPerf(WarPinInputPerfDetail detail)
+    {
+        await OnPerf.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnError(WarPinInputErrorDetail detail)
+    {
+        await OnError.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
