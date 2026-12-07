@@ -555,6 +555,20 @@ type NativeElement = HTMLElement & {
   editing?: boolean;
   emptyText?: string;
   testing?: boolean;
+  ariaDescribedby?: string | null;
+  hideLabel?: boolean;
+  announceLevel?: 'off' | 'brief' | 'verbose';
+  textAlternative?: 'hidden' | 'assistive' | 'visible';
+  lineSemantics?: boolean;
+  pointerDisabled?: boolean;
+  tooltip?: string;
+  tooltipDelay?: number;
+  showOnFocus?: boolean;
+  showOnHover?: boolean;
+  forcedColors?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  changeSummary?: string;
 };
 
 @Component({
@@ -632,6 +646,9 @@ type NativeElement = HTMLElement & {
       "
       (war-text-area-inline-save)="handleonTextAreaInlineSave($event)"
       (war-text-area-inline-cancel)="handleonTextAreaInlineCancel($event)"
+      (war-text-area-keydown)="handleonTextAreaKeydown($event)"
+      (war-text-area-announce)="handleonTextAreaAnnounce($event)"
+      (war-text-area-change-summary)="handleonTextAreaChangeSummary($event)"
       (focusout)="onTouched()"
     >
       <ng-content select="[slot='prefix']"></ng-content>
@@ -1228,6 +1245,20 @@ export class WarTextArea implements ControlValueAccessor {
   readonly editing = input<boolean>();
   readonly emptyText = input<string>();
   readonly testing = input<boolean>();
+  readonly ariaDescribedby = input<string | null>();
+  readonly hideLabel = input<boolean>();
+  readonly announceLevel = input<'off' | 'brief' | 'verbose'>();
+  readonly textAlternative = input<'hidden' | 'assistive' | 'visible'>();
+  readonly lineSemantics = input<boolean>();
+  readonly pointerDisabled = input<boolean>();
+  readonly tooltip = input<string>();
+  readonly tooltipDelay = input<number>();
+  readonly showOnFocus = input<boolean>();
+  readonly showOnHover = input<boolean>();
+  readonly forcedColors = input<boolean>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<boolean>();
+  readonly changeSummary = input<string>();
   readonly textAreaClear = output<CustomEvent<unknown>>();
   readonly textAreaCopy = output<CustomEvent<unknown>>();
   readonly textAreaFullscreen = output<CustomEvent<unknown>>();
@@ -1281,6 +1312,9 @@ export class WarTextArea implements ControlValueAccessor {
   readonly textAreaTranslationsChange = output<CustomEvent<unknown>>();
   readonly textAreaInlineSave = output<CustomEvent<unknown>>();
   readonly textAreaInlineCancel = output<CustomEvent<unknown>>();
+  readonly textAreaKeydown = output<CustomEvent<unknown>>();
+  readonly textAreaAnnounce = output<CustomEvent<unknown>>();
+  readonly textAreaChangeSummary = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -1601,6 +1635,37 @@ export class WarTextArea implements ControlValueAccessor {
       if (emptyText !== undefined) control.emptyText = emptyText;
       const testing = this.testing();
       if (testing !== undefined) control.testing = testing;
+      const ariaDescribedby = this.ariaDescribedby();
+      if (ariaDescribedby !== undefined)
+        control.ariaDescribedby = ariaDescribedby;
+      const hideLabel = this.hideLabel();
+      if (hideLabel !== undefined) control.hideLabel = hideLabel;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const lineSemantics = this.lineSemantics();
+      if (lineSemantics !== undefined) control.lineSemantics = lineSemantics;
+      const pointerDisabled = this.pointerDisabled();
+      if (pointerDisabled !== undefined)
+        control.pointerDisabled = pointerDisabled;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const tooltipDelay = this.tooltipDelay();
+      if (tooltipDelay !== undefined) control.tooltipDelay = tooltipDelay;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const showOnHover = this.showOnHover();
+      if (showOnHover !== undefined) control.showOnHover = showOnHover;
+      const forcedColors = this.forcedColors();
+      if (forcedColors !== undefined) control.forcedColors = forcedColors;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const changeSummary = this.changeSummary();
+      if (changeSummary !== undefined) control.changeSummary = changeSummary;
     });
   }
 
@@ -1940,5 +2005,23 @@ export class WarTextArea implements ControlValueAccessor {
     const customEvent = event as CustomEvent<unknown>;
 
     this.textAreaInlineCancel.emit(customEvent);
+  }
+
+  protected handleonTextAreaKeydown(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaKeydown.emit(customEvent);
+  }
+
+  protected handleonTextAreaAnnounce(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaAnnounce.emit(customEvent);
+  }
+
+  protected handleonTextAreaChangeSummary(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaChangeSummary.emit(customEvent);
   }
 }

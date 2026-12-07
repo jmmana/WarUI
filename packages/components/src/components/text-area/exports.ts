@@ -55,6 +55,9 @@ export {
   type WarTextAreaTranslationsChangeDetail,
   type WarTextAreaInlineSaveDetail,
   type WarTextAreaInlineCancelDetail,
+  type WarTextAreaKeydownDetail,
+  type WarTextAreaAnnounceDetail,
+  type WarTextAreaChangeSummaryDetail,
 } from './war-text-area.js';
 export {
   simulateTextAreaType,
@@ -157,3 +160,12 @@ export type {
   WarTextAreaTransformResult,
   WarTextAreaVersion,
 } from './text-area-collaboration-helpers.js';
+export type {
+  WarTextAreaAnnounceLevel,
+  WarTextAreaChangeSnapshot,
+  WarTextAreaKeyboardAlternative,
+  WarTextAreaKeyBinding,
+  WarTextAreaLineItem,
+  WarTextAreaMotionMode,
+  WarTextAreaTextAlternativeMode,
+} from './text-area-a11y-helpers.js';

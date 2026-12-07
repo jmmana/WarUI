@@ -550,6 +550,20 @@ type NativeElement = HTMLElement & {
   editing?: boolean;
   emptyText?: string;
   testing?: boolean;
+  ariaDescribedby?: string | null;
+  hideLabel?: boolean;
+  announceLevel?: 'off' | 'brief' | 'verbose';
+  textAlternative?: 'hidden' | 'assistive' | 'visible';
+  lineSemantics?: boolean;
+  pointerDisabled?: boolean;
+  tooltip?: string;
+  tooltipDelay?: number;
+  showOnFocus?: boolean;
+  showOnHover?: boolean;
+  forcedColors?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  changeSummary?: string;
 };
 
 export const WarTextArea = defineComponent({
@@ -1235,6 +1249,24 @@ export const WarTextArea = defineComponent({
     editing: { type: Boolean, default: undefined },
     emptyText: String,
     testing: { type: Boolean, default: undefined },
+    ariaDescribedby: { type: null as unknown as PropType<string | null> },
+    hideLabel: { type: Boolean, default: undefined },
+    announceLevel: {
+      type: null as unknown as PropType<'off' | 'brief' | 'verbose'>,
+    },
+    textAlternative: {
+      type: null as unknown as PropType<'hidden' | 'assistive' | 'visible'>,
+    },
+    lineSemantics: { type: Boolean, default: undefined },
+    pointerDisabled: { type: Boolean, default: undefined },
+    tooltip: String,
+    tooltipDelay: Number,
+    showOnFocus: { type: Boolean, default: undefined },
+    showOnHover: { type: Boolean, default: undefined },
+    forcedColors: { type: Boolean, default: undefined },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: { type: Boolean, default: undefined },
+    changeSummary: String,
   },
   emits: {
     'text-area-clear': (event: CustomEvent<unknown>) =>
@@ -1342,6 +1374,12 @@ export const WarTextArea = defineComponent({
     'text-area-inline-save': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'text-area-inline-cancel': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-keydown': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-announce': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-change-summary': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -1560,6 +1598,31 @@ export const WarTextArea = defineComponent({
         if (props.editing !== undefined) node.editing = props.editing;
         if (props.emptyText !== undefined) node.emptyText = props.emptyText;
         if (props.testing !== undefined) node.testing = props.testing;
+        if (props.ariaDescribedby !== undefined)
+          node.ariaDescribedby = props.ariaDescribedby;
+        if (props.hideLabel !== undefined) node.hideLabel = props.hideLabel;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.lineSemantics !== undefined)
+          node.lineSemantics = props.lineSemantics;
+        if (props.pointerDisabled !== undefined)
+          node.pointerDisabled = props.pointerDisabled;
+        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.tooltipDelay !== undefined)
+          node.tooltipDelay = props.tooltipDelay;
+        if (props.showOnFocus !== undefined)
+          node.showOnFocus = props.showOnFocus;
+        if (props.showOnHover !== undefined)
+          node.showOnHover = props.showOnHover;
+        if (props.forcedColors !== undefined)
+          node.forcedColors = props.forcedColors;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
+        if (props.changeSummary !== undefined)
+          node.changeSummary = props.changeSummary;
       },
       { flush: 'post' },
     );
@@ -1740,6 +1803,15 @@ export const WarTextArea = defineComponent({
           },
           'on:war-text-area-inline-cancel': (event: CustomEvent<unknown>) => {
             emit('text-area-inline-cancel', event);
+          },
+          'on:war-text-area-keydown': (event: CustomEvent<unknown>) => {
+            emit('text-area-keydown', event);
+          },
+          'on:war-text-area-announce': (event: CustomEvent<unknown>) => {
+            emit('text-area-announce', event);
+          },
+          'on:war-text-area-change-summary': (event: CustomEvent<unknown>) => {
+            emit('text-area-change-summary', event);
           },
         },
         [
