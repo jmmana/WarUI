@@ -84,6 +84,12 @@ export interface GridView<TRow extends object> {
    * 'replace' hides the rows, 'dim' keeps them visible at reduced opacity, 'off' clears it.
    */
   setBusy(mode: 'off' | 'replace' | 'dim', text?: string): void;
+  /** Opens the editor of a cell programmatically. Returns false if it cannot be edited. */
+  startEditing(rowId: string, columnId: string): boolean;
+  /** Commits (or cancels) the open editor. Returns false if a commit was refused. */
+  stopEditing(cancel?: boolean): boolean;
+  /** The id of the row and column under the active cell, if any. */
+  getActiveCell(): { rowId: string; columnId: string } | undefined;
   scrollToRow(index: number): void;
   /** Moves keyboard focus to the active cell. */
   focus(): void;
@@ -324,23 +330,29 @@ export function mountGridView<TRow extends object>(
       if (editable.length) {
         const current = grid;
         try {
-          editing = createCellEditing(current, {
-            columns: editable.map((column) => ({
-              id: column.id,
-              editable: true,
-            })),
-            onCellValueChanged: (change) => {
-              const node = current.getRowNode(change.rowId);
-              const column = columns.find(
-                (item) => item.id === change.columnId,
-              );
-              options.onEdit?.({
-                ...change,
-                row: node?.data,
-                header: column ? headerOf(column) : change.columnId,
-              });
-            },
-          });
+          if (options.createEditing)
+            editing = options.createEditing(
+              current,
+              editable.map((column) => column.id),
+            );
+          else
+            editing = createCellEditing(current, {
+              columns: editable.map((column) => ({
+                id: column.id,
+                editable: true,
+              })),
+              onCellValueChanged: (change) => {
+                const node = current.getRowNode(change.rowId);
+                const column = columns.find(
+                  (item) => item.id === change.columnId,
+                );
+                options.onEdit?.({
+                  ...change,
+                  row: node?.data,
+                  header: column ? headerOf(column) : change.columnId,
+                });
+              },
+            });
         } catch {
           editing = undefined;
         }
@@ -472,7 +484,9 @@ export function mountGridView<TRow extends object>(
         cell.replaceChildren(host);
       }
       host.replaceChildren();
-      if (options.renderCell(host as HTMLElement, row, column.id, value) !== false)
+      if (
+        options.renderCell(host as HTMLElement, row, column.id, value) !== false
+      )
         return;
       delete (host as HTMLElement).dataset.custom;
     }
@@ -1047,6 +1061,26 @@ export function mountGridView<TRow extends object>(
       }
     },
     refresh: render,
+    startEditing(rowId, columnId) {
+      const r = ids.indexOf(rowId);
+      const c = columns.findIndex((column) => column.id === columnId);
+      return r >= 0 && c >= 0 ? startEdit(r, c) : false;
+    },
+    stopEditing(cancel = false) {
+      if (!editor) return true;
+      if (cancel) {
+        cancelEdit();
+        return true;
+      }
+      return commitEdit();
+    },
+    getActiveCell() {
+      const id = ids[active.row];
+      const column = columns[active.col];
+      return id !== undefined && column
+        ? { rowId: id, columnId: column.id }
+        : undefined;
+    },
     setBusy(mode, text) {
       busyMode = mode;
       gridEl.setAttribute('aria-busy', String(mode !== 'off'));
