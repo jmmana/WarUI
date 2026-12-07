@@ -36,6 +36,9 @@ const canonical = new URL(Astro.url.pathname, v2 ? LAYOUT.canonicalOrigin : (Ast
           if (t === 'high-contrast' || get('contrast') === 'more') r.setAttribute('data-war-theme', 'high-contrast');
           else if (pref !== 'system') r.setAttribute('data-war-theme', pref);
           r.setAttribute('data-theme-pref', pref);
+          var map = { example: 'example', source: 'example', demo: 'demo', preview: 'demo' };
+          var tab = map[(location.hash || '').slice(1)] || (get('tab') === 'example' ? 'example' : 'demo');
+          r.setAttribute('data-docs-tab', tab);
           var d = get('density');
           if (d === 'compact' || d === 'normal' || d === 'comfortable') r.setAttribute('data-war-density', d);
           var dir = get('direction');
