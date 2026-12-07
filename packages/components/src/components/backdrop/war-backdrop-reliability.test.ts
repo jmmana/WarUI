@@ -42,7 +42,7 @@ class FakeObserver {
   fire(el: Element, width: number, height: number): void {
     this.cb(
       [{ target: el, contentRect: { width, height } } as ResizeObserverEntry],
-      this as unknown as ResizeObserver,
+      this,
     );
   }
 }
@@ -64,7 +64,11 @@ test('BACKD-A09-F02 large lists are sampled or windowed and the hidden count is 
   const sampled = reduceLargeData(data, { maxPoints: 100 });
   expect(sampled.items).toHaveLength(100);
   expect(sampled.hidden).toBe(9900);
-  const win = reduceLargeData(data, { maxPoints: 10, method: 'windowing', start: 50 });
+  const win = reduceLargeData(data, {
+    maxPoints: 10,
+    method: 'windowing',
+    start: 50,
+  });
   expect(win.items[0]).toBe(50);
   expect(reduceLargeData([1, 2], { maxPoints: 10 }).hidden).toBe(0);
 });
@@ -125,11 +129,14 @@ test('BACKD-A09-F06 lazy features show a placeholder and fall back on failure', 
 test('BACKD-A09-F07 an error boundary keeps the last good value and retries', () => {
   let n = 0;
   const seen: unknown[] = [];
-  const boundary = createErrorBoundary(() => {
-    n += 1;
-    if (n === 2) throw new Error('bad');
-    return n;
-  }, (e) => seen.push(e));
+  const boundary = createErrorBoundary(
+    () => {
+      n += 1;
+      if (n === 2) throw new Error('bad');
+      return n;
+    },
+    (e) => seen.push(e),
+  );
   expect(boundary.value()).toBe(1);
   boundary.retry();
   expect(boundary.errorState()).toBe(true);
@@ -155,7 +162,11 @@ test('BACKD-A09-F09 the container watcher redraws only on real size changes and 
   vi.stubGlobal('ResizeObserver', FakeObserver);
   const el = document.createElement('div');
   const draws: string[] = [];
-  const off = watchContainer(el, (s) => draws.push(`${s.width}:${s.detail}`), 160);
+  const off = watchContainer(
+    el,
+    (s) => draws.push(`${s.width}:${s.detail}`),
+    160,
+  );
   const observer = FakeObserver.all.at(-1)!;
   observer.fire(el, 300, 100);
   observer.fire(el, 300, 100);
