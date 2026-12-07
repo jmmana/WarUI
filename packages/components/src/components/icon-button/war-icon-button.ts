@@ -285,13 +285,13 @@ export class WarIconButton extends WarElement {
         position: relative;
       }
       :host([elevation='1']) [part='base'] {
-        box-shadow: var(--war-shadow-sm, 0 1px 3px rgb(0 0 0 / 30%));
+        box-shadow: var(--war-shadow-sm, 0 1px 3px color-mix(in srgb, currentColor 30%, transparent));
       }
       :host([elevation='2']) [part='base'] {
-        box-shadow: var(--war-shadow-md, 0 3px 8px rgb(0 0 0 / 30%));
+        box-shadow: var(--war-shadow-md, 0 3px 8px color-mix(in srgb, currentColor 30%, transparent));
       }
       :host([elevation='3']) [part='base'] {
-        box-shadow: var(--war-shadow-lg, 0 8px 20px rgb(0 0 0 / 35%));
+        box-shadow: var(--war-shadow-lg, 0 8px 20px color-mix(in srgb, currentColor 35%, transparent));
       }
       [part='badge'] {
         position: absolute;
@@ -330,7 +330,7 @@ export class WarIconButton extends WarElement {
         mask: radial-gradient(
           closest-side,
           transparent calc(100% - 3px),
-          #000 calc(100% - 2px)
+          canvastext calc(100% - 2px)
         );
       }
       [part='indicator'] {
