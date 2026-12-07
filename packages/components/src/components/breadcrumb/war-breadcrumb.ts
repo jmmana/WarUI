@@ -19,6 +19,13 @@ import { safeHref } from '../icon-button/icon-sanitizer.js';
 
 export type WarBreadcrumbTemplateResult = TemplateResult;
 
+/** What a navigation is about to do. */
+export interface WarBreadcrumbNavigation {
+  item: WarBreadcrumbItem;
+  index: number;
+  href: string | undefined;
+}
+
 /** One step in a breadcrumb path, from its root to its current page. */
 export interface WarBreadcrumbItem {
   label: string;
@@ -124,6 +131,24 @@ export class WarBreadcrumb extends WarElement {
     },
     scrollToCurrent: { type: Boolean, attribute: 'scroll-to-current' },
     containerWidth: { type: Number, attribute: 'container-width' },
+    router: { attribute: false },
+    interceptLinks: { type: Boolean, attribute: 'intercept-links' },
+    target: { type: String },
+    openInNewTab: { type: Boolean, attribute: 'open-in-new-tab' },
+    autoCurrent: { type: Boolean, attribute: 'auto-current' },
+    matchMode: { type: String, attribute: 'match-mode' },
+    address: { type: String },
+    upShortcut: { type: Boolean, attribute: 'up-shortcut' },
+    beforeNavigate: { attribute: false },
+    guardPending: { type: Boolean, attribute: 'guard-pending', reflect: true },
+    syncHistory: { type: Boolean, attribute: 'sync-history' },
+    prefetch: { type: Boolean },
+    prefetchDelay: { type: Number, attribute: 'prefetch-delay' },
+    externalIcon: { type: Boolean, attribute: 'external-icon' },
+    sectionTrail: { type: Boolean, attribute: 'section-trail' },
+    scrollOffset: { type: Number, attribute: 'scroll-offset' },
+    scrollBehavior: { type: String, attribute: 'scroll-behavior' },
+    scrollContainer: { attribute: false },
   };
 
   static override styles = css`
@@ -400,6 +425,31 @@ export class WarBreadcrumb extends WarElement {
   declare scrollToCurrent: boolean;
   /** Width in pixels used instead of the measured one (demos and tests). */
   declare containerWidth: number;
+  /** Called with the destination of a plain click instead of following the link. */
+  declare router:
+    ((href: string | undefined, item: WarBreadcrumbItem) => void) | undefined;
+  declare interceptLinks: boolean;
+  /** Default `target` of the links; items can override it. */
+  declare target: string;
+  declare openInNewTab: boolean;
+  /** Marks the step that matches `address` as the current page. */
+  declare autoCurrent: boolean;
+  declare matchMode: 'exact' | 'prefix' | 'path';
+  declare address: string;
+  declare upShortcut: boolean;
+  /** Runs before a navigation; return false (or reject) to stop it. */
+  declare beforeNavigate:
+    | ((detail: WarBreadcrumbNavigation) => boolean | Promise<boolean>)
+    | undefined;
+  declare guardPending: boolean;
+  declare syncHistory: boolean;
+  declare prefetch: boolean;
+  declare prefetchDelay: number;
+  declare externalIcon: boolean;
+  declare sectionTrail: boolean;
+  declare scrollOffset: number;
+  declare scrollBehavior: 'auto' | 'smooth';
+  declare scrollContainer: HTMLElement | null | undefined;
 
   declare fromUrl: string | undefined;
   declare segmentLabels: Readonly<Record<string, string>>;
@@ -475,6 +525,266 @@ export class WarBreadcrumb extends WarElement {
     this.maxItemsByBreakpoint = {};
     this.scrollToCurrent = false;
     this.containerWidth = 0;
+    this.interceptLinks = false;
+    this.target = '';
+    this.openInNewTab = false;
+    this.autoCurrent = false;
+    this.matchMode = 'exact';
+    this.address = '';
+    this.upShortcut = false;
+    this.guardPending = false;
+    this.syncHistory = false;
+    this.prefetch = false;
+    this.prefetchDelay = 150;
+    this.externalIcon = false;
+    this.sectionTrail = false;
+    this.scrollOffset = 0;
+    this.scrollBehavior = 'auto';
+    this.addEventListener('keydown', (event) => {
+      if (this.upShortcut && event.altKey && event.key === 'ArrowUp') {
+        event.preventDefault();
+        void this.goUp();
+      }
+    });
+  }
+
+  private historyIndex: number | undefined;
+  private readonly prefetched = new Set<string>();
+  private sectionCleanup: (() => void) | undefined;
+  private sectionKey = '';
+
+  /** State stored by the last history entry the trail pushed or received. */
+  get historyState(): { breadcrumbIndex: number } | undefined {
+    return this.historyIndex === undefined
+      ? undefined
+      : { breadcrumbIndex: this.historyIndex };
+  }
+
+  /** True when the current step has a parent to go up to. */
+  get canGoUp(): boolean {
+    return this.activeIndex(this.trail) > 0;
+  }
+
+  private activeIndex(items: readonly WarBreadcrumbItem[]): number {
+    if (this.autoCurrent && this.address) {
+      const found = this.matchAddress(items);
+      if (found >= 0) return found;
+    }
+    const marked = items.findIndex((item) => item.current);
+    return this.currentIndex ?? (marked >= 0 ? marked : items.length - 1);
+  }
+
+  private matchAddress(items: readonly WarBreadcrumbItem[]): number {
+    const target = this.address.split(/[?#]/)[0] ?? '';
+    let best = -1;
+    let bestLength = -1;
+    items.forEach((item, index) => {
+      const href = item.href?.split(/[?#]/)[0];
+      if (!href) return;
+      const hit =
+        this.matchMode === 'exact'
+          ? item.href === this.address
+          : this.matchMode === 'path'
+            ? href === target
+            : target === href ||
+              target.startsWith(href.endsWith('/') ? href : `${href}/`);
+      if (hit && href.length > bestLength) {
+        best = index;
+        bestLength = href.length;
+      }
+    });
+    return best;
+  }
+
+  private linkTarget(item: WarBreadcrumbItem): string {
+    return item.target || this.target || (this.openInNewTab ? '_blank' : '');
+  }
+
+  /** True when the step points to another origin. */
+  isExternal(item: WarBreadcrumbItem): boolean {
+    const href = safeHref(item.href);
+    if (!href || !/^[a-z][a-z0-9+.-]*:/i.test(href)) return false;
+    try {
+      return new URL(href).origin !== globalThis.location?.origin;
+    } catch {
+      return false;
+    }
+  }
+
+  private async go(item: WarBreadcrumbItem, index: number): Promise<boolean> {
+    const href = safeHref(item.href);
+    const detail = { item, index, href };
+    if (this.beforeNavigate) {
+      this.guardPending = true;
+      let allowed = false;
+      try {
+        allowed = (await this.beforeNavigate(detail)) !== false;
+      } catch {
+        allowed = false;
+      }
+      this.guardPending = false;
+      if (!allowed) {
+        this.emit('breadcrumb-navigate-blocked', detail);
+        return false;
+      }
+    }
+    this.currentIndex = index;
+    if (this.syncHistory) {
+      try {
+        history.pushState({ breadcrumbIndex: index }, '');
+        this.historyIndex = index;
+      } catch {
+        /* history can be unavailable */
+      }
+    }
+    if (this.sectionTrail) this.scrollToSection(item);
+    this.router?.(href, item);
+    this.emit('breadcrumb-navigate', detail);
+    return true;
+  }
+
+  private onLinkClick(
+    event: MouseEvent,
+    item: WarBreadcrumbItem,
+    index: number,
+  ): void {
+    const modified =
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0;
+    const proceed = this.emit(
+      'breadcrumb-item-click',
+      { item, index, href: safeHref(item.href), modified },
+      { cancelable: true },
+    );
+    if (!proceed) {
+      event.preventDefault();
+      return;
+    }
+    const handled =
+      this.interceptLinks ||
+      this.sectionTrail ||
+      !!this.beforeNavigate ||
+      !!this.router;
+    if (modified || !handled || this.linkTarget(item) === '_blank') return;
+    event.preventDefault();
+    void this.go(item, index);
+  }
+
+  /** Moves to the step with this index or id, firing the same events as a click. */
+  async navigateTo(target: number | string): Promise<boolean> {
+    const items = this.trail;
+    const index =
+      typeof target === 'number'
+        ? target
+        : items.findIndex((item) => item.id === target);
+    const item = items[index];
+    if (!item) return false;
+    const proceed = this.emit(
+      'breadcrumb-item-click',
+      { item, index, href: safeHref(item.href), modified: false },
+      { cancelable: true },
+    );
+    return proceed ? this.go(item, index) : false;
+  }
+
+  /** Goes to the parent of the current step; false at the root. */
+  goUp(): Promise<boolean> {
+    const index = this.activeIndex(this.trail) - 1;
+    return index >= 0 ? this.navigateTo(index) : Promise.resolve(false);
+  }
+
+  /** Adds a step at the end and makes it current. */
+  push(item: WarBreadcrumbItem): void {
+    this.items = [...this.items, item];
+    this.currentIndex = undefined;
+    this.emit('breadcrumb-trail-change', {
+      action: 'push',
+      length: this.items.length,
+    });
+  }
+
+  /** Replaces the last step. */
+  replaceLast(item: WarBreadcrumbItem): void {
+    this.items = [...this.items.slice(0, -1), item];
+    this.currentIndex = undefined;
+    this.emit('breadcrumb-trail-change', {
+      action: 'replaceLast',
+      length: this.items.length,
+    });
+  }
+
+  /** A copy of the steps now shown. */
+  getTrail(): WarBreadcrumbItem[] {
+    return this.trail.map((item) => ({ ...item }));
+  }
+
+  private onPrefetch(item: WarBreadcrumbItem, index: number): void {
+    const href = safeHref(item.href);
+    if (!this.prefetch || !href || this.prefetched.has(href)) return;
+    this.prefetched.add(href);
+    globalThis.setTimeout(
+      () => this.emit('breadcrumb-prefetch', { item, index, href }),
+      this.prefetchDelay,
+    );
+  }
+
+  private sectionElement(item: WarBreadcrumbItem): HTMLElement | null {
+    const id = item.href?.startsWith('#') ? item.href.slice(1) : '';
+    if (!id) return null;
+    const root = this.getRootNode() as Document | ShadowRoot;
+    return root.getElementById?.(id) ?? document.getElementById(id);
+  }
+
+  private scrollToSection(item: WarBreadcrumbItem): void {
+    const element = this.sectionElement(item);
+    if (!element) return;
+    const container = this.scrollContainer;
+    if (container) {
+      const top =
+        element.getBoundingClientRect().top -
+        container.getBoundingClientRect().top +
+        container.scrollTop -
+        this.scrollOffset;
+      container.scrollTo?.({ top, behavior: this.scrollBehavior });
+    } else {
+      const top =
+        element.getBoundingClientRect().top +
+        window.scrollY -
+        this.scrollOffset;
+      window.scrollTo?.({ top, behavior: this.scrollBehavior });
+    }
+  }
+
+  private bindSections(): void {
+    const key = `${this.sectionTrail}|${this.scrollContainer ? 'c' : 'w'}`;
+    if (key === this.sectionKey) return;
+    this.sectionKey = key;
+    this.sectionCleanup?.();
+    this.sectionCleanup = undefined;
+    if (!this.sectionTrail) return;
+    const source: HTMLElement | Window = this.scrollContainer ?? window;
+    const update = () => {
+      let active = -1;
+      const base = this.scrollContainer?.getBoundingClientRect().top ?? 0;
+      this.trail.forEach((item, index) => {
+        const element = this.sectionElement(item);
+        if (
+          element &&
+          element.getBoundingClientRect().top - base <= this.scrollOffset + 1
+        )
+          active = index;
+      });
+      if (active >= 0 && active !== this.currentIndex) {
+        this.currentIndex = active;
+        this.emit('breadcrumb-section-change', { index: active });
+      }
+    };
+    source.addEventListener('scroll', update, { passive: true });
+    this.sectionCleanup = () => source.removeEventListener('scroll', update);
+    this.disposables.add(() => this.sectionCleanup?.());
   }
 
   private measured = 0;
@@ -484,6 +794,10 @@ export class WarBreadcrumb extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    window.addEventListener('popstate', this.onPopState);
+    this.disposables.add(() =>
+      window.removeEventListener('popstate', this.onPopState),
+    );
     if (typeof ResizeObserver === 'undefined') return;
     this.observer = new ResizeObserver((entries) => {
       const width = entries[0]?.contentRect.width ?? 0;
@@ -494,6 +808,15 @@ export class WarBreadcrumb extends WarElement {
     this.observer.observe(this);
     this.disposables.add(() => this.observer?.disconnect());
   }
+
+  private readonly onPopState = (event: PopStateEvent): void => {
+    if (!this.syncHistory) return;
+    const state = event.state as { breadcrumbIndex?: number } | null;
+    if (typeof state?.breadcrumbIndex === 'number') {
+      this.currentIndex = state.breadcrumbIndex;
+      this.historyIndex = state.breadcrumbIndex;
+    }
+  };
 
   private get width(): number {
     return this.containerWidth > 0 ? this.containerWidth : this.measured;
@@ -548,6 +871,7 @@ export class WarBreadcrumb extends WarElement {
   }
 
   protected override updated(): void {
+    this.bindSections();
     if (this.overflowMode === 'scroll' && this.scrollToCurrent) {
       const current = this.renderRoot.querySelector('[aria-current]');
       (current as HTMLElement | null)?.scrollIntoView?.({
@@ -617,9 +941,7 @@ export class WarBreadcrumb extends WarElement {
 
   protected override render() {
     const items = this.trail;
-    const marked = items.findIndex((item) => item.current);
-    const currentIndex =
-      this.currentIndex ?? (marked >= 0 ? marked : items.length - 1);
+    const currentIndex = this.activeIndex(items);
     return html`<nav
       part="navigation"
       aria-label=${this.localize.message('breadcrumbNavigation')}
@@ -632,9 +954,7 @@ export class WarBreadcrumb extends WarElement {
 
   private get hiddenCount(): number {
     const items = this.trail;
-    const marked = items.findIndex((item) => item.current);
-    const index =
-      this.currentIndex ?? (marked >= 0 ? marked : items.length - 1);
+    const index = this.activeIndex(items);
     return this.entries(items, index).reduce(
       (sum, entry) => sum + (entry.kind === 'gap' ? entry.hidden.length : 0),
       0,
@@ -786,9 +1106,16 @@ export class WarBreadcrumb extends WarElement {
         ? undefined
         : safeHref(item.href);
     const rel = new Set(item.rel?.split(/\s+/).filter(Boolean));
-    if (item.target?.toLowerCase() === '_blank') {
+    const target = this.linkTarget(item);
+    const external = this.isExternal(item);
+    if (target.toLowerCase() === '_blank') {
       rel.delete('opener');
       rel.add('noopener');
+    }
+    if (external) {
+      rel.delete('opener');
+      rel.add('noopener');
+      rel.add('noreferrer');
     }
     const currentPage = current ? 'page' : nothing;
     const icon = item.icon
@@ -828,10 +1155,18 @@ export class WarBreadcrumb extends WarElement {
           style=${limit ? `--war-breadcrumb-limit:${limit}` : nothing}
           title=${limit && !item.title ? label : nothing}
           href=${href}
-          target=${item.target || nothing}
+          target=${target || nothing}
           rel=${[...rel].join(' ') || nothing}
           aria-current=${currentPage}
-          >${content}</a
+          @click=${(event: MouseEvent) => this.onLinkClick(event, item, index)}
+          @pointerenter=${() => this.onPrefetch(item, index)}
+          @focus=${() => this.onPrefetch(item, index)}
+          >${content}${
+            this.externalIcon && external
+              ? html`<span part="external" aria-hidden="true"> ↗</span
+                  ><span class="visually-hidden"> (external)</span>`
+              : nothing
+          }</a
         >`
       : html`<span
           part="label"
