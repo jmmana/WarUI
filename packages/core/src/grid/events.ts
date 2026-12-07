@@ -9,6 +9,7 @@ import type { RowModelStage } from './pipeline.js';
 import type { ImportCommittedEvent } from './import-commit.js';
 import type { StreamImportProgress } from './streaming-import.js';
 import type { GridFileDropEvent } from './file-drop.js';
+import type { TypesInferredEvent } from './type-inference.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
 import type {
@@ -71,6 +72,7 @@ export interface GridEventMap extends LifecycleEvents {
   /** GRID-A20-F25: one per committed (or validated) batch of a streaming import. */
   importProgress: StreamImportProgress;
   fileDrop: GridFileDropEvent;
+  typesInferred: TypesInferredEvent;
   sortChanged: { readonly sort: readonly GridSort[] };
   filterChanged: { readonly active: boolean };
   selectionChanged: { readonly rowIds: readonly string[] };

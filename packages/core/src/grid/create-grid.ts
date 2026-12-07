@@ -10,6 +10,12 @@ import {
   type ImportCommitSummary,
   type ImportUndoState,
 } from './import-commit.js';
+import type { ImportCell, ImportTable } from './import-table.js';
+import {
+  inferColumnTypes,
+  type InferTypesOptions,
+  type TypeInference,
+} from './type-inference.js';
 import {
   createFeatureHost,
   type FeatureApi,
@@ -531,6 +537,11 @@ export interface GridApi<TRow extends object> {
   notifyFileDrop(file: File): boolean;
   /** Reverts the last import (rows, order, selection). Returns false when unavailable. */
   undoImport(): boolean;
+  /** GRID-A20-F41: proposes a type for each imported column and emits `typesInferred`. */
+  inferColumnTypes(
+    data: ImportTable | readonly (readonly ImportCell[])[],
+    options?: InferTypesOptions,
+  ): TypeInference;
   getImportUndoState(): ImportUndoState;
   validate(): Promise<ValidationSummary>;
   validateCell(
@@ -2166,6 +2177,12 @@ function createGridCore<TRow extends object>(
       return prevented;
     },
     undoImport: () => (active(), importer.undo()),
+    inferColumnTypes(data, inferOptions) {
+      active();
+      const inference = inferColumnTypes(data, inferOptions);
+      events.emit('typesInferred', { ...inference, source: 'grid' });
+      return inference;
+    },
     getImportUndoState: () => (active(), importer.undoState()),
     validate() {
       active();
