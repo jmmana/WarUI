@@ -4,13 +4,23 @@ import {
   Component,
   ElementRef,
   effect,
+  forwardRef,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
+import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
   value?: string;
+  name?: string;
+  required?: boolean;
+  minLength?: number;
+  maxLength?: number;
+  hint?: string;
+  error?: string;
+  accessibleName?: string;
   label?: string;
   autocomplete?: string;
   revealable?: boolean;
@@ -35,19 +45,33 @@ type NativeElement = HTMLElement & {
   selector: 'war-password-input-angular',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => WarPasswordInput),
+      multi: true,
+    },
+  ],
   template: `
     <war-password-input
       #control
       (war-input)="handleonInput($event)"
       (war-visibility-change)="handleonVisibilityChange($event)"
+      (focusout)="onTouched()"
     >
       <ng-content select="[slot='toggle']"></ng-content>
     </war-password-input>
   `,
 })
-export class WarPasswordInput {
+export class WarPasswordInput implements ControlValueAccessor {
   readonly value = input<string>();
+  readonly name = input<string>();
+  readonly required = input<boolean>();
+  readonly minLength = input<number>();
+  readonly maxLength = input<number>();
+  readonly hint = input<string>();
+  readonly error = input<string>();
+  readonly accessibleName = input<string>();
   readonly label = input<string>();
   readonly autocomplete = input<string>();
   readonly revealable = input<boolean>();
@@ -75,8 +99,22 @@ export class WarPasswordInput {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const value = this.value();
+      const value = this.value() ?? this.formValue();
       if (value !== undefined) control.value = value;
+      const name = this.name();
+      if (name !== undefined) control.name = name;
+      const required = this.required();
+      if (required !== undefined) control.required = required;
+      const minLength = this.minLength();
+      if (minLength !== undefined) control.minLength = minLength;
+      const maxLength = this.maxLength();
+      if (maxLength !== undefined) control.maxLength = maxLength;
+      const hint = this.hint();
+      if (hint !== undefined) control.hint = hint;
+      const error = this.error();
+      if (error !== undefined) control.error = error;
+      const accessibleName = this.accessibleName();
+      if (accessibleName !== undefined) control.accessibleName = accessibleName;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const autocomplete = this.autocomplete();
@@ -108,7 +146,7 @@ export class WarPasswordInput {
       const capsLockWarning = this.capsLockWarning();
       if (capsLockWarning !== undefined)
         control.capsLockWarning = capsLockWarning;
-      const disabled = this.disabled();
+      const disabled = this.disabled() || this.formDisabled();
       if (disabled !== undefined) control.disabled = disabled;
       const readonly = this.readonly();
       if (readonly !== undefined) control.readonly = readonly;
@@ -117,6 +155,26 @@ export class WarPasswordInput {
     });
   }
 
+  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private onChange: (value: string) => void = () => undefined;
+  protected onTouched: () => void = () => undefined;
+
+  writeValue(value: string | null): void {
+    this.formValue.set(value ?? '');
+  }
+
+  registerOnChange(callback: (value: string) => void): void {
+    this.onChange = callback;
+  }
+
+  registerOnTouched(callback: () => void): void {
+    this.onTouched = callback;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
   protected handleonInput(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 

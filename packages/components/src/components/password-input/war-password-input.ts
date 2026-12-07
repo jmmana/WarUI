@@ -15,13 +15,30 @@ export interface WarPasswordVisibilityDetail {
  * @slot toggle - Decorative content for the visibility button.
  * @fires war-input - The native field value changed. Read the value property as needed.
  * @fires war-visibility-change - Visibility changed through a field interaction.
+ * @csspart label - Field label.
  * @csspart input - Native password field.
+ * @csspart hint - Helper message.
+ * @csspart error - Error message.
  * @csspart visibility-button - Visibility control.
  * @csspart clear-button - Clear control.
  * @csspart caps-lock-warning - Caps Lock status.
  */
 export class WarPasswordInput extends WarElement {
+  static readonly formAssociated = true;
+
+  static override shadowRootOptions: ShadowRootInit = {
+    ...WarElement.shadowRootOptions,
+    delegatesFocus: true,
+  };
+
   static override properties = {
+    name: { reflect: true },
+    required: { type: Boolean, reflect: true },
+    minLength: { type: Number, attribute: 'minlength' },
+    maxLength: { type: Number, attribute: 'maxlength' },
+    hint: {},
+    error: {},
+    accessibleName: { attribute: 'aria-label' },
     value: { attribute: false },
     label: {},
     autocomplete: {},
@@ -99,6 +116,12 @@ export class WarPasswordInput extends WarElement {
         text-align: center;
         overflow: hidden;
       }
+      [part='error'] {
+        color: var(--war-color-danger, CanvasText);
+      }
+      input[aria-invalid='true'] {
+        border-color: var(--war-color-danger, CanvasText);
+      }
       @media (forced-colors: active) {
         .field[data-mask] input {
           forced-color-adjust: none;
@@ -113,6 +136,13 @@ export class WarPasswordInput extends WarElement {
   ];
 
   declare value: string;
+  declare name: string;
+  declare required: boolean;
+  declare minLength: number;
+  declare maxLength: number;
+  declare hint: string;
+  declare error: string;
+  declare accessibleName: string;
   declare label: string;
   declare autocomplete: string;
   declare revealable: boolean;
@@ -135,6 +165,8 @@ export class WarPasswordInput extends WarElement {
   declare private lastCharacter: string;
 
   private readonly localize = new LocalizeController(this);
+  private readonly internals: ElementInternals | undefined =
+    this.attachInternals?.();
   private hideTimer?: ReturnType<typeof setTimeout>;
   private characterTimer?: ReturnType<typeof setTimeout>;
   private touch = false;
@@ -145,6 +177,13 @@ export class WarPasswordInput extends WarElement {
     super();
     this.value = '';
     this.label = '';
+    this.name = '';
+    this.required = false;
+    this.minLength = 0;
+    this.maxLength = 0;
+    this.hint = '';
+    this.error = '';
+    this.accessibleName = '';
     this.autocomplete = 'current-password';
     this.revealable = false;
     this.visible = false;
@@ -174,6 +213,55 @@ export class WarPasswordInput extends WarElement {
 
   override focus(options?: FocusOptions): void {
     this.renderRoot.querySelector('input')?.focus(options);
+  }
+
+  /** Message of the first failed constraint, or an empty string when valid. */
+  get validationMessage(): string {
+    if (this.disabled || this.readonly) return '';
+    if (this.error) return this.error;
+    const length = this.value.length;
+    if (this.required && !length)
+      return this.localize.message('passwordRequired');
+    if (length && length < this.minLength)
+      return this.localize.message('passwordTooShort');
+    if (this.maxLength > 0 && length > this.maxLength)
+      return this.localize.message('passwordTooLong');
+    return '';
+  }
+
+  /** Returns whether the value satisfies every constraint. */
+  checkValidity(): boolean {
+    this.syncForm();
+    return !this.validationMessage;
+  }
+
+  /** Same as checkValidity, and lets the browser show the message. */
+  reportValidity(): boolean {
+    const valid = this.checkValidity();
+    if (!valid) this.internals?.reportValidity?.();
+    return valid;
+  }
+
+  formResetCallback(): void {
+    this.value = '';
+  }
+
+  private syncForm(): void {
+    this.internals?.setFormValue?.(this.disabled ? null : this.value);
+    const message = this.validationMessage;
+    const length = this.value.length;
+    this.internals?.setValidity?.(
+      message
+        ? {
+            customError: !!this.error,
+            valueMissing: this.required && !length,
+            tooShort: !!length && length < this.minLength,
+            tooLong: this.maxLength > 0 && length > this.maxLength,
+          }
+        : {},
+      message,
+      this.renderRoot.querySelector('input') ?? undefined,
+    );
   }
 
   override disconnectedCallback(): void {
@@ -250,6 +338,10 @@ export class WarPasswordInput extends WarElement {
     if (!caps) this.capsDismissed = false;
     this.capsLock = caps && !this.capsDismissed;
     if (event.type !== 'keydown') return;
+    if (event.key === 'Enter' && !this.disabled) {
+      this.syncForm();
+      this.internals?.form?.requestSubmit();
+    }
     if (event.key === 'Escape') {
       this.capsDismissed = caps;
       this.capsLock = false;
@@ -311,6 +403,7 @@ export class WarPasswordInput extends WarElement {
 
   protected override updated(): void {
     this.syncMaskScroll();
+    this.syncForm();
   }
 
   private readonly blockCopy = (event: Event): void => {
@@ -326,7 +419,12 @@ export class WarPasswordInput extends WarElement {
   override render() {
     const blocked = this.disabled || this.readonly;
     const warning = this.capsLockWarning && this.capsLock;
-    const description = [this.reason && 'reason', warning && 'caps']
+    const description = [
+      this.error && 'error',
+      this.hint && 'hint',
+      this.reason && 'reason',
+      warning && 'caps',
+    ]
       .filter(Boolean)
       .join(' ');
     const glyphs = typeof this.maskChar === 'string' ? [...this.maskChar] : [];
@@ -340,7 +438,7 @@ export class WarPasswordInput extends WarElement {
       ? this.hideLabel || this.localize.message('passwordHide')
       : this.showLabel || this.localize.message('passwordShow');
     return html`
-      <label for="field"
+      <label for="field" part="label"
         >${this.label || this.localize.message('passwordField')}</label
       >
       <div class="controls">
@@ -351,6 +449,12 @@ export class WarPasswordInput extends WarElement {
             type=${this.type}
             .value=${live(this.value)}
             autocomplete=${this.autocomplete}
+            name=${ifDefined(this.name || undefined)}
+            minlength=${ifDefined(this.minLength > 0 ? this.minLength : undefined)}
+            maxlength=${ifDefined(this.maxLength > 0 ? this.maxLength : undefined)}
+            ?required=${this.required}
+            aria-label=${ifDefined(this.accessibleName || undefined)}
+            aria-invalid=${ifDefined(this.error ? 'true' : undefined)}
             ?disabled=${this.disabled}
             ?readonly=${this.readonly}
             aria-describedby=${ifDefined(description || undefined)}
@@ -428,6 +532,8 @@ export class WarPasswordInput extends WarElement {
             : nothing
         }
       </div>
+      ${this.error ? html`<div id="error" part="error" role="alert">${this.error}</div>` : nothing}
+      ${this.hint ? html`<div id="hint" part="hint">${this.hint}</div>` : nothing}
       ${this.reason ? html`<div id="reason">${this.reason}</div>` : nothing}
       <div id="caps" part="caps-lock-warning" role="status">
         ${warning ? this.localize.message('passwordCapsLock') : nothing}
