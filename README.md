@@ -144,7 +144,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarSpeedDial | Buttons & Triggers | [#2005](https://github.com/jmmana/warui/issues/2005) | 108 | 0 | ░░░░░░░░░░ 0.0% |
 | WarCopyButton | Buttons & Triggers | [#2539](https://github.com/jmmana/warui/issues/2539) | 108 | 108 | ██████████ 100.0% |
 | WarTextBox | Form Inputs | [#64](https://github.com/jmmana/warui/issues/64) | 291 | 0 | ░░░░░░░░░░ 0.0% |
-| WarTextArea | Form Inputs | [#68](https://github.com/jmmana/warui/issues/68) | 132 | 72 | █████░░░░░ 54.5% |
+| WarTextArea | Form Inputs | [#68](https://github.com/jmmana/warui/issues/68) | 132 | 84 | ██████░░░░ 63.6% |
 | WarPasswordInput | Form Inputs | [#2645](https://github.com/jmmana/warui/issues/2645) | 108 | 12 | █░░░░░░░░░ 11.1% |
 | WarNumericTextBox | Form Inputs | [#62](https://github.com/jmmana/warui/issues/62) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarMaskedInput | Form Inputs | [#2092](https://github.com/jmmana/warui/issues/2092) | 132 | 0 | ░░░░░░░░░░ 0.0% |
