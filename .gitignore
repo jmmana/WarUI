@@ -12,4 +12,5 @@ test-results/
 packages/components/src/components.generated.ts
 packages/core/src/i18n/messages.generated.ts
 packages/core/src/grid.generated.ts
+packages/react/src/wrappers.generated.ts
 apps/docs/public/assets/total-downloads.json
