@@ -54,10 +54,10 @@ test('COUN-A05-F02/F07 keys are opt-in and everything works without a pointer', 
   expect(el.getAttribute('tabindex')).toBe('0');
   expect(press(el, ' ').defaultPrevented).toBe(true);
   expect(el.state).toBe('running');
-  vi.advanceTimersByTime(20_000);
+  vi.advanceTimersByTime(1000);
   const before = el.getRemaining();
   press(el, '+');
-  expect(el.getRemaining()).toBeGreaterThan(before);
+  expect(el.getRemaining()).toBe(before + 10_000);
   press(el, ' ');
   expect(el.state).toBe('paused');
   press(el, 'r');
