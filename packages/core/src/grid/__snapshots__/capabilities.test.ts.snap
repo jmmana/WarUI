@@ -273,6 +273,7 @@ export declare function createComputedColumns<TRow extends object>(options: Comp
 import { type ImportBatchChange, type ImportCommitOptions, type ImportCommitSummary, type ImportUndoState } from './import-commit.js';
 import { type DroppedFeature, type DroppedReport, type DroppedReportOptions } from './dropped-features.js';
 import type { ImportCell, ImportTable } from './import-table.js';
+import type { XlsxImageColumnOptions } from './xlsx-images.js';
 import { type InferTypesOptions, type TypeInference } from './type-inference.js';
 import { type FeatureApi, type GridFeature } from './features.js';
 import { type GridSliceName, type GridStateAtoms, type GridStateSlices } from './state-atoms.js';
@@ -321,6 +322,8 @@ export interface ColumnDef<TRow extends object> {
     readonly allowFormula?: boolean;
     readonly exportValueGetter?: (context: GridExportValueContext<TRow>) => unknown;
     readonly exportFormatter?: (value: unknown) => string;
+    /** GRID-A20-F32: pictures embedded in exported Excel cells. */
+    readonly exportImage?: XlsxImageColumnOptions<TRow>;
     /** GRID-A20-F33: exported cells become hyperlinks; unsafe protocols are dropped. */
     readonly exportLink?: {
         readonly href: (row: TRow) => string | undefined;
@@ -4556,11 +4559,12 @@ export interface ColumnarWorkerScope {
 export declare function startColumnarWorker(scope: ColumnarWorkerScope): void;",
   "xlsx-export.d.ts": "import type { ColumnDef, GridApi } from './create-grid.js';
 import { type GridExportOptions } from './csv-export.js';
+import { type XlsxDetailsOptions } from './xlsx-images.js';
 import { type ExportBanner, type XlsxAutoFilterOptions, type XlsxHookContext, type XlsxNotesOptions, type XlsxPageSetup, type XlsxProtectionOptions, type XlsxSheetBundle, type XlsxTableOptions, type XlsxWorkbookContext } from './xlsx-parts.js';
 import { type ExportRowGrid } from './export-rows.js';
 import { type XlsxAutoWidth, type XlsxCellStyle, type XlsxHeaderPreset, type XlsxStyleWarning } from './xlsx-styles.js';
 export type XlsxCellType = 'string' | 'number' | 'boolean' | 'date';
-export type XlsxWarning = 'sheet-name' | 'early-date' | 'truncated-string' | 'invalid-type' | XlsxStyleWarning | 'formula-fallback' | 'formula-type' | 'table-name' | 'table-merge' | 'table-empty' | 'table-grouped' | 'table-header' | 'link-blocked' | 'filter-skipped' | 'protection-unresolved' | 'hook-failed';
+export type XlsxWarning = 'sheet-name' | 'early-date' | 'truncated-string' | 'invalid-type' | XlsxStyleWarning | 'formula-fallback' | 'formula-type' | 'table-name' | 'table-merge' | 'table-empty' | 'table-grouped' | 'table-header' | 'link-blocked' | 'filter-skipped' | 'protection-unresolved' | 'hook-failed' | 'image-failed' | 'details-unsupported';
 export interface XlsxCellStyleContext {
     readonly row: object;
     readonly column: {
@@ -4590,6 +4594,8 @@ export interface XlsxExportOptions extends Omit<GridExportOptions, 'format'> {
         readonly autoFilter?: boolean | XlsxAutoFilterOptions;
         /** GRID-A20-F34 */
         readonly protection?: XlsxProtectionOptions;
+        /** GRID-A20-F35: master-detail export. */
+        readonly details?: XlsxDetailsOptions;
         /** GRID-A20-F29: native print settings. */
         readonly pageSetup?: XlsxPageSetup;
         /** GRID-A20-F36 */
@@ -4623,6 +4629,74 @@ export declare function createXlsxExport<TRow extends object>(grid: XlsxGrid<TRo
 export declare function buildXlsxSheet<TRow extends object>(grid: XlsxGrid<TRow>, options: XlsxExportOptions, onError: (columnId: string, error: unknown) => void, onWarning: (code: XlsxWarning, columnId?: string) => void, scopedRows: readonly TRow[] | undefined, context: XlsxWorkbookContext): XlsxSheetBundle;
 export declare function downloadXlsx(file: XlsxExport): void;
 export {};",
+  "xlsx-images.d.ts": "/**
+ * GRID-A20-F32: pictures in exported Excel cells. Images are supplied as bytes
+ * (or a base64 data URL) so the synchronous export stays synchronous; load them
+ * first with your own fetch and pass the bytes.
+ */
+export type XlsxImageType = 'png' | 'jpeg' | 'gif';
+export interface XlsxImage {
+    readonly data: Uint8Array;
+    readonly type?: XlsxImageType;
+}
+export interface XlsxImageColumnOptions<TRow = unknown> {
+    /** Bytes, a data URL, or nothing for an empty cell. */
+    readonly src: (row: TRow) => XlsxImage | string | null | undefined;
+    /** Box in pixels. Default 64 x 64. */
+    readonly width?: number;
+    readonly height?: number;
+    /** \`contain\` keeps the aspect ratio inside the box (default); \`fill\` stretches to it. */
+    readonly fit?: 'contain' | 'fill';
+    /** Alternative text for assistive technology in Excel. */
+    readonly alt?: (row: TRow) => string | undefined;
+}
+export interface ResolvedImage {
+    readonly data: Uint8Array;
+    readonly type: XlsxImageType;
+    readonly width: number;
+    readonly height: number;
+}
+export declare function detectImageType(data: Uint8Array): XlsxImageType | undefined;
+/** Natural size in pixels, read from the file header; undefined when unreadable. */
+export declare function imageSize(data: Uint8Array, type: XlsxImageType): {
+    width: number;
+    height: number;
+} | undefined;
+export declare function dataUrlToImage(url: string): XlsxImage | undefined;
+/** Validates the bytes and computes the drawn size; undefined for an unusable image. */
+export declare function resolveImage(source: XlsxImage | string | null | undefined, box: {
+    readonly width?: number;
+    readonly height?: number;
+    readonly fit?: 'contain' | 'fill';
+}): ResolvedImage | undefined;
+export interface DrawingAnchor {
+    /** Zero-based cell. */
+    readonly column: number;
+    readonly row: number;
+    readonly width: number;
+    readonly height: number;
+    readonly relId: string;
+    readonly alt: string;
+}
+export declare function drawingXml(anchors: readonly DrawingAnchor[]): string;
+export interface XlsxDetail {
+    /** Header cells of the detail table; omitted for header-less details. */
+    readonly headers?: readonly string[];
+    readonly rows: readonly (readonly unknown[])[];
+    /** Name of the detail sheet in \`sheets\` mode. */
+    readonly title?: string;
+}
+export interface XlsxDetailsOptions<TRow = unknown> {
+    /** \`inline\`: under each master row, outlined and indented one column; \`sheets\`: one sheet per master, linked from its first cell. */
+    readonly mode: 'inline' | 'sheets';
+    /** Returns the detail table of a master row, or nothing. */
+    readonly detailExporter: (row: TRow) => XlsxDetail | null | undefined;
+    /** Only masters for which \`isExpanded\` is true export details. */
+    readonly expandedOnly?: boolean;
+    readonly isExpanded?: (row: TRow) => boolean;
+    /** Prefix of detail sheet names. Default \`Detail\`. */
+    readonly sheetPrefix?: string;
+}",
   "xlsx-import.d.ts": "/**
  * GRID-A20-F21: XLSX import without dependencies. Reads the workbook with the
  * own ZIP reader and DEFLATE decoder (\`zip-read.ts\`) and a minimal XML
@@ -4835,7 +4909,7 @@ export interface XlsxSheetBundle {
     readonly name: string;
     readonly sheetXml: string;
     readonly rels: readonly SheetRel[];
-    readonly parts: Readonly<Record<string, string>>;
+    readonly parts: Readonly<Record<string, string | Uint8Array>>;
     readonly overrides: readonly (readonly [part: string, contentType: string])[];
     /** \`_xlnm._FilterDatabase\` range, without the sheet name. */
     readonly filterRange?: string;
@@ -4859,6 +4933,8 @@ export interface XlsxWorkbookContext {
     tableCount: number;
     commentCount: number;
     sheetCount: number;
+    mediaCount: number;
+    drawingCount: number;
 }
 export declare function createWorkbookContext(warn: (code: XlsxStyleWarning) => void): XlsxWorkbookContext;
 /** Excel sheet rules: no \`[]:*?/\\\`, 31 characters, unique ignoring case. Returns whether it changed. */
@@ -5003,6 +5079,6 @@ export declare function readZip(bytes: Uint8Array, options?: ZipReadOptions): Re
   "zip-store.d.ts": "/** CRC-32 (IEEE) of the bytes, as stored in ZIP headers. Pass the previous result to continue a running checksum. */
 export declare function crc32(bytes: Uint8Array, previous?: number): number;
 /** Writes a ZIP32 archive with UTF-8 names and uncompressed entries. */
-export declare function zipStore(files: Readonly<Record<string, string>>): Uint8Array<ArrayBuffer>;",
+export declare function zipStore(files: Readonly<Record<string, string | Uint8Array>>): Uint8Array<ArrayBuffer>;",
 }
 `;

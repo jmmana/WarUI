@@ -19,6 +19,7 @@ import {
   type DroppedReportOptions,
 } from './dropped-features.js';
 import type { ImportCell, ImportTable } from './import-table.js';
+import type { XlsxImageColumnOptions } from './xlsx-images.js';
 import {
   inferColumnTypes,
   type InferTypesOptions,
@@ -283,6 +284,8 @@ export interface ColumnDef<TRow extends object> {
     context: GridExportValueContext<TRow>,
   ) => unknown;
   readonly exportFormatter?: (value: unknown) => string;
+  /** GRID-A20-F32: pictures embedded in exported Excel cells. */
+  readonly exportImage?: XlsxImageColumnOptions<TRow>;
   /** GRID-A20-F33: exported cells become hyperlinks; unsafe protocols are dropped. */
   readonly exportLink?: {
     readonly href: (row: TRow) => string | undefined;
