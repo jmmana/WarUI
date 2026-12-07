@@ -6,7 +6,7 @@ test('renders typed columns, a nested path column and switchable source', async 
   page,
 }) => {
   await page.goto('/components/grid/GRID-A07-F01/');
-  const table = page.getByRole('table', { name: 'Orders' });
+  const table = page.getByRole('grid', { name: 'Orders' });
   await expect(table.getByRole('columnheader')).toHaveCount(4);
   await expect(
     table.getByRole('columnheader', { name: 'Customer' }),
@@ -16,7 +16,7 @@ test('renders typed columns, a nested path column and switchable source', async 
   await page.getByLabel('Extra column').selectOption('city');
   await expect(table.getByRole('columnheader', { name: 'City' })).toBeVisible();
   await expect(
-    table.getByRole('cell', { name: 'Lisbon', exact: true }).first(),
+    table.getByRole('gridcell', { name: 'Lisbon', exact: true }).first(),
   ).toBeVisible();
   await page.getByRole('checkbox', { name: 'Use explicit id' }).check();
   await expect(ids).toContainText('order-id, customer-name');
