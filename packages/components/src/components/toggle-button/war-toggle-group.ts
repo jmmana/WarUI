@@ -47,6 +47,7 @@ export class WarToggleGroup extends WarElement {
     attached: { type: Boolean, reflect: true },
     orientation: { reflect: true },
     equalWidth: { type: Boolean, attribute: 'equal-width', reflect: true },
+    wrap: { type: Boolean, reflect: true },
     disabled: { type: Boolean, reflect: true },
     readOnly: { type: Boolean, attribute: 'read-only', reflect: true },
     label: { reflect: true },
@@ -60,6 +61,10 @@ export class WarToggleGroup extends WarElement {
         flex-direction: row;
         gap: var(--war-space-xs);
         max-inline-size: 100%;
+      }
+      :host([wrap]) {
+        flex-wrap: wrap;
+        row-gap: var(--war-space-xs);
       }
       :host([orientation='vertical']) {
         flex-direction: column;
@@ -112,6 +117,7 @@ export class WarToggleGroup extends WarElement {
   declare attached: boolean;
   declare orientation: 'horizontal' | 'vertical';
   declare equalWidth: boolean;
+  declare wrap: boolean;
   declare disabled: boolean;
   declare readOnly: boolean;
   declare label: string | undefined;
@@ -126,6 +132,7 @@ export class WarToggleGroup extends WarElement {
     this.attached = false;
     this.orientation = 'horizontal';
     this.equalWidth = false;
+    this.wrap = false;
     this.disabled = false;
     this.readOnly = false;
   }

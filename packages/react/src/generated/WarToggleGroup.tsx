@@ -14,6 +14,7 @@ type NativeElement = HTMLElement & {
   attached?: boolean;
   orientation?: 'horizontal' | 'vertical';
   equalWidth?: boolean;
+  wrap?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   label?: string | undefined;
@@ -26,6 +27,7 @@ export interface WarToggleGroupProps extends Omit<
   | 'attached'
   | 'orientation'
   | 'equalWidth'
+  | 'wrap'
   | 'disabled'
   | 'readOnly'
   | 'label'
@@ -36,6 +38,7 @@ export interface WarToggleGroupProps extends Omit<
   attached?: boolean;
   orientation?: 'horizontal' | 'vertical';
   equalWidth?: boolean;
+  wrap?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   label?: string | undefined;
@@ -50,6 +53,7 @@ export const WarToggleGroup = forwardRef<HTMLElement, WarToggleGroupProps>(
       attached,
       orientation,
       equalWidth,
+      wrap,
       disabled,
       readOnly,
       label,
@@ -69,6 +73,7 @@ export const WarToggleGroup = forwardRef<HTMLElement, WarToggleGroupProps>(
       if (attached !== undefined) node.attached = attached;
       if (orientation !== undefined) node.orientation = orientation;
       if (equalWidth !== undefined) node.equalWidth = equalWidth;
+      if (wrap !== undefined) node.wrap = wrap;
       if (disabled !== undefined) node.disabled = disabled;
       if (readOnly !== undefined) node.readOnly = readOnly;
       if (label !== undefined) node.label = label;

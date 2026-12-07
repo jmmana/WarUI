@@ -41,6 +41,10 @@ type NativeElement = HTMLElement & {
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
+  animated?: boolean;
+  transitionDuration?: number;
+  ignoreModifiers?: boolean;
+  density?: 'compact' | 'spacious' | undefined;
   pressed?: boolean;
   value?: string;
 };
@@ -72,6 +76,10 @@ export interface WarToggleButtonProps extends Omit<
   | 'appearance'
   | 'size'
   | 'shape'
+  | 'animated'
+  | 'transitionDuration'
+  | 'ignoreModifiers'
+  | 'density'
   | 'pressed'
   | 'value'
   | 'onInput'
@@ -109,6 +117,10 @@ export interface WarToggleButtonProps extends Omit<
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
+  animated?: boolean;
+  transitionDuration?: number;
+  ignoreModifiers?: boolean;
+  density?: 'compact' | 'spacious' | undefined;
   pressed?: boolean;
   value?: string;
   onInput?: (
@@ -157,6 +169,10 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       appearance,
       size,
       shape,
+      animated,
+      transitionDuration,
+      ignoreModifiers,
+      density,
       pressed,
       value,
       onInput,
@@ -197,6 +213,11 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       if (appearance !== undefined) node.appearance = appearance;
       if (size !== undefined) node.size = size;
       if (shape !== undefined) node.shape = shape;
+      if (animated !== undefined) node.animated = animated;
+      if (transitionDuration !== undefined)
+        node.transitionDuration = transitionDuration;
+      if (ignoreModifiers !== undefined) node.ignoreModifiers = ignoreModifiers;
+      if (density !== undefined) node.density = density;
       if (pressed !== undefined) node.pressed = pressed;
       if (value !== undefined) node.value = value;
       const handleonInput = (event: Event) => {
