@@ -589,6 +589,24 @@ type NativeElement = HTMLElement & {
   fontScale?: number;
   nonce?: string;
   strictCsp?: boolean;
+  numberFormat?: Intl.NumberFormatOptions;
+  date?: string;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'isolate' | 'plaintext' | 'none';
+  isolate?: boolean;
+  numberingSystem?: string;
+  messages?: Record<string, unknown>;
+  messageFormat?: unknown;
+  pluralRules?: Intl.PluralRulesOptions;
+  currency?: string;
+  unit?: string;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  collator?: Intl.CollatorOptions;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
 };
 
 export interface WarTextAreaProps extends Omit<
@@ -765,6 +783,24 @@ export interface WarTextAreaProps extends Omit<
   | 'fontScale'
   | 'nonce'
   | 'strictCsp'
+  | 'numberFormat'
+  | 'date'
+  | 'dateFormat'
+  | 'calendar'
+  | 'timeZone'
+  | 'bidi'
+  | 'isolate'
+  | 'numberingSystem'
+  | 'messages'
+  | 'messageFormat'
+  | 'pluralRules'
+  | 'currency'
+  | 'unit'
+  | 'unitSystem'
+  | 'collator'
+  | 'abbreviate'
+  | 'pseudoLocale'
+  | 'writingMode'
   | 'onTextAreaClear'
   | 'onTextAreaCopy'
   | 'onTextAreaFullscreen'
@@ -821,6 +857,7 @@ export interface WarTextAreaProps extends Omit<
   | 'onTextAreaKeydown'
   | 'onTextAreaAnnounce'
   | 'onTextAreaChangeSummary'
+  | 'onTextAreaLocalechange'
 > {
   value?: string;
   defaultValue?: string;
@@ -1401,6 +1438,24 @@ export interface WarTextAreaProps extends Omit<
   fontScale?: number;
   nonce?: string;
   strictCsp?: boolean;
+  numberFormat?: Intl.NumberFormatOptions;
+  date?: string;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'isolate' | 'plaintext' | 'none';
+  isolate?: boolean;
+  numberingSystem?: string;
+  messages?: Record<string, unknown>;
+  messageFormat?: unknown;
+  pluralRules?: Intl.PluralRulesOptions;
+  currency?: string;
+  unit?: string;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  collator?: Intl.CollatorOptions;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   onTextAreaClear?: (event: CustomEvent<unknown>) => void;
   onTextAreaCopy?: (event: CustomEvent<unknown>) => void;
   onTextAreaFullscreen?: (event: CustomEvent<unknown>) => void;
@@ -1457,6 +1512,7 @@ export interface WarTextAreaProps extends Omit<
   onTextAreaKeydown?: (event: CustomEvent<unknown>) => void;
   onTextAreaAnnounce?: (event: CustomEvent<unknown>) => void;
   onTextAreaChangeSummary?: (event: CustomEvent<unknown>) => void;
+  onTextAreaLocalechange?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
@@ -1634,6 +1690,24 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       fontScale,
       nonce,
       strictCsp,
+      numberFormat,
+      date,
+      dateFormat,
+      calendar,
+      timeZone,
+      bidi,
+      isolate,
+      numberingSystem,
+      messages,
+      messageFormat,
+      pluralRules,
+      currency,
+      unit,
+      unitSystem,
+      collator,
+      abbreviate,
+      pseudoLocale,
+      writingMode,
       onTextAreaClear,
       onTextAreaCopy,
       onTextAreaFullscreen,
@@ -1690,6 +1764,7 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       onTextAreaKeydown,
       onTextAreaAnnounce,
       onTextAreaChangeSummary,
+      onTextAreaLocalechange,
       ...attributes
     },
     ref,
@@ -1880,6 +1955,24 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       if (fontScale !== undefined) node.fontScale = fontScale;
       if (nonce !== undefined) node.nonce = nonce;
       if (strictCsp !== undefined) node.strictCsp = strictCsp;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (date !== undefined) node.date = date;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (isolate !== undefined) node.isolate = isolate;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (messages !== undefined) node.messages = messages;
+      if (messageFormat !== undefined) node.messageFormat = messageFormat;
+      if (pluralRules !== undefined) node.pluralRules = pluralRules;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (collator !== undefined) node.collator = collator;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
       const handleonTextAreaClear = (event: Event) => {
         onTextAreaClear?.(event as CustomEvent<unknown>);
       };
@@ -2206,6 +2299,13 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         'war-text-area-change-summary',
         handleonTextAreaChangeSummary,
       );
+      const handleonTextAreaLocalechange = (event: Event) => {
+        onTextAreaLocalechange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-text-area-localechange',
+        handleonTextAreaLocalechange,
+      );
       return () => {
         node.removeEventListener('war-text-area-clear', handleonTextAreaClear);
         node.removeEventListener('war-text-area-copy', handleonTextAreaCopy);
@@ -2397,6 +2497,10 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
         node.removeEventListener(
           'war-text-area-change-summary',
           handleonTextAreaChangeSummary,
+        );
+        node.removeEventListener(
+          'war-text-area-localechange',
+          handleonTextAreaLocalechange,
         );
       };
     });

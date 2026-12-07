@@ -10,6 +10,8 @@ export const DEFAULT_MAX_VERSIONS = 20;
 export const DEFAULT_MAX_RECENT_VALUES = 10;
 export const DEFAULT_LARGE_IMPORT_WARN_BYTES = 524_288;
 
+import { formatTextAreaDate } from './text-area-i18n-helpers.js';
+
 export type WarTextAreaSaveState =
   | 'idle'
   | 'unsaved'
@@ -200,20 +202,38 @@ export function formatSavedTimestamp(
       | 'textAreaSaveSavedAt',
     values?: Readonly<Record<string, string | number>>,
   ) => string,
+  dateOptions?: {
+    dateFormat?: Intl.DateTimeFormatOptions;
+    calendar?: string;
+    timeZone?: string;
+    numberingSystem?: string;
+  },
 ): string {
-  const diffSeconds = Math.max(0, Math.floor((now - savedAt) / 1000));
-  if (diffSeconds < 10) return t('textAreaSaveSavedJustNow');
-  if (diffSeconds < 60) {
-    return t('textAreaSaveSavedSecondsAgo', { seconds: diffSeconds });
+  const hasExplicitDateConfig = Boolean(
+    dateOptions?.calendar || dateOptions?.timeZone || dateOptions?.dateFormat,
+  );
+  if (!hasExplicitDateConfig) {
+    const diffSeconds = Math.max(0, Math.floor((now - savedAt) / 1000));
+    if (diffSeconds < 10) return t('textAreaSaveSavedJustNow');
+    if (diffSeconds < 60) {
+      return t('textAreaSaveSavedSecondsAgo', { seconds: diffSeconds });
+    }
+    const diffMinutes = Math.floor(diffSeconds / 60);
+    if (diffMinutes < 60) {
+      return t('textAreaSaveSavedMinutesAgo', { minutes: diffMinutes });
+    }
   }
-  const diffMinutes = Math.floor(diffSeconds / 60);
-  if (diffMinutes < 60) {
-    return t('textAreaSaveSavedMinutesAgo', { minutes: diffMinutes });
-  }
-  const formattedTime = new Intl.DateTimeFormat(locale || 'en', {
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(new Date(savedAt));
+  const formattedTime =
+    formatTextAreaDate(savedAt, {
+      locale: locale || 'en',
+      dateFormat: dateOptions?.dateFormat ?? {
+        hour: 'numeric',
+        minute: '2-digit',
+      },
+      calendar: dateOptions?.calendar,
+      timeZone: dateOptions?.timeZone,
+      numberingSystem: dateOptions?.numberingSystem,
+    }) ?? String(savedAt);
   return t('textAreaSaveSavedAt', { time: formattedTime });
 }
 

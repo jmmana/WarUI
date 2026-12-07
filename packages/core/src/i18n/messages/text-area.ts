@@ -293,6 +293,17 @@ export const en = {
   textAreaLimitNearShort: 'Near limit',
   textAreaLimitOverShort: 'Over limit',
   textAreaThemeLabel: 'Theme: {theme}',
+  textAreaEmpty: 'Empty',
+  textAreaItemsCount: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: '{count} item',
+      other: '{count} items',
+    },
+  },
+  textAreaDateLabel: 'Date',
+  textAreaLocaleChanged: 'Language changed to {locale}',
 } as const;
 
 export const es = {
@@ -592,4 +603,15 @@ export const es = {
   textAreaLimitNearShort: 'Cerca del límite',
   textAreaLimitOverShort: 'Límite excedido',
   textAreaThemeLabel: 'Tema: {theme}',
+  textAreaEmpty: 'Vacío',
+  textAreaItemsCount: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: '{count} elemento',
+      other: '{count} elementos',
+    },
+  },
+  textAreaDateLabel: 'Fecha',
+  textAreaLocaleChanged: 'Idioma cambiado a {locale}',
 } as const;

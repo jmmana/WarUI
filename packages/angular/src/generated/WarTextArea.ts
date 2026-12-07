@@ -593,6 +593,24 @@ type NativeElement = HTMLElement & {
   fontScale?: number;
   nonce?: string;
   strictCsp?: boolean;
+  numberFormat?: Intl.NumberFormatOptions;
+  date?: string;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string;
+  timeZone?: string;
+  bidi?: 'isolate' | 'plaintext' | 'none';
+  isolate?: boolean;
+  numberingSystem?: string;
+  messages?: Record<string, unknown>;
+  messageFormat?: unknown;
+  pluralRules?: Intl.PluralRulesOptions;
+  currency?: string;
+  unit?: string;
+  unitSystem?: 'metric' | 'imperial' | undefined;
+  collator?: Intl.CollatorOptions;
+  abbreviate?: number | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
 };
 
 @Component({
@@ -673,6 +691,7 @@ type NativeElement = HTMLElement & {
       (war-text-area-keydown)="handleonTextAreaKeydown($event)"
       (war-text-area-announce)="handleonTextAreaAnnounce($event)"
       (war-text-area-change-summary)="handleonTextAreaChangeSummary($event)"
+      (war-text-area-localechange)="handleonTextAreaLocalechange($event)"
       (focusout)="onTouched()"
     >
       <ng-content select="[slot='label']"></ng-content>
@@ -1313,6 +1332,26 @@ export class WarTextArea implements ControlValueAccessor {
   readonly fontScale = input<number>();
   readonly nonce = input<string>();
   readonly strictCsp = input<boolean>();
+  readonly numberFormat = input<Intl.NumberFormatOptions>();
+  readonly date = input<string>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions>();
+  readonly calendar = input<string>();
+  readonly timeZone = input<string>();
+  readonly bidi = input<'isolate' | 'plaintext' | 'none'>();
+  readonly isolate = input<boolean>();
+  readonly numberingSystem = input<string>();
+  readonly messages = input<Record<string, unknown>>();
+  readonly messageFormat = input<unknown>();
+  readonly pluralRules = input<Intl.PluralRulesOptions>();
+  readonly currency = input<string>();
+  readonly unit = input<string>();
+  readonly unitSystem = input<'metric' | 'imperial' | undefined>();
+  readonly collator = input<Intl.CollatorOptions>();
+  readonly abbreviate = input<number | undefined>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<
+    'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+  >();
   readonly textAreaClear = output<CustomEvent<unknown>>();
   readonly textAreaCopy = output<CustomEvent<unknown>>();
   readonly textAreaFullscreen = output<CustomEvent<unknown>>();
@@ -1369,6 +1408,7 @@ export class WarTextArea implements ControlValueAccessor {
   readonly textAreaKeydown = output<CustomEvent<unknown>>();
   readonly textAreaAnnounce = output<CustomEvent<unknown>>();
   readonly textAreaChangeSummary = output<CustomEvent<unknown>>();
+  readonly textAreaLocalechange = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -1736,6 +1776,43 @@ export class WarTextArea implements ControlValueAccessor {
       if (nonce !== undefined) control.nonce = nonce;
       const strictCsp = this.strictCsp();
       if (strictCsp !== undefined) control.strictCsp = strictCsp;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const date = this.date();
+      if (date !== undefined) control.date = date;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const isolate = this.isolate();
+      if (isolate !== undefined) control.isolate = isolate;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const messageFormat = this.messageFormat();
+      if (messageFormat !== undefined) control.messageFormat = messageFormat;
+      const pluralRules = this.pluralRules();
+      if (pluralRules !== undefined) control.pluralRules = pluralRules;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
     });
   }
 
@@ -2093,5 +2170,11 @@ export class WarTextArea implements ControlValueAccessor {
     const customEvent = event as CustomEvent<unknown>;
 
     this.textAreaChangeSummary.emit(customEvent);
+  }
+
+  protected handleonTextAreaLocalechange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaLocalechange.emit(customEvent);
   }
 }
