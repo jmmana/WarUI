@@ -6,7 +6,9 @@ afterEach(() => {
   vi.useRealTimers();
   document.body.innerHTML = '';
 });
-const settle = (ms = 300): Promise<void> => vi.advanceTimersByTimeAsync(ms);
+const settle = async (ms = 300): Promise<void> => {
+  await vi.advanceTimersByTimeAsync(ms);
+};
 const has = (el: HTMLElement, name: string): boolean =>
   el.shadowRoot!.querySelector(`[part="${name}"]`) !== null;
 
