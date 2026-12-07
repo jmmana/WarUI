@@ -34,6 +34,10 @@ type NativeElement = HTMLElement & {
   description?: string;
   showRequiredIndicator?: boolean;
   errorShown?: boolean;
+  animated?: boolean;
+  transitionDuration?: number;
+  showStateBadge?: boolean;
+  trackHistory?: boolean;
   state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
   indeterminate?: boolean;
   value?: string;
@@ -84,6 +88,10 @@ export const WarTriStateCheckbox = defineComponent({
     description: String,
     showRequiredIndicator: { type: Boolean, default: undefined },
     errorShown: { type: Boolean, default: undefined },
+    animated: { type: Boolean, default: undefined },
+    transitionDuration: Number,
+    showStateBadge: { type: Boolean, default: undefined },
+    trackHistory: { type: Boolean, default: undefined },
     state: {
       type: null as unknown as PropType<
         'unchecked' | 'indeterminate' | 'checked' | undefined
@@ -156,6 +164,13 @@ export const WarTriStateCheckbox = defineComponent({
         if (props.showRequiredIndicator !== undefined)
           node.showRequiredIndicator = props.showRequiredIndicator;
         if (props.errorShown !== undefined) node.errorShown = props.errorShown;
+        if (props.animated !== undefined) node.animated = props.animated;
+        if (props.transitionDuration !== undefined)
+          node.transitionDuration = props.transitionDuration;
+        if (props.showStateBadge !== undefined)
+          node.showStateBadge = props.showStateBadge;
+        if (props.trackHistory !== undefined)
+          node.trackHistory = props.trackHistory;
         if (props.state !== undefined) node.state = props.state;
         if (props.indeterminate !== undefined)
           node.indeterminate = props.indeterminate;
