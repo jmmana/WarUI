@@ -136,6 +136,20 @@ export class WarSwitch extends WarElement {
     confirmHandler: { attribute: false },
     size: { reflect: true },
     tone: { reflect: true },
+    keymap: {},
+    enterToggles: { type: Boolean, attribute: 'enter-toggles' },
+    draggable: { type: Boolean },
+    flickVelocity: { type: Number, attribute: 'flick-velocity' },
+    holdToToggle: { type: Boolean, attribute: 'hold-to-toggle' },
+    holdDuration: { type: Number, attribute: 'hold-duration' },
+    debounce: { type: Number },
+    lock: { type: Number },
+    beforeChange: { attribute: false },
+    states: { type: Boolean },
+    haptics: { type: Boolean },
+    sound: { type: Boolean },
+    shortcut: {},
+    touchTarget: { type: Number, attribute: 'touch-target' },
     formDisabled: { state: true },
     shown: { state: true },
     pending: { state: true },
@@ -146,6 +160,25 @@ export class WarSwitch extends WarElement {
     WarElement.styles,
     toneStyles('switch'),
     css`
+      :host([data-hover]) [part='track'] {
+        filter: brightness(0.95);
+      }
+      :host([data-pressed]) [part='thumb'] {
+        transform: scale(0.92);
+      }
+      :host([data-holding]) [part='track'] {
+        outline: 2px solid var(--war-switch-fill);
+        outline-offset: 2px;
+        transition: outline-color var(--war-switch-hold, 600ms);
+      }
+      :host([data-pending]) {
+        opacity: 0.7;
+      }
+      [part='base'] {
+        min-block-size: var(--war-switch-touch-target, 0);
+        min-inline-size: var(--war-switch-touch-target, 0);
+        touch-action: pan-y;
+      }
       :host {
         display: inline-block;
         --war-switch-fill: var(--war-color-primary);
@@ -289,6 +322,23 @@ export class WarSwitch extends WarElement {
         state: 'on' | 'off' | 'mixed';
       }) => boolean | Promise<boolean>)
     | undefined;
+  /** Comma list of toggle keys: `space`, `enter`, `arrows`. */
+  declare keymap: string;
+  declare enterToggles: boolean;
+  declare draggable: boolean;
+  declare flickVelocity: number;
+  declare holdToToggle: boolean;
+  declare holdDuration: number;
+  declare debounce: number;
+  declare lock: number;
+  declare beforeChange:
+    | ((detail: WarSwitchChangeDetail) => boolean | Promise<boolean>)
+    | undefined;
+  declare states: boolean;
+  declare haptics: boolean;
+  declare sound: boolean;
+  declare shortcut: string;
+  declare touchTarget: number;
   declare size: 'sm' | 'md' | 'lg';
   declare tone:
     'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
@@ -307,6 +357,11 @@ export class WarSwitch extends WarElement {
   #changed = false;
   #touched = false;
   #busy = false;
+  #last = 0;
+  #lockedUntil = 0;
+  #suppressClick = false;
+  #holdTimer: ReturnType<typeof setTimeout> | undefined;
+  #dragStart: { x: number; t: number; moved: boolean } | undefined;
   #warned = false;
 
   constructor() {
@@ -333,6 +388,20 @@ export class WarSwitch extends WarElement {
     this.confirmMessage = '';
     this.size = 'md';
     this.tone = 'primary';
+    this.keymap = 'space,enter';
+    this.enterToggles = true;
+    this.draggable = false;
+    this.flickVelocity = 0;
+    this.holdToToggle = false;
+    this.holdDuration = 600;
+    this.debounce = 0;
+    this.lock = 0;
+    this.beforeChange = undefined;
+    this.states = true;
+    this.haptics = false;
+    this.sound = false;
+    this.shortcut = '';
+    this.touchTarget = 0;
     this.formDisabled = false;
     this.shown = false;
     this.pending = undefined;
@@ -572,10 +641,74 @@ export class WarSwitch extends WarElement {
     return false;
   }
 
-  private async request(cause: WarSwitchCause): Promise<void> {
+  /** Debounce, lock, `beforechange` and the async `beforeChange` hook; true when the change may proceed. */
+  private gate(
+    next: SwitchModel,
+    cause: WarSwitchCause,
+  ): boolean | Promise<boolean> {
+    const now = Date.now();
+    if (now < this.#lockedUntil) return false;
+    if (this.debounce > 0 && now - this.#last < this.debounce) return false;
+    const info = this.detail(next, cause);
+    if (!this.emit('beforechange', info, { cancelable: true })) return false;
+    const proceed = (): boolean => {
+      this.#last = Date.now();
+      if (this.lock > 0) this.#lockedUntil = this.#last + this.lock;
+      return true;
+    };
+    if (typeof this.beforeChange !== 'function') return proceed();
+    this.#busy = true;
+    this.toggleAttribute('data-pending', true);
+    return (async () => {
+      let ok = false;
+      try {
+        ok = (await this.beforeChange?.(info)) === true;
+      } catch {
+        ok = false;
+      }
+      this.#busy = false;
+      this.toggleAttribute('data-pending', false);
+      return ok && proceed();
+    })();
+  }
+
+  private feedback(): void {
+    if (this.haptics && typeof navigator.vibrate === 'function')
+      navigator.vibrate(10);
+    if (this.sound) {
+      try {
+        const Ctx = (globalThis as { AudioContext?: typeof AudioContext })
+          .AudioContext;
+        if (Ctx) {
+          const ctx = new Ctx();
+          const osc = ctx.createOscillator();
+          osc.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.04);
+        }
+      } catch {
+        /* sound is best effort */
+      }
+    }
+    this.emit('feedback', { haptics: this.haptics, sound: this.sound });
+  }
+
+  private async request(
+    cause: WarSwitchCause,
+    forced?: SwitchModel,
+  ): Promise<void> {
     if (this.effectivelyDisabled || this.readOnly || this.pending || this.#busy)
       return;
-    const next = this.next();
+    const next = forced ?? this.next();
+    if (
+      forced &&
+      forced.checked === this.checked &&
+      forced.indeterminate === this.indeterminate
+    )
+      return;
+    const allowed = this.gate(next, cause);
+    if (!(typeof allowed === 'boolean' ? allowed : await allowed)) return;
+    if (this.haptics || this.sound) this.feedback();
     if (!this.needsConfirm(next)) {
       this.commit(next, cause);
       return;
@@ -625,10 +758,13 @@ export class WarSwitch extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.addEventListener('invalid', this.onInvalid);
+    document.addEventListener('keydown', this.onShortcut);
   }
 
   override disconnectedCallback(): void {
     this.removeEventListener('invalid', this.onInvalid);
+    document.removeEventListener('keydown', this.onShortcut);
+    clearTimeout(this.#holdTimer);
     super.disconnectedCallback();
   }
 
@@ -668,6 +804,11 @@ export class WarSwitch extends WarElement {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.dataset.state = this.state;
+    if (changed.has('touchTarget'))
+      this.style.setProperty(
+        '--war-switch-touch-target',
+        this.touchTarget > 0 ? `${this.touchTarget}px` : '',
+      );
     const flags: Record<string, boolean> = {
       [this.state]: true,
       readonly: this.readOnly,
@@ -733,7 +874,97 @@ export class WarSwitch extends WarElement {
 
   // ---- events from the shadow tree -------------------------------------------------------
 
+  private get rtl(): boolean {
+    return getComputedStyle(this).direction === 'rtl';
+  }
+
+  private readonly onKeydown = (event: KeyboardEvent): void => {
+    const keys = this.keymap.split(',').map((k) => k.trim().toLowerCase());
+    if (event.key === 'Enter' && (!this.enterToggles || !keys.includes('enter')))
+      event.preventDefault();
+    else if (event.key === ' ' && !keys.includes('space'))
+      event.preventDefault();
+    else if (
+      keys.includes('arrows') &&
+      (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+    ) {
+      event.preventDefault();
+      const on = (event.key === 'ArrowRight') !== this.rtl;
+      void this.request('keyboard', { checked: on, indeterminate: false });
+    }
+  };
+
+  private readonly onKeyup = (event: KeyboardEvent): void => {
+    const keys = this.keymap.split(',').map((k) => k.trim().toLowerCase());
+    if (event.key === ' ' && !keys.includes('space')) event.preventDefault();
+  };
+
+  private readonly onShortcut = (event: KeyboardEvent): void => {
+    if (!this.shortcut || !this.isConnected) return;
+    const parts = this.shortcut.toLowerCase().split('+').map((x) => x.trim());
+    const key = parts.pop();
+    const want = (m: string) => parts.includes(m);
+    if (
+      event.key.toLowerCase() !== key ||
+      event.altKey !== want('alt') ||
+      event.ctrlKey !== want('ctrl') ||
+      event.shiftKey !== want('shift') ||
+      event.metaKey !== want('meta')
+    )
+      return;
+    event.preventDefault();
+    void this.request('keyboard');
+  };
+
+  private readonly onPointerdown = (event: PointerEvent): void => {
+    if (this.effectivelyDisabled || this.readOnly) return;
+    if (this.states) this.toggleAttribute('data-pressed', true);
+    this.#dragStart = { x: event.clientX, t: event.timeStamp, moved: false };
+    if (this.holdToToggle) {
+      this.toggleAttribute('data-holding', true);
+      this.style.setProperty('--war-switch-hold', `${this.holdDuration}ms`);
+      this.#holdTimer = setTimeout(() => {
+        this.#holdTimer = undefined;
+        this.#suppressClick = true;
+        this.toggleAttribute('data-holding', false);
+        void this.request('pointer');
+      }, this.holdDuration);
+    }
+  };
+
+  private readonly onPointermove = (event: PointerEvent): void => {
+    const start = this.#dragStart;
+    if (!start || !(this.draggable || this.flickVelocity > 0)) return;
+    if (Math.abs(event.clientX - start.x) > 4) start.moved = true;
+  };
+
+  private readonly onPointerend = (event: PointerEvent): void => {
+    this.toggleAttribute('data-pressed', false);
+    this.toggleAttribute('data-holding', false);
+    if (this.#holdTimer) {
+      clearTimeout(this.#holdTimer);
+      this.#holdTimer = undefined;
+    }
+    const start = this.#dragStart;
+    this.#dragStart = undefined;
+    if (!start || !start.moved || event.type === 'pointercancel') return;
+    const dx = event.clientX - start.x;
+    const dt = Math.max(1, event.timeStamp - start.t);
+    const rect = this.button?.getBoundingClientRect();
+    const half = (rect?.width ?? 40) / 4;
+    const flick = this.flickVelocity > 0 && Math.abs(dx) / dt >= this.flickVelocity;
+    if (!flick && !(this.draggable && Math.abs(dx) >= half)) return;
+    this.#suppressClick = true;
+    const on = (dx > 0) !== this.rtl;
+    void this.request('pointer', { checked: on, indeterminate: false });
+  };
+
   private readonly onClick = (event: MouseEvent): void => {
+    if (this.#suppressClick) {
+      this.#suppressClick = false;
+      return;
+    }
+    if (this.holdToToggle && event.detail !== 0) return;
     void this.request(event.detail === 0 ? 'keyboard' : 'pointer');
   };
 
@@ -774,6 +1005,18 @@ export class WarSwitch extends WarElement {
         aria-describedby=${describedBy || nothing}
         ?disabled=${this.effectivelyDisabled}
         @click=${this.onClick}
+        @keydown=${this.onKeydown}
+        @keyup=${this.onKeyup}
+        @pointerdown=${this.onPointerdown}
+        @pointermove=${this.onPointermove}
+        @pointerup=${this.onPointerend}
+        @pointercancel=${this.onPointerend}
+        @pointerenter=${() => this.states && this.toggleAttribute('data-hover', true)}
+        @pointerleave=${(e: PointerEvent) => {
+          this.toggleAttribute('data-hover', false);
+          this.onPointerend(e);
+        }}
+        aria-busy=${this.hasAttribute('data-pending') ? 'true' : nothing}
         @blur=${this.onBlur}
       >
         <span part="track" aria-hidden="true"><span part="thumb"></span></span>

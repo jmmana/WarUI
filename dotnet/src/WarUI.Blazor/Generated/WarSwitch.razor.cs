@@ -42,6 +42,20 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public string? ConfirmChange { get; set; }
     [Parameter] public string? ConfirmMessage { get; set; }
     [Parameter] public JsonElement? ConfirmHandler { get; set; }
+    [Parameter] public string? Keymap { get; set; }
+    [Parameter] public bool? EnterToggles { get; set; }
+    [Parameter] public bool? Draggable { get; set; }
+    [Parameter] public double? FlickVelocity { get; set; }
+    [Parameter] public bool? HoldToToggle { get; set; }
+    [Parameter] public double? HoldDuration { get; set; }
+    [Parameter] public double? Debounce { get; set; }
+    [Parameter] public double? Lock { get; set; }
+    [Parameter] public JsonElement? BeforeChange { get; set; }
+    [Parameter] public bool? States { get; set; }
+    [Parameter] public bool? Haptics { get; set; }
+    [Parameter] public bool? Sound { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public double? TouchTarget { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Tone { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
@@ -74,6 +88,19 @@ public partial class WarSwitch : IAsyncDisposable
         ["group-label"] = GroupLabel,
         ["confirm-change"] = ConfirmChange,
         ["confirm-message"] = ConfirmMessage,
+        ["keymap"] = Keymap,
+        ["enter-toggles"] = EnterToggles,
+        ["draggable"] = Draggable,
+        ["flick-velocity"] = FlickVelocity,
+        ["hold-to-toggle"] = HoldToToggle,
+        ["hold-duration"] = HoldDuration,
+        ["debounce"] = Debounce,
+        ["lock"] = Lock,
+        ["states"] = States,
+        ["haptics"] = Haptics,
+        ["sound"] = Sound,
+        ["shortcut"] = Shortcut,
+        ["touch-target"] = TouchTarget,
         ["size"] = Size,
         ["tone"] = Tone,
     };
@@ -120,6 +147,20 @@ public partial class WarSwitch : IAsyncDisposable
             ["confirmChange"] = ConfirmChange,
             ["confirmMessage"] = ConfirmMessage,
             ["confirmHandler"] = ConfirmHandler,
+            ["keymap"] = Keymap,
+            ["enterToggles"] = EnterToggles,
+            ["draggable"] = Draggable,
+            ["flickVelocity"] = FlickVelocity,
+            ["holdToToggle"] = HoldToToggle,
+            ["holdDuration"] = HoldDuration,
+            ["debounce"] = Debounce,
+            ["lock"] = Lock,
+            ["beforeChange"] = BeforeChange,
+            ["states"] = States,
+            ["haptics"] = Haptics,
+            ["sound"] = Sound,
+            ["shortcut"] = Shortcut,
+            ["touchTarget"] = TouchTarget,
             ["size"] = Size,
             ["tone"] = Tone,
         });
