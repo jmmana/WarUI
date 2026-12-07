@@ -40,6 +40,11 @@ type NativeElement = HTMLElement & {
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  variant?: 'outlined' | 'filled' | 'ghost' | 'soft' | undefined;
+  color?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined;
+  align?: 'center' | 'start' | 'space-between' | undefined;
+  fullWidth?: boolean;
   animated?: boolean;
   transitionDuration?: number;
   ignoreModifiers?: boolean;
@@ -101,6 +106,27 @@ export const WarToggleButton = defineComponent({
         'circle' | 'rounded' | 'square' | 'pill' | undefined
       >,
     },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast' | undefined
+      >,
+    },
+    variant: {
+      type: null as unknown as PropType<
+        'outlined' | 'filled' | 'ghost' | 'soft' | undefined
+      >,
+    },
+    color: {
+      type: null as unknown as PropType<
+        'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined
+      >,
+    },
+    align: {
+      type: null as unknown as PropType<
+        'center' | 'start' | 'space-between' | undefined
+      >,
+    },
+    fullWidth: { type: Boolean, default: undefined },
     animated: { type: Boolean, default: undefined },
     transitionDuration: Number,
     ignoreModifiers: { type: Boolean, default: undefined },
@@ -174,6 +200,11 @@ export const WarToggleButton = defineComponent({
         if (props.appearance !== undefined) node.appearance = props.appearance;
         if (props.size !== undefined) node.size = props.size;
         if (props.shape !== undefined) node.shape = props.shape;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.color !== undefined) node.color = props.color;
+        if (props.align !== undefined) node.align = props.align;
+        if (props.fullWidth !== undefined) node.fullWidth = props.fullWidth;
         if (props.animated !== undefined) node.animated = props.animated;
         if (props.transitionDuration !== undefined)
           node.transitionDuration = props.transitionDuration;
@@ -236,6 +267,34 @@ export const WarToggleButton = defineComponent({
                 'span',
                 { slot: 'end', style: 'display: contents' },
                 slots['end']?.(),
+              )
+            : null,
+          slots['icon']
+            ? h(
+                'span',
+                { slot: 'icon', style: 'display: contents' },
+                slots['icon']?.(),
+              )
+            : null,
+          slots['pressed-icon']
+            ? h(
+                'span',
+                { slot: 'pressed-icon', style: 'display: contents' },
+                slots['pressed-icon']?.(),
+              )
+            : null,
+          slots['unpressed-icon']
+            ? h(
+                'span',
+                { slot: 'unpressed-icon', style: 'display: contents' },
+                slots['unpressed-icon']?.(),
+              )
+            : null,
+          slots['suffix']
+            ? h(
+                'span',
+                { slot: 'suffix', style: 'display: contents' },
+                slots['suffix']?.(),
               )
             : null,
         ],

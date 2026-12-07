@@ -42,6 +42,11 @@ public partial class WarToggleButton : IAsyncDisposable
     [Parameter] public string? Appearance { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Shape { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Color { get; set; }
+    [Parameter] public string? Align { get; set; }
+    [Parameter] public bool? FullWidth { get; set; }
     [Parameter] public bool? Animated { get; set; }
     [Parameter] public double? TransitionDuration { get; set; }
     [Parameter] public bool? IgnoreModifiers { get; set; }
@@ -57,6 +62,10 @@ public partial class WarToggleButton : IAsyncDisposable
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? StartContent { get; set; }
     [Parameter] public RenderFragment? EndContent { get; set; }
+    [Parameter] public RenderFragment? IconContent { get; set; }
+    [Parameter] public RenderFragment? PressedIconContent { get; set; }
+    [Parameter] public RenderFragment? UnpressedIconContent { get; set; }
+    [Parameter] public RenderFragment? SuffixContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -87,6 +96,11 @@ public partial class WarToggleButton : IAsyncDisposable
         ["appearance"] = Appearance,
         ["size"] = Size,
         ["shape"] = Shape,
+        ["theme"] = Theme,
+        ["variant"] = Variant,
+        ["color"] = Color,
+        ["align"] = Align,
+        ["full-width"] = FullWidth,
         ["animated"] = Animated,
         ["transition-duration"] = TransitionDuration,
         ["ignore-modifiers"] = IgnoreModifiers,
@@ -140,6 +154,11 @@ public partial class WarToggleButton : IAsyncDisposable
             ["appearance"] = Appearance,
             ["size"] = Size,
             ["shape"] = Shape,
+            ["theme"] = Theme,
+            ["variant"] = Variant,
+            ["color"] = Color,
+            ["align"] = Align,
+            ["fullWidth"] = FullWidth,
             ["animated"] = Animated,
             ["transitionDuration"] = TransitionDuration,
             ["ignoreModifiers"] = IgnoreModifiers,

@@ -41,6 +41,11 @@ type NativeElement = HTMLElement & {
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  variant?: 'outlined' | 'filled' | 'ghost' | 'soft' | undefined;
+  color?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined;
+  align?: 'center' | 'start' | 'space-between' | undefined;
+  fullWidth?: boolean;
   animated?: boolean;
   transitionDuration?: number;
   ignoreModifiers?: boolean;
@@ -80,6 +85,11 @@ export interface WarToggleButtonProps extends Omit<
   | 'appearance'
   | 'size'
   | 'shape'
+  | 'theme'
+  | 'variant'
+  | 'color'
+  | 'align'
+  | 'fullWidth'
   | 'animated'
   | 'transitionDuration'
   | 'ignoreModifiers'
@@ -125,6 +135,11 @@ export interface WarToggleButtonProps extends Omit<
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  variant?: 'outlined' | 'filled' | 'ghost' | 'soft' | undefined;
+  color?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined;
+  align?: 'center' | 'start' | 'space-between' | undefined;
+  fullWidth?: boolean;
   animated?: boolean;
   transitionDuration?: number;
   ignoreModifiers?: boolean;
@@ -181,6 +196,11 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       appearance,
       size,
       shape,
+      theme,
+      variant,
+      color,
+      align,
+      fullWidth,
       animated,
       transitionDuration,
       ignoreModifiers,
@@ -229,6 +249,11 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       if (appearance !== undefined) node.appearance = appearance;
       if (size !== undefined) node.size = size;
       if (shape !== undefined) node.shape = shape;
+      if (theme !== undefined) node.theme = theme;
+      if (variant !== undefined) node.variant = variant;
+      if (color !== undefined) node.color = color;
+      if (align !== undefined) node.align = align;
+      if (fullWidth !== undefined) node.fullWidth = fullWidth;
       if (animated !== undefined) node.animated = animated;
       if (transitionDuration !== undefined)
         node.transitionDuration = transitionDuration;
