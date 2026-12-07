@@ -30,6 +30,7 @@ export interface WarBreadcrumbItem {
   icon?: string | Node;
   iconPosition?: 'before' | 'after';
   iconOnly?: boolean;
+  shortLabel?: string;
   id?: string;
   title?: string;
   tooltip?: string;
@@ -71,6 +72,29 @@ export class WarBreadcrumb extends WarElement {
       type: Boolean,
       attribute: 'hide-root-at-first-level',
     },
+    separator: { type: String },
+    separatorTemplate: { attribute: false },
+    trailingSeparator: { type: Boolean, attribute: 'trailing-separator' },
+    size: { type: String, reflect: true },
+    itemMaxWidth: { type: String, attribute: 'item-max-width' },
+    currentMaxWidth: { type: String, attribute: 'current-max-width' },
+    variant: { type: String, reflect: true },
+    currentStyle: { type: String, attribute: 'current-style', reflect: true },
+    gap: { type: String },
+    density: { type: String, reflect: true },
+    wrap: {
+      reflect: true,
+      converter: {
+        fromAttribute: (value: string | null) => value !== 'false',
+        toAttribute: (value: boolean) => (value ? 'true' : 'false'),
+      },
+    },
+    lineGap: { type: String, attribute: 'line-gap' },
+    surface: { type: String, reflect: true },
+    bordered: { type: Boolean, reflect: true },
+    sticky: { type: Boolean, reflect: true },
+    stickyOffset: { type: String, attribute: 'sticky-offset' },
+    labelMode: { type: String, attribute: 'label-mode', reflect: true },
   };
 
   static override styles = css`
@@ -99,6 +123,92 @@ export class WarBreadcrumb extends WarElement {
 
     [aria-current='page'] {
       font-weight: 600;
+    }
+
+    :host([size='sm']) nav {
+      font-size: 0.875em;
+    }
+    :host([size='lg']) nav {
+      font-size: 1.25em;
+    }
+    :host([density='compact']) ol {
+      gap: 0.1em 0.25em;
+    }
+    :host([density='spacious']) ol {
+      gap: 0.5em 1em;
+    }
+    :host([wrap='false']) ol {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+    }
+    :host([surface='bar']) nav,
+    :host([surface='card']) nav {
+      padding: 0.5em 0.75em;
+      background: var(--war-color-surface-subtle, Canvas);
+    }
+    :host([surface='card']) nav {
+      border-radius: 0.5em;
+      box-shadow: 0 1px 3px color-mix(in srgb, currentColor 25%, transparent);
+    }
+    :host([bordered]) nav {
+      border: 1px solid
+        var(
+          --war-color-border-subtle,
+          color-mix(in srgb, currentColor 30%, transparent)
+        );
+    }
+    :host([sticky]) {
+      position: sticky;
+      inset-block-start: var(--war-breadcrumb-sticky-offset, 0);
+      z-index: 1;
+    }
+    :host([sticky]) nav {
+      background: var(--war-color-surface-subtle, Canvas);
+      box-shadow: 0 1px 3px color-mix(in srgb, currentColor 25%, transparent);
+    }
+    :host([variant='pill']) li > :not([part='separator']):not(war-tooltip),
+    :host([variant='pill']) li war-tooltip > * {
+      padding: 0.1em 0.7em;
+      border-radius: 1em;
+      background: color-mix(in srgb, currentColor 10%, transparent);
+    }
+    :host([variant='outline']) li > :not([part='separator']):not(war-tooltip),
+    :host([variant='outline']) li war-tooltip > * {
+      padding: 0.1em 0.6em;
+      border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+      border-radius: 0.3em;
+    }
+    :host([variant='arrow']) li > :not([part='separator']):not(war-tooltip),
+    :host([variant='arrow']) li war-tooltip > * {
+      padding: 0.1em 0.8em;
+      background: color-mix(in srgb, currentColor 10%, transparent);
+      clip-path: polygon(
+        0 0,
+        calc(100% - 0.5em) 0,
+        100% 50%,
+        calc(100% - 0.5em) 100%,
+        0 100%
+      );
+    }
+    :host([current-style='underline']) [aria-current='page'] {
+      font-weight: inherit;
+      text-decoration: underline;
+    }
+    :host([current-style='highlight']) [aria-current='page'] {
+      background: color-mix(in srgb, currentColor 18%, transparent);
+      padding-inline: 0.4em;
+      border-radius: 0.25em;
+    }
+    :host([current-style='none']) [aria-current='page'] {
+      font-weight: inherit;
+    }
+    [data-limit] {
+      display: inline-block;
+      max-inline-size: var(--war-breadcrumb-limit);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: bottom;
     }
 
     [aria-disabled='true'] {
@@ -162,6 +272,27 @@ export class WarBreadcrumb extends WarElement {
   declare rootLabel: string;
   declare rootHref: string;
   declare hideRootAtFirstLevel: boolean;
+  /** Separator text between steps (default `/`). */
+  declare separator: string;
+  /** Renders a custom separator; wins over `separator`. */
+  declare separatorTemplate:
+    (() => string | WarBreadcrumbTemplateResult | Node) | undefined;
+  /** Also draws a separator after the last step. */
+  declare trailingSeparator: boolean;
+  declare size: 'sm' | 'md' | 'lg';
+  declare itemMaxWidth: string;
+  declare currentMaxWidth: string;
+  declare variant: 'plain' | 'pill' | 'outline' | 'arrow';
+  declare currentStyle: 'bold' | 'underline' | 'highlight' | 'none';
+  declare gap: string;
+  declare density: 'compact' | 'normal' | 'spacious';
+  declare wrap: boolean;
+  declare lineGap: string;
+  declare surface: 'none' | 'bar' | 'card';
+  declare bordered: boolean;
+  declare sticky: boolean;
+  declare stickyOffset: string;
+  declare labelMode: 'full' | 'short' | 'icon';
 
   declare fromUrl: string | undefined;
   declare segmentLabels: Readonly<Record<string, string>>;
@@ -203,6 +334,22 @@ export class WarBreadcrumb extends WarElement {
     this.rootLabel = '';
     this.rootHref = '/';
     this.hideRootAtFirstLevel = false;
+    this.separator = '/';
+    this.trailingSeparator = false;
+    this.size = 'md';
+    this.itemMaxWidth = '';
+    this.currentMaxWidth = '';
+    this.variant = 'plain';
+    this.currentStyle = 'bold';
+    this.gap = '';
+    this.density = 'normal';
+    this.wrap = true;
+    this.lineGap = '';
+    this.surface = 'none';
+    this.bordered = false;
+    this.sticky = false;
+    this.stickyOffset = '0';
+    this.labelMode = 'full';
   }
 
   protected override willUpdate(changes: PropertyValues<this>): void {
@@ -248,6 +395,12 @@ export class WarBreadcrumb extends WarElement {
   }
 
   protected override updated(): void {
+    if (this.sticky && this.stickyOffset)
+      this.style.setProperty(
+        '--war-breadcrumb-sticky-offset',
+        this.stickyOffset,
+      );
+    else this.style.removeProperty('--war-breadcrumb-sticky-offset');
     const resolver = this.labelResolver;
     if (!resolver) return;
     const version = this.resolverVersion;
@@ -305,10 +458,29 @@ export class WarBreadcrumb extends WarElement {
       part="navigation"
       aria-label=${this.localize.message('breadcrumbNavigation')}
     >
-      <ol part="list" role="list">
+      <ol part="list" role="list" style=${this.listStyle()}>
         ${items.map((item, index) => this.renderItem(item, index, index === currentIndex))}
       </ol>
     </nav>`;
+  }
+
+  private listStyle(): string {
+    const gap = this.gap || undefined;
+    const row = this.lineGap || undefined;
+    const value = [
+      row || gap ? `row-gap:${row ?? gap}` : '',
+      gap ? `column-gap:${gap}` : '',
+    ]
+      .filter(Boolean)
+      .join(';');
+    return value;
+  }
+
+  private renderSeparator() {
+    const custom = this.separatorTemplate?.();
+    return html`<span part="separator" aria-hidden="true"
+      >${custom ?? this.separator}</span
+    >`;
   }
 
   private renderItem(item: WarBreadcrumbItem, index: number, current: boolean) {
@@ -327,12 +499,18 @@ export class WarBreadcrumb extends WarElement {
           >${typeof item.icon === 'string' ? item.icon : item.icon.cloneNode(true)}</span
         >`
       : nothing;
-    const label =
+    const resolved =
       item.id && this.labelResolver
         ? (this.labelCache.get(item.id) ?? this.placeholder)
         : item.label;
+    const label =
+      this.labelMode === 'short' && item.shortLabel
+        ? item.shortLabel
+        : resolved;
+    const iconMode = this.labelMode === 'icon' && !!item.icon;
+    const limit = current ? this.currentMaxWidth : this.itemMaxWidth;
     const text = html`<span
-      class=${item.icon && item.iconOnly ? 'visually-hidden' : nothing}
+      class=${(item.icon && item.iconOnly) || iconMode ? 'visually-hidden' : nothing}
       >${label}</span
     >`;
     const defaultContent =
@@ -349,6 +527,9 @@ export class WarBreadcrumb extends WarElement {
       ? html`<a
           part="link"
           ?data-truncate=${item.truncate}
+          ?data-limit=${!!limit}
+          style=${limit ? `--war-breadcrumb-limit:${limit}` : nothing}
+          title=${limit && !item.title ? label : nothing}
           href=${href}
           target=${item.target || nothing}
           rel=${[...rel].join(' ') || nothing}
@@ -358,6 +539,9 @@ export class WarBreadcrumb extends WarElement {
       : html`<span
           part="label"
           ?data-truncate=${item.truncate}
+          ?data-limit=${!!limit}
+          style=${limit ? `--war-breadcrumb-limit:${limit}` : nothing}
+          title=${limit && !item.title ? label : nothing}
           aria-current=${currentPage}
           aria-disabled=${item.disabled ? 'true' : nothing}
           tabindex=${!item.disabled && (item.tooltip || item.title || item.truncate) ? 0 : nothing}
@@ -365,7 +549,7 @@ export class WarBreadcrumb extends WarElement {
         >`;
     const tooltip = item.tooltip || item.title || (item.truncate ? label : '');
     return html`<li part="item">
-      ${index > 0 ? html`<span part="separator" aria-hidden="true">/</span>` : nothing}
+      ${index > 0 ? this.renderSeparator() : nothing}
       ${
         tooltip && !item.disabled
           ? html`<war-tooltip
@@ -375,6 +559,11 @@ export class WarBreadcrumb extends WarElement {
               >${step}</war-tooltip
             >`
           : step
+      }
+      ${
+        this.trailingSeparator && index === this.trail.length - 1
+          ? this.renderSeparator()
+          : nothing
       }
       ${
         item.badge !== undefined && !(item.badge === 0 && item.hideZeroBadge)
