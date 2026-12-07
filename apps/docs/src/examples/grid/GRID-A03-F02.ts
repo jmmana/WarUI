@@ -1,6 +1,6 @@
 import { createGrid, formatCellText } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Customer {
   id: number;
@@ -76,8 +76,7 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const rows: Customer[] = Array.from({ length: 12 }, (_, i) => ({
+    const rows: Customer[] = Array.from({ length: 500 }, (_, i) => ({
       id: i + 1,
       name: `Customer ${i + 1}`,
       address: { city: cities[i % 4] ?? '', country: 'EU' },
@@ -87,70 +86,58 @@ export default {
       },
       'address.city': `Literal ${i + 1}`,
     }));
-
-    const suppress = doc.createElement('input');
-    suppress.type = 'checkbox';
-    const suppressLabel = doc.createElement('label');
-    suppressLabel.append(suppress, ' Suppress dot notation');
-    const depth = doc.createElement('select');
-    depth.add(new Option('1 level', '1'));
-    depth.add(new Option('2 levels', '2'));
-    depth.add(new Option('3 levels', '3'));
-    depth.value = '3';
-    const depthLabel = doc.createElement('label');
-    depthLabel.append('Path depth ', depth);
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Path status');
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Customers');
-
-    const render = () => {
-      const set = columnSets[depth.value] ?? [];
-      const grid = createGrid<Customer>({
+    let suppress = false;
+    let depth = '3';
+    const build = () => {
+      const set = columnSets[depth] ?? [];
+      return createGrid<Customer>({
         batching: 'sync',
         rows,
-        columns: set.map(({ field }) => ({
+        columns: set.map(({ field, label }) => ({
           id: field,
           field: field as 'name',
+          header: label,
+          width: 180,
         })),
         getRowId: (row) => row.id,
-        suppressFieldDotNotation: suppress.checked,
+        defaultColDef: { sortable: true },
+        suppressFieldDotNotation: suppress,
       });
-      const head = doc.createElement('tr');
-      for (const { label } of set) {
-        const th = doc.createElement('th');
-        th.textContent = label;
-        head.append(th);
-      }
-      const body = grid.getVisibleRows().map((row) => {
-        const tr = doc.createElement('tr');
-        for (const { field } of set) {
-          const td = doc.createElement('td');
-          td.textContent = formatCellText(grid.getCellValue(row, field));
-          tr.append(td);
-        }
-        return tr;
-      });
-      table.replaceChildren(head, ...body);
-      grid.dispose();
     };
-    suppress.addEventListener('change', render);
-    depth.addEventListener('change', render);
-    target.append(
-      suppressLabel,
-      depthLabel,
-      action(doc, 'Remove address from a random row', () => {
-        const candidates = rows.filter((row) => row.address);
-        const row = candidates[Math.floor(Math.random() * candidates.length)];
-        if (!row) return;
-        delete row.address;
-        status.textContent = `Removed address from ${row.name}`;
-        render();
-      }),
-      status,
-      table,
+    const demo = mountGridDemo(target, {
+      grid: build(),
+      label: 'Customers',
+      selection: 'none',
+    });
+    const status = demo.output('Path status', '', 'Path status');
+    const rebuild = () => {
+      demo.grid.dispose();
+      demo.setGrid(build());
+    };
+    demo.toggle('Suppress dot notation', false, (on) => {
+      suppress = on;
+      rebuild();
+    });
+    demo.select(
+      'Path depth',
+      [
+        ['1', '1 level'],
+        ['2', '2 levels'],
+        ['3', '3 levels'],
+      ],
+      (value) => {
+        depth = value;
+        rebuild();
+      },
+      '3',
     );
-    render();
+    demo.button('Remove address from a random row', () => {
+      const candidates = rows.filter((row) => row.address);
+      const row = candidates[Math.floor(Math.random() * candidates.length)];
+      if (!row) return;
+      delete row.address;
+      status.value = `Removed address from ${row.name}`;
+      rebuild();
+    });
   },
 } satisfies Example;
