@@ -147,6 +147,17 @@ export class WarTriStateCheckbox extends WarElement {
     .box {
       display: inline-flex;
     }
+    [part='label'],
+    [part='description'],
+    [part='error'] {
+      unicode-bidi: isolate;
+      text-align: start;
+    }
+    [part='label'] {
+      font-family: var(--war-tris-font-family, inherit);
+      line-height: var(--war-tris-line-height, 1.5);
+      overflow-wrap: anywhere;
+    }
     [part='error'] {
       color: var(--_error);
     }
@@ -386,7 +397,9 @@ export class WarTriStateCheckbox extends WarElement {
     const fromValidator = this.validatorMessage();
     if (fromValidator) return fromValidator;
     if (this.invalid && this.errorMessage) return this.errorMessage;
-    return this.errorMessage || this.localize.message('triStateCheckboxLabel');
+    return (
+      this.errorMessage || this.localize.message('triStateRequired')
+    );
   }
   private validatorMessage(): string {
     if (typeof this.validator !== 'function') return '';
@@ -621,6 +634,48 @@ export class WarTriStateCheckbox extends WarElement {
     };
   }
 
+  /** Spoken name of a state in the active language (custom label or built-in). */
+  getStateName(state: WarTriState = this.getState()): string {
+    return (
+      this.stateText(state) ||
+      this.localize.message(
+        state === 'checked'
+          ? 'triStateChecked'
+          : state === 'indeterminate'
+            ? 'triStateIndeterminate'
+            : 'triStateUnchecked',
+      )
+    );
+  }
+
+  /** The resolved language of this control. */
+  get locale(): string {
+    return this.localize.locale;
+  }
+
+  /** The resolved writing direction of this control. */
+  get direction(): 'ltr' | 'rtl' {
+    const computed =
+      typeof getComputedStyle === 'function'
+        ? getComputedStyle(this).direction
+        : '';
+    return computed === 'rtl' ? 'rtl' : this.localize.direction;
+  }
+
+  /** Localized "2 of 4 selected" summary with locale-formatted numbers. */
+  formatSelectionSummary(selected: number, total: number): string {
+    const format = new Intl.NumberFormat(this.localize.locale);
+    return this.localize.message('triStateGroupSummary', {
+      selected: format.format(selected),
+      total: format.format(total),
+    });
+  }
+
+  /** The submitted value of a state (checkedValue, indeterminateValue, uncheckedValue). */
+  getSerializedValue(state: WarTriState = this.getState()): string {
+    return this.valueFor(state);
+  }
+
   private stateText(state: WarTriState): string {
     return (
       (state === 'checked'
@@ -662,7 +717,7 @@ export class WarTriStateCheckbox extends WarElement {
       const name = this.accessibleName();
       this.announcement = this.announcementFormatter
         ? this.announcementFormatter(now, name)
-        : `${name}: ${this.stateText(now) || now}`;
+        : `${name}: ${this.getStateName(now)}`;
     }
     this.recorded = now;
     this.internals?.setFormValue?.(this.formValue());
@@ -767,11 +822,11 @@ export class WarTriStateCheckbox extends WarElement {
             : ''}</span></span
       >
       ${this.showStateBadge ? html`<span part="badge">${state}</span>` : nothing}
-      <span part="label"><slot>${label}</slot>${stateText ? html`<span class="sr-only">, ${stateText}</span>` : nothing}${this.required && this.showRequiredIndicator ? html`<span part="required" aria-hidden="true"> *</span>` : nothing}</span>
+      <span part="label" dir="auto"><slot>${label}</slot>${stateText ? html`<span class="sr-only">, ${stateText}</span>` : nothing}${this.required && this.showRequiredIndicator ? html`<span part="required" aria-hidden="true"> *</span>` : nothing}</span>
     </button>${this.description || this.querySelector(':scope > [slot=description]')
-      ? html`<div id="desc" part="description"><slot name="description" @slotchange=${() => this.requestUpdate()}>${this.description}</slot></div>`
+      ? html`<div id="desc" part="description" dir="auto"><slot name="description" @slotchange=${() => this.requestUpdate()}>${this.description}</slot></div>`
       : nothing}${this.showError() && !this.validity.valid
-      ? html`<div id="err" part="error" role="alert"><slot name="error">${this.validationMessage}</slot></div>`
+      ? html`<div id="err" part="error" role="alert" dir="auto"><slot name="error">${this.validationMessage}</slot></div>`
       : nothing}${this.announceChanges
       ? html`<span class="sr-only" role="status" aria-live="polite">${this.announcement}</span>`
       : nothing}</div>`;
