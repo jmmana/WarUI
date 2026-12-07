@@ -1,5 +1,11 @@
-import { sanitizeGridImport } from '@warlockcode/warui-core';
+import { createGrid, sanitizeGridImport } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+
+interface Imported {
+  id: string;
+  name?: string;
+}
 
 const source = `sanitizeGridImport(json, { dangerousKeys: 'rename', maxRows: 1000, maxBytes: 1_000_000, onImportRejected });`;
 const deep = `${'{"a":'.repeat(60)}1${'}'.repeat(60)}`;
@@ -23,41 +29,7 @@ export default {
     'Untrusted rows are copied with own properties only, with row, size and depth limits.',
   expectedBehavior:
     'The pollution indicator stays no for every feed. Oversized and too-deep feeds are rejected with a reason. Renamed keys get a safe prefix.',
-  controls: [
-    {
-      name: 'feed',
-      label: 'Feed',
-      type: 'select',
-      default: 'polluting',
-      options: Object.keys(feeds).map((k) => ({ label: k, value: k })),
-    },
-    {
-      name: 'mode',
-      label: 'Dangerous keys',
-      type: 'select',
-      default: 'reject',
-      options: [
-        { label: 'Reject', value: 'reject' },
-        { label: 'Rename', value: 'rename' },
-      ],
-    },
-    {
-      name: 'maxRows',
-      label: 'Max rows',
-      type: 'number',
-      default: 100,
-      min: 1,
-      max: 1000,
-    },
-    {
-      name: 'maxBytes',
-      label: 'Max bytes',
-      type: 'number',
-      default: 4000,
-      min: 100,
-      max: 100000,
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Method', name: 'sanitizeGridImport' },
     { kind: 'Method', name: 'sanitizeGridTransaction' },
@@ -73,27 +45,91 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(host, values) {
-    const doc = host.ownerDocument;
-    const result = sanitizeGridImport(feeds[String(values.feed)] ?? '[]', {
-      maxRows: Number(values.maxRows),
-      maxBytes: Number(values.maxBytes),
-      maxDepth: 8,
-      dangerousKeys: values.mode as 'reject' | 'rename',
+  render(target) {
+    let feed = 'polluting';
+    let mode: 'reject' | 'rename' = 'reject';
+    let maxRows = 100;
+    let maxBytes = 4000;
+
+    const grid = createGrid<Imported>({
+      batching: 'sync',
+      getRowId: (row) => String(row.id),
+      defaultColDef: { sortable: true },
+      rows: [],
+      columns: [
+        { id: 'id', field: 'id', header: 'Id', width: 100 },
+        { id: 'name', field: 'name', header: 'Name', width: 200 },
+      ],
     });
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-live', 'polite');
-    status.textContent = result.ok
-      ? `Imported ${result.rows.length} rows. Renamed keys: ${result.renamed.map((r) => `${r.from} to ${r.to}`).join(', ') || 'none'}.`
-      : `${result.message} (${result.code})`;
-    const polluted = doc.createElement('p');
-    polluted.textContent = `Object.prototype polluted? ${'polluted' in {} ? 'yes' : 'no'}`;
-    const out = doc.createElement('pre');
-    out.setAttribute('aria-label', 'Imported rows');
-    out.textContent = result.ok
-      ? JSON.stringify(result.rows, null, 2).slice(0, 800)
-      : '';
-    host.append(status, polluted, out);
+    const demo = mountGridDemo<Imported>(target, {
+      grid,
+      label: 'Imported rows',
+      height: 220,
+      selection: 'single',
+      editable: [],
+      hideStatus: true,
+      emptyText: 'Nothing imported.',
+    });
+    const status = demo.output('Import status', '', 'Import');
+    const polluted = demo.output('Prototype check', '', 'Import');
+    const out = demo.code('Imported rows JSON');
+
+    const apply = () => {
+      const result = sanitizeGridImport(feeds[feed] ?? '[]', {
+        maxRows,
+        maxBytes,
+        maxDepth: 8,
+        dangerousKeys: mode,
+      });
+      status.value = result.ok
+        ? `Imported ${result.rows.length} rows. Renamed keys: ${result.renamed.map((r) => `${r.from} to ${r.to}`).join(', ') || 'none'}.`
+        : `${result.message} (${result.code})`;
+      polluted.value = `Object.prototype polluted? ${'polluted' in {} ? 'yes' : 'no'}`;
+      out.textContent = result.ok
+        ? JSON.stringify(result.rows, null, 2).slice(0, 800)
+        : '';
+      grid.setRows(result.ok ? (result.rows as Imported[]) : []);
+      demo.refresh();
+    };
+    demo.select(
+      'Feed',
+      Object.keys(feeds).map((k) => [k, k] as const),
+      (value) => {
+        feed = value;
+        apply();
+      },
+      feed,
+    );
+    demo.select(
+      'Dangerous keys',
+      [
+        ['reject', 'Reject'],
+        ['rename', 'Rename'],
+      ],
+      (value) => {
+        mode = value as typeof mode;
+        apply();
+      },
+      mode,
+    );
+    const rowsInput = demo.input(
+      'Max rows',
+      { type: 'number', min: '1', max: '1000' },
+      (value) => {
+        maxRows = Number(value) || 1;
+        apply();
+      },
+    );
+    rowsInput.value = String(maxRows);
+    const bytesInput = demo.input(
+      'Max bytes',
+      { type: 'number', min: '100', max: '100000' },
+      (value) => {
+        maxBytes = Number(value) || 100;
+        apply();
+      },
+    );
+    bytesInput.value = String(maxBytes);
+    apply();
   },
 } satisfies Example;

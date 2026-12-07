@@ -1,5 +1,12 @@
-import { renderGridImage } from '@warlockcode/warui-core';
+import { createGrid, renderGridImage } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+
+interface Avatar {
+  id: number;
+  name: string;
+  src: string;
+}
 
 const png =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAHnOcQAAAAABJRU5ErkJggg==';
@@ -25,32 +32,7 @@ export default {
     'Image sources are checked against a policy before any element is created, so blocked sources make no request.',
   expectedBehavior:
     'Only allowed sources create an image. Others show an aria-hidden placeholder and keep the text name. SVG data URIs are rejected even when data URIs are allowed.',
-  controls: [
-    {
-      name: 'hosts',
-      label: 'Allowed hosts',
-      type: 'text',
-      default: 'cdn.example.org',
-    },
-    {
-      name: 'data',
-      label: 'Allow raster data URIs',
-      type: 'checkbox',
-      default: false,
-    },
-    {
-      name: 'consent',
-      label: 'Block remote images until consent',
-      type: 'checkbox',
-      default: false,
-    },
-    {
-      name: 'granted',
-      label: 'Consent granted',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Method', name: 'renderGridImage' },
     { kind: 'Method', name: 'inspectGridImageSource' },
@@ -66,55 +48,94 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(host, values) {
-    const doc = host.ownerDocument;
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Avatars';
-    const head = table.createTHead().insertRow();
-    for (const label of ['Avatar', 'Name']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = label;
-      head.append(th);
-    }
-    const body = table.createTBody();
-    const log = doc.createElement('ul');
-    log.setAttribute('aria-label', 'Image element log');
-    const hosts = String(values.hosts)
-      .split(',')
-      .map((h) => h.trim())
-      .filter(Boolean);
-    let created = 0;
-    for (const person of people) {
-      const row = body.insertRow();
-      const cell = row.insertCell();
-      const image = renderGridImage(cell, person.src, {
-        alt: person.name,
-        hasConsent: () => values.granted === true,
-        imagePolicy: {
-          ...(hosts.length && { allowedHosts: hosts }),
-          allowDataUris: values.data === true,
-          blockRemoteUntilConsent: values.consent === true,
-        },
-        onImageBlocked(event) {
-          const item = doc.createElement('li');
-          item.textContent = `${person.name} · blocked · ${event.reason}`;
-          log.append(item);
-        },
-      });
-      if (image) {
-        created++;
-        // The demo never fetches remote hosts: the log records which elements exist.
-        image.removeAttribute('src');
-        const item = doc.createElement('li');
-        item.textContent = `${person.name} · image element created`;
-        log.append(item);
+  render(target) {
+    const doc = target.ownerDocument;
+    let hosts = 'cdn.example.org';
+    let allowData = false;
+    let consent = false;
+    let granted = false;
+    const policy = () => {
+      const allowedHosts = hosts
+        .split(',')
+        .map((h) => h.trim())
+        .filter(Boolean);
+      return {
+        ...(allowedHosts.length && { allowedHosts }),
+        allowDataUris: allowData,
+        blockRemoteUntilConsent: consent,
+      };
+    };
+
+    const grid = createGrid<Avatar>({
+      batching: 'sync',
+      getRowId: (row) => String(row.id),
+      defaultColDef: { sortable: true },
+      rows: people.map((person, id) => ({ id, ...person })),
+      columns: [
+        { id: 'src', field: 'src', header: 'Avatar', width: 120 },
+        { id: 'name', field: 'name', header: 'Name', width: 260 },
+      ],
+    });
+    const demo = mountGridDemo<Avatar>(target, {
+      grid,
+      label: 'Avatars',
+      height: 320,
+      selection: 'single',
+      editable: [],
+      hideStatus: true,
+      renderCell(host, row, columnId) {
+        if (columnId !== 'src') return false;
+        const image = renderGridImage(host, row.src, {
+          alt: row.name,
+          hasConsent: () => granted,
+          imagePolicy: policy(),
+        });
+        // The demo never fetches remote hosts: the element exists without a source.
+        image?.removeAttribute('src');
+        return true;
+      },
+    });
+    const status = demo.output('Image status', '', 'Image policy');
+    const log = demo.log('Image element log', 'Image log');
+
+    const apply = () => {
+      log.clear();
+      let created = 0;
+      const probe = doc.createElement('span');
+      for (const person of people) {
+        const image = renderGridImage(probe, person.src, {
+          alt: person.name,
+          hasConsent: () => granted,
+          imagePolicy: policy(),
+          onImageBlocked(event) {
+            log.add(`${person.name} \u00b7 blocked \u00b7 ${event.reason}`);
+          },
+        });
+        if (image) {
+          created++;
+          log.add(`${person.name} \u00b7 image element created`);
+        }
       }
-      row.insertCell().textContent = person.name;
-    }
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.textContent = `${created} of ${people.length} images created`;
-    host.append(table, status, log);
+      status.value = `${created} of ${people.length} images created`;
+      demo.refresh();
+    };
+    const hostInput = demo.input('Allowed hosts', {}, (value) => {
+      hosts = value;
+      apply();
+    });
+    hostInput.value = hosts;
+    demo.toggle('Allow raster data URIs', false, (on) => {
+      allowData = on;
+      apply();
+    });
+    demo.toggle('Block remote images until consent', false, (on) => {
+      consent = on;
+      apply();
+    });
+    demo.toggle('Consent granted', false, (on) => {
+      granted = on;
+      apply();
+    });
+    apply();
   },
 } satisfies Example;

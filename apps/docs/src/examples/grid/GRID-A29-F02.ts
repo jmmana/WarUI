@@ -4,8 +4,16 @@ import {
   createOverlay,
   renderGridCellText,
   renderGridOverlayText,
+  type GridApi,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+
+interface Row {
+  id: number;
+  comment: string;
+  group: string;
+}
 
 const payloads = [
   '<b>literal</b>',
@@ -30,26 +38,7 @@ export default {
   description:
     'Inspect how text is displayed on surfaces outside the cell body.',
   expectedBehavior: 'Markup remains visible as literal text on each surface.',
-  controls: [
-    {
-      name: 'surface',
-      label: 'Text surface',
-      type: 'select',
-      default: surfaces[0] ?? '',
-      options: surfaces.map((value) => ({ value, label: value })),
-    },
-    {
-      name: 'payload',
-      label: 'Example text',
-      type: 'select',
-      default: '0',
-      options: payloads.map((label, index) => ({
-        label,
-        value: String(index),
-      })),
-    },
-    { name: 'empty', label: 'Empty dataset', type: 'checkbox', default: false },
-  ],
+  controls: [],
   api: [
     { kind: 'Method', name: 'renderGridCellText' },
     { kind: 'Method', name: 'attachGridTooltip' },
@@ -62,51 +51,101 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const text = payloads[Number(values.payload)] ?? '';
-    const surface = values.surface;
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Safe grid surfaces';
-    const head = doc.createElement('th');
-    head.scope = 'col';
-    renderGridCellText(head, surface === 'Header' ? text : 'Comment');
-    if (surface === 'Header tooltip') attachGridTooltip(head, text);
-    table.createTHead().insertRow().append(head);
-    const body = table.createTBody();
-    const grid = createGrid({
-      rows: values.empty ? [] : [{ comment: 'Feedback', group: text }],
-      columns: [
-        { id: 'group', field: 'group' },
-        { id: 'comment', field: 'comment' },
-      ],
-      getRowId: () => 1,
-      batching: 'sync',
-    });
-    const overlay = createOverlay(grid, {
-      overlayNoRowsText: text,
-      overlayLoadingText: text,
-      loading: surface === 'Loading overlay',
-    });
-    if (surface === 'No rows overlay') overlay.showNoRowsOverlay();
-    if (overlay.getOverlay() !== 'none') {
-      const status = doc.createElement('p');
-      renderGridOverlayText(status, overlay.getOverlayText());
-      target.append(status);
-    } else {
-      if (surface === 'Group row') {
-        grid.setGroupBy(['group']);
-        for (const group of grid.getGroupedRows()) {
-          renderGridCellText(body.insertRow().insertCell(), group.key);
+    let surface = surfaces[0] ?? '';
+    let payload = 0;
+    let empty = false;
+    let current: GridApi<Row> | undefined;
+    const tooltips = new WeakMap<HTMLElement, () => void>();
+    const text = () => payloads[payload] ?? '';
+    const build = () =>
+      createGrid<Row>({
+        batching: 'sync',
+        getRowId: (row) => String(row.id),
+        defaultColDef: { sortable: true },
+        rows: empty ? [] : [{ id: 1, comment: 'Feedback', group: text() }],
+        columns: [
+          { id: 'group', field: 'group', header: 'Group' },
+          {
+            id: 'comment',
+            field: 'comment',
+            header: surface === 'Header' ? text() : 'Comment',
+          },
+        ],
+      });
+    const demo = mountGridDemo<Row>(target, {
+      grid: build(),
+      label: 'Safe grid surfaces',
+      height: 240,
+      selection: 'single',
+      editable: [],
+      hideStatus: true,
+      decorateHeader(cell, columnId) {
+        if (surface === 'Header tooltip' && columnId === 'comment')
+          attachGridTooltip(cell, text());
+      },
+      renderCell(host, _row, _columnId, value) {
+        renderGridCellText(host, value);
+        const cell = host.parentElement;
+        if (cell instanceof HTMLElement) {
+          tooltips.get(cell)?.();
+          tooltips.delete(cell);
+          if (surface === 'Cell tooltip')
+            tooltips.set(cell, attachGridTooltip(cell, text()));
         }
+        return true;
+      },
+    });
+    const status = doc.createElement('p');
+    const groups = demo.output('Group rows', '', 'Grouping');
+    demo.box('Overlay').append(status);
+
+    const rebuild = () => {
+      current?.dispose();
+      const grid = build();
+      current = grid;
+      const overlay = createOverlay(grid, {
+        overlayNoRowsText: text(),
+        overlayLoadingText: text(),
+        loading: surface === 'Loading overlay',
+      });
+      if (surface === 'No rows overlay') overlay.showNoRowsOverlay();
+      status.replaceChildren();
+      groups.value = '';
+      if (overlay.getOverlay() !== 'none') {
+        renderGridOverlayText(status, overlay.getOverlayText());
+      } else if (surface === 'Group row') {
+        grid.setGroupBy(['group']);
+        groups.value = grid
+          .getGroupedRows()
+          .map((group) => String(group.key))
+          .join(' | ');
       }
-      for (const row of grid.getVisibleRows()) {
-        const cell = body.insertRow().insertCell();
-        renderGridCellText(cell, row.comment);
-        if (surface === 'Cell tooltip') attachGridTooltip(cell, text);
-      }
-    }
-    grid.dispose();
-    target.append(table);
+      demo.setGrid(grid);
+    };
+    demo.select(
+      'Text surface',
+      surfaces.map((value) => [value, value] as const),
+      (value) => {
+        surface = value;
+        rebuild();
+      },
+      surface,
+    );
+    demo.select(
+      'Example text',
+      payloads.map((label, index) => [String(index), label] as const),
+      (value) => {
+        payload = Number(value);
+        rebuild();
+      },
+      '0',
+    );
+    demo.toggle('Empty dataset', false, (on) => {
+      empty = on;
+      rebuild();
+    });
+    rebuild();
   },
 } satisfies Example;

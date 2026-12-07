@@ -1,5 +1,11 @@
-import { renderGridLink } from '@warlockcode/warui-core';
+import { createGrid, renderGridLink } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+
+interface Site {
+  id: number;
+  website: string;
+}
 
 const urls = [
   'https://example.org/docs',
@@ -21,21 +27,7 @@ export default {
     'Validate destinations with the browser URL parser before creating links.',
   expectedBehavior:
     'Blocked links are shown as text and recorded in the event log.',
-  controls: [
-    {
-      name: 'relative',
-      label: 'Allow relative URLs',
-      type: 'checkbox',
-      default: false,
-    },
-    { name: 'hosts', label: 'Allowed hosts', type: 'text', default: '' },
-    {
-      name: 'protocols',
-      label: 'Allowed protocols',
-      type: 'text',
-      default: 'https,http,mailto,tel',
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Method', name: 'inspectGridUrl' },
     { kind: 'Method', name: 'renderGridLink' },
@@ -48,41 +40,78 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Website destinations';
-    const heading = doc.createElement('th');
-    heading.scope = 'col';
-    heading.textContent = 'Website';
-    table.createTHead().insertRow().append(heading);
-    const body = table.createTBody();
-    const log = doc.createElement('ul');
-    log.setAttribute('aria-label', 'Blocked URL events');
-    const count = doc.createElement('p');
-    count.setAttribute('role', 'status');
-    const hosts = String(values.hosts)
-      .split(',')
-      .map((value) => value.trim())
-      .filter(Boolean);
-    for (const url of urls) {
-      renderGridLink(body.insertRow().insertCell(), url, url, {
-        urlPolicy: {
-          allowRelative: values.relative === true,
-          allowedProtocols: String(values.protocols)
-            .split(',')
-            .map((value) => value.trim())
-            .filter(Boolean),
-          ...(hosts.length && { allowedHosts: hosts }),
-        },
-        onUrlBlocked(event) {
-          const item = doc.createElement('li');
-          item.textContent = `${event.value} · ${event.reason}`;
-          log.append(item);
-        },
-      });
-    }
-    count.textContent = `${log.children.length} blocked destinations`;
-    target.append(table, count, log);
+    let relative = false;
+    let hosts = '';
+    let protocols = 'https,http,mailto,tel';
+    const list = (text: string) =>
+      text
+        .split(',')
+        .map((value) => value.trim())
+        .filter(Boolean);
+    const policy = () => {
+      const allowedHosts = list(hosts);
+      return {
+        allowRelative: relative,
+        allowedProtocols: list(protocols),
+        ...(allowedHosts.length && { allowedHosts }),
+      };
+    };
+
+    const grid = createGrid<Site>({
+      batching: 'sync',
+      getRowId: (row) => String(row.id),
+      defaultColDef: { sortable: true },
+      rows: urls.map((website, id) => ({ id, website })),
+      columns: [{ id: 'website', field: 'website', header: 'Website' }],
+    });
+    const demo = mountGridDemo<Site>(target, {
+      grid,
+      label: 'Website destinations',
+      height: 360,
+      selection: 'single',
+      editable: [],
+      hideStatus: true,
+      renderCell(host, _row, _columnId, value) {
+        renderGridLink(host, String(value), String(value), {
+          urlPolicy: policy(),
+        });
+        return true;
+      },
+    });
+    const count = demo.output('Blocked destinations', '', 'Link policy');
+    const log = demo.log('Blocked URL events', 'Blocked URL log');
+
+    const apply = () => {
+      log.clear();
+      let blocked = 0;
+      const probe = doc.createElement('span');
+      for (const url of urls) {
+        renderGridLink(probe, url, url, {
+          urlPolicy: policy(),
+          onUrlBlocked(event) {
+            blocked++;
+            log.add(`${event.value} \u00b7 ${event.reason}`);
+          },
+        });
+      }
+      count.value = `${blocked} blocked destinations`;
+      demo.refresh();
+    };
+    demo.toggle('Allow relative URLs', false, (on) => {
+      relative = on;
+      apply();
+    });
+    demo.input('Allowed hosts', {}, (value) => {
+      hosts = value;
+      apply();
+    });
+    const protocolInput = demo.input('Allowed protocols', {}, (value) => {
+      protocols = value;
+      apply();
+    });
+    protocolInput.value = protocols;
+    apply();
   },
 } satisfies Example;

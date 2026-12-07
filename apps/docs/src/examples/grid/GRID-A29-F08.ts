@@ -1,5 +1,12 @@
-import { renderGridLink } from '@warlockcode/warui-core';
+import { createGrid, renderGridLink } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+
+interface Destination {
+  id: number;
+  label: string;
+  url: string;
+}
 
 const source = `renderGridLink(cell, row.url, row.label, {
   linkPolicy: { target: '_blank', showHost: true, confirmExternal: true },
@@ -10,36 +17,7 @@ export default {
   description: 'Inspect the real destination before leaving the page.',
   expectedBehavior:
     'External links hide the referrer, prevent opener access, and optionally ask for confirmation.',
-  controls: [
-    {
-      name: 'target',
-      label: 'Link target',
-      type: 'select',
-      default: '_blank',
-      options: [
-        { label: 'New tab', value: '_blank' },
-        { label: 'Same tab', value: '_self' },
-      ],
-    },
-    {
-      name: 'show',
-      label: 'Show destination host',
-      type: 'checkbox',
-      default: true,
-    },
-    {
-      name: 'confirm',
-      label: 'Confirm external links',
-      type: 'checkbox',
-      default: true,
-    },
-    {
-      name: 'rel',
-      label: 'Extra rel tokens',
-      type: 'text',
-      default: 'nofollow',
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Property', name: 'linkPolicy', type: 'GridExternalLinkPolicy' },
     { kind: 'Property', name: 'onExternalLinkActivate' },
@@ -51,31 +29,70 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Review destinations';
-    const header = doc.createElement('th');
-    header.scope = 'col';
-    header.textContent = 'Destination';
-    table.createTHead().insertRow().append(header);
-    const body = table.createTBody();
-    const policy = {
-      target:
-        values.target === '_self' ? ('_self' as const) : ('_blank' as const),
-      showHost: values.show === true,
-      confirmExternal: values.confirm === true,
-      rel: String(values.rel),
-    };
-    for (const [label, url] of [
-      ['Partner portal', 'https://bücher.example/'],
-      ['Help center', 'https://example.org/'],
-      ['Grid docs', new URL('./', doc.baseURI).href],
-    ] as const) {
-      renderGridLink(body.insertRow().insertCell(), url, label, {
-        linkPolicy: policy,
-      });
-    }
-    target.append(table);
+    let linkTarget: '_blank' | '_self' = '_blank';
+    let showHost = true;
+    let confirmExternal = true;
+    let rel = 'nofollow';
+    const grid = createGrid<Destination>({
+      batching: 'sync',
+      getRowId: (row) => String(row.id),
+      defaultColDef: { sortable: true },
+      rows: [
+        { id: 1, label: 'Partner portal', url: 'https://bücher.example/' },
+        { id: 2, label: 'Help center', url: 'https://example.org/' },
+        { id: 3, label: 'Grid docs', url: new URL('./', doc.baseURI).href },
+      ],
+      columns: [
+        { id: 'label', field: 'label', header: 'Destination' },
+        { id: 'url', field: 'url', header: 'Address' },
+      ],
+    });
+    const demo = mountGridDemo<Destination>(target, {
+      grid,
+      label: 'Review destinations',
+      height: 240,
+      selection: 'none',
+      editable: [],
+      hideStatus: true,
+      renderCell(host, row, columnId) {
+        if (columnId !== 'label') return false;
+        renderGridLink(host, row.url, row.label, {
+          linkPolicy: {
+            target: linkTarget,
+            showHost,
+            confirmExternal,
+            rel,
+          },
+        });
+        return true;
+      },
+    });
+    demo.select(
+      'Link target',
+      [
+        ['_blank', 'New tab'],
+        ['_self', 'Same tab'],
+      ],
+      (value) => {
+        linkTarget = value === '_self' ? '_self' : '_blank';
+        demo.refresh();
+      },
+      linkTarget,
+    );
+    demo.toggle('Show destination host', true, (on) => {
+      showHost = on;
+      demo.refresh();
+    });
+    demo.toggle('Confirm external links', true, (on) => {
+      confirmExternal = on;
+      demo.refresh();
+    });
+    const relInput = demo.input('Extra rel tokens', {}, (value) => {
+      rel = value;
+      demo.refresh();
+    });
+    relInput.value = rel;
   },
 } satisfies Example;

@@ -1,6 +1,13 @@
 import { createGrid, type GridFormulaGuardMode } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
+
+interface Entry {
+  id: string;
+  note: string;
+  amount: number | string;
+  phone: string;
+}
 
 const source = `grid.exportData({ format: 'csv', formulaGuard: 'prefix', onExportCellGuarded });`;
 export default {
@@ -9,32 +16,7 @@ export default {
   description: 'Compare prefix-based CSV protection and typed XLSX strings.',
   expectedBehavior:
     'Negative numbers retain their type and formula-like text is reported.',
-  controls: [
-    {
-      name: 'guard',
-      label: 'Formula protection',
-      type: 'select',
-      default: 'default',
-      options: [
-        { label: 'Format default', value: 'default' },
-        { label: 'Prefix', value: 'prefix' },
-        { label: 'Typed text', value: 'typed-text' },
-        { label: 'Off', value: 'off' },
-      ],
-    },
-    {
-      name: 'numeric',
-      label: 'Keep amount numeric',
-      type: 'checkbox',
-      default: true,
-    },
-    {
-      name: 'allow',
-      label: 'Allow formulas in notes in XLSX',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Property', name: 'formulaGuard', type: 'GridFormulaGuardMode' },
     { kind: 'Property', name: 'allowFormulaColumns' },
@@ -47,37 +29,51 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(host, values) {
-    const doc = host.ownerDocument;
-    const rows = [
-      {
-        note: '=1+1',
-        amount: values.numeric ? -42 : '-42',
-        phone: '+12025550123',
-      },
-      { note: '  ＝2', amount: values.numeric ? 5 : '5', phone: '555-0110' },
+  render(target) {
+    const doc = target.ownerDocument;
+    let guard = 'default';
+    let numeric = true;
+    let allow = false;
+    const makeRows = (): Entry[] => [
+      { id: '0', note: '=1+1', amount: numeric ? -42 : '-42', phone: '+12025550123' },
+      { id: '1', note: '  ＝2', amount: numeric ? 5 : '5', phone: '555-0110' },
     ];
-    const grid = createGrid({
-      rows,
-      getRowId: (_, index) => index,
-      columns: [
-        { id: 'note', field: 'note' },
-        { id: 'amount', field: 'amount' },
-        { id: 'phone', field: 'phone' },
-      ],
+    const build = () =>
+      createGrid<Entry>({
+        batching: 'sync',
+        getRowId: (row) => row.id,
+        defaultColDef: { sortable: true },
+        rows: makeRows(),
+        columns: [
+          { id: 'note', field: 'note', header: 'Note' },
+          { id: 'amount', field: 'amount', header: 'Amount' },
+          { id: 'phone', field: 'phone', header: 'Phone' },
+        ],
+      });
+    let grid = build();
+    const demo = mountGridDemo<Entry>(target, {
+      grid,
+      label: 'Spreadsheet rows',
+      height: 200,
+      selection: 'single',
+      editable: [],
+      hideStatus: true,
     });
-    const preview = doc.createElement('pre');
-    preview.setAttribute('role', 'region');
-    preview.setAttribute('aria-label', 'Spreadsheet export preview');
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
+    const status = demo.output('Guard status', '', 'Export');
+    const preview = demo.code('Spreadsheet export preview');
+    const warning = doc.createElement('p');
+    warning.setAttribute('role', 'alert');
+    warning.textContent = 'Formula protection is off. Only export trusted data.';
+    warning.hidden = true;
+    demo.box('Export').append(warning);
+
     function run(format: 'csv' | 'xlsx') {
       let guarded = 0;
       const options = {
-        ...(values.guard !== 'default' && {
-          formulaGuard: values.guard as GridFormulaGuardMode,
+        ...(guard !== 'default' && {
+          formulaGuard: guard as GridFormulaGuardMode,
         }),
-        ...(values.allow && { allowFormulaColumns: ['note'] }),
+        ...(allow && { allowFormulaColumns: ['note'] }),
         onExportCellGuarded() {
           guarded++;
         },
@@ -89,22 +85,35 @@ export default {
         }).text;
       } else {
         const workbook = grid.exportData({ ...options, format: 'xlsx' });
-        preview.textContent = `${workbook.fileName} · ${workbook.bytes.length} bytes`;
+        preview.textContent = `${workbook.fileName} \u00b7 ${workbook.bytes.length} bytes`;
       }
-      status.textContent = `${guarded} cells guarded`;
+      status.value = `${guarded} cells guarded`;
     }
-    if (values.guard === 'off') {
-      const warning = doc.createElement('p');
-      warning.setAttribute('role', 'alert');
-      warning.textContent =
-        'Formula protection is off. Only export trusted data.';
-      host.append(warning);
-    }
-    host.append(
-      action(doc, 'Export CSV', () => run('csv')),
-      action(doc, 'Export XLSX', () => run('xlsx')),
-      status,
-      preview,
+    demo.select(
+      'Formula protection',
+      [
+        ['default', 'Format default'],
+        ['prefix', 'Prefix'],
+        ['typed-text', 'Typed text'],
+        ['off', 'Off'],
+      ],
+      (value) => {
+        guard = value;
+        warning.hidden = value !== 'off';
+      },
+      guard,
     );
+    demo.toggle('Keep amount numeric', true, (on) => {
+      numeric = on;
+      const previous = grid;
+      grid = build();
+      demo.setGrid(grid);
+      previous.dispose();
+    });
+    demo.toggle('Allow formulas in notes in XLSX', false, (on) => {
+      allow = on;
+    });
+    demo.button('Export CSV', () => run('csv'));
+    demo.button('Export XLSX', () => run('xlsx'));
   },
 } satisfies Example;

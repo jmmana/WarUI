@@ -1,5 +1,11 @@
 import { createGrid, renderGridCellText } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+
+interface Comment {
+  id: number;
+  comment: string;
+}
 
 const comments = [
   'Needs review',
@@ -20,30 +26,7 @@ export default {
   title: 'Literal cell text',
   description: 'Display comments and formatter output safely as text.',
   expectedBehavior: 'Markup and entities are displayed exactly as entered.',
-  controls: [
-    {
-      name: 'inspect',
-      label: 'Show cell inspection',
-      type: 'checkbox',
-      default: true,
-    },
-    {
-      name: 'format',
-      label: 'Return markup from formatter',
-      type: 'checkbox',
-      default: false,
-    },
-    {
-      name: 'selected',
-      label: 'Inspect comment',
-      type: 'select',
-      default: '2',
-      options: comments.map((_, index) => ({
-        label: `Comment ${index + 1}`,
-        value: String(index),
-      })),
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Property',
@@ -63,46 +46,59 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'User comments');
-    const headings = table.createTHead().insertRow();
-    const header = doc.createElement('th');
-    header.scope = 'col';
-    header.textContent = 'Comment';
-    headings.append(header);
-    const body = table.createTBody();
-    const inspection = doc.createElement('output');
-    inspection.setAttribute('aria-label', 'Cell inspection');
-    const grid = createGrid({
-      rows: comments.map((comment, id) => ({ comment, id })),
-      getRowId: (row) => row.id,
-      columns: [
-        {
-          id: 'comment',
-          field: 'comment',
-          ...(values.format && {
-            valueFormatter: (value) => `<b>${String(value)}</b>`,
-          }),
-        },
-      ],
-    });
-    target.append(table);
-    if (values.inspect) target.append(inspection);
-    void grid.attachRenderer({
-      role: 'grid',
-      render(frame) {
-        body.replaceChildren();
-        frame.rows.forEach((row, index) => {
-          const cell = body.insertRow().insertCell();
-          renderGridCellText(cell, row.cells[0]);
-          if (index === Number(values.selected)) {
-            inspection.textContent = `${cell.childElementCount} elements · ${cell.childNodes.length} text nodes`;
-          }
-        });
+  render(target) {
+    let format = false;
+    let selected = 2;
+    const formatter = (value: unknown) => `<b>${String(value)}</b>`;
+    const build = () =>
+      createGrid<Comment>({
+        batching: 'sync',
+        getRowId: (row) => String(row.id),
+        defaultColDef: { sortable: true },
+        rows: comments.map((comment, id) => ({ comment, id })),
+        columns: [
+          {
+            id: 'comment',
+            field: 'comment',
+            header: 'Comment',
+            ...(format && { valueFormatter: formatter }),
+          },
+        ],
+      });
+    let inspection: HTMLOutputElement | undefined;
+    const demo = mountGridDemo<Comment>(target, {
+      grid: build(),
+      label: 'User comments',
+      height: 360,
+      selection: 'single',
+      editable: [],
+      hideStatus: true,
+      renderCell(host, row, _columnId, value) {
+        renderGridCellText(host, format ? formatter(value) : value);
+        if (row.id === selected && inspection) {
+          inspection.value = `${host.childElementCount} elements \u00b7 ${host.childNodes.length} text nodes`;
+        }
+        return true;
       },
     });
-    return () => grid.dispose();
+    demo.toggle('Show cell inspection', true, (on) => {
+      const box = inspection?.parentElement;
+      if (box) box.hidden = !on;
+    });
+    demo.toggle('Return markup from formatter', false, (on) => {
+      format = on;
+      demo.setGrid(build());
+    });
+    demo.select(
+      'Inspect comment',
+      comments.map((_, index) => [String(index), `Comment ${index + 1}`] as const),
+      (value) => {
+        selected = Number(value);
+        demo.refresh();
+      },
+      String(selected),
+    );
+    inspection = demo.output('Cell inspection', '', 'Inspection');
+    demo.refresh();
   },
 } satisfies Example;

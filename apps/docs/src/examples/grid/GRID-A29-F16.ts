@@ -1,10 +1,19 @@
 import {
   clearPersistedState,
+  createGrid,
   createGridPersistence,
   gridMemoryStorage,
   type GridPersistenceStorageChoice,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+
+interface Patient {
+  id: string;
+  name: string;
+  age: number;
+}
+const firstNames = ['Alex', 'Blair', 'Casey', 'Drew', 'Eden', 'Frankie'];
 
 const source = `const persistence = createGridPersistence({
   namespace: 'clinic',
@@ -33,40 +42,7 @@ export default {
     'Saved grid state is opt-in, drops filter values and selection by default, expires, and can be purged in one call.',
   expectedBehavior:
     'The inspector lists exactly what is stored. Filter text is absent unless explicitly included. Purge removes everything and announces it.',
-  controls: [
-    {
-      name: 'enabled',
-      label: 'Enable persistence',
-      type: 'checkbox',
-      default: false,
-    },
-    {
-      name: 'storage',
-      label: 'Storage',
-      type: 'select',
-      default: 'memory',
-      options: [
-        { label: 'Memory', value: 'memory' },
-        { label: 'Session storage', value: 'session' },
-        { label: 'Local storage', value: 'local' },
-      ],
-    },
-    ...includeControls.map(
-      ([name, label, def]) =>
-        ({ name, label, type: 'checkbox', default: def }) as const,
-    ),
-    {
-      name: 'ttl',
-      label: 'Time to live',
-      type: 'select',
-      default: '0',
-      options: [
-        { label: 'No expiry', value: '0' },
-        { label: '1 minute', value: '60000' },
-        { label: '1 hour', value: '3600000' },
-      ],
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -121,54 +97,73 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(host, values) {
-    const doc = host.ownerDocument;
-    const storage = String(values.storage) as GridPersistenceStorageChoice;
-    const ttl = Number(values.ttl);
-    const inc = (name: string) => values[name] === true;
-    const persistence = createGridPersistence({
-      namespace: NAMESPACE,
-      gridId: 'patients',
-      enabled: values.enabled === true,
-      storage,
+  render(target) {
+    const patients: Patient[] = Array.from({ length: 60 }, (_, index) => ({
+      id: `p-${1000 + index}`,
+      name:
+        index === 42
+          ? 'Jane Patient'
+          : `${firstNames[index % firstNames.length]} ${index}`,
+      age: 20 + ((index * 7) % 60),
+    }));
+    const settings = {
+      enabled: false,
+      storage: 'memory' as GridPersistenceStorageChoice,
+      ttl: 0,
       include: {
-        columns: inc('columns'),
-        sort: inc('sort'),
-        filterStructure: inc('filterStructure'),
-        filterValues: inc('filterValues'),
-        selection: inc('selection'),
+        columns: true,
+        sort: true,
+        filterStructure: true,
+        filterValues: false,
+        selection: false,
       },
-      ...(ttl > 0 && { ttlMs: ttl }),
-    });
+    };
+    let filterText = 'Jane Patient';
+    let selected = true;
 
-    const label = doc.createElement('label');
-    label.textContent = 'Patient name filter ';
-    const filter = doc.createElement('input');
-    filter.type = 'text';
-    filter.value = 'Jane Patient';
-    label.append(filter);
-    const selLabel = doc.createElement('label');
-    selLabel.textContent = ' Select row p-1042 ';
-    const select = doc.createElement('input');
-    select.type = 'checkbox';
-    select.checked = true;
-    selLabel.append(select);
-    const purge = doc.createElement('button');
-    purge.type = 'button';
-    purge.textContent = 'Purge saved state';
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    const inspector = doc.createElement('pre');
+    const grid = createGrid<Patient>({
+      batching: 'sync',
+      getRowId: (row) => row.id,
+      defaultColDef: { sortable: true },
+      rows: patients,
+      columns: [
+        { id: 'id', field: 'id', header: 'Id', width: 120 },
+        { id: 'name', field: 'name', header: 'Name', width: 200 },
+        { id: 'age', field: 'age', header: 'Age', width: 100 },
+      ],
+    });
+    const demo = mountGridDemo<Patient>(target, {
+      grid,
+      label: 'Patients',
+      height: 280,
+      selection: 'multiple',
+      editable: [],
+      hideStatus: true,
+    });
+    const status = demo.output('Save result', '', 'Save result');
+    const inspector = demo.code('Stored state');
     inspector.setAttribute('aria-label', 'Storage inspector');
-    inspector.tabIndex = 0;
+
+    const makePersistence = () => {
+      const ttl = settings.ttl;
+      return createGridPersistence({
+        namespace: NAMESPACE,
+        gridId: 'patients',
+        enabled: settings.enabled,
+        storage: settings.storage,
+        include: { ...settings.include },
+        ...(ttl > 0 && { ttlMs: ttl }),
+      });
+    };
+    let persistence = makePersistence();
 
     const inspect = () => {
       const lines: string[] = [];
       try {
         const store =
-          storage === 'session'
+          settings.storage === 'session'
             ? sessionStorage
-            : storage === 'local'
+            : settings.storage === 'local'
               ? localStorage
               : null;
         if (store) {
@@ -196,28 +191,87 @@ export default {
         columns: [{ id: 'name', width: 160 }, { id: 'age' }],
         query: {
           sort: [{ columnId: 'name', direction: 'asc' }],
-          filter: { name: { operator: 'contains', value: filter.value } },
+          filter: { name: { operator: 'contains', value: filterText } },
         },
-        selection: select.checked
+        selection: selected
           ? { inclusive: true, ids: ['p-1042'] }
           : { inclusive: true, ids: [] },
       });
-      status.textContent = result.ok
+      status.value = result.ok
         ? 'State saved.'
         : result.reason === 'disabled'
           ? 'Persistence is disabled: nothing is stored.'
           : result.message;
       inspect();
     };
-    filter.addEventListener('input', save);
-    select.addEventListener('change', save);
-    purge.addEventListener('click', () => {
-      const result = clearPersistedState(NAMESPACE, storage);
-      status.textContent = result.message;
+    const reconfigure = () => {
+      persistence = makePersistence();
+      inspect();
+      if (settings.enabled) save();
+    };
+
+    demo.toggle('Enable persistence', false, (on) => {
+      settings.enabled = on;
+      reconfigure();
+    });
+    demo.select(
+      'Storage',
+      [
+        ['memory', 'Memory'],
+        ['session', 'Session storage'],
+        ['local', 'Local storage'],
+      ],
+      (value) => {
+        settings.storage = value as GridPersistenceStorageChoice;
+        reconfigure();
+      },
+      settings.storage,
+    );
+    for (const [name, label, def] of includeControls) {
+      demo.toggle(label, def, (on) => {
+        settings.include[name] = on;
+        reconfigure();
+      });
+    }
+    demo.select(
+      'Time to live',
+      [
+        ['0', 'No expiry'],
+        ['60000', '1 minute'],
+        ['3600000', '1 hour'],
+      ],
+      (value) => {
+        settings.ttl = Number(value);
+        reconfigure();
+      },
+      '0',
+    );
+    const filter = demo.input('Patient name filter', {}, (value) => {
+      filterText = value;
+      showRows();
+      save();
+    });
+    filter.value = filterText;
+    demo.toggle('Select row p-1042', true, (on) => {
+      selected = on;
+      grid.setSelection(on ? ['p-1042'] : []);
+      save();
+    });
+    demo.button('Purge saved state', () => {
+      const result = clearPersistedState(NAMESPACE, settings.storage);
+      status.value = result.message;
       inspect();
     });
-    host.append(label, selLabel, purge, status, inspector);
+
+    function showRows() {
+      const needle = filterText.toLowerCase();
+      grid.setRows(
+        patients.filter((patient) => patient.name.toLowerCase().includes(needle)),
+      );
+      demo.refresh();
+    }
+    showRows();
+    grid.setSelection(['p-1042']);
     inspect();
-    if (values.enabled === true) save();
   },
 } satisfies Example;

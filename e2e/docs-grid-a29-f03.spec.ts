@@ -6,13 +6,13 @@ test('preserves allowed formatting and falls back to literal text without a sani
   page,
 }) => {
   await page.goto('/components/grid/GRID-A29-F03/');
-  const table = page.getByRole('table', { name: 'Product descriptions' });
-  await expect(table.locator('strong')).toHaveCount(2);
-  await expect(table.locator('script, iframe, [onclick]')).toHaveCount(0);
+  const grid = page.getByRole('grid', { name: 'Product descriptions' });
+  await expect(grid.locator('strong')).toHaveCount(2);
+  await expect(grid.locator('script, iframe, [onclick]')).toHaveCount(0);
   await page.getByLabel('Allow emphasis').uncheck();
-  await expect(table.locator('em')).toHaveCount(0);
+  await expect(grid.locator('em')).toHaveCount(0);
   await page.getByLabel('Sanitizer').selectOption('none');
-  await expect(table.getByRole('cell').first()).toContainText('<strong>');
+  await expect(grid.getByRole('gridcell').first()).toContainText('<strong>');
   await expect(
     page.getByText('WarGrid HTML mode requires a sanitizer.', { exact: false }),
   ).toBeVisible();

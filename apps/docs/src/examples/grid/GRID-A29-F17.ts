@@ -1,5 +1,6 @@
-import { createSensitiveColumns } from '@warlockcode/warui-core';
+import { createGrid, createSensitiveColumns } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const sensitive = createSensitiveColumns({
   columns: [
@@ -32,25 +33,7 @@ export default {
     'Sensitive columns show a mask, need an explicit reveal per cell, and are left out of export, clipboard, persistence and print by default.',
   expectedBehavior:
     'Values display masked and the raw text is not in the page until revealed. Reveal shows one value and logs an event. The export preview omits sensitive columns unless included.',
-  controls: [
-    {
-      name: 'revealMode',
-      label: 'Reveal mode',
-      type: 'select',
-      default: 'per-cell',
-      options: [
-        { label: 'Per cell', value: 'per-cell' },
-        { label: 'Whole column', value: 'column' },
-        { label: 'None', value: 'none' },
-      ],
-    },
-    {
-      name: 'includeSensitive',
-      label: 'Include sensitive columns in export',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -90,62 +73,41 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(host, values) {
-    const doc = host.ownerDocument;
-    const mode = String(values.revealMode) as 'none' | 'per-cell' | 'column';
-    const includeSensitive = values.includeSensitive === true;
-    const log = doc.createElement('ul');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Reveal audit log');
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
+  render(target) {
+    const doc = target.ownerDocument;
+    let mode: 'none' | 'per-cell' | 'column' = 'per-cell';
+    let includeSensitive = false;
+
+    const grid = createGrid<Customer>({
+      batching: 'sync',
+      getRowId: (row) => row.id,
+      defaultColDef: { sortable: true },
+      rows: [...customers],
+      columns: fields.map((id) => ({ id, field: id, header: headers[id] })),
+    });
+    const status = doc.createElement('output');
+    status.setAttribute('aria-label', 'Sensitive status');
     status.setAttribute('aria-live', 'polite');
-    const sensitive = createSensitiveColumns({
-      columns: [
-        { id: 'ssn', sensitive: true, label: 'national ID', revealMode: mode },
-        {
-          id: 'email',
-          sensitive: true,
-          label: 'email',
-          revealMode: mode,
-          maskFormatter: (v) => `***${String(v).slice(-4)}`,
-        },
-      ],
-      revealTimeoutMs: 15_000,
-      statusElement: status,
-      onSensitiveReveal(event) {
-        const li = doc.createElement('li');
-        li.textContent = `Revealed ${event.columnId}${event.rowId ? ` for row ${event.rowId}` : ' for the whole column'}`;
-        log.append(li);
+
+    let sensitive: ReturnType<typeof createSensitiveColumns>;
+    const demo = mountGridDemo<Customer>(target, {
+      grid,
+      label: 'Customers',
+      height: 240,
+      selection: 'none',
+      editable: [],
+      hideStatus: true,
+      renderCell(host, row, columnId, value) {
+        if (columnId !== 'ssn' && columnId !== 'email') return false;
+        sensitive.renderCell(host, row.id, columnId, value, row.name);
+        return true;
       },
     });
-
-    const table = doc.createElement('table');
-    const caption = doc.createElement('caption');
-    caption.textContent = 'Customers';
-    const thead = doc.createElement('thead');
-    const headRow = doc.createElement('tr');
-    for (const f of fields) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = headers[f];
-      headRow.append(th);
-    }
-    thead.append(headRow);
-    const tbody = doc.createElement('tbody');
-    for (const c of customers) {
-      const tr = doc.createElement('tr');
-      for (const f of fields) {
-        const td = doc.createElement('td');
-        sensitive.renderCell(td, c.id, f, c[f], c.name);
-        tr.append(td);
-      }
-      tbody.append(tr);
-    }
-    table.append(caption, thead, tbody);
-
-    const preview = doc.createElement('pre');
+    demo.box('Sensitive status').append(status);
+    const log = demo.log('Reveal audit log', 'Reveal audit');
+    const preview = demo.code('Export preview');
     preview.setAttribute('aria-label', 'Export and copy preview');
+
     const csv = () => {
       const cols = sensitive.exportColumns(
         fields.map((id) => ({ id })),
@@ -167,18 +129,54 @@ export default {
         ),
       ].join('\n');
     };
-    const copy = doc.createElement('button');
-    copy.type = 'button';
-    copy.textContent = 'Copy selection';
-    copy.addEventListener('click', () => {
+    const apply = () => {
+      sensitive = createSensitiveColumns({
+        columns: [
+          { id: 'ssn', sensitive: true, label: 'national ID', revealMode: mode },
+          {
+            id: 'email',
+            sensitive: true,
+            label: 'email',
+            revealMode: mode,
+            maskFormatter: (v) => `***${String(v).slice(-4)}`,
+          },
+        ],
+        revealTimeoutMs: 15_000,
+        statusElement: status,
+        onSensitiveReveal(event) {
+          log.add(
+            `Revealed ${event.columnId}${event.rowId ? ` for row ${event.rowId}` : ' for the whole column'}`,
+          );
+        },
+      });
+      log.clear();
       preview.textContent = csv();
-      status.textContent = includeSensitive
+      demo.refresh();
+    };
+
+    demo.select(
+      'Reveal mode',
+      [
+        ['per-cell', 'Per cell'],
+        ['column', 'Whole column'],
+        ['none', 'None'],
+      ],
+      (value) => {
+        mode = value as typeof mode;
+        apply();
+      },
+      mode,
+    );
+    demo.toggle('Include sensitive columns in export', false, (on) => {
+      includeSensitive = on;
+      preview.textContent = csv();
+    });
+    demo.button('Copy selection', () => {
+      preview.textContent = csv();
+      status.value = includeSensitive
         ? 'Copied with sensitive columns'
         : 'Copied without sensitive columns';
     });
-    preview.textContent = csv();
-    const logHeading = doc.createElement('h3');
-    logHeading.textContent = 'Reveal audit log';
-    host.append(table, copy, preview, logHeading, log, status);
+    apply();
   },
 } satisfies Example;

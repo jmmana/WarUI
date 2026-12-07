@@ -7,24 +7,30 @@ test('renders literal text in headers, accessible tooltips, groups, and overlays
 }) => {
   await page.goto('/components/grid/GRID-A29-F02/');
   await page.getByLabel('Example text').selectOption('1');
-  const table = page.getByRole('table', { name: 'Safe grid surfaces' });
-  const header = table.getByRole('columnheader');
-  await expect(header).toHaveText('<img src="invalid">');
+  const grid = page.getByRole('grid', { name: 'Safe grid surfaces' });
+  const header = grid.getByRole('columnheader', { name: /<img src="invalid">/ });
+  await expect(header).toContainText('<img src="invalid">');
   await page.getByLabel('Text surface').selectOption('Header tooltip');
-  await header.focus();
-  await expect(header).toHaveAccessibleDescription('<img src="invalid">');
+  const comment = grid.getByRole('columnheader', { name: /Comment/ });
+  await comment.focus();
+  await expect(comment).toHaveAccessibleDescription('<img src="invalid">');
   await expect(page.getByRole('tooltip')).toHaveText('<img src="invalid">');
   await page.getByLabel('Text surface').selectOption('Cell tooltip');
-  const cell = table.getByRole('cell');
+  const cell = grid.getByRole('gridcell', { name: 'Feedback' });
   await cell.focus();
   await expect(cell).toHaveAccessibleDescription('<img src="invalid">');
   await page.getByLabel('Text surface').selectOption('Group row');
   await expect(
-    page.getByRole('cell', { name: '<img src="invalid">' }),
+    grid.getByRole('gridcell', { name: '<img src="invalid">' }),
   ).toBeVisible();
+  await expect(
+    page.getByRole('status', { name: 'Group rows' }),
+  ).toHaveText('<img src="invalid">');
   await page.getByLabel('Text surface').selectOption('No rows overlay');
   await expect(
     page.getByRole('status').filter({ hasText: '<img src="invalid">' }),
   ).toBeVisible();
-  await expect(page.locator('table img, [role="status"] img')).toHaveCount(0);
+  await expect(page.locator('[role="grid"] img, [role="status"] img')).toHaveCount(
+    0,
+  );
 });
