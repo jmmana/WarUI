@@ -9,10 +9,21 @@ export {
   type WarTextAreaResizeDetail,
   type WarTextAreaSelectDetail,
   type WarTextAreaStrings,
+  type WarTextAreaValidateDetail,
 } from './war-text-area.js';
 export type {
+  WarTextAreaAsyncValidator,
+  WarTextAreaCountMode,
   WarTextAreaEventSource,
+  WarTextAreaHighlightKind,
+  WarTextAreaHighlightRange,
   WarTextAreaLabelPlacement,
+  WarTextAreaLineLimitMode,
   WarTextAreaResize,
+  WarTextAreaRuleResult,
+  WarTextAreaValidateOn,
+  WarTextAreaValidator,
+  WarTextAreaValidatorFn,
+  WarTextAreaValidatorRule,
   WarTextAreaWrap,
 } from './text-area-helpers.js';

@@ -39,6 +39,120 @@ type NativeElement = HTMLElement & {
   selectOnFocus?: boolean;
   selectionStart?: number | undefined;
   selectionEnd?: number | undefined;
+  maxLength?: number | undefined;
+  showCount?: boolean;
+  countMode?: 'grapheme' | 'codepoint' | 'utf16' | 'byte';
+  warnThreshold?: number;
+  showWords?: boolean;
+  showLines?: boolean;
+  required?: boolean;
+  minLength?: number | undefined;
+  softLimit?: number | undefined;
+  hardLimit?: number | undefined;
+  maxLines?: number | undefined;
+  maxLineLength?: number | undefined;
+  lineLimitMode?: 'block' | 'flag';
+  pattern?: string;
+  patternMessage?: string;
+  validators?: readonly (
+    | ((value: string) =>
+        | string
+        | boolean
+        | null
+        | undefined
+        | {
+            valid: boolean;
+            message?: string;
+            suggestion?: string;
+            highlights?: readonly {
+              start: number;
+              end: number;
+              label?: string;
+            }[];
+          })
+    | {
+        id?: string;
+        pattern?: string | RegExp;
+        mode?: 'match' | 'forbid' | 'require';
+        validate?: (value: string) =>
+          | boolean
+          | {
+              valid: boolean;
+              highlights?: readonly {
+                start: number;
+                end: number;
+                label?: string;
+              }[];
+            };
+        message: string;
+        suggestion?: string;
+      }
+  )[];
+  blocklist?: readonly string[] | string;
+  sanitizeBlocklist?: boolean;
+  blocklistMessage?: string;
+  error?: string;
+  hint?: string;
+  success?: string;
+  warn?: string;
+  warnRules?: readonly (
+    | ((value: string) =>
+        | string
+        | boolean
+        | null
+        | undefined
+        | {
+            valid: boolean;
+            message?: string;
+            suggestion?: string;
+            highlights?: readonly {
+              start: number;
+              end: number;
+              label?: string;
+            }[];
+          })
+    | {
+        id?: string;
+        pattern?: string | RegExp;
+        mode?: 'match' | 'forbid' | 'require';
+        validate?: (value: string) =>
+          | boolean
+          | {
+              valid: boolean;
+              highlights?: readonly {
+                start: number;
+                end: number;
+                label?: string;
+              }[];
+            };
+        message: string;
+        suggestion?: string;
+      }
+  )[];
+  validateOn?: 'input' | 'blur' | 'submit' | 'always';
+  asyncValidator?:
+    | ((
+        value: string,
+        signal: AbortSignal,
+      ) => Promise<
+        | string
+        | boolean
+        | null
+        | undefined
+        | {
+            valid: boolean;
+            message?: string;
+            suggestion?: string;
+            highlights?: readonly {
+              start: number;
+              end: number;
+              label?: string;
+            }[];
+          }
+      >)
+    | undefined;
+  debounce?: number;
+  touched?: boolean;
   ariaLabel?: string | null;
   ariaLabelledby?: string | null;
   locale?: string;
@@ -85,6 +199,139 @@ export const WarTextArea = defineComponent({
     selectOnFocus: { type: Boolean, default: undefined },
     selectionStart: { type: null as unknown as PropType<number | undefined> },
     selectionEnd: { type: null as unknown as PropType<number | undefined> },
+    maxLength: { type: null as unknown as PropType<number | undefined> },
+    showCount: { type: Boolean, default: undefined },
+    countMode: {
+      type: null as unknown as PropType<
+        'grapheme' | 'codepoint' | 'utf16' | 'byte'
+      >,
+    },
+    warnThreshold: Number,
+    showWords: { type: Boolean, default: undefined },
+    showLines: { type: Boolean, default: undefined },
+    required: { type: Boolean, default: undefined },
+    minLength: { type: null as unknown as PropType<number | undefined> },
+    softLimit: { type: null as unknown as PropType<number | undefined> },
+    hardLimit: { type: null as unknown as PropType<number | undefined> },
+    maxLines: { type: null as unknown as PropType<number | undefined> },
+    maxLineLength: { type: null as unknown as PropType<number | undefined> },
+    lineLimitMode: { type: null as unknown as PropType<'block' | 'flag'> },
+    pattern: String,
+    patternMessage: String,
+    validators: {
+      type: null as unknown as PropType<
+        readonly (
+          | ((value: string) =>
+              | string
+              | boolean
+              | null
+              | undefined
+              | {
+                  valid: boolean;
+                  message?: string;
+                  suggestion?: string;
+                  highlights?: readonly {
+                    start: number;
+                    end: number;
+                    label?: string;
+                  }[];
+                })
+          | {
+              id?: string;
+              pattern?: string | RegExp;
+              mode?: 'match' | 'forbid' | 'require';
+              validate?: (value: string) =>
+                | boolean
+                | {
+                    valid: boolean;
+                    highlights?: readonly {
+                      start: number;
+                      end: number;
+                      label?: string;
+                    }[];
+                  };
+              message: string;
+              suggestion?: string;
+            }
+        )[]
+      >,
+    },
+    blocklist: {
+      type: null as unknown as PropType<readonly string[] | string>,
+    },
+    sanitizeBlocklist: { type: Boolean, default: undefined },
+    blocklistMessage: String,
+    error: String,
+    hint: String,
+    success: String,
+    warn: String,
+    warnRules: {
+      type: null as unknown as PropType<
+        readonly (
+          | ((value: string) =>
+              | string
+              | boolean
+              | null
+              | undefined
+              | {
+                  valid: boolean;
+                  message?: string;
+                  suggestion?: string;
+                  highlights?: readonly {
+                    start: number;
+                    end: number;
+                    label?: string;
+                  }[];
+                })
+          | {
+              id?: string;
+              pattern?: string | RegExp;
+              mode?: 'match' | 'forbid' | 'require';
+              validate?: (value: string) =>
+                | boolean
+                | {
+                    valid: boolean;
+                    highlights?: readonly {
+                      start: number;
+                      end: number;
+                      label?: string;
+                    }[];
+                  };
+              message: string;
+              suggestion?: string;
+            }
+        )[]
+      >,
+    },
+    validateOn: {
+      type: null as unknown as PropType<'input' | 'blur' | 'submit' | 'always'>,
+    },
+    asyncValidator: {
+      type: null as unknown as PropType<
+        | ((
+            value: string,
+            signal: AbortSignal,
+          ) => Promise<
+            | string
+            | boolean
+            | null
+            | undefined
+            | {
+                valid: boolean;
+                message?: string;
+                suggestion?: string;
+                highlights?: readonly {
+                  start: number;
+                  end: number;
+                  label?: string;
+                }[];
+              }
+          >)
+        | undefined
+      >,
+    },
+    debounce: Number,
+    touched: { type: Boolean, default: undefined },
     ariaLabel: { type: null as unknown as PropType<string | null> },
     ariaLabelledby: { type: null as unknown as PropType<string | null> },
     locale: String,
@@ -104,6 +351,8 @@ export const WarTextArea = defineComponent({
     'text-area-reset': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'text-area-resize': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-validate': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -151,6 +400,41 @@ export const WarTextArea = defineComponent({
           node.selectionStart = props.selectionStart;
         if (props.selectionEnd !== undefined)
           node.selectionEnd = props.selectionEnd;
+        if (props.maxLength !== undefined) node.maxLength = props.maxLength;
+        if (props.showCount !== undefined) node.showCount = props.showCount;
+        if (props.countMode !== undefined) node.countMode = props.countMode;
+        if (props.warnThreshold !== undefined)
+          node.warnThreshold = props.warnThreshold;
+        if (props.showWords !== undefined) node.showWords = props.showWords;
+        if (props.showLines !== undefined) node.showLines = props.showLines;
+        if (props.required !== undefined) node.required = props.required;
+        if (props.minLength !== undefined) node.minLength = props.minLength;
+        if (props.softLimit !== undefined) node.softLimit = props.softLimit;
+        if (props.hardLimit !== undefined) node.hardLimit = props.hardLimit;
+        if (props.maxLines !== undefined) node.maxLines = props.maxLines;
+        if (props.maxLineLength !== undefined)
+          node.maxLineLength = props.maxLineLength;
+        if (props.lineLimitMode !== undefined)
+          node.lineLimitMode = props.lineLimitMode;
+        if (props.pattern !== undefined) node.pattern = props.pattern;
+        if (props.patternMessage !== undefined)
+          node.patternMessage = props.patternMessage;
+        if (props.validators !== undefined) node.validators = props.validators;
+        if (props.blocklist !== undefined) node.blocklist = props.blocklist;
+        if (props.sanitizeBlocklist !== undefined)
+          node.sanitizeBlocklist = props.sanitizeBlocklist;
+        if (props.blocklistMessage !== undefined)
+          node.blocklistMessage = props.blocklistMessage;
+        if (props.error !== undefined) node.error = props.error;
+        if (props.hint !== undefined) node.hint = props.hint;
+        if (props.success !== undefined) node.success = props.success;
+        if (props.warn !== undefined) node.warn = props.warn;
+        if (props.warnRules !== undefined) node.warnRules = props.warnRules;
+        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
+        if (props.asyncValidator !== undefined)
+          node.asyncValidator = props.asyncValidator;
+        if (props.debounce !== undefined) node.debounce = props.debounce;
+        if (props.touched !== undefined) node.touched = props.touched;
         if (props.ariaLabel !== undefined) node.ariaLabel = props.ariaLabel;
         if (props.ariaLabelledby !== undefined)
           node.ariaLabelledby = props.ariaLabelledby;
@@ -186,6 +470,9 @@ export const WarTextArea = defineComponent({
           },
           'on:war-text-area-resize': (event: CustomEvent<unknown>) => {
             emit('text-area-resize', event);
+          },
+          'on:war-text-area-validate': (event: CustomEvent<unknown>) => {
+            emit('text-area-validate', event);
           },
         },
         [...(slots.default?.() ?? [])],

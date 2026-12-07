@@ -6,6 +6,67 @@ export const en = {
   textAreaFocused: '{label} focused',
   textAreaDisabled: 'Disabled',
   textAreaReadOnly: 'Read only',
+  textAreaCount: '{count}',
+  textAreaCountLimit: '{count} / {max}',
+  textAreaCountMinimum: '{count} / {min} min',
+  textAreaCountRuleGrapheme: 'Count mode: visible characters',
+  textAreaCountRuleCodepoint: 'Count mode: Unicode code points',
+  textAreaCountRuleUtf16: 'Count mode: UTF-16 code units',
+  textAreaCountRuleByte: 'Count mode: UTF-8 bytes',
+  textAreaLimitNear: '{remaining} of {max} remaining',
+  textAreaLimitReached: 'Maximum limit of {max} reached',
+  textAreaSoftLimitExceeded: 'Over soft limit by {over} ({count} / {max})',
+  textAreaWordsCount: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: '{count} word',
+      other: '{count} words',
+    },
+  },
+  textAreaLinesCount: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: '{count} line',
+      other: '{count} lines',
+    },
+  },
+  textAreaReadingTimeZero: '0 min read',
+  textAreaReadingTimeUnderMinute: '< 1 min read',
+  textAreaReadingTimeMinutes: {
+    type: 'plural',
+    argument: 'minutes',
+    variants: {
+      one: '{minutes} min read',
+      other: '{minutes} min read',
+    },
+  },
+  textAreaRequired: 'This field is required',
+  textAreaMinLength: 'Enter at least {min} characters ({count}/{min})',
+  textAreaMaxLines: 'Maximum of {max} lines allowed',
+  textAreaMaxLinesExceeded: 'Exceeds maximum of {max} lines ({count}/{max})',
+  textAreaMaxLineLength: 'Each line is limited to {max} characters',
+  textAreaMaxLineLengthExceeded: 'Line {line} exceeds {max} characters',
+  textAreaPatternMismatch: 'Text does not match the required format',
+  textAreaBlocklistFlagged: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: '{count} blocked term found',
+      other: '{count} blocked terms found',
+    },
+  },
+  textAreaBlocklistRemoved: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: 'Removed {count} blocked term',
+      other: 'Removed {count} blocked terms',
+    },
+  },
+  textAreaValidating: 'Validating…',
+  textAreaValidationFailed: 'Validation could not be completed',
 } as const;
 
 export const es = {
@@ -17,4 +78,65 @@ export const es = {
   textAreaFocused: '{label} enfocado',
   textAreaDisabled: 'Deshabilitado',
   textAreaReadOnly: 'Solo lectura',
+  textAreaCount: '{count}',
+  textAreaCountLimit: '{count} / {max}',
+  textAreaCountMinimum: '{count} / {min} mín.',
+  textAreaCountRuleGrapheme: 'Modo de conteo: caracteres visibles',
+  textAreaCountRuleCodepoint: 'Modo de conteo: puntos de código Unicode',
+  textAreaCountRuleUtf16: 'Modo de conteo: unidades UTF-16',
+  textAreaCountRuleByte: 'Modo de conteo: bytes UTF-8',
+  textAreaLimitNear: '{remaining} de {max} restantes',
+  textAreaLimitReached: 'Se alcanzó el límite máximo de {max}',
+  textAreaSoftLimitExceeded: 'Excede el límite sugerido por {over} ({count} / {max})',
+  textAreaWordsCount: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: '{count} palabra',
+      other: '{count} palabras',
+    },
+  },
+  textAreaLinesCount: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: '{count} línea',
+      other: '{count} líneas',
+    },
+  },
+  textAreaReadingTimeZero: '0 min de lectura',
+  textAreaReadingTimeUnderMinute: '< 1 min de lectura',
+  textAreaReadingTimeMinutes: {
+    type: 'plural',
+    argument: 'minutes',
+    variants: {
+      one: '{minutes} min de lectura',
+      other: '{minutes} min de lectura',
+    },
+  },
+  textAreaRequired: 'Este campo es obligatorio',
+  textAreaMinLength: 'Ingresa al menos {min} caracteres ({count}/{min})',
+  textAreaMaxLines: 'Se permite un máximo de {max} líneas',
+  textAreaMaxLinesExceeded: 'Excede el máximo de {max} líneas ({count}/{max})',
+  textAreaMaxLineLength: 'Cada línea está limitada a {max} caracteres',
+  textAreaMaxLineLengthExceeded: 'La línea {line} excede {max} caracteres',
+  textAreaPatternMismatch: 'El texto no cumple con el formato requerido',
+  textAreaBlocklistFlagged: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: '{count} término bloqueado encontrado',
+      other: '{count} términos bloqueados encontrados',
+    },
+  },
+  textAreaBlocklistRemoved: {
+    type: 'plural',
+    argument: 'count',
+    variants: {
+      one: 'Se eliminó {count} término bloqueado',
+      other: 'Se eliminaron {count} términos bloqueados',
+    },
+  },
+  textAreaValidating: 'Validando…',
+  textAreaValidationFailed: 'No se pudo completar la validación',
 } as const;
