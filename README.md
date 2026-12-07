@@ -124,7 +124,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 
 | Component | Family | Epic | Features | Developed | Progress |
 | --- | --- | --- | ---: | ---: | --- |
-| WarGrid | Data & Grids | [#11](https://github.com/jmmana/warui/issues/11) | 1185 | 235 | ██░░░░░░░░ 19.8% |
+| WarGrid | Data & Grids | [#11](https://github.com/jmmana/warui/issues/11) | 1185 | 250 | ██░░░░░░░░ 21.1% |
 | WarTreeGrid | Data & Grids | [#56](https://github.com/jmmana/warui/issues/56) | 289 | 0 | ░░░░░░░░░░ 0.0% |
 | WarPivotGrid | Data & Grids | [#57](https://github.com/jmmana/warui/issues/57) | 294 | 0 | ░░░░░░░░░░ 0.0% |
 | WarSpreadsheet | Data & Grids | [#318](https://github.com/jmmana/warui/issues/318) | 800 | 0 | ░░░░░░░░░░ 0.0% |
@@ -144,7 +144,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarSpeedDial | Buttons & Triggers | [#2005](https://github.com/jmmana/warui/issues/2005) | 108 | 0 | ░░░░░░░░░░ 0.0% |
 | WarCopyButton | Buttons & Triggers | [#2539](https://github.com/jmmana/warui/issues/2539) | 108 | 108 | ██████████ 100.0% |
 | WarTextBox | Form Inputs | [#64](https://github.com/jmmana/warui/issues/64) | 291 | 0 | ░░░░░░░░░░ 0.0% |
-| WarTextArea | Form Inputs | [#68](https://github.com/jmmana/warui/issues/68) | 132 | 84 | ██████░░░░ 63.6% |
+| WarTextArea | Form Inputs | [#68](https://github.com/jmmana/warui/issues/68) | 132 | 96 | ███████░░░ 72.7% |
 | WarPasswordInput | Form Inputs | [#2645](https://github.com/jmmana/warui/issues/2645) | 108 | 12 | █░░░░░░░░░ 11.1% |
 | WarNumericTextBox | Form Inputs | [#62](https://github.com/jmmana/warui/issues/62) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarMaskedInput | Form Inputs | [#2092](https://github.com/jmmana/warui/issues/2092) | 132 | 0 | ░░░░░░░░░░ 0.0% |

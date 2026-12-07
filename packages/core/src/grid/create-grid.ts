@@ -282,6 +282,11 @@ export interface ColumnDef<TRow extends object> {
     context: GridExportValueContext<TRow>,
   ) => unknown;
   readonly exportFormatter?: (value: unknown) => string;
+  /** GRID-A20-F33: exported cells become hyperlinks; unsafe protocols are dropped. */
+  readonly exportLink?: {
+    readonly href: (row: TRow) => string | undefined;
+    readonly text?: (row: TRow) => string | undefined;
+  };
   readonly hidden?: boolean;
   readonly exportOrder?: number;
   /** Excel number format code for exported numbers and dates, such as `$#,##0.00`. */
