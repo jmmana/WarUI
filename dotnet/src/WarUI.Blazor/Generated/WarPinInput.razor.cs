@@ -8,6 +8,9 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarPinInputResendDetail([property: JsonPropertyName("value")] string Value);
+public sealed record WarPinInputExpireDetail([property: JsonPropertyName("value")] string Value);
+public sealed record WarPinInputLockoutDetail([property: JsonPropertyName("value")] string Value);
 public sealed record WarPinInputChangeDetail([property: JsonPropertyName("value")] string Value);
 public sealed record WarPinInputCompleteDetail([property: JsonPropertyName("value")] string Value);
 
@@ -40,8 +43,20 @@ public partial class WarPinInput : IAsyncDisposable
     [Parameter] public bool? FocusFirstEmpty { get; set; }
     [Parameter] public string? TabMode { get; set; }
     [Parameter] public string? CaretStyle { get; set; }
-    [Parameter] public JsonElement? InputMode { get; set; }
+    [Parameter] public string? InputMode { get; set; }
     [Parameter] public string? DisabledBoxes { get; set; }
+    [Parameter] public bool? AutoSubmit { get; set; }
+    [Parameter] public string? State { get; set; }
+    [Parameter] public string? ErrorBehavior { get; set; }
+    [Parameter] public double? Attempts { get; set; }
+    [Parameter] public double? ResendIn { get; set; }
+    [Parameter] public double? ExpiresIn { get; set; }
+    [Parameter] public bool? SuccessAnimation { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public double? MismatchIndex { get; set; }
+    [Parameter] public string? ValidateOn { get; set; }
+    [Parameter] public JsonElement? Verify { get; set; }
     [Parameter] public bool? Revealable { get; set; }
     [Parameter] public bool? Revealed { get; set; }
     [Parameter] public string? Label { get; set; }
@@ -50,6 +65,9 @@ public partial class WarPinInput : IAsyncDisposable
     [Parameter] public bool? Required { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? Readonly { get; set; }
+    [Parameter] public EventCallback<WarPinInputResendDetail> OnResend { get; set; }
+    [Parameter] public EventCallback<WarPinInputExpireDetail> OnExpire { get; set; }
+    [Parameter] public EventCallback<WarPinInputLockoutDetail> OnLockout { get; set; }
     [Parameter] public EventCallback<WarPinInputChangeDetail> OnChange { get; set; }
     [Parameter] public EventCallback<WarPinInputCompleteDetail> OnComplete { get; set; }
     [Parameter] public EventCallback<JsonElement> OnReject { get; set; }
@@ -81,7 +99,19 @@ public partial class WarPinInput : IAsyncDisposable
         ["focus-first-empty"] = FocusFirstEmpty,
         ["tab-mode"] = TabMode,
         ["caret-style"] = CaretStyle,
+        ["inputmode"] = InputMode,
         ["disabled-boxes"] = DisabledBoxes,
+        ["auto-submit"] = AutoSubmit,
+        ["state"] = State,
+        ["error-behavior"] = ErrorBehavior,
+        ["attempts"] = Attempts,
+        ["resend-in"] = ResendIn,
+        ["expires-in"] = ExpiresIn,
+        ["success-animation"] = SuccessAnimation,
+        ["error"] = Error,
+        ["hint"] = Hint,
+        ["mismatch-index"] = MismatchIndex,
+        ["validate-on"] = ValidateOn,
         ["revealable"] = Revealable,
         ["revealed"] = Revealed,
         ["label"] = Label,
@@ -100,6 +130,9 @@ public partial class WarPinInput : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-resend"] = nameof(ReceiveOnResend),
+                ["war-expire"] = nameof(ReceiveOnExpire),
+                ["war-lockout"] = nameof(ReceiveOnLockout),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-complete"] = nameof(ReceiveOnComplete),
                 ["war-reject"] = nameof(ReceiveOnReject),
@@ -132,6 +165,18 @@ public partial class WarPinInput : IAsyncDisposable
             ["caretStyle"] = CaretStyle,
             ["inputMode"] = InputMode,
             ["disabledBoxes"] = DisabledBoxes,
+            ["autoSubmit"] = AutoSubmit,
+            ["state"] = State,
+            ["errorBehavior"] = ErrorBehavior,
+            ["attempts"] = Attempts,
+            ["resendIn"] = ResendIn,
+            ["expiresIn"] = ExpiresIn,
+            ["successAnimation"] = SuccessAnimation,
+            ["error"] = Error,
+            ["hint"] = Hint,
+            ["mismatchIndex"] = MismatchIndex,
+            ["validateOn"] = ValidateOn,
+            ["verify"] = Verify,
             ["revealable"] = Revealable,
             ["revealed"] = Revealed,
             ["label"] = Label,
@@ -141,6 +186,24 @@ public partial class WarPinInput : IAsyncDisposable
             ["disabled"] = Disabled,
             ["readonly"] = Readonly,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnResend(WarPinInputResendDetail detail)
+    {
+        await OnResend.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnExpire(WarPinInputExpireDetail detail)
+    {
+        await OnExpire.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLockout(WarPinInputLockoutDetail detail)
+    {
+        await OnLockout.InvokeAsync(detail);
     }
 
     [JSInvokable]
