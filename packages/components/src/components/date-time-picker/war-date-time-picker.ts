@@ -226,6 +226,13 @@ export class WarDateTimePicker extends WarElement {
     weekNumbering: { attribute: 'week-numbering' },
     showWeekNumbers: { type: Boolean, attribute: 'show-week-numbers' },
     today: { attribute: false },
+    viewDate: { attribute: false },
+    monthFormat: { attribute: 'month-format' },
+    monthValueAnchor: { attribute: 'month-value-anchor' },
+    yearValueAnchor: { attribute: 'year-value-anchor' },
+    decadeValueAnchor: { attribute: 'decade-value-anchor' },
+    prevLabel: { attribute: 'prev-label' },
+    nextLabel: { attribute: 'next-label' },
     showTodayIndicator: { type: Boolean, attribute: 'show-today-indicator' },
     todayLabel: { attribute: 'today-label' },
     showAdjacentDays: { type: Boolean, attribute: 'show-adjacent-days' },
@@ -649,6 +656,13 @@ export class WarDateTimePicker extends WarElement {
   declare commitMode: 'immediate' | 'confirm';
   declare weekNumbering: WeekNumbering;
   declare showWeekNumbers: boolean;
+  declare viewDate: Date | number | undefined;
+  declare monthFormat: 'short' | 'long';
+  declare monthValueAnchor: 'start' | 'end' | undefined;
+  declare yearValueAnchor: 'start' | 'end' | undefined;
+  declare decadeValueAnchor: 'start' | 'end' | undefined;
+  declare prevLabel: string | undefined;
+  declare nextLabel: string | undefined;
   declare today: Date | number | null | undefined;
   declare showTodayIndicator: boolean;
   declare todayLabel: string | undefined;
@@ -782,6 +796,7 @@ export class WarDateTimePicker extends WarElement {
     this.weekNumbering = 'iso';
     this.showWeekNumbers = false;
     this.showTodayIndicator = true;
+    this.monthFormat = 'short';
     this.showAdjacentDays = true;
     this.selectAdjacentDays = true;
     this.navigateOnAdjacentSelect = true;
@@ -1160,6 +1175,29 @@ export class WarDateTimePicker extends WarElement {
       ...(this.minView === undefined ? {} : { minView: this.minView }),
       ...(this.maxView === undefined ? {} : { maxView: this.maxView }),
     };
+  }
+
+  protected override update(changed: PropertyValues<this>): void {
+    if (changed.has('viewDate') && this.viewDate !== undefined) {
+      const v = this.viewDate;
+      const ms = v instanceof Date ? v.getTime() : v;
+      if (Number.isFinite(ms) && this.model)
+        this.cursor = startOfDay(this.model.toWall(ms));
+    }
+    super.update(changed);
+  }
+
+  /** Moves the panel one page in the current view. */
+  navigate(direction: 'previous' | 'next'): void {
+    this.shiftCursor(direction === 'next' ? 1 : -1);
+    this.pendingFocus = false;
+    this.emit('navigation', { view: this.view, direction });
+    this.requestUpdate();
+  }
+
+  /** Date the panel is showing (the focused date). */
+  get activeDate(): Date {
+    return new Date(this.cursor);
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -2488,7 +2526,14 @@ export class WarDateTimePicker extends WarElement {
     }
     if (view !== views.minView) {
       const finer = ladder[ladder.indexOf(view) - 1];
-      if (finer) this.changeView(finer, 'drill-down');
+      if (finer) {
+        this.changeView(finer, 'drill-down');
+        this.emit('drill-down', {
+          from: view,
+          to: finer,
+          date: new Date(wall),
+        });
+      }
       return;
     }
     if (this.locked) return;
@@ -2522,7 +2567,15 @@ export class WarDateTimePicker extends WarElement {
         return;
       }
     } else {
-      const target = representative(unit, wall, this.periodValue, popts);
+      const anchor =
+        (unit === 'month'
+          ? this.monthValueAnchor
+          : unit === 'year'
+            ? this.yearValueAnchor
+            : unit === 'decade'
+              ? this.decadeValueAnchor
+              : undefined) ?? this.periodValue;
+      const target = representative(unit, wall, anchor, popts);
       if (this.commitMode === 'confirm') this.draft = target;
       else {
         this.applyWall(target, 'selection');
@@ -2602,7 +2655,7 @@ export class WarDateTimePicker extends WarElement {
       partsToWall({ year, month, day: 1 }) ?? 0;
     switch (this.view) {
       case 'month':
-        return monthNames(this.locale, 'short').map((label, i) => ({
+        return monthNames(this.locale, this.monthFormat).map((label, i) => ({
           wall: make(p.year, i + 1),
           label,
         }));
@@ -2690,6 +2743,12 @@ export class WarDateTimePicker extends WarElement {
       @click=${(event: MouseEvent) => {
         if (view === 'day')
           this.emit('day-click', { date: new Date(wall), wall, event });
+        else
+          this.emit(`${view}-cell-click`, {
+            date: new Date(wall),
+            wall,
+            event,
+          });
         this.pickCell(view, wall);
       }}
     >
@@ -2866,9 +2925,9 @@ export class WarDateTimePicker extends WarElement {
         <button
           type="button"
           part="previous"
-          aria-label=${this.ariaLabels?.previous ?? `Previous ${labels[this.view]}`}
+          aria-label=${this.prevLabel ?? this.ariaLabels?.previous ?? `Previous ${labels[this.view]}`}
           @click=${() => {
-            this.shiftCursor(-1);
+            this.navigate('previous');
           }}
         >
           ‹
@@ -2881,6 +2940,7 @@ export class WarDateTimePicker extends WarElement {
           ?disabled=${!canUp}
           @click=${() => {
             const up = ladder[ladder.indexOf(this.view) + 1];
+            this.emit('header-title-click', { view: this.view });
             if (up && canUp) this.changeView(up, 'drill-up');
           }}
         >
@@ -2889,9 +2949,9 @@ export class WarDateTimePicker extends WarElement {
         <button
           type="button"
           part="next"
-          aria-label=${this.ariaLabels?.next ?? `Next ${labels[this.view]}`}
+          aria-label=${this.nextLabel ?? this.ariaLabels?.next ?? `Next ${labels[this.view]}`}
           @click=${() => {
-            this.shiftCursor(1);
+            this.navigate('next');
           }}
         >
           ›
