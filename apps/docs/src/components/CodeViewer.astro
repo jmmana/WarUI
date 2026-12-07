@@ -1,0 +1,51 @@
+---
+import { Code } from 'astro:components';
+import { frameworks } from '../lib/examples.js';
+import { codeGroups } from '../lib/code-groups.js';
+import type { Example } from '../lib/examples.js';
+
+interface Props {
+  example: Pick<Example, 'sources' | 'files'>;
+}
+const { example } = Astro.props;
+const groups = codeGroups(example);
+const single = groups.length === 1;
+---
+<div class="source" data-code-viewer>
+  <div class="source-bar">
+    {single ? (
+      <p class="same-note">Framework-agnostic: the same code is used for {Object.values(frameworks).join(', ')}.</p>
+    ) : (
+      <div role="tablist" aria-label="Framework" data-source-tabs>
+        {groups.map((group, position) => (
+          <button type="button" role="tab" id={`tab-g${position}`} aria-selected={position === 0}
+            aria-controls={`panel-g${position}`} tabindex={position === 0 ? 0 : -1}>{group.label}</button>
+        ))}
+      </div>
+    )}
+    <button type="button" class="copy" data-copy-v2>Copy source</button>
+  </div>
+  {groups.map((group, position) => (
+    <div role={single ? undefined : 'tabpanel'} id={`panel-g${position}`} aria-labelledby={single ? undefined : `tab-g${position}`}
+      hidden={position !== 0} class="group" data-group>
+      {group.files.length > 1 && (
+        <div role="tablist" aria-label="Files" data-file-tabs>
+          {group.files.map((file, index) => (
+            <button type="button" role="tab" id={`tab-g${position}-f${index}`} aria-selected={index === 0}
+              aria-controls={`panel-g${position}-f${index}`} tabindex={index === 0 ? 0 : -1}>{file.name}</button>
+          ))}
+        </div>
+      )}
+      {group.files.map((file, index) => (
+        <div role={group.files.length > 1 ? 'tabpanel' : undefined} id={`panel-g${position}-f${index}`}
+          aria-labelledby={group.files.length > 1 ? `tab-g${position}-f${index}` : undefined} hidden={index !== 0} class="file" data-file>
+          <div class="file-head"><span class="mono">{file.name}</span></div>
+          <div class="code-frame" dir="ltr">
+            <Code code={file.code} lang={file.lang as 'ts' | 'html' | 'css'} themes={{ light: 'github-light', dark: 'github-dark' }} defaultColor={false} wrap={false} />
+          </div>
+        </div>
+      ))}
+    </div>
+  ))}
+  <p data-copy-status aria-live="polite" class="copy-status"></p>
+</div>

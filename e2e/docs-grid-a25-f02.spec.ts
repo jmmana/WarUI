@@ -20,7 +20,7 @@ test('switches theme keeping scroll, selection and editor state', async ({
     (el.firstElementChild as HTMLElement & { marker?: string }).marker = 'kept';
     return el.scrollTop;
   });
-  await page.getByRole('radio', { name: 'Dark' }).check();
+  await page.getByRole('main').getByRole('radio', { name: 'Dark' }).check();
   await expect(log.getByRole('listitem')).toHaveCount(1);
   await expect(log).toContainText('themechange: light → dark');
   await expect(editor).toHaveValue('edited value');

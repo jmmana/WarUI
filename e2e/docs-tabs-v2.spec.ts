@@ -17,7 +17,7 @@ test('tabs switch by click and keyboard, remember the choice and write the hash'
   await example.click();
   await expect(example).toHaveAttribute('aria-selected', 'true');
   await expect(page).toHaveURL(/#example$/);
-  await expect(page.locator('#panel-html code')).toBeVisible();
+  await expect(page.locator('[data-code-viewer] code').first()).toBeVisible();
   await page.reload();
   await page.goto(url);
   await expect(example).toHaveAttribute('aria-selected', 'true');
@@ -39,10 +39,15 @@ test('deep links and aliases pick the tab, and a demo opened hidden still render
   await expect(page.getByRole('tab', { name: 'Demo', exact: true })).toHaveAttribute('aria-selected', 'true');
 });
 
-test('framework source tabs and copy work in the Example tab', async ({ page }) => {
+test('code viewer highlights, numbers lines and copies in the Example tab', async ({ page }) => {
   await page.goto(`${url}#example`);
-  await page.getByRole('tab', { name: 'React' }).click();
-  await expect(page.locator('#panel-react code')).toBeVisible();
+  await expect(page.locator('[data-code-viewer] pre.astro-code').first()).toBeVisible();
+  await expect(page.locator('[data-code-viewer] .line').first()).toBeVisible();
+  const tabs = page.locator('[data-source-tabs] [role=tab]');
+  if ((await tabs.count()) > 1) {
+    await tabs.nth(1).click();
+    await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
+  }
   await page.getByRole('button', { name: 'Copy source' }).click();
   await expect(page.locator('[data-copy-status]')).not.toBeEmpty();
 });

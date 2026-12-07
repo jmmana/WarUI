@@ -64,7 +64,7 @@
 /* A03 Example / Demo tabs. The active panel is chosen by html[data-docs-tab], set before first paint;
    without JavaScript the attribute is absent and both panels show. */
 html[data-docs-tab='demo'] [data-tabpanel='example'], html[data-docs-tab='example'] [data-tabpanel='demo'] { display: none; }
-.v2 .tabbox { margin-block-start: 20px; }
+.v2 .tabbox { margin-block-start: 20px; scroll-margin-block-start: var(--v2-header, 56px); }
 .v2 .tabbar { position: sticky; inset-block-start: var(--v2-header, 56px); z-index: 5; display: flex; gap: 4px; padding-block: 6px 0; background: var(--p-bg); border-block-end: 1px solid var(--p-line); }
 .v2 .tabbar [role='tab'] { position: relative; min-block-size: 40px; padding: 0 18px; border: 0; background: transparent; color: var(--p-muted); font: 650 15px/1 var(--p-body); cursor: pointer; border-start-start-radius: 8px; border-start-end-radius: 8px; }
 .v2 .tabbar [role='tab']:hover { color: var(--p-ink); background: var(--p-surface-2); }
@@ -73,7 +73,8 @@ html[data-docs-tab='demo'] [data-tabpanel='example'], html[data-docs-tab='exampl
 html[data-docs-tab='demo'] #tab-example::after, html[data-docs-tab='example'] #tab-demo::after { display: none; }
 html[data-docs-tab='demo'] #tab-demo, html[data-docs-tab='example'] #tab-example { color: var(--p-accent); }
 html[data-docs-tab='demo'] #tab-demo::after, html[data-docs-tab='example'] #tab-example::after { content: ''; position: absolute; inset-inline: 8px; inset-block-end: -1px; block-size: 3px; border-radius: 3px 3px 0 0; background: var(--p-accent); }
-.v2 .tabpanels { min-block-size: min(60vh, 30rem); padding-block-start: 16px; }
+.v2 [data-tabpanel] { scroll-margin-block-start: calc(var(--v2-header, 56px) + 52px); }
+.v2 .tabpanels { min-block-size: min(40vh, 18rem); padding-block-start: 16px; }
 .v2 .source-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-block-end: 8px; }
 .v2 .source [data-source-tabs] { display: flex; gap: 4px; flex-wrap: wrap; }
 .v2 .source [data-source-tabs] [role='tab'] { min-block-size: 32px; padding: 0 12px; border: 1px solid var(--p-line); border-radius: 8px; background: var(--p-surface); color: var(--p-ink); font: 600 13px/1 var(--p-body); cursor: pointer; }
@@ -95,3 +96,18 @@ html[data-docs-tab='demo'] #tab-demo::after, html[data-docs-tab='example'] #tab-
 .v2 .fno { flex: none; font: 600 12px/1.6 var(--p-mono); color: var(--p-muted); min-inline-size: 3.2ch; }
 .v2 .permalink { margin-inline-start: 10px; font-size: 0.55em; text-decoration: none; opacity: 0.5; }
 .v2 h1:hover .permalink, .v2 .permalink:focus-visible { opacity: 1; }
+
+/* A04 code viewer: themed highlighting (Shiki dual themes), line numbers, bounded height */
+.v2 .same-note { margin: 0; color: var(--p-muted); font-size: 13.5px; }
+.v2 .file-head { display: flex; align-items: center; padding: 8px 14px; border: 1px solid var(--p-code-line); border-block-end: 0; border-radius: var(--p-radius) var(--p-radius) 0 0; background: var(--p-surface-2); color: var(--p-muted); font-size: 12.5px; }
+.v2 [data-file-tabs] { display: flex; gap: 4px; flex-wrap: wrap; margin-block-end: 6px; }
+.v2 [data-file-tabs] [role='tab'] { min-block-size: 30px; padding: 0 10px; border: 0; border-block-end: 2px solid transparent; background: transparent; color: var(--p-muted); font: 600 12.5px/1 var(--p-mono); cursor: pointer; }
+.v2 [data-file-tabs] [role='tab'][aria-selected='true'] { color: var(--p-accent); border-block-end-color: var(--p-accent); }
+.v2 .code-frame pre.astro-code { margin: 0; padding: 12px 0; overflow: auto; max-block-size: 36rem; background: var(--p-code) !important; color: var(--p-code-ink); border: 1px solid var(--p-code-line); border-radius: 0 0 var(--p-radius) var(--p-radius); font: 13px/1.6 var(--p-mono); tab-size: 2; counter-reset: line; }
+.v2 .code-frame code { display: block; inline-size: max-content; min-inline-size: 100%; }
+.v2 .code-frame .line { display: inline-block; inline-size: 100%; padding-inline: 14px 16px; }
+.v2 .code-frame .line::before { counter-increment: line; content: counter(line); display: inline-block; inline-size: 3ch; margin-inline-end: 16px; text-align: end; color: var(--p-muted); opacity: 0.8; user-select: none; }
+.v2 .code-frame span[style*='--shiki-light'] { color: var(--shiki-light); }
+:root[data-war-theme='dark'] .v2 .code-frame span[style*='--shiki-dark'] { color: var(--shiki-dark); }
+@media (prefers-color-scheme: dark) { :root:not([data-war-theme]) .v2 .code-frame span[style*='--shiki-dark'] { color: var(--shiki-dark); } }
+:root[data-war-theme='high-contrast'] .v2 .code-frame span[style*='--shiki-dark'] { color: var(--p-code-ink); }
