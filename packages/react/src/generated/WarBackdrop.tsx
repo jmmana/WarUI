@@ -29,6 +29,36 @@ type NativeElement = HTMLElement & {
   spotlightShape?: string;
   spotlightRadius?: number;
   safeArea?: boolean;
+  dismissOnClick?: boolean;
+  dismissOnEscape?: boolean;
+  pointer?: string;
+  lockScroll?: boolean;
+  swipe?: string;
+  swipeThreshold?: number;
+  passive?: boolean;
+  closeButton?: string;
+  closeLabel?: string;
+  loading?: boolean;
+  message?: string | undefined;
+  detail?: string | undefined;
+  progress?: number | undefined;
+  steps?: string | readonly string[] | undefined;
+  step?: number;
+  cancelAfter?: number | undefined;
+  cancelLabel?: string;
+  timeout?: number | undefined;
+  errorMessage?: string;
+  retryLabel?: string;
+  skeleton?: boolean;
+  skeletonLines?: number;
+  successDuration?: number;
+  busyText?: string | undefined;
+  doneText?: string | undefined;
+  align?: string;
+  passZones?: string;
+  hoverDismiss?: number;
+  propagation?: string;
+  beforeDismiss?: (() => boolean | Promise<boolean>) | undefined;
   imageLoader?: (url: string) => Promise<boolean>;
 };
 
@@ -54,6 +84,36 @@ export interface WarBackdropProps extends Omit<
   | 'spotlightShape'
   | 'spotlightRadius'
   | 'safeArea'
+  | 'dismissOnClick'
+  | 'dismissOnEscape'
+  | 'pointer'
+  | 'lockScroll'
+  | 'swipe'
+  | 'swipeThreshold'
+  | 'passive'
+  | 'closeButton'
+  | 'closeLabel'
+  | 'loading'
+  | 'message'
+  | 'detail'
+  | 'progress'
+  | 'steps'
+  | 'step'
+  | 'cancelAfter'
+  | 'cancelLabel'
+  | 'timeout'
+  | 'errorMessage'
+  | 'retryLabel'
+  | 'skeleton'
+  | 'skeletonLines'
+  | 'successDuration'
+  | 'busyText'
+  | 'doneText'
+  | 'align'
+  | 'passZones'
+  | 'hoverDismiss'
+  | 'propagation'
+  | 'beforeDismiss'
   | 'imageLoader'
   | 'onShow'
   | 'onShown'
@@ -81,6 +141,36 @@ export interface WarBackdropProps extends Omit<
   spotlightShape?: string;
   spotlightRadius?: number;
   safeArea?: boolean;
+  dismissOnClick?: boolean;
+  dismissOnEscape?: boolean;
+  pointer?: string;
+  lockScroll?: boolean;
+  swipe?: string;
+  swipeThreshold?: number;
+  passive?: boolean;
+  closeButton?: string;
+  closeLabel?: string;
+  loading?: boolean;
+  message?: string | undefined;
+  detail?: string | undefined;
+  progress?: number | undefined;
+  steps?: string | readonly string[] | undefined;
+  step?: number;
+  cancelAfter?: number | undefined;
+  cancelLabel?: string;
+  timeout?: number | undefined;
+  errorMessage?: string;
+  retryLabel?: string;
+  skeleton?: boolean;
+  skeletonLines?: number;
+  successDuration?: number;
+  busyText?: string | undefined;
+  doneText?: string | undefined;
+  align?: string;
+  passZones?: string;
+  hoverDismiss?: number;
+  propagation?: string;
+  beforeDismiss?: (() => boolean | Promise<boolean>) | undefined;
   imageLoader?: (url: string) => Promise<boolean>;
   onShow?: (
     event: CustomEvent<{
@@ -128,6 +218,36 @@ export const WarBackdrop = forwardRef<HTMLElement, WarBackdropProps>(
       spotlightShape,
       spotlightRadius,
       safeArea,
+      dismissOnClick,
+      dismissOnEscape,
+      pointer,
+      lockScroll,
+      swipe,
+      swipeThreshold,
+      passive,
+      closeButton,
+      closeLabel,
+      loading,
+      message,
+      detail,
+      progress,
+      steps,
+      step,
+      cancelAfter,
+      cancelLabel,
+      timeout,
+      errorMessage,
+      retryLabel,
+      skeleton,
+      skeletonLines,
+      successDuration,
+      busyText,
+      doneText,
+      align,
+      passZones,
+      hoverDismiss,
+      propagation,
+      beforeDismiss,
       imageLoader,
       onShow,
       onShown,
@@ -165,6 +285,36 @@ export const WarBackdrop = forwardRef<HTMLElement, WarBackdropProps>(
       if (spotlightShape !== undefined) node.spotlightShape = spotlightShape;
       if (spotlightRadius !== undefined) node.spotlightRadius = spotlightRadius;
       if (safeArea !== undefined) node.safeArea = safeArea;
+      if (dismissOnClick !== undefined) node.dismissOnClick = dismissOnClick;
+      if (dismissOnEscape !== undefined) node.dismissOnEscape = dismissOnEscape;
+      if (pointer !== undefined) node.pointer = pointer;
+      if (lockScroll !== undefined) node.lockScroll = lockScroll;
+      if (swipe !== undefined) node.swipe = swipe;
+      if (swipeThreshold !== undefined) node.swipeThreshold = swipeThreshold;
+      if (passive !== undefined) node.passive = passive;
+      if (closeButton !== undefined) node.closeButton = closeButton;
+      if (closeLabel !== undefined) node.closeLabel = closeLabel;
+      if (loading !== undefined) node.loading = loading;
+      if (message !== undefined) node.message = message;
+      if (detail !== undefined) node.detail = detail;
+      if (progress !== undefined) node.progress = progress;
+      if (steps !== undefined) node.steps = steps;
+      if (step !== undefined) node.step = step;
+      if (cancelAfter !== undefined) node.cancelAfter = cancelAfter;
+      if (cancelLabel !== undefined) node.cancelLabel = cancelLabel;
+      if (timeout !== undefined) node.timeout = timeout;
+      if (errorMessage !== undefined) node.errorMessage = errorMessage;
+      if (retryLabel !== undefined) node.retryLabel = retryLabel;
+      if (skeleton !== undefined) node.skeleton = skeleton;
+      if (skeletonLines !== undefined) node.skeletonLines = skeletonLines;
+      if (successDuration !== undefined) node.successDuration = successDuration;
+      if (busyText !== undefined) node.busyText = busyText;
+      if (doneText !== undefined) node.doneText = doneText;
+      if (align !== undefined) node.align = align;
+      if (passZones !== undefined) node.passZones = passZones;
+      if (hoverDismiss !== undefined) node.hoverDismiss = hoverDismiss;
+      if (propagation !== undefined) node.propagation = propagation;
+      if (beforeDismiss !== undefined) node.beforeDismiss = beforeDismiss;
       if (imageLoader !== undefined) node.imageLoader = imageLoader;
       const handleonShow = (event: Event) => {
         onShow?.(

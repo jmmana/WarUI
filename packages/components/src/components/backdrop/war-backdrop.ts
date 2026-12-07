@@ -130,6 +130,28 @@ export class WarBackdrop extends WarElement {
     passive: { type: Boolean, reflect: true },
     closeButton: { attribute: 'close-button' },
     closeLabel: { attribute: 'close-label' },
+    loading: { type: Boolean, reflect: true },
+    message: {},
+    detail: {},
+    progress: { type: Number },
+    steps: {},
+    step: { type: Number },
+    cancelAfter: { type: Number, attribute: 'cancel-after' },
+    cancelLabel: { attribute: 'cancel-label' },
+    timeout: { type: Number },
+    errorMessage: { attribute: 'error-message' },
+    retryLabel: { attribute: 'retry-label' },
+    skeleton: { type: Boolean },
+    skeletonLines: { type: Number, attribute: 'skeleton-lines' },
+    successDuration: { type: Number, attribute: 'success-duration' },
+    busyText: { attribute: 'busy-text' },
+    doneText: { attribute: 'done-text' },
+    shownProgress: { state: true },
+    canCancel: { state: true },
+    failed: { state: true },
+    succeeded: { state: true },
+    liveText: { state: true },
+    pendingCount: { state: true },
     align: {},
     passZones: { attribute: 'pass-zones' },
     hoverDismiss: { type: Number, attribute: 'hover-dismiss' },
@@ -201,6 +223,112 @@ export class WarBackdrop extends WarElement {
       .close.bottom-start {
         inset-block-end: 0.5rem;
         inset-inline-start: 0.5rem;
+      }
+      [part='status'] {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: var(--war-space-sm);
+        color: var(--war-backdrop-foreground, var(--war-color-surface));
+        pointer-events: none;
+        text-align: center;
+      }
+      [part='status'] button {
+        pointer-events: auto;
+        cursor: pointer;
+      }
+      [part='spinner'] {
+        inline-size: var(--war-backdrop-spinner-size, 2rem);
+        block-size: var(--war-backdrop-spinner-size, 2rem);
+        border: 3px solid var(--war-backdrop-spinner-color, currentColor);
+        border-inline-end-color: transparent;
+        border-radius: 50%;
+        animation: war-backdrop-spin 0.8s linear infinite;
+      }
+      @keyframes war-backdrop-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      [part='success'] {
+        font-size: 2rem;
+      }
+      [part='detail'] {
+        font-size: 0.85em;
+        opacity: 0.8;
+      }
+      [part='progress'] {
+        position: relative;
+        display: block;
+        inline-size: min(16rem, 80%);
+        block-size: 0.5rem;
+        border-radius: 999px;
+        background: var(--war-backdrop-track, var(--war-color-surface-variant));
+        overflow: hidden;
+      }
+      [part='progress-fill'] {
+        display: block;
+        block-size: 100%;
+        background: var(--war-backdrop-spinner-color, currentColor);
+      }
+      [part='progress'] .value {
+        position: absolute;
+        inset-inline: 0;
+        inset-block-start: 100%;
+        font-size: 0.75rem;
+      }
+      [part='steps'] {
+        display: flex;
+        gap: var(--war-space-sm);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        opacity: 0.7;
+      }
+      [part='steps'] li[aria-current='step'] {
+        opacity: 1;
+        font-weight: 700;
+      }
+      [part='steps'] li[data-done] {
+        opacity: 0.9;
+      }
+      [part='skeleton'] {
+        display: grid;
+        gap: var(--war-space-xs);
+        inline-size: min(18rem, 80%);
+      }
+      [part='skeleton'] .line {
+        block-size: 0.75rem;
+        border-radius: var(--war-radius-sm);
+        background: linear-gradient(
+          90deg,
+          var(--war-backdrop-track, var(--war-color-surface-variant)),
+          var(--war-color-surface),
+          var(--war-backdrop-track, var(--war-color-surface-variant))
+        );
+        background-size: 200% 100%;
+        animation: war-backdrop-shimmer 1.2s linear infinite;
+      }
+      @keyframes war-backdrop-shimmer {
+        to {
+          background-position: -200% 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [part='spinner'],
+        [part='skeleton'] .line {
+          animation: none;
+        }
+      }
+      .sr {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
       [part='base'].absolute {
         position: absolute;
@@ -380,6 +508,32 @@ export class WarBackdrop extends WarElement {
   declare passive: boolean;
   declare closeButton: string;
   declare closeLabel: string;
+  declare loading: boolean;
+  declare message: string | undefined;
+  declare detail: string | undefined;
+  declare progress: number | undefined;
+  declare steps: string | readonly string[] | undefined;
+  declare step: number;
+  declare cancelAfter: number | undefined;
+  declare cancelLabel: string;
+  declare timeout: number | undefined;
+  declare errorMessage: string;
+  declare retryLabel: string;
+  declare skeleton: boolean;
+  declare skeletonLines: number;
+  declare successDuration: number;
+  declare busyText: string | undefined;
+  declare doneText: string | undefined;
+  declare private shownProgress: number | undefined;
+  declare private canCancel: boolean;
+  declare private failed: boolean;
+  declare private succeeded: boolean;
+  declare private liveText: string;
+  declare private pendingCount: number;
+  #statusTimers: Record<string, ReturnType<typeof setTimeout> | undefined> = {};
+  #lastProgressAt = 0;
+  #lastAnnounced = '';
+  #busyHost: Element | undefined;
   declare align: string;
   declare passZones: string;
   declare hoverDismiss: number;
@@ -427,6 +581,19 @@ export class WarBackdrop extends WarElement {
     this.passive = false;
     this.closeButton = '';
     this.closeLabel = 'Close';
+    this.loading = false;
+    this.step = 0;
+    this.cancelLabel = 'Cancel';
+    this.errorMessage = 'Something went wrong';
+    this.retryLabel = 'Retry';
+    this.skeleton = false;
+    this.skeletonLines = 3;
+    this.successDuration = 800;
+    this.canCancel = false;
+    this.failed = false;
+    this.succeeded = false;
+    this.liveText = '';
+    this.pendingCount = 0;
     this.align = 'center';
     this.passZones = '';
     this.hoverDismiss = 0;
@@ -511,6 +678,7 @@ export class WarBackdrop extends WarElement {
     if (changed.has('open') && this.isConnected && this.open !== this.#wanted)
       void this.#request(this.open, 'property');
     if (changed.has('background') || changed.has('phase')) this.#loadImage();
+    if (changed.has('progress')) this.#throttleProgress();
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -620,7 +788,11 @@ export class WarBackdrop extends WarElement {
       this.#origin = this.ownerDocument.activeElement;
       if (this.lockScroll && !this.passive && !this.#release)
         this.#release = lockScroll(this.ownerDocument);
-    } else this.#unlock();
+      this.#statusOpen();
+    } else {
+      this.#unlock();
+      this.#statusClose();
+    }
     this.phase = phase;
     const ms = this.#motionMs();
     const finish = () => {
@@ -780,7 +952,124 @@ export class WarBackdrop extends WarElement {
     this.#waiters = rest;
   }
 
+  #later(name: string, run?: () => void, ms = 0): void {
+    clearTimeout(this.#statusTimers[name]);
+    this.#statusTimers[name] = run ? setTimeout(run, ms) : undefined;
+  }
+
+  /** Progress values are rendered at most every 100 ms; the latest value always lands. */
+  #throttleProgress(): void {
+    const value = this.progress;
+    const apply = (): void => {
+      this.#lastProgressAt = Date.now();
+      this.shownProgress =
+        typeof value === 'number' && Number.isFinite(value)
+          ? Math.min(Math.max(value, 0), 100)
+          : undefined;
+    };
+    const wait = this.#lastProgressAt + 100 - Date.now();
+    if (this.shownProgress === undefined || wait <= 0) {
+      this.#later('progress');
+      apply();
+    } else this.#later('progress', apply, wait);
+  }
+
+  /** Starts the cancel and timeout timers, marks the region busy and announces once. */
+  #statusOpen(): void {
+    this.failed = false;
+    this.succeeded = false;
+    this.canCancel = false;
+    const cancel = parseMs(this.cancelAfter, 0, MAX_DELAY * 6);
+    if (cancel) this.#later('cancel', () => (this.canCancel = true), cancel);
+    this.#armTimeout();
+    const host = this.#container() ?? this.ownerDocument.body;
+    if (host && this.loading) {
+      this.#busyHost = host;
+      host.setAttribute('aria-busy', 'true');
+    }
+    this.#announce(
+      this.message || this.busyText || (this.loading ? 'Loading' : ''),
+    );
+  }
+
+  #statusClose(): void {
+    for (const name of ['cancel', 'timeout', 'success']) this.#later(name);
+    this.#busyHost?.removeAttribute('aria-busy');
+    this.#busyHost = undefined;
+    this.#announce(this.loading ? (this.doneText ?? 'Finished') : '');
+  }
+
+  #armTimeout(): void {
+    const ms = parseMs(this.timeout, 0, MAX_DELAY * 6);
+    this.#later('timeout');
+    if (ms)
+      this.#later(
+        'timeout',
+        () => {
+          this.failed = true;
+          this.emit('timeout', { after: ms });
+          this.#announce(this.errorMessage);
+        },
+        ms,
+      );
+  }
+
+  /** Writes the live region only when the text changed, so repeats are never announced twice. */
+  #announce(text: string): void {
+    if (text === this.#lastAnnounced) return;
+    this.#lastAnnounced = text;
+    this.liveText = text;
+  }
+
+  /** Retries after a timeout: clears the error, restarts the timer and fires `war-retry`. */
+  retry(): void {
+    this.failed = false;
+    this.#lastAnnounced = '';
+    this.emit('retry', {});
+    this.#armTimeout();
+    this.#announce(this.message || this.busyText || 'Loading');
+  }
+
+  /** Counted loading: the backdrop shows on the first request and hides when every one has ended. */
+  get pending(): number {
+    return this.pendingCount;
+  }
+
+  beginLoading(): number {
+    this.pendingCount++;
+    this.emit('count-change', { pending: this.pendingCount });
+    if (this.pendingCount === 1) void this.show();
+    return this.pendingCount;
+  }
+
+  endLoading(): number {
+    if (this.pendingCount === 0) return 0;
+    this.pendingCount--;
+    this.emit('count-change', { pending: this.pendingCount });
+    if (this.pendingCount === 0) void this.hide();
+    return this.pendingCount;
+  }
+
+  /** Shows a success mark for `success-duration` ms, then hides. */
+  succeed(): Promise<boolean> {
+    this.succeeded = true;
+    this.failed = false;
+    this.#later('timeout');
+    this.#announce(this.doneText ?? 'Finished');
+    return new Promise((resolve) => {
+      this.#later(
+        'success',
+        () => {
+          void this.hide().then(resolve);
+        },
+        parseMs(this.successDuration, 800, 10_000),
+      );
+    });
+  }
+
   #clearTimers(): void {
+    for (const name of Object.keys(this.#statusTimers)) this.#later(name);
+    this.#busyHost?.removeAttribute('aria-busy');
     clearTimeout(this.#timer);
     clearTimeout(this.#minTimer);
     this.#timer = this.#minTimer = undefined;
@@ -1032,6 +1321,7 @@ export class WarBackdrop extends WarElement {
         >
           <slot></slot>
         </div>
+        ${this.#renderStatus()}
         ${
           corner
             ? html`<button
@@ -1046,6 +1336,123 @@ export class WarBackdrop extends WarElement {
             : nothing
         }
       </div>
+    </div>`;
+  }
+
+  #renderStatus() {
+    const steps = (
+      Array.isArray(this.steps)
+        ? [...(this.steps as readonly string[])]
+        : typeof this.steps === 'string'
+          ? this.steps.split(',')
+          : []
+    )
+      .map((x) => String(x).trim())
+      .filter(Boolean);
+    const showStatus =
+      this.loading ||
+      !!this.message ||
+      this.skeleton ||
+      steps.length > 0 ||
+      this.failed ||
+      this.succeeded;
+    if (!showStatus && !this.liveText) return nothing;
+    const current = Math.min(
+      Math.max(Math.floor(this.step) || 0, 0),
+      steps.length - 1,
+    );
+    const progress = this.shownProgress;
+    return html`<div part="status" data-failed=${this.failed ? '' : nothing}>
+      ${
+        this.skeleton
+          ? html`<div part="skeleton" aria-hidden="true">
+              ${Array.from(
+                {
+                  length: Math.min(
+                    Math.max(Math.floor(this.skeletonLines) || 3, 1),
+                    8,
+                  ),
+                },
+                (_, i) =>
+                  html`<span
+                    class="line"
+                    style="inline-size:${100 - (i % 3) * 20}%"
+                  ></span>`,
+              )}
+            </div>`
+          : nothing
+      }
+      ${
+        this.succeeded
+          ? html`<span part="success" aria-hidden="true">&#10003;</span>`
+          : this.failed
+            ? html`<span part="error">${this.errorMessage}</span
+                ><button
+                  part="retry"
+                  type="button"
+                  @click=${() => this.retry()}
+                >
+                  ${this.retryLabel}
+                </button>`
+            : this.loading
+              ? html`<span part="spinner" aria-hidden="true"></span>`
+              : nothing
+      }
+      ${
+        this.message && !this.failed && !this.succeeded
+          ? html`<span part="message">${this.message}</span>`
+          : nothing
+      }
+      ${
+        this.detail && !this.failed
+          ? html`<span part="detail">${this.detail}</span>`
+          : nothing
+      }
+      ${
+        progress !== undefined && !this.failed
+          ? html`<span
+              part="progress"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow=${progress}
+              ><span
+                part="progress-fill"
+                style="inline-size:${progress}%"
+              ></span
+              ><span class="value">${Math.round(progress)}%</span></span
+            >`
+          : nothing
+      }
+      ${
+        steps.length
+          ? html`<ol part="steps">
+              ${steps.map(
+                (label, i) =>
+                  html`<li
+                    aria-current=${i === current ? 'step' : nothing}
+                    data-done=${i < current ? '' : nothing}
+                  >
+                    ${label}
+                  </li>`,
+              )}
+            </ol>`
+          : nothing
+      }
+      ${
+        this.canCancel && !this.failed && !this.succeeded
+          ? html`<button
+              part="cancel"
+              type="button"
+              @click=${() => this.emit('cancel', {})}
+            >
+              ${this.cancelLabel}
+            </button>`
+          : nothing
+      }
+      <span part="live" class="sr" role="status" aria-live="polite"
+        >${this.liveText}</span
+      >
     </div>`;
   }
 
