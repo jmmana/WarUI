@@ -32,6 +32,18 @@ type NativeElement = HTMLElement & {
   caretStyle?: 'line' | 'block' | 'underline' | 'hidden';
   inputMode?: 'auto' | 'numeric' | 'text' | 'tel' | 'decimal' | 'none';
   disabledBoxes?: string;
+  autoSubmit?: boolean;
+  state?: 'idle' | 'verifying' | 'success' | 'error';
+  errorBehavior?: 'none' | 'shake' | 'clear' | 'shake-clear';
+  attempts?: number;
+  resendIn?: number;
+  expiresIn?: number;
+  successAnimation?: boolean;
+  error?: string;
+  hint?: string;
+  mismatchIndex?: number;
+  validateOn?: 'complete' | 'input' | 'blur' | 'submit';
+  verify?: ((value: string) => Promise<boolean>) | undefined;
   revealable?: boolean;
   revealed?: boolean;
   label?: string;
@@ -67,6 +79,18 @@ export interface WarPinInputProps extends Omit<
   | 'caretStyle'
   | 'inputMode'
   | 'disabledBoxes'
+  | 'autoSubmit'
+  | 'state'
+  | 'errorBehavior'
+  | 'attempts'
+  | 'resendIn'
+  | 'expiresIn'
+  | 'successAnimation'
+  | 'error'
+  | 'hint'
+  | 'mismatchIndex'
+  | 'validateOn'
+  | 'verify'
   | 'revealable'
   | 'revealed'
   | 'label'
@@ -75,6 +99,9 @@ export interface WarPinInputProps extends Omit<
   | 'required'
   | 'disabled'
   | 'readonly'
+  | 'onResend'
+  | 'onExpire'
+  | 'onLockout'
   | 'onChange'
   | 'onComplete'
   | 'onReject'
@@ -102,6 +129,18 @@ export interface WarPinInputProps extends Omit<
   caretStyle?: 'line' | 'block' | 'underline' | 'hidden';
   inputMode?: 'auto' | 'numeric' | 'text' | 'tel' | 'decimal' | 'none';
   disabledBoxes?: string;
+  autoSubmit?: boolean;
+  state?: 'idle' | 'verifying' | 'success' | 'error';
+  errorBehavior?: 'none' | 'shake' | 'clear' | 'shake-clear';
+  attempts?: number;
+  resendIn?: number;
+  expiresIn?: number;
+  successAnimation?: boolean;
+  error?: string;
+  hint?: string;
+  mismatchIndex?: number;
+  validateOn?: 'complete' | 'input' | 'blur' | 'submit';
+  verify?: ((value: string) => Promise<boolean>) | undefined;
   revealable?: boolean;
   revealed?: boolean;
   label?: string;
@@ -110,6 +149,9 @@ export interface WarPinInputProps extends Omit<
   required?: boolean;
   disabled?: boolean;
   readonly?: boolean;
+  onResend?: (event: CustomEvent<{ value: string }>) => void;
+  onExpire?: (event: CustomEvent<{ value: string }>) => void;
+  onLockout?: (event: CustomEvent<{ value: string }>) => void;
   onChange?: (event: CustomEvent<{ value: string }>) => void;
   onComplete?: (event: CustomEvent<{ value: string }>) => void;
   onReject?: (event: CustomEvent<{ reason: 'charset' }>) => void;
@@ -141,6 +183,18 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       caretStyle,
       inputMode,
       disabledBoxes,
+      autoSubmit,
+      state,
+      errorBehavior,
+      attempts,
+      resendIn,
+      expiresIn,
+      successAnimation,
+      error,
+      hint,
+      mismatchIndex,
+      validateOn,
+      verify,
       revealable,
       revealed,
       label,
@@ -149,6 +203,9 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       required,
       disabled,
       readonly,
+      onResend,
+      onExpire,
+      onLockout,
       onChange,
       onComplete,
       onReject,
@@ -185,6 +242,19 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       if (caretStyle !== undefined) node.caretStyle = caretStyle;
       if (inputMode !== undefined) node.inputMode = inputMode;
       if (disabledBoxes !== undefined) node.disabledBoxes = disabledBoxes;
+      if (autoSubmit !== undefined) node.autoSubmit = autoSubmit;
+      if (state !== undefined) node.state = state;
+      if (errorBehavior !== undefined) node.errorBehavior = errorBehavior;
+      if (attempts !== undefined) node.attempts = attempts;
+      if (resendIn !== undefined) node.resendIn = resendIn;
+      if (expiresIn !== undefined) node.expiresIn = expiresIn;
+      if (successAnimation !== undefined)
+        node.successAnimation = successAnimation;
+      if (error !== undefined) node.error = error;
+      if (hint !== undefined) node.hint = hint;
+      if (mismatchIndex !== undefined) node.mismatchIndex = mismatchIndex;
+      if (validateOn !== undefined) node.validateOn = validateOn;
+      if (verify !== undefined) node.verify = verify;
       if (revealable !== undefined) node.revealable = revealable;
       if (revealed !== undefined) node.revealed = revealed;
       if (label !== undefined) node.label = label;
@@ -193,6 +263,18 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       if (required !== undefined) node.required = required;
       if (disabled !== undefined) node.disabled = disabled;
       if (readonly !== undefined) node.readonly = readonly;
+      const handleonResend = (event: Event) => {
+        onResend?.(event as CustomEvent<{ value: string }>);
+      };
+      node.addEventListener('war-resend', handleonResend);
+      const handleonExpire = (event: Event) => {
+        onExpire?.(event as CustomEvent<{ value: string }>);
+      };
+      node.addEventListener('war-expire', handleonExpire);
+      const handleonLockout = (event: Event) => {
+        onLockout?.(event as CustomEvent<{ value: string }>);
+      };
+      node.addEventListener('war-lockout', handleonLockout);
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<{ value: string }>);
         if (value !== undefined) node.value = value;
@@ -207,6 +289,9 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       };
       node.addEventListener('war-reject', handleonReject);
       return () => {
+        node.removeEventListener('war-resend', handleonResend);
+        node.removeEventListener('war-expire', handleonExpire);
+        node.removeEventListener('war-lockout', handleonLockout);
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-complete', handleonComplete);
         node.removeEventListener('war-reject', handleonReject);

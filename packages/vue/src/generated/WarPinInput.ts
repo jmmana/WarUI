@@ -31,6 +31,18 @@ type NativeElement = HTMLElement & {
   caretStyle?: 'line' | 'block' | 'underline' | 'hidden';
   inputMode?: 'auto' | 'numeric' | 'text' | 'tel' | 'decimal' | 'none';
   disabledBoxes?: string;
+  autoSubmit?: boolean;
+  state?: 'idle' | 'verifying' | 'success' | 'error';
+  errorBehavior?: 'none' | 'shake' | 'clear' | 'shake-clear';
+  attempts?: number;
+  resendIn?: number;
+  expiresIn?: number;
+  successAnimation?: boolean;
+  error?: string;
+  hint?: string;
+  mismatchIndex?: number;
+  validateOn?: 'complete' | 'input' | 'blur' | 'submit';
+  verify?: ((value: string) => Promise<boolean>) | undefined;
   revealable?: boolean;
   revealed?: boolean;
   label?: string;
@@ -82,6 +94,34 @@ export const WarPinInput = defineComponent({
       >,
     },
     disabledBoxes: String,
+    autoSubmit: { type: Boolean, default: undefined },
+    state: {
+      type: null as unknown as PropType<
+        'idle' | 'verifying' | 'success' | 'error'
+      >,
+    },
+    errorBehavior: {
+      type: null as unknown as PropType<
+        'none' | 'shake' | 'clear' | 'shake-clear'
+      >,
+    },
+    attempts: Number,
+    resendIn: Number,
+    expiresIn: Number,
+    successAnimation: { type: Boolean, default: undefined },
+    error: String,
+    hint: String,
+    mismatchIndex: Number,
+    validateOn: {
+      type: null as unknown as PropType<
+        'complete' | 'input' | 'blur' | 'submit'
+      >,
+    },
+    verify: {
+      type: null as unknown as PropType<
+        ((value: string) => Promise<boolean>) | undefined
+      >,
+    },
     revealable: { type: Boolean, default: undefined },
     revealed: { type: Boolean, default: undefined },
     label: String,
@@ -92,6 +132,12 @@ export const WarPinInput = defineComponent({
     readonly: { type: Boolean, default: undefined },
   },
   emits: {
+    resend: (event: CustomEvent<{ value: string }>) =>
+      event instanceof CustomEvent,
+    expire: (event: CustomEvent<{ value: string }>) =>
+      event instanceof CustomEvent,
+    lockout: (event: CustomEvent<{ value: string }>) =>
+      event instanceof CustomEvent,
     change: (event: CustomEvent<{ value: string }>) =>
       event instanceof CustomEvent,
     complete: (event: CustomEvent<{ value: string }>) =>
@@ -133,6 +179,21 @@ export const WarPinInput = defineComponent({
         if (props.inputMode !== undefined) node.inputMode = props.inputMode;
         if (props.disabledBoxes !== undefined)
           node.disabledBoxes = props.disabledBoxes;
+        if (props.autoSubmit !== undefined) node.autoSubmit = props.autoSubmit;
+        if (props.state !== undefined) node.state = props.state;
+        if (props.errorBehavior !== undefined)
+          node.errorBehavior = props.errorBehavior;
+        if (props.attempts !== undefined) node.attempts = props.attempts;
+        if (props.resendIn !== undefined) node.resendIn = props.resendIn;
+        if (props.expiresIn !== undefined) node.expiresIn = props.expiresIn;
+        if (props.successAnimation !== undefined)
+          node.successAnimation = props.successAnimation;
+        if (props.error !== undefined) node.error = props.error;
+        if (props.hint !== undefined) node.hint = props.hint;
+        if (props.mismatchIndex !== undefined)
+          node.mismatchIndex = props.mismatchIndex;
+        if (props.validateOn !== undefined) node.validateOn = props.validateOn;
+        if (props.verify !== undefined) node.verify = props.verify;
         if (props.revealable !== undefined) node.revealable = props.revealable;
         if (props.revealed !== undefined) node.revealed = props.revealed;
         if (props.label !== undefined) node.label = props.label;
@@ -151,6 +212,15 @@ export const WarPinInput = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-resend': (event: CustomEvent<{ value: string }>) => {
+            emit('resend', event);
+          },
+          'on:war-expire': (event: CustomEvent<{ value: string }>) => {
+            emit('expire', event);
+          },
+          'on:war-lockout': (event: CustomEvent<{ value: string }>) => {
+            emit('lockout', event);
+          },
           'on:war-change': (event: CustomEvent<{ value: string }>) => {
             emit('change', event);
             const value = control.value?.value;

@@ -29,6 +29,10 @@ export type WarPinInputType = 'numeric' | 'alphanumeric' | 'custom';
 export type WarPinInputCase = 'preserve' | 'upper' | 'lower';
 export type WarPinInputVariant = 'boxes' | 'single';
 export type WarPinInputBackspace = 'back' | 'stay';
+export type WarPinInputState = 'idle' | 'verifying' | 'success' | 'error';
+export type WarPinInputErrorBehavior =
+  'none' | 'shake' | 'clear' | 'shake-clear';
+export type WarPinInputValidateOn = 'complete' | 'input' | 'blur' | 'submit';
 export type WarPinInputTabMode = 'group' | 'each';
 export type WarPinInputCaret = 'line' | 'block' | 'underline' | 'hidden';
 
@@ -75,6 +79,20 @@ const MAX_LENGTH = 32;
  * @attr {WarPinInputCaret} caret-style - `line` (default), `block`, `underline` or `hidden`.
  * @attr {string} inputmode - Mobile keyboard: `auto` (default), `numeric`, `text`, `tel`, `decimal` or `none`.
  * @attr {string} disabled-boxes - 1-based boxes that cannot be edited, such as `2,4`.
+ * @attr {boolean} auto-submit - Submits the parent form when the code is complete.
+ * @attr {WarPinInputState} state - `idle` (default), `verifying`, `success` or `error`.
+ * @attr {WarPinInputErrorBehavior} error-behavior - What an `error` state does: `none`, `shake`, `clear` or `shake-clear`.
+ * @attr {number} attempts - Maximum failed attempts before lockout; 0 (default) is unlimited.
+ * @attr {number} resend-in - Seconds before the resend button enables; 0 hides the button.
+ * @attr {number} expires-in - Seconds until the code expires; 0 disables the countdown.
+ * @attr {boolean} success-animation - Pops the boxes when the state becomes `success`.
+ * @attr {string} error - Error message shown under the code.
+ * @attr {string} hint - Helper text shown under the code.
+ * @attr {number} mismatch-index - Zero-based box flagged as probably wrong; -1 (default) none.
+ * @attr {WarPinInputValidateOn} validate-on - When `error` shows: `complete` (default), `input`, `blur` or `submit`.
+ * @fires {CustomEvent<{value:string}>} war-resend - The resend button was pressed.
+ * @fires {CustomEvent<{value:string}>} war-expire - The expiry countdown reached zero.
+ * @fires {CustomEvent<{value:string}>} war-lockout - The attempts were used up.
  * @attr {boolean} required - The code must be complete.
  * @attr {boolean} disabled - Disables every box.
  * @attr {boolean} readonly - Shows the code without allowing edits.
@@ -138,7 +156,27 @@ export class WarPinInput extends WarElement {
     caretStyle: { attribute: 'caret-style', reflect: true },
     inputMode: { attribute: 'inputmode', reflect: true },
     disabledBoxes: { attribute: 'disabled-boxes', reflect: true },
+    autoSubmit: { attribute: 'auto-submit', type: Boolean, reflect: true },
+    state: { reflect: true },
+    errorBehavior: { attribute: 'error-behavior', reflect: true },
+    attempts: { type: Number, reflect: true },
+    resendIn: { attribute: 'resend-in', type: Number, reflect: true },
+    expiresIn: { attribute: 'expires-in', type: Number, reflect: true },
+    successAnimation: {
+      attribute: 'success-animation',
+      type: Boolean,
+      reflect: true,
+    },
+    error: { reflect: true },
+    hint: { reflect: true },
+    mismatchIndex: { attribute: 'mismatch-index', type: Number, reflect: true },
+    validateOn: { attribute: 'validate-on', reflect: true },
+    verify: { attribute: false },
     allSelected: { state: true },
+    used: { state: true },
+    resendLeft: { state: true },
+    expiresLeft: { state: true },
+    gate: { state: true },
     revealable: { type: Boolean, reflect: true },
     revealed: { type: Boolean, reflect: true },
     label: { reflect: true },
@@ -194,6 +232,49 @@ export class WarPinInput extends WarElement {
       :host([caret-style='hidden']) [part='cell'] {
         caret-color: transparent;
       }
+      :host([state='success']) [part='cell'] {
+        border-color: var(--war-color-success);
+      }
+      :host([state='error']) [part='cell'],
+      [part='cell'][data-mismatch] {
+        border-color: var(--war-color-danger);
+      }
+      :host([state='verifying']) [part='base'] {
+        opacity: 0.7;
+      }
+      :host([success-animation][state='success']) [part='group'] {
+        animation: war-pin-pop 300ms ease-out;
+      }
+      [part='base'][data-shake] {
+        animation: war-pin-shake 400ms ease-in-out;
+      }
+      @keyframes war-pin-shake {
+        25% {
+          translate: -6px 0;
+        }
+        75% {
+          translate: 6px 0;
+        }
+      }
+      @keyframes war-pin-pop {
+        50% {
+          transform: scale(1.08);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [part='base'][data-shake],
+        :host([success-animation][state='success']) [part='group'] {
+          animation: none;
+        }
+      }
+      [part='message'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
+        color: var(--war-color-on-surface);
+      }
+      [part='message'][data-error] {
+        color: var(--war-color-danger);
+      }
       [part='cell'][disabled] {
         background: var(--war-color-disabled);
         color: var(--war-color-on-disabled);
@@ -247,6 +328,23 @@ export class WarPinInput extends WarElement {
   declare caretStyle: 'line' | 'block' | 'underline' | 'hidden';
   declare inputMode: 'auto' | 'numeric' | 'text' | 'tel' | 'decimal' | 'none';
   declare disabledBoxes: string;
+  declare autoSubmit: boolean;
+  declare state: 'idle' | 'verifying' | 'success' | 'error';
+  declare errorBehavior: 'none' | 'shake' | 'clear' | 'shake-clear';
+  declare attempts: number;
+  declare resendIn: number;
+  declare expiresIn: number;
+  declare successAnimation: boolean;
+  declare error: string;
+  declare hint: string;
+  declare mismatchIndex: number;
+  declare validateOn: 'complete' | 'input' | 'blur' | 'submit';
+  /** Async check run when the code completes; resolves true or false. */
+  declare verify: ((value: string) => Promise<boolean>) | undefined;
+  declare private used: number;
+  declare private resendLeft: number;
+  declare private expiresLeft: number;
+  declare private gate: boolean;
   declare private allSelected: boolean;
   declare revealable: boolean;
   declare revealed: boolean;
@@ -264,6 +362,8 @@ export class WarPinInput extends WarElement {
       ? this.attachInternals()
       : undefined;
   private composing = false;
+  private timer: ReturnType<typeof setInterval> | undefined;
+  private shaking = false;
   private past: string[] = [];
   private future: string[] = [];
 
@@ -291,6 +391,25 @@ export class WarPinInput extends WarElement {
     this.inputMode = 'auto';
     this.disabledBoxes = '';
     this.allSelected = false;
+    this.autoSubmit = false;
+    this.state = 'idle';
+    this.errorBehavior = 'none';
+    this.attempts = 0;
+    this.resendIn = 0;
+    this.expiresIn = 0;
+    this.successAnimation = false;
+    this.error = '';
+    this.hint = '';
+    this.mismatchIndex = -1;
+    this.validateOn = 'complete';
+    this.verify = undefined;
+    this.used = 0;
+    this.resendLeft = 0;
+    this.expiresLeft = 0;
+    this.gate = false;
+    this.addEventListener('invalid', () => {
+      this.gate = true;
+    });
     this.revealable = false;
     this.revealed = false;
     this.label = '';
@@ -333,6 +452,66 @@ export class WarPinInput extends WarElement {
     this.value = '';
     this.syncInputs();
     this.focus();
+  }
+
+  /** Whether the attempts are used up. */
+  get lockedOut(): boolean {
+    return this.attempts > 0 && this.used >= this.attempts;
+  }
+
+  /** Restarts the resend countdown. */
+  restartResend(): void {
+    this.resendLeft = Math.max(0, Math.trunc(Number(this.resendIn) || 0));
+    this.startTimer();
+  }
+
+  /** Clears attempts, state and message so the user can try again. */
+  reset(): void {
+    this.used = 0;
+    this.state = 'idle';
+    this.gate = false;
+    this.expiresLeft = Math.max(0, Math.trunc(Number(this.expiresIn) || 0));
+    this.startTimer();
+  }
+
+  private startTimer(): void {
+    clearInterval(this.timer);
+    this.timer = undefined;
+    if (this.resendLeft <= 0 && this.expiresLeft <= 0) return;
+    this.timer = setInterval(() => {
+      if (this.resendLeft > 0) this.resendLeft -= 1;
+      if (this.expiresLeft > 0) {
+        this.expiresLeft -= 1;
+        if (this.expiresLeft === 0) {
+          this.state = 'error';
+          this.emit<WarPinInputValueDetail>('expire', { value: this.value });
+        }
+      }
+      if (this.resendLeft <= 0 && this.expiresLeft <= 0) {
+        clearInterval(this.timer);
+        this.timer = undefined;
+      }
+    }, 1000);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    clearInterval(this.timer);
+    this.timer = undefined;
+  }
+
+  private async runComplete(value: string): Promise<void> {
+    if (this.verify) {
+      this.state = 'verifying';
+      let ok = false;
+      try {
+        ok = await this.verify(value);
+      } catch {
+        ok = false;
+      }
+      this.state = ok ? 'success' : 'error';
+    }
+    if (this.autoSubmit && this.state !== 'error') this.form?.requestSubmit();
   }
 
   /** Selects the whole code; the next typed text, paste or delete replaces it. */
@@ -402,7 +581,9 @@ export class WarPinInput extends WarElement {
   }
 
   private get locked(): boolean {
-    return this.disabled || this.disabledByForm || this.readonly;
+    return (
+      this.disabled || this.disabledByForm || this.readonly || this.lockedOut
+    );
   }
 
   /** Index of the single tab stop: the first empty box, or the last one. */
@@ -444,6 +625,33 @@ export class WarPinInput extends WarElement {
   protected override firstUpdated(changed: PropertyValues<this>): void {
     super.firstUpdated(changed);
     if (this.autoFocus && !this.locked) this.focus();
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('resendIn') || changed.has('expiresIn')) {
+      this.resendLeft = Math.max(0, Math.trunc(Number(this.resendIn) || 0));
+      this.expiresLeft = Math.max(0, Math.trunc(Number(this.expiresIn) || 0));
+      this.startTimer();
+    }
+    if (changed.has('state') && this.state === 'error') {
+      this.used += 1;
+      this.gate = true;
+      const behavior = this.errorBehavior;
+      if (behavior === 'shake' || behavior === 'shake-clear') {
+        this.shaking = true;
+        setTimeout(() => {
+          this.shaking = false;
+          this.requestUpdate();
+        }, 400);
+      }
+      if (behavior === 'clear' || behavior === 'shake-clear') {
+        this.value = '';
+        this.syncInputs();
+        this.focus();
+      }
+      if (this.lockedOut)
+        this.emit<WarPinInputValueDetail>('lockout', { value: this.value });
+    }
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -488,8 +696,14 @@ export class WarPinInput extends WarElement {
       }
       this.value = value;
       this.emit<WarPinInputValueDetail>('change', { value });
-      if (!wasComplete && this.complete)
+      if (!wasComplete && this.complete) {
         this.emit<WarPinInputValueDetail>('complete', { value });
+        if (this.validateOn === 'complete') this.gate = true;
+        void this.runComplete(value);
+      }
+      if (this.validateOn === 'input') this.gate = true;
+      if (this.state === 'error' || this.state === 'success')
+        this.state = 'idle';
     }
     this.allSelected = false;
     this.syncInputs();
@@ -656,7 +870,10 @@ export class WarPinInput extends WarElement {
 
   private readonly handleFocusOut = (event: FocusEvent): void => {
     const next = event.relatedTarget as Node | null;
-    if (!next || !this.renderRoot.contains(next)) this.allSelected = false;
+    if (!next || !this.renderRoot.contains(next)) {
+      this.allSelected = false;
+      if (this.validateOn === 'blur') this.gate = true;
+    }
   };
 
   private get keyboard(): string {
@@ -684,6 +901,8 @@ export class WarPinInput extends WarElement {
       aria-label=${this.cellLabel(index)}
       aria-required=${this.required ? 'true' : 'false'}
       tabindex=${this.tabMode === 'each' || index === this.stop ? 0 : -1}
+      ?data-mismatch=${index === Number(this.mismatchIndex)}
+      aria-invalid=${this.state === 'error' ? 'true' : 'false'}
       ?data-selected=${this.allSelected && index < this.chars.length}
       ?disabled=${this.disabled || this.disabledByForm || this.boxDisabled(index)}
       ?readonly=${this.readonly}
@@ -746,6 +965,73 @@ export class WarPinInput extends WarElement {
     />`;
   }
 
+  private renderMessage() {
+    const gate = this.gate;
+    let text = '';
+    let isError = false;
+    if (this.lockedOut) {
+      text = this.localize.message('pinLocked');
+      isError = true;
+    } else if (this.state === 'verifying') {
+      text = this.localize.message('pinVerifying');
+    } else if (this.state === 'success') {
+      text = this.localize.message('pinVerified');
+    } else if (
+      this.state === 'error' &&
+      this.expiresIn > 0 &&
+      this.expiresLeft === 0
+    ) {
+      text = this.localize.message('pinExpired');
+      isError = true;
+    } else if (this.error && gate) {
+      text = this.error;
+      isError = true;
+    } else if (this.state === 'error') {
+      text = this.localize.message('pinWrong');
+      isError = true;
+    } else if (this.hint) text = this.hint;
+    const extra: string[] = [];
+    if (this.attempts > 0 && this.used > 0 && !this.lockedOut)
+      extra.push(
+        this.localize.message('pinAttemptsLeft', {
+          n: this.attempts - this.used,
+        }),
+      );
+    if (this.expiresLeft > 0)
+      extra.push(
+        this.localize.message('pinExpiresIn', { s: this.expiresLeft }),
+      );
+    const lines = [text, ...extra].filter(Boolean);
+    return lines.length
+      ? html`<span
+          part="message"
+          id="message"
+          ?data-error=${isError}
+          role=${isError ? 'alert' : 'status'}
+          >${lines.join(' ')}</span
+        >`
+      : nothing;
+  }
+
+  private renderResend() {
+    if (!(this.resendIn > 0)) return nothing;
+    return html`<button
+      part="resend"
+      type="button"
+      ?disabled=${this.resendLeft > 0 || this.lockedOut || this.disabled}
+      @click=${() => {
+        this.emit<WarPinInputValueDetail>('resend', { value: this.value });
+        this.restartResend();
+      }}
+    >
+      ${
+        this.resendLeft > 0
+          ? this.localize.message('pinResendIn', { s: this.resendLeft })
+          : this.localize.message('pinResend')
+      }
+    </button>`;
+  }
+
   override render() {
     const toggle =
       this.glyph !== undefined && this.revealable
@@ -760,13 +1046,17 @@ export class WarPinInput extends WarElement {
           </button>`
         : nothing;
     return html`<div
-      part="base"
-      role="group"
-      aria-label=${this.label.trim() || this.localize.message('pinCode')}
-      @focusout=${this.handleFocusOut}
-    >
-      ${this.single ? this.renderSingle() : this.renderBoxes()}${toggle}
-    </div>`;
+        part="base"
+        ?data-shake=${this.shaking}
+        aria-busy=${this.state === 'verifying' ? 'true' : 'false'}
+        aria-describedby="message"
+        role="group"
+        aria-label=${this.label.trim() || this.localize.message('pinCode')}
+        @focusout=${this.handleFocusOut}
+      >
+        ${this.single ? this.renderSingle() : this.renderBoxes()}${toggle}
+      </div>
+      ${this.renderMessage()}${this.renderResend()}`;
   }
 }
 

@@ -36,6 +36,18 @@ type NativeElement = HTMLElement & {
   caretStyle?: 'line' | 'block' | 'underline' | 'hidden';
   inputMode?: 'auto' | 'numeric' | 'text' | 'tel' | 'decimal' | 'none';
   disabledBoxes?: string;
+  autoSubmit?: boolean;
+  state?: 'idle' | 'verifying' | 'success' | 'error';
+  errorBehavior?: 'none' | 'shake' | 'clear' | 'shake-clear';
+  attempts?: number;
+  resendIn?: number;
+  expiresIn?: number;
+  successAnimation?: boolean;
+  error?: string;
+  hint?: string;
+  mismatchIndex?: number;
+  validateOn?: 'complete' | 'input' | 'blur' | 'submit';
+  verify?: ((value: string) => Promise<boolean>) | undefined;
   revealable?: boolean;
   revealed?: boolean;
   label?: string;
@@ -60,6 +72,9 @@ type NativeElement = HTMLElement & {
   template: `
     <war-pin-input
       #control
+      (war-resend)="handleonResend($event)"
+      (war-expire)="handleonExpire($event)"
+      (war-lockout)="handleonLockout($event)"
       (war-change)="handleonChange($event)"
       (war-complete)="handleonComplete($event)"
       (war-reject)="handleonReject($event)"
@@ -94,6 +109,18 @@ export class WarPinInput implements ControlValueAccessor {
     'auto' | 'numeric' | 'text' | 'tel' | 'decimal' | 'none'
   >();
   readonly disabledBoxes = input<string>();
+  readonly autoSubmit = input<boolean>();
+  readonly state = input<'idle' | 'verifying' | 'success' | 'error'>();
+  readonly errorBehavior = input<'none' | 'shake' | 'clear' | 'shake-clear'>();
+  readonly attempts = input<number>();
+  readonly resendIn = input<number>();
+  readonly expiresIn = input<number>();
+  readonly successAnimation = input<boolean>();
+  readonly error = input<string>();
+  readonly hint = input<string>();
+  readonly mismatchIndex = input<number>();
+  readonly validateOn = input<'complete' | 'input' | 'blur' | 'submit'>();
+  readonly verify = input<((value: string) => Promise<boolean>) | undefined>();
   readonly revealable = input<boolean>();
   readonly revealed = input<boolean>();
   readonly label = input<string>();
@@ -102,6 +129,9 @@ export class WarPinInput implements ControlValueAccessor {
   readonly required = input<boolean>();
   readonly disabled = input<boolean>();
   readonly readonly = input<boolean>();
+  readonly resend = output<CustomEvent<{ value: string }>>();
+  readonly expire = output<CustomEvent<{ value: string }>>();
+  readonly lockout = output<CustomEvent<{ value: string }>>();
   readonly change = output<CustomEvent<{ value: string }>>();
   readonly complete = output<CustomEvent<{ value: string }>>();
   readonly reject = output<CustomEvent<{ reason: 'charset' }>>();
@@ -159,6 +189,31 @@ export class WarPinInput implements ControlValueAccessor {
       if (inputMode !== undefined) control.inputMode = inputMode;
       const disabledBoxes = this.disabledBoxes();
       if (disabledBoxes !== undefined) control.disabledBoxes = disabledBoxes;
+      const autoSubmit = this.autoSubmit();
+      if (autoSubmit !== undefined) control.autoSubmit = autoSubmit;
+      const state = this.state();
+      if (state !== undefined) control.state = state;
+      const errorBehavior = this.errorBehavior();
+      if (errorBehavior !== undefined) control.errorBehavior = errorBehavior;
+      const attempts = this.attempts();
+      if (attempts !== undefined) control.attempts = attempts;
+      const resendIn = this.resendIn();
+      if (resendIn !== undefined) control.resendIn = resendIn;
+      const expiresIn = this.expiresIn();
+      if (expiresIn !== undefined) control.expiresIn = expiresIn;
+      const successAnimation = this.successAnimation();
+      if (successAnimation !== undefined)
+        control.successAnimation = successAnimation;
+      const error = this.error();
+      if (error !== undefined) control.error = error;
+      const hint = this.hint();
+      if (hint !== undefined) control.hint = hint;
+      const mismatchIndex = this.mismatchIndex();
+      if (mismatchIndex !== undefined) control.mismatchIndex = mismatchIndex;
+      const validateOn = this.validateOn();
+      if (validateOn !== undefined) control.validateOn = validateOn;
+      const verify = this.verify();
+      if (verify !== undefined) control.verify = verify;
       const revealable = this.revealable();
       if (revealable !== undefined) control.revealable = revealable;
       const revealed = this.revealed();
@@ -198,6 +253,24 @@ export class WarPinInput implements ControlValueAccessor {
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
   }
+  protected handleonResend(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: string }>;
+
+    this.resend.emit(customEvent);
+  }
+
+  protected handleonExpire(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: string }>;
+
+    this.expire.emit(customEvent);
+  }
+
+  protected handleonLockout(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: string }>;
+
+    this.lockout.emit(customEvent);
+  }
+
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<{ value: string }>;
     const value = this.control()?.nativeElement.value;
