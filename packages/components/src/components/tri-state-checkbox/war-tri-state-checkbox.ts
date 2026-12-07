@@ -835,6 +835,16 @@ export class WarTriStateCheckbox extends WarElement {
 
 defineWarElement('tri-state-checkbox', WarTriStateCheckbox);
 
+/**
+ * Registers the element under another prefix or in another registry
+ * (for example a scoped registry or an iframe window) and returns its tag name.
+ */
+export function registerWarTriStateCheckbox(
+  options: { prefix?: string; registry?: CustomElementRegistry } = {},
+): string {
+  return defineWarElement('tri-state-checkbox', WarTriStateCheckbox, options);
+}
+
 declare global {
   interface HTMLElementTagNameMap {
     'war-tri-state-checkbox': WarTriStateCheckbox;
