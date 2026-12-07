@@ -21,3 +21,12 @@ export {
   summarizePinInputChanges,
   type PinInputKey,
 } from './pin-input-a11y.js';
+export {
+  PIN_INPUT_PARTS,
+  PIN_INPUT_STATES,
+  PIN_INPUT_TOKENS,
+  applyPinInputTheme,
+  createPinInputTheme,
+  exportPinInputTokens,
+  type PinInputTheme,
+} from './pin-input-theme.js';

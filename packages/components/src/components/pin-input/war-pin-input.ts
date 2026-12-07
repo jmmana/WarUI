@@ -6,6 +6,7 @@ import {
   type PropertyValues,
 } from 'lit';
 import { live } from 'lit/directives/live.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { clamp, enumOr } from '../../base/variants.js';
@@ -30,6 +31,7 @@ import {
   summarizePinInputChanges,
   type PinInputKey,
 } from './pin-input-a11y.js';
+import { PIN_INPUT_STATES } from './pin-input-theme.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { LiveRegionController } from '../../controllers/live-region.js';
 
@@ -125,6 +127,18 @@ const MAX_LENGTH = 32;
  * @attr {boolean} show-on-focus - Opens the tooltip on focus (default true).
  * @attr {string} motion - `auto` (default, follows the system), `reduce` or `full`.
  * @attr {boolean} touch-targets - Enlarges boxes and buttons to at least 2.75rem.
+ * @attr {string} theme - `light`, `dark`, `auto` (follows the system) or `high-contrast`; unset inherits the page.
+ * @attr {string} density - `compact`, `comfortable` (default) or `spacious`; independent of `size`.
+ * @attr {string} palette - Group border colours: `default`, `sequential`, `diverging` or `categorical`.
+ * @attr {number} font-scale - Multiplies the text size inside the boxes (default 1).
+ * @slot label - Visible title above the boxes.
+ * @slot hint - Rich helper content below the boxes.
+ * @slot empty - Shown while no character is entered.
+ * @slot tooltip - Replaces the tooltip text.
+ * @cssprop --war-pin-input-radius - Box corner radius.
+ * @cssprop --war-pin-input-background - Box background.
+ * @cssprop --war-pin-input-color - Box text colour.
+ * @cssprop --war-pin-input-border-color - Box border colour.
  * @csspart base - Group wrapper.
  * @csspart group - Boxes of one group.
  * @csspart cell - One input box (or the single field).
@@ -224,6 +238,10 @@ export class WarPinInput extends WarElement {
     tooltipOpen: { state: true },
     motion: { reflect: true },
     touchTargets: { attribute: 'touch-targets', type: Boolean, reflect: true },
+    theme: { reflect: true },
+    density: { reflect: true },
+    palette: { reflect: true },
+    fontScale: { attribute: 'font-scale', type: Number, reflect: true },
     allSelected: { state: true },
     used: { state: true },
     resendLeft: { state: true },
@@ -264,11 +282,15 @@ export class WarPinInput extends WarElement {
         inline-size: var(--war-pin-input-cell-size);
         block-size: var(--war-pin-input-cell-size);
         padding: 0;
-        border: var(--war-border-width) solid var(--war-color-border);
-        border-radius: var(--war-radius-md);
-        background: var(--war-color-surface);
-        color: var(--war-color-on-surface);
+        border: var(--war-border-width) solid
+          var(--war-pin-input-border-color, var(--war-color-border));
+        border-radius: var(--war-pin-input-radius, var(--war-radius-md));
+        background: var(--war-pin-input-background, var(--war-color-surface));
+        color: var(--war-pin-input-color, var(--war-color-on-surface));
         font: inherit;
+        font-family: var(--war-pin-input-font-family, inherit);
+        font-size: calc(1em * var(--war-pin-input-font-scale, 1));
+        font-variant-numeric: tabular-nums;
         font-weight: var(--war-font-weight-semibold);
         text-align: center;
       }
@@ -413,6 +435,68 @@ export class WarPinInput extends WarElement {
           border-style: double;
         }
       }
+      :host([theme]) {
+        --war-pin-input-background: Canvas;
+        --war-pin-input-color: CanvasText;
+      }
+      :host([theme='light']) {
+        color-scheme: light;
+      }
+      :host([theme='dark']) {
+        color-scheme: dark;
+      }
+      :host([theme='auto']) {
+        color-scheme: light dark;
+      }
+      :host([theme='high-contrast']) {
+        color-scheme: light dark;
+        --war-pin-input-border-color: CanvasText;
+        --war-border-width: 3px;
+      }
+      :host([theme='high-contrast']) [part='cell']:focus-visible {
+        outline: 4px solid Highlight;
+      }
+      :host([density='compact']) {
+        --war-pin-input-gap: 0.125rem;
+      }
+      :host([density='spacious']) {
+        --war-pin-input-gap: var(--war-space-md);
+      }
+      :host([palette='sequential']) {
+        --war-pin-input-group-1: color-mix(
+          in srgb,
+          var(--war-color-primary) 50%,
+          Canvas
+        );
+        --war-pin-input-group-2: var(--war-color-primary);
+      }
+      :host([palette='diverging']) {
+        --war-pin-input-group-1: var(--war-color-info);
+        --war-pin-input-group-2: var(--war-color-warning);
+      }
+      :host([palette='categorical']) {
+        --war-pin-input-group-1: var(--war-color-primary);
+        --war-pin-input-group-2: var(--war-color-warning);
+      }
+      [part='group']:nth-of-type(odd) [part='cell'] {
+        border-color: var(
+          --war-pin-input-group-1,
+          var(--war-pin-input-border-color, var(--war-color-border))
+        );
+      }
+      [part='group']:nth-of-type(even) [part='cell'] {
+        border-color: var(
+          --war-pin-input-group-2,
+          var(--war-pin-input-border-color, var(--war-color-border))
+        );
+      }
+      :host([state='success']) [part='group'] [part='cell'] {
+        border-color: var(--war-color-success);
+      }
+      :host([state='error']) [part='group'] [part='cell'],
+      [part='group'] [part='cell'][data-mismatch] {
+        border-color: var(--war-color-danger);
+      }
       [part='toggle'] {
         font: inherit;
         padding-inline: var(--war-space-xs);
@@ -494,6 +578,10 @@ export class WarPinInput extends WarElement {
   declare touchTargets: boolean;
   private readonly live = new LiveRegionController(this);
   private changeLog: { filled: number; state: string }[] = [];
+  declare theme: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  declare density: 'compact' | 'comfortable' | 'spacious';
+  declare palette: 'default' | 'sequential' | 'diverging' | 'categorical';
+  declare fontScale: number;
   private readonly localize = new LocalizeController(this);
   private readonly internals =
     typeof this.attachInternals === 'function'
@@ -535,6 +623,10 @@ export class WarPinInput extends WarElement {
     this.defaultValue = undefined;
     this.alternative = '';
     this.autoSubmit = false;
+    this.theme = undefined;
+    this.density = 'comfortable';
+    this.palette = 'default';
+    this.fontScale = 1;
     this.hostLabel = null;
     this.labelledBy = null;
     this.describedBy = null;
@@ -819,6 +911,12 @@ export class WarPinInput extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     if (changed.has('value') || changed.has('state')) this.trackChange();
+    this.syncStates();
+    if (changed.has('fontScale') && this.fontScale !== 1)
+      this.style.setProperty(
+        '--war-pin-input-font-scale',
+        String(this.fontScale),
+      );
     if (changed.has('resendIn') || changed.has('expiresIn')) {
       this.resendLeft = Math.max(0, Math.trunc(Number(this.resendIn) || 0));
       this.expiresLeft = Math.max(0, Math.trunc(Number(this.expiresIn) || 0));
@@ -1154,7 +1252,9 @@ export class WarPinInput extends WarElement {
           : nothing
       }${
         this.tooltip && this.tooltipOpen
-          ? html`<span part="tooltip" role="tooltip">${this.tooltip}</span>`
+          ? html`<span part="tooltip" role="tooltip"
+              ><slot name="tooltip">${this.tooltip}</slot></span
+            >`
           : nothing
       }${
         this.keyboardAlternatives
@@ -1175,6 +1275,20 @@ export class WarPinInput extends WarElement {
               </button>`
           : nothing
       }`;
+  }
+
+  private syncStates(): void {
+    const filled = this.chars.length;
+    const progress =
+      filled === 0 ? 'empty' : this.complete ? 'complete' : 'partial';
+    const current = this.state === 'idle' ? progress : this.state;
+    this.dataset.state = current;
+    const states = this.internals?.states;
+    if (!states) return;
+    for (const name of PIN_INPUT_STATES) {
+      if (name === current || name === progress) states.add(name);
+      else states.delete(name);
+    }
   }
 
   private cellLabel(index: number): string {
@@ -1247,7 +1361,7 @@ export class WarPinInput extends WarElement {
       spellcheck="false"
       aria-label=${this.accessibleName}
       aria-required=${this.required ? 'true' : 'false'}
-      style=${`--war-pin-length: ${this.count}`}
+      style=${styleMap({ '--war-pin-length': String(this.count) })}
       ?disabled=${this.disabled || this.disabledByForm}
       ?readonly=${this.readonly}
       .value=${live(this.value)}
@@ -1354,7 +1468,8 @@ export class WarPinInput extends WarElement {
             ${this.localize.message('pinReveal')}
           </button>`
         : nothing;
-    return html`<div
+    return html`<slot name="label"></slot>
+      <div
         part="base"
         ?data-shake=${this.shaking}
         aria-busy=${this.state === 'verifying' ? 'true' : 'false'}
@@ -1377,6 +1492,8 @@ export class WarPinInput extends WarElement {
       >
         ${this.single ? this.renderSingle() : this.renderBoxes()}${toggle}
       </div>
+      ${this.chars.length === 0 ? html`<slot name="empty"></slot>` : nothing}
+      <slot name="hint"></slot>
       ${this.renderAssist()}${this.renderMessage()}${this.renderResend()}${this.renderAlternative()}`;
   }
 }
