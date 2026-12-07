@@ -77,6 +77,19 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public string? Conflict { get; set; }
     [Parameter] public bool? TrackHistory { get; set; }
     [Parameter] public bool? Testing { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public bool? SyncTabs { get; set; }
+    [Parameter] public bool? OfflineQueue { get; set; }
+    [Parameter] public bool? Optimistic { get; set; }
+    [Parameter] public bool? Ssr { get; set; }
+    [Parameter] public bool? Progressive { get; set; }
+    [Parameter] public string? ConflictRule { get; set; }
+    [Parameter] public double? UpdatedAt { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? Print { get; set; }
+    [Parameter] public JsonElement? FailSafe { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Locale { get; set; }
     [Parameter] public string? Keymap { get; set; }
     [Parameter] public bool? EnterToggles { get; set; }
     [Parameter] public bool? Draggable { get; set; }
@@ -155,6 +168,18 @@ public partial class WarSwitch : IAsyncDisposable
         ["conflict"] = Conflict,
         ["track-history"] = TrackHistory,
         ["testing"] = Testing,
+        ["persist-key"] = PersistKey,
+        ["sync-tabs"] = SyncTabs,
+        ["offline-queue"] = OfflineQueue,
+        ["optimistic"] = Optimistic,
+        ["ssr"] = Ssr,
+        ["progressive"] = Progressive,
+        ["conflict-rule"] = ConflictRule,
+        ["updated-at"] = UpdatedAt,
+        ["lazy-parts"] = LazyParts,
+        ["print"] = Print,
+        ["time-zone"] = TimeZone,
+        ["locale"] = Locale,
         ["keymap"] = Keymap,
         ["enter-toggles"] = EnterToggles,
         ["draggable"] = Draggable,
@@ -249,6 +274,19 @@ public partial class WarSwitch : IAsyncDisposable
             ["conflict"] = Conflict,
             ["trackHistory"] = TrackHistory,
             ["testing"] = Testing,
+            ["persistKey"] = PersistKey,
+            ["syncTabs"] = SyncTabs,
+            ["offlineQueue"] = OfflineQueue,
+            ["optimistic"] = Optimistic,
+            ["ssr"] = Ssr,
+            ["progressive"] = Progressive,
+            ["conflictRule"] = ConflictRule,
+            ["updatedAt"] = UpdatedAt,
+            ["lazyParts"] = LazyParts,
+            ["print"] = Print,
+            ["failSafe"] = FailSafe,
+            ["timeZone"] = TimeZone,
+            ["locale"] = Locale,
             ["keymap"] = Keymap,
             ["enterToggles"] = EnterToggles,
             ["draggable"] = Draggable,

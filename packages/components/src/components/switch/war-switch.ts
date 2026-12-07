@@ -173,6 +173,20 @@ export class WarSwitch extends WarElement {
     conflict: {},
     trackHistory: { type: Boolean, attribute: 'track-history' },
     testing: { type: Boolean, reflect: true },
+    persistKey: { attribute: 'persist-key' },
+    syncTabs: { type: Boolean, attribute: 'sync-tabs' },
+    offlineQueue: { type: Boolean, attribute: 'offline-queue' },
+    optimistic: { type: Boolean },
+    ssr: { type: Boolean, reflect: true },
+    progressive: { type: Boolean },
+    conflictRule: { attribute: 'conflict-rule' },
+    updatedAt: { type: Number, attribute: 'updated-at' },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts' },
+    print: { converter: { fromAttribute: (v: string | null) => v !== 'false' } },
+    failSafe: { attribute: 'fail-safe' },
+    timeZone: { attribute: 'time-zone' },
+    locale: {},
+    partsShown: { state: true },
     keymap: {},
     enterToggles: { type: Boolean, attribute: 'enter-toggles' },
     draggable: { type: Boolean },
@@ -295,6 +309,20 @@ export class WarSwitch extends WarElement {
       @media (prefers-reduced-motion: reduce) {
         [part='spinner'] {
           animation-duration: 2s;
+        }
+      }
+      [part='print'] {
+        display: none;
+      }
+      @media print {
+        [part='print'] {
+          display: inline;
+          margin-inline-start: 0.5em;
+          font-weight: 600;
+        }
+        [part='track'] {
+          border-color: CanvasText;
+          print-color-adjust: exact;
         }
       }
       :host([variant='cell']) {
@@ -523,6 +551,20 @@ export class WarSwitch extends WarElement {
   declare conflict: 'server' | 'local' | 'ask';
   declare trackHistory: boolean;
   declare testing: boolean;
+  declare persistKey: string;
+  declare syncTabs: boolean;
+  declare offlineQueue: boolean;
+  declare optimistic: boolean;
+  declare ssr: boolean;
+  declare progressive: boolean;
+  declare conflictRule: 'stored' | 'default' | 'newest';
+  declare updatedAt: number;
+  declare lazyParts: boolean;
+  declare print: boolean;
+  declare failSafe: '' | 'on' | 'off';
+  declare timeZone: string;
+  declare locale: string;
+  declare private partsShown: boolean;
   declare keymap: string;
   declare enterToggles: boolean;
   declare draggable: boolean;
@@ -557,6 +599,9 @@ export class WarSwitch extends WarElement {
   #changed = false;
   #touched = false;
   #busy = false;
+  #queue: { checked: boolean; at: number }[] = [];
+  #optimisticInfo: WarSwitchChangeDetail | undefined;
+  #restoring = false;
   #log: { at: number; from: WarSwitchState; to: WarSwitchState; cause: string }[] = [];
   #stats = { changes: 0, pointer: 0, keyboard: 0, programmatic: 0, reset: 0, lastChangeAt: 0 };
   #remote: boolean | undefined;
@@ -628,6 +673,20 @@ export class WarSwitch extends WarElement {
     this.conflict = 'server';
     this.trackHistory = false;
     this.testing = false;
+    this.persistKey = '';
+    this.syncTabs = false;
+    this.offlineQueue = false;
+    this.optimistic = false;
+    this.ssr = false;
+    this.progressive = false;
+    this.conflictRule = 'stored';
+    this.updatedAt = 0;
+    this.lazyParts = false;
+    this.print = true;
+    this.failSafe = '';
+    this.timeZone = '';
+    this.locale = '';
+    this.partsShown = true;
     this.keymap = 'space,enter';
     this.enterToggles = true;
     this.draggable = false;
@@ -761,6 +820,20 @@ export class WarSwitch extends WarElement {
     }
   }
 
+  private lazyHidden(): boolean {
+    return this.lazyParts && !this.partsShown;
+  }
+
+  private printText(): string {
+    return this.i18n.message(
+      this.state === 'on'
+        ? 'switchOnText'
+        : this.state === 'off'
+          ? 'switchOffText'
+          : 'switchMixedText',
+    );
+  }
+
   private differsFromDefault(): boolean {
     const base = this.#baseline;
     return (
@@ -791,6 +864,132 @@ export class WarSwitch extends WarElement {
     }
     this.syncMaster();
   }
+
+  private verify(
+    info: WarSwitchChangeDetail,
+    before: { checked: boolean; indeterminate: boolean },
+  ): void {
+    const rollback = (): void => {
+      this.checked = before.checked;
+      this.indeterminate = before.indeterminate;
+      if (this.failSafe) this.checked = this.failSafe === 'on';
+      this.emit('rollback', { state: this.state, attempted: info.state });
+    };
+    let result: boolean | Promise<boolean>;
+    try {
+      result = this.beforeChange?.(info) ?? true;
+    } catch {
+      rollback();
+      return;
+    }
+    void Promise.resolve(result).then(
+      (ok) => {
+        if (ok !== true) rollback();
+      },
+      rollback,
+    );
+  }
+
+  /** Changes made while offline and not yet synced. */
+  get queue(): readonly { checked: boolean; at: number }[] {
+    return [...this.#queue];
+  }
+
+  /** Emits `war-sync` for every queued change and clears the queue. */
+  flushQueue(): number {
+    const items = this.#queue.splice(0);
+    for (const item of items) this.emit('sync', item);
+    return items.length;
+  }
+
+  /** Current states of the group (or this switch) keyed by name, as plain data. */
+  exportState(): { [name: string]: WarSwitchState } {
+    const out: { [name: string]: WarSwitchState } = {};
+    for (const m of this.group ? this.members() : [this])
+      if (m.name) out[m.name] = m.state;
+    return out;
+  }
+
+  /** Applies an exported state; unknown names and invalid values are skipped. Returns the applied count. */
+  importState(data: unknown): number {
+    if (typeof data !== 'object' || data === null) return 0;
+    let applied = 0;
+    for (const m of this.group ? this.members() : [this]) {
+      const value = (data as { [name: string]: unknown })[m.name];
+      if (value === 'on' || value === 'off' || value === 'mixed') {
+        m.setChecked(value === 'mixed' ? 'mixed' : value === 'on');
+        applied += 1;
+      }
+    }
+    return applied;
+  }
+
+  /** The schedule formatted for `timeZone` and `locale`. */
+  getScheduleText(): string {
+    const at = Date.parse(this.schedule);
+    if (!this.schedule || !Number.isFinite(at)) return '';
+    const text = new Intl.DateTimeFormat(this.locale || this.i18n.locale, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      ...(this.timeZone ? { timeZone: this.timeZone } : {}),
+    }).format(at);
+    return this.i18n.message('switchScheduledFor', { when: text });
+  }
+
+  private stored(): { c: boolean; i: boolean; t: number } | undefined {
+    if (!this.persistKey) return undefined;
+    try {
+      const raw = localStorage.getItem(this.persistKey);
+      if (raw === null) return undefined;
+      const data = JSON.parse(raw) as { c?: unknown; i?: unknown; t?: unknown };
+      if (typeof data.c !== 'boolean') throw new Error('bad state');
+      return { c: data.c, i: data.i === true, t: Number(data.t) || 0 };
+    } catch {
+      if (this.failSafe) {
+        this.checked = this.failSafe === 'on';
+        this.emit('failsafe', { state: this.state });
+      }
+      return undefined;
+    }
+  }
+
+  private restore(): void {
+    const saved = this.stored();
+    if (!saved) return;
+    const useIt =
+      this.conflictRule === 'default'
+        ? false
+        : this.conflictRule === 'newest'
+          ? saved.t >= this.updatedAt
+          : true;
+    if (!useIt) return;
+    this.#restoring = true;
+    this.checked = saved.c;
+    this.indeterminate = saved.i;
+    this.#restoring = false;
+  }
+
+  private persist(): void {
+    if (!this.persistKey || this.#restoring) return;
+    try {
+      localStorage.setItem(
+        this.persistKey,
+        JSON.stringify({ c: this.checked, i: this.indeterminate, t: Date.now() }),
+      );
+    } catch {
+      /* storage may be unavailable */
+    }
+  }
+
+  private readonly onStorage = (event: StorageEvent): void => {
+    if (!this.syncTabs || !this.persistKey || event.key !== this.persistKey) return;
+    this.restore();
+    this.emit('tab-sync', { state: this.state });
+  };
+
+  private readonly onOnline = (): void => {
+    if (this.offlineQueue) this.flushQueue();
+  };
 
   /** Applies a server value; `conflict` decides what happens when the user already changed it. */
   applyRemote(checked: boolean): 'applied' | 'kept' | 'pending' {
@@ -913,6 +1112,9 @@ export class WarSwitch extends WarElement {
           if (this.state !== 'on') node.checked = false;
           node.requestUpdate();
         }
+    this.persist();
+    if (this.offlineQueue && typeof navigator !== 'undefined' && navigator.onLine === false)
+      this.#queue.push({ checked: this.checked, at: Date.now() });
     if (this.autosave) {
       try {
         localStorage.setItem(this.autosave, String(this.checked));
@@ -1109,6 +1311,10 @@ export class WarSwitch extends WarElement {
       return true;
     };
     if (typeof this.beforeChange !== 'function') return proceed();
+    if (this.optimistic) {
+      this.#optimisticInfo = info;
+      return proceed();
+    }
     this.#busy = true;
     this.toggleAttribute('data-pending', true);
     return (async () => {
@@ -1169,7 +1375,10 @@ export class WarSwitch extends WarElement {
     if (!(typeof allowed === 'boolean' ? allowed : await allowed)) return;
     if (this.haptics || this.sound) this.feedback();
     if (!this.needsConfirm(next)) {
-      this.commit(next, cause);
+      const before = { checked: this.checked, indeterminate: this.indeterminate };
+      const optimistic = this.#optimisticInfo;
+      this.#optimisticInfo = undefined;
+      if (this.commit(next, cause) && optimistic) this.verify(optimistic, before);
       return;
     }
     const info = this.detail(next, cause);
@@ -1218,6 +1427,18 @@ export class WarSwitch extends WarElement {
     super.connectedCallback();
     this.addEventListener('invalid', this.onInvalid);
     document.addEventListener('keydown', this.onShortcut);
+    window.addEventListener('storage', this.onStorage);
+    window.addEventListener('online', this.onOnline);
+    if (this.progressive) {
+      const fallback = this.querySelector<HTMLInputElement>('input[type="checkbox"][data-fallback]');
+      if (fallback) {
+        this.checked = fallback.checked;
+        if (!this.name) this.name = fallback.name;
+        if (fallback.disabled) this.disabled = true;
+        fallback.remove();
+      }
+    }
+    this.restore();
     if (this.autosave) {
       try {
         const saved = localStorage.getItem(this.autosave);
@@ -1231,6 +1452,8 @@ export class WarSwitch extends WarElement {
   override disconnectedCallback(): void {
     this.removeEventListener('invalid', this.onInvalid);
     document.removeEventListener('keydown', this.onShortcut);
+    window.removeEventListener('storage', this.onStorage);
+    window.removeEventListener('online', this.onOnline);
     clearTimeout(this.#holdTimer);
     clearTimeout(this.#scheduleTimer);
     clearTimeout(this.#autoOffTimer);
@@ -1244,6 +1467,7 @@ export class WarSwitch extends WarElement {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (changed.has('pattern')) this.applyPattern();
+    if (changed.has('lazyParts')) this.partsShown = !this.lazyParts;
     if (!this.#baseline) {
       this.#baseline = {
         checked: this.defaultChecked ?? this.checked,
@@ -1274,6 +1498,10 @@ export class WarSwitch extends WarElement {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.dataset.state = this.state;
+    if (this.ssr && !this.hasAttribute('data-hydrated')) {
+      this.setAttribute('data-hydrated', '');
+      this.emit('hydrated', { state: this.state });
+    }
     if (this.testing) {
       this.setAttribute('data-testid', this.getAttribute('data-testid') ?? (this.name || 'war-switch'));
       this.animation = 'none';
@@ -1513,7 +1741,13 @@ export class WarSwitch extends WarElement {
         @pointermove=${this.onPointermove}
         @pointerup=${this.onPointerend}
         @pointercancel=${this.onPointerend}
-        @pointerenter=${() => this.states && this.toggleAttribute('data-hover', true)}
+        @pointerenter=${() => {
+          this.partsShown = true;
+          if (this.states) this.toggleAttribute('data-hover', true);
+        }}
+        @focus=${() => {
+          this.partsShown = true;
+        }}
         @pointerleave=${(e: PointerEvent) => {
           this.toggleAttribute('data-hover', false);
           this.onPointerend(e);
@@ -1559,7 +1793,13 @@ export class WarSwitch extends WarElement {
         }
         <span part="label"><slot></slot></span>
       </button>
-      ${this.description
+      ${this.print && !this.lazyHidden()
+        ? html`<span part="print" aria-hidden="true">${this.printText()}</span>`
+        : nothing}
+      ${this.schedule && !this.lazyHidden() && this.getScheduleText()
+        ? html`<span part="schedule">${this.getScheduleText()}</span>`
+        : nothing}
+      ${this.description && !this.lazyHidden()
         ? html`<span id="description" part="description">${this.description}</span>`
         : nothing}
       ${this.locked
@@ -1568,7 +1808,7 @@ export class WarSwitch extends WarElement {
       ${this.showModified && this.differsFromDefault()
         ? html`<span part="modified" title=${this.modifiedLabel}>● ${this.modifiedLabel}</span>`
         : nothing}
-      ${this.helpText
+      ${this.helpText && !this.lazyHidden()
         ? html`<span id="help" part="help">${this.helpText}</span>`
         : nothing}
       ${

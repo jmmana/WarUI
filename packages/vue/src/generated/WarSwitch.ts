@@ -75,6 +75,19 @@ type NativeElement = HTMLElement & {
   conflict?: 'server' | 'local' | 'ask';
   trackHistory?: boolean;
   testing?: boolean;
+  persistKey?: string;
+  syncTabs?: boolean;
+  offlineQueue?: boolean;
+  optimistic?: boolean;
+  ssr?: boolean;
+  progressive?: boolean;
+  conflictRule?: 'stored' | 'default' | 'newest';
+  updatedAt?: number;
+  lazyParts?: boolean;
+  print?: boolean;
+  failSafe?: '' | 'on' | 'off';
+  timeZone?: string;
+  locale?: string;
   keymap?: string;
   enterToggles?: boolean;
   draggable?: boolean;
@@ -197,6 +210,21 @@ export const WarSwitch = defineComponent({
     conflict: { type: null as unknown as PropType<'server' | 'local' | 'ask'> },
     trackHistory: { type: Boolean, default: undefined },
     testing: { type: Boolean, default: undefined },
+    persistKey: String,
+    syncTabs: { type: Boolean, default: undefined },
+    offlineQueue: { type: Boolean, default: undefined },
+    optimistic: { type: Boolean, default: undefined },
+    ssr: { type: Boolean, default: undefined },
+    progressive: { type: Boolean, default: undefined },
+    conflictRule: {
+      type: null as unknown as PropType<'stored' | 'default' | 'newest'>,
+    },
+    updatedAt: Number,
+    lazyParts: { type: Boolean, default: undefined },
+    print: { type: Boolean, default: undefined },
+    failSafe: { type: null as unknown as PropType<'' | 'on' | 'off'> },
+    timeZone: String,
+    locale: String,
     keymap: String,
     enterToggles: { type: Boolean, default: undefined },
     draggable: { type: Boolean, default: undefined },
@@ -329,6 +357,22 @@ export const WarSwitch = defineComponent({
         if (props.trackHistory !== undefined)
           node.trackHistory = props.trackHistory;
         if (props.testing !== undefined) node.testing = props.testing;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.syncTabs !== undefined) node.syncTabs = props.syncTabs;
+        if (props.offlineQueue !== undefined)
+          node.offlineQueue = props.offlineQueue;
+        if (props.optimistic !== undefined) node.optimistic = props.optimistic;
+        if (props.ssr !== undefined) node.ssr = props.ssr;
+        if (props.progressive !== undefined)
+          node.progressive = props.progressive;
+        if (props.conflictRule !== undefined)
+          node.conflictRule = props.conflictRule;
+        if (props.updatedAt !== undefined) node.updatedAt = props.updatedAt;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.print !== undefined) node.print = props.print;
+        if (props.failSafe !== undefined) node.failSafe = props.failSafe;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.locale !== undefined) node.locale = props.locale;
         if (props.keymap !== undefined) node.keymap = props.keymap;
         if (props.enterToggles !== undefined)
           node.enterToggles = props.enterToggles;

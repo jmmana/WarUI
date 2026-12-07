@@ -76,6 +76,19 @@ type NativeElement = HTMLElement & {
   conflict?: 'server' | 'local' | 'ask';
   trackHistory?: boolean;
   testing?: boolean;
+  persistKey?: string;
+  syncTabs?: boolean;
+  offlineQueue?: boolean;
+  optimistic?: boolean;
+  ssr?: boolean;
+  progressive?: boolean;
+  conflictRule?: 'stored' | 'default' | 'newest';
+  updatedAt?: number;
+  lazyParts?: boolean;
+  print?: boolean;
+  failSafe?: '' | 'on' | 'off';
+  timeZone?: string;
+  locale?: string;
   keymap?: string;
   enterToggles?: boolean;
   draggable?: boolean;
@@ -157,6 +170,19 @@ export interface WarSwitchProps extends Omit<
   | 'conflict'
   | 'trackHistory'
   | 'testing'
+  | 'persistKey'
+  | 'syncTabs'
+  | 'offlineQueue'
+  | 'optimistic'
+  | 'ssr'
+  | 'progressive'
+  | 'conflictRule'
+  | 'updatedAt'
+  | 'lazyParts'
+  | 'print'
+  | 'failSafe'
+  | 'timeZone'
+  | 'locale'
   | 'keymap'
   | 'enterToggles'
   | 'draggable'
@@ -243,6 +269,19 @@ export interface WarSwitchProps extends Omit<
   conflict?: 'server' | 'local' | 'ask';
   trackHistory?: boolean;
   testing?: boolean;
+  persistKey?: string;
+  syncTabs?: boolean;
+  offlineQueue?: boolean;
+  optimistic?: boolean;
+  ssr?: boolean;
+  progressive?: boolean;
+  conflictRule?: 'stored' | 'default' | 'newest';
+  updatedAt?: number;
+  lazyParts?: boolean;
+  print?: boolean;
+  failSafe?: '' | 'on' | 'off';
+  timeZone?: string;
+  locale?: string;
   keymap?: string;
   enterToggles?: boolean;
   draggable?: boolean;
@@ -350,6 +389,19 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       conflict,
       trackHistory,
       testing,
+      persistKey,
+      syncTabs,
+      offlineQueue,
+      optimistic,
+      ssr,
+      progressive,
+      conflictRule,
+      updatedAt,
+      lazyParts,
+      print,
+      failSafe,
+      timeZone,
+      locale,
       keymap,
       enterToggles,
       draggable,
@@ -439,6 +491,19 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       if (conflict !== undefined) node.conflict = conflict;
       if (trackHistory !== undefined) node.trackHistory = trackHistory;
       if (testing !== undefined) node.testing = testing;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (syncTabs !== undefined) node.syncTabs = syncTabs;
+      if (offlineQueue !== undefined) node.offlineQueue = offlineQueue;
+      if (optimistic !== undefined) node.optimistic = optimistic;
+      if (ssr !== undefined) node.ssr = ssr;
+      if (progressive !== undefined) node.progressive = progressive;
+      if (conflictRule !== undefined) node.conflictRule = conflictRule;
+      if (updatedAt !== undefined) node.updatedAt = updatedAt;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (print !== undefined) node.print = print;
+      if (failSafe !== undefined) node.failSafe = failSafe;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (locale !== undefined) node.locale = locale;
       if (keymap !== undefined) node.keymap = keymap;
       if (enterToggles !== undefined) node.enterToggles = enterToggles;
       if (draggable !== undefined) node.draggable = draggable;
