@@ -7,17 +7,17 @@ test('shows no-rows and no-match overlays and keeps headers focusable', async ({
 }) => {
   await page.goto('/components/grid/GRID-A03-F03/');
   const status = page.getByRole('status', { name: 'Overlay' });
-  const table = page.getByRole('table', { name: 'Orders' });
+  const table = page.getByRole('grid', { name: 'Orders' });
   await expect(status).toHaveText('No rows to show');
-  await page.getByRole('button', { name: 'Sort by name' }).focus();
+  await page.getByRole('grid', { name: 'Orders' }).getByRole('columnheader', { name: 'name' }).focus();
   await expect(
-    page.getByRole('button', { name: 'Sort by name' }),
+    page.getByRole('grid', { name: 'Orders' }).getByRole('columnheader', { name: 'name' }),
   ).toBeFocused();
   await page.getByLabel('No-rows message').fill('No orders yet');
   await expect(status).toHaveText('No orders yet');
   await page.getByRole('button', { name: 'Load 5 rows' }).click();
   await expect(status).toHaveText('');
-  await expect(table.getByRole('row')).toHaveCount(6);
+  await expect(table).toHaveAttribute('aria-rowcount', '6');
   await page.getByLabel('Quick filter').fill('zzz');
   await expect(status).toHaveText('No rows match the current filter');
   await page.getByLabel('Quick filter').fill('');
