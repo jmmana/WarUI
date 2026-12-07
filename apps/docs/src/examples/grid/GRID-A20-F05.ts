@@ -1,6 +1,6 @@
 import { createGrid, type GridExportValueMode } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const rows = [
   {
@@ -40,36 +40,17 @@ export default {
     blazor: source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const overrideLabel = doc.createElement('label');
-    const override = doc.createElement('input');
-    override.type = 'checkbox';
-    overrideLabel.append(override, ' Export status code');
-    const group = doc.createElement('fieldset');
-    group.setAttribute('role', 'radiogroup');
-    group.setAttribute('aria-label', 'Value mode');
     let valueMode: GridExportValueMode = 'raw';
-    for (const option of ['raw', 'formatted'] as const) {
-      const label = doc.createElement('label');
-      const radio = doc.createElement('input');
-      radio.type = 'radio';
-      radio.name = 'export-value-mode';
-      radio.checked = option === valueMode;
-      radio.addEventListener('change', () => {
-        valueMode = option;
-      });
-      label.append(radio, option);
-      group.append(label);
-    }
-    const preview = doc.createElement('pre');
-    preview.setAttribute('aria-live', 'polite');
+    let override = false;
     const grid = createGrid({
       rows,
-      getRowId: () => 1,
+      batching: 'sync',
+      getRowId: () => '1',
       columns: [
         {
           id: 'amount',
           field: 'amount',
+          header: 'Amount',
           exportFormatter: (value) =>
             new Intl.NumberFormat('en-US', {
               style: 'currency',
@@ -79,6 +60,7 @@ export default {
         {
           id: 'rate',
           field: 'rate',
+          header: 'Rate',
           exportFormatter: (value) =>
             new Intl.NumberFormat('en-US', { style: 'percent' }).format(
               Number(value),
@@ -87,27 +69,51 @@ export default {
         {
           id: 'date',
           field: 'date',
+          header: 'Date',
           exportFormatter: (value) =>
             (value as Date).toLocaleDateString('en-US', { timeZone: 'UTC' }),
         },
         {
           id: 'status',
           field: 'status',
+          header: 'Status',
           exportValueGetter: ({ value }) =>
-            valueMode === 'formatted' && !override.checked ? 'Paid' : value,
+            valueMode === 'formatted' && !override ? 'Paid' : value,
         },
       ],
     });
-    target.append(
-      group,
-      overrideLabel,
-      action(doc, 'Export CSV', () => {
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Invoices',
+      editable: [],
+      selection: 'single',
+      height: 160,
+    });
+    const preview = demo.code('Export preview');
+    preview.setAttribute('aria-live', 'polite');
+    demo.select(
+      'Value mode',
+      [
+        ['raw', 'raw'],
+        ['formatted', 'formatted'],
+      ],
+      (value) => {
+        valueMode = value as GridExportValueMode;
+      },
+      'raw',
+    );
+    demo.toggle('Export status code', false, (on) => {
+      override = on;
+    });
+    demo.button(
+      'Export CSV',
+      () => {
         preview.textContent = grid.exportData({
           format: 'csv',
           valueMode,
         }).text;
-      }),
-      preview,
+      },
+      { primary: true },
     );
   },
 } satisfies Example;

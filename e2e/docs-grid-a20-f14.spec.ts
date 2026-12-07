@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 test('prints all 500 rows and removes the print DOM afterwards', async ({ page }) => {
   await page.goto('/components/grid/GRID-A20-F14/');
   await page.getByRole('button', { name: 'Print', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('afterPrint rowCount=500 printed=true');
+  await expect(page.getByRole('status', { name: 'Print status' })).toContainText('afterPrint rowCount=500 printed=true');
   expect(await page.evaluate(() => (window as unknown as { __prints: number[] }).__prints)).toEqual([500]);
   await expect(page.locator('.wg-print-root')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Print', exact: true })).toBeVisible();
@@ -37,7 +37,7 @@ test('preview shows the full layout; Escape closes and focus returns', async ({ 
   await page.keyboard.press('Escape');
   await expect(page.locator('dialog')).toHaveCount(0);
   await expect(opener).toBeFocused();
-  await expect(page.getByRole('status')).toContainText('printed=false');
+  await expect(page.getByRole('status', { name: 'Print status' })).toContainText('printed=false');
 });
 
 test('preview Print button prints from the dialog', async ({ page }) => {
@@ -48,5 +48,5 @@ test('preview Print button prints from the dialog', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Print' }).click();
   await dialog.getByRole('button', { name: 'Close' }).click();
   expect(await page.evaluate(() => (window as unknown as { __prints: number[] }).__prints)).toEqual([500]);
-  await expect(page.getByRole('status')).toContainText('printed=true');
+  await expect(page.getByRole('status', { name: 'Print status' })).toContainText('printed=true');
 });

@@ -16,8 +16,7 @@ test('downloads a typed XLSX and announces its completion', async ({
   expect(bytes.readUInt32LE(0)).toBe(0x04034b50);
   expect(bytes.toString()).toContain('name="Warehouse"');
   expect(bytes.toString()).toContain('<c r="B2"><v>12.5</v></c>');
-  await expect(page.getByText('Downloaded shipments.xlsx')).toHaveAttribute(
-    'role',
-    'status',
-  );
+  await expect(
+    page.getByRole('status', { name: 'Export status' }),
+  ).toHaveText('Downloaded shipments.xlsx');
 });

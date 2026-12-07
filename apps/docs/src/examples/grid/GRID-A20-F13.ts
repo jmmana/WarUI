@@ -1,7 +1,7 @@
 import { createGrid, type PdfFontSource } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
-import { describe, logPanel } from '../../lib/export-demo.js';
+import { mountGridDemo } from './_demo/index.js';
+import { describe } from '../../lib/export-demo.js';
 
 const source = `const fonts = await Promise.all(['latin', 'arabic', 'cjk'].map(async (name) =>
   ({ data: await (await fetch(\`/fonts/warui-demo-\${name}.ttf\`)).arrayBuffer() })));
@@ -72,34 +72,7 @@ export default {
     'A zero-dependency PDF writer with page size, orientation, fit modes, repeated headers, page numbers, embedded Unicode fonts and a tagged table structure.',
   expectedBehavior:
     'The PDF downloads with the chosen layout. Headers repeat on every page, footers show Page n of m, CJK and Arabic names render with the embedded fonts, and wide tables follow the fit mode.',
-  controls: [
-    {
-      name: 'pageSize',
-      label: 'Page size',
-      type: 'select',
-      default: 'A4',
-      options: [
-        { label: 'A4', value: 'A4' },
-        { label: 'Letter', value: 'Letter' },
-        { label: 'Legal', value: 'Legal' },
-      ],
-    },
-    { name: 'landscape', label: 'Landscape', type: 'checkbox', default: false },
-    {
-      name: 'fitMode',
-      label: 'Fit mode',
-      type: 'select',
-      default: 'fitWidth',
-      options: [
-        { label: 'Fit to width', value: 'fitWidth' },
-        { label: 'Split columns across pages', value: 'splitColumns' },
-        { label: 'Clip', value: 'clip' },
-      ],
-    },
-    { name: 'repeatHeader', label: 'Repeat header', type: 'checkbox', default: true },
-    { name: 'title', label: 'Title', type: 'text', default: 'Filtered transactions' },
-    { name: 'pageNumbers', label: 'Page numbers', type: 'checkbox', default: true },
-  ],
+  controls: [],
   api: [
     { kind: 'Property', name: "exportOptions.format = 'pdf'" },
     { kind: 'Property', name: 'pdf.pageSize', type: "'A4' | 'A3' | 'Letter' | 'Legal' | [width, height]" },
@@ -113,12 +86,13 @@ export default {
     { kind: 'Property', name: 'pdf.tagged', type: 'boolean (default true)' },
   ],
   sources: { html: source, react: source, angular: source, vue: source, blazor: source },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const log = logPanel(doc, 'PDF export log');
     const grid = createGrid({
       rows,
       getRowId: ({ id }) => id,
+      batching: 'sync',
+      defaultColDef: { sortable: true },
       columns: [
         { id: 'id', field: 'id', header: 'ID' },
         { id: 'customer', field: 'customer', header: 'Customer' },
@@ -134,6 +108,24 @@ export default {
         { id: 'note', field: 'note', header: 'Note' },
       ],
     });
+    const demo = mountGridDemo(target, { grid, label: 'Transactions', editable: [] });
+    const log = demo.code('PDF result');
+    log.setAttribute('role', 'log');
+    log.setAttribute('aria-label', 'PDF export log');
+    const state = {
+      pageSize: 'A4',
+      landscape: false,
+      fitMode: 'fitWidth',
+      repeatHeader: true,
+      title: 'Filtered transactions',
+      pageNumbers: true,
+    };
+    demo.select('Page size', [['A4', 'A4'], ['Letter', 'Letter'], ['Legal', 'Legal']], (value) => { state.pageSize = value; }, 'A4');
+    demo.toggle('Landscape', false, (on) => { state.landscape = on; });
+    demo.select('Fit mode', [['fitWidth', 'Fit to width'], ['splitColumns', 'Split columns across pages'], ['clip', 'Clip']], (value) => { state.fitMode = value; }, 'fitWidth');
+    demo.toggle('Repeat header', true, (on) => { state.repeatHeader = on; });
+    demo.input('Title', {}, (value) => { state.title = value; }).value = state.title;
+    demo.toggle('Page numbers', true, (on) => { state.pageNumbers = on; });
     let link: HTMLAnchorElement | undefined;
     const run = (output: 'blob' | 'download') => {
       log.textContent = 'Creating PDF…';
@@ -146,12 +138,12 @@ export default {
             locale: 'en-US',
             timeZone: 'UTC',
             pdf: {
-              pageSize: values.pageSize as 'A4',
-              orientation: values.landscape === true ? 'landscape' : 'portrait',
-              fitMode: values.fitMode as 'fitWidth',
-              repeatHeader: values.repeatHeader !== false,
-              title: String(values.title ?? ''),
-              pageNumbers: values.pageNumbers !== false,
+              pageSize: state.pageSize as 'A4',
+              orientation: state.landscape ? 'landscape' : 'portrait',
+              fitMode: state.fitMode as 'fitWidth',
+              repeatHeader: state.repeatHeader,
+              title: state.title,
+              pageNumbers: state.pageNumbers,
               footer: 'WarGrid demo data',
               keyColumns: ['id', 'customer'],
               font,
@@ -176,14 +168,7 @@ export default {
           log.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`;
         });
     };
-    target.append(
-      action(doc, 'Create PDF', () => run('blob')),
-      action(doc, 'Download PDF', () => run('download')),
-      log,
-    );
-    return () => {
-      if (link) URL.revokeObjectURL(link.href);
-      grid.dispose();
-    };
+    demo.button('Create PDF', () => run('blob'), { primary: true });
+    demo.button('Download PDF', () => run('download'));
   },
 } satisfies Example;
