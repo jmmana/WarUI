@@ -39,6 +39,23 @@ type NativeElement = HTMLElement & {
   closeButton?: string;
   closeLabel?: string;
   modal?: boolean;
+  messages?: Readonly<Record<string, string>> | undefined;
+  pseudo?: boolean;
+  locale?: string | undefined;
+  textDirection?: 'auto' | 'ltr' | 'rtl';
+  numberFormat?: 'standard' | 'compact';
+  numberingSystem?: string | undefined;
+  eta?: string | number | Date | undefined;
+  etaMode?: 'absolute' | 'relative';
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  amount?: number | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial';
+  showCount?: boolean;
+  maxLabel?: number | undefined;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   density?: 'compact' | 'comfortable' | 'spacious';
   size?: 'sm' | 'md' | 'lg';
@@ -119,6 +136,23 @@ export interface WarBackdropProps extends Omit<
   | 'closeButton'
   | 'closeLabel'
   | 'modal'
+  | 'messages'
+  | 'pseudo'
+  | 'locale'
+  | 'textDirection'
+  | 'numberFormat'
+  | 'numberingSystem'
+  | 'eta'
+  | 'etaMode'
+  | 'calendar'
+  | 'timeZone'
+  | 'amount'
+  | 'currency'
+  | 'unit'
+  | 'unitSystem'
+  | 'showCount'
+  | 'maxLabel'
+  | 'writingMode'
   | 'theme'
   | 'density'
   | 'size'
@@ -200,6 +234,23 @@ export interface WarBackdropProps extends Omit<
   closeButton?: string;
   closeLabel?: string;
   modal?: boolean;
+  messages?: Readonly<Record<string, string>> | undefined;
+  pseudo?: boolean;
+  locale?: string | undefined;
+  textDirection?: 'auto' | 'ltr' | 'rtl';
+  numberFormat?: 'standard' | 'compact';
+  numberingSystem?: string | undefined;
+  eta?: string | number | Date | undefined;
+  etaMode?: 'absolute' | 'relative';
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  amount?: number | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  unitSystem?: 'metric' | 'imperial';
+  showCount?: boolean;
+  maxLabel?: number | undefined;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   density?: 'compact' | 'comfortable' | 'spacious';
   size?: 'sm' | 'md' | 'lg';
@@ -302,6 +353,23 @@ export const WarBackdrop = forwardRef<HTMLElement, WarBackdropProps>(
       closeButton,
       closeLabel,
       modal,
+      messages,
+      pseudo,
+      locale,
+      textDirection,
+      numberFormat,
+      numberingSystem,
+      eta,
+      etaMode,
+      calendar,
+      timeZone,
+      amount,
+      currency,
+      unit,
+      unitSystem,
+      showCount,
+      maxLabel,
+      writingMode,
       theme,
       density,
       size,
@@ -393,6 +461,23 @@ export const WarBackdrop = forwardRef<HTMLElement, WarBackdropProps>(
       if (closeButton !== undefined) node.closeButton = closeButton;
       if (closeLabel !== undefined) node.closeLabel = closeLabel;
       if (modal !== undefined) node.modal = modal;
+      if (messages !== undefined) node.messages = messages;
+      if (pseudo !== undefined) node.pseudo = pseudo;
+      if (locale !== undefined) node.locale = locale;
+      if (textDirection !== undefined) node.textDirection = textDirection;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (eta !== undefined) node.eta = eta;
+      if (etaMode !== undefined) node.etaMode = etaMode;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (amount !== undefined) node.amount = amount;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (unitSystem !== undefined) node.unitSystem = unitSystem;
+      if (showCount !== undefined) node.showCount = showCount;
+      if (maxLabel !== undefined) node.maxLabel = maxLabel;
+      if (writingMode !== undefined) node.writingMode = writingMode;
       if (theme !== undefined) node.theme = theme;
       if (density !== undefined) node.density = density;
       if (size !== undefined) node.size = size;

@@ -39,3 +39,18 @@ export {
   type WarBackdropThemeResult,
   type WarBackdropTokenExportOptions,
 } from './backdrop-theming.js';
+export {
+  abbreviateBackdropLabel,
+  fillTemplate,
+  formatBackdropDate,
+  formatBackdropNumber,
+  formatBackdropQuantity,
+  formatIcuPlural,
+  isolateBidi,
+  normalizeDigits,
+  sortBackdropLabels,
+  toBackdropPseudoLocale,
+  truncateBackdropMiddle,
+  validateIcuPlural,
+  type WarBackdropUnitSystem,
+} from './backdrop-i18n.js';
