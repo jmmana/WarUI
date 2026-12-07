@@ -480,3 +480,37 @@ test('normalises invalid tone, appearance, size and shape', async () => {
   expect(el.tone).toBe('danger');
   expect(el.shape).toBe('pill');
 });
+
+test('A02 labels, icons, badge, loading, indicator, fallback', async () => {
+  const el = await add((e) => {
+    e.setAttribute('unpressed-label', 'Follow');
+    e.setAttribute('pressed-label', 'Following');
+    e.setAttribute('unpressed-icon', 'a');
+    e.setAttribute('pressed-icon', 'b');
+    e.setAttribute('badge', '4');
+    e.setAttribute('indicator', 'check');
+    e.setAttribute('shortcut', 'Ctrl+B');
+  });
+  const root = el.shadowRoot!;
+  expect(base(el).getAttribute('aria-label')).toBe('Follow');
+  expect(root.querySelector('[part=icon]')?.textContent).toBe('a');
+  expect(root.querySelector('[part=badge]')?.textContent).toBe('4');
+  expect(base(el).getAttribute('aria-keyshortcuts')).toBe('Ctrl+B');
+  pointer(el);
+  await el.updateComplete;
+  expect(base(el).getAttribute('aria-label')).toBe('Following');
+  expect(root.querySelector('[part=icon]')?.textContent).toBe('b');
+  expect(root.querySelector('[part=indicator]')).not.toBeNull();
+  el.setAttribute('loading', '');
+  await el.updateComplete;
+  pointer(el);
+  expect(el.pressed).toBe(true);
+  expect(root.querySelector('[part=spinner]')).not.toBeNull();
+});
+
+test('A02 slot text becomes the accessible name', async () => {
+  const el = await add();
+  await new Promise((r) => setTimeout(r, 0));
+  await el.updateComplete;
+  expect(base(el).getAttribute('aria-label')).toBe('Pin');
+});

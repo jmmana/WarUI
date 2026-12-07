@@ -1,4 +1,10 @@
-import { css, html, type CSSResultGroup, type PropertyValues } from 'lit';
+import {
+  css,
+  html,
+  nothing,
+  type CSSResultGroup,
+  type PropertyValues,
+} from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -107,6 +113,19 @@ export class WarToggleButton extends WarElement {
     appearance: { reflect: true },
     size: { reflect: true },
     shape: { reflect: true },
+    pressedLabel: { attribute: 'pressed-label' },
+    unpressedLabel: { attribute: 'unpressed-label' },
+    icon: { reflect: true },
+    pressedIcon: { attribute: 'pressed-icon' },
+    unpressedIcon: { attribute: 'unpressed-icon' },
+    badge: { reflect: true },
+    badgeVariant: { attribute: 'badge-variant', reflect: true },
+    loading: { type: Boolean, reflect: true },
+    shortcut: { reflect: true },
+    tooltip: { reflect: true },
+    indicator: { reflect: true },
+    wrapLabel: { type: Boolean, attribute: 'wrap-label', reflect: true },
+    slotText: { state: true },
     disabledByForm: { state: true },
   };
 
@@ -179,6 +198,78 @@ export class WarToggleButton extends WarElement {
         aspect-ratio: 1;
         padding-inline: var(--war-space-xs);
       }
+      [part='label'] {
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      :host([wrap-label]) [part='label'] {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: center;
+      }
+      :host {
+        max-inline-size: 100%;
+      }
+      [part='icon'],
+      [part='indicator'],
+      [part='shortcut'] {
+        flex: none;
+      }
+      [part='shortcut'] {
+        opacity: 0.7;
+        font-size: 0.8em;
+        font-family: var(--war-font-family-mono, monospace);
+      }
+      [part='badge'] {
+        flex: none;
+        min-inline-size: 1.4em;
+        padding-inline: 0.4em;
+        border-radius: 999px;
+        text-align: center;
+        font-size: 0.8em;
+        background: var(--war-color-surface-variant, rgb(0 0 0 / 20%));
+        color: inherit;
+      }
+      [part='badge'][data-variant='accent'] {
+        background: var(--war-color-danger);
+        color: var(--war-color-on-danger);
+      }
+      [part='badge'][data-variant='subtle'] {
+        background: transparent;
+        border: 1px solid currentColor;
+      }
+      [part='spinner'] {
+        flex: none;
+        inline-size: 1em;
+        block-size: 1em;
+        border: 2px solid currentColor;
+        border-inline-end-color: transparent;
+        border-radius: 50%;
+        animation: war-tb-spin 0.8s linear infinite;
+      }
+      @keyframes war-tb-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [part='spinner'] {
+          animation: none;
+        }
+      }
+      [part='indicator'][data-kind='dot']::before {
+        content: '';
+        display: inline-block;
+        inline-size: 0.5em;
+        block-size: 0.5em;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      [part='indicator'][data-kind='check']::before {
+        content: '\2713';
+      }
       ${toneStyles('toggle-button')}
     `,
   ];
@@ -188,11 +279,31 @@ export class WarToggleButton extends WarElement {
   declare unpressedValue: string | undefined;
   declare name: string;
   declare submitWhenUnpressed: boolean;
+  declare pressedLabel: string | undefined;
+  declare unpressedLabel: string | undefined;
+  declare icon: string | undefined;
+  declare pressedIcon: string | undefined;
+  declare unpressedIcon: string | undefined;
+  declare badge: string | undefined;
+  declare badgeVariant: string | undefined;
+  declare loading: boolean;
+  declare shortcut: string | undefined;
+  declare tooltip: string | undefined;
+  declare indicator: string | undefined;
+  declare wrapLabel: boolean;
+  declare private slotText: string;
   declare disabled: boolean;
   declare readOnly: boolean;
   declare trackHistory: boolean;
   declare label: string;
-  declare tone: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info' | undefined;
+  declare tone:
+    | 'primary'
+    | 'neutral'
+    | 'success'
+    | 'warning'
+    | 'danger'
+    | 'info'
+    | undefined;
   declare appearance: 'filled' | 'outlined' | 'soft' | undefined;
   declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   declare shape: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
@@ -215,6 +326,9 @@ export class WarToggleButton extends WarElement {
   constructor() {
     super();
     this.defaultPressed = false;
+    this.slotText = '';
+    this.loading = false;
+    this.wrapLabel = false;
     this.name = '';
     this.submitWhenUnpressed = false;
     this.disabled = false;
@@ -432,7 +546,7 @@ export class WarToggleButton extends WarElement {
   private readonly handleClick = (event: MouseEvent): void => {
     const keyboard = this.keyActivation || event.detail === 0;
     this.keyActivation = false;
-    if (this.hardDisabled || this.readOnly) {
+    if (this.hardDisabled || this.readOnly || this.loading) {
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
@@ -462,22 +576,73 @@ export class WarToggleButton extends WarElement {
     }
   };
 
+  protected override firstUpdated(): void {
+    const own = Array.from(this.childNodes)
+      .filter((n) => !(n instanceof Element && n.hasAttribute('slot')))
+      .map((n) => n.textContent ?? '')
+      .join('')
+      .trim();
+    if (own && own !== this.slotText) this.slotText = own;
+  }
+
+  private readonly onSlot = (event: Event): void => {
+    const slot = event.target as HTMLSlotElement;
+    this.slotText = slot
+      .assignedNodes({ flatten: true })
+      .map((n) => n.textContent ?? '')
+      .join('')
+      .trim();
+  };
+
   override render() {
+    const on = this.pressedState;
+    const text =
+      (on ? this.pressedLabel : this.unpressedLabel) ||
+      this.label.trim() ||
+      this.slotText ||
+      '';
+    const glyph = (on ? this.pressedIcon : this.unpressedIcon) || this.icon;
+    const badge = String(this.badge ?? '').trim();
+    const kind =
+      this.indicator === 'check' || this.indicator === 'dot'
+        ? this.indicator
+        : undefined;
+    const variant = ['accent', 'subtle'].includes(String(this.badgeVariant))
+      ? String(this.badgeVariant)
+      : 'default';
+    const hasVisible = !!(this.pressedLabel || this.unpressedLabel);
     return html`<button
       part="base"
       type="button"
       ?disabled=${this.hardDisabled}
-      aria-pressed=${String(this.pressedState)}
+      aria-pressed=${String(on)}
+      aria-busy=${ifDefined(this.loading ? 'true' : undefined)}
       aria-disabled=${ifDefined(this.hardDisabled ? 'true' : undefined)}
       aria-readonly=${ifDefined(this.readOnly ? 'true' : undefined)}
-      aria-label=${ifDefined(this.label.trim() || undefined)}
+      aria-label=${ifDefined((hasVisible ? text : this.label.trim() || text) || undefined)}
+      aria-keyshortcuts=${ifDefined(this.shortcut || undefined)}
+      title=${ifDefined(this.tooltip || (this.shortcut ? `${text} (${this.shortcut})` : undefined))}
       @click=${this.handleClick}
       @keydown=${this.handleKeydown}
       @blur=${this.handleBlur}
     >
-      <span part="start"><slot name="start"></slot></span>
-      <span part="label"><slot></slot></span>
-      <span part="end"><slot name="end"></slot></span>
+      ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}
+      ${kind && on ? html`<span part="indicator" data-kind=${kind} aria-hidden="true"></span>` : nothing}
+      <span part="start"
+        ><slot name="start"></slot><slot name="prefix"></slot
+      ></span>
+      ${glyph ? html`<span part="icon" aria-hidden="true">${glyph}</span>` : nothing}
+      <span part="label"
+        >${hasVisible ? text : nothing}<slot
+          ?hidden=${hasVisible}
+          @slotchange=${this.onSlot}
+        ></slot
+      ></span>
+      ${badge ? html`<span part="badge" data-variant=${variant}>${badge}</span>` : nothing}
+      ${this.shortcut ? html`<span part="shortcut" aria-hidden="true">${this.shortcut}</span>` : nothing}
+      <span part="end"
+        ><slot name="end"></slot><slot name="suffix"></slot
+      ></span>
     </button>`;
   }
 }
