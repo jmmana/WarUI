@@ -4,7 +4,8 @@ import {
   createRangeSelection,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
+import { cellOf, markRange } from './_demo/cells.js';
 
 const source = `const copy = createClipboardCopy(grid, {
   selection,
@@ -26,24 +27,7 @@ export default {
   description: 'Copy a selected block of orders as TSV and as an HTML table.',
   expectedBehavior:
     'Copy writes the range and the previews show tab and newline separated text.',
-  controls: [
-    {
-      name: 'headers',
-      label: 'Include headers',
-      type: 'checkbox',
-      default: true,
-    },
-    {
-      name: 'mode',
-      label: 'Value mode',
-      type: 'select',
-      default: 'raw',
-      options: [
-        { value: 'raw', label: 'raw' },
-        { value: 'formatted', label: 'formatted' },
-      ],
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Method', name: 'createClipboardCopy' },
     { kind: 'Method', name: 'copySelection' },
@@ -57,7 +41,8 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+
+  render(target) {
     const doc = target.ownerDocument;
     const grid = createGrid<Order>({
       rows: orders,
@@ -86,66 +71,73 @@ export default {
       if (id === 'paid') return row.paid ? 'Yes' : 'No';
       return String(row.id);
     };
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    const plain = doc.createElement('textarea');
-    plain.readOnly = true;
-    plain.rows = 6;
-    plain.setAttribute('aria-label', 'Plain text preview');
-    const html = doc.createElement('textarea');
-    html.readOnly = true;
-    html.rows = 6;
-    html.setAttribute('aria-label', 'HTML preview');
-    const copy = createClipboardCopy(grid, {
-      selection,
-      clipboard: { includeHeaders: values.headers === true },
-      valueMode: values.mode === 'formatted' ? 'formatted' : 'raw',
-      formatCell: fmt,
-      writeClipboard: async (data) => {
-        try {
-          await doc.defaultView?.navigator.clipboard.writeText(
-            data['text/plain'],
-          );
-        } catch {
-          // Preview still shows the payload when the clipboard is blocked.
-        }
+    const demo = mountGridDemo<Order>(target, {
+      grid,
+      label: 'Orders',
+      height: 240,
+      selection: 'none',
+      editable: [],
+      hideStatus: true,
+      renderCell: (host, row, columnId) => {
+        const { el, rowIndex, columnIndex } = cellOf(host);
+        markRange(el, selection.isCellSelected(rowIndex, columnIndex));
+        host.textContent = fmt(row, columnId);
       },
     });
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Orders';
-    const head = table.createTHead().insertRow();
-    for (const c of grid.getColumns()) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = c.header ?? c.id;
-      head.append(th);
-    }
-    const body = table.createTBody();
-    for (const row of orders) {
-      const tr = body.insertRow();
-      for (const c of grid.getColumns())
-        tr.insertCell().textContent = fmt(row, c.id);
-    }
-    const selectBlock = action(doc, 'Select orders block', () => {
+    let includeHeaders = true;
+    let valueMode: 'raw' | 'formatted' = 'raw';
+    demo.toggle('Include headers', true, (on) => {
+      includeHeaders = on;
+    });
+    demo.select(
+      'Value mode',
+      [
+        ['raw', 'raw'],
+        ['formatted', 'formatted'],
+      ],
+      (value) => {
+        valueMode = value === 'formatted' ? 'formatted' : 'raw';
+      },
+    );
+    demo.button('Select orders block', () => {
       selection.pointerDown({ rowIndex: 0, columnIndex: 0 });
       selection.pointerMove({ rowIndex: 2, columnIndex: 3 });
       selection.pointerUp();
-      table.style.outline = '2px solid royalblue';
-      status.textContent = 'Range selected';
+      demo.refresh();
+      status.value = 'Range selected';
     });
-    const run = action(doc, 'Copy range', () => {
+    demo.button('Copy range', () => {
+      const copy = createClipboardCopy(grid, {
+        selection,
+        clipboard: { includeHeaders },
+        valueMode,
+        formatCell: fmt,
+        writeClipboard: async (data) => {
+          try {
+            await doc.defaultView?.navigator.clipboard.writeText(
+              data['text/plain'],
+            );
+          } catch {
+            // Preview still shows the payload when the clipboard is blocked.
+          }
+        },
+      });
       void copy.copySelection().then((r) => {
-        status.textContent = r.message;
+        status.value = r.message;
         plain.value = r.plain;
         html.value = r.html;
-        if (r.ok) {
-          table.style.outline = '2px solid seagreen';
-          doc.defaultView?.setTimeout(() => {
-            table.style.outline = '';
-          }, 400);
-        }
       });
     });
-    target.append(selectBlock, run, status, table, plain, html);
+    const status = demo.output('Copy result', '', 'Clipboard');
+    const preview = (label: string) => {
+      const area = doc.createElement('textarea');
+      area.readOnly = true;
+      area.rows = 6;
+      area.setAttribute('aria-label', label);
+      demo.box('Payload').append(area);
+      return area;
+    };
+    const plain = preview('Plain text preview');
+    const html = preview('HTML preview');
   },
 } satisfies Example;
