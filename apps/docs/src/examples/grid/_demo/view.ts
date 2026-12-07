@@ -265,6 +265,28 @@ export function mountGridView<TRow extends object>(
   const totalWidth = () =>
     columns.reduce((sum, column) => sum + widthOf(column), 0);
 
+  const pinCell = (el: HTMLElement, index: number) => {
+    const map = options.pinned?.();
+    const side = map?.[columns[index]?.id ?? ''];
+    el.classList.remove('pinned', 'pinned-left', 'pinned-right');
+    el.style.removeProperty('inset-inline-start');
+    el.style.removeProperty('inset-inline-end');
+    if (!side) return;
+    el.classList.add('pinned', `pinned-${side}`);
+    let offset = 0;
+    if (side === 'left') {
+      for (let i = 0; i < index; i++)
+        if (map?.[columns[i]?.id ?? ''] === 'left')
+          offset += widthOf(columns[i] as ColumnDef<TRow>);
+      el.style.insetInlineStart = `${offset}px`;
+    } else {
+      for (let i = index + 1; i < columns.length; i++)
+        if (map?.[columns[i]?.id ?? ''] === 'right')
+          offset += widthOf(columns[i] as ColumnDef<TRow>);
+      el.style.insetInlineEnd = `${offset}px`;
+    }
+  };
+
   const measure = () => {
     const value = parseFloat(
       getComputedStyle(frame).getPropertyValue('--wgd-row-h'),
@@ -417,6 +439,8 @@ export function mountGridView<TRow extends object>(
         handle.setAttribute('aria-hidden', 'true');
         handle.dataset.resize = String(index);
         cell.append(handle);
+        pinCell(cell, index);
+        options.decorateHeader?.(cell, column.id, index);
         return cell;
       }),
     );
@@ -438,6 +462,7 @@ export function mountGridView<TRow extends object>(
     cell.style.inlineSize = `${widthOf(column)}px`;
     cell.style.flexGrow = colIndex === columns.length - 1 ? '1' : '';
     cell.tabIndex = isActive ? 0 : -1;
+    pinCell(cell, colIndex);
     if (!grid || disposedGrid) {
       cell.className = classes.join(' ');
       return;
@@ -472,7 +497,9 @@ export function mountGridView<TRow extends object>(
         cell.replaceChildren(host);
       }
       host.replaceChildren();
-      if (options.renderCell(host as HTMLElement, row, column.id, value) !== false)
+      if (
+        options.renderCell(host as HTMLElement, row, column.id, value) !== false
+      )
         return;
       delete (host as HTMLElement).dataset.custom;
     }
