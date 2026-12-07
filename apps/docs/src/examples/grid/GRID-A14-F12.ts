@@ -284,23 +284,32 @@ export default {
       const [y, m] = focusIso.split('-').map(Number) as [number, number];
       const selected = editor.fromStored(current());
       const month = editor.getMonth(y, m, selected);
-      const table = doc.createElement('table');
+      const table = doc.createElement('div');
       table.setAttribute('role', 'grid');
       table.setAttribute('aria-label', month.label);
-      table.createCaption().textContent = month.label;
-      const head = table.createTHead().insertRow();
+      const caption = doc.createElement('div');
+      caption.textContent = month.label;
+      caption.style.fontWeight = '600';
+      const head = doc.createElement('div');
+      head.setAttribute('role', 'row');
+      head.style.display = 'grid';
+      head.style.gridTemplateColumns = 'repeat(7, minmax(2.5rem, 1fr))';
       for (const w of month.weekdays) {
-        const th = doc.createElement('th');
-        th.scope = 'col';
+        const th = doc.createElement('div');
+        th.setAttribute('role', 'columnheader');
         th.textContent = w.short;
         th.setAttribute('aria-label', w.long);
         head.append(th);
       }
-      const body = table.createTBody();
+      table.append(head);
       for (const week of month.weeks) {
-        const tr = body.insertRow();
+        const tr = doc.createElement('div');
+        tr.setAttribute('role', 'row');
+        tr.style.display = 'grid';
+        tr.style.gridTemplateColumns = 'repeat(7, minmax(2.5rem, 1fr))';
         for (const day of week) {
-          const td = tr.insertCell();
+          const td = doc.createElement('div');
+          td.setAttribute('role', 'gridcell');
           td.textContent = String(day.day);
           td.dataset.iso = day.iso;
           td.tabIndex = day.iso === focusIso ? 0 : -1;
@@ -310,7 +319,9 @@ export default {
           ))
             td.setAttribute(k, String(v));
           td.addEventListener('click', () => choose(day.iso));
+          tr.append(td);
         }
+        table.append(tr);
       }
       table.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
@@ -327,7 +338,7 @@ export default {
         focusIso = next;
         draw(true);
       });
-      dialog.replaceChildren(table);
+      dialog.replaceChildren(caption, table);
       if (focus)
         (table.querySelector('[tabindex="0"]') as HTMLElement | null)?.focus();
     };
