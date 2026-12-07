@@ -54,6 +54,18 @@ type NativeElement = HTMLElement & {
   messages?: string[] | undefined;
   priority?: 'all' | 'primary' | 'auto';
   detailsOpen?: boolean;
+  autoClose?: boolean;
+  duration?: number;
+  durationBySeverity?: { [severity: string]: number } | undefined;
+  pauseOnHover?: boolean;
+  pauseOnFocus?: boolean;
+  transitionDuration?: number;
+  persistent?: boolean;
+  queue?: string;
+  queuePriority?: number;
+  showProgress?: boolean;
+  progressType?: 'bar' | 'thin';
+  historySize?: number;
 };
 
 @Component({
@@ -114,6 +126,20 @@ export class WarAlert {
   readonly messages = input<string[] | undefined>();
   readonly priority = input<'all' | 'primary' | 'auto'>();
   readonly detailsOpen = input<boolean>();
+  readonly autoClose = input<boolean>();
+  readonly duration = input<number>();
+  readonly durationBySeverity = input<
+    { [severity: string]: number } | undefined
+  >();
+  readonly pauseOnHover = input<boolean>();
+  readonly pauseOnFocus = input<boolean>();
+  readonly transitionDuration = input<number>();
+  readonly persistent = input<boolean>();
+  readonly queue = input<string>();
+  readonly queuePriority = input<number>();
+  readonly showProgress = input<boolean>();
+  readonly progressType = input<'bar' | 'thin'>();
+  readonly historySize = input<number>();
   readonly dismiss = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -213,6 +239,32 @@ export class WarAlert {
       if (priority !== undefined) control.priority = priority;
       const detailsOpen = this.detailsOpen();
       if (detailsOpen !== undefined) control.detailsOpen = detailsOpen;
+      const autoClose = this.autoClose();
+      if (autoClose !== undefined) control.autoClose = autoClose;
+      const duration = this.duration();
+      if (duration !== undefined) control.duration = duration;
+      const durationBySeverity = this.durationBySeverity();
+      if (durationBySeverity !== undefined)
+        control.durationBySeverity = durationBySeverity;
+      const pauseOnHover = this.pauseOnHover();
+      if (pauseOnHover !== undefined) control.pauseOnHover = pauseOnHover;
+      const pauseOnFocus = this.pauseOnFocus();
+      if (pauseOnFocus !== undefined) control.pauseOnFocus = pauseOnFocus;
+      const transitionDuration = this.transitionDuration();
+      if (transitionDuration !== undefined)
+        control.transitionDuration = transitionDuration;
+      const persistent = this.persistent();
+      if (persistent !== undefined) control.persistent = persistent;
+      const queue = this.queue();
+      if (queue !== undefined) control.queue = queue;
+      const queuePriority = this.queuePriority();
+      if (queuePriority !== undefined) control.queuePriority = queuePriority;
+      const showProgress = this.showProgress();
+      if (showProgress !== undefined) control.showProgress = showProgress;
+      const progressType = this.progressType();
+      if (progressType !== undefined) control.progressType = progressType;
+      const historySize = this.historySize();
+      if (historySize !== undefined) control.historySize = historySize;
     });
   }
 

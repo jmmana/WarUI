@@ -43,6 +43,10 @@ export type WarAlertDensity = (typeof DENSITIES)[number];
 export type WarAlertAccentPosition = (typeof POSITIONS)[number];
 export type WarAlertSurface = (typeof SURFACES)[number];
 
+const queues = new Map<string, Set<WarAlert>>();
+const dismissedHistory: WarAlert[] = [];
+let historyLimit = 10;
+
 /**
  * Shows a severity-colored message with an icon and an accessible announcement.
  * @tag war-alert
@@ -130,6 +134,21 @@ export class WarAlert extends WarElement {
     messages: { attribute: false },
     priority: { type: String },
     detailsOpen: { state: true },
+    autoClose: { type: Boolean, attribute: 'auto-close' },
+    duration: { type: Number },
+    durationBySeverity: { attribute: false },
+    pauseOnHover: { attribute: 'pause-on-hover', converter: defaultTrue },
+    pauseOnFocus: { attribute: 'pause-on-focus', converter: defaultTrue },
+    transitionDuration: { type: Number, attribute: 'transition-duration' },
+    persistent: { type: Boolean },
+    queue: { type: String },
+    queuePriority: { type: Number, attribute: 'queue-priority' },
+    showProgress: { type: Boolean, attribute: 'show-progress' },
+    progressType: { type: String, attribute: 'progress-type' },
+    historySize: { type: Number, attribute: 'history-size' },
+    waiting: { state: true },
+    paused: { state: true },
+    lifecycle: { state: true },
   };
 
   static override styles = [WarElement.styles, alertStyles];
@@ -188,6 +207,30 @@ export class WarAlert extends WarElement {
   declare messages: string[] | undefined;
   declare priority: 'all' | 'primary' | 'auto';
   declare detailsOpen: boolean;
+  declare autoClose: boolean;
+  declare duration: number;
+  declare durationBySeverity: { [severity: string]: number } | undefined;
+  declare pauseOnHover: boolean;
+  declare pauseOnFocus: boolean;
+  declare transitionDuration: number;
+  declare persistent: boolean;
+  declare queue: string;
+  declare queuePriority: number;
+  declare showProgress: boolean;
+  declare progressType: 'bar' | 'thin';
+  declare historySize: number;
+  declare private waiting: boolean;
+  declare private paused: boolean;
+  declare private lifecycle: 'closed' | 'entering' | 'open' | 'exiting';
+  #timer: ReturnType<typeof setTimeout> | undefined;
+  #exitTimer: ReturnType<typeof setTimeout> | undefined;
+  #remaining = 0;
+  #startedAt = 0;
+  #armed = false;
+  #hover = false;
+  #focus = false;
+  #ready = false;
+  #queueName = '';
 
   private readonly localize = new LocalizeController(this);
   private readonly severityContext = new SeverityContext(this, () =>
@@ -234,6 +277,158 @@ export class WarAlert extends WarElement {
     this.messages = undefined;
     this.priority = 'all';
     this.detailsOpen = false;
+    this.autoClose = false;
+    this.duration = 5000;
+    this.durationBySeverity = undefined;
+    this.pauseOnHover = true;
+    this.pauseOnFocus = true;
+    this.transitionDuration = 0;
+    this.persistent = false;
+    this.queue = '';
+    this.queuePriority = 0;
+    this.showProgress = false;
+    this.progressType = 'bar';
+    this.historySize = 10;
+    this.waiting = false;
+    this.paused = false;
+    this.lifecycle = 'open';
+  }
+
+  // ---- lifecycle ------------------------------------------------------------------
+
+  /** `closed`, `entering`, `open` or `exiting`. */
+  get state(): 'closed' | 'entering' | 'open' | 'exiting' {
+    return this.lifecycle;
+  }
+
+  /** Milliseconds left before auto-close (0 when no timer runs). */
+  get remainingTime(): number {
+    if (!this.#armed) return 0;
+    if (this.paused || !this.#timer) return Math.max(0, this.#remaining);
+    return Math.max(0, this.#remaining - (Date.now() - this.#startedAt));
+  }
+
+  /** Alerts dismissed in this page, newest last (capped by `historySize`). */
+  get history(): readonly WarAlert[] {
+    return [...dismissedHistory];
+  }
+
+  /** Closes the alert (alias of `dismiss()`). */
+  close(): boolean {
+    return this.dismiss();
+  }
+  hide(): boolean {
+    return this.dismiss();
+  }
+  show(): void {
+    if (this.persistent && this.id) {
+      try {
+        localStorage.removeItem(`war-alert:dismissed:${this.id}`);
+      } catch {
+        /* storage may be unavailable */
+      }
+    }
+    this.open = true;
+  }
+  toggle(): void {
+    if (this.open) this.dismiss();
+    else this.show();
+  }
+  /** Reopens the most recently dismissed alert; returns it. */
+  restoreLast(): WarAlert | undefined {
+    const last = dismissedHistory.pop();
+    last?.show();
+    return last;
+  }
+
+  private effectiveDuration(): number {
+    const own = this.durationBySeverity?.[this.effectiveSeverity];
+    return typeof own === 'number' ? own : this.duration;
+  }
+
+  private armTimer(): void {
+    clearTimeout(this.#timer);
+    this.#timer = undefined;
+    const ms = this.autoClose ? this.effectiveDuration() : 0;
+    if (ms <= 0) {
+      this.#armed = false;
+      return;
+    }
+    this.#armed = true;
+    this.#remaining = ms;
+    this.#startedAt = Date.now();
+    this.syncPause();
+    if (!this.paused) this.runTimer();
+  }
+
+  private runTimer(): void {
+    this.#startedAt = Date.now();
+    this.#timer = setTimeout(() => {
+      this.#timer = undefined;
+      this.dismiss();
+    }, this.#remaining);
+  }
+
+  private syncPause(): void {
+    const paused =
+      (this.#hover && this.pauseOnHover) || (this.#focus && this.pauseOnFocus);
+    if (paused === this.paused) return;
+    if (paused && this.#timer) {
+      this.#remaining -= Date.now() - this.#startedAt;
+      clearTimeout(this.#timer);
+      this.#timer = undefined;
+    } else if (!paused && this.#armed && !this.#timer) this.runTimer();
+    this.paused = paused;
+  }
+
+  private readonly onEnter = (): void => {
+    this.#hover = true;
+    this.syncPause();
+  };
+  private readonly onLeave = (): void => {
+    this.#hover = false;
+    this.syncPause();
+  };
+  private readonly onFocusIn = (): void => {
+    this.#focus = true;
+    this.syncPause();
+  };
+  private readonly onFocusOut = (): void => {
+    this.#focus = false;
+    this.syncPause();
+  };
+
+  private setLifecycle(next: 'closed' | 'entering' | 'open' | 'exiting'): void {
+    if (next === this.lifecycle) return;
+    const from = this.lifecycle;
+    this.lifecycle = next;
+    if (this.#ready) this.emit('state-change', { from, to: next });
+  }
+
+  private static refreshQueue(name: string): void {
+    const set = queues.get(name);
+    if (!set) return;
+    const live = [...set].filter((alert) => alert.open);
+    live.sort((a, b) => b.queuePriority - a.queuePriority);
+    live.forEach((alert, index) => {
+      alert.waiting = index > 0;
+    });
+    for (const alert of set) if (!alert.open) alert.waiting = false;
+  }
+
+  private syncQueue(): void {
+    if (this.#queueName !== this.queue) {
+      if (this.#queueName) {
+        queues.get(this.#queueName)?.delete(this);
+        WarAlert.refreshQueue(this.#queueName);
+      }
+      this.#queueName = this.queue;
+      if (this.queue) {
+        if (!queues.has(this.queue)) queues.set(this.queue, new Set());
+        queues.get(this.queue)?.add(this);
+      }
+    }
+    if (this.queue) WarAlert.refreshQueue(this.queue);
   }
 
   /** Resolved name after severity registration, optional inheritance and fallback. */
@@ -252,12 +447,36 @@ export class WarAlert extends WarElement {
     super.connectedCallback();
     severityChanges.addEventListener('change', this.onSeverityRegistered);
     if (this.inheritSeverity) this.severityContext.start();
+    this.addEventListener('pointerenter', this.onEnter);
+    this.addEventListener('pointerleave', this.onLeave);
+    this.addEventListener('focusin', this.onFocusIn);
+    this.addEventListener('focusout', this.onFocusOut);
+    if (this.persistent && this.id) {
+      try {
+        if (localStorage.getItem(`war-alert:dismissed:${this.id}`)) this.open = false;
+      } catch {
+        /* storage may be unavailable */
+      }
+    }
     this.requestUpdate();
   }
 
   override disconnectedCallback(): void {
     severityChanges.removeEventListener('change', this.onSeverityRegistered);
     this.severityContext.stop();
+    this.removeEventListener('pointerenter', this.onEnter);
+    this.removeEventListener('pointerleave', this.onLeave);
+    this.removeEventListener('focusin', this.onFocusIn);
+    this.removeEventListener('focusout', this.onFocusOut);
+    clearTimeout(this.#timer);
+    clearTimeout(this.#exitTimer);
+    this.#timer = undefined;
+    this.#armed = false;
+    if (this.#queueName) {
+      queues.get(this.#queueName)?.delete(this);
+      WarAlert.refreshQueue(this.#queueName);
+      this.#queueName = '';
+    }
     this.clearIconListeners();
     this.externalIndicator?.remove();
     this.externalIndicator = undefined;
@@ -271,9 +490,51 @@ export class WarAlert extends WarElement {
     }
   }
 
-  protected override updated(): void {
+  protected override updated(changed: PropertyValues<this>): void {
     this.syncIndicator();
     this.syncIconListeners();
+    historyLimit = Math.max(0, this.historySize);
+    if (changed.has('queue') || changed.has('queuePriority') || changed.has('open'))
+      this.syncQueue();
+    if (changed.has('open') && this.#ready) {
+      if (this.open) {
+        this.setLifecycle('entering');
+        this.emit('enter-start', {});
+        const done = () => {
+          this.setLifecycle('open');
+          this.emit('enter-end', {});
+        };
+        if (this.transitionDuration > 0)
+          this.#exitTimer = setTimeout(done, this.transitionDuration);
+        else done();
+      } else {
+        clearTimeout(this.#exitTimer);
+        this.setLifecycle('closed');
+        this.emit('exit-end', {});
+        this.emit('close', { severity: this.effectiveSeverity });
+        if (!dismissedHistory.includes(this)) dismissedHistory.push(this);
+        while (dismissedHistory.length > historyLimit) dismissedHistory.shift();
+        if (this.persistent && this.id) {
+          try {
+            localStorage.setItem(`war-alert:dismissed:${this.id}`, '1');
+          } catch {
+            /* storage may be unavailable */
+          }
+        }
+      }
+    }
+    const running = this.open && !this.waiting;
+    if (running && (!this.#armed || changed.has('duration') || changed.has('autoClose') || changed.has('durationBySeverity')))
+      this.armTimer();
+    else if (!running && this.#armed) {
+      clearTimeout(this.#timer);
+      this.#timer = undefined;
+      this.#armed = false;
+    }
+    if (!this.#ready) {
+      this.#ready = true;
+      this.lifecycle = this.open ? 'open' : 'closed';
+    }
   }
 
   /** Dismisses the message and its indicator. Returns false when closed or canceled. */
@@ -287,7 +548,13 @@ export class WarAlert extends WarElement {
       )
     )
       return false;
-    this.open = false;
+    this.emit('exit-start', {});
+    if (this.transitionDuration > 0) {
+      this.setLifecycle('exiting');
+      this.#exitTimer = setTimeout(() => {
+        this.open = false;
+      }, this.transitionDuration);
+    } else this.open = false;
     return true;
   }
 
@@ -502,7 +769,7 @@ export class WarAlert extends WarElement {
   }
 
   override render() {
-    const visible = this.open && !this.collapsed;
+    const visible = this.open && !this.collapsed && !this.waiting;
     const name = this.effectiveSeverity;
     const definition = severityFor(name);
     const { tone } = definition;
@@ -532,6 +799,7 @@ export class WarAlert extends WarElement {
         ?data-inactive=${!visible}
         part="base"
         data-severity=${name}
+        data-state=${this.lifecycle}
         data-appearance=${appearance}
         data-density=${density}
         data-elevation=${Math.round(clamp(this.elevation, 0, 2))}
@@ -630,6 +898,15 @@ export class WarAlert extends WarElement {
             : nothing
         }
       </div>
+      ${visible && this.showProgress && this.autoClose && this.effectiveDuration() > 0
+        ? html`<span
+            part="progress"
+            data-type=${this.progressType}
+            ?data-paused=${this.paused}
+            style=${`--alert-duration:${this.effectiveDuration()}ms`}
+            role="presentation"
+          ></span>`
+        : nothing}
       ${
         this.open && this.statusIndicator && !this.target
           ? html` <span

@@ -326,4 +326,43 @@ export const alertStyles = css`
       /* the toggle stays available on every width for the primary priority */
     }
   }
+
+  [part='base'] {
+    position: relative;
+  }
+  [part='base'][data-state='exiting'] {
+    opacity: 0;
+    transition: opacity var(--alert-transition, 150ms);
+  }
+  [part='progress'] {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 4px;
+    background: var(--alert-tone);
+    transform-origin: left center;
+    animation: war-alert-progress var(--alert-duration, 5s) linear forwards;
+  }
+  [part='progress'][data-type='thin'] {
+    block-size: 2px;
+  }
+  [part='progress'][data-paused] {
+    animation-play-state: paused;
+  }
+  :host(:dir(rtl)) [part='progress'] {
+    transform-origin: right center;
+  }
+  @keyframes war-alert-progress {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [part='base'][data-state='exiting'] {
+      transition: none;
+    }
+  }
 `;
