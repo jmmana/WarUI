@@ -6,27 +6,27 @@ test('shows leaf-weighted parent averages and switches aggregators', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A16-F08/');
-  const aggregates = page.getByRole('table', { name: 'Order aggregates' });
+  const aggregates = page.getByRole('grid', { name: 'Order aggregates' });
   const north = aggregates
     .getByRole('row')
     .filter({
       has: page.getByRole('rowheader', { name: 'North', exact: true }),
     });
   await expect(
-    north.getByRole('cell', { name: 'Revenue, sum, 460' }),
+    north.getByRole('gridcell', { name: 'Revenue, sum, 460' }),
   ).toBeVisible();
   await expect(
-    north.getByRole('cell', { name: 'Discount, avg, 8' }),
+    north.getByRole('gridcell', { name: 'Discount, avg, 8' }),
   ).toBeVisible();
   await expect(
-    north.getByRole('cell', { name: 'Quantity, max, 6' }),
+    north.getByRole('gridcell', { name: 'Quantity, max, 6' }),
   ).toBeVisible();
   await expect(
-    aggregates.getByRole('cell', { name: 'Discount, avg, empty' }).first(),
+    aggregates.getByRole('gridcell', { name: 'Discount, avg, empty' }).first(),
   ).toBeVisible();
   await page.getByLabel('Discount aggregator').selectOption('count');
   await expect(
-    north.getByRole('cell', { name: 'Discount, count, 3' }),
+    north.getByRole('gridcell', { name: 'Discount, count, 3' }),
   ).toBeVisible();
   await expect(
     aggregates.getByRole('columnheader', { name: 'Discount' }),
