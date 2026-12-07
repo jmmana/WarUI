@@ -52,7 +52,7 @@ type NativeElement = HTMLElement & {
   labelledBy?: string | undefined;
   describedBy?: string | undefined;
   locale?: string | undefined;
-  i18n?: Partial<WarToggleStrings> | undefined;
+  i18n?: { pressed?: string; notPressed?: string } | undefined;
   announceChanges?: boolean;
   respectReducedMotion?: boolean;
   pressed?: boolean;
@@ -139,7 +139,9 @@ export const WarToggleButton = defineComponent({
     describedBy: { type: null as unknown as PropType<string | undefined> },
     locale: { type: null as unknown as PropType<string | undefined> },
     i18n: {
-      type: null as unknown as PropType<Partial<WarToggleStrings> | undefined>,
+      type: null as unknown as PropType<
+        { pressed?: string; notPressed?: string } | undefined
+      >,
     },
     announceChanges: { type: Boolean, default: undefined },
     respectReducedMotion: { type: Boolean, default: undefined },

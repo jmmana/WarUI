@@ -57,7 +57,7 @@ type NativeElement = HTMLElement & {
   labelledBy?: string | undefined;
   describedBy?: string | undefined;
   locale?: string | undefined;
-  i18n?: Partial<WarToggleStrings> | undefined;
+  i18n?: { pressed?: string; notPressed?: string } | undefined;
   announceChanges?: boolean;
   respectReducedMotion?: boolean;
   pressed?: boolean;
@@ -146,7 +146,9 @@ export class WarToggleButton implements ControlValueAccessor {
   readonly labelledBy = input<string | undefined>();
   readonly describedBy = input<string | undefined>();
   readonly locale = input<string | undefined>();
-  readonly i18n = input<Partial<WarToggleStrings> | undefined>();
+  readonly i18n = input<
+    { pressed?: string; notPressed?: string } | undefined
+  >();
   readonly announceChanges = input<boolean>();
   readonly respectReducedMotion = input<boolean>();
   readonly pressed = input<boolean>();

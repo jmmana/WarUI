@@ -53,7 +53,7 @@ type NativeElement = HTMLElement & {
   labelledBy?: string | undefined;
   describedBy?: string | undefined;
   locale?: string | undefined;
-  i18n?: Partial<WarToggleStrings> | undefined;
+  i18n?: { pressed?: string; notPressed?: string } | undefined;
   announceChanges?: boolean;
   respectReducedMotion?: boolean;
   pressed?: boolean;
@@ -151,7 +151,7 @@ export interface WarToggleButtonProps extends Omit<
   labelledBy?: string | undefined;
   describedBy?: string | undefined;
   locale?: string | undefined;
-  i18n?: Partial<WarToggleStrings> | undefined;
+  i18n?: { pressed?: string; notPressed?: string } | undefined;
   announceChanges?: boolean;
   respectReducedMotion?: boolean;
   pressed?: boolean;

@@ -16,7 +16,6 @@ import {
   pickToggleLocale,
   toggleConfigValue,
   toggleStateName,
-  type WarToggleStrings,
 } from './toggle-button-intl.js';
 import { WarElement } from '../../base/war-element.js';
 import {
@@ -525,7 +524,7 @@ export class WarToggleButton extends WarElement {
   /** BCP 47 language of the spoken strings and number formatting; empty uses `lang` and `<war-ui-config>`. */
   declare locale: string | undefined;
   /** Partial overrides of the spoken state names. */
-  declare i18n: Partial<WarToggleStrings> | undefined;
+  declare i18n: { pressed?: string; notPressed?: string } | undefined;
   declare announceChanges: boolean;
   declare respectReducedMotion: boolean;
   declare private liveText: string;
