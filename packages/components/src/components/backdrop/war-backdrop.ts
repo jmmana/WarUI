@@ -5,6 +5,12 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr } from '../../base/variants.js';
 import {
+  WAR_BACKDROP_ALIGNS,
+  WAR_BACKDROP_CORNERS,
+  WAR_BACKDROP_SWIPES,
+  lockScroll,
+} from './backdrop-interaction.js';
+import {
   DEFAULT_DURATION,
   MAX_DELAY,
   MAX_DURATION,
@@ -115,6 +121,19 @@ export class WarBackdrop extends WarElement {
     spotlightShape: { attribute: 'spotlight-shape' },
     spotlightRadius: { type: Number, attribute: 'spotlight-radius' },
     safeArea: { type: Boolean, attribute: 'safe-area' },
+    dismissOnClick: { type: Boolean, attribute: 'dismiss-on-click' },
+    dismissOnEscape: { type: Boolean, attribute: 'dismiss-on-escape' },
+    pointer: {},
+    lockScroll: { type: Boolean, attribute: 'lock-scroll' },
+    swipe: {},
+    swipeThreshold: { type: Number, attribute: 'swipe-threshold' },
+    passive: { type: Boolean, reflect: true },
+    closeButton: { attribute: 'close-button' },
+    closeLabel: { attribute: 'close-label' },
+    align: {},
+    passZones: { attribute: 'pass-zones' },
+    hoverDismiss: { type: Number, attribute: 'hover-dismiss' },
+    propagation: {},
     phase: { state: true },
     hole: { state: true },
     failedImage: { state: true },
@@ -133,6 +152,55 @@ export class WarBackdrop extends WarElement {
         inset: 0;
         overflow: hidden;
         overscroll-behavior: contain;
+      }
+      [part='base'].through,
+      [part='base'].through [part='dim'] {
+        pointer-events: none;
+      }
+      [part='base'].through .close {
+        pointer-events: auto;
+      }
+      [part='base'].align-start [part='content'] {
+        justify-items: start;
+      }
+      [part='base'].align-end [part='content'] {
+        justify-items: end;
+      }
+      [part='base'].align-top [part='content'] {
+        align-content: start;
+      }
+      [part='base'].align-bottom [part='content'] {
+        align-content: end;
+      }
+      [part='content'] {
+        overflow: auto;
+        overscroll-behavior: contain;
+      }
+      .close {
+        position: absolute;
+        z-index: 1;
+        inline-size: 2rem;
+        block-size: 2rem;
+        border: 0;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 1.25rem;
+      }
+      .close.top-end {
+        inset-block-start: 0.5rem;
+        inset-inline-end: 0.5rem;
+      }
+      .close.top-start {
+        inset-block-start: 0.5rem;
+        inset-inline-start: 0.5rem;
+      }
+      .close.bottom-end {
+        inset-block-end: 0.5rem;
+        inset-inline-end: 0.5rem;
+      }
+      .close.bottom-start {
+        inset-block-end: 0.5rem;
+        inset-inline-start: 0.5rem;
       }
       [part='base'].absolute {
         position: absolute;
@@ -303,6 +371,25 @@ export class WarBackdrop extends WarElement {
   declare spotlightShape: string;
   declare spotlightRadius: number;
   declare safeArea: boolean;
+  declare dismissOnClick: boolean;
+  declare dismissOnEscape: boolean;
+  declare pointer: string;
+  declare lockScroll: boolean;
+  declare swipe: string;
+  declare swipeThreshold: number;
+  declare passive: boolean;
+  declare closeButton: string;
+  declare closeLabel: string;
+  declare align: string;
+  declare passZones: string;
+  declare hoverDismiss: number;
+  declare propagation: string;
+  /** Hook asked before a user dismissal; return or resolve `false` to keep the backdrop open. */
+  beforeDismiss: (() => boolean | Promise<boolean>) | undefined;
+  #release: (() => void) | undefined;
+  #origin: Element | null = null;
+  #hoverTimer: ReturnType<typeof setTimeout> | undefined;
+  #swipeStart: { x: number; y: number } | undefined;
   declare private phase: WarBackdropState;
   declare private hole: Hole | undefined;
   declare private failedImage: string | undefined;
@@ -331,6 +418,19 @@ export class WarBackdrop extends WarElement {
   constructor() {
     super();
     this.open = false;
+    this.dismissOnClick = false;
+    this.dismissOnEscape = false;
+    this.pointer = 'block';
+    this.lockScroll = false;
+    this.swipe = 'none';
+    this.swipeThreshold = 60;
+    this.passive = false;
+    this.closeButton = '';
+    this.closeLabel = 'Close';
+    this.align = 'center';
+    this.passZones = '';
+    this.hoverDismiss = 0;
+    this.propagation = 'pass';
     this.opacity = 0.5;
     this.color = '';
     this.blurRadius = 0;
@@ -387,11 +487,15 @@ export class WarBackdrop extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.ownerDocument.addEventListener('keydown', this.#onKey);
     this.#wanted = false;
     if (this.open) void this.#request(true, 'property');
   }
 
   override disconnectedCallback(): void {
+    this.ownerDocument.removeEventListener('keydown', this.#onKey);
+    this.#unlock();
+    clearTimeout(this.#hoverTimer);
     this.#clearTimers();
     leaveStack(this);
     this.#stopTracking();
@@ -512,6 +616,11 @@ export class WarBackdrop extends WarElement {
   /** Runs the `opening`/`closing` phase; the phase ends after the duration, at once under reduced motion. */
   #enter(phase: 'opening' | 'closing', cause: WarBackdropCause): void {
     clearTimeout(this.#timer);
+    if (phase === 'opening') {
+      this.#origin = this.ownerDocument.activeElement;
+      if (this.lockScroll && !this.passive && !this.#release)
+        this.#release = lockScroll(this.ownerDocument);
+    } else this.#unlock();
     this.phase = phase;
     const ms = this.#motionMs();
     const finish = () => {
@@ -522,6 +631,14 @@ export class WarBackdrop extends WarElement {
         this.#settle(true, true);
       } else {
         this.phase = 'hidden';
+        const origin = this.#origin;
+        this.#origin = null;
+        if (
+          cause !== 'property' &&
+          origin instanceof HTMLElement &&
+          origin.isConnected
+        )
+          origin.focus();
         this.emit('hidden', { cause });
         this.#settle(false, true);
       }
@@ -529,6 +646,121 @@ export class WarBackdrop extends WarElement {
     if (ms === 0) finish();
     else this.#timer = setTimeout(finish, ms);
   }
+
+  #unlock(): void {
+    this.#release?.();
+    this.#release = undefined;
+  }
+
+  /** Every user dismissal goes through the `beforeDismiss` hook, then `hide` (which fires the cancelable `war-hide`). */
+  async #dismiss(cause: WarBackdropCause): Promise<void> {
+    if (this.passive || (this.phase !== 'open' && this.phase !== 'opening'))
+      return;
+    if (this.beforeDismiss) {
+      let allowed = false;
+      try {
+        allowed = (await this.beforeDismiss()) !== false;
+      } catch {
+        allowed = false;
+      }
+      if (!allowed) {
+        this.emit('dismiss-blocked', { cause });
+        return;
+      }
+    }
+    void this.hide(cause);
+  }
+
+  readonly #onKey = (event: KeyboardEvent): void => {
+    if (
+      event.key !== 'Escape' ||
+      !this.dismissOnEscape ||
+      event.defaultPrevented
+    )
+      return;
+    if (!this.#isTop() || stackPosition(this) < 0) return;
+    void this.#dismiss('escape');
+  };
+
+  readonly #onBaseClick = (event: MouseEvent): void => {
+    if (enumOr(this.propagation, ['pass', 'stop'], 'pass') === 'stop')
+      event.stopPropagation();
+    if (this.passive || this.pointer === 'pass') return;
+    if (this.#passThrough(event)) return;
+    if (this.dismissOnClick && event.target === event.currentTarget)
+      void this.#dismiss('outside-click');
+    else if (
+      this.dismissOnClick &&
+      (event.composedPath()[0] as HTMLElement | undefined)?.getAttribute?.(
+        'part',
+      ) === 'dim'
+    )
+      void this.#dismiss('outside-click');
+  };
+
+  /** Forwards a click to the page element under a pass-through zone; returns true when it did. */
+  #passThrough(event: MouseEvent): boolean {
+    const selector = this.passZones.trim();
+    if (!selector) return false;
+    let hit: Element | undefined;
+    try {
+      hit = this.ownerDocument
+        .elementsFromPoint(event.clientX, event.clientY)
+        .find((e) => e !== this && !this.contains(e) && e.matches(selector));
+    } catch {
+      return false;
+    }
+    if (!hit) return false;
+    this.emit('pass-through', { selector });
+    (hit as HTMLElement).click?.();
+    return true;
+  }
+
+  readonly #onPointerDown = (event: PointerEvent): void => {
+    if (enumOr(this.propagation, ['pass', 'stop'], 'pass') === 'stop')
+      event.stopPropagation();
+    this.#swipeStart = { x: event.clientX, y: event.clientY };
+  };
+
+  readonly #onPointerUp = (event: PointerEvent): void => {
+    const start = this.#swipeStart;
+    this.#swipeStart = undefined;
+    const mode = enumOr(this.swipe, WAR_BACKDROP_SWIPES, 'none');
+    if (!start || mode === 'none' || this.passive) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    const min = Math.max(toNumber(this.swipeThreshold) ?? 60, 1);
+    const dir =
+      Math.abs(dx) > Math.abs(dy)
+        ? dx > 0
+          ? 'right'
+          : 'left'
+        : dy > 0
+          ? 'down'
+          : 'up';
+    if (
+      Math.max(Math.abs(dx), Math.abs(dy)) >= min &&
+      (mode === 'any' || mode === dir)
+    )
+      void this.#dismiss('swipe');
+  };
+
+  readonly #onContentLeave = (event: PointerEvent): void => {
+    if (
+      event.relatedTarget instanceof Node &&
+      this.contains(event.relatedTarget)
+    )
+      return;
+    const ms = parseMs(this.hoverDismiss, 0, MAX_DELAY);
+    if (ms === 0) return;
+    clearTimeout(this.#hoverTimer);
+    this.#hoverTimer = setTimeout(() => void this.#dismiss('hover'), ms);
+  };
+
+  readonly #onContentEnter = (): void => {
+    clearTimeout(this.#hoverTimer);
+    this.#hoverTimer = undefined;
+  };
 
   #motionMs(): number {
     const view = this.ownerDocument.defaultView;
@@ -775,7 +1007,17 @@ export class WarBackdrop extends WarElement {
             Math.max(toNumber(this.spotlightRadius) ?? 8, 0),
           )
         : undefined;
-    return html`<div part="base" class=${classes} style=${style}>
+    const corner = enumOr(this.closeButton, WAR_BACKDROP_CORNERS, undefined);
+    const align = enumOr(this.align, WAR_BACKDROP_ALIGNS, 'center');
+    const through = this.passive || this.pointer === 'pass';
+    return html`<div
+      part="base"
+      class=${classes + ` align-${align}${through ? ' through' : ''}`}
+      style=${style}
+      @click=${this.#onBaseClick}
+      @pointerdown=${this.#onPointerDown}
+      @pointerup=${this.#onPointerUp}
+    >
       <div class="motion">
         <div
           part="dim"
@@ -783,7 +1025,26 @@ export class WarBackdrop extends WarElement {
           aria-hidden="true"
           style=${clip ? `clip-path: ${clip}` : nothing}
         ></div>
-        <div part="content"><slot></slot></div>
+        <div
+          part="content"
+          @pointerout=${this.#onContentLeave}
+          @pointerover=${this.#onContentEnter}
+        >
+          <slot></slot>
+        </div>
+        ${
+          corner
+            ? html`<button
+                part="close"
+                type="button"
+                class=${'close ' + corner}
+                aria-label=${this.closeLabel || 'Close'}
+                @click=${() => void this.#dismiss('close-button')}
+              >
+                &times;
+              </button>`
+            : nothing
+        }
       </div>
     </div>`;
   }
