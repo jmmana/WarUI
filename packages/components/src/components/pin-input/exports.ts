@@ -39,3 +39,18 @@ export {
   setPinInputMessages,
   sortPinInputLabels,
 } from './pin-input-i18n.js';
+export {
+  applyPinInputModel,
+  bindPinInput,
+  createPinInput,
+  loadPinInput,
+  mountPinInput,
+  pinInputAdapters,
+  registerPinInputAs,
+  renderPinInputToString,
+  type PinInputAdapter,
+  type PinInputControl,
+  type PinInputModel,
+  type WarPinInputEventMap,
+} from './pin-input-integration.js';
+export { enterPinInputCode, pastePinInputCode } from './pin-input-testing.js';
