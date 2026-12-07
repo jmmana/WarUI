@@ -39,6 +39,14 @@ type NativeElement = HTMLElement & {
   closeButton?: string;
   closeLabel?: string;
   modal?: boolean;
+  label?: string | undefined;
+  description?: string | undefined;
+  textAlt?: 'visible' | 'sr' | undefined;
+  verbosity?: 'off' | 'brief' | 'verbose';
+  motion?: 'auto' | 'reduce' | 'full';
+  trapFocus?: boolean;
+  focusFallback?: string | undefined;
+  closeHint?: string | undefined;
   edge?: 'start' | 'end' | 'top' | 'bottom' | undefined;
   adaptiveDim?: number | undefined;
   adaptiveThreshold?: number;
@@ -108,6 +116,14 @@ export interface WarBackdropProps extends Omit<
   | 'closeButton'
   | 'closeLabel'
   | 'modal'
+  | 'label'
+  | 'description'
+  | 'textAlt'
+  | 'verbosity'
+  | 'motion'
+  | 'trapFocus'
+  | 'focusFallback'
+  | 'closeHint'
   | 'edge'
   | 'adaptiveDim'
   | 'adaptiveThreshold'
@@ -178,6 +194,14 @@ export interface WarBackdropProps extends Omit<
   closeButton?: string;
   closeLabel?: string;
   modal?: boolean;
+  label?: string | undefined;
+  description?: string | undefined;
+  textAlt?: 'visible' | 'sr' | undefined;
+  verbosity?: 'off' | 'brief' | 'verbose';
+  motion?: 'auto' | 'reduce' | 'full';
+  trapFocus?: boolean;
+  focusFallback?: string | undefined;
+  closeHint?: string | undefined;
   edge?: 'start' | 'end' | 'top' | 'bottom' | undefined;
   adaptiveDim?: number | undefined;
   adaptiveThreshold?: number;
@@ -269,6 +293,14 @@ export const WarBackdrop = forwardRef<HTMLElement, WarBackdropProps>(
       closeButton,
       closeLabel,
       modal,
+      label,
+      description,
+      textAlt,
+      verbosity,
+      motion,
+      trapFocus,
+      focusFallback,
+      closeHint,
       edge,
       adaptiveDim,
       adaptiveThreshold,
@@ -349,6 +381,14 @@ export const WarBackdrop = forwardRef<HTMLElement, WarBackdropProps>(
       if (closeButton !== undefined) node.closeButton = closeButton;
       if (closeLabel !== undefined) node.closeLabel = closeLabel;
       if (modal !== undefined) node.modal = modal;
+      if (label !== undefined) node.label = label;
+      if (description !== undefined) node.description = description;
+      if (textAlt !== undefined) node.textAlt = textAlt;
+      if (verbosity !== undefined) node.verbosity = verbosity;
+      if (motion !== undefined) node.motion = motion;
+      if (trapFocus !== undefined) node.trapFocus = trapFocus;
+      if (focusFallback !== undefined) node.focusFallback = focusFallback;
+      if (closeHint !== undefined) node.closeHint = closeHint;
       if (edge !== undefined) node.edge = edge;
       if (adaptiveDim !== undefined) node.adaptiveDim = adaptiveDim;
       if (adaptiveThreshold !== undefined)

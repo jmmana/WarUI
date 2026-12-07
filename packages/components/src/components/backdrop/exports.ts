@@ -13,3 +13,8 @@ export {
   findFocusTarget,
   type BackdropRequest,
 } from './backdrop-integration.js';
+export {
+  WAR_BACKDROP_KEYS,
+  type WarBackdropKey,
+  type WarBackdropVerbosity,
+} from './backdrop-a11y.js';

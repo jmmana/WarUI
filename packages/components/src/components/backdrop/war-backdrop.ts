@@ -5,6 +5,7 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr } from '../../base/variants.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import { SWIPE_KEYS, joinParts, mergeBurst } from './backdrop-a11y.js';
 import {
   applyInert,
   findFocusTarget,
@@ -143,6 +144,15 @@ export class WarBackdrop extends WarElement {
     closeButton: { attribute: 'close-button' },
     closeLabel: { attribute: 'close-label' },
     modal: { type: Boolean, reflect: true },
+    label: { reflect: true },
+    description: { reflect: true },
+    textAlt: { attribute: 'text-alt', reflect: true },
+    verbosity: { reflect: true },
+    motion: { reflect: true },
+    trapFocus: { type: Boolean, attribute: 'trap-focus' },
+    focusFallback: { attribute: 'focus-fallback' },
+    closeHint: { attribute: 'close-hint' },
+    hintOpen: { state: true },
     edge: { reflect: true },
     adaptiveDim: { type: Number, attribute: 'adaptive-dim' },
     adaptiveThreshold: { type: Number, attribute: 'adaptive-threshold' },
@@ -223,6 +233,84 @@ export class WarBackdrop extends WarElement {
       [part='content'] {
         overflow: auto;
         overscroll-behavior: contain;
+      }
+      button:focus-visible {
+        outline: var(--war-focus-ring-width, 2px) solid
+          var(--war-color-focus-ring, currentColor);
+        outline-offset: 2px;
+      }
+      .hint {
+        position: absolute;
+        z-index: 2;
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border-radius: var(--war-radius-sm);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-sm);
+        pointer-events: none;
+      }
+      .hint[hidden] {
+        display: none;
+      }
+      .hint.top-end {
+        inset-block-start: 3rem;
+        inset-inline-end: 0.5rem;
+      }
+      .hint.top-start {
+        inset-block-start: 3rem;
+        inset-inline-start: 0.5rem;
+      }
+      .hint.bottom-end {
+        inset-block-end: 3rem;
+        inset-inline-end: 0.5rem;
+      }
+      .hint.bottom-start {
+        inset-block-end: 3rem;
+        inset-inline-start: 0.5rem;
+      }
+      [part='text-alt']:not(.sr) {
+        position: absolute;
+        inset-block-start: 0.5rem;
+        inset-inline-start: 0.5rem;
+        color: var(--war-backdrop-foreground, var(--war-color-surface));
+      }
+      :host([motion='reduce']) *,
+      :host([motion='reduce']) *::before {
+        animation: none !important;
+        transition: none !important;
+      }
+      @media (pointer: coarse) {
+        [part='status'] button,
+        [part='tour'] button,
+        .close {
+          min-inline-size: 2.75rem;
+          min-block-size: 2.75rem;
+        }
+      }
+      @media (forced-colors: active) {
+        [part='status'] button,
+        [part='tour'] button,
+        .close {
+          border: 2px solid ButtonText;
+          background: ButtonFace;
+          color: ButtonText;
+        }
+        button:focus-visible {
+          outline: 3px solid Highlight;
+          outline-offset: 3px;
+        }
+        [part='tour'],
+        .hint {
+          border: 1px solid CanvasText;
+          background: Canvas;
+          color: CanvasText;
+        }
+        [part='progress'] {
+          border: 1px solid CanvasText;
+        }
+        [part='steps'] li[aria-current='step'] {
+          text-decoration: underline;
+        }
       }
       .close {
         position: absolute;
@@ -601,6 +689,17 @@ export class WarBackdrop extends WarElement {
   declare closeButton: string;
   declare closeLabel: string;
   declare modal: boolean;
+  declare label: string | undefined;
+  declare description: string | undefined;
+  declare textAlt: 'visible' | 'sr' | undefined;
+  declare verbosity: 'off' | 'brief' | 'verbose';
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare trapFocus: boolean;
+  declare focusFallback: string | undefined;
+  declare closeHint: string | undefined;
+  declare private hintOpen: boolean;
+  #burst: string[] = [];
+  #changes: string[] = [];
   declare edge: 'start' | 'end' | 'top' | 'bottom' | undefined;
   declare adaptiveDim: number | undefined;
   declare adaptiveThreshold: number;
@@ -695,6 +794,10 @@ export class WarBackdrop extends WarElement {
     this.closeButton = '';
     this.closeLabel = 'Close';
     this.modal = false;
+    this.verbosity = 'brief';
+    this.motion = 'auto';
+    this.trapFocus = false;
+    this.hintOpen = false;
     this.adaptiveThreshold = 40000;
     this.tourStep = 0;
     this.focusContent = false;
@@ -775,6 +878,7 @@ export class WarBackdrop extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     if (this.#moving) return;
+    this.addEventListener('keydown', this.#onLayerKey);
     this.ownerDocument.addEventListener('keydown', this.#onKey);
     this.ownerDocument.addEventListener(
       'war-backdrop-register',
@@ -792,6 +896,7 @@ export class WarBackdrop extends WarElement {
       super.disconnectedCallback();
       return;
     }
+    this.removeEventListener('keydown', this.#onLayerKey);
     this.ownerDocument.removeEventListener('keydown', this.#onKey);
     this.ownerDocument.removeEventListener(
       'war-backdrop-register',
@@ -947,6 +1052,8 @@ export class WarBackdrop extends WarElement {
       if (phase === 'opening') {
         this.phase = 'open';
         this.emit('shown', { cause });
+        this.#note(this.#t('backdropShown').toLowerCase());
+        if (this.verbosity === 'verbose') this.#say(this.#t('backdropShown'));
         this.emit('use', { kind: 'show', cause, at: Date.now() });
         this.#handoff();
         this.#settle(true, true);
@@ -957,10 +1064,22 @@ export class WarBackdrop extends WarElement {
         if (
           cause !== 'property' &&
           origin instanceof HTMLElement &&
-          origin.isConnected
+          origin.isConnected &&
+          origin !== this.ownerDocument.body
         )
           origin.focus();
+        else if (this.focusFallback) {
+          try {
+            this.ownerDocument
+              .querySelector<HTMLElement>(this.focusFallback)
+              ?.focus();
+          } catch {
+            /* invalid selector: leave focus alone */
+          }
+        }
         this.emit('hidden', { cause });
+        this.#note(this.#t('backdropHidden').toLowerCase());
+        if (this.verbosity === 'verbose') this.#say(this.#t('backdropHidden'));
         this.emit('use', { kind: 'hide', cause, at: Date.now() });
         this.#moveBack();
         this.#settle(false, true);
@@ -1072,6 +1191,112 @@ export class WarBackdrop extends WarElement {
       this.#contentArea() >= Math.max(Number(this.adaptiveThreshold) || 0, 0);
     this.lightDim = big ? Math.min(Math.max(light, 0), 1) : 0;
   }
+
+  /** 1-based place in the stack of visible layers, or 0 when hidden. */
+  get layerPosition(): number {
+    return stackPosition(this) + 1;
+  }
+
+  #t(key: string, values?: Record<string, string | number>): string {
+    return this.i18n.message(key, values);
+  }
+
+  /** Queues a polite message; a burst within 150 ms is spoken once. Never when verbosity is off. */
+  #say(text: string): void {
+    if (this.verbosity === 'off' || !text) return;
+    this.#burst.push(text);
+    this.#later(
+      'burst',
+      () => {
+        this.#announce(mergeBurst(this.#burst));
+        this.#burst = [];
+      },
+      150,
+    );
+  }
+
+  #note(text: string): void {
+    this.#changes.push(text);
+    if (this.#changes.length > 20) this.#changes.shift();
+  }
+
+  /** The layer as readable text: name, state, position, message, progress and step. */
+  describe(): string {
+    const steps = Array.isArray(this.steps)
+      ? this.steps
+      : typeof this.steps === 'string'
+        ? this.steps.split(',')
+        : [];
+    return joinParts([
+      this.label,
+      this.#t('backdropState', {
+        state: this.#t(
+          this.visible ? 'backdropStateShown' : 'backdropStateHidden',
+        ),
+      }),
+      this.layerPosition
+        ? this.#t('backdropPosition', {
+            position: this.layerPosition,
+            size: stackSize(this.ownerDocument),
+          })
+        : undefined,
+      this.message,
+      this.detail,
+      typeof this.shownProgress === 'number'
+        ? this.#t('backdropProgress', { value: Math.round(this.shownProgress) })
+        : undefined,
+      steps.length
+        ? this.#t('backdropStepOf', {
+            step: this.step + 1,
+            total: steps.length,
+          })
+        : undefined,
+      this.description,
+    ]);
+  }
+
+  /** What changed since the last request, in words; clears the record and fires `war-change-summary`. */
+  describeChanges(): string {
+    const label = this.label ?? '';
+    const summary = this.#changes.length
+      ? this.#t('backdropChanges', { label, changes: this.#changes.join(', ') })
+      : this.#t('backdropNoChanges', { label });
+    this.#changes = [];
+    this.emit('change-summary', { summary });
+    return summary;
+  }
+
+  readonly #onLayerKey = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && this.hintOpen) {
+      this.hintOpen = false;
+      event.stopPropagation();
+      return;
+    }
+    const keys = SWIPE_KEYS[String(this.swipe)];
+    if (keys?.includes(event.key) && !this.passive && event.target !== this) {
+      event.preventDefault();
+      void this.#dismiss('swipe');
+      return;
+    }
+    if (event.key === 'Tab' && (this.trapFocus || this.modal)) {
+      const items = [
+        ...this.querySelectorAll<HTMLElement>(
+          'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])',
+        ),
+      ];
+      if (!items.length) return;
+      const active = this.ownerDocument.activeElement;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  };
 
   #handoff(): void {
     if (!(this.focusContent || this.modal)) return;
@@ -1205,8 +1430,12 @@ export class WarBackdrop extends WarElement {
   };
 
   #motionMs(): number {
+    if (this.motion === 'reduce') return 0;
     const view = this.ownerDocument.defaultView;
-    if (view?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
+    if (
+      this.motion !== 'full' &&
+      view?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+    )
       return 0;
     if (enumOr(this.transition, WAR_BACKDROP_TRANSITIONS, 'fade') === 'none')
       return 0;
@@ -1589,6 +1818,10 @@ export class WarBackdrop extends WarElement {
         ></div>
         <div
           part="content"
+          role=${this.modal ? 'dialog' : 'group'}
+          aria-modal=${this.modal ? 'true' : nothing}
+          aria-label=${this.label || nothing}
+          aria-describedby=${this.description ? 'desc' : nothing}
           @pointerout=${this.#onContentLeave}
           @pointerover=${this.#onContentEnter}
         >
@@ -1596,16 +1829,47 @@ export class WarBackdrop extends WarElement {
         </div>
         ${this.#renderStatus()} ${this.#renderTour()}
         ${
+          this.description
+            ? html`<span id="desc" class="sr">${this.description}</span>`
+            : nothing
+        }
+        ${
+          this.textAlt
+            ? html`<span
+                part="text-alt"
+                class=${this.textAlt === 'sr' ? 'sr' : ''}
+                >${this.describe()}</span
+              >`
+            : nothing
+        }
+        ${
           corner
             ? html`<button
-                part="close"
-                type="button"
-                class=${'close ' + corner}
-                aria-label=${this.closeLabel || 'Close'}
-                @click=${() => void this.#dismiss('close-button')}
-              >
-                &times;
-              </button>`
+                  part="close"
+                  type="button"
+                  class=${'close ' + corner}
+                  aria-label=${this.closeLabel || 'Close'}
+                  aria-describedby=${this.closeHint ? 'hint' : nothing}
+                  @mouseenter=${() => (this.hintOpen = true)}
+                  @mouseleave=${() => (this.hintOpen = false)}
+                  @focus=${() => (this.hintOpen = true)}
+                  @blur=${() => (this.hintOpen = false)}
+                  @click=${() => void this.#dismiss('close-button')}
+                >
+                  &times;
+                </button>
+                ${
+                  this.closeHint
+                    ? html`<span
+                        id="hint"
+                        part="hint"
+                        role="tooltip"
+                        class=${'hint ' + corner}
+                        ?hidden=${!this.hintOpen}
+                        >${this.closeHint}</span
+                      >`
+                    : nothing
+                }`
             : nothing
         }
       </div>
