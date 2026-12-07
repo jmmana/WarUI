@@ -37,6 +37,20 @@ type NativeElement = HTMLElement & {
   passive?: boolean;
   closeButton?: string;
   closeLabel?: string;
+  modal?: boolean;
+  edge?: 'start' | 'end' | 'top' | 'bottom' | undefined;
+  adaptiveDim?: number | undefined;
+  adaptiveThreshold?: number;
+  tour?:
+    readonly { target: string; title?: string; text?: string }[] | undefined;
+  tourStep?: number;
+  focusContent?: boolean;
+  focusTarget?: string | undefined;
+  inertPage?: boolean;
+  inertScope?: string | undefined;
+  portal?: boolean;
+  routeRule?: 'keep' | 'close';
+  print?: 'hide' | 'show' | undefined;
   loading?: boolean;
   message?: string | undefined;
   detail?: string | undefined;
@@ -102,6 +116,27 @@ export const WarBackdrop = defineComponent({
     passive: { type: Boolean, default: undefined },
     closeButton: String,
     closeLabel: String,
+    modal: { type: Boolean, default: undefined },
+    edge: {
+      type: null as unknown as PropType<
+        'start' | 'end' | 'top' | 'bottom' | undefined
+      >,
+    },
+    adaptiveDim: { type: null as unknown as PropType<number | undefined> },
+    adaptiveThreshold: Number,
+    tour: {
+      type: null as unknown as PropType<
+        readonly { target: string; title?: string; text?: string }[] | undefined
+      >,
+    },
+    tourStep: Number,
+    focusContent: { type: Boolean, default: undefined },
+    focusTarget: { type: null as unknown as PropType<string | undefined> },
+    inertPage: { type: Boolean, default: undefined },
+    inertScope: { type: null as unknown as PropType<string | undefined> },
+    portal: { type: Boolean, default: undefined },
+    routeRule: { type: null as unknown as PropType<'keep' | 'close'> },
+    print: { type: null as unknown as PropType<'hide' | 'show' | undefined> },
     loading: { type: Boolean, default: undefined },
     message: { type: null as unknown as PropType<string | undefined> },
     detail: { type: null as unknown as PropType<string | undefined> },
@@ -200,6 +235,23 @@ export const WarBackdrop = defineComponent({
         if (props.closeButton !== undefined)
           node.closeButton = props.closeButton;
         if (props.closeLabel !== undefined) node.closeLabel = props.closeLabel;
+        if (props.modal !== undefined) node.modal = props.modal;
+        if (props.edge !== undefined) node.edge = props.edge;
+        if (props.adaptiveDim !== undefined)
+          node.adaptiveDim = props.adaptiveDim;
+        if (props.adaptiveThreshold !== undefined)
+          node.adaptiveThreshold = props.adaptiveThreshold;
+        if (props.tour !== undefined) node.tour = props.tour;
+        if (props.tourStep !== undefined) node.tourStep = props.tourStep;
+        if (props.focusContent !== undefined)
+          node.focusContent = props.focusContent;
+        if (props.focusTarget !== undefined)
+          node.focusTarget = props.focusTarget;
+        if (props.inertPage !== undefined) node.inertPage = props.inertPage;
+        if (props.inertScope !== undefined) node.inertScope = props.inertScope;
+        if (props.portal !== undefined) node.portal = props.portal;
+        if (props.routeRule !== undefined) node.routeRule = props.routeRule;
+        if (props.print !== undefined) node.print = props.print;
         if (props.loading !== undefined) node.loading = props.loading;
         if (props.message !== undefined) node.message = props.message;
         if (props.detail !== undefined) node.detail = props.detail;

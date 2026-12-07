@@ -38,6 +38,20 @@ type NativeElement = HTMLElement & {
   passive?: boolean;
   closeButton?: string;
   closeLabel?: string;
+  modal?: boolean;
+  edge?: 'start' | 'end' | 'top' | 'bottom' | undefined;
+  adaptiveDim?: number | undefined;
+  adaptiveThreshold?: number;
+  tour?:
+    readonly { target: string; title?: string; text?: string }[] | undefined;
+  tourStep?: number;
+  focusContent?: boolean;
+  focusTarget?: string | undefined;
+  inertPage?: boolean;
+  inertScope?: string | undefined;
+  portal?: boolean;
+  routeRule?: 'keep' | 'close';
+  print?: 'hide' | 'show' | undefined;
   loading?: boolean;
   message?: string | undefined;
   detail?: string | undefined;
@@ -93,6 +107,19 @@ export interface WarBackdropProps extends Omit<
   | 'passive'
   | 'closeButton'
   | 'closeLabel'
+  | 'modal'
+  | 'edge'
+  | 'adaptiveDim'
+  | 'adaptiveThreshold'
+  | 'tour'
+  | 'tourStep'
+  | 'focusContent'
+  | 'focusTarget'
+  | 'inertPage'
+  | 'inertScope'
+  | 'portal'
+  | 'routeRule'
+  | 'print'
   | 'loading'
   | 'message'
   | 'detail'
@@ -150,6 +177,20 @@ export interface WarBackdropProps extends Omit<
   passive?: boolean;
   closeButton?: string;
   closeLabel?: string;
+  modal?: boolean;
+  edge?: 'start' | 'end' | 'top' | 'bottom' | undefined;
+  adaptiveDim?: number | undefined;
+  adaptiveThreshold?: number;
+  tour?:
+    readonly { target: string; title?: string; text?: string }[] | undefined;
+  tourStep?: number;
+  focusContent?: boolean;
+  focusTarget?: string | undefined;
+  inertPage?: boolean;
+  inertScope?: string | undefined;
+  portal?: boolean;
+  routeRule?: 'keep' | 'close';
+  print?: 'hide' | 'show' | undefined;
   loading?: boolean;
   message?: string | undefined;
   detail?: string | undefined;
@@ -227,6 +268,19 @@ export const WarBackdrop = forwardRef<HTMLElement, WarBackdropProps>(
       passive,
       closeButton,
       closeLabel,
+      modal,
+      edge,
+      adaptiveDim,
+      adaptiveThreshold,
+      tour,
+      tourStep,
+      focusContent,
+      focusTarget,
+      inertPage,
+      inertScope,
+      portal,
+      routeRule,
+      print,
       loading,
       message,
       detail,
@@ -294,6 +348,20 @@ export const WarBackdrop = forwardRef<HTMLElement, WarBackdropProps>(
       if (passive !== undefined) node.passive = passive;
       if (closeButton !== undefined) node.closeButton = closeButton;
       if (closeLabel !== undefined) node.closeLabel = closeLabel;
+      if (modal !== undefined) node.modal = modal;
+      if (edge !== undefined) node.edge = edge;
+      if (adaptiveDim !== undefined) node.adaptiveDim = adaptiveDim;
+      if (adaptiveThreshold !== undefined)
+        node.adaptiveThreshold = adaptiveThreshold;
+      if (tour !== undefined) node.tour = tour;
+      if (tourStep !== undefined) node.tourStep = tourStep;
+      if (focusContent !== undefined) node.focusContent = focusContent;
+      if (focusTarget !== undefined) node.focusTarget = focusTarget;
+      if (inertPage !== undefined) node.inertPage = inertPage;
+      if (inertScope !== undefined) node.inertScope = inertScope;
+      if (portal !== undefined) node.portal = portal;
+      if (routeRule !== undefined) node.routeRule = routeRule;
+      if (print !== undefined) node.print = print;
       if (loading !== undefined) node.loading = loading;
       if (message !== undefined) node.message = message;
       if (detail !== undefined) node.detail = detail;

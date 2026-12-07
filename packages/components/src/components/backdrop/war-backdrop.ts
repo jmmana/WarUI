@@ -4,6 +4,12 @@ import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { enumOr } from '../../base/variants.js';
+import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  applyInert,
+  findFocusTarget,
+  watchRoutes,
+} from './backdrop-integration.js';
 import {
   WAR_BACKDROP_ALIGNS,
   WAR_BACKDROP_CORNERS,
@@ -54,6 +60,12 @@ export type WarBackdropImageLoader = (url: string) => Promise<boolean>;
 
 type Waiter = { want: boolean; resolve: (done: boolean) => void };
 const SCROLL = { capture: true, passive: true } as const;
+
+function edgeOf(
+  value: unknown,
+): 'start' | 'end' | 'top' | 'bottom' | undefined {
+  return enumOr(value, ['start', 'end', 'top', 'bottom'] as const, undefined);
+}
 
 /**
  * Dimming layer that covers the page or a container. Decorative by default: the dim layer is `aria-hidden`,
@@ -130,6 +142,20 @@ export class WarBackdrop extends WarElement {
     passive: { type: Boolean, reflect: true },
     closeButton: { attribute: 'close-button' },
     closeLabel: { attribute: 'close-label' },
+    modal: { type: Boolean, reflect: true },
+    edge: { reflect: true },
+    adaptiveDim: { type: Number, attribute: 'adaptive-dim' },
+    adaptiveThreshold: { type: Number, attribute: 'adaptive-threshold' },
+    tour: { attribute: false },
+    tourStep: { type: Number, attribute: 'tour-step' },
+    focusContent: { type: Boolean, attribute: 'focus-content' },
+    focusTarget: { attribute: 'focus-target' },
+    inertPage: { type: Boolean, attribute: 'inert-page' },
+    inertScope: { attribute: 'inert-scope' },
+    portal: { type: Boolean },
+    routeRule: { attribute: 'route-rule' },
+    print: { reflect: true },
+    lightDim: { state: true },
     loading: { type: Boolean, reflect: true },
     message: {},
     detail: {},
@@ -330,6 +356,72 @@ export class WarBackdrop extends WarElement {
         clip-path: inset(50%);
         white-space: nowrap;
       }
+      [part='tour'] {
+        position: absolute;
+        inset-inline: 0;
+        inset-block-end: var(--war-space-md);
+        margin-inline: auto;
+        inline-size: min(22rem, 90%);
+        display: grid;
+        gap: var(--war-space-xs);
+        padding: var(--war-space-md);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        border-radius: var(--war-radius-md);
+        pointer-events: auto;
+      }
+      [part='tour-actions'] {
+        display: flex;
+        gap: var(--war-space-sm);
+        justify-content: flex-end;
+      }
+      [part='tour-count'] {
+        font-size: 0.8em;
+        opacity: 0.7;
+      }
+      .edge-start [part='content'] {
+        animation: war-backdrop-edge-start var(--_duration, 200ms) ease-out both;
+      }
+      .edge-end [part='content'] {
+        animation: war-backdrop-edge-end var(--_duration, 200ms) ease-out both;
+      }
+      .edge-top [part='content'] {
+        animation: war-backdrop-edge-top var(--_duration, 200ms) ease-out both;
+      }
+      .edge-bottom [part='content'] {
+        animation: war-backdrop-edge-bottom var(--_duration, 200ms) ease-out
+          both;
+      }
+      @keyframes war-backdrop-edge-start {
+        from {
+          transform: translateX(-100%);
+        }
+      }
+      @keyframes war-backdrop-edge-end {
+        from {
+          transform: translateX(100%);
+        }
+      }
+      @keyframes war-backdrop-edge-top {
+        from {
+          transform: translateY(-100%);
+        }
+      }
+      @keyframes war-backdrop-edge-bottom {
+        from {
+          transform: translateY(100%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [part='content'] {
+          animation: none !important;
+        }
+      }
+      @media print {
+        [part='base']:not(.print-show) {
+          display: none !important;
+        }
+      }
       [part='base'].absolute {
         position: absolute;
       }
@@ -508,6 +600,27 @@ export class WarBackdrop extends WarElement {
   declare passive: boolean;
   declare closeButton: string;
   declare closeLabel: string;
+  declare modal: boolean;
+  declare edge: 'start' | 'end' | 'top' | 'bottom' | undefined;
+  declare adaptiveDim: number | undefined;
+  declare adaptiveThreshold: number;
+  declare tour:
+    readonly { target: string; title?: string; text?: string }[] | undefined;
+  declare tourStep: number;
+  declare focusContent: boolean;
+  declare focusTarget: string | undefined;
+  declare inertPage: boolean;
+  declare inertScope: string | undefined;
+  declare portal: boolean;
+  declare routeRule: 'keep' | 'close';
+  declare print: 'hide' | 'show' | undefined;
+  declare private lightDim: number | undefined;
+  private readonly i18n = new LocalizeController(this);
+  #dialogs: HTMLElement[] = [];
+  #restoreInert: (() => void) | undefined;
+  #unwatchRoute: (() => void) | undefined;
+  #marker: Comment | undefined;
+  #moving = false;
   declare loading: boolean;
   declare message: string | undefined;
   declare detail: string | undefined;
@@ -581,6 +694,13 @@ export class WarBackdrop extends WarElement {
     this.passive = false;
     this.closeButton = '';
     this.closeLabel = 'Close';
+    this.modal = false;
+    this.adaptiveThreshold = 40000;
+    this.tourStep = 0;
+    this.focusContent = false;
+    this.inertPage = false;
+    this.portal = false;
+    this.routeRule = 'keep';
     this.loading = false;
     this.step = 0;
     this.cancelLabel = 'Cancel';
@@ -654,13 +774,33 @@ export class WarBackdrop extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    if (this.#moving) return;
     this.ownerDocument.addEventListener('keydown', this.#onKey);
+    this.ownerDocument.addEventListener(
+      'war-backdrop-register',
+      this.#onRegister,
+    );
+    this.#unwatchRoute = watchRoutes(this.ownerDocument, () => {
+      if (this.routeRule === 'close' && this.visible) void this.hide('route');
+    });
     this.#wanted = false;
     if (this.open) void this.#request(true, 'property');
   }
 
   override disconnectedCallback(): void {
+    if (this.#moving) {
+      super.disconnectedCallback();
+      return;
+    }
     this.ownerDocument.removeEventListener('keydown', this.#onKey);
+    this.ownerDocument.removeEventListener(
+      'war-backdrop-register',
+      this.#onRegister,
+    );
+    this.#unwatchRoute?.();
+    this.#unwatchRoute = undefined;
+    this.#restoreInert?.();
+    this.#restoreInert = undefined;
     this.#unlock();
     clearTimeout(this.#hoverTimer);
     this.#clearTimers();
@@ -789,7 +929,14 @@ export class WarBackdrop extends WarElement {
       if (this.lockScroll && !this.passive && !this.#release)
         this.#release = lockScroll(this.ownerDocument);
       this.#statusOpen();
+      this.#adaptive();
+      if (this.tour?.length) this.#stepTour(this.tourStep);
+      if (this.portal) this.#moveToBody();
+      if (this.inertPage || this.modal)
+        this.#restoreInert ??= applyInert(this, this.inertScope);
     } else {
+      this.#restoreInert?.();
+      this.#restoreInert = undefined;
       this.#unlock();
       this.#statusClose();
     }
@@ -800,6 +947,8 @@ export class WarBackdrop extends WarElement {
       if (phase === 'opening') {
         this.phase = 'open';
         this.emit('shown', { cause });
+        this.emit('use', { kind: 'show', cause, at: Date.now() });
+        this.#handoff();
         this.#settle(true, true);
       } else {
         this.phase = 'hidden';
@@ -812,11 +961,40 @@ export class WarBackdrop extends WarElement {
         )
           origin.focus();
         this.emit('hidden', { cause });
+        this.emit('use', { kind: 'hide', cause, at: Date.now() });
+        this.#moveBack();
         this.#settle(false, true);
       }
     };
     if (ms === 0) finish();
     else this.#timer = setTimeout(finish, ms);
+  }
+
+  /** Moves the host to the body so no ancestor stacking context can cover it. */
+  #moveToBody(): void {
+    const body = this.ownerDocument.body;
+    if (this.parentElement === body || this.#marker) return;
+    this.#marker = this.ownerDocument.createComment('war-backdrop');
+    this.#moving = true;
+    try {
+      this.parentNode?.insertBefore(this.#marker, this);
+      body.append(this);
+    } finally {
+      this.#moving = false;
+    }
+  }
+
+  #moveBack(): void {
+    const marker = this.#marker;
+    if (!marker) return;
+    this.#marker = undefined;
+    this.#moving = true;
+    try {
+      if (marker.parentNode) marker.replaceWith(this);
+      else marker.remove();
+    } finally {
+      this.#moving = false;
+    }
   }
 
   #unlock(): void {
@@ -840,13 +1018,95 @@ export class WarBackdrop extends WarElement {
         return;
       }
     }
+    const dialog = this.#dialogs.at(-1);
+    if (
+      dialog?.isConnected &&
+      !dialog.dispatchEvent(
+        new CustomEvent('war-dialog-dismiss', {
+          cancelable: true,
+          detail: { cause },
+        }),
+      )
+    ) {
+      this.emit('dismiss-blocked', { cause });
+      return;
+    }
     void this.hide(cause);
+  }
+
+  readonly #onRegister = (event: Event): void => {
+    const dialog =
+      (event as CustomEvent<{ dialog?: HTMLElement }>).detail?.dialog ??
+      (event.target as HTMLElement);
+    if (dialog instanceof HTMLElement) this.registerDialog(dialog);
+  };
+
+  /** Links a dialog to this backdrop: user dismissals first ask the dialog through `war-dialog-dismiss`. */
+  registerDialog(dialog: HTMLElement): () => void {
+    if (!this.#dialogs.includes(dialog)) this.#dialogs.push(dialog);
+    return () => {
+      this.#dialogs = this.#dialogs.filter((d) => d !== dialog);
+    };
+  }
+
+  /** Opens or closes depending on the current state. */
+  toggle(): Promise<boolean> {
+    return this.open ? this.hide() : this.show();
+  }
+
+  #contentArea(): number {
+    const slot = this.shadowRoot?.querySelector<HTMLSlotElement>('slot');
+    const el = slot?.assignedElements({ flatten: true })[0];
+    const box = el?.getBoundingClientRect();
+    return box ? box.width * box.height : 0;
+  }
+
+  /** Light dim for large content and none for small content, decided when the layer opens. */
+  #adaptive(): void {
+    const light = Number(this.adaptiveDim);
+    if (!Number.isFinite(light)) {
+      this.lightDim = undefined;
+      return;
+    }
+    const big =
+      this.#contentArea() >= Math.max(Number(this.adaptiveThreshold) || 0, 0);
+    this.lightDim = big ? Math.min(Math.max(light, 0), 1) : 0;
+  }
+
+  #handoff(): void {
+    if (!(this.focusContent || this.modal)) return;
+    const target = findFocusTarget(this, this.focusTarget);
+    target?.focus({ preventScroll: true });
+  }
+
+  /** Walks a data-driven tour: each step spotlights one element. */
+  #stepTour(index: number): void {
+    const steps = this.tour ?? [];
+    if (!steps.length) return;
+    const next = Math.min(Math.max(index, 0), steps.length - 1);
+    this.tourStep = next;
+    this.spotlight = steps[next]!.target;
+    this.emit('tour-step', { index: next, total: steps.length });
+  }
+
+  nextStep(): void {
+    this.#stepTour(this.tourStep + 1);
+  }
+
+  prevStep(): void {
+    this.#stepTour(this.tourStep - 1);
+  }
+
+  /** Ends the tour and hides the backdrop. */
+  endTour(): Promise<boolean> {
+    this.emit('tour-end', { index: this.tourStep });
+    return this.hide();
   }
 
   readonly #onKey = (event: KeyboardEvent): void => {
     if (
       event.key !== 'Escape' ||
-      !this.dismissOnEscape ||
+      !(this.dismissOnEscape || this.modal) ||
       event.defaultPrevented
     )
       return;
@@ -855,6 +1115,16 @@ export class WarBackdrop extends WarElement {
   };
 
   readonly #onBaseClick = (event: MouseEvent): void => {
+    const onDim =
+      (event.composedPath()[0] as HTMLElement | undefined)?.getAttribute?.(
+        'part',
+      ) === 'dim' || event.target === event.currentTarget;
+    this.emit('click', {
+      target: onDim ? 'dim' : 'content',
+      x: event.clientX,
+      y: event.clientY,
+    });
+    this.emit('use', { kind: 'click', cause: 'outside-click', at: Date.now() });
     if (enumOr(this.propagation, ['pass', 'stop'], 'pass') === 'stop')
       event.stopPropagation();
     if (this.passive || this.pointer === 'pass') return;
@@ -1266,7 +1536,7 @@ export class WarBackdrop extends WarElement {
         : fill?.css;
     const style = styleMap({
       'z-index': `calc(${baseZ} + ${position})`,
-      '--_opacity': String(parseOpacity(this.opacity)),
+      '--_opacity': String(this.lightDim ?? parseOpacity(this.opacity)),
       '--_duration': `${this.#motionMs()}ms`,
       '--_easing': parseEasing(this.easing),
       ...(color ? { '--_color': color } : {}),
@@ -1279,6 +1549,8 @@ export class WarBackdrop extends WarElement {
       this.visible ? 'visible' : '',
       this.scope === 'container' || !this.fixed ? 'absolute' : '',
       this.safeArea ? 'safe' : '',
+      edgeOf(this.edge) ? `edge-${edgeOf(this.edge)}` : '',
+      this.print === 'show' ? 'print-show' : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -1297,7 +1569,8 @@ export class WarBackdrop extends WarElement {
           )
         : undefined;
     const corner = enumOr(this.closeButton, WAR_BACKDROP_CORNERS, undefined);
-    const align = enumOr(this.align, WAR_BACKDROP_ALIGNS, 'center');
+    const align =
+      edgeOf(this.edge) ?? enumOr(this.align, WAR_BACKDROP_ALIGNS, 'center');
     const through = this.passive || this.pointer === 'pass';
     return html`<div
       part="base"
@@ -1321,7 +1594,7 @@ export class WarBackdrop extends WarElement {
         >
           <slot></slot>
         </div>
-        ${this.#renderStatus()}
+        ${this.#renderStatus()} ${this.#renderTour()}
         ${
           corner
             ? html`<button
@@ -1336,6 +1609,41 @@ export class WarBackdrop extends WarElement {
             : nothing
         }
       </div>
+    </div>`;
+  }
+
+  #renderTour() {
+    const steps = this.tour ?? [];
+    if (!steps.length || !this.visible) return nothing;
+    const at = Math.min(Math.max(this.tourStep, 0), steps.length - 1);
+    const step = steps[at]!;
+    const last = at === steps.length - 1;
+    return html`<div part="tour" role="dialog" aria-live="polite">
+      ${step.title ? html`<strong part="tour-title">${step.title}</strong>` : nothing}
+      ${step.text ? html`<span part="tour-text">${step.text}</span>` : nothing}
+      <span part="tour-count"
+        >${this.i18n.message('backdropTourStep', { step: at + 1, total: steps.length })}</span
+      >
+      <span part="tour-actions">
+        ${
+          at > 0
+            ? html`<button
+                part="tour-back"
+                type="button"
+                @click=${() => this.prevStep()}
+              >
+                ${this.i18n.message('backdropTourBack')}
+              </button>`
+            : nothing
+        }
+        <button
+          part="tour-next"
+          type="button"
+          @click=${() => (last ? void this.endTour() : this.nextStep())}
+        >
+          ${this.i18n.message(last ? 'backdropTourDone' : 'backdropTourNext')}
+        </button>
+      </span>
     </div>`;
   }
 

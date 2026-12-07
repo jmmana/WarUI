@@ -47,6 +47,19 @@ public partial class WarBackdrop : IAsyncDisposable
     [Parameter] public bool? Passive { get; set; }
     [Parameter] public string? CloseButton { get; set; }
     [Parameter] public string? CloseLabel { get; set; }
+    [Parameter] public bool? Modal { get; set; }
+    [Parameter] public string? Edge { get; set; }
+    [Parameter] public JsonElement? AdaptiveDim { get; set; }
+    [Parameter] public double? AdaptiveThreshold { get; set; }
+    [Parameter] public JsonElement? Tour { get; set; }
+    [Parameter] public double? TourStep { get; set; }
+    [Parameter] public bool? FocusContent { get; set; }
+    [Parameter] public string? FocusTarget { get; set; }
+    [Parameter] public bool? InertPage { get; set; }
+    [Parameter] public string? InertScope { get; set; }
+    [Parameter] public bool? Portal { get; set; }
+    [Parameter] public string? RouteRule { get; set; }
+    [Parameter] public string? Print { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public string? Message { get; set; }
     [Parameter] public string? Detail { get; set; }
@@ -104,6 +117,17 @@ public partial class WarBackdrop : IAsyncDisposable
         ["passive"] = Passive,
         ["close-button"] = CloseButton,
         ["close-label"] = CloseLabel,
+        ["modal"] = Modal,
+        ["edge"] = Edge,
+        ["adaptive-threshold"] = AdaptiveThreshold,
+        ["tour-step"] = TourStep,
+        ["focus-content"] = FocusContent,
+        ["focus-target"] = FocusTarget,
+        ["inert-page"] = InertPage,
+        ["inert-scope"] = InertScope,
+        ["portal"] = Portal,
+        ["route-rule"] = RouteRule,
+        ["print"] = Print,
         ["loading"] = Loading,
         ["message"] = Message,
         ["detail"] = Detail,
@@ -170,6 +194,19 @@ public partial class WarBackdrop : IAsyncDisposable
             ["passive"] = Passive,
             ["closeButton"] = CloseButton,
             ["closeLabel"] = CloseLabel,
+            ["modal"] = Modal,
+            ["edge"] = Edge,
+            ["adaptiveDim"] = AdaptiveDim,
+            ["adaptiveThreshold"] = AdaptiveThreshold,
+            ["tour"] = Tour,
+            ["tourStep"] = TourStep,
+            ["focusContent"] = FocusContent,
+            ["focusTarget"] = FocusTarget,
+            ["inertPage"] = InertPage,
+            ["inertScope"] = InertScope,
+            ["portal"] = Portal,
+            ["routeRule"] = RouteRule,
+            ["print"] = Print,
             ["loading"] = Loading,
             ["message"] = Message,
             ["detail"] = Detail,
