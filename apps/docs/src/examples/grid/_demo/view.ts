@@ -265,6 +265,28 @@ export function mountGridView<TRow extends object>(
   const totalWidth = () =>
     columns.reduce((sum, column) => sum + widthOf(column), 0);
 
+  const pinCell = (el: HTMLElement, index: number) => {
+    const map = options.pinned?.();
+    const side = map?.[columns[index]?.id ?? ''];
+    el.classList.remove('pinned', 'pinned-left', 'pinned-right');
+    el.style.removeProperty('inset-inline-start');
+    el.style.removeProperty('inset-inline-end');
+    if (!side) return;
+    el.classList.add('pinned', `pinned-${side}`);
+    let offset = 0;
+    if (side === 'left') {
+      for (let i = 0; i < index; i++)
+        if (map?.[columns[i]?.id ?? ''] === 'left')
+          offset += widthOf(columns[i] as ColumnDef<TRow>);
+      el.style.insetInlineStart = `${offset}px`;
+    } else {
+      for (let i = index + 1; i < columns.length; i++)
+        if (map?.[columns[i]?.id ?? ''] === 'right')
+          offset += widthOf(columns[i] as ColumnDef<TRow>);
+      el.style.insetInlineEnd = `${offset}px`;
+    }
+  };
+
   const measure = () => {
     const value = parseFloat(
       getComputedStyle(frame).getPropertyValue('--wgd-row-h'),
@@ -417,6 +439,8 @@ export function mountGridView<TRow extends object>(
         handle.setAttribute('aria-hidden', 'true');
         handle.dataset.resize = String(index);
         cell.append(handle);
+        pinCell(cell, index);
+        options.decorateHeader?.(cell, column.id, index);
         return cell;
       }),
     );
@@ -440,6 +464,7 @@ export function mountGridView<TRow extends object>(
     cell.tabIndex = isActive ? 0 : -1;
     if (!grid || disposedGrid) {
       cell.className = classes.join(' ');
+      pinCell(cell, colIndex);
       return;
     }
     const { value, text } = cellText(grid, row, column);
@@ -448,6 +473,7 @@ export function mountGridView<TRow extends object>(
     const extra = options.cellClass?.(row, column.id, value);
     if (extra) classes.push(...extra.split(/\s+/).filter(Boolean));
     cell.className = classes.join(' ');
+    pinCell(cell, colIndex);
     if (allowed.has(column.id) && editing)
       cell.setAttribute('aria-readonly', 'false');
     else cell.removeAttribute('aria-readonly');
@@ -472,7 +498,9 @@ export function mountGridView<TRow extends object>(
         cell.replaceChildren(host);
       }
       host.replaceChildren();
-      if (options.renderCell(host as HTMLElement, row, column.id, value) !== false)
+      if (
+        options.renderCell(host as HTMLElement, row, column.id, value) !== false
+      )
         return;
       delete (host as HTMLElement).dataset.custom;
     }
@@ -495,6 +523,7 @@ export function mountGridView<TRow extends object>(
     if (rowExtra) line.className += ` ${rowExtra}`;
     line.setAttribute('aria-rowindex', String(index + 2));
     line.dataset.row = String(index);
+    line.style.inlineSize = `${totalWidth()}px`;
     line.style.insetBlockStart = `${index * rowH}px`;
     if (mode !== 'none' || options.isRowSelected)
       line.setAttribute('aria-selected', String(isSelected(index)));

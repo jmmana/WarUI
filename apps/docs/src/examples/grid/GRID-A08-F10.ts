@@ -1,5 +1,6 @@
-import { createColumnModel } from '@warlockcode/warui-core';
+import { createColumnModel, createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const model = createColumnModel({
   columns: [
@@ -65,43 +66,7 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const select = (name: string, options: [string, string][]) => {
-      const el = doc.createElement('select');
-      for (const [value, text] of options) el.add(new Option(text, value));
-      const wrap = doc.createElement('label');
-      wrap.append(name + ' ', el);
-      wrap.style.marginRight = '1rem';
-      return { el, wrap };
-    };
-    const columnSelect = select(
-      'Column',
-      ids.map((id) => [id, label(id)]),
-    );
-    const sideSelect = select('Pin side', [
-      ['left', 'Left'],
-      ['none', 'None'],
-      ['right', 'Right'],
-    ]);
-    const shadowToggle = doc.createElement('input');
-    shadowToggle.type = 'checkbox';
-    shadowToggle.checked = true;
-    const shadowLabel = doc.createElement('label');
-    shadowLabel.append(shadowToggle, ' Shadow dividers');
-    shadowLabel.style.marginRight = '1rem';
-    const rowsInput = doc.createElement('input');
-    rowsInput.type = 'range';
-    rowsInput.min = '5';
-    rowsInput.max = '60';
-    rowsInput.value = '15';
-    const rowsLabel = doc.createElement('label');
-    rowsLabel.append('Rows ', rowsInput);
-
-    const logPanel = doc.createElement('ul');
-    logPanel.setAttribute('role', 'log');
-    logPanel.setAttribute('aria-label', 'Event log');
-    logPanel.style.cssText = 'max-height:6rem;overflow:auto;margin:0.5rem 0';
-
+    let rowCount = 15;
     const model = createColumnModel({
       columns: ids.map((id) => ({
         id,
@@ -109,118 +74,105 @@ export default {
       })),
       defaultColumnDef: { width: WIDTH },
       onColumnPinned: (e) => {
-        const item = doc.createElement('li');
-        item.textContent = `columnPinned ${e.columnId} side=${e.side ?? 'none'} source=${e.source}`;
-        logPanel.append(item);
+        log.add(
+          `columnPinned ${e.columnId} side=${e.side ?? 'none'} source=${e.source}`,
+        );
       },
     });
-
-    const scroller = doc.createElement('div');
-    scroller.style.cssText =
-      'height:340px;overflow:auto;border:1px solid #8886;position:relative';
-    const grid = doc.createElement('div');
-    grid.setAttribute('role', 'grid');
-    grid.setAttribute('aria-label', 'Positions');
-    grid.setAttribute('aria-colcount', String(ids.length));
-    grid.style.cssText = `width:${ids.length * WIDTH}px`;
-    scroller.append(grid);
-
-    const render = () => {
-      const { left, right } = model.getColumnRegions();
-      const display = model.getDisplayOrder();
-      const rowCount = Number(rowsInput.value);
-      grid.setAttribute('aria-rowcount', String(rowCount + 1));
-      const cellStyle = (id: string, header: boolean) => {
-        const side = model.getColumnPinned(id);
-        let css = `box-sizing:border-box;width:${WIDTH}px;flex:none;padding:4px 8px;overflow:hidden;white-space:nowrap;background:Canvas;`;
-        if (side === 'left') {
-          css += `position:sticky;left:${left.indexOf(id) * WIDTH}px;z-index:2;`;
-          if (id === left.at(-1)) css += 'border-right:1px solid #8886;';
-        } else if (side === 'right') {
-          css += `position:sticky;right:${(right.length - 1 - right.indexOf(id)) * WIDTH}px;z-index:2;`;
-          if (id === right[0]) css += 'border-left:1px solid #8886;';
-        }
-        if (header) css += 'font-weight:600;position:sticky;top:0;z-index:3;';
-        return css;
-      };
-      const rows: HTMLElement[] = [];
-      for (let r = -1; r < rowCount; r++) {
-        const row = doc.createElement('div');
-        row.setAttribute('role', 'row');
-        row.setAttribute('aria-rowindex', String(r + 2));
-        row.style.display = 'flex';
-        row.addEventListener('pointerenter', () => {
-          row.style.opacity = '0.85';
-        });
-        row.addEventListener('pointerleave', () => {
-          row.style.opacity = '';
-        });
-        for (const id of display) {
-          const cell = doc.createElement('div');
-          cell.setAttribute('role', r < 0 ? 'columnheader' : 'gridcell');
-          cell.setAttribute('aria-colindex', String(model.getAriaColIndex(id)));
-          cell.dataset.column = id;
-          const pin = model.getColumnPinned(id);
-          if (pin) cell.dataset.pinned = pin;
-          cell.style.cssText = cellStyle(id, r < 0);
-          if (r >= 0 && r > -1) cell.style.position = pin ? 'sticky' : 'static';
-          cell.textContent =
-            r < 0
-              ? label(id)
-              : id === 'symbol'
-                ? `SYM${r + 1}`
-                : id === 'actions'
-                  ? 'Trade'
-                  : `${(r + 1) * Number(id.slice(7))}`;
-          row.append(cell);
-        }
-        rows.push(row);
-      }
-      grid.replaceChildren(...rows);
-      shadows();
-    };
+    type Position = { n: number };
+    const valueOf = (id: string, n: number) =>
+      id === 'symbol'
+        ? `SYM${n + 1}`
+        : id === 'actions'
+          ? 'Trade'
+          : `${(n + 1) * Number(id.slice(7))}`;
+    const build = () =>
+      createGrid<Position>({
+        batching: 'sync',
+        rows: Array.from({ length: rowCount }, (_, n) => ({ n })),
+        columns: model.getDisplayOrder().map((id) => ({
+          id,
+          header: label(id),
+          width: WIDTH,
+          valueGetter: (row: Position) => valueOf(id, row.n),
+        })),
+        getRowId: (row) => String(row.n),
+      });
+    let shadowsOn = true;
+    const demo = mountGridDemo(target, {
+      grid: build(),
+      label: 'Positions',
+      selection: 'none',
+      editable: [],
+      height: 340,
+      pinned: () =>
+        Object.fromEntries(
+          ids.map((id) => [id, model.getColumnPinned(id) ?? undefined]),
+        ),
+      decorateHeader: (cell, columnId) => {
+        cell.dataset.column = columnId;
+        const side = model.getColumnPinned(columnId);
+        if (side) cell.dataset.pinned = side;
+      },
+    });
+    const log = demo.log('Event log', 'Event log');
     const shadows = () => {
-      const on = shadowToggle.checked;
-      const max = scroller.scrollWidth - scroller.clientWidth;
-      const leftShadow = on && scroller.scrollLeft > 0;
-      const rightShadow = on && scroller.scrollLeft < max - 1;
+      const el = demo.view.gridElement;
+      const max = el.scrollWidth - el.clientWidth;
+      const leftShadow = shadowsOn && el.scrollLeft > 0;
+      const rightShadow = shadowsOn && el.scrollLeft < max - 1;
       const { left, right } = model.getColumnRegions();
-      for (const cell of grid.querySelectorAll<HTMLElement>('[data-pinned]')) {
+      for (const cell of el.querySelectorAll<HTMLElement>('[data-pinned]')) {
         const id = cell.dataset.column!;
         const edgeLeft = cell.dataset.pinned === 'left' && id === left.at(-1);
         const edgeRight = cell.dataset.pinned === 'right' && id === right[0];
         cell.style.boxShadow =
           (edgeLeft && leftShadow) || (edgeRight && rightShadow)
-            ? `${edgeLeft ? '' : '-'}4px 0 6px -2px #0004`
+            ? `${edgeLeft ? '' : '-'}4px 0 6px -2px rgba(0,0,0,0.27)`
             : '';
       }
     };
-    const syncSelect = () => {
-      sideSelect.el.value =
-        model.getColumnPinned(columnSelect.el.value) ?? 'none';
+    const render = () => {
+      demo.grid.dispose();
+      demo.setGrid(build());
+      shadows();
     };
-    columnSelect.el.addEventListener('change', syncSelect);
-    sideSelect.el.addEventListener('change', () => {
-      const side = sideSelect.el.value;
-      model.setColumnPinned(
-        columnSelect.el.value,
-        side === 'none' ? null : (side as 'left' | 'right'),
-      );
-      render();
-    });
-    shadowToggle.addEventListener('change', shadows);
-    rowsInput.addEventListener('input', render);
-    scroller.addEventListener('scroll', shadows);
-
-    target.append(
-      columnSelect.wrap,
-      sideSelect.wrap,
-      shadowLabel,
-      rowsLabel,
-      scroller,
-      logPanel,
+    const column = demo.select(
+      'Column',
+      ids.map((id) => [id, label(id)] as const),
+      () => syncSelect(),
     );
+    const side = demo.select(
+      'Pin side',
+      [
+        ['left', 'Left'],
+        ['none', 'None'],
+        ['right', 'Right'],
+      ],
+      (value) => {
+        model.setColumnPinned(
+          column.value,
+          value === 'none' ? null : (value as 'left' | 'right'),
+        );
+        render();
+      },
+    );
+    const syncSelect = () => {
+      side.value = model.getColumnPinned(column.value) ?? 'none';
+    };
+    demo.toggle('Shadow dividers', true, (on) => {
+      shadowsOn = on;
+      shadows();
+    });
+    demo.input(
+      'Rows',
+      { type: 'range', min: '5', max: '60', value: '15' },
+      (value) => {
+        rowCount = Number(value);
+        render();
+      },
+    );
+    demo.view.gridElement.addEventListener('scroll', shadows);
     syncSelect();
-    render();
   },
 } satisfies Example;

@@ -1,5 +1,6 @@
-import { createColumnModel } from '@warlockcode/warui-core';
+import { createColumnModel, createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const model = createColumnModel({
   columns,
@@ -79,171 +80,105 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const checkbox = (label: string, checked: boolean) => {
-      const input = doc.createElement('input');
-      input.type = 'checkbox';
-      input.checked = checked;
-      const wrap = doc.createElement('label');
-      wrap.append(input, ' ' + label);
-      wrap.style.marginRight = '1rem';
-      return { input, wrap };
-    };
-    const all = checkbox('Resizable on all columns', true);
-    const nameOnly = checkbox("Resizable on 'Name' only", false);
-    const logToggle = checkbox('Event log', true);
-
     const model = createColumnModel({
       columns: names.map((name) => ({ id: name.toLowerCase() })),
       defaultColumnDef: { width: 120, resizable: true },
-      onColumnResizeStart: (e) => note(`columnResizeStart ${e.columnId}`),
+      onColumnResizeStart: (e) => log.add(`columnResizeStart ${e.columnId}`),
       onColumnResized: (e) => {
-        note(
+        log.add(
           `columnResized ${e.columnId} ${e.oldWidth}->${e.newWidth} source=${e.source} finished=${e.finished}`,
         );
-        status.textContent = `${e.columnId} column resized to ${e.newWidth} pixels`;
+        status.value = `${e.columnId} column resized to ${e.newWidth} pixels`;
       },
     });
-
-    const logPanel = doc.createElement('ul');
-    logPanel.setAttribute('role', 'log');
-    logPanel.setAttribute('aria-label', 'Event log');
-    logPanel.style.cssText = 'max-height:8rem;overflow:auto;margin:0.5rem 0';
-    const note = (text: string) => {
-      const item = doc.createElement('li');
-      item.textContent = text;
-      logPanel.append(item);
-    };
-    const status = doc.createElement('div');
-    status.setAttribute('role', 'status');
-    status.style.cssText =
-      'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
-
-    const scroller = doc.createElement('div');
-    scroller.style.cssText = 'overflow:auto;border:1px solid #8886';
-    const grid = doc.createElement('div');
-    grid.setAttribute('role', 'grid');
-    grid.setAttribute('aria-label', 'Customers');
-    grid.setAttribute('aria-colcount', String(names.length));
-    grid.style.cssText = 'width:max-content;user-select:none';
-    scroller.append(grid);
-
-    const rowEls: HTMLElement[] = [];
-    const headerCells = new Map<string, HTMLElement>();
     const columnIds = model.getColumnIds();
-    const headerRow = doc.createElement('div');
-    headerRow.setAttribute('role', 'row');
-    headerRow.style.cssText = 'display:flex;font-weight:600';
-    const handles = new Map<string, HTMLElement>();
-    columnIds.forEach((id, index) => {
-      const cell = doc.createElement('div');
-      cell.setAttribute('role', 'columnheader');
-      cell.setAttribute('aria-colindex', String(index + 1));
-      cell.style.cssText =
-        'position:relative;box-sizing:border-box;padding:4px 8px;border-right:1px solid #8886;white-space:nowrap;flex:none';
-      const label = doc.createElement('span');
-      label.style.cssText =
-        'display:block;overflow:hidden;text-overflow:ellipsis';
-      label.textContent = names[index]!;
-      cell.append(label);
-      const handle = doc.createElement('div');
-      handle.setAttribute('aria-hidden', 'true');
-      handle.dataset.resizeHandle = id;
-      handle.style.cssText =
-        'position:absolute;top:0;bottom:0;right:-4px;width:8px;cursor:col-resize;touch-action:none;z-index:1';
-      handle.addEventListener('pointerenter', () => {
-        handle.style.background = '#4a90e266';
-      });
-      handle.addEventListener('pointerleave', () => {
-        if (!handle.hasPointerCapture?.(1)) handle.style.background = '';
-      });
-      handle.addEventListener('pointerdown', (event) => {
-        const session = model.startResize(id);
-        if (!session) return;
-        event.preventDefault();
-        const x0 = event.clientX;
-        const touch = event.pointerType === 'touch';
-        handle.style.width = touch ? '24px' : '8px';
-        handle.setPointerCapture?.(event.pointerId);
-        const move = (e: PointerEvent) => {
-          session.update(e.clientX - x0);
-          applyWidths();
-        };
-        const stop = () => {
-          handle.removeEventListener('pointermove', move);
-          handle.removeEventListener('pointerup', stop);
-          handle.removeEventListener('pointercancel', stop);
-          handle.removeEventListener('lostpointercapture', stop);
-          handle.style.background = '';
-          session.end();
-        };
-        handle.addEventListener('pointermove', move);
-        handle.addEventListener('pointerup', stop);
-        handle.addEventListener('pointercancel', stop);
-        handle.addEventListener('lostpointercapture', stop);
-      });
-      cell.append(handle);
-      headerCells.set(id, cell);
-      handles.set(id, handle);
-      headerRow.append(cell);
+    type Row = { n: number };
+    const grid = createGrid<Row>({
+      batching: 'sync',
+      rows: Array.from({ length: 500 }, (_, n) => ({ n })),
+      columns: columnIds.map((id, c) => ({
+        id,
+        header: names[c] ?? id,
+        width: model.getColumnWidth(id),
+        valueGetter: (row: Row) =>
+          `${names[c]} value for a long customer record ${row.n + 1}`,
+      })),
+      getRowId: (row) => String(row.n),
     });
-    grid.append(headerRow);
-    for (let r = 0; r < 4; r++) {
-      const row = doc.createElement('div');
-      row.setAttribute('role', 'row');
-      row.style.display = 'flex';
-      columnIds.forEach((id, c) => {
-        const cell = doc.createElement('div');
-        cell.setAttribute('role', 'gridcell');
-        cell.dataset.column = id;
-        cell.style.cssText =
-          'box-sizing:border-box;padding:4px 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:none';
-        cell.textContent = `${names[c]} value for a long customer record ${r + 1}`;
-        row.append(cell);
-      });
-      rowEls.push(row);
-      grid.append(row);
-    }
-
-    function applyWidths() {
-      for (const id of columnIds) {
-        const px = `${model.getColumnWidth(id)}px`;
-        headerCells.get(id)!.style.width = px;
-        for (const row of rowEls)
-          (
-            row.querySelector(`[data-column="${id}"]`) as HTMLElement
-          ).style.width = px;
-      }
-    }
-    function applyResizable() {
-      for (const id of columnIds) {
-        const on =
-          id === 'name'
-            ? all.input.checked || nameOnly.input.checked
-            : all.input.checked;
-        model.setColumnResizable(id, on);
-        handles.get(id)!.style.display = on ? '' : 'none';
-      }
-    }
-    all.input.addEventListener('change', applyResizable);
-    nameOnly.input.addEventListener('change', () => {
-      all.input.checked = false;
-      for (const id of columnIds) model.setColumnResizable(id, id === 'name');
+    const resizable = (id: string) => model.isColumnResizable(id);
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Customers',
+      selection: 'none',
+      editable: [],
+      renderCell: (cell, _row, columnId, value) => {
+        cell.parentElement?.setAttribute('data-column', columnId);
+        cell.textContent = String(value);
+      },
+      decorateHeader: (cell, id) => {
+        cell.querySelector('.wgd-resize')?.remove();
+        const handle = cell.ownerDocument.createElement('div');
+        handle.setAttribute('aria-hidden', 'true');
+        handle.dataset.resizeHandle = id;
+        handle.style.cssText =
+          'position:absolute;top:0;bottom:0;right:0;width:8px;cursor:col-resize;touch-action:none;z-index:3';
+        handle.hidden = !resizable(id);
+        handle.addEventListener('pointerenter', () => {
+          handle.style.background =
+            'color-mix(in srgb, currentColor 25%, transparent)';
+        });
+        handle.addEventListener('pointerleave', () => {
+          handle.style.background = '';
+        });
+        handle.addEventListener('pointerdown', (event) => {
+          const session = model.startResize(id);
+          if (!session) return;
+          event.preventDefault();
+          const x0 = event.clientX;
+          const doc = handle.ownerDocument;
+          const move = (e: PointerEvent) => {
+            session.update(e.clientX - x0);
+            grid.setColumnWidth(id, model.getColumnWidth(id));
+          };
+          const stop = () => {
+            doc.removeEventListener('pointermove', move);
+            doc.removeEventListener('pointerup', stop);
+            doc.removeEventListener('pointercancel', stop);
+            session.end();
+          };
+          doc.addEventListener('pointermove', move);
+          doc.addEventListener('pointerup', stop);
+          doc.addEventListener('pointercancel', stop);
+        });
+        cell.append(handle);
+      },
+    });
+    const status = demo.output('Resize status', '', 'Resize status');
+    const log = demo.log('Event log', 'Event log');
+    let allOn = true;
+    let nameOn = false;
+    let all: HTMLInputElement | undefined;
+    const applyResizable = () => {
+      for (const id of columnIds)
+        model.setColumnResizable(id, id === 'name' ? allOn || nameOn : allOn);
+      demo.refresh();
+    };
+    all = demo.toggle('Resizable on all columns', true, (on) => {
+      allOn = on;
       applyResizable();
     });
-    logToggle.input.addEventListener('change', () => {
-      logPanel.hidden = !logToggle.input.checked;
+    demo.toggle("Resizable on 'Name' only", false, (on) => {
+      nameOn = on;
+      if (on) {
+        allOn = false;
+        if (all) all.checked = false;
+        for (const id of columnIds) model.setColumnResizable(id, id === 'name');
+      }
+      applyResizable();
     });
-
-    target.append(
-      all.wrap,
-      nameOnly.wrap,
-      logToggle.wrap,
-      scroller,
-      logPanel,
-      status,
-    );
+    demo.toggle('Event log', true, (on) => {
+      log.element.hidden = !on;
+    });
     applyResizable();
-    applyWidths();
   },
 } satisfies Example;

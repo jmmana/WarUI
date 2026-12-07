@@ -92,6 +92,9 @@ export const demoCss = /* css */ `
 .wgd-cell.fill, .wgd-hcell.fill { flex: 1 0 0; border-inline-end: 0; padding: 0; }
 .wgd-hcell { block-size: calc(var(--wgd-row-h) + 6px); font-weight: 650; cursor: default; user-select: none; }
 .wgd-hcell.sortable { cursor: pointer; }
+.wgd-cell.pinned, .wgd-hcell.pinned { position: sticky; z-index: 1; background: inherit; }
+.wgd-cell.pinned-left, .wgd-hcell.pinned-left { border-inline-end: 2px solid var(--wgd-strong-line); }
+.wgd-cell.pinned-right, .wgd-hcell.pinned-right { border-inline-start: 2px solid var(--wgd-strong-line); }
 .wgd-hcell.sortable:hover { background: color-mix(in srgb, var(--wgd-fg) 6%, var(--wgd-head-bg)); }
 .wgd-hcell .wgd-label { overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; }
 .wgd-sort { display: inline-flex; align-items: center; gap: 1px; color: var(--wgd-accent); font-size: 11px; margin-inline-start: auto; }

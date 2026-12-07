@@ -193,4 +193,31 @@ describe('WarGrid demo helper', () => {
     expect(ages[0]?.textContent).not.toBe('');
     demo.destroy();
   });
+
+  it('pins columns with sticky offsets and runs the header hook', async () => {
+    const target = document.createElement('div');
+    document.body.append(target);
+    const demo = mountGridDemo(target, {
+      pinned: () => ({ id: 'left', name: 'left', email: 'right' }),
+      decorateHeader: (cell, columnId) => {
+        if (columnId === 'id') cell.setAttribute('data-hooked', 'yes');
+      },
+    });
+    await flush();
+    const heads = [
+      ...target.querySelectorAll<HTMLElement>('[role=columnheader]'),
+    ];
+    expect(heads[0]?.getAttribute('data-hooked')).toBe('yes');
+    expect(heads[0]?.classList.contains('pinned-left')).toBe(true);
+    expect(heads[0]?.style.insetInlineStart).toBe('0px');
+    expect(heads[1]?.style.insetInlineStart).toBe(`${72}px`);
+    expect(
+      heads.find((h) => h.classList.contains('pinned-right'))?.style
+        .insetInlineEnd,
+    ).toBe('0px');
+    expect(heads[2]?.classList.contains('pinned')).toBe(false);
+    const cell = target.querySelector<HTMLElement>('[role=gridcell]');
+    expect(cell?.classList.contains('pinned-left')).toBe(true);
+    demo.destroy();
+  });
 });

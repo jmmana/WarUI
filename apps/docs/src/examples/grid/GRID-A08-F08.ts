@@ -1,8 +1,10 @@
 import {
   columnAutoScrollDelta,
   createColumnModel,
+  createGrid,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const model = createColumnModel({
   columns, // { id, movable? }
@@ -74,106 +76,72 @@ export default {
   render(target) {
     const doc = target.ownerDocument;
     const win = doc.defaultView!;
-    const checkbox = (label: string, checked: boolean) => {
-      const input = doc.createElement('input');
-      input.type = 'checkbox';
-      input.checked = checked;
-      const wrap = doc.createElement('label');
-      wrap.append(input, ' ' + label);
-      wrap.style.marginRight = '1rem';
-      return { input, wrap };
-    };
-    const animate = checkbox('Animate moves', true);
-    const suppress = checkbox('Suppress column move', false);
-    const idLocked = checkbox("'ID' movable", true);
-    const toFirst = doc.createElement('button');
-    toFirst.type = 'button';
-    toFirst.textContent = "Move 'Name' to index 0";
-
-    const logPanel = doc.createElement('ul');
-    logPanel.setAttribute('role', 'log');
-    logPanel.setAttribute('aria-label', 'Event log');
-    logPanel.style.cssText = 'max-height:8rem;overflow:auto;margin:0.5rem 0';
-    const status = doc.createElement('div');
-    status.setAttribute('role', 'status');
-    status.style.cssText =
-      'position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
     const reduced = () =>
       win.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-
     const model = createColumnModel({
       columns: names.map((name) => ({ id: name.toLowerCase() })),
       defaultColumnDef: { width: WIDTH },
       onColumnMoved: (e) => {
-        const item = doc.createElement('li');
-        item.textContent = `columnMoved ${e.columnId} ${e.fromIndex}->${e.toIndex} source=${e.source}`;
-        logPanel.append(item);
-        status.textContent = `${e.columnId} column moved to position ${e.toIndex + 1}`;
+        log.add(
+          `columnMoved ${e.columnId} ${e.fromIndex}->${e.toIndex} source=${e.source}`,
+        );
+        status.value = `${e.columnId} column moved to position ${e.toIndex + 1}`;
       },
     });
     const labels = new Map(
       names.map((name) => [name.toLowerCase(), name] as const),
     );
-
-    const scroller = doc.createElement('div');
-    scroller.style.cssText =
-      'overflow-x:auto;border:1px solid #8886;max-width:100%;position:relative';
-    const grid = doc.createElement('div');
-    grid.setAttribute('role', 'grid');
-    grid.setAttribute('aria-label', 'Tickets');
-    grid.setAttribute('aria-colcount', String(names.length));
-    grid.style.cssText = `position:relative;width:${names.length * WIDTH}px;user-select:none`;
-    scroller.append(grid);
+    type Row = { n: number };
+    const build = () =>
+      createGrid<Row>({
+        batching: 'sync',
+        rows: Array.from({ length: 500 }, (_, n) => ({ n })),
+        columns: model.getColumnOrder().map((id) => ({
+          id,
+          header: labels.get(id) ?? id,
+          width: WIDTH,
+          valueGetter: (row: Row) => `${labels.get(id)} ${row.n + 1}`,
+        })),
+        getRowId: (row) => String(row.n),
+      });
+    const demo = mountGridDemo(target, {
+      grid: build(),
+      label: 'Tickets',
+      selection: 'none',
+      editable: [],
+      renderCell: (cell, _row, columnId, value) => {
+        cell.parentElement?.setAttribute('data-column', columnId);
+        cell.textContent = String(value);
+      },
+      decorateHeader: (cell, id) => {
+        cell.dataset.column = id;
+        cell.querySelector('.wgd-resize')?.remove();
+        cell.style.cursor =
+          model.isColumnMovable(id) && !model.isColumnMoveSuppressed()
+            ? 'grab'
+            : '';
+      },
+    });
+    const log = demo.log('Event log', 'Event log');
+    const status = demo.output('Move status', '', 'Move status');
     const indicator = doc.createElement('div');
     indicator.setAttribute('aria-hidden', 'true');
     indicator.style.cssText =
-      'position:absolute;top:0;bottom:0;width:3px;background:#4a90e2;display:none;z-index:3;pointer-events:none';
-    grid.append(indicator);
-
-    const cellStyle = `box-sizing:border-box;width:${WIDTH}px;flex:none;padding:4px 8px;overflow:hidden;white-space:nowrap`;
+      'position:absolute;top:0;bottom:0;width:3px;background:var(--wgd-accent, #4a90e2);display:none;z-index:5;pointer-events:none';
+    demo.view.gridElement.append(indicator);
+    const cellStyle = `box-sizing:border-box;width:${WIDTH}px;padding:4px 8px;overflow:hidden;white-space:nowrap`;
     const render = (previous?: Map<string, number>) => {
-      const order = model.getColumnOrder();
-      const rows: HTMLElement[] = [];
-      const header = doc.createElement('div');
-      header.setAttribute('role', 'row');
-      header.style.cssText = 'display:flex;font-weight:600';
-      order.forEach((id, index) => {
-        const cell = doc.createElement('div');
-        cell.setAttribute('role', 'columnheader');
-        cell.setAttribute('aria-colindex', String(index + 1));
-        cell.dataset.column = id;
-        cell.style.cssText =
-          cellStyle +
-          (model.isColumnMovable(id) && !model.isColumnMoveSuppressed()
-            ? ';cursor:grab'
-            : '');
-        cell.textContent = labels.get(id)!;
-        header.append(cell);
-      });
-      rows.push(header);
-      for (let r = 0; r < 4; r++) {
-        const row = doc.createElement('div');
-        row.setAttribute('role', 'row');
-        row.style.display = 'flex';
-        order.forEach((id) => {
-          const cell = doc.createElement('div');
-          cell.setAttribute('role', 'gridcell');
-          cell.dataset.column = id;
-          cell.style.cssText = cellStyle;
-          cell.textContent = `${labels.get(id)!} ${r + 1}`;
-          row.append(cell);
-        });
-        rows.push(row);
-      }
-      grid.replaceChildren(indicator, ...rows);
+      demo.grid.dispose();
+      demo.setGrid(build());
       if (previous && model.isColumnMoveAnimated() && !reduced()) {
-        for (const cell of grid.querySelectorAll<HTMLElement>(
-          '[data-column]',
+        const order = model.getColumnOrder();
+        for (const cell of demo.view.gridElement.querySelectorAll<HTMLElement>(
+          '[role=columnheader][data-column]',
         )) {
           const was = previous.get(cell.dataset.column!);
           const now = order.indexOf(cell.dataset.column!) * WIDTH;
           if (was === undefined || was === now) continue;
-          cell.animate(
+          cell.animate?.(
             [
               { transform: `translateX(${was - now}px)` },
               { transform: 'translateX(0)' },
@@ -188,11 +156,11 @@ export default {
         model.getColumnOrder().map((id, index) => [id, index * WIDTH] as const),
       );
     const slotAt = (clientX: number) => {
-      const rect = grid.getBoundingClientRect();
+      const rect = demo.view.gridElement.getBoundingClientRect();
       return Math.round((clientX - rect.left) / WIDTH);
     };
 
-    grid.addEventListener('pointerdown', (event) => {
+    demo.view.gridElement.addEventListener('pointerdown', (event) => {
       const header = (event.target as HTMLElement).closest<HTMLElement>(
         '[role="columnheader"]',
       );
@@ -205,10 +173,10 @@ export default {
       let lastX = event.clientX;
       let timer = 0;
       const tick = () => {
-        const rect = scroller.getBoundingClientRect();
+        const rect = demo.view.gridElement.getBoundingClientRect();
         const delta = columnAutoScrollDelta(lastX, rect.left, rect.right);
         if (delta) {
-          scroller.scrollLeft += delta;
+          demo.view.gridElement.scrollLeft += delta;
           indicate();
         }
       };
@@ -258,34 +226,21 @@ export default {
       win.addEventListener('keydown', key);
     });
 
-    animate.input.addEventListener('change', () =>
-      model.setAnimateColumnMove(animate.input.checked),
-    );
-    suppress.input.addEventListener('change', () => {
-      model.setSuppressColumnMove(suppress.input.checked);
+    demo.toggle('Animate moves', true, (on) => model.setAnimateColumnMove(on));
+    demo.toggle('Suppress column move', false, (on) => {
+      model.setSuppressColumnMove(on);
       render();
     });
-    idLocked.input.addEventListener('change', () => {
-      model.setColumnMovable('id', idLocked.input.checked);
+    demo.toggle("'ID' movable", true, (on) => {
+      model.setColumnMovable('id', on);
       render();
     });
-    toFirst.addEventListener('click', () => {
+    demo.button("Move 'Name' to index 0", () => {
       if (!model.isColumnMovable('name') || model.isColumnMoveSuppressed())
         return;
       const before = positions();
       model.moveColumn('name', 0);
       render(before);
     });
-
-    target.append(
-      animate.wrap,
-      suppress.wrap,
-      idLocked.wrap,
-      toFirst,
-      scroller,
-      logPanel,
-      status,
-    );
-    render();
   },
 } satisfies Example;

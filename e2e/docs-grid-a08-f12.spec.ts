@@ -53,7 +53,9 @@ test('shows an empty state after hiding every column', async ({ page }) => {
     'Owner',
   ])
     await page.getByRole('checkbox', { name, exact: true }).uncheck();
-  await expect(page.getByRole('status')).toHaveText('All columns are hidden.');
+  await expect(page.getByRole('status', { name: 'Column state' })).toHaveText(
+    'All columns are hidden.',
+  );
   await expect(page.getByRole('grid', { name: 'Products' })).toHaveAttribute(
     'aria-colcount',
     '0',
