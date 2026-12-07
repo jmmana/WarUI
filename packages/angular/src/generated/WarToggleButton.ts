@@ -45,6 +45,10 @@ type NativeElement = HTMLElement & {
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
+  animated?: boolean;
+  transitionDuration?: number;
+  ignoreModifiers?: boolean;
+  density?: 'compact' | 'spacious' | undefined;
   pressed?: boolean;
   value?: string;
 };
@@ -109,6 +113,10 @@ export class WarToggleButton implements ControlValueAccessor {
   readonly shape = input<
     'circle' | 'rounded' | 'square' | 'pill' | undefined
   >();
+  readonly animated = input<boolean>();
+  readonly transitionDuration = input<number>();
+  readonly ignoreModifiers = input<boolean>();
+  readonly density = input<'compact' | 'spacious' | undefined>();
   readonly pressed = input<boolean>();
   readonly value = input<string>();
   readonly input =
@@ -187,6 +195,16 @@ export class WarToggleButton implements ControlValueAccessor {
       if (size !== undefined) control.size = size;
       const shape = this.shape();
       if (shape !== undefined) control.shape = shape;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const transitionDuration = this.transitionDuration();
+      if (transitionDuration !== undefined)
+        control.transitionDuration = transitionDuration;
+      const ignoreModifiers = this.ignoreModifiers();
+      if (ignoreModifiers !== undefined)
+        control.ignoreModifiers = ignoreModifiers;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
       const pressed = this.pressed();
       if (pressed !== undefined) control.pressed = pressed;
       const value = this.value() ?? this.formValue();

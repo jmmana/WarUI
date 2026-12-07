@@ -15,6 +15,7 @@ type NativeElement = HTMLElement & {
   attached?: boolean;
   orientation?: 'horizontal' | 'vertical';
   equalWidth?: boolean;
+  wrap?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   label?: string | undefined;
@@ -37,6 +38,7 @@ export class WarToggleGroup {
   readonly attached = input<boolean>();
   readonly orientation = input<'horizontal' | 'vertical'>();
   readonly equalWidth = input<boolean>();
+  readonly wrap = input<boolean>();
   readonly disabled = input<boolean>();
   readonly readOnly = input<boolean>();
   readonly label = input<string | undefined>();
@@ -58,6 +60,8 @@ export class WarToggleGroup {
       if (orientation !== undefined) control.orientation = orientation;
       const equalWidth = this.equalWidth();
       if (equalWidth !== undefined) control.equalWidth = equalWidth;
+      const wrap = this.wrap();
+      if (wrap !== undefined) control.wrap = wrap;
       const disabled = this.disabled();
       if (disabled !== undefined) control.disabled = disabled;
       const readOnly = this.readOnly();

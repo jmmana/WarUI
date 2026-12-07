@@ -22,6 +22,7 @@ public partial class WarToggleGroup : IAsyncDisposable
     [Parameter] public bool? Attached { get; set; }
     [Parameter] public string? Orientation { get; set; }
     [Parameter] public bool? EqualWidth { get; set; }
+    [Parameter] public bool? Wrap { get; set; }
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public string? Label { get; set; }
@@ -35,6 +36,7 @@ public partial class WarToggleGroup : IAsyncDisposable
         ["attached"] = Attached,
         ["orientation"] = Orientation,
         ["equal-width"] = EqualWidth,
+        ["wrap"] = Wrap,
         ["disabled"] = Disabled,
         ["read-only"] = ReadOnly,
         ["label"] = Label,
@@ -60,6 +62,7 @@ public partial class WarToggleGroup : IAsyncDisposable
             ["attached"] = Attached,
             ["orientation"] = Orientation,
             ["equalWidth"] = EqualWidth,
+            ["wrap"] = Wrap,
             ["disabled"] = Disabled,
             ["readOnly"] = ReadOnly,
             ["label"] = Label,

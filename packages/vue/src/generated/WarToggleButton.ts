@@ -40,6 +40,10 @@ type NativeElement = HTMLElement & {
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
+  animated?: boolean;
+  transitionDuration?: number;
+  ignoreModifiers?: boolean;
+  density?: 'compact' | 'spacious' | undefined;
   pressed?: boolean;
   value?: string;
 };
@@ -92,6 +96,12 @@ export const WarToggleButton = defineComponent({
       type: null as unknown as PropType<
         'circle' | 'rounded' | 'square' | 'pill' | undefined
       >,
+    },
+    animated: { type: Boolean, default: undefined },
+    transitionDuration: Number,
+    ignoreModifiers: { type: Boolean, default: undefined },
+    density: {
+      type: null as unknown as PropType<'compact' | 'spacious' | undefined>,
     },
     pressed: { type: Boolean, default: undefined },
     modelValue: String,
@@ -156,6 +166,12 @@ export const WarToggleButton = defineComponent({
         if (props.appearance !== undefined) node.appearance = props.appearance;
         if (props.size !== undefined) node.size = props.size;
         if (props.shape !== undefined) node.shape = props.shape;
+        if (props.animated !== undefined) node.animated = props.animated;
+        if (props.transitionDuration !== undefined)
+          node.transitionDuration = props.transitionDuration;
+        if (props.ignoreModifiers !== undefined)
+          node.ignoreModifiers = props.ignoreModifiers;
+        if (props.density !== undefined) node.density = props.density;
         if (props.pressed !== undefined) node.pressed = props.pressed;
         if (props.modelValue !== undefined) node.value = props.modelValue;
       },

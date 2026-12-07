@@ -26,6 +26,8 @@ export interface WarToggleChangeDetail {
   previousPressed: boolean;
   value: string;
   source: WarToggleSource;
+  /** `mouse`, `touch` or `pen` for pointer activations. */
+  pointerType?: string;
 }
 
 /** One entry of the optional transition history. */
@@ -113,6 +115,16 @@ export class WarToggleButton extends WarElement {
     appearance: { reflect: true },
     size: { reflect: true },
     shape: { reflect: true },
+    animated: {
+      reflect: true,
+      converter: {
+        fromAttribute: (v: string | null) => v !== 'false',
+        toAttribute: (v: unknown) => (v ? null : 'false'),
+      },
+    },
+    transitionDuration: { type: Number, attribute: 'transition-duration' },
+    ignoreModifiers: { type: Boolean, attribute: 'ignore-modifiers' },
+    density: { reflect: true },
     pressedLabel: { attribute: 'pressed-label' },
     unpressedLabel: { attribute: 'unpressed-label' },
     icon: { reflect: true },
@@ -263,6 +275,54 @@ export class WarToggleButton extends WarElement {
           animation: none;
         }
       }
+      [part='base'] {
+        transition:
+          background-color var(--_td, 150ms),
+          border-color var(--_td, 150ms),
+          color var(--_td, 150ms),
+          box-shadow var(--_td, 150ms);
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        line-height: 1;
+      }
+      [part='base']:hover:not([aria-disabled='true']) {
+        box-shadow: inset 0 0 0 999px
+          color-mix(in srgb, currentColor 10%, transparent);
+      }
+      [part='base']:active:not([aria-disabled='true']) {
+        box-shadow: inset 0 0 0 999px
+          color-mix(in srgb, currentColor 20%, transparent);
+      }
+      :host([density='compact']) [part='base'] {
+        padding-inline: var(--war-space-sm);
+        min-block-size: calc(
+          var(--war-control-block-size) - var(--war-space-xs)
+        );
+      }
+      :host([density='spacious']) [part='base'] {
+        padding-inline: calc(
+          var(--war-control-padding-inline) + var(--war-space-sm)
+        );
+      }
+      :host {
+        vertical-align: middle;
+      }
+      [part='icon'],
+      [part='badge'],
+      [part='indicator'],
+      [part='shortcut'],
+      [part='spinner'] {
+        display: inline-flex;
+        align-items: center;
+        align-self: center;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [part='base'] {
+          transition: none;
+        }
+      }
       [part='indicator'][data-kind='dot']::before {
         content: '';
         display: inline-block;
@@ -311,6 +371,12 @@ export class WarToggleButton extends WarElement {
   declare appearance: 'filled' | 'outlined' | 'soft' | undefined;
   declare size: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   declare shape: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
+  declare animated: boolean;
+  declare transitionDuration: number;
+  declare ignoreModifiers: boolean;
+  declare density: 'compact' | 'spacious' | undefined;
+  private pointerType: string | undefined;
+  private refocus = false;
   declare private disabledByForm: boolean;
 
   private pressedState = false;
@@ -333,6 +399,9 @@ export class WarToggleButton extends WarElement {
     this.slotText = '';
     this.loading = false;
     this.wrapLabel = false;
+    this.animated = true;
+    this.transitionDuration = 150;
+    this.ignoreModifiers = false;
     this.name = '';
     this.submitWhenUnpressed = false;
     this.disabled = false;
@@ -397,6 +466,10 @@ export class WarToggleButton extends WarElement {
 
   override focus(options?: FocusOptions): void {
     this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus(options);
+  }
+
+  override blur(): void {
+    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.blur();
   }
 
   isPressed(): boolean {
@@ -514,6 +587,8 @@ export class WarToggleButton extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    const focused = this.renderRoot.querySelector('[part=base]');
+    this.refocus = !!focused && this.shadowRoot?.activeElement === focused;
     if (!this.initialized) {
       this.initialized = true;
       if (!this.controlled) this.write(this.defaultPressed);
@@ -535,9 +610,21 @@ export class WarToggleButton extends WarElement {
 
   protected override updated(): void {
     this.syncForm();
+    const base = this.renderRoot.querySelector<HTMLElement>('[part=base]');
+    if (this.refocus && base && this.shadowRoot?.activeElement !== base)
+      base.focus({ preventScroll: true });
+    this.refocus = false;
   }
 
+  private readonly handlePointerDown = (event: PointerEvent): void => {
+    this.pointerType = event.pointerType || undefined;
+  };
+
   private readonly handleKeydown = (event: KeyboardEvent): void => {
+    if ((event.key === 'Enter' || event.key === ' ') && event.repeat) {
+      event.preventDefault();
+      return;
+    }
     if (event.key === 'Enter' || event.key === ' ') this.keyActivation = true;
   };
 
@@ -555,9 +642,18 @@ export class WarToggleButton extends WarElement {
       event.stopImmediatePropagation();
       return;
     }
+    if (
+      this.ignoreModifiers &&
+      (event.ctrlKey || event.metaKey || event.altKey)
+    ) {
+      event.preventDefault();
+      return;
+    }
     const previous = this.pressedState;
     const next = !previous;
+    const pointerType = keyboard ? undefined : this.pointerType;
     const detail: WarToggleChangeDetail = {
+      ...(pointerType ? { pointerType } : {}),
       pressed: next,
       previousPressed: previous,
       value: this.valueFor(next),
@@ -628,6 +724,9 @@ export class WarToggleButton extends WarElement {
       title=${ifDefined(this.tooltip || (this.shortcut ? `${text} (${this.shortcut})` : undefined))}
       @click=${this.handleClick}
       @keydown=${this.handleKeydown}
+      @pointerdown=${this.handlePointerDown}
+      data-pressed=${String(on)}
+      style=${`--_td:${this.animated ? Math.max(0, Number(this.transitionDuration) || 0) : 0}ms`}
       @blur=${this.handleBlur}
     >
       ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}

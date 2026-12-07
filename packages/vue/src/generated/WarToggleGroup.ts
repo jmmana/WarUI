@@ -13,6 +13,7 @@ type NativeElement = HTMLElement & {
   attached?: boolean;
   orientation?: 'horizontal' | 'vertical';
   equalWidth?: boolean;
+  wrap?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   label?: string | undefined;
@@ -29,6 +30,7 @@ export const WarToggleGroup = defineComponent({
       type: null as unknown as PropType<'horizontal' | 'vertical'>,
     },
     equalWidth: { type: Boolean, default: undefined },
+    wrap: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
     readOnly: { type: Boolean, default: undefined },
     label: { type: null as unknown as PropType<string | undefined> },
@@ -49,6 +51,7 @@ export const WarToggleGroup = defineComponent({
         if (props.orientation !== undefined)
           node.orientation = props.orientation;
         if (props.equalWidth !== undefined) node.equalWidth = props.equalWidth;
+        if (props.wrap !== undefined) node.wrap = props.wrap;
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.readOnly !== undefined) node.readOnly = props.readOnly;
         if (props.label !== undefined) node.label = props.label;

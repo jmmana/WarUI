@@ -42,6 +42,10 @@ public partial class WarToggleButton : IAsyncDisposable
     [Parameter] public string? Appearance { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Shape { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public double? TransitionDuration { get; set; }
+    [Parameter] public bool? IgnoreModifiers { get; set; }
+    [Parameter] public string? Density { get; set; }
     [Parameter] public bool? Pressed { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInput { get; set; }
@@ -79,6 +83,10 @@ public partial class WarToggleButton : IAsyncDisposable
         ["appearance"] = Appearance,
         ["size"] = Size,
         ["shape"] = Shape,
+        ["animated"] = Animated,
+        ["transition-duration"] = TransitionDuration,
+        ["ignore-modifiers"] = IgnoreModifiers,
+        ["density"] = Density,
         ["pressed"] = Pressed,
         ["value"] = Value,
     };
@@ -124,6 +132,10 @@ public partial class WarToggleButton : IAsyncDisposable
             ["appearance"] = Appearance,
             ["size"] = Size,
             ["shape"] = Shape,
+            ["animated"] = Animated,
+            ["transitionDuration"] = TransitionDuration,
+            ["ignoreModifiers"] = IgnoreModifiers,
+            ["density"] = Density,
             ["pressed"] = Pressed,
             ["value"] = Value,
         });
