@@ -22,7 +22,17 @@ describe('conformance kit and cross-mode evaluator (A05-F23, F25)', () => {
     expect(report.cells.filter((c) => c.status === 'translated').length).toBe(conformanceFixtures.length * 3);
   });
   it('the SQL translator executed on SQLite returns the same ordered IDs as the evaluator', async () => {
-    const sqlite = await import(/* @vite-ignore */ ['node', 'sqlite'].join(':')).catch(() => null);
+    interface SqliteStatement {
+      run(...params: unknown[]): unknown;
+      all(...params: unknown[]): unknown[];
+    }
+    interface SqliteDb {
+      exec(sql: string): void;
+      prepare(sql: string): SqliteStatement;
+    }
+    const sqlite = (await import(/* @vite-ignore */ ['node', 'sqlite'].join(':')).catch(
+      () => null,
+    )) as { DatabaseSync: new (path: string) => SqliteDb } | null;
     if (!sqlite) return;
     const db = new sqlite.DatabaseSync(':memory:');
     db.exec('create table people(id integer, name text, age integer, city text, score integer, joined text)');
