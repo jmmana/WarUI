@@ -34,6 +34,7 @@ import {
 } from './icon-registry.js';
 import { safeHref, safeIconUrl, sanitizeSvg } from './icon-sanitizer.js';
 import {
+  parseResponsive,
   claimShortcut,
   matchesShortcut,
   parseShortcut,
@@ -237,6 +238,13 @@ export class WarIconButton extends WarElement {
     confirming: { state: true },
     feedback: { state: true },
     menuOpen: { state: true },
+    reveal: { reflect: true },
+    anchor: { reflect: true },
+    adornment: { type: Boolean, reflect: true },
+    persistKey: { attribute: 'persist-key' },
+    persistStorage: { attribute: 'persist-storage' },
+    responsive: {},
+    tabStop: { attribute: 'tab-stop', reflect: true },
     view: { state: true },
     hasSlotted: { state: true },
     labelNarrow: { state: true },
@@ -288,7 +296,7 @@ export class WarIconButton extends WarElement {
         min-block-size: calc(var(--_size) + 2 * var(--war-space-sm));
         padding: var(--war-space-sm);
         border: var(--war-border-width) solid var(--war-icon-button-stroke);
-        border-radius: var(--_radius);
+        border-radius: var(--war-icon-button-radius, var(--_radius));
         background: var(
           --war-icon-button-background,
           var(--war-icon-button-fill)
@@ -385,6 +393,64 @@ export class WarIconButton extends WarElement {
       }
       [part='base'] {
         position: relative;
+      }
+      :host([reveal='hover']) {
+        opacity: var(--war-icon-button-reveal, 0);
+        transition: opacity 120ms;
+      }
+      :host([reveal='hover']:hover),
+      :host([reveal='hover']:focus-within) {
+        opacity: 1;
+      }
+      @media (hover: none) {
+        :host([reveal='hover']) {
+          opacity: 1;
+        }
+      }
+      :host([anchor]) {
+        position: absolute;
+        z-index: 1;
+        --_edge: var(--war-icon-button-offset, var(--war-space-sm));
+      }
+      :host([anchor='top-end']) {
+        inset-block-start: max(var(--_edge), env(safe-area-inset-top, 0px));
+        inset-inline-end: max(var(--_edge), env(safe-area-inset-right, 0px));
+      }
+      :host([anchor='top-start']) {
+        inset-block-start: max(var(--_edge), env(safe-area-inset-top, 0px));
+        inset-inline-start: max(var(--_edge), env(safe-area-inset-left, 0px));
+      }
+      :host([anchor='bottom-end']) {
+        inset-block-end: max(var(--_edge), env(safe-area-inset-bottom, 0px));
+        inset-inline-end: max(var(--_edge), env(safe-area-inset-right, 0px));
+      }
+      :host([anchor='bottom-start']) {
+        inset-block-end: max(var(--_edge), env(safe-area-inset-bottom, 0px));
+        inset-inline-start: max(var(--_edge), env(safe-area-inset-left, 0px));
+      }
+      :host([adornment]) {
+        position: absolute;
+        inset-inline-end: var(--war-space-xs);
+        inset-block-start: 50%;
+        translate: 0 -50%;
+      }
+      :host([data-responsive-hidden]) {
+        display: none;
+      }
+      :host([data-responsive-size='md']) {
+        --_icon: 1.5rem;
+      }
+      :host([data-responsive-size='xs']) {
+        --_icon: 1rem;
+      }
+      :host([data-responsive-size='sm']) {
+        --_icon: 1.25rem;
+      }
+      :host([data-responsive-size='lg']) {
+        --_icon: 1.75rem;
+      }
+      :host([data-responsive-size='xl']) {
+        --_icon: 2rem;
       }
       [part='base'][data-state] [part='icon'] {
         visibility: hidden;
@@ -664,6 +730,15 @@ export class WarIconButton extends WarElement {
   declare private confirming: boolean;
   declare private feedback: 'success' | 'error' | undefined;
   declare private menuOpen: boolean;
+  declare reveal: string | undefined;
+  declare anchor: string | undefined;
+  declare adornment: boolean;
+  declare persistKey: string | undefined;
+  declare persistStorage: 'local' | 'session' | undefined;
+  declare responsive: string | undefined;
+  declare tabStop: 'auto' | 'none' | undefined;
+  private pendingFocus: FocusOptions | undefined;
+  private pendingClick = false;
   /** Handler run after a click; a returned promise puts the button in a busy state and drives success/error feedback. */
   action: (() => unknown) | undefined;
   private lastClick = 0;
@@ -727,6 +802,7 @@ export class WarIconButton extends WarElement {
     this.pending = false;
     this.confirming = false;
     this.menuOpen = false;
+    this.adornment = false;
   }
 
   /** Read-only icon state. */
@@ -747,14 +823,6 @@ export class WarIconButton extends WarElement {
     this.disabledByForm = disabled;
   }
 
-  override click(): void {
-    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.click();
-  }
-
-  override focus(options?: FocusOptions): void {
-    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus(options);
-  }
-
   /** Replays the animation preset once. Returns `false` when there is none or motion is reduced. */
   play(): boolean {
     if (this.animation === 'none' || this.prefersReducedMotion()) return false;
@@ -768,6 +836,8 @@ export class WarIconButton extends WarElement {
     this.watchWidth();
     this.watchVisibility();
     this.wireBehaviour();
+    this.restoreToggle();
+    this.watchResponsive();
   }
 
   private prefersReducedMotion(): boolean {
@@ -863,6 +933,10 @@ export class WarIconButton extends WarElement {
 
   protected override firstUpdated(): void {
     this.syncSlotted();
+    if (this.pendingFocus) this.focus(this.pendingFocus);
+    if (this.pendingClick) this.click();
+    this.pendingFocus = undefined;
+    this.pendingClick = false;
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -1023,6 +1097,86 @@ export class WarIconButton extends WarElement {
     return this.disabled || this.disabledByForm;
   }
 
+  private get nativeBase(): HTMLElement | null {
+    return this.shadowRoot?.querySelector<HTMLElement>('[part=base]') ?? null;
+  }
+
+  /** Focuses the inner control; before the first render the call is queued. */
+  override focus(options?: FocusOptions): void {
+    const base = this.nativeBase;
+    if (base) base.focus(options);
+    else this.pendingFocus = options ?? {};
+  }
+
+  /** Activates the button like a user click (ignored while disabled or busy); queued before the first render. */
+  override click(): void {
+    if (this.hardDisabled || this.busy) return;
+    const base = this.nativeBase;
+    if (base) base.click();
+    else this.pendingClick = true;
+  }
+
+  private storage(): Storage | undefined {
+    try {
+      const view = this.ownerDocument.defaultView;
+      return this.persistStorage === 'session'
+        ? view?.sessionStorage
+        : view?.localStorage;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private saveToggle(active: boolean): void {
+    const key = this.persistKey;
+    if (!key) return;
+    try {
+      this.storage()?.setItem(`war-icon-button:${key}`, String(active));
+    } catch {
+      /* storage is optional */
+    }
+  }
+
+  private restoreToggle(): void {
+    const key = this.persistKey;
+    if (!key || !this.toggle || this.controlled) return;
+    try {
+      const raw = this.storage()?.getItem(`war-icon-button:${key}`);
+      if (raw === 'true' || raw === 'false') this.active = raw === 'true';
+    } catch {
+      /* storage is optional */
+    }
+  }
+
+  /** Applies `responsive` rules such as "480:sm,320:hidden" (max viewport width : size or hidden). */
+  private watchResponsive(): void {
+    const view = this.ownerDocument.defaultView;
+    const rules = parseResponsive(this.responsive);
+    if (!view?.matchMedia || !rules.length) {
+      this.removeAttribute('data-responsive-size');
+      this.removeAttribute('data-responsive-hidden');
+      return;
+    }
+    const lists = rules.map((r) => ({
+      r,
+      mq: view.matchMedia(`(max-width: ${r.max}px)`),
+    }));
+    const apply = (): void => {
+      const hit = lists
+        .filter((l) => l.mq.matches)
+        .sort((a, b) => a.r.max - b.r.max)[0];
+      this.toggleAttribute('data-responsive-hidden', hit?.r.value === 'hidden');
+      if (hit && hit.r.value !== 'hidden')
+        this.setAttribute('data-responsive-size', hit.r.value);
+      else this.removeAttribute('data-responsive-size');
+    };
+    for (const l of lists) l.mq.addEventListener('change', apply);
+    apply();
+    this.disposables.add(() => {
+      for (const l of lists) l.mq.removeEventListener('change', apply);
+    });
+  }
+
   private get busy(): boolean {
     return this.loading || this.pending;
   }
@@ -1093,7 +1247,15 @@ export class WarIconButton extends WarElement {
       const next = !this.active;
       if (!this.controlled) this.active = next;
       this.emit('icon-button-toggle', { active: next });
+      if (!this.controlled) this.saveToggle(next);
     }
+    this.emit('icon-button-use', {
+      kind: this.toggle ? 'toggle' : 'click',
+      label: String(this.label ?? ''),
+      icon: String(this.icon ?? ''),
+      active: this.toggle ? this.active : undefined,
+      at: Date.now(),
+    });
     this.runAction();
     if (this.href !== undefined) return;
     const form = this.form;
@@ -1453,7 +1615,7 @@ export class WarIconButton extends WarElement {
           target=${ifDefined(this.target)}
           rel=${ifDefined(this.rel ?? (this.target === '_blank' ? 'noopener' : undefined))}
           role=${ifDefined(href === undefined ? 'link' : undefined)}
-          tabindex=${ifDefined(this.hardDisabled ? -1 : undefined)}
+          tabindex=${ifDefined(this.hardDisabled || this.tabStop === 'none' ? -1 : undefined)}
           aria-disabled=${String(this.hardDisabled)}
           aria-busy=${ifDefined(this.busy ? 'true' : undefined)}
           aria-describedby=${ifDefined(reason ? 'reason' : undefined)}
@@ -1478,6 +1640,7 @@ export class WarIconButton extends WarElement {
         aria-expanded=${ifDefined(this.menu ? String(this.menuOpen) : undefined)}
         data-state=${ifDefined(stateKind)}
         data-confirming=${ifDefined(this.confirming ? '' : undefined)}
+        tabindex=${ifDefined(this.tabStop === 'none' ? '-1' : undefined)}
         aria-pressed=${ifDefined(this.toggle ? String(this.active) : undefined)}
         aria-label=${ifDefined(common['aria-label'])}
         title=${ifDefined(common.title)}

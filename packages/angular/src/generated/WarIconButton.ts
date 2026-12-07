@@ -68,6 +68,13 @@ type NativeElement = HTMLElement & {
   shortcut?: string | undefined;
   menu?: boolean;
   controlled?: boolean;
+  reveal?: string | undefined;
+  anchor?: string | undefined;
+  adornment?: boolean;
+  persistKey?: string | undefined;
+  persistStorage?: 'local' | 'session' | undefined;
+  responsive?: string | undefined;
+  tabStop?: 'auto' | 'none' | undefined;
   action?: (() => unknown) | undefined;
 };
 
@@ -151,6 +158,13 @@ export class WarIconButton implements ControlValueAccessor {
   readonly shortcut = input<string | undefined>();
   readonly menu = input<boolean>();
   readonly controlled = input<boolean>();
+  readonly reveal = input<string | undefined>();
+  readonly anchor = input<string | undefined>();
+  readonly adornment = input<boolean>();
+  readonly persistKey = input<string | undefined>();
+  readonly persistStorage = input<'local' | 'session' | undefined>();
+  readonly responsive = input<string | undefined>();
+  readonly tabStop = input<'auto' | 'none' | undefined>();
   readonly action = input<(() => unknown) | undefined>();
   readonly iconButtonClick = output<CustomEvent<{ type: string }>>();
   readonly iconButtonToggle = output<CustomEvent<{ active: boolean }>>();
@@ -262,6 +276,20 @@ export class WarIconButton implements ControlValueAccessor {
       if (menu !== undefined) control.menu = menu;
       const controlled = this.controlled();
       if (controlled !== undefined) control.controlled = controlled;
+      const reveal = this.reveal();
+      if (reveal !== undefined) control.reveal = reveal;
+      const anchor = this.anchor();
+      if (anchor !== undefined) control.anchor = anchor;
+      const adornment = this.adornment();
+      if (adornment !== undefined) control.adornment = adornment;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const persistStorage = this.persistStorage();
+      if (persistStorage !== undefined) control.persistStorage = persistStorage;
+      const responsive = this.responsive();
+      if (responsive !== undefined) control.responsive = responsive;
+      const tabStop = this.tabStop();
+      if (tabStop !== undefined) control.tabStop = tabStop;
       const action = this.action();
       if (action !== undefined) control.action = action;
     });
