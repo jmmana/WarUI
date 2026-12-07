@@ -609,6 +609,28 @@ type NativeElement = HTMLElement & {
   deferExternalUpdates?: boolean;
   container?: string | HTMLElement | undefined;
   tagPrefix?: string;
+  renderBudget?: number;
+  maxPoints?: number | undefined;
+  sampling?: 'none' | 'head-tail' | 'stride' | 'summary';
+  windowing?: boolean;
+  animated?: boolean;
+  paused?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  loading?: boolean;
+  partial?: boolean;
+  partialMessage?: string;
+  invalid?: boolean;
+  invalidMessage?: string;
+  resizeMode?: 'auto' | 'observer' | 'compact' | 'none';
+  minSize?: string;
+  testHooks?: boolean;
+  clock?: () => number;
+  fixedLocale?: string;
+  diagnosticsPanel?: boolean;
+  featureLoader?: (feature: string) => Promise<unknown>;
 };
 
 export const WarTextArea = defineComponent({
@@ -1388,6 +1410,38 @@ export const WarTextArea = defineComponent({
       type: null as unknown as PropType<string | HTMLElement | undefined>,
     },
     tagPrefix: String,
+    renderBudget: Number,
+    maxPoints: { type: null as unknown as PropType<number | undefined> },
+    sampling: {
+      type: null as unknown as PropType<
+        'none' | 'head-tail' | 'stride' | 'summary'
+      >,
+    },
+    windowing: { type: Boolean, default: undefined },
+    animated: { type: Boolean, default: undefined },
+    paused: { type: Boolean, default: undefined },
+    lazyParts: { type: Boolean, default: undefined },
+    sharedObservers: { type: Boolean, default: undefined },
+    lazy: { type: Boolean, default: undefined },
+    emptyMessage: String,
+    loading: { type: Boolean, default: undefined },
+    partial: { type: Boolean, default: undefined },
+    partialMessage: String,
+    invalid: { type: Boolean, default: undefined },
+    invalidMessage: String,
+    resizeMode: {
+      type: null as unknown as PropType<
+        'auto' | 'observer' | 'compact' | 'none'
+      >,
+    },
+    minSize: String,
+    testHooks: { type: Boolean, default: undefined },
+    clock: { type: null as unknown as PropType<() => number> },
+    fixedLocale: String,
+    diagnosticsPanel: { type: Boolean, default: undefined },
+    featureLoader: {
+      type: null as unknown as PropType<(feature: string) => Promise<unknown>>,
+    },
   },
   emits: {
     change: (
@@ -1511,6 +1565,18 @@ export const WarTextArea = defineComponent({
     'text-area-change-summary': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'text-area-localechange': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-perf': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-incremental-update': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-feature-load': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-error': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-retry': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-container-resize': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'update:modelValue': (value: string) => typeof value === 'string',
   },
@@ -1791,6 +1857,36 @@ export const WarTextArea = defineComponent({
           node.deferExternalUpdates = props.deferExternalUpdates;
         if (props.container !== undefined) node.container = props.container;
         if (props.tagPrefix !== undefined) node.tagPrefix = props.tagPrefix;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
+        if (props.sampling !== undefined) node.sampling = props.sampling;
+        if (props.windowing !== undefined) node.windowing = props.windowing;
+        if (props.animated !== undefined) node.animated = props.animated;
+        if (props.paused !== undefined) node.paused = props.paused;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.sharedObservers !== undefined)
+          node.sharedObservers = props.sharedObservers;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
+        if (props.emptyMessage !== undefined)
+          node.emptyMessage = props.emptyMessage;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.partial !== undefined) node.partial = props.partial;
+        if (props.partialMessage !== undefined)
+          node.partialMessage = props.partialMessage;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.invalidMessage !== undefined)
+          node.invalidMessage = props.invalidMessage;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.testHooks !== undefined) node.testHooks = props.testHooks;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.fixedLocale !== undefined)
+          node.fixedLocale = props.fixedLocale;
+        if (props.diagnosticsPanel !== undefined)
+          node.diagnosticsPanel = props.diagnosticsPanel;
+        if (props.featureLoader !== undefined)
+          node.featureLoader = props.featureLoader;
       },
       { flush: 'post' },
     );
@@ -1995,6 +2091,28 @@ export const WarTextArea = defineComponent({
           },
           'on:war-text-area-localechange': (event: CustomEvent<unknown>) => {
             emit('text-area-localechange', event);
+          },
+          'on:war-text-area-perf': (event: CustomEvent<unknown>) => {
+            emit('text-area-perf', event);
+          },
+          'on:war-text-area-incremental-update': (
+            event: CustomEvent<unknown>,
+          ) => {
+            emit('text-area-incremental-update', event);
+          },
+          'on:war-text-area-feature-load': (event: CustomEvent<unknown>) => {
+            emit('text-area-feature-load', event);
+          },
+          'on:war-text-area-error': (event: CustomEvent<unknown>) => {
+            emit('text-area-error', event);
+          },
+          'on:war-text-area-retry': (event: CustomEvent<unknown>) => {
+            emit('text-area-retry', event);
+          },
+          'on:war-text-area-container-resize': (
+            event: CustomEvent<unknown>,
+          ) => {
+            emit('text-area-container-resize', event);
           },
         },
         [

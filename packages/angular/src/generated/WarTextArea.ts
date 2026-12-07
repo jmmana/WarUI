@@ -614,6 +614,28 @@ type NativeElement = HTMLElement & {
   deferExternalUpdates?: boolean;
   container?: string | HTMLElement | undefined;
   tagPrefix?: string;
+  renderBudget?: number;
+  maxPoints?: number | undefined;
+  sampling?: 'none' | 'head-tail' | 'stride' | 'summary';
+  windowing?: boolean;
+  animated?: boolean;
+  paused?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  emptyMessage?: string;
+  loading?: boolean;
+  partial?: boolean;
+  partialMessage?: string;
+  invalid?: boolean;
+  invalidMessage?: string;
+  resizeMode?: 'auto' | 'observer' | 'compact' | 'none';
+  minSize?: string;
+  testHooks?: boolean;
+  clock?: () => number;
+  fixedLocale?: string;
+  diagnosticsPanel?: boolean;
+  featureLoader?: (feature: string) => Promise<unknown>;
 };
 
 @Component({
@@ -696,6 +718,14 @@ type NativeElement = HTMLElement & {
       (war-text-area-announce)="handleonTextAreaAnnounce($event)"
       (war-text-area-change-summary)="handleonTextAreaChangeSummary($event)"
       (war-text-area-localechange)="handleonTextAreaLocalechange($event)"
+      (war-text-area-perf)="handleonTextAreaPerf($event)"
+      (war-text-area-incremental-update)="
+        handleonTextAreaIncrementalUpdate($event)
+      "
+      (war-text-area-feature-load)="handleonTextAreaFeatureLoad($event)"
+      (war-text-area-error)="handleonTextAreaError($event)"
+      (war-text-area-retry)="handleonTextAreaRetry($event)"
+      (war-text-area-container-resize)="handleonTextAreaContainerResize($event)"
       (focusout)="onTouched()"
     >
       <ng-content select="[slot='label']"></ng-content>
@@ -1359,6 +1389,28 @@ export class WarTextArea implements ControlValueAccessor {
   readonly deferExternalUpdates = input<boolean>();
   readonly container = input<string | HTMLElement | undefined>();
   readonly tagPrefix = input<string>();
+  readonly renderBudget = input<number>();
+  readonly maxPoints = input<number | undefined>();
+  readonly sampling = input<'none' | 'head-tail' | 'stride' | 'summary'>();
+  readonly windowing = input<boolean>();
+  readonly animated = input<boolean>();
+  readonly paused = input<boolean>();
+  readonly lazyParts = input<boolean>();
+  readonly sharedObservers = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly emptyMessage = input<string>();
+  readonly loading = input<boolean>();
+  readonly partial = input<boolean>();
+  readonly partialMessage = input<string>();
+  readonly invalid = input<boolean>();
+  readonly invalidMessage = input<string>();
+  readonly resizeMode = input<'auto' | 'observer' | 'compact' | 'none'>();
+  readonly minSize = input<string>();
+  readonly testHooks = input<boolean>();
+  readonly clock = input<() => number>();
+  readonly fixedLocale = input<string>();
+  readonly diagnosticsPanel = input<boolean>();
+  readonly featureLoader = input<(feature: string) => Promise<unknown>>();
   readonly change =
     output<
       CustomEvent<{
@@ -1425,6 +1477,12 @@ export class WarTextArea implements ControlValueAccessor {
   readonly textAreaAnnounce = output<CustomEvent<unknown>>();
   readonly textAreaChangeSummary = output<CustomEvent<unknown>>();
   readonly textAreaLocalechange = output<CustomEvent<unknown>>();
+  readonly textAreaPerf = output<CustomEvent<unknown>>();
+  readonly textAreaIncrementalUpdate = output<CustomEvent<unknown>>();
+  readonly textAreaFeatureLoad = output<CustomEvent<unknown>>();
+  readonly textAreaError = output<CustomEvent<unknown>>();
+  readonly textAreaRetry = output<CustomEvent<unknown>>();
+  readonly textAreaContainerResize = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -1836,6 +1894,52 @@ export class WarTextArea implements ControlValueAccessor {
       if (container !== undefined) control.container = container;
       const tagPrefix = this.tagPrefix();
       if (tagPrefix !== undefined) control.tagPrefix = tagPrefix;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const windowing = this.windowing();
+      if (windowing !== undefined) control.windowing = windowing;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const paused = this.paused();
+      if (paused !== undefined) control.paused = paused;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const sharedObservers = this.sharedObservers();
+      if (sharedObservers !== undefined)
+        control.sharedObservers = sharedObservers;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const emptyMessage = this.emptyMessage();
+      if (emptyMessage !== undefined) control.emptyMessage = emptyMessage;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const partial = this.partial();
+      if (partial !== undefined) control.partial = partial;
+      const partialMessage = this.partialMessage();
+      if (partialMessage !== undefined) control.partialMessage = partialMessage;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const invalidMessage = this.invalidMessage();
+      if (invalidMessage !== undefined) control.invalidMessage = invalidMessage;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const testHooks = this.testHooks();
+      if (testHooks !== undefined) control.testHooks = testHooks;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const diagnosticsPanel = this.diagnosticsPanel();
+      if (diagnosticsPanel !== undefined)
+        control.diagnosticsPanel = diagnosticsPanel;
+      const featureLoader = this.featureLoader();
+      if (featureLoader !== undefined) control.featureLoader = featureLoader;
     });
   }
 
@@ -2211,5 +2315,41 @@ export class WarTextArea implements ControlValueAccessor {
     const customEvent = event as CustomEvent<unknown>;
 
     this.textAreaLocalechange.emit(customEvent);
+  }
+
+  protected handleonTextAreaPerf(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaPerf.emit(customEvent);
+  }
+
+  protected handleonTextAreaIncrementalUpdate(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaIncrementalUpdate.emit(customEvent);
+  }
+
+  protected handleonTextAreaFeatureLoad(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaFeatureLoad.emit(customEvent);
+  }
+
+  protected handleonTextAreaError(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaError.emit(customEvent);
+  }
+
+  protected handleonTextAreaRetry(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaRetry.emit(customEvent);
+  }
+
+  protected handleonTextAreaContainerResize(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaContainerResize.emit(customEvent);
   }
 }

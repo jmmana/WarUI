@@ -109,6 +109,13 @@ export interface WarTextAreaDebugState {
   pattern: string;
   activeLanguage?: string;
   editing?: boolean;
+  loading?: boolean;
+  invalid?: boolean;
+  hasError?: boolean;
+  paused?: boolean;
+  eventCount?: number;
+  containerTier?: string;
+  summarized?: boolean;
 }
 
 export const BUILTIN_TEXT_AREA_PATTERNS = new Set<string>([

@@ -233,6 +233,46 @@ import {
   type WarTextAreaLocaleChangeDetail,
 } from './text-area-i18n-helpers.js';
 import { resolvePortalContainer } from './text-area-framework-helpers.js';
+import {
+  DEFAULT_LARGE_DATA_THRESHOLD,
+  DEFAULT_RENDER_BUDGET_MS,
+  MAX_EVENT_LOG_ENTRIES,
+  WAR_TEXT_AREA_ENGINE_NOTES,
+  WAR_TEXT_AREA_REFERENCE_STATES,
+  applyIncrementalPatch,
+  computeIncrementalDiff,
+  createPerfTracker,
+  formatBoundaryError,
+  getSharedNumberFormatter,
+  getSharedObserverStats,
+  getSharedPluralRules,
+  loadTextAreaFeatureModule,
+  normalizeRenderBudget,
+  normalizeResizeMode,
+  normalizeSamplingMode,
+  observeSharedIntersection,
+  observeSharedResize,
+  parseMinSizeConstraint,
+  recordRenderSample,
+  resolveContainerTier,
+  sanitizeNumericConstraint,
+  sanitizeTextAreaValueInput,
+  snapshotPerfMetrics,
+  summarizeLargeText,
+  windowLineSlice,
+  type WarTextAreaContainerSize,
+  type WarTextAreaContainerTier,
+  type WarTextAreaDiagnosticSeed,
+  type WarTextAreaDiagnosticsReport,
+  type WarTextAreaErrorBoundaryState,
+  type WarTextAreaEventLogEntry,
+  type WarTextAreaIncrementalUpdate,
+  type WarTextAreaLargeDataSummary,
+  type WarTextAreaLazyFeature,
+  type WarTextAreaLazyFeatureStatus,
+  type WarTextAreaPerfMetrics,
+  type WarTextAreaReferenceStateSpec,
+} from './text-area-reliability-helpers.js';
 
 export interface WarTextAreaInputDetail {
   value: string;
@@ -544,6 +584,48 @@ export interface WarTextAreaChangeSummaryDetail {
 
 export type { WarTextAreaLocaleChangeDetail };
 
+export interface WarTextAreaPerfDetail {
+  metrics: WarTextAreaPerfMetrics;
+  overBudget: boolean;
+}
+
+export interface WarTextAreaIncrementalUpdateDetail {
+  value: string;
+  previousValue: string;
+  changedStart: number;
+  changedEnd: number;
+  reusedElements: boolean;
+  animated: boolean;
+  paused: boolean;
+}
+
+export interface WarTextAreaFeatureLoadDetail {
+  feature: WarTextAreaLazyFeature;
+  status: 'loading' | 'loaded' | 'error';
+  error?: string;
+}
+
+export interface WarTextAreaErrorDetail {
+  source: string;
+  message: string;
+  recoverable: boolean;
+  retryCount: number;
+  lastGoodValue: string;
+}
+
+export interface WarTextAreaRetryDetail {
+  source: string;
+  retryCount: number;
+  recovered: boolean;
+}
+
+export interface WarTextAreaContainerResizeDetail {
+  width: number;
+  height: number;
+  tier: WarTextAreaContainerTier;
+  hidden: boolean;
+}
+
 export interface WarTextAreaInvalidDetail {
   valid: false;
   errors: readonly string[];
@@ -798,6 +880,22 @@ export interface WarTextAreaStrings {
   textAreaExternalUpdateDeferred?: string;
   textAreaExternalUpdateApplied?: string;
   textAreaPortalLabel?: string;
+  textAreaDataSummarized?: string;
+  textAreaDataEmptySummary?: string;
+  textAreaUpdatesPaused?: string;
+  textAreaLazyLoading?: string;
+  textAreaLazyFallback?: string;
+  textAreaLazyRetry?: string;
+  textAreaBoundaryErrorTitle?: string;
+  textAreaBoundaryRetry?: string;
+  textAreaBoundaryRecovered?: string;
+  textAreaLoadingState?: string;
+  textAreaEmptyGuidance?: string;
+  textAreaPartialState?: string;
+  textAreaInvalidDataGuidance?: string;
+  textAreaDiagnosticsLabel?: string;
+  textAreaDiagnosticsClear?: string;
+  textAreaDiagnosticsReplay?: string;
 }
 
 interface ValidationSnapshot {
@@ -1025,6 +1123,28 @@ const localizedRowsConverter = {
  * @attr {boolean} defer-external-updates - Defers outside `value` changes while the textarea is focused/composing.
  * @attr {string} container - CSS selector or `HTMLElement` container where popups portal.
  * @attr {string} tag-prefix - Tag prefix for micro-frontend scoped registration.
+ * @attr {number} render-budget - Target frame budget in milliseconds (default `16`).
+ * @attr {number} max-points - Maximum characters/lines rendered in auxiliary layers before sampling or windowing.
+ * @attr {'none' | 'head-tail' | 'stride' | 'summary'} sampling - Large-data sampling strategy (`none`, `head-tail`, `stride`, or `summary`).
+ * @attr {boolean} windowing - Windows auxiliary layers around the active caret/viewport for large inputs.
+ * @attr {boolean} animate - Enables subtle animations on incremental updates unless reduced motion is active.
+ * @attr {boolean} paused - Pauses incremental update processing and animations.
+ * @attr {boolean} lazy-parts - Defers heavy auxiliary parts until the host is visible or interacted with.
+ * @attr {boolean} shared-observers - Shares `ResizeObserver` and `IntersectionObserver` across instances (default `true`).
+ * @attr {boolean} lazy - Loads rarely used feature modules on demand via dynamic `import()`.
+ * @attr {string} empty-message - Designed empty-state guidance message shown when empty.
+ * @attr {boolean} loading - Displays an accessible loading state and announces status.
+ * @attr {boolean} partial - Displays an accessible partial-data notice while more content loads.
+ * @attr {string} partial-message - Custom message shown in `partial` state.
+ * @attr {boolean} invalid - Marks data as invalid and displays recovery guidance.
+ * @attr {string} invalid-message - Custom guidance shown when `invalid` is active or bad input is detected.
+ * @attr {'auto' | 'observer' | 'compact' | 'none'} resize-mode - Container responsiveness mode.
+ * @attr {string} min-size - Minimum container dimensions (e.g. `'280px'` or `'280px 120px'`) before compact layout engages.
+ * @attr {boolean} test-hooks - Enables `data-testid` propagation and local `eventLog` recording (can be disabled in production).
+ * @attr {string} fixed-locale - Fixed BCP-47 locale override for deterministic cross-environment formatting.
+ * @attr {boolean} diagnostics-panel - Shows the local, keyboard-operable diagnostics panel (off by default).
+ * @prop {() => number} clock - Optional deterministic clock callback returning epoch milliseconds.
+ * @prop {(feature: string) => Promise<unknown>} featureLoader - Optional custom dynamic loader hook for lazy features.
  * @prop {Intl.NumberFormatOptions} numberFormat - Options passed to `Intl.NumberFormat` for localized counts.
  * @prop {Intl.DateTimeFormatOptions} dateFormat - Options passed to `Intl.DateTimeFormat` for dates and timestamps.
  * @prop {Record<string, unknown>} messages - Per-instance message catalog overrides (plain, plural, or select templates).
@@ -1097,6 +1217,12 @@ const localizedRowsConverter = {
  * @fires war-text-area-announce - Fired when grouped announcements flush to the live region.
  * @fires war-text-area-change-summary - Fired when `describeChanges()` produces a change summary.
  * @fires war-text-area-localechange - Fired when the active resolved locale or direction changes at run time. Detail: `{ locale, previous, direction }`.
+ * @fires war-text-area-perf - Fired when a render exceeds `renderBudget`. Detail: `{ metrics, overBudget }`.
+ * @fires war-text-area-incremental-update - Fired when an incremental update is applied or queued. Detail: `{ value, previousValue, changedStart, changedEnd, reusedElements, animated, paused }`.
+ * @fires war-text-area-feature-load - Fired when a lazy feature starts loading, completes, or falls back. Detail: `{ feature, status, error }`.
+ * @fires war-text-area-error - Fired when an error boundary captures a failure in a host callback, formatter, or adapter. Detail: `{ source, message, recoverable, retryCount, lastGoodValue }`.
+ * @fires war-text-area-retry - Fired when `retry()` attempts recovery from a boundary error. Detail: `{ source, retryCount, recovered }`.
+ * @fires war-text-area-container-resize - Fired when container size or responsive tier changes. Detail: `{ width, height, tier, hidden }`.
  * @csspart base - Outer field wrapper.
  * @csspart label - Linked `<label>` element.
  * @csspart container - Box wrapping the textarea and resize handle.
@@ -1214,6 +1340,15 @@ const localizedRowsConverter = {
  * @csspart empty-state - Custom empty-state slot wrapper when empty.
  * @csspart limit-meter - Palette-driven limit status meter with non-color cue.
  * @csspart date - Formatted date/calendar metadata display when `date` is provided.
+ * @csspart data-summary - Summary banner reporting hidden characters/lines when large-data reduction is active.
+ * @csspart loading-state - Accessible loading indicator shown when `loading` is active.
+ * @csspart partial-state - Notice shown when `partial` data is active.
+ * @csspart invalid-state - Invalid-data guidance block with next-step instructions.
+ * @csspart error-boundary - Recoverable error boundary banner with retry control.
+ * @csspart retry-button - Button triggering `retry()` inside the error boundary or lazy fallback.
+ * @csspart lazy-placeholder - Polite loading placeholder for lazy-loaded features.
+ * @csspart lazy-fallback - Fallback notice when a lazy-loaded feature fails offline or over network.
+ * @csspart diagnostics-panel - Local-only keyboard-operable diagnostics panel.
  */
 export class WarTextArea extends WarElement {
   static formAssociated = true;
@@ -1746,6 +1881,39 @@ export class WarTextArea extends WarElement {
     },
     container: { attribute: 'container' },
     tagPrefix: { type: String, attribute: 'tag-prefix', reflect: true },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    maxPoints: { type: Number, attribute: 'max-points' },
+    sampling: { type: String, reflect: true },
+    windowing: { type: Boolean, reflect: true },
+    animated: { attribute: 'animate', converter: booleanDefaultTrue, reflect: true },
+    paused: { type: Boolean, reflect: true },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts', reflect: true },
+    sharedObservers: {
+      attribute: 'shared-observers',
+      converter: booleanDefaultTrue,
+      reflect: true,
+    },
+    lazy: { type: Boolean, reflect: true },
+    emptyMessage: { type: String, attribute: 'empty-message' },
+    loading: { type: Boolean, reflect: true },
+    partial: { type: Boolean, reflect: true },
+    partialMessage: { type: String, attribute: 'partial-message' },
+    invalid: { type: Boolean, reflect: true },
+    invalidMessage: { type: String, attribute: 'invalid-message' },
+    resizeMode: { type: String, attribute: 'resize-mode', reflect: true },
+    minSize: { type: String, attribute: 'min-size' },
+    testHooks: {
+      attribute: 'test-hooks',
+      converter: booleanDefaultTrue,
+    },
+    clock: { attribute: false },
+    fixedLocale: { type: String, attribute: 'fixed-locale', reflect: true },
+    diagnosticsPanel: {
+      type: Boolean,
+      attribute: 'diagnostics-panel',
+      reflect: true,
+    },
+    featureLoader: { attribute: false },
     focused: { state: true },
     hovered: { state: true },
     hasSelection: { state: true },
@@ -1816,6 +1984,13 @@ export class WarTextArea extends WarElement {
     includeQuotedReply: { state: true },
     emailGuardError: { state: true },
     fieldsetDisabled: { state: true },
+    partsActivated: { state: true },
+    containerTierState: { state: true },
+    boundaryErrorState: { state: true },
+    invalidDataReasonState: { state: true },
+    incrementalAnimating: { state: true },
+    lazyFeatureState: { state: true },
+    diagnosticsTab: { state: true },
   };
 
   static override styles = [
@@ -4231,6 +4406,88 @@ export class WarTextArea extends WarElement {
         flex-wrap: wrap;
         gap: var(--war-space-sm, 0.5rem);
       }
+
+      .data-summary,
+      .loading-state,
+      .partial-state,
+      .invalid-state,
+      .error-boundary,
+      .lazy-placeholder,
+      .lazy-fallback,
+      .diagnostics-panel {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--war-space-xs, 0.35rem);
+        padding-block: var(--war-space-xs, 0.35rem);
+        padding-inline: var(--_pad-x);
+        border-block-start: 1px solid var(--war-color-border-subtle);
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-on-surface-muted, var(--war-color-on-surface));
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+      }
+
+      .error-boundary,
+      .invalid-state {
+        color: var(--war-color-danger, var(--war-color-on-surface));
+        border-color: var(--war-color-danger, var(--war-color-border));
+      }
+
+      .partial-state,
+      .lazy-fallback {
+        color: var(--war-color-warning, var(--war-color-on-surface));
+      }
+
+      .loading-state {
+        color: var(--war-color-primary, var(--war-color-on-surface));
+      }
+
+      .diagnostics-panel {
+        flex-direction: column;
+        align-items: stretch;
+        font-family: var(--war-font-mono, ui-monospace, monospace);
+      }
+
+      .diagnostics-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--war-space-xs, 0.35rem);
+      }
+
+      .diagnostics-body {
+        display: flex;
+        flex-direction: column;
+        gap: var(--war-space-xs, 0.25rem);
+        max-block-size: 10rem;
+        overflow-y: auto;
+      }
+
+      .container.is-updating {
+        transition: border-color var(--war-transition-fast, 150ms) ease,
+          box-shadow var(--war-transition-fast, 150ms) ease;
+        border-color: var(--war-color-primary, var(--war-color-border));
+      }
+
+      .motion-reduced .container.is-updating {
+        transition: none;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .container.is-updating {
+          transition: none;
+        }
+      }
+
+      :host([data-layout-tier='compact']) .counter-detail-extra,
+      :host([resize-mode='compact']) .counter-detail-extra {
+        display: none;
+      }
+
+      :host([data-layout-tier='compact']) .toolbar,
+      :host([resize-mode='compact']) .toolbar {
+        gap: var(--war-space-2xs, 0.2rem);
+      }
     `,
   ];
 
@@ -4888,6 +5145,28 @@ export class WarTextArea extends WarElement {
   declare deferExternalUpdates: boolean;
   declare container: string | HTMLElement | undefined;
   declare tagPrefix: string;
+  declare renderBudget: number;
+  declare maxPoints: number | undefined;
+  declare sampling: 'none' | 'head-tail' | 'stride' | 'summary';
+  declare windowing: boolean;
+  declare animated: boolean;
+  declare paused: boolean;
+  declare lazyParts: boolean;
+  declare sharedObservers: boolean;
+  declare lazy: boolean;
+  declare emptyMessage: string;
+  declare loading: boolean;
+  declare partial: boolean;
+  declare partialMessage: string;
+  declare invalid: boolean;
+  declare invalidMessage: string;
+  declare resizeMode: 'auto' | 'observer' | 'compact' | 'none';
+  declare minSize: string;
+  declare testHooks: boolean;
+  declare clock: (() => number) | undefined;
+  declare fixedLocale: string;
+  declare diagnosticsPanel: boolean;
+  declare featureLoader: ((feature: string) => Promise<unknown>) | undefined;
   private declare focusVisible: boolean;
   private declare tooltipOpen: boolean;
   private declare systemReducedMotion: boolean;
@@ -4905,6 +5184,16 @@ export class WarTextArea extends WarElement {
     | undefined;
   private declare autoGrowHeightPx: number | undefined;
   private declare autoGrowOverflowY: 'auto' | 'hidden' | undefined;
+  private declare partsActivated: boolean;
+  private declare containerTierState: WarTextAreaContainerTier;
+  private declare boundaryErrorState: WarTextAreaErrorBoundaryState;
+  private declare invalidDataReasonState: string | null;
+  private declare incrementalAnimating: boolean;
+  private declare lazyFeatureState: Record<
+    WarTextAreaLazyFeature,
+    WarTextAreaLazyFeatureStatus
+  >;
+  private declare diagnosticsTab: 'timings' | 'warnings' | 'events';
 
   private readonly textareaId = `war-text-area-${++nextId}`;
   private readonly reasonId = `${this.textareaId}-reason`;
@@ -5034,6 +5323,27 @@ export class WarTextArea extends WarElement {
   private dynamicStyleElement: HTMLStyleElement | undefined;
   private densityExplicitlySet = false;
   private lastCspStyleText = '';
+  private perfTracker = createPerfTracker();
+  private renderStartTimeMs = 0;
+  private layoutSyncFrameId: number | undefined;
+  private layoutSyncMicrotaskPending = false;
+  private layoutSyncPendingReasons = new Set<'autogrow' | 'scroll' | 'gutter'>();
+  private unobserveSharedResize: (() => void) | undefined;
+  private unobserveSharedIntersection: (() => void) | undefined;
+  private containerWidthPx = 0;
+  private containerHeightPx = 0;
+  private containerHidden = false;
+  private lastReportedSizeKey = '';
+  private pendingIncrementalPatch: WarTextAreaIncrementalUpdate | undefined;
+  private incrementalAnimTimer: ReturnType<typeof setTimeout> | undefined;
+  private eventLogEntries: WarTextAreaEventLogEntry[] = [];
+  private eventLogSeq = 0;
+  private idCounter = 0;
+  private lastGoodValue = '';
+  private lastGoodPreviewNode: Node | undefined;
+  private destroyedState = false;
+  private previouslyFocusedElement: HTMLElement | null = null;
+  private hadFocusOnDisconnect = false;
   private activePointerDrag:
     | {
         pointerId: number;
@@ -5302,6 +5612,48 @@ export class WarTextArea extends WarElement {
     this.deferExternalUpdates = false;
     this.container = undefined;
     this.tagPrefix = '';
+    this.renderBudget = DEFAULT_RENDER_BUDGET_MS;
+    this.maxPoints = undefined;
+    this.sampling = 'none';
+    this.windowing = false;
+    this.animated = true;
+    this.paused = false;
+    this.lazyParts = false;
+    this.sharedObservers = true;
+    this.lazy = false;
+    this.emptyMessage = '';
+    this.loading = false;
+    this.partial = false;
+    this.partialMessage = '';
+    this.invalid = false;
+    this.invalidMessage = '';
+    this.resizeMode = 'auto';
+    this.minSize = '';
+    this.testHooks = true;
+    this.clock = undefined;
+    this.fixedLocale = '';
+    this.diagnosticsPanel = false;
+    this.featureLoader = undefined;
+    this.partsActivated = false;
+    this.containerTierState = 'full';
+    this.boundaryErrorState = {
+      hasError: false,
+      source: '',
+      message: '',
+      recoverable: true,
+      timestamp: 0,
+      lastGoodValue: '',
+      retryCount: 0,
+    };
+    this.invalidDataReasonState = null;
+    this.incrementalAnimating = false;
+    this.lazyFeatureState = {
+      editing: { feature: 'editing', status: 'idle' },
+      collaboration: { feature: 'collaboration', status: 'idle' },
+      'import-export': { feature: 'import-export', status: 'idle' },
+      diagnostics: { feature: 'diagnostics', status: 'idle' },
+    };
+    this.diagnosticsTab = 'timings';
     this.focusVisible = false;
     this.tooltipOpen = false;
     this.systemReducedMotion = false;
@@ -5498,11 +5850,19 @@ export class WarTextArea extends WarElement {
 
   /** Formats a number using the active locale, `numberingSystem`, and `numberFormat`. */
   formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
-    return formatTextAreaNumber(value, {
-      locale: this.activeLocale(),
-      numberingSystem: this.numberingSystem,
-      numberFormat: options ?? this.numberFormat,
-    });
+    try {
+      if (!this.numberingSystem && !this.numberFormat && !options) {
+        return getSharedNumberFormatter(this.activeLocale()).format(value);
+      }
+      return formatTextAreaNumber(value, {
+        locale: this.activeLocale(),
+        numberingSystem: this.numberingSystem,
+        numberFormat: options ?? this.numberFormat,
+      });
+    } catch (err) {
+      this.captureBoundaryError('formatNumber', err);
+      return String(value);
+    }
   }
 
   /** Formats an amount with configured `currency`, `unit`, `unitSystem`, and `numberingSystem`. */
@@ -5554,12 +5914,651 @@ export class WarTextArea extends WarElement {
   /** Returns the LDML plural category (`zero`, `one`, `two`, `few`, `many`, `other`) for `count`. */
   pluralCategory(count: number): Intl.LDMLPluralRule {
     try {
-      return new Intl.PluralRules(this.activeLocale(), this.pluralRules).select(
+      return getSharedPluralRules(this.activeLocale(), this.pluralRules).select(
         count,
       );
     } catch {
-      return new Intl.PluralRules(this.activeLocale()).select(count);
+      return getSharedPluralRules(this.activeLocale()).select(count);
     }
+  }
+
+  /**
+   * @private
+   * Alias for `emptyMessage` kept private to prevent Blazor slot vs property collisions.
+   */
+  get emptyContent(): string {
+    return this.emptyMessage;
+  }
+
+  /** @private */
+  set emptyContent(value: string) {
+    this.emptyMessage = safeString(value) ?? '';
+  }
+
+  /** Canonical reference states for visual regression and accessibility checks. */
+  static readonly referenceStates: readonly WarTextAreaReferenceStateSpec[] =
+    WAR_TEXT_AREA_REFERENCE_STATES;
+
+  /** Canonical reference states for visual regression and accessibility checks. */
+  get referenceStates(): readonly WarTextAreaReferenceStateSpec[] {
+    return WAR_TEXT_AREA_REFERENCE_STATES;
+  }
+
+  /** Live rendering and frame-budget performance metrics for this instance. */
+  get perf(): WarTextAreaPerfMetrics {
+    return snapshotPerfMetrics(this.perfTracker, this.renderBudget);
+  }
+
+  /** Current error boundary status and last known good value. */
+  get errorState(): WarTextAreaErrorBoundaryState {
+    return { ...this.boundaryErrorState };
+  }
+
+  /** Current measured container dimensions and responsive tier. */
+  get containerSize(): WarTextAreaContainerSize {
+    const mode = normalizeResizeMode(this.resizeMode);
+    const tier =
+      mode === 'compact' ? 'compact' : this.containerTierState;
+    return {
+      width: this.containerWidthPx,
+      height: this.containerHeightPx,
+      tier,
+      hidden: this.containerHidden,
+    };
+  }
+
+  /** Bounded ring buffer of recent `war-*` events emitted by this instance. */
+  get eventLog(): readonly WarTextAreaEventLogEntry[] {
+    if (!this.testHooks) return [];
+    return this.eventLogEntries.slice();
+  }
+
+  /** Clears the recorded local event log. */
+  clearEventLog(): void {
+    this.eventLogEntries = [];
+  }
+
+  /** Returns active large-data summarisation, sampling, or windowing status. */
+  getLargeDataSummary(): WarTextAreaLargeDataSummary {
+    const anchorOffset =
+      this.selectionStart ?? this.savedSelection?.start ?? 0;
+    return summarizeLargeText(this.value, {
+      maxPoints: this.maxPoints,
+      sampling: normalizeSamplingMode(this.sampling),
+      windowing: this.windowing,
+      anchorOffset,
+    });
+  }
+
+  /**
+   * Applies an incremental text patch while reusing existing DOM elements.
+   * Queues the patch without doing layout/DOM work while `paused` is true.
+   */
+  applyIncrementalUpdate(
+    patch: string | WarTextAreaIncrementalUpdate,
+  ): boolean {
+    const previousValue = this.value;
+    if (this.paused) {
+      const base = this.pendingIncrementalPatch
+        ? applyIncrementalPatch(this.value, this.pendingIncrementalPatch)
+        : this.value;
+      const merged = applyIncrementalPatch(base, patch);
+      this.pendingIncrementalPatch = {
+        value: merged,
+        source:
+          typeof patch === 'object' && patch?.source
+            ? patch.source
+            : 'programmatic',
+      };
+      this.emit<WarTextAreaIncrementalUpdateDetail>(
+        'text-area-incremental-update',
+        {
+          value: merged,
+          previousValue,
+          changedStart: 0,
+          changedEnd: 0,
+          reusedElements: true,
+          animated: false,
+          paused: true,
+        },
+      );
+      return false;
+    }
+
+    const nextValue = applyIncrementalPatch(previousValue, patch);
+    const diff = computeIncrementalDiff(previousValue, nextValue);
+    if (!diff.changed) return false;
+
+    const source: WarTextAreaEventSource =
+      typeof patch === 'object' && patch?.source ? patch.source : 'programmatic';
+
+    this.pendingInternalValue = nextValue;
+    this.value = nextValue;
+    this.committedValue = nextValue;
+    const ta = this.textareaElement;
+    if (ta && ta.value !== nextValue) {
+      ta.value = nextValue;
+    }
+    this.syncFormValue();
+
+    const shouldAnimate = Boolean(this.animated) && !this.isMotionReduced;
+    if (shouldAnimate) {
+      this.triggerIncrementalAnimation();
+    }
+
+    this.emit<WarTextAreaIncrementalUpdateDetail>(
+      'text-area-incremental-update',
+      {
+        value: nextValue,
+        previousValue,
+        changedStart: diff.start,
+        changedEnd: diff.end,
+        reusedElements: true,
+        animated: shouldAnimate,
+        paused: false,
+      },
+    );
+    const detail: WarTextAreaChangeDetail = {
+      value: nextValue,
+      previousValue,
+      programmatic: true,
+      source,
+    };
+    this.emit<WarTextAreaChangeDetail>('text-area-change', detail);
+    if (this.lastWarChangeValue !== nextValue) {
+      this.emitWarChange(detail);
+    }
+    return true;
+  }
+
+  /** Pauses incremental updates and animations until `resume()` is called. */
+  pause(): void {
+    this.paused = true;
+    this.incrementalAnimating = false;
+    if (this.incrementalAnimTimer !== undefined) {
+      clearTimeout(this.incrementalAnimTimer);
+      this.incrementalAnimTimer = undefined;
+    }
+  }
+
+  /** Resumes incremental updates and flushes any coalesced pending patch. */
+  resume(): void {
+    this.paused = false;
+    if (this.pendingIncrementalPatch) {
+      const pending = this.pendingIncrementalPatch;
+      this.pendingIncrementalPatch = undefined;
+      this.applyIncrementalUpdate(pending);
+    }
+  }
+
+  /** Releases all listeners, timers, observers, caches, and restores focus if needed. */
+  destroy(): void {
+    const activeShadowEl = this.getShadowActiveElement();
+    const shouldRestore =
+      this.focused ||
+      Boolean(activeShadowEl) ||
+      this.ownerDocument.activeElement === this;
+    const restoreTarget = this.previouslyFocusedElement;
+    this.destroyedState = true;
+    this.cleanupResources();
+    this.historyEntries = [];
+    this.historyIndex = 0;
+    this.syntaxCache = undefined;
+    this.eventLogEntries = [];
+    this.pendingIncrementalPatch = undefined;
+    this.lastGoodPreviewNode = undefined;
+    this.perfTracker = createPerfTracker();
+    if (shouldRestore && restoreTarget && restoreTarget.isConnected) {
+      restoreTarget.focus();
+    }
+  }
+
+  /** Lazily loads an optional feature module on demand, falling back cleanly on error. */
+  async loadFeature(feature: WarTextAreaLazyFeature): Promise<boolean> {
+    const current = this.lazyFeatureState[feature];
+    if (current?.status === 'loaded') return true;
+    this.lazyFeatureState = {
+      ...this.lazyFeatureState,
+      [feature]: { feature, status: 'loading' },
+    };
+    this.announce(this.t('textAreaLazyLoading', { feature }));
+    this.emit<WarTextAreaFeatureLoadDetail>('text-area-feature-load', {
+      feature,
+      status: 'loading',
+    });
+    try {
+      await loadTextAreaFeatureModule(feature, this.featureLoader);
+      this.lazyFeatureState = {
+        ...this.lazyFeatureState,
+        [feature]: { feature, status: 'loaded' },
+      };
+      this.emit<WarTextAreaFeatureLoadDetail>('text-area-feature-load', {
+        feature,
+        status: 'loaded',
+      });
+      return true;
+    } catch (err) {
+      const msg = formatBoundaryError(err);
+      this.lazyFeatureState = {
+        ...this.lazyFeatureState,
+        [feature]: { feature, status: 'error', error: msg },
+      };
+      this.announce(this.t('textAreaLazyFallback', { feature }));
+      this.emit<WarTextAreaFeatureLoadDetail>('text-area-feature-load', {
+        feature,
+        status: 'error',
+        error: msg,
+      });
+      return false;
+    }
+  }
+
+  /** Returns the load status of every lazy feature module. */
+  getLazyStatus(): Readonly<
+    Record<WarTextAreaLazyFeature, WarTextAreaLazyFeatureStatus>
+  > {
+    return { ...this.lazyFeatureState };
+  }
+
+  /** Reports an error into the component error boundary without breaking the UI. */
+  reportError(source: string, error: unknown): void {
+    this.captureBoundaryError(source, error);
+  }
+
+  /** Clears the active error boundary state. */
+  clearError(): void {
+    this.boundaryErrorState = {
+      ...this.boundaryErrorState,
+      hasError: false,
+      source: '',
+      message: '',
+    };
+  }
+
+  /** Attempts recovery from the current error boundary failure and re-renders. */
+  async retry(): Promise<boolean> {
+    const prevSource = this.boundaryErrorState.source || 'component';
+    const nextRetry = this.boundaryErrorState.retryCount + 1;
+    this.boundaryErrorState = {
+      ...this.boundaryErrorState,
+      hasError: false,
+      message: '',
+      retryCount: nextRetry,
+    };
+    this.lastPreviewRenderKey = '';
+    this.syntaxCache = undefined;
+    this.requestUpdate();
+    await this.updateComplete;
+    const recovered = !this.boundaryErrorState.hasError;
+    if (recovered) {
+      this.announce(this.t('textAreaBoundaryRecovered'));
+    }
+    this.emit<WarTextAreaRetryDetail>('text-area-retry', {
+      source: prevSource,
+      retryCount: nextRetry,
+      recovered,
+    });
+    return recovered;
+  }
+
+  /** Applies one of `referenceStates` by ID for visual/a11y testing. */
+  applyReferenceState(id: string): boolean {
+    const spec = WAR_TEXT_AREA_REFERENCE_STATES.find((s) => s.id === id);
+    if (!spec) return false;
+    this.disabled = false;
+    this.readOnly = false;
+    this.loading = false;
+    this.partial = false;
+    this.invalid = false;
+    this.error = '';
+    this.warn = '';
+    this.success = '';
+    this.emptyMessage = '';
+    this.invalidMessage = '';
+    this.disabledReason = '';
+    this.forcedColors = false;
+    this.theme = 'auto';
+    this.resizeMode = 'auto';
+    this.removeAttribute('dir');
+    this.removeAttribute('lang');
+    for (const [attr, val] of Object.entries(spec.attributes)) {
+      if (val === true) this.setAttribute(attr, '');
+      else if (val === false) this.removeAttribute(attr);
+      else this.setAttribute(attr, val);
+    }
+    if (spec.value !== undefined) {
+      this.setValue(spec.value);
+    }
+    return true;
+  }
+
+  /** Returns active resource counts for memory/leak verification. */
+  getResourceStats(): {
+    listeners: number;
+    timers: number;
+    observers: number;
+    cachedFormatters: number;
+    activeInstances: number;
+  } {
+    const shared = getSharedObserverStats(this.ownerDocument);
+    const timers =
+      (this.asyncTimer !== undefined ? 1 : 0) +
+      (this.autosaveTimer !== undefined ? 1 : 0) +
+      (this.saveTimeInterval !== undefined ? 1 : 0) +
+      (this.copyResetTimer !== undefined ? 1 : 0) +
+      (this.announceTimer !== undefined ? 1 : 0) +
+      (this.tooltipShowTimer !== undefined ? 1 : 0) +
+      (this.tooltipHideTimer !== undefined ? 1 : 0) +
+      (this.incrementalAnimTimer !== undefined ? 1 : 0) +
+      (this.layoutSyncFrameId !== undefined ? 1 : 0);
+    const observers =
+      (this.resizeObserver ? 1 : 0) +
+      (this.themeMutationObserver ? 1 : 0) +
+      (this.unobserveSharedResize ? 1 : 0) +
+      (this.unobserveSharedIntersection ? 1 : 0);
+    const listeners = this.isConnected ? 3 : 0;
+    return {
+      listeners,
+      timers,
+      observers,
+      cachedFormatters: shared.cachedFormatterCount,
+      activeInstances: WarTextArea.instances.size,
+    };
+  }
+
+  /** Returns a local-only diagnostics report with timings, warnings, and replay seed. */
+  diagnostics(): WarTextAreaDiagnosticsReport {
+    const perf = this.perf;
+    const dataSummary = this.getLargeDataSummary();
+    const warnings: string[] = [];
+    if (perf.overBudgetCount > 0) {
+      warnings.push(
+        `Exceeded ${perf.renderBudgetMs}ms frame budget ${perf.overBudgetCount} time(s) (max ${perf.maxRenderMs}ms).`,
+      );
+    }
+    if (dataSummary.summarized) {
+      warnings.push(
+        `Large data reduction active (${dataSummary.method}): ${dataSummary.hiddenChars} chars hidden.`,
+      );
+    }
+    if (this.boundaryErrorState.hasError) {
+      warnings.push(
+        `Boundary error in ${this.boundaryErrorState.source}: ${this.boundaryErrorState.message}`,
+      );
+    }
+    if (this.warnedMissingLabel) {
+      warnings.push('Missing accessible label.');
+    }
+    return {
+      perf,
+      warnings,
+      activeStates: this.computeActiveStates(),
+      referenceStateCount: WAR_TEXT_AREA_REFERENCE_STATES.length,
+      resources: this.getResourceStats(),
+      errorState: this.errorState,
+      dataSummary,
+      eventLog: this.eventLog,
+      seed: {
+        value: this.value,
+        locale: this.locale,
+        fixedLocale: this.fixedLocale,
+        pattern: this.pattern,
+        timestamp: this.now(),
+      },
+    };
+  }
+
+  /** Replays a captured diagnostic seed locally for deterministic debugging. */
+  replaySeed(seed: WarTextAreaDiagnosticSeed): boolean {
+    if (!seed || typeof seed !== 'object') return false;
+    if (seed.stateId) {
+      this.applyReferenceState(seed.stateId);
+    }
+    this.locale = seed.locale ?? '';
+    this.fixedLocale = seed.fixedLocale ?? '';
+    this.pattern = seed.pattern ?? '';
+    this.setValue(seed.value ?? '');
+    return true;
+  }
+
+  /** Documented engine differences for deterministic testing. */
+  static readonly engineNotes = WAR_TEXT_AREA_ENGINE_NOTES;
+
+  private captureBoundaryError(source: string, err: unknown): void {
+    const message = formatBoundaryError(err);
+    this.boundaryErrorState = {
+      hasError: true,
+      source,
+      message,
+      recoverable: true,
+      timestamp: this.now(),
+      lastGoodValue: this.lastGoodValue,
+      retryCount: this.boundaryErrorState.retryCount,
+    };
+    this.announce(this.t('textAreaBoundaryErrorTitle', { source }));
+    this.emit<WarTextAreaErrorDetail>('text-area-error', {
+      source,
+      message,
+      recoverable: true,
+      retryCount: this.boundaryErrorState.retryCount,
+      lastGoodValue: this.lastGoodValue,
+    });
+  }
+
+  private triggerIncrementalAnimation(): void {
+    this.incrementalAnimating = true;
+    if (this.incrementalAnimTimer !== undefined) {
+      clearTimeout(this.incrementalAnimTimer);
+    }
+    this.incrementalAnimTimer = setTimeout(() => {
+      this.incrementalAnimTimer = undefined;
+      this.incrementalAnimating = false;
+    }, 180);
+  }
+
+  private async ensureFeatureAndRun(
+    feature: WarTextAreaLazyFeature,
+    action: () => void,
+  ): Promise<void> {
+    if (!this.lazy || this.lazyFeatureState[feature]?.status === 'loaded') {
+      action();
+      return;
+    }
+    const loaded = await this.loadFeature(feature);
+    if (loaded && this.isConnected) {
+      action();
+    }
+  }
+
+  private testIdAttr(suffix: string): string | typeof nothing {
+    if (!this.testHooks) return nothing;
+    const base = this.getAttribute('data-testid')?.trim();
+    return base ? `${base}-${suffix}` : nothing;
+  }
+
+  private attachResizeObservation(): void {
+    this.unobserveSharedResize?.();
+    this.unobserveSharedResize = undefined;
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = undefined;
+
+    if (!this.isConnected) return;
+    const mode = normalizeResizeMode(this.resizeMode);
+    if (mode === 'none') return;
+
+    const handleMeasurement = (entry?: ResizeObserverEntry): void => {
+      if (!this.isConnected) return;
+      const rect = entry?.contentRect;
+      const width = rect
+        ? Math.round(rect.width)
+        : Math.round(this.getBoundingClientRect().width);
+      const height = rect
+        ? Math.round(rect.height)
+        : Math.round(this.getBoundingClientRect().height);
+      const hidden = width === 0 || height === 0;
+      this.containerWidthPx = width;
+      this.containerHeightPx = height;
+      this.containerHidden = hidden;
+      if (hidden) return;
+
+      const { minWidthPx } = parseMinSizeConstraint(this.minSize);
+      const nextTier =
+        mode === 'compact'
+          ? 'compact'
+          : resolveContainerTier(width, minWidthPx);
+      const sizeKey = `${width}x${height}:${nextTier}`;
+      if (sizeKey === this.lastReportedSizeKey) return;
+      this.lastReportedSizeKey = sizeKey;
+
+      if (this.containerTierState !== nextTier) {
+        this.containerTierState = nextTier;
+      }
+      this.emit<WarTextAreaContainerResizeDetail>(
+        'text-area-container-resize',
+        { width, height, tier: nextTier, hidden: false },
+      );
+      this.scheduleBatchedLayoutSync(['autogrow', 'scroll', 'gutter']);
+    };
+
+    if (this.sharedObservers) {
+      this.unobserveSharedResize = observeSharedResize(this, handleMeasurement);
+      return;
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver((entries) => {
+        handleMeasurement(entries[0]);
+      });
+      this.resizeObserver.observe(this);
+    }
+  }
+
+  private attachLazyPartsObserver(): void {
+    this.unobserveSharedIntersection?.();
+    this.unobserveSharedIntersection = undefined;
+    if (!this.isConnected || !this.lazyParts || this.partsActivated) return;
+    this.unobserveSharedIntersection = observeSharedIntersection(
+      this,
+      (visible) => {
+        if (visible && !this.partsActivated) {
+          this.partsActivated = true;
+          this.unobserveSharedIntersection?.();
+          this.unobserveSharedIntersection = undefined;
+        }
+      },
+    );
+  }
+
+  private scheduleBatchedLayoutSync(
+    reasons: readonly ('autogrow' | 'scroll' | 'gutter')[],
+  ): void {
+    for (const r of reasons) this.layoutSyncPendingReasons.add(r);
+    if (
+      this.layoutSyncFrameId !== undefined ||
+      this.layoutSyncMicrotaskPending
+    ) {
+      return;
+    }
+    this.perfTracker.batchedUpdates += 1;
+    const win = this.ownerDocument.defaultView;
+    if (
+      win &&
+      typeof win.requestAnimationFrame === 'function' &&
+      !WarUITestMode.instantTransitions
+    ) {
+      this.layoutSyncFrameId = win.requestAnimationFrame(() => {
+        this.layoutSyncFrameId = undefined;
+        this.flushBatchedLayoutSync();
+      });
+      return;
+    }
+    this.layoutSyncMicrotaskPending = true;
+    queueMicrotask(() => {
+      this.layoutSyncMicrotaskPending = false;
+      this.flushBatchedLayoutSync();
+    });
+  }
+
+  private flushBatchedLayoutSync(): void {
+    if (!this.isConnected) {
+      this.layoutSyncPendingReasons.clear();
+      return;
+    }
+    const reasons = new Set(this.layoutSyncPendingReasons);
+    this.layoutSyncPendingReasons.clear();
+    if (reasons.has('autogrow') && this.resolveEffectiveBoxConfig().autoGrow) {
+      this.syncAutoGrow();
+    }
+    if (reasons.has('scroll')) this.syncScrollCues();
+    if (reasons.has('gutter')) this.syncGutterHeights();
+  }
+
+  private cleanupResources(): void {
+    WarTextArea.instances.delete(this);
+    this.unobserveSharedResize?.();
+    this.unobserveSharedResize = undefined;
+    this.unobserveSharedIntersection?.();
+    this.unobserveSharedIntersection = undefined;
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = undefined;
+    if (this.layoutSyncFrameId !== undefined) {
+      this.ownerDocument.defaultView?.cancelAnimationFrame?.(
+        this.layoutSyncFrameId,
+      );
+      this.layoutSyncFrameId = undefined;
+    }
+    this.layoutSyncPendingReasons.clear();
+    this.cleanupPortal();
+    this.cancelAsyncValidation();
+    if (this.autosaveTimer !== undefined) {
+      clearTimeout(this.autosaveTimer);
+      this.autosaveTimer = undefined;
+    }
+    if (this.saveTimeInterval !== undefined) {
+      clearInterval(this.saveTimeInterval);
+      this.saveTimeInterval = undefined;
+    }
+    if (this.copyResetTimer !== undefined) {
+      clearTimeout(this.copyResetTimer);
+      this.copyResetTimer = undefined;
+    }
+    if (this.announceTimer !== undefined) {
+      clearTimeout(this.announceTimer);
+      this.announceTimer = undefined;
+    }
+    if (this.incrementalAnimTimer !== undefined) {
+      clearTimeout(this.incrementalAnimTimer);
+      this.incrementalAnimTimer = undefined;
+    }
+    this.announceQueue = [];
+    this.clearTooltipTimers();
+    this.ownerDocument.removeEventListener(
+      'war-text-area-tooltip-open',
+      this.handleGlobalTooltipOpen,
+    );
+    this.removeEventListener('keydown', this.handleHostKeyDownCapture, true);
+    this.removeEventListener(
+      'pointerdown',
+      this.handleHostPointerDownCapture,
+      true,
+    );
+    this.motionMediaQuery?.removeEventListener?.(
+      'change',
+      this.handleMotionMediaChange,
+    );
+    this.motionMediaQuery = undefined;
+    this.colorSchemeMediaQuery?.removeEventListener?.(
+      'change',
+      this.handleColorSchemeMediaChange,
+    );
+    this.colorSchemeMediaQuery = undefined;
+    this.themeMutationObserver?.disconnect();
+    this.themeMutationObserver = undefined;
+    this.revokeCreatedObjectUrls();
+    this.unbindExternalForm();
+    this.gutterMirror?.remove();
+    this.gutterMirror = undefined;
+    this.stopDictation();
+    this.stopSpeaking();
   }
 
   /** Sorts labels by the active locale's collation rules and `collator` options without mutating input. */
@@ -6049,12 +7048,49 @@ export class WarTextArea extends WarElement {
       composed: true,
       cancelable: options.cancelable ?? false,
     });
+    if (this.testHooks && !this.destroyedState) {
+      this.eventLogSeq += 1;
+      this.eventLogEntries.push({
+        seq: this.eventLogSeq,
+        name: `war-${name}`,
+        detail,
+        timestamp: this.now(),
+      });
+      if (this.eventLogEntries.length > MAX_EVENT_LOG_ENTRIES) {
+        this.eventLogEntries.shift();
+      }
+    }
     try {
       this.dispatchEvent(event);
     } catch {
       // Isolate throwing host event listeners like native DOM dispatchEvent.
     }
     return !event.defaultPrevented;
+  }
+
+  private now(): number {
+    if (typeof this.clock === 'function') {
+      try {
+        const val = this.clock();
+        if (typeof val === 'number' && Number.isFinite(val)) return val;
+      } catch {
+        // Fall back to system clock.
+      }
+    }
+    return Date.now();
+  }
+
+  private perfNow(): number {
+    if (typeof this.clock === 'function') return this.now();
+    if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+      return performance.now();
+    }
+    return this.now();
+  }
+
+  private nextLocalId(prefix: string): string {
+    this.idCounter += 1;
+    return `${prefix}-${this.now()}-${this.idCounter}`;
   }
 
   private get textareaElement(): HTMLTextAreaElement | null {
@@ -6161,6 +7197,8 @@ export class WarTextArea extends WarElement {
   }
 
   private activeLocale(): string {
+    const fixed = validBcp47Locale(this.fixedLocale);
+    if (fixed) return fixed;
     return resolveLocale(
       validBcp47Locale(this.locale) ??
         validBcp47Locale(closestAttribute(this, 'lang', () => true, true)),
@@ -6579,6 +7617,7 @@ export class WarTextArea extends WarElement {
       ssrFallback.remove();
     }
     super.connectedCallback();
+    this.destroyedState = false;
     WarTextArea.instances.add(this);
     this.lastNotifiedLocale = this.activeLocale();
     this.preloadCatalogFor(this.lastNotifiedLocale);
@@ -6594,7 +7633,7 @@ export class WarTextArea extends WarElement {
           value: this.value,
           selectionStart: 0,
           selectionEnd: 0,
-          timestamp: Date.now(),
+          timestamp: this.now(),
           groupKind: 'discrete',
         },
       ];
@@ -6647,81 +7686,34 @@ export class WarTextArea extends WarElement {
     this.attachThemeMutationObserver();
     this.syncDynamicStyles();
 
-    if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver(() => {
-        if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
-        this.syncScrollCues();
-        this.syncGutterHeights();
-      });
-      this.resizeObserver.observe(this);
-      this.disposables.add(() => {
-        this.resizeObserver?.disconnect();
-        this.resizeObserver = undefined;
-      });
-    }
+    this.attachResizeObservation();
+    this.attachLazyPartsObserver();
 
     const fonts = this.ownerDocument.fonts as FontFaceSet | undefined;
     if (fonts) {
       void fonts.ready.then(() => {
         if (!this.isConnected) return;
-        if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
-        this.syncScrollCues();
-        this.syncGutterHeights();
+        this.scheduleBatchedLayoutSync(['autogrow', 'scroll', 'gutter']);
       });
     }
   }
 
   override disconnectedCallback(): void {
-    WarTextArea.instances.delete(this);
-    this.cleanupPortal();
-    this.cancelAsyncValidation();
-    if (this.autosaveTimer !== undefined) {
-      clearTimeout(this.autosaveTimer);
-      this.autosaveTimer = undefined;
-    }
-    if (this.saveTimeInterval !== undefined) {
-      clearInterval(this.saveTimeInterval);
-      this.saveTimeInterval = undefined;
-    }
-    if (this.copyResetTimer !== undefined) {
-      clearTimeout(this.copyResetTimer);
-      this.copyResetTimer = undefined;
-    }
-    if (this.announceTimer !== undefined) {
-      clearTimeout(this.announceTimer);
-      this.announceTimer = undefined;
-    }
-    this.announceQueue = [];
-    this.clearTooltipTimers();
-    this.ownerDocument.removeEventListener(
-      'war-text-area-tooltip-open',
-      this.handleGlobalTooltipOpen,
-    );
-    this.removeEventListener('keydown', this.handleHostKeyDownCapture, true);
-    this.removeEventListener(
-      'pointerdown',
-      this.handleHostPointerDownCapture,
-      true,
-    );
-    this.motionMediaQuery?.removeEventListener?.(
-      'change',
-      this.handleMotionMediaChange,
-    );
-    this.motionMediaQuery = undefined;
-    this.colorSchemeMediaQuery?.removeEventListener?.(
-      'change',
-      this.handleColorSchemeMediaChange,
-    );
-    this.colorSchemeMediaQuery = undefined;
-    this.themeMutationObserver?.disconnect();
-    this.themeMutationObserver = undefined;
-    this.revokeCreatedObjectUrls();
-    this.unbindExternalForm();
-    this.gutterMirror?.remove();
-    this.gutterMirror = undefined;
-    this.stopDictation();
-    this.stopSpeaking();
+    const activeShadowEl = this.getShadowActiveElement();
+    this.hadFocusOnDisconnect =
+      this.focused ||
+      Boolean(activeShadowEl) ||
+      this.ownerDocument.activeElement === this;
+    const restoreTarget = this.previouslyFocusedElement;
+    this.cleanupResources();
     super.disconnectedCallback();
+    if (this.hadFocusOnDisconnect && restoreTarget) {
+      queueMicrotask(() => {
+        if (!this.isConnected && restoreTarget.isConnected) {
+          restoreTarget.focus();
+        }
+      });
+    }
   }
 
   override firstUpdated(): void {
@@ -6749,6 +7741,47 @@ export class WarTextArea extends WarElement {
   }
 
   override willUpdate(changed: PropertyValues<this>): void {
+    this.renderStartTimeMs = this.perfNow();
+    if (changed.has('value')) {
+      const sanitized = sanitizeTextAreaValueInput(this.value);
+      if (typeof this.value !== 'string') {
+        this.value = sanitized.value;
+      }
+      this.invalidDataReasonState = sanitized.invalidReason;
+    }
+    if (changed.has('maxPoints') && this.maxPoints !== undefined) {
+      const checked = sanitizeNumericConstraint(this.maxPoints);
+      if (checked.invalidReason) {
+        this.invalidDataReasonState = checked.invalidReason;
+        this.maxPoints = undefined;
+      } else {
+        this.maxPoints = checked.value;
+      }
+    }
+    if (changed.has('renderBudget')) {
+      this.renderBudget = normalizeRenderBudget(this.renderBudget);
+    }
+    if (changed.has('sampling')) {
+      this.sampling = normalizeSamplingMode(this.sampling);
+    }
+    if (changed.has('resizeMode')) {
+      this.resizeMode = normalizeResizeMode(this.resizeMode);
+      if (this.resizeMode === 'compact') {
+        this.containerTierState = 'compact';
+      } else if (this.isConnected) {
+        this.attachResizeObservation();
+      }
+    }
+    if (changed.has('sharedObservers') && this.isConnected) {
+      this.attachResizeObservation();
+      this.attachLazyPartsObserver();
+    }
+    if (changed.has('lazyParts') && this.isConnected) {
+      this.attachLazyPartsObserver();
+    }
+    if (changed.has('fixedLocale')) {
+      this.preloadCatalogFor(this.activeLocale());
+    }
     if (changed.has('bidi')) {
       this.bidi = normalizeBidi(this.bidi);
     }
@@ -6943,7 +7976,7 @@ export class WarTextArea extends WarElement {
     }
     if (changed.has('saveState') || changed.has('savedAt')) {
       if (this.saveState === 'saved' && this.savedAt === undefined) {
-        this.internalSavedAt = Date.now();
+        this.internalSavedAt = this.now();
       }
       this.syncSaveTimeTicker();
       this.announceSaveStateIfChanged();
@@ -7146,6 +8179,25 @@ export class WarTextArea extends WarElement {
     this.syncDynamicStyles();
     this.syncPortal();
     this.syncLocaleChange();
+
+    if (!this.boundaryErrorState.hasError) {
+      this.lastGoodValue = this.value;
+    }
+
+    const elapsedMs = Math.max(0, this.perfNow() - this.renderStartTimeMs);
+    const budgetMs = normalizeRenderBudget(this.renderBudget);
+    const withinBudget = recordRenderSample(
+      this.perfTracker,
+      elapsedMs,
+      budgetMs,
+    );
+    if (!withinBudget) {
+      this.perfTracker.yieldedFrames += 1;
+      this.emit<WarTextAreaPerfDetail>('text-area-perf', {
+        metrics: this.perf,
+        overBudget: true,
+      });
+    }
   }
 
   private cleanupPortal(): void {
@@ -7399,7 +8451,7 @@ export class WarTextArea extends WarElement {
         value: next,
         selectionStart: 0,
         selectionEnd: 0,
-        timestamp: Date.now(),
+        timestamp: this.now(),
         groupKind: 'discrete',
       },
     ];
@@ -7520,6 +8572,10 @@ export class WarTextArea extends WarElement {
   /** Focuses the inner textarea safely; announces programmatic focus. */
   override focus(options?: FocusOptions): void {
     if (!this.isConnected || this.disabled) return;
+    const active = this.ownerDocument.activeElement;
+    if (active instanceof HTMLElement && active !== this) {
+      this.previouslyFocusedElement = active;
+    }
     if (!this.textareaElement) {
       this.pendingFocus = options ?? {};
       return;
@@ -8213,7 +9269,7 @@ export class WarTextArea extends WarElement {
         }
       }
 
-      const id = obj?.id ?? `att-${Date.now()}-${idx}-${attName}`;
+      const id = obj?.id ?? `att-${this.now()}-${idx}-${attName}`;
       const nextAtt: WarTextAreaAttachment = {
         id,
         name: attName,
@@ -8377,7 +9433,7 @@ export class WarTextArea extends WarElement {
   /** Saves the current text as a local draft immediately. */
   async saveDraft(): Promise<boolean> {
     const key = this.resolvedDraftStorageKey();
-    const savedAt = Date.now();
+    const savedAt = this.now();
     if (!key && !this.draftStorage) {
       return false;
     }
@@ -8501,13 +9557,13 @@ export class WarTextArea extends WarElement {
     const end = Math.max(start, clampSelectionIndex(rawEnd, this.value.length));
     const quote = this.value.slice(start, end);
     const annotation: WarTextAreaAnnotation = {
-      id: input.id ?? `ann-${Date.now()}-${this.annotations.length + 1}`,
+      id: input.id ?? `ann-${this.now()}-${this.annotations.length + 1}`,
       start,
       end,
       quote,
       author: input.author,
       body,
-      createdAt: Date.now(),
+      createdAt: this.now(),
       resolved: false,
       replies: [],
     };
@@ -8534,10 +9590,10 @@ export class WarTextArea extends WarElement {
     const target = this.annotations.find((item) => item.id === id);
     if (!target) return undefined;
     const reply: WarTextAreaAnnotationReply = {
-      id: `reply-${Date.now()}-${(target.replies?.length ?? 0) + 1}`,
+      id: `reply-${this.now()}-${(target.replies?.length ?? 0) + 1}`,
       author,
       body: clean,
-      createdAt: Date.now(),
+      createdAt: this.now(),
     };
     this.annotations = this.annotations.map((item) =>
       item.id === id
@@ -8588,11 +9644,11 @@ export class WarTextArea extends WarElement {
   /** Saves a revision snapshot locally, enforcing `maxVersions`. */
   saveVersion(label?: string, author?: string): WarTextAreaVersion {
     const version: WarTextAreaVersion = {
-      id: `ver-${Date.now()}-${this.versions.length + 1}`,
+      id: `ver-${this.now()}-${this.versions.length + 1}`,
       value: this.value,
       ...(label ? { label } : {}),
       ...(author ? { author } : {}),
-      timestamp: Date.now(),
+      timestamp: this.now(),
     };
     const limit = normalizePositiveLimit(this.maxVersions) ?? DEFAULT_MAX_VERSIONS;
     this.versions = trimVersionsToLimit([...this.versions, version], limit);
@@ -8701,7 +9757,7 @@ export class WarTextArea extends WarElement {
     if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
     this.emitMentionsIfChanged();
 
-    const now = Date.now();
+    const now = this.now();
     if (now - this.lastRemoteAnnounceAt > 1200) {
       this.lastRemoteAnnounceAt = now;
       this.announce(
@@ -9267,7 +10323,9 @@ export class WarTextArea extends WarElement {
     if (this.focusVisible && this.focused) active.push('focus-visible');
     if (this.isEffectivelyDisabled) active.push('disabled');
     if (this.readOnly) active.push('readonly');
-    if (
+    if (this.loading) {
+      active.push('loading');
+    } else if (
       this.validating ||
       this.transformLoading ||
       this.effectiveSaveState() === 'saving'
@@ -9275,7 +10333,14 @@ export class WarTextArea extends WarElement {
       active.push('loading');
     }
     if (this.value.length === 0) active.push('empty');
-    if (validation.visibleErrors.length > 0) active.push('invalid');
+    if (
+      validation.visibleErrors.length > 0 ||
+      this.invalid ||
+      Boolean(this.invalidDataReasonState) ||
+      this.boundaryErrorState.hasError
+    ) {
+      active.push('invalid');
+    }
     if (validation.warnings.length > 0) active.push('warning');
     if (validation.visibleErrors.length === 0 && this.success.trim()) {
       active.push('success');
@@ -9294,6 +10359,13 @@ export class WarTextArea extends WarElement {
     this.toggleAttribute('data-dirty', this.dirty);
     this.toggleAttribute('data-pristine', this.pristine);
     this.toggleAttribute('data-touched', this.touched);
+    this.toggleAttribute('data-boundary-error', this.boundaryErrorState.hasError);
+    this.toggleAttribute('data-paused', this.paused);
+    const effectiveTier =
+      normalizeResizeMode(this.resizeMode) === 'compact'
+        ? 'compact'
+        : this.containerTierState;
+    this.setAttribute('data-layout-tier', effectiveTier);
     this.setAttribute('data-state', active.join(' '));
     const states = this.internals?.states;
     if (!states) return;
@@ -9447,17 +10519,21 @@ export class WarTextArea extends WarElement {
     }
 
     if (Array.isArray(this.validators) && this.validators.length > 0) {
-      const evaluated = evaluateValidatorList(
-        this.value,
-        this.validators,
-        this.t('textAreaPatternMismatch'),
-      );
-      if (evaluated.messages.length > 0) {
-        customError = true;
-        ruleErrors.push(...evaluated.messages);
-      }
-      for (const range of evaluated.highlights) {
-        highlights.push({ ...range, kind: 'error' });
+      try {
+        const evaluated = evaluateValidatorList(
+          this.value,
+          this.validators,
+          this.t('textAreaPatternMismatch'),
+        );
+        if (evaluated.messages.length > 0) {
+          customError = true;
+          ruleErrors.push(...evaluated.messages);
+        }
+        for (const range of evaluated.highlights) {
+          highlights.push({ ...range, kind: 'error' });
+        }
+      } catch (err) {
+        this.captureBoundaryError('validators', err);
       }
     }
 
@@ -9520,15 +10596,19 @@ export class WarTextArea extends WarElement {
     }
 
     if (Array.isArray(this.warnRules) && this.warnRules.length > 0) {
-      const evaluatedWarns = evaluateValidatorList(
-        this.value,
-        this.warnRules,
-        '',
-      );
-      for (let i = 0; i < evaluatedWarns.messages.length; i += 1) {
-        const msg = evaluatedWarns.messages[i]!;
-        const sug = evaluatedWarns.suggestions[i];
-        warnings.push(sug ? `${msg} ${sug}` : msg);
+      try {
+        const evaluatedWarns = evaluateValidatorList(
+          this.value,
+          this.warnRules,
+          '',
+        );
+        for (let i = 0; i < evaluatedWarns.messages.length; i += 1) {
+          const msg = evaluatedWarns.messages[i]!;
+          const sug = evaluatedWarns.suggestions[i];
+          warnings.push(sug ? `${msg} ${sug}` : msg);
+        }
+      } catch (err) {
+        this.captureBoundaryError('warnRules', err);
       }
     }
 
@@ -9792,9 +10872,11 @@ export class WarTextArea extends WarElement {
       wrapper.classList.remove('can-scroll-top', 'can-scroll-bottom');
       return;
     }
+    this.perfTracker.layoutReadCount += 1;
     const maxScroll = textarea.scrollHeight - textarea.clientHeight;
-    const canTop = textarea.scrollTop > 1;
-    const canBottom = maxScroll > 1 && textarea.scrollTop < maxScroll - 1;
+    const scrollTop = textarea.scrollTop;
+    const canTop = scrollTop > 1;
+    const canBottom = maxScroll > 1 && scrollTop < maxScroll - 1;
     wrapper.classList.toggle('can-scroll-top', canTop);
     wrapper.classList.toggle('can-scroll-bottom', canBottom);
   }
@@ -9810,7 +10892,9 @@ export class WarTextArea extends WarElement {
     if (rows.length === 0) return;
 
     const wrapMode = normalizeWrap(this.wrap);
-    if (wrapMode === 'off' || textarea.clientWidth <= 0) {
+    this.perfTracker.layoutReadCount += 1;
+    const taWidth = textarea.clientWidth;
+    if (wrapMode === 'off' || taWidth <= 0) {
       for (const row of rows) row.style.blockSize = '';
       return;
     }
@@ -9819,7 +10903,7 @@ export class WarTextArea extends WarElement {
     const computed = view ? view.getComputedStyle(textarea) : undefined;
     const padLeft = computed ? Number.parseFloat(computed.paddingLeft) || 0 : 0;
     const padRight = computed ? Number.parseFloat(computed.paddingRight) || 0 : 0;
-    const innerWidth = textarea.clientWidth - padLeft - padRight;
+    const innerWidth = taWidth - padLeft - padRight;
     if (innerWidth <= 0) {
       for (const row of rows) row.style.blockSize = '';
       return;
@@ -9847,7 +10931,13 @@ export class WarTextArea extends WarElement {
     mirror.style.fontSize = computed?.fontSize || resolveFontSize(this.fontSize || this.size);
     mirror.style.lineHeight = computed?.lineHeight || resolveLineHeight(this.lineHeight);
 
-    const lines = this.value ? this.value.split(/\r\n|\r|\n/) : [''];
+    const summary = this.getLargeDataSummary();
+    const rawLines = summary.summarized
+      ? summary.previewText.split(/\r\n|\r|\n/)
+      : this.value
+        ? this.value.split(/\r\n|\r|\n/)
+        : [''];
+    const lines = rawLines.slice(0, rows.length);
     mirror.textContent = '';
     const probes: HTMLElement[] = [];
     for (const line of lines) {
@@ -9857,8 +10947,13 @@ export class WarTextArea extends WarElement {
       probes.push(div);
     }
 
+    const measuredHeights: number[] = [];
     for (let i = 0; i < rows.length; i += 1) {
-      const h = probes[i]?.getBoundingClientRect().height ?? 0;
+      measuredHeights.push(probes[i]?.getBoundingClientRect().height ?? 0);
+    }
+    this.perfTracker.layoutReadCount += 1;
+    for (let i = 0; i < rows.length; i += 1) {
+      const h = measuredHeights[i] ?? 0;
       rows[i]!.style.blockSize = h > 0 ? `${h}px` : '';
     }
   }
@@ -9867,9 +10962,14 @@ export class WarTextArea extends WarElement {
     active: boolean;
     spans: ReturnType<typeof collectSyntaxHighlightSpans>['spans'];
   } {
+    const summary = this.getLargeDataSummary();
+    if (summary.summarized && summary.totalChars > DEFAULT_LARGE_DATA_THRESHOLD) {
+      return { active: false, spans: [] };
+    }
+    const targetText = summary.summarized ? summary.previewText : this.value;
     if (
       this.syntaxCache &&
-      this.syntaxCache.text === this.value &&
+      this.syntaxCache.text === targetText &&
       this.syntaxCache.highlight === this.highlight
     ) {
       return {
@@ -9877,14 +10977,19 @@ export class WarTextArea extends WarElement {
         spans: this.syntaxCache.spans,
       };
     }
-    const result = collectSyntaxHighlightSpans(this.value, this.highlight);
-    this.syntaxCache = {
-      text: this.value,
-      highlight: this.highlight,
-      active: result.active,
-      spans: result.spans,
-    };
-    return result;
+    try {
+      const result = collectSyntaxHighlightSpans(targetText, this.highlight);
+      this.syntaxCache = {
+        text: targetText,
+        highlight: this.highlight,
+        active: result.active,
+        spans: result.spans,
+      };
+      return result;
+    } catch (err) {
+      this.captureBoundaryError('highlight', err);
+      return { active: false, spans: [] };
+    }
   }
 
   private syncAutoGrow(): void {
@@ -9930,6 +11035,7 @@ export class WarTextArea extends WarElement {
     if (!strictCsp) {
       textarea.style.height = 'auto';
     }
+    this.perfTracker.layoutReadCount += 1;
     const contentHeight = Math.max(textarea.scrollHeight, minHeightPx);
     const nextHeight =
       maxHeightPx !== undefined
@@ -10004,7 +11110,7 @@ export class WarTextArea extends WarElement {
         value: this.value,
         selectionStart: 0,
         selectionEnd: 0,
-        timestamp: Date.now(),
+        timestamp: this.now(),
         groupKind: 'discrete' as const,
       };
       this.historyEntries = [current];
@@ -10026,7 +11132,7 @@ export class WarTextArea extends WarElement {
     groupKind: 'insert' | 'delete' | 'discrete',
   ): void {
     const limit = normalizeHistoryLimit(this.historyLimit);
-    const now = Date.now();
+    const now = this.now();
     if (limit === 0) {
       this.historyEntries = [
         { value, selectionStart, selectionEnd, timestamp: now, groupKind: 'discrete' },
@@ -10096,7 +11202,7 @@ export class WarTextArea extends WarElement {
           value: nextValue,
           selectionStart: nextValue.length,
           selectionEnd: nextValue.length,
-          timestamp: Date.now(),
+          timestamp: this.now(),
           groupKind: 'discrete',
         },
       ];
@@ -10110,7 +11216,7 @@ export class WarTextArea extends WarElement {
             value: nextValue,
             selectionStart: nextValue.length,
             selectionEnd: nextValue.length,
-            timestamp: Date.now(),
+            timestamp: this.now(),
             groupKind: 'discrete',
           },
         ];
@@ -10120,7 +11226,7 @@ export class WarTextArea extends WarElement {
           value: nextValue,
           selectionStart: nextValue.length,
           selectionEnd: nextValue.length,
-          timestamp: Date.now(),
+          timestamp: this.now(),
           groupKind: 'discrete',
         };
       }
@@ -11382,7 +12488,19 @@ export class WarTextArea extends WarElement {
     }
   };
 
-  private handleFocus = (): void => {
+  private handleFocus = (event?: FocusEvent): void => {
+    const related = event?.relatedTarget;
+    if (related instanceof HTMLElement && related !== this) {
+      this.previouslyFocusedElement = related;
+    } else {
+      const active = this.ownerDocument.activeElement;
+      if (active instanceof HTMLElement && active !== this) {
+        this.previouslyFocusedElement = active;
+      }
+    }
+    if (this.lazyParts && !this.partsActivated) {
+      this.partsActivated = true;
+    }
     this.focused = true;
     this.syncHostFlags();
     if (this.lastInputMethodKeyboard) {
@@ -11755,6 +12873,7 @@ export class WarTextArea extends WarElement {
 
     return html`<div
       part="counter"
+      data-testid=${this.testIdAttr('counter')}
       id=${this.counterId}
       class=${['counter', counterTone].filter(Boolean).join(' ')}
       title=${ruleNote || nothing}
@@ -11770,7 +12889,9 @@ export class WarTextArea extends WarElement {
             ><span>${meterText}</span></span
           >`
         : nothing}
-      <span>${parts.join(' · ')}</span>
+      <span>${parts[0] ?? ''}</span>${parts.length > 1
+        ? html`<span class="counter-detail-extra">${` · ${parts.slice(1).join(' · ')}`}</span>`
+        : nothing}
     </div>`;
   }
 
@@ -12157,10 +13278,10 @@ export class WarTextArea extends WarElement {
     if (state === 'error') return this.t('textAreaSaveError');
     if (state === 'saved') {
       void this.saveTimeTick;
-      const ts = this.effectiveSavedAt() ?? Date.now();
+      const ts = this.effectiveSavedAt() ?? this.now();
       return formatSavedTimestamp(
         ts,
-        Date.now(),
+        this.now(),
         this.activeLocale(),
         (k, v) => this.t(k, v),
         {
@@ -12304,7 +13425,7 @@ export class WarTextArea extends WarElement {
         }
       }
 
-      const id = `img-${Date.now()}-${i}-${file.name || 'image'}`;
+      const id = `img-${this.now()}-${i}-${file.name || 'image'}`;
       let alt = file.name || this.t('textAreaImageDefaultAlt');
       let inlineMarker =
         mode === 'inline' ? `![${alt}](attachment:${id})` : undefined;
@@ -12586,8 +13707,10 @@ export class WarTextArea extends WarElement {
                   ?disabled=${roOrDis}
                   @mousedown=${(e: MouseEvent) => e.preventDefault()}
                   @click=${() => {
-                    this.emojiPickerOpen = !this.emojiPickerOpen;
-                    this.snippetsMenuOpen = false;
+                    void this.ensureFeatureAndRun('editing', () => {
+                      this.emojiPickerOpen = !this.emojiPickerOpen;
+                      this.snippetsMenuOpen = false;
+                    });
                   }}
                 >
                   😀
@@ -12604,8 +13727,10 @@ export class WarTextArea extends WarElement {
                   ?disabled=${roOrDis}
                   @mousedown=${(e: MouseEvent) => e.preventDefault()}
                   @click=${() => {
-                    this.snippetsMenuOpen = !this.snippetsMenuOpen;
-                    this.emojiPickerOpen = false;
+                    void this.ensureFeatureAndRun('editing', () => {
+                      this.snippetsMenuOpen = !this.snippetsMenuOpen;
+                      this.emojiPickerOpen = false;
+                    });
                   }}
                 >
                   ${this.t('textAreaSnippetsButton')}
@@ -12720,8 +13845,10 @@ export class WarTextArea extends WarElement {
                   aria-expanded=${this.versionsOpen ? 'true' : 'false'}
                   ?disabled=${this.disabled}
                   @click=${() => {
-                    if (this.versionsOpen) this.closeVersions();
-                    else this.openVersions();
+                    void this.ensureFeatureAndRun('collaboration', () => {
+                      if (this.versionsOpen) this.closeVersions();
+                      else this.openVersions();
+                    });
                   }}
                 >
                   ${this.t('textAreaVersionsButton')}
@@ -12789,7 +13916,11 @@ export class WarTextArea extends WarElement {
                     part="export-button"
                     class="tool-btn"
                     ?disabled=${this.disabled}
-                    @click=${() => this.exportFile()}
+                    @click=${() => {
+                      void this.ensureFeatureAndRun('import-export', () => {
+                        this.exportFile();
+                      });
+                    }}
                   >
                     ${this.t('textAreaExportButton')}
                   </button>
@@ -12849,10 +13980,24 @@ export class WarTextArea extends WarElement {
 
   private renderGutter(showLineNumbers: boolean) {
     if (!showLineNumbers) return nothing;
-    const lines: WarTextAreaGutterLine[] = computeGutterLines(
+    if (this.lazyParts && !this.partsActivated) return nothing;
+    const allLines: WarTextAreaGutterLine[] = computeGutterLines(
       this.value,
       this.gutterMarkers,
     );
+    const summary = this.getLargeDataSummary();
+    const maxGutterLines =
+      this.maxPoints && this.maxPoints > 0
+        ? Math.min(allLines.length, Math.max(1, Math.floor(this.maxPoints)))
+        : 2000;
+    const activeLine = computeActiveLineIndex(
+      this.value,
+      this.selectionStart ?? this.savedSelection?.start ?? 0,
+    );
+    const lines =
+      summary.summarized || allLines.length > maxGutterLines
+        ? windowLineSlice(allLines, maxGutterLines, activeLine).items
+        : allLines;
     return html`<div part="gutter" class="gutter" aria-hidden="true">
       ${lines.map(
         (line) => html`<div part="gutter-line" class="gutter-line">
@@ -12930,6 +14075,7 @@ export class WarTextArea extends WarElement {
         ? html`<button
             type="button"
             part="clear-button"
+            data-testid=${this.testIdAttr('clear')}
             class="action-btn"
             aria-label=${this.t('textAreaClearButton')}
             title=${this.t('textAreaClearButton')}
@@ -13132,7 +14278,7 @@ export class WarTextArea extends WarElement {
       new Date(
         this.draftConflictRecord?.updatedAt ??
           this.internalSavedAt ??
-          Date.now(),
+          this.now(),
       ),
     );
     return html`<div part="draft-bar" class="draft-bar" role="status">
@@ -14029,11 +15175,20 @@ export class WarTextArea extends WarElement {
 
   /** Derives note title, summary, and full body according to `deriveTitle` rules. */
   getNoteParts(): WarTextAreaNoteParts {
-    return deriveNoteParts(
-      this.value,
-      this.deriveTitle === true ? undefined : this.deriveTitle || undefined,
-      this.t('textAreaNoteUntitled'),
-    );
+    try {
+      return deriveNoteParts(
+        this.value,
+        this.deriveTitle === true ? undefined : this.deriveTitle || undefined,
+        this.t('textAreaNoteUntitled'),
+      );
+    } catch (err) {
+      this.captureBoundaryError('deriveTitle', err);
+      return {
+        title: this.t('textAreaNoteUntitled'),
+        summary: '',
+        body: this.value,
+      };
+    }
   }
 
   /** Returns a map of all configured language codes to their current translated text. */
@@ -14185,6 +15340,7 @@ export class WarTextArea extends WarElement {
       langItems.length > 0
         ? this.resolveActiveLanguageCode(langItems)
         : undefined;
+    const summary = this.getLargeDataSummary();
     return {
       value: this.value,
       defaultValue: safeString(this.defaultValue) ?? '',
@@ -14205,6 +15361,16 @@ export class WarTextArea extends WarElement {
       errors: validation.ruleErrors,
       warnings: validation.warnings,
       pattern: this.pattern,
+      loading: this.loading,
+      invalid: this.invalid || Boolean(this.invalidDataReasonState),
+      hasError: this.boundaryErrorState.hasError,
+      paused: this.paused,
+      eventCount: this.eventLogEntries.length,
+      containerTier:
+        normalizeResizeMode(this.resizeMode) === 'compact'
+          ? 'compact'
+          : this.containerTierState,
+      summarized: summary.summarized,
       ...(activeLang ? { activeLanguage: activeLang } : {}),
       ...(this.pattern === 'inline' ? { editing: this.editing } : {}),
     };
@@ -14320,15 +15486,27 @@ export class WarTextArea extends WarElement {
       const empty = doc.createElement('p');
       empty.className = 'option-meta';
       empty.textContent = this.t('textAreaPreviewEmpty');
+      this.lastGoodPreviewNode = empty;
       previewEl.replaceChildren(empty);
       return;
     }
     if (typeof this.preview === 'function') {
-      const hostOutput = this.preview(this.value);
-      previewEl.replaceChildren(sanitizePreviewContent(hostOutput, doc));
+      try {
+        const hostOutput = this.preview(this.value);
+        const safeNode = sanitizePreviewContent(hostOutput, doc);
+        this.lastGoodPreviewNode = safeNode.cloneNode(true);
+        previewEl.replaceChildren(safeNode);
+      } catch (err) {
+        this.captureBoundaryError('preview', err);
+        if (this.lastGoodPreviewNode) {
+          previewEl.replaceChildren(this.lastGoodPreviewNode.cloneNode(true));
+        }
+      }
       return;
     }
-    previewEl.replaceChildren(renderSafeMarkdownPreview(this.value, doc));
+    const fallbackNode = renderSafeMarkdownPreview(this.value, doc);
+    this.lastGoodPreviewNode = fallbackNode.cloneNode(true);
+    previewEl.replaceChildren(fallbackNode);
   }
 
   private syncPatternChangeNotifications(changed: PropertyValues<this>): void {
@@ -14788,7 +15966,7 @@ export class WarTextArea extends WarElement {
   }
 
   private renderDebugPanel() {
-    if (!this.testing) return nothing;
+    if (!this.testing || !this.testHooks) return nothing;
     const state = this.getState();
     return html`<div
       part="debug-panel"
@@ -14804,6 +15982,222 @@ export class WarTextArea extends WarElement {
         <span>valid:${String(state.valid)}</span>
         <span>dirty:${String(state.dirty)}</span>
         <span>touched:${String(state.touched)}</span>
+      </div>
+    </div>`;
+  }
+
+  private renderLazyStatus() {
+    const entries = Object.values(this.lazyFeatureState);
+    const loadingItem = entries.find((entry) => entry.status === 'loading');
+    const errorItem = entries.find((entry) => entry.status === 'error');
+    if (!loadingItem && !errorItem) return nothing;
+    return html`${loadingItem
+      ? html`<div
+          part="lazy-placeholder"
+          class="lazy-placeholder"
+          role="status"
+          aria-live="polite"
+        >
+          <span>${this.t('textAreaLazyLoading', { feature: loadingItem.feature })}</span>
+        </div>`
+      : nothing}${errorItem
+      ? html`<div
+          part="lazy-fallback"
+          class="lazy-fallback"
+          role="status"
+          aria-live="polite"
+        >
+          <span>${this.t('textAreaLazyFallback', { feature: errorItem.feature })}</span>
+          <button
+            type="button"
+            part="retry-button"
+            class="tool-btn"
+            @click=${() => void this.loadFeature(errorItem.feature)}
+          >
+            ${this.t('textAreaLazyRetry')}
+          </button>
+        </div>`
+      : nothing}`;
+  }
+
+  private renderErrorBoundary() {
+    if (!this.boundaryErrorState.hasError) return nothing;
+    return html`<div
+      part="error-boundary"
+      data-testid=${this.testIdAttr('error-boundary')}
+      class="error-boundary"
+      role="alert"
+    >
+      <span>
+        ${this.t('textAreaBoundaryErrorTitle', {
+          source: this.boundaryErrorState.source,
+        })}:
+        ${this.boundaryErrorState.message}
+      </span>
+      <button
+        type="button"
+        part="retry-button"
+        data-testid=${this.testIdAttr('retry')}
+        class="tool-btn"
+        @click=${() => void this.retry()}
+      >
+        ${this.t('textAreaBoundaryRetry')}
+      </button>
+    </div>`;
+  }
+
+  private renderReliabilityStates(dataSummary: WarTextAreaLargeDataSummary) {
+    const isInvalid = this.invalid || Boolean(this.invalidDataReasonState);
+    const invalidMsg =
+      this.invalidMessage.trim() ||
+      this.invalidDataReasonState ||
+      this.t('textAreaInvalidDataGuidance');
+    const partialMsg =
+      this.partialMessage.trim() || this.t('textAreaPartialState');
+    return html`${this.loading
+      ? html`<div
+          part="loading-state"
+          data-testid=${this.testIdAttr('loading')}
+          class="loading-state"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="busy-spinner" aria-hidden="true"></span>
+          <span>${this.t('textAreaLoadingState')}</span>
+        </div>`
+      : nothing}${this.partial
+      ? html`<div
+          part="partial-state"
+          class="partial-state"
+          role="status"
+          aria-live="polite"
+        >
+          <span>${partialMsg}</span>
+        </div>`
+      : nothing}${isInvalid
+      ? html`<div
+          part="invalid-state"
+          class="invalid-state"
+          role="alert"
+        >
+          <span>${invalidMsg}</span>
+        </div>`
+      : nothing}${dataSummary.summarized
+      ? html`<div
+          part="data-summary"
+          class="data-summary"
+          role="status"
+          aria-live="polite"
+        >
+          <span>
+            ${this.t('textAreaDataSummarized', {
+              shown: this.formatNumber(dataSummary.shownChars),
+              total: this.formatNumber(dataSummary.totalChars),
+              hidden: this.formatNumber(dataSummary.hiddenChars),
+              method: dataSummary.method,
+            })}
+          </span>
+        </div>`
+      : nothing}`;
+  }
+
+  private renderDiagnosticsPanel() {
+    if (!this.diagnosticsPanel || !this.testHooks) return nothing;
+    const report = this.diagnostics();
+    const tabs: readonly ('timings' | 'warnings' | 'events')[] = [
+      'timings',
+      'warnings',
+      'events',
+    ];
+    return html`<div
+      part="diagnostics-panel"
+      data-testid=${this.testIdAttr('diagnostics')}
+      class="diagnostics-panel"
+      role="region"
+      aria-label=${this.t('textAreaDiagnosticsLabel')}
+    >
+      <div class="panel-header">
+        <div
+          class="diagnostics-tabs"
+          role="tablist"
+          aria-label=${this.t('textAreaDiagnosticsLabel')}
+          @keydown=${(e: KeyboardEvent) => {
+            const idx = tabs.indexOf(this.diagnosticsTab);
+            if (idx === -1) return;
+            let nextIdx = -1;
+            if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+            else if (e.key === 'ArrowLeft')
+              nextIdx = (idx - 1 + tabs.length) % tabs.length;
+            else if (e.key === 'Home') nextIdx = 0;
+            else if (e.key === 'End') nextIdx = tabs.length - 1;
+            if (nextIdx >= 0) {
+              e.preventDefault();
+              this.diagnosticsTab = tabs[nextIdx]!;
+              void this.updateComplete.then(() => {
+                this.shadowRoot
+                  ?.querySelector<HTMLElement>(
+                    `[data-diag-tab="${this.diagnosticsTab}"]`,
+                  )
+                  ?.focus();
+              });
+            }
+          }}
+        >
+          ${tabs.map(
+            (tab) => html`<button
+              type="button"
+              role="tab"
+              class="pattern-tab"
+              data-diag-tab=${tab}
+              aria-selected=${this.diagnosticsTab === tab ? 'true' : 'false'}
+              tabindex=${this.diagnosticsTab === tab ? '0' : '-1'}
+              @click=${() => {
+                this.diagnosticsTab = tab;
+              }}
+            >
+              ${tab}
+            </button>`,
+          )}
+        </div>
+        <span class="draft-bar-actions">
+          <button
+            type="button"
+            class="tool-btn"
+            @click=${() => this.replaySeed(report.seed)}
+          >
+            ${this.t('textAreaDiagnosticsReplay')}
+          </button>
+          <button
+            type="button"
+            class="tool-btn"
+            @click=${() => {
+              this.clearEventLog();
+              this.requestUpdate();
+            }}
+          >
+            ${this.t('textAreaDiagnosticsClear')}
+          </button>
+        </span>
+      </div>
+      <div class="diagnostics-body" role="tabpanel">
+        ${this.diagnosticsTab === 'timings'
+          ? html`<span>
+                render:${report.perf.lastRenderMs}ms / budget:${report.perf.renderBudgetMs}ms
+                (avg:${report.perf.avgRenderMs}ms, reads:${report.perf.layoutReadCount},
+                batched:${report.perf.batchedUpdates}, instances:${report.resources.activeInstances})
+              </span>`
+          : this.diagnosticsTab === 'warnings'
+            ? report.warnings.length > 0
+              ? report.warnings.map((w) => html`<span>• ${w}</span>`)
+              : html`<span>No warnings</span>`
+            : report.eventLog.length > 0
+              ? report.eventLog
+                  .slice(-8)
+                  .map(
+                    (ev) =>
+                      html`<span>#${ev.seq} ${ev.name} @${ev.timestamp}</span>`,
+                  )
+              : html`<span>No events recorded</span>`}
       </div>
     </div>`;
   }
@@ -14995,6 +16389,7 @@ export class WarTextArea extends WarElement {
     const labelTemplate = hasLabelContent
       ? html`<label
           part="label"
+          data-testid=${this.testIdAttr('label')}
           class=${`label ${this.hideLabel ? 'sr-only' : ''}`}
           for=${this.textareaId}
           dir=${effectiveBidi === 'none' ? nothing : 'auto'}
@@ -15045,7 +16440,12 @@ export class WarTextArea extends WarElement {
     const textAltMode = normalizeTextAlternativeMode(this.textAlternative);
     const hasTooltip = this.hasTooltipContent();
     const hasEmptyContent =
-      this.hasEmptySlot || this.slotHasLightChild('empty');
+      this.hasEmptySlot ||
+      this.slotHasLightChild('empty') ||
+      Boolean(this.emptyMessage.trim());
+    const dataSummary = this.getLargeDataSummary();
+    const auxiliaryPartsReady =
+      !this.lazyParts || this.partsActivated || this.focused;
     const includeSummaryDesc =
       hasLimitsSummary || Boolean(this.ariaDescribedby);
     const motionMode = normalizeMotionMode(this.motion);
@@ -15115,16 +16515,22 @@ export class WarTextArea extends WarElement {
       .join(' ');
 
     const highlightSegments =
-      validation.highlights.length > 0
+      auxiliaryPartsReady && validation.highlights.length > 0
         ? buildHighlightSegments(this.value, validation.highlights)
         : [];
-    const syntaxData = this.getSyntaxHighlightData();
+    const syntaxData = auxiliaryPartsReady
+      ? this.getSyntaxHighlightData()
+      : { active: false, spans: [] };
     const showSyntaxOverlay =
-      syntaxData.active && highlightSegments.length === 0 && this.value.length > 0;
+      auxiliaryPartsReady &&
+      syntaxData.active &&
+      highlightSegments.length === 0 &&
+      this.value.length > 0;
     const syntaxSegments: WarTextAreaSyntaxSegment[] = showSyntaxOverlay
       ? buildSyntaxHighlightSegments(this.value, syntaxData.spans)
       : [];
     const showAnnotationOverlay =
+      auxiliaryPartsReady &&
       highlightSegments.length === 0 &&
       !showSyntaxOverlay &&
       this.annotations.some((a) => !a.resolved && a.end > a.start);
@@ -15208,6 +16614,7 @@ export class WarTextArea extends WarElement {
             this.disabled ? 'disabled' : '',
             this.readOnly ? 'readonly' : '',
             this.dragActive ? 'drag-over' : '',
+            this.incrementalAnimating ? 'is-updating' : '',
             containerStateClass,
           ]
             .filter(Boolean)
@@ -15321,16 +16728,19 @@ export class WarTextArea extends WarElement {
               ${this.renderRemoteCursorsLayer(backdropStyles, wrapMode, strictCsp)}
               <div
                 part="empty-state"
+                data-testid=${this.testIdAttr('empty')}
                 class="empty-slot-overlay"
-                ?hidden=${this.value.length > 0 || !hasEmptyContent}
+                ?hidden=${this.loading || this.value.length > 0 || !hasEmptyContent}
               >
                 <slot
                   name="empty"
                   @slotchange=${(e: Event) => this.handleSlotChange('empty', e)}
-                ></slot>
+                  >${this.emptyMessage}</slot
+                >
               </div>
               <textarea
                 part="textarea"
+                data-testid=${this.testIdAttr('textarea')}
                 id=${this.textareaId}
                 class=${[
                   'textarea',
@@ -15374,8 +16784,8 @@ export class WarTextArea extends WarElement {
                 aria-label=${computedAriaLabel}
                 aria-labelledby=${computedAriaLabelledby}
                 aria-describedby=${describedByIds || nothing}
-                aria-invalid=${hasVisibleError ? 'true' : nothing}
-                aria-busy=${this.validating ? 'true' : nothing}
+                aria-invalid=${hasVisibleError || this.invalid || Boolean(this.invalidDataReasonState) ? 'true' : nothing}
+                aria-busy=${this.validating || this.loading ? 'true' : nothing}
                 aria-readonly=${this.readOnly ? 'true' : nothing}
                 aria-multiline="true"
                 .value=${this.value}
@@ -15418,7 +16828,11 @@ export class WarTextArea extends WarElement {
           ${this.container ? nothing : this.renderMentionList()}
           ${this.container ? nothing : this.renderEmojiPicker()}
           ${this.container ? nothing : this.renderSnippetsMenu()}
+          ${this.renderLazyStatus()}
+          ${this.renderErrorBoundary()}
+          ${this.renderReliabilityStates(dataSummary)}
           ${this.renderDebugPanel()}
+          ${this.renderDiagnosticsPanel()}
           ${resizeMode !== 'none' && !this.isEffectivelyDisabled && !isInlineDisplay && !showCommentPreviewPanel
             ? html`<button
                 type="button"
@@ -15455,6 +16869,7 @@ export class WarTextArea extends WarElement {
                     ${hasVisibleError
                       ? html`<p
                           part="error"
+                          data-testid=${this.testIdAttr('error')}
                           id=${this.errorId}
                           class="message message-error"
                           dir=${effectiveBidi === 'none' ? nothing : 'auto'}

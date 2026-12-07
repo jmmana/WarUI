@@ -9,6 +9,7 @@ import type {
   WarTextAreaChangeDetail,
   WarTextAreaChangeSummaryDetail,
   WarTextAreaClearDetail,
+  WarTextAreaContainerResizeDetail,
   WarTextAreaCopyDetail,
   WarTextAreaDictationDetail,
   WarTextAreaDraftClearDetail,
@@ -16,13 +17,16 @@ import type {
   WarTextAreaDraftSaveDetail,
   WarTextAreaDropDetail,
   WarTextAreaEmojiSelectDetail,
+  WarTextAreaErrorDetail,
   WarTextAreaExportDetail,
+  WarTextAreaFeatureLoadDetail,
   WarTextAreaFindDetail,
   WarTextAreaFocusDetail,
   WarTextAreaFullscreenDetail,
   WarTextAreaHistoryDetail,
   WarTextAreaImagePasteDetail,
   WarTextAreaImportDetail,
+  WarTextAreaIncrementalUpdateDetail,
   WarTextAreaInlineCancelDetail,
   WarTextAreaInlineSaveDetail,
   WarTextAreaInputDetail,
@@ -35,6 +39,7 @@ import type {
   WarTextAreaMentionSelectDetail,
   WarTextAreaNoteChangeDetail,
   WarTextAreaPasteDetail,
+  WarTextAreaPerfDetail,
   WarTextAreaPreviewChangeDetail,
   WarTextAreaRecentClearDetail,
   WarTextAreaRecentSelectDetail,
@@ -42,6 +47,7 @@ import type {
   WarTextAreaReplaceDetail,
   WarTextAreaResetDetail,
   WarTextAreaResizeDetail,
+  WarTextAreaRetryDetail,
   WarTextAreaReviewChangeDetail,
   WarTextAreaSaveRetryDetail,
   WarTextAreaSelectDetail,
@@ -137,6 +143,12 @@ export interface WarTextAreaEventMap {
   'war-text-area-announce': CustomEvent<WarTextAreaAnnounceDetail>;
   'war-text-area-change-summary': CustomEvent<WarTextAreaChangeSummaryDetail>;
   'war-text-area-localechange': CustomEvent<WarTextAreaLocaleChangeDetail>;
+  'war-text-area-perf': CustomEvent<WarTextAreaPerfDetail>;
+  'war-text-area-incremental-update': CustomEvent<WarTextAreaIncrementalUpdateDetail>;
+  'war-text-area-feature-load': CustomEvent<WarTextAreaFeatureLoadDetail>;
+  'war-text-area-error': CustomEvent<WarTextAreaErrorDetail>;
+  'war-text-area-retry': CustomEvent<WarTextAreaRetryDetail>;
+  'war-text-area-container-resize': CustomEvent<WarTextAreaContainerResizeDetail>;
 }
 
 export type WarTextAreaEventName = keyof WarTextAreaEventMap;
@@ -204,6 +216,12 @@ export const textAreaEventNames: readonly WarTextAreaEventName[] = Object.freeze
   'war-text-area-announce',
   'war-text-area-change-summary',
   'war-text-area-localechange',
+  'war-text-area-perf',
+  'war-text-area-incremental-update',
+  'war-text-area-feature-load',
+  'war-text-area-error',
+  'war-text-area-retry',
+  'war-text-area-container-resize',
 ]);
 
 /** Subscribes to any `WarTextArea` event with typed `CustomEvent<Detail>` inference. */
