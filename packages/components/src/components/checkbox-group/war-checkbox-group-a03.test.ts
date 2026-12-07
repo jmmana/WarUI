@@ -98,7 +98,7 @@ describe('WarCheckboxGroup CHECK-A03 layout and appearance', () => {
   it('CHECK-A03-F11 limits the list height and keeps it keyboard scrollable', async () => {
     const group = await mount({ maxHeight: 180 });
     const options = group.shadowRoot?.querySelector('[part="options"]');
-    expect(options?.getAttribute('style')).toContain('max-block-size:180px');
+    expect(options?.getAttribute('style')).toContain('max-block-size: 180px');
     expect(options?.getAttribute('style')).toContain('overflow:auto');
   });
 

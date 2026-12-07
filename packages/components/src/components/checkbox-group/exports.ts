@@ -5,3 +5,11 @@ export {
   type WarCheckboxGroupOption,
   type WarCheckboxGroupValidator,
 } from './war-checkbox-group.js';
+export {
+  CHECKBOX_GROUP_PARTS,
+  CHECKBOX_GROUP_TOKENS,
+  createCheckboxGroupTheme,
+  exportCheckboxGroupTokens,
+  type CheckboxGroupBrand,
+  type CheckboxGroupBrandTheme,
+} from './checkbox-group-theme.js';

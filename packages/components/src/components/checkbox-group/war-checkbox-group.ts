@@ -187,6 +187,9 @@ export class WarCheckboxGroup extends WarElement {
     rangeSelect: { type: Boolean, attribute: 'range-select', reflect: true },
     keepHidden: { type: Boolean, attribute: 'keep-hidden', reflect: true },
     showSummary: { type: Boolean, attribute: 'show-summary', reflect: true },
+    theme: { type: String, reflect: true },
+    density: { type: String, reflect: true },
+    palette: { type: String, reflect: true },
     renderOption: { attribute: false },
   };
 
@@ -472,6 +475,176 @@ export class WarCheckboxGroup extends WarElement {
     :host([disabled]) {
       opacity: 0.7;
     }
+    [part='fieldset'] {
+      padding: var(--war-cbg-padding, 0);
+      border-radius: var(--war-cbg-radius, var(--war-radius-medium, 0.5rem));
+      box-shadow: var(--war-cbg-shadow, none);
+      background: var(--war-cbg-surface, transparent);
+      color: var(--war-cbg-color, inherit);
+      font-family: var(--war-cbg-font-family, inherit);
+      font-size: var(--war-cbg-font-size, inherit);
+    }
+    [part='legend'],
+    [part='heading'] {
+      font-weight: var(--war-cbg-legend-weight, 600);
+    }
+    [part='label'] {
+      font-weight: var(--war-cbg-label-weight, 400);
+      line-height: var(--war-cbg-line-height, 1.4);
+      overflow-wrap: anywhere;
+    }
+    [part='count'] {
+      font-variant-numeric: var(--war-cbg-numeric, tabular-nums);
+    }
+    [part='option'] input[type='checkbox'] {
+      border-width: var(--war-cbg-border-width, 1px);
+    }
+    [part='option'] input[type='checkbox']:checked {
+      border-color: var(
+        --war-cbg-accent,
+        var(--war-color-primary, currentColor)
+      );
+      background: var(--war-cbg-accent, var(--war-color-primary, currentColor));
+    }
+    :host([data-war-theme-active='light']) {
+      color-scheme: light;
+    }
+    :host([data-war-theme-active='dark']) {
+      color-scheme: dark;
+    }
+    :host([data-war-theme-active='auto']) {
+      color-scheme: light dark;
+    }
+    :host([data-war-theme-active='light']) [part='fieldset'],
+    :host([data-war-theme-active='dark']) [part='fieldset'],
+    :host([data-war-theme-active='auto']) [part='fieldset'] {
+      background: var(--war-cbg-surface, Canvas);
+      color: var(--war-cbg-color, CanvasText);
+    }
+    :host([data-war-theme-active='high-contrast']) [part='fieldset'] {
+      background: Canvas;
+      color: CanvasText;
+    }
+    :host([data-war-theme-active='high-contrast']) [part='option'] {
+      border: 2px solid CanvasText;
+      padding: 0.5rem;
+    }
+    :host([data-war-theme-active='high-contrast'])
+      [part='option']:focus-within {
+      outline: 4px solid Highlight;
+    }
+    :host([data-war-theme-active='high-contrast'])
+      [part='option']:has(input:checked)
+      [part='label'] {
+      text-decoration: underline;
+      font-weight: 700;
+    }
+    :host([data-war-density-active='compact']) {
+      --war-checkbox-group-gap: var(--war-cbg-gap, 0.125rem);
+    }
+    :host([data-war-density-active='compact']) [part='option'] {
+      min-block-size: 1.75rem;
+    }
+    :host([data-war-density-active='comfortable']) {
+      --war-checkbox-group-gap: var(--war-cbg-gap, 0.5rem);
+    }
+    :host([data-war-density-active='spacious']) {
+      --war-checkbox-group-gap: var(--war-cbg-gap, 1rem);
+    }
+    :host([data-war-density-active='spacious']) [part='option'] {
+      min-block-size: 3.5rem;
+    }
+    [part='options'] {
+      gap: var(--war-cbg-gap, var(--war-checkbox-group-gap, 0.5rem));
+    }
+    :host([palette='categorical']) [data-swatch='0'] {
+      --war-cbg-accent: var(
+        --war-cbg-palette-1,
+        var(--war-color-primary, Highlight)
+      );
+    }
+    :host([palette='categorical']) [data-swatch='1'] {
+      --war-cbg-accent: var(
+        --war-cbg-palette-2,
+        var(--war-color-success, currentColor)
+      );
+    }
+    :host([palette='categorical']) [data-swatch='2'] {
+      --war-cbg-accent: var(
+        --war-cbg-palette-3,
+        var(--war-color-warning, currentColor)
+      );
+    }
+    :host([palette='categorical']) [data-swatch='3'] {
+      --war-cbg-accent: var(
+        --war-cbg-palette-4,
+        var(--war-color-danger, currentColor)
+      );
+    }
+    :host([palette='categorical']) [data-swatch='4'] {
+      --war-cbg-accent: var(--war-cbg-palette-5, currentColor);
+    }
+    :host([palette='sequential']) [data-swatch='0'] {
+      --war-cbg-accent: var(
+        --war-cbg-palette-1,
+        color-mix(in srgb, var(--war-color-primary, Highlight) 55%, Canvas)
+      );
+    }
+    :host([palette='sequential']) [data-swatch='1'] {
+      --war-cbg-accent: var(
+        --war-cbg-palette-2,
+        color-mix(in srgb, var(--war-color-primary, Highlight) 66%, Canvas)
+      );
+    }
+    :host([palette='sequential']) [data-swatch='2'] {
+      --war-cbg-accent: var(
+        --war-cbg-palette-3,
+        color-mix(in srgb, var(--war-color-primary, Highlight) 77%, Canvas)
+      );
+    }
+    :host([palette='sequential']) [data-swatch='3'] {
+      --war-cbg-accent: var(
+        --war-cbg-palette-4,
+        color-mix(in srgb, var(--war-color-primary, Highlight) 88%, Canvas)
+      );
+    }
+    :host([palette='sequential']) [data-swatch='4'] {
+      --war-cbg-accent: var(
+        --war-cbg-palette-5,
+        var(--war-color-primary, Highlight)
+      );
+    }
+    :host([palette='diverging']) [data-swatch='0'] {
+      --war-cbg-accent: var(
+        --war-cbg-palette-1,
+        var(--war-color-primary, Highlight)
+      );
+    }
+    :host([palette='diverging']) [data-swatch='1'] {
+      --war-cbg-accent: var(
+        --war-cbg-palette-2,
+        color-mix(in srgb, var(--war-color-primary, Highlight) 60%, Canvas)
+      );
+    }
+    :host([palette='diverging']) [data-swatch='2'] {
+      --war-cbg-accent: var(--war-cbg-palette-3, GrayText);
+    }
+    :host([palette='diverging']) [data-swatch='3'] {
+      --war-cbg-accent: var(
+        --war-cbg-palette-4,
+        color-mix(in srgb, var(--war-color-danger, currentColor) 60%, Canvas)
+      );
+    }
+    :host([palette='diverging']) [data-swatch='4'] {
+      --war-cbg-accent: var(
+        --war-cbg-palette-5,
+        var(--war-color-danger, currentColor)
+      );
+    }
+    :host([palette]:not([palette=''])) [part='option'] {
+      border-inline-start: 0.25rem solid var(--war-cbg-accent);
+      padding-inline-start: 0.5rem;
+    }
   `;
 
   declare options: readonly unknown[];
@@ -522,6 +695,9 @@ export class WarCheckboxGroup extends WarElement {
   declare rangeSelect: boolean;
   declare keepHidden: boolean;
   declare showSummary: boolean;
+  declare theme: '' | 'auto' | 'light' | 'dark' | 'high-contrast';
+  declare density: '' | 'compact' | 'comfortable' | 'spacious';
+  declare palette: '' | 'categorical' | 'sequential' | 'diverging';
   declare renderOption?: (option: unknown) => string;
 
   private readonly localize = new LocalizeController(this);
@@ -599,6 +775,9 @@ export class WarCheckboxGroup extends WarElement {
     this.rangeSelect = false;
     this.keepHidden = true;
     this.showSummary = false;
+    this.theme = '';
+    this.density = '';
+    this.palette = '';
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -633,6 +812,7 @@ export class WarCheckboxGroup extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     this.syncForm();
+    this.syncAppearance();
     if (
       !this.missingNameReported &&
       !this.label &&
@@ -651,6 +831,39 @@ export class WarCheckboxGroup extends WarElement {
       );
       if (next.length !== this.selectedCount) this.applyValue(next, 'clear');
     }
+  }
+
+  private syncAppearance(): void {
+    const theme =
+      this.theme ||
+      this.closest('[data-war-theme]')?.getAttribute('data-war-theme') ||
+      '';
+    const density =
+      this.density ||
+      this.closest('[data-war-density]')?.getAttribute('data-war-density') ||
+      '';
+    const states: Record<string, string | undefined> = {
+      'data-war-theme-active': theme || undefined,
+      'data-war-density-active': density || undefined,
+      'data-selection': this.selectionState,
+      'data-empty': this.mappedOptions().length ? undefined : '',
+      'data-loading': this.loading ? '' : undefined,
+      'data-invalid': this.error || !this.valid ? '' : undefined,
+    };
+    for (const [name, value] of Object.entries(states)) {
+      if (value === undefined) this.removeAttribute(name);
+      else this.setAttribute(name, value);
+    }
+    // CSSOM writes stay valid under a strict style-src policy.
+    const list = this.renderRoot.querySelector<HTMLElement>('[part="options"]');
+    const columns = this.effectiveColumns;
+    const height = this.effectiveMaxHeight;
+    list?.style.setProperty(
+      'grid-template-columns',
+      columns ? `repeat(${columns},minmax(0,1fr))` : '',
+    );
+    list?.style.setProperty('max-block-size', height ? `${height}px` : '');
+    list?.style.setProperty('overflow', height ? 'auto' : '');
   }
 
   formResetCallback(): void {
@@ -1481,6 +1694,9 @@ export class WarCheckboxGroup extends WarElement {
       part="option"
       data-value-index=${index}
       data-variant=${this.variant}
+      data-swatch=${index % 5}
+      data-checked=${checked ? 'true' : 'false'}
+      data-disabled=${disabled ? 'true' : 'false'}
       data-label-position=${this.labelPosition}
       ?draggable=${this.reorderable}
       @dragstart=${(event: DragEvent) => {
@@ -1545,10 +1761,11 @@ export class WarCheckboxGroup extends WarElement {
         <span part="label"
           >${option.label || displayValue(option.value)}${this.counts && typeof option.count === 'number' ? html` <span part="count" aria-label=${`${option.count} results`}>${option.count}</span>` : nothing}${!linkedMatch ? html`<span part="linked-status" role="status">Unavailable based on linked selection</span>` : nothing}</span
         >
-        ${tooltip ? html`<span id=${`${id}-tooltip`} part="tooltip" role="tooltip">${tooltip}</span>` : nothing}
+        ${tooltip ? html`<span id=${`${id}-tooltip`} part="tooltip" role="tooltip"><slot name=${`tooltip-${displayValue(option.value)}`}>${tooltip}</slot></span>` : nothing}
         ${option.description ? html`<span id=${descriptionId} part="description">${option.description}</span>` : nothing}
         ${option.tags?.length ? html`<span part="tags">${option.tags.map((tag) => html`<span part="tag">${tag}</span>`)}</span>` : nothing}
         ${option.metadata ? html`<span part="metadata">${Object.entries(option.metadata).map(([key, value]) => html`<span data-metadata-key=${key}>${key}: ${String(value)}</span>`)}</span>` : nothing}
+        <slot name=${`option-${displayValue(option.value)}`}></slot>
         ${typeof custom === 'string' ? html`<span part="custom">${custom}</span>` : customTemplate}
       </span>
     </label>`;
@@ -1600,12 +1817,6 @@ export class WarCheckboxGroup extends WarElement {
       ]
         .filter(Boolean)
         .join(' ') || nothing;
-    const columnsStyle = this.effectiveColumns
-      ? `grid-template-columns:repeat(${this.effectiveColumns},minmax(0,1fr));`
-      : '';
-    const heightStyle = this.effectiveMaxHeight
-      ? `max-block-size:${this.effectiveMaxHeight}px;overflow:auto;`
-      : '';
     this.renderedOptionIndex = 0;
     return html`<fieldset
       part="fieldset"
@@ -1616,7 +1827,8 @@ export class WarCheckboxGroup extends WarElement {
       aria-invalid=${this.error || this.limitError ? 'true' : nothing}
       lang=${this.localize.locale}
     >
-      ${this.legend || this.label ? html`<legend part="legend">${this.legend || this.label}</legend>` : nothing}
+      ${this.legend || this.label ? html`<legend part="legend"><slot name="legend">${this.legend || this.label}</slot></legend>` : nothing}
+      <slot name="header"></slot>
       ${this.caption ? html`<p id=${`${this.id || 'checkbox-group'}-caption`} part="caption">${this.caption}</p>` : nothing}
       <div
         part="group"
@@ -1652,9 +1864,8 @@ export class WarCheckboxGroup extends WarElement {
           data-size=${this.size}
           data-indicator=${this.indicator}
           dir=${this.localize.direction}
-          style=${columnsStyle + heightStyle}
         >
-          ${hasOptions ? (options.length ? this.renderOptionTemplates(renderedOptions) : html`<div part="empty">${this.localize.message('checkboxGroupEmpty')}</div>`) : html`<slot></slot>`}
+          ${hasOptions ? (options.length ? this.renderOptionTemplates(renderedOptions) : html`<div part="empty"><slot name="empty">${this.localize.message('checkboxGroupEmpty')}</slot></div>`) : html`<slot></slot>`}
         </div>
         ${
           remainingCount
@@ -1707,6 +1918,7 @@ export class WarCheckboxGroup extends WarElement {
         ${this.textAlternative !== 'off' ? html`<p id=${`${this.id || 'checkbox-group'}-text-alternative`} part="${this.textAlternative === 'sr-only' ? 'visually-hidden' : 'text-alternative'}">${this.describe()}</p>` : nothing}
         ${this.changeSummary ? html`<output part="change-summary">${this.describeChanges()}</output>` : nothing}
         ${this.announce ? html`<div part="announcement" aria-live=${this.announceLevel} aria-atomic="true">${this.pendingAnnouncement}</div>` : nothing}
+        <slot name="footer"></slot>
       </div>
     </fieldset>`;
   }
