@@ -41,6 +41,13 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
     [Parameter] public string? Description { get; set; }
     [Parameter] public bool? ShowRequiredIndicator { get; set; }
     [Parameter] public bool? ErrorShown { get; set; }
+    [Parameter] public bool? AnnounceChanges { get; set; }
+    [Parameter] public JsonElement? AnnouncementFormatter { get; set; }
+    [Parameter] public string? UncheckedLabel { get; set; }
+    [Parameter] public string? IndeterminateLabel { get; set; }
+    [Parameter] public string? CheckedLabel { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public string? Announcement { get; set; }
     [Parameter] public bool? Animated { get; set; }
     [Parameter] public double? TransitionDuration { get; set; }
     [Parameter] public bool? ShowStateBadge { get; set; }
@@ -77,6 +84,12 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
         ["description"] = Description,
         ["show-required-indicator"] = ShowRequiredIndicator,
         ["errorShown"] = ErrorShown,
+        ["announce-changes"] = AnnounceChanges,
+        ["unchecked-label"] = UncheckedLabel,
+        ["indeterminate-label"] = IndeterminateLabel,
+        ["checked-label"] = CheckedLabel,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["announcement"] = Announcement,
         ["animated"] = Animated,
         ["transition-duration"] = TransitionDuration,
         ["show-state-badge"] = ShowStateBadge,
@@ -123,6 +136,13 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
             ["description"] = Description,
             ["showRequiredIndicator"] = ShowRequiredIndicator,
             ["errorShown"] = ErrorShown,
+            ["announceChanges"] = AnnounceChanges,
+            ["announcementFormatter"] = AnnouncementFormatter,
+            ["uncheckedLabel"] = UncheckedLabel,
+            ["indeterminateLabel"] = IndeterminateLabel,
+            ["checkedLabel"] = CheckedLabel,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["announcement"] = Announcement,
             ["animated"] = Animated,
             ["transitionDuration"] = TransitionDuration,
             ["showStateBadge"] = ShowStateBadge,

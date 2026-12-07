@@ -1,4 +1,5 @@
 import { css, html, nothing } from 'lit';
+import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -75,6 +76,17 @@ export class WarTriStateCheckbox extends WarElement {
     transitionDuration: { type: Number, attribute: 'transition-duration' },
     showStateBadge: { type: Boolean, attribute: 'show-state-badge' },
     trackHistory: { type: Boolean, attribute: 'track-history' },
+    announceChanges: { type: Boolean, attribute: 'announce-changes' },
+    announcementFormatter: { attribute: false },
+    uncheckedLabel: { type: String, attribute: 'unchecked-label' },
+    indeterminateLabel: { type: String, attribute: 'indeterminate-label' },
+    checkedLabel: { type: String, attribute: 'checked-label' },
+    respectReducedMotion: {
+      type: Boolean,
+      attribute: 'respect-reduced-motion',
+      reflect: true,
+    },
+    announcement: { state: true },
     errorShown: { state: true },
   };
 
@@ -94,8 +106,16 @@ export class WarTriStateCheckbox extends WarElement {
       font: inherit;
       color: inherit;
     }
+    .sr-only {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
     button:focus-visible {
-      outline: 2px solid Highlight;
+      outline: 2px solid var(--war-tris-focus-ring-color, Highlight);
       outline-offset: 2px;
     }
     button:not(:disabled):not([aria-readonly='true']) {
@@ -104,7 +124,8 @@ export class WarTriStateCheckbox extends WarElement {
     [part='indicator'] {
       display: inline-grid;
       place-items: center;
-      border: 1px solid currentColor;
+      border: 1px solid var(--war-tris-border-color, currentColor);
+      color: var(--war-tris-indicator-color, inherit);
       border-radius: 0.2em;
       inline-size: 1em;
       block-size: 1em;
@@ -122,6 +143,36 @@ export class WarTriStateCheckbox extends WarElement {
       border: 1px solid currentColor;
       border-radius: 1em;
       font-size: 0.75em;
+    }
+    button[aria-checked='true'] [part='indicator'],
+    button[aria-checked='mixed'] [part='indicator'] {
+      background: var(--war-tris-checked-bg, transparent);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :host([respect-reduced-motion]) [part='indicator'] {
+        transition: none !important;
+      }
+    }
+    @media (forced-colors: active) {
+      [part='indicator'] {
+        border-color: ButtonText;
+        forced-color-adjust: none;
+        background: ButtonFace;
+        color: ButtonText;
+      }
+      button:disabled [part='indicator'] {
+        border-color: GrayText;
+        color: GrayText;
+      }
+      button:focus-visible {
+        outline-color: Highlight;
+      }
+    }
+    @media (pointer: coarse) {
+      button {
+        min-block-size: 44px;
+        min-inline-size: 44px;
+      }
     }
     button:disabled {
       color: GrayText;
@@ -154,6 +205,15 @@ export class WarTriStateCheckbox extends WarElement {
   declare description: string;
   declare showRequiredIndicator: boolean;
   declare errorShown: boolean;
+  declare announceChanges: boolean;
+  declare announcementFormatter:
+    | ((state: 'unchecked' | 'indeterminate' | 'checked', label: string) => string)
+    | undefined;
+  declare uncheckedLabel: string;
+  declare indeterminateLabel: string;
+  declare checkedLabel: string;
+  declare respectReducedMotion: boolean;
+  declare announcement: string;
   declare animated: boolean;
   declare transitionDuration: number;
   declare showStateBadge: boolean;
@@ -200,6 +260,13 @@ export class WarTriStateCheckbox extends WarElement {
     this.description = '';
     this.showRequiredIndicator = false;
     this.errorShown = false;
+    this.announceChanges = true;
+    this.announcementFormatter = undefined;
+    this.uncheckedLabel = '';
+    this.indeterminateLabel = '';
+    this.checkedLabel = '';
+    this.respectReducedMotion = true;
+    this.announcement = '';
     this.animated = true;
     this.transitionDuration = 150;
     this.showStateBadge = false;
@@ -414,6 +481,19 @@ export class WarTriStateCheckbox extends WarElement {
     this.initialized = true;
   }
 
+  protected override firstUpdated(): void {
+    if (
+      !this.label &&
+      !this.getAttribute('aria-label') &&
+      !this.getAttribute('aria-labelledby') &&
+      !this.internals?.labels?.length
+    )
+      devWarn(
+        'war-tri-state-checkbox',
+        'No accessible name: set label, aria-label, aria-labelledby or a <label for>.',
+      );
+  }
+
   protected override updated(): void {
     this.internals?.setFormValue?.(this.formValue());
     const v = this.validity;
@@ -449,10 +529,49 @@ export class WarTriStateCheckbox extends WarElement {
     };
   }
 
+  private stateText(state: WarTriState): string {
+    return (
+      (state === 'checked'
+        ? this.checkedLabel
+        : state === 'indeterminate'
+          ? this.indeterminateLabel
+          : this.uncheckedLabel) || ''
+    );
+  }
+
+  /** Name from aria-label, aria-labelledby, an associated <label>, then `label`. */
+  private accessibleName(): string {
+    const direct = this.getAttribute('aria-label');
+    if (direct) return direct;
+    const ids = this.getAttribute('aria-labelledby');
+    if (ids) {
+      const root = this.getRootNode() as Document | ShadowRoot;
+      const text = ids
+        .split(/\s+/)
+        .map((id) => root.getElementById?.(id)?.textContent?.trim() ?? '')
+        .filter(Boolean)
+        .join(' ');
+      if (text) return text;
+    }
+    const labels = this.internals?.labels
+      ? Array.from(this.internals.labels)
+      : [];
+    const fromLabel = labels[0]?.textContent?.trim();
+    return (
+      fromLabel || this.label || this.localize.message('triStateCheckboxLabel')
+    );
+  }
+
   private updateIndicator(source = 'change'): void {
     const now = this.getState();
     if (this.trackHistory && this.recorded && this.recorded !== now)
       this.history.push({ from: this.recorded, to: now, at: Date.now(), source });
+    if (this.announceChanges && this.initialized && this.recorded !== now) {
+      const name = this.accessibleName();
+      this.announcement = this.announcementFormatter
+        ? this.announcementFormatter(now, name)
+        : `${name}: ${this.stateText(now) || now}`;
+    }
     this.recorded = now;
     this.internals?.setFormValue?.(this.formValue());
     if (this.validationTiming === 'onChange' && this.validity.valueMissing)
@@ -525,6 +644,7 @@ export class WarTriStateCheckbox extends WarElement {
   protected override render() {
     const state = this.getState();
     const label = this.label || this.localize.message('triStateCheckboxLabel');
+    const stateText = this.stateText(state);
     return html`<button
       part="control"
       type="button"
@@ -533,7 +653,8 @@ export class WarTriStateCheckbox extends WarElement {
       aria-readonly=${String(this.readOnly)}
       aria-invalid=${String(this.showError() && !this.validity.valid)}
       aria-required=${String(this.required)}
-      aria-describedby=${this.description || this.showError() ? 'desc' : nothing}
+      aria-label=${this.getAttribute('aria-label') || this.getAttribute('aria-labelledby') || this.internals?.labels?.length ? this.accessibleName() : nothing}
+      aria-describedby=${[this.description || this.showError() ? 'desc' : '', this.getAttribute('aria-describedby') ?? ''].filter(Boolean).join(' ') || nothing}
       ?disabled=${this.disabled || this.formDisabled}
       @click=${(event: MouseEvent) => this.step(event.shiftKey ? -1 : 1, event.detail ? 'pointer' : 'keyboard')}
       @keydown=${(event: KeyboardEvent) => {
@@ -550,9 +671,11 @@ export class WarTriStateCheckbox extends WarElement {
         >${state === 'checked' ? '✓' : state === 'indeterminate' ? '−' : ''}</span
       >
       ${this.showStateBadge ? html`<span part="badge">${state}</span>` : nothing}
-      <span part="label">${label}${this.required && this.showRequiredIndicator ? html`<span part="required" aria-hidden="true"> *</span>` : nothing}</span>
+      <span part="label">${label}${stateText ? html`<span class="sr-only">, ${stateText}</span>` : nothing}${this.required && this.showRequiredIndicator ? html`<span part="required" aria-hidden="true"> *</span>` : nothing}</span>
     </button>${this.description || (this.showError() && !this.validity.valid)
       ? html`<div id="desc" part="description">${this.showError() && !this.validity.valid ? this.validationMessage : this.description}</div>`
+      : nothing}${this.announceChanges
+      ? html`<span class="sr-only" role="status" aria-live="polite">${this.announcement}</span>`
       : nothing}`;
   }
 }
