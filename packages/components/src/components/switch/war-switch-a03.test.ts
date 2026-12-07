@@ -39,9 +39,9 @@ test('loading blocks toggling and shows a spinner', async () => {
 });
 
 test('segmented variant renders two options and color sets the token', async () => {
-  const el = await make({ variant: 'segmented', options: 'Monthly,Yearly', color: 'red' });
+  const el = await make({ variant: 'segmented', options: 'Monthly,Yearly', color: 'var(--war-color-primary)' });
   const segs = el.shadowRoot!.querySelectorAll('[part="segment"]');
   expect(segs).toHaveLength(2);
   expect(segs[0]?.hasAttribute('data-active')).toBe(true);
-  expect(el.style.getPropertyValue('--war-switch-track-on')).toBe('red');
+  expect(el.style.getPropertyValue('--war-switch-track-on')).toBe('var(--war-color-primary)');
 });
