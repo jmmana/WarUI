@@ -61,6 +61,39 @@ type NativeElement = HTMLElement & {
   rangeSelect?: boolean;
   keepHidden?: boolean;
   showSummary?: boolean;
+  theme?: '' | 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: '' | 'compact' | 'comfortable' | 'spacious';
+  palette?: '' | 'categorical' | 'sequential' | 'diverging';
+  messages?: Readonly<
+    Record<
+      string,
+      | string
+      | {
+          type: 'plural' | 'select';
+          argument: string;
+          variants: Record<string, unknown>;
+        }
+    >
+  >;
+  numberLocale?: string;
+  numberOptions?: Intl.NumberFormatOptions;
+  numberingSystem?: string;
+  dateFormat?: 'short' | 'medium' | 'long' | 'relative';
+  timeZone?: string;
+  calendar?: string;
+  currency?: string;
+  unit?: string;
+  sort?: 'none' | 'asc' | 'desc';
+  truncate?: number;
+  pseudoLocale?: boolean;
+  writing?: 'horizontal' | 'vertical';
+  clock?: () => number;
+  adapter?: (data: unknown) => readonly unknown[] | undefined;
+  pageSize?: number;
+  paused?: boolean;
+  lazy?: boolean;
+  testHooks?: boolean;
+  diagnostics?: boolean;
   renderOption?: (option: unknown) => string | undefined;
 };
 
@@ -136,6 +169,65 @@ export const WarCheckboxGroup = defineComponent({
     rangeSelect: { type: Boolean, default: undefined },
     keepHidden: { type: Boolean, default: undefined },
     showSummary: { type: Boolean, default: undefined },
+    theme: {
+      type: null as unknown as PropType<
+        '' | 'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<
+        '' | 'compact' | 'comfortable' | 'spacious'
+      >,
+    },
+    palette: {
+      type: null as unknown as PropType<
+        '' | 'categorical' | 'sequential' | 'diverging'
+      >,
+    },
+    messages: {
+      type: null as unknown as PropType<
+        Readonly<
+          Record<
+            string,
+            | string
+            | {
+                type: 'plural' | 'select';
+                argument: string;
+                variants: Record<string, unknown>;
+              }
+          >
+        >
+      >,
+    },
+    numberLocale: String,
+    numberOptions: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions>,
+    },
+    numberingSystem: String,
+    dateFormat: {
+      type: null as unknown as PropType<
+        'short' | 'medium' | 'long' | 'relative'
+      >,
+    },
+    timeZone: String,
+    calendar: String,
+    currency: String,
+    unit: String,
+    sort: { type: null as unknown as PropType<'none' | 'asc' | 'desc'> },
+    truncate: Number,
+    pseudoLocale: { type: Boolean, default: undefined },
+    writing: { type: null as unknown as PropType<'horizontal' | 'vertical'> },
+    clock: { type: null as unknown as PropType<() => number> },
+    adapter: {
+      type: null as unknown as PropType<
+        (data: unknown) => readonly unknown[] | undefined
+      >,
+    },
+    pageSize: Number,
+    paused: { type: Boolean, default: undefined },
+    lazy: { type: Boolean, default: undefined },
+    testHooks: { type: Boolean, default: undefined },
+    diagnostics: { type: Boolean, default: undefined },
     renderOption: {
       type: null as unknown as PropType<
         (option: unknown) => string | undefined
@@ -219,6 +311,34 @@ export const WarCheckboxGroup = defineComponent({
         if (props.keepHidden !== undefined) node.keepHidden = props.keepHidden;
         if (props.showSummary !== undefined)
           node.showSummary = props.showSummary;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.numberLocale !== undefined)
+          node.numberLocale = props.numberLocale;
+        if (props.numberOptions !== undefined)
+          node.numberOptions = props.numberOptions;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.sort !== undefined) node.sort = props.sort;
+        if (props.truncate !== undefined) node.truncate = props.truncate;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writing !== undefined) node.writing = props.writing;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.adapter !== undefined) node.adapter = props.adapter;
+        if (props.pageSize !== undefined) node.pageSize = props.pageSize;
+        if (props.paused !== undefined) node.paused = props.paused;
+        if (props.lazy !== undefined) node.lazy = props.lazy;
+        if (props.testHooks !== undefined) node.testHooks = props.testHooks;
+        if (props.diagnostics !== undefined)
+          node.diagnostics = props.diagnostics;
         if (props.renderOption !== undefined)
           node.renderOption = props.renderOption;
       },

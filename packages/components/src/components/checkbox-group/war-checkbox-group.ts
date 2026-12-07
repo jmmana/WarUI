@@ -1110,8 +1110,8 @@ export class WarCheckboxGroup extends WarElement {
   }
 
   get selectedValues(): readonly unknown[] {
-    const selected = Array.isArray(this.value)
-      ? this.value
+    const selected: readonly unknown[] = Array.isArray(this.value)
+      ? (this.value as readonly unknown[])
       : this.internalValue;
     if (!selected.length || !this.optionItems.length) return selected;
     const order = new Map<unknown, number>();

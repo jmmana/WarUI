@@ -25,7 +25,8 @@ describe('WarCheckboxGroup CHECK-A08 framework integration', () => {
   it('CHECK-A08-F01 reads markup data in plain HTML', async () => {
     document.body.innerHTML =
       '<war-checkbox-group><script type="application/json">["A","B"]</script></war-checkbox-group>';
-    const group = document.querySelector('war-checkbox-group')!;
+    const group =
+      document.querySelector<WarCheckboxGroup>('war-checkbox-group')!;
     await group.updateComplete;
     await group.updateComplete;
     expect(group.shadowRoot!.querySelectorAll('input')).toHaveLength(2);

@@ -62,6 +62,39 @@ type NativeElement = HTMLElement & {
   rangeSelect?: boolean;
   keepHidden?: boolean;
   showSummary?: boolean;
+  theme?: '' | 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: '' | 'compact' | 'comfortable' | 'spacious';
+  palette?: '' | 'categorical' | 'sequential' | 'diverging';
+  messages?: Readonly<
+    Record<
+      string,
+      | string
+      | {
+          type: 'plural' | 'select';
+          argument: string;
+          variants: Record<string, unknown>;
+        }
+    >
+  >;
+  numberLocale?: string;
+  numberOptions?: Intl.NumberFormatOptions;
+  numberingSystem?: string;
+  dateFormat?: 'short' | 'medium' | 'long' | 'relative';
+  timeZone?: string;
+  calendar?: string;
+  currency?: string;
+  unit?: string;
+  sort?: 'none' | 'asc' | 'desc';
+  truncate?: number;
+  pseudoLocale?: boolean;
+  writing?: 'horizontal' | 'vertical';
+  clock?: () => number;
+  adapter?: (data: unknown) => readonly unknown[] | undefined;
+  pageSize?: number;
+  paused?: boolean;
+  lazy?: boolean;
+  testHooks?: boolean;
+  diagnostics?: boolean;
   renderOption?: (option: unknown) => string | undefined;
 };
 
@@ -115,6 +148,29 @@ export interface WarCheckboxGroupProps extends Omit<
   | 'rangeSelect'
   | 'keepHidden'
   | 'showSummary'
+  | 'theme'
+  | 'density'
+  | 'palette'
+  | 'messages'
+  | 'numberLocale'
+  | 'numberOptions'
+  | 'numberingSystem'
+  | 'dateFormat'
+  | 'timeZone'
+  | 'calendar'
+  | 'currency'
+  | 'unit'
+  | 'sort'
+  | 'truncate'
+  | 'pseudoLocale'
+  | 'writing'
+  | 'clock'
+  | 'adapter'
+  | 'pageSize'
+  | 'paused'
+  | 'lazy'
+  | 'testHooks'
+  | 'diagnostics'
   | 'renderOption'
   | 'onCheckboxGroupInput'
   | 'onCheckboxGroupChange'
@@ -168,6 +224,39 @@ export interface WarCheckboxGroupProps extends Omit<
   rangeSelect?: boolean;
   keepHidden?: boolean;
   showSummary?: boolean;
+  theme?: '' | 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: '' | 'compact' | 'comfortable' | 'spacious';
+  palette?: '' | 'categorical' | 'sequential' | 'diverging';
+  messages?: Readonly<
+    Record<
+      string,
+      | string
+      | {
+          type: 'plural' | 'select';
+          argument: string;
+          variants: Record<string, unknown>;
+        }
+    >
+  >;
+  numberLocale?: string;
+  numberOptions?: Intl.NumberFormatOptions;
+  numberingSystem?: string;
+  dateFormat?: 'short' | 'medium' | 'long' | 'relative';
+  timeZone?: string;
+  calendar?: string;
+  currency?: string;
+  unit?: string;
+  sort?: 'none' | 'asc' | 'desc';
+  truncate?: number;
+  pseudoLocale?: boolean;
+  writing?: 'horizontal' | 'vertical';
+  clock?: () => number;
+  adapter?: (data: unknown) => readonly unknown[] | undefined;
+  pageSize?: number;
+  paused?: boolean;
+  lazy?: boolean;
+  testHooks?: boolean;
+  diagnostics?: boolean;
   renderOption?: (option: unknown) => string | undefined;
   onCheckboxGroupInput?: (
     event: CustomEvent<WarCheckboxGroupSelectionDetail>,
@@ -229,6 +318,29 @@ export const WarCheckboxGroup = forwardRef<HTMLElement, WarCheckboxGroupProps>(
       rangeSelect,
       keepHidden,
       showSummary,
+      theme,
+      density,
+      palette,
+      messages,
+      numberLocale,
+      numberOptions,
+      numberingSystem,
+      dateFormat,
+      timeZone,
+      calendar,
+      currency,
+      unit,
+      sort,
+      truncate,
+      pseudoLocale,
+      writing,
+      clock,
+      adapter,
+      pageSize,
+      paused,
+      lazy,
+      testHooks,
+      diagnostics,
       renderOption,
       onCheckboxGroupInput,
       onCheckboxGroupChange,
@@ -292,6 +404,29 @@ export const WarCheckboxGroup = forwardRef<HTMLElement, WarCheckboxGroupProps>(
       if (rangeSelect !== undefined) node.rangeSelect = rangeSelect;
       if (keepHidden !== undefined) node.keepHidden = keepHidden;
       if (showSummary !== undefined) node.showSummary = showSummary;
+      if (theme !== undefined) node.theme = theme;
+      if (density !== undefined) node.density = density;
+      if (palette !== undefined) node.palette = palette;
+      if (messages !== undefined) node.messages = messages;
+      if (numberLocale !== undefined) node.numberLocale = numberLocale;
+      if (numberOptions !== undefined) node.numberOptions = numberOptions;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (sort !== undefined) node.sort = sort;
+      if (truncate !== undefined) node.truncate = truncate;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writing !== undefined) node.writing = writing;
+      if (clock !== undefined) node.clock = clock;
+      if (adapter !== undefined) node.adapter = adapter;
+      if (pageSize !== undefined) node.pageSize = pageSize;
+      if (paused !== undefined) node.paused = paused;
+      if (lazy !== undefined) node.lazy = lazy;
+      if (testHooks !== undefined) node.testHooks = testHooks;
+      if (diagnostics !== undefined) node.diagnostics = diagnostics;
       if (renderOption !== undefined) node.renderOption = renderOption;
       const handleonCheckboxGroupInput = (event: Event) => {
         onCheckboxGroupInput?.(
