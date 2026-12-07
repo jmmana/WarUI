@@ -43,6 +43,11 @@ type NativeElement = HTMLElement & {
   mismatchIndex?: number;
   validateOn?: 'complete' | 'input' | 'blur' | 'submit';
   verify?: ((value: string) => Promise<boolean>) | undefined;
+  pattern?: 'otp' | 'pin' | 'verify' | 'key' | 'pairing' | undefined;
+  size?: 'sm' | 'md' | 'lg';
+  shape?: 'rounded' | 'square' | 'circle';
+  defaultValue?: string | undefined;
+  alternative?: string;
   revealable?: boolean;
   revealed?: boolean;
   label?: string;
@@ -122,6 +127,17 @@ export const WarPinInput = defineComponent({
         ((value: string) => Promise<boolean>) | undefined
       >,
     },
+    pattern: {
+      type: null as unknown as PropType<
+        'otp' | 'pin' | 'verify' | 'key' | 'pairing' | undefined
+      >,
+    },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    shape: {
+      type: null as unknown as PropType<'rounded' | 'square' | 'circle'>,
+    },
+    defaultValue: { type: null as unknown as PropType<string | undefined> },
+    alternative: String,
     revealable: { type: Boolean, default: undefined },
     revealed: { type: Boolean, default: undefined },
     label: String,
@@ -137,6 +153,12 @@ export const WarPinInput = defineComponent({
     expire: (event: CustomEvent<{ value: string }>) =>
       event instanceof CustomEvent,
     lockout: (event: CustomEvent<{ value: string }>) =>
+      event instanceof CustomEvent,
+    input: (event: CustomEvent<{ value: string; complete: boolean }>) =>
+      event instanceof CustomEvent,
+    interaction: (event: CustomEvent<{ action: string }>) =>
+      event instanceof CustomEvent,
+    alternative: (event: CustomEvent<{ value: string }>) =>
       event instanceof CustomEvent,
     change: (event: CustomEvent<{ value: string }>) =>
       event instanceof CustomEvent,
@@ -194,6 +216,13 @@ export const WarPinInput = defineComponent({
           node.mismatchIndex = props.mismatchIndex;
         if (props.validateOn !== undefined) node.validateOn = props.validateOn;
         if (props.verify !== undefined) node.verify = props.verify;
+        if (props.pattern !== undefined) node.pattern = props.pattern;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.shape !== undefined) node.shape = props.shape;
+        if (props.defaultValue !== undefined)
+          node.defaultValue = props.defaultValue;
+        if (props.alternative !== undefined)
+          node.alternative = props.alternative;
         if (props.revealable !== undefined) node.revealable = props.revealable;
         if (props.revealed !== undefined) node.revealed = props.revealed;
         if (props.label !== undefined) node.label = props.label;
@@ -220,6 +249,17 @@ export const WarPinInput = defineComponent({
           },
           'on:war-lockout': (event: CustomEvent<{ value: string }>) => {
             emit('lockout', event);
+          },
+          'on:war-input': (
+            event: CustomEvent<{ value: string; complete: boolean }>,
+          ) => {
+            emit('input', event);
+          },
+          'on:war-interaction': (event: CustomEvent<{ action: string }>) => {
+            emit('interaction', event);
+          },
+          'on:war-alternative': (event: CustomEvent<{ value: string }>) => {
+            emit('alternative', event);
           },
           'on:war-change': (event: CustomEvent<{ value: string }>) => {
             emit('change', event);

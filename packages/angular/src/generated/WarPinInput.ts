@@ -48,6 +48,11 @@ type NativeElement = HTMLElement & {
   mismatchIndex?: number;
   validateOn?: 'complete' | 'input' | 'blur' | 'submit';
   verify?: ((value: string) => Promise<boolean>) | undefined;
+  pattern?: 'otp' | 'pin' | 'verify' | 'key' | 'pairing' | undefined;
+  size?: 'sm' | 'md' | 'lg';
+  shape?: 'rounded' | 'square' | 'circle';
+  defaultValue?: string | undefined;
+  alternative?: string;
   revealable?: boolean;
   revealed?: boolean;
   label?: string;
@@ -75,6 +80,9 @@ type NativeElement = HTMLElement & {
       (war-resend)="handleonResend($event)"
       (war-expire)="handleonExpire($event)"
       (war-lockout)="handleonLockout($event)"
+      (war-input)="handleonInput($event)"
+      (war-interaction)="handleonInteraction($event)"
+      (war-alternative)="handleonAlternative($event)"
       (war-change)="handleonChange($event)"
       (war-complete)="handleonComplete($event)"
       (war-reject)="handleonReject($event)"
@@ -121,6 +129,13 @@ export class WarPinInput implements ControlValueAccessor {
   readonly mismatchIndex = input<number>();
   readonly validateOn = input<'complete' | 'input' | 'blur' | 'submit'>();
   readonly verify = input<((value: string) => Promise<boolean>) | undefined>();
+  readonly pattern = input<
+    'otp' | 'pin' | 'verify' | 'key' | 'pairing' | undefined
+  >();
+  readonly size = input<'sm' | 'md' | 'lg'>();
+  readonly shape = input<'rounded' | 'square' | 'circle'>();
+  readonly defaultValue = input<string | undefined>();
+  readonly alternative = input<string>();
   readonly revealable = input<boolean>();
   readonly revealed = input<boolean>();
   readonly label = input<string>();
@@ -132,6 +147,9 @@ export class WarPinInput implements ControlValueAccessor {
   readonly resend = output<CustomEvent<{ value: string }>>();
   readonly expire = output<CustomEvent<{ value: string }>>();
   readonly lockout = output<CustomEvent<{ value: string }>>();
+  readonly input = output<CustomEvent<{ value: string; complete: boolean }>>();
+  readonly interaction = output<CustomEvent<{ action: string }>>();
+  readonly alternativeEvent = output<CustomEvent<{ value: string }>>();
   readonly change = output<CustomEvent<{ value: string }>>();
   readonly complete = output<CustomEvent<{ value: string }>>();
   readonly reject = output<CustomEvent<{ reason: 'charset' }>>();
@@ -214,6 +232,16 @@ export class WarPinInput implements ControlValueAccessor {
       if (validateOn !== undefined) control.validateOn = validateOn;
       const verify = this.verify();
       if (verify !== undefined) control.verify = verify;
+      const pattern = this.pattern();
+      if (pattern !== undefined) control.pattern = pattern;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const shape = this.shape();
+      if (shape !== undefined) control.shape = shape;
+      const defaultValue = this.defaultValue();
+      if (defaultValue !== undefined) control.defaultValue = defaultValue;
+      const alternative = this.alternative();
+      if (alternative !== undefined) control.alternative = alternative;
       const revealable = this.revealable();
       if (revealable !== undefined) control.revealable = revealable;
       const revealed = this.revealed();
@@ -269,6 +297,27 @@ export class WarPinInput implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ value: string }>;
 
     this.lockout.emit(customEvent);
+  }
+
+  protected handleonInput(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: string;
+      complete: boolean;
+    }>;
+
+    this.input.emit(customEvent);
+  }
+
+  protected handleonInteraction(event: Event): void {
+    const customEvent = event as CustomEvent<{ action: string }>;
+
+    this.interaction.emit(customEvent);
+  }
+
+  protected handleonAlternative(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: string }>;
+
+    this.alternativeEvent.emit(customEvent);
   }
 
   protected handleonChange(event: Event): void {

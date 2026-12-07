@@ -33,6 +33,9 @@ export type WarPinInputState = 'idle' | 'verifying' | 'success' | 'error';
 export type WarPinInputErrorBehavior =
   'none' | 'shake' | 'clear' | 'shake-clear';
 export type WarPinInputValidateOn = 'complete' | 'input' | 'blur' | 'submit';
+export type WarPinInputPattern = 'otp' | 'pin' | 'verify' | 'key' | 'pairing';
+export type WarPinInputSize = 'sm' | 'md' | 'lg';
+export type WarPinInputShape = 'rounded' | 'square' | 'circle';
 export type WarPinInputTabMode = 'group' | 'each';
 export type WarPinInputCaret = 'line' | 'block' | 'underline' | 'hidden';
 
@@ -93,6 +96,14 @@ const MAX_LENGTH = 32;
  * @fires {CustomEvent<{value:string}>} war-resend - The resend button was pressed.
  * @fires {CustomEvent<{value:string}>} war-expire - The expiry countdown reached zero.
  * @fires {CustomEvent<{value:string}>} war-lockout - The attempts were used up.
+ * @attr {WarPinInputPattern} pattern - Preset for a use case: `otp` (6 digits), `pin` (4 masked digits), `verify` (6 digits as 3-3), `key` (16 upper-case characters as 4-4-4-4) or `pairing` (6 upper-case characters). Attributes you set win over the preset.
+ * @attr {WarPinInputSize} size - `sm`, `md` (default) or `lg`.
+ * @attr {WarPinInputShape} shape - `rounded` (default), `square` or `circle`.
+ * @attr {string} default-value - Initial code and the value restored by a form reset.
+ * @attr {string} alternative - Label of an alternative-method button (passkey, biometrics); empty hides it.
+ * @fires {CustomEvent<{value:string,complete:boolean}>} war-input - Every user edit, before `war-change` semantics apply.
+ * @fires {CustomEvent<{action:string}>} war-interaction - Content-free hook: focus, blur, paste, clear, reject or complete.
+ * @fires {CustomEvent<{value:string}>} war-alternative - The alternative-method button was pressed.
  * @attr {boolean} required - The code must be complete.
  * @attr {boolean} disabled - Disables every box.
  * @attr {boolean} readonly - Shows the code without allowing edits.
@@ -172,6 +183,11 @@ export class WarPinInput extends WarElement {
     mismatchIndex: { attribute: 'mismatch-index', type: Number, reflect: true },
     validateOn: { attribute: 'validate-on', reflect: true },
     verify: { attribute: false },
+    pattern: { reflect: true },
+    size: { reflect: true },
+    shape: { reflect: true },
+    defaultValue: { attribute: 'default-value' },
+    alternative: { reflect: true },
     allSelected: { state: true },
     used: { state: true },
     resendLeft: { state: true },
@@ -275,6 +291,27 @@ export class WarPinInput extends WarElement {
       [part='message'][data-error] {
         color: var(--war-color-danger);
       }
+      :host([size='sm']) {
+        --war-pin-input-cell-size: 2.25rem;
+      }
+      :host([size='lg']) {
+        --war-pin-input-cell-size: 3.5rem;
+      }
+      :host([shape='square']) [part='cell'] {
+        border-radius: 0;
+      }
+      :host([shape='circle']) [part='cell']:not([data-single]) {
+        border-radius: 50%;
+      }
+      [part='alternative'] {
+        font: inherit;
+        padding-inline: var(--war-space-xs);
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        cursor: pointer;
+      }
       [part='cell'][disabled] {
         background: var(--war-color-disabled);
         color: var(--war-color-on-disabled);
@@ -345,6 +382,11 @@ export class WarPinInput extends WarElement {
   declare private resendLeft: number;
   declare private expiresLeft: number;
   declare private gate: boolean;
+  declare pattern: 'otp' | 'pin' | 'verify' | 'key' | 'pairing' | undefined;
+  declare size: 'sm' | 'md' | 'lg';
+  declare shape: 'rounded' | 'square' | 'circle';
+  declare defaultValue: string | undefined;
+  declare alternative: string;
   declare private allSelected: boolean;
   declare revealable: boolean;
   declare revealed: boolean;
@@ -391,6 +433,11 @@ export class WarPinInput extends WarElement {
     this.inputMode = 'auto';
     this.disabledBoxes = '';
     this.allSelected = false;
+    this.pattern = undefined;
+    this.size = 'md';
+    this.shape = 'rounded';
+    this.defaultValue = undefined;
+    this.alternative = '';
     this.autoSubmit = false;
     this.state = 'idle';
     this.errorBehavior = 'none';
@@ -427,11 +474,11 @@ export class WarPinInput extends WarElement {
 
   /** Whether every box is filled. */
   get complete(): boolean {
-    return this.chars.length === this.size;
+    return this.chars.length === this.count;
   }
 
   formResetCallback(): void {
-    this.value = this.getAttribute('value') ?? '';
+    this.value = this.defaultValue ?? this.getAttribute('value') ?? '';
   }
 
   formDisabledCallback(disabled: boolean): void {
@@ -449,9 +496,43 @@ export class WarPinInput extends WarElement {
 
   /** Removes the whole code and focuses the first box. Does not emit events. */
   clear(): void {
+    this.interact('clear');
     this.value = '';
     this.syncInputs();
     this.focus();
+  }
+
+  /** Sets the code from code; refused characters empty it. Emits no events. */
+  setValue(value: string): void {
+    this.value = value;
+    this.syncInputs();
+  }
+
+  private interact(action: string): void {
+    this.emit<{ action: string }>('interaction', { action });
+  }
+
+  private applyPattern(): void {
+    const presets = {
+      otp: { length: 6, type: 'numeric' },
+      pin: { length: 4, type: 'numeric', mask: '•' },
+      verify: { length: 6, type: 'numeric', groups: '3-3' },
+      key: {
+        length: 16,
+        type: 'alphanumeric',
+        letterCase: 'upper',
+        groups: '4-4-4-4',
+      },
+      pairing: { length: 6, type: 'alphanumeric', letterCase: 'upper' },
+    } as const;
+    const preset = presets[this.pattern as keyof typeof presets] as
+      Record<string, string | number> | undefined;
+    if (!preset) return;
+    const attributes: Record<string, string> = { letterCase: 'case' };
+    for (const [key, value] of Object.entries(preset)) {
+      if (!this.hasAttribute(attributes[key] ?? key))
+        (this as unknown as Record<string, string | number>)[key] = value;
+    }
   }
 
   /** Whether the attempts are used up. */
@@ -542,10 +623,10 @@ export class WarPinInput extends WarElement {
     this.allSelected = false;
     this.emit<WarPinInputValueDetail>('change', { value });
     this.syncInputs();
-    this.focusCell(Math.min(this.chars.length, this.size - 1));
+    this.focusCell(Math.min(this.chars.length, this.count - 1));
   }
 
-  private get size(): number {
+  private get count(): number {
     const length = Number(this.length);
     return clamp(
       Number.isFinite(length) ? Math.trunc(length) : 6,
@@ -588,12 +669,12 @@ export class WarPinInput extends WarElement {
 
   /** Index of the single tab stop: the first empty box, or the last one. */
   private get stop(): number {
-    return Math.min(this.chars.length, this.size - 1);
+    return Math.min(this.chars.length, this.count - 1);
   }
 
   /** Last box that can take focus. */
   private get reach(): number {
-    return this.focusFirstEmpty ? this.stop : this.size - 1;
+    return this.focusFirstEmpty ? this.stop : this.count - 1;
   }
 
   private boxDisabled(index: number): boolean {
@@ -655,6 +736,13 @@ export class WarPinInput extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('pattern')) this.applyPattern();
+    if (
+      this.defaultValue !== undefined &&
+      !this.hasAttribute('value') &&
+      !this.hasUpdated
+    )
+      this.value = this.defaultValue;
     const rules = [
       'value',
       'length',
@@ -668,22 +756,22 @@ export class WarPinInput extends WarElement {
         String(this.value ?? ''),
         this.rules,
       );
-      this.value = rejected ? '' : chars.slice(0, this.size).join('');
+      this.value = rejected ? '' : chars.slice(0, this.count).join('');
     }
     this.internals?.setFormValue(
       this.disabled || this.disabledByForm ? null : this.value,
     );
-    if (this.required && this.chars.length < this.size) {
+    if (this.required && this.chars.length < this.count) {
       this.internals?.setValidity(
         this.chars.length === 0 ? { valueMissing: true } : { tooShort: true },
-        this.localize.message('pinIncomplete', { total: this.size }),
+        this.localize.message('pinIncomplete', { total: this.count }),
         this.cells[0],
       );
     } else this.internals?.setValidity({});
   }
 
   private focusCell(index: number): void {
-    this.cells[clamp(index, 0, this.size - 1)]?.focus();
+    this.cells[clamp(index, 0, this.count - 1)]?.focus();
   }
 
   private commit(next: string[], focusIndex: number): void {
@@ -695,9 +783,14 @@ export class WarPinInput extends WarElement {
         this.future = [];
       }
       this.value = value;
+      this.emit<{ value: string; complete: boolean }>('input', {
+        value,
+        complete: this.complete,
+      });
       this.emit<WarPinInputValueDetail>('change', { value });
       if (!wasComplete && this.complete) {
         this.emit<WarPinInputValueDetail>('complete', { value });
+        this.interact('complete');
         if (this.validateOn === 'complete') this.gate = true;
         void this.runComplete(value);
       }
@@ -712,6 +805,7 @@ export class WarPinInput extends WarElement {
 
   private reject(): void {
     this.emit<WarPinInputRejectDetail>('reject', { reason: 'charset' });
+    this.interact('reject');
   }
 
   /** Replaces the whole code with a pasted or autofilled text. */
@@ -723,8 +817,8 @@ export class WarPinInput extends WarElement {
       if (this.autoFocus) this.focus();
       return;
     }
-    const next = chars.slice(0, this.size);
-    this.commit(next, Math.min(next.length, this.size - 1));
+    const next = chars.slice(0, this.count);
+    this.commit(next, Math.min(next.length, this.count - 1));
   }
 
   private typeAt(index: number, text: string): void {
@@ -739,7 +833,7 @@ export class WarPinInput extends WarElement {
       at,
       chars,
       this.overwrite,
-      this.size,
+      this.count,
     );
     this.commit(next, this.autoAdvance ? at + 1 : at);
   }
@@ -774,7 +868,7 @@ export class WarPinInput extends WarElement {
       this.rules,
     );
     if (rejected) this.reject();
-    this.commit(chars.slice(0, this.size), this.size - 1);
+    this.commit(chars.slice(0, this.count), this.count - 1);
     this.syncInputs();
   };
 
@@ -789,6 +883,7 @@ export class WarPinInput extends WarElement {
 
   private readonly handlePaste = (event: ClipboardEvent): void => {
     event.preventDefault();
+    this.interact('paste');
     if (this.locked) return;
     this.setCode(event.clipboardData?.getData('text') ?? '');
   };
@@ -871,6 +966,7 @@ export class WarPinInput extends WarElement {
   private readonly handleFocusOut = (event: FocusEvent): void => {
     const next = event.relatedTarget as Node | null;
     if (!next || !this.renderRoot.contains(next)) {
+      this.interact('blur');
       this.allSelected = false;
       if (this.validateOn === 'blur') this.gate = true;
     }
@@ -884,7 +980,7 @@ export class WarPinInput extends WarElement {
 
   private cellLabel(index: number): string {
     const key = this.rules.type === 'numeric' ? 'pinDigit' : 'pinCharacter';
-    return this.localize.message(key, { n: index + 1, total: this.size });
+    return this.localize.message(key, { n: index + 1, total: this.count });
   }
 
   private renderCell(index: number) {
@@ -920,7 +1016,7 @@ export class WarPinInput extends WarElement {
   }
 
   private renderBoxes() {
-    const sizes = parseGroups(this.groups, this.size) ?? [this.size];
+    const sizes = parseGroups(this.groups, this.count) ?? [this.count];
     let index = 0;
     return sizes.map((size, group) => {
       const cells = Array.from({ length: size }, () =>
@@ -944,14 +1040,14 @@ export class WarPinInput extends WarElement {
       type=${this.masked ? 'password' : 'text'}
       inputmode=${this.keyboard}
       pattern=${numeric ? '[0-9]*' : '.*'}
-      maxlength=${this.size}
+      maxlength=${this.count}
       autocomplete=${enumOr(this.autocomplete, PIN_AUTOCOMPLETE, 'one-time-code')}
       autocapitalize="off"
       autocorrect="off"
       spellcheck="false"
       aria-label=${this.label.trim() || this.localize.message('pinCode')}
       aria-required=${this.required ? 'true' : 'false'}
-      style=${`--war-pin-length: ${this.size}`}
+      style=${`--war-pin-length: ${this.count}`}
       ?disabled=${this.disabled || this.disabledByForm}
       ?readonly=${this.readonly}
       .value=${live(this.value)}
@@ -1013,6 +1109,19 @@ export class WarPinInput extends WarElement {
       : nothing;
   }
 
+  private renderAlternative() {
+    if (!this.alternative) return nothing;
+    return html`<button
+      part="alternative"
+      type="button"
+      ?disabled=${this.disabled || this.disabledByForm}
+      @click=${() =>
+        this.emit<WarPinInputValueDetail>('alternative', { value: this.value })}
+    >
+      ${this.alternative}
+    </button>`;
+  }
+
   private renderResend() {
     if (!(this.resendIn > 0)) return nothing;
     return html`<button
@@ -1052,11 +1161,12 @@ export class WarPinInput extends WarElement {
         aria-describedby="message"
         role="group"
         aria-label=${this.label.trim() || this.localize.message('pinCode')}
+        @focusin=${() => this.interact('focus')}
         @focusout=${this.handleFocusOut}
       >
         ${this.single ? this.renderSingle() : this.renderBoxes()}${toggle}
       </div>
-      ${this.renderMessage()}${this.renderResend()}`;
+      ${this.renderMessage()}${this.renderResend()}${this.renderAlternative()}`;
   }
 }
 
