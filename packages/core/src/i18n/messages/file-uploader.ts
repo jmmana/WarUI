@@ -1,0 +1,31 @@
+export const en = {
+  fileBrowse: 'Choose files',
+  fileDrop: 'or drop them here',
+  fileList: 'Selected files',
+  fileRemove: 'Remove {name}',
+  fileRetry: 'Retry {name}',
+  fileClear: 'Clear all',
+  fileProgress: 'Upload progress of {name}',
+  filePending: 'Pending',
+  fileUploading: 'Uploading',
+  fileDone: 'Done',
+  fileError: 'Failed',
+  fileBadType: '{name}: file type not accepted',
+  fileOnlyOne: '{name}: only one file is allowed',
+};
+
+export const es = {
+  fileBrowse: 'Elegir archivos',
+  fileDrop: 'o suéltalos aquí',
+  fileList: 'Archivos seleccionados',
+  fileRemove: 'Quitar {name}',
+  fileRetry: 'Reintentar {name}',
+  fileClear: 'Quitar todos',
+  fileProgress: 'Progreso de {name}',
+  filePending: 'Pendiente',
+  fileUploading: 'Subiendo',
+  fileDone: 'Listo',
+  fileError: 'Falló',
+  fileBadType: '{name}: tipo de archivo no admitido',
+  fileOnlyOne: '{name}: solo se permite un archivo',
+};
