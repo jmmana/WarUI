@@ -357,3 +357,94 @@ test('ALER-A02 loading shows a skeleton and priority collapses secondary content
   await alert.updateComplete;
   expect(part(alert, 'secondary')?.hasAttribute('data-collapsed')).toBe(false);
 });
+
+test('ALER-A02 localizes the show more and show less labels', async () => {
+  const alert = await make({ maxLines: 2, expandable: true });
+  expect(part(alert, 'expand')?.textContent?.trim()).toBe('Show more');
+  alert.showMoreLabel = 'More';
+  await alert.updateComplete;
+  expect(part(alert, 'expand')?.textContent?.trim()).toBe('More');
+});
+
+test('ALER-A03 auto-closes after the duration and pauses on hover', async () => {
+  vi.useFakeTimers();
+  try {
+    const alert = await make({ autoClose: true, duration: 1000 });
+    const closed = vi.fn();
+    alert.addEventListener('war-close', closed);
+    vi.advanceTimersByTime(400);
+    alert.dispatchEvent(new Event('pointerenter'));
+    vi.advanceTimersByTime(5000);
+    expect(alert.open).toBe(true);
+    expect(alert.remainingTime).toBe(600);
+    alert.dispatchEvent(new Event('pointerleave'));
+    vi.advanceTimersByTime(600);
+    await alert.updateComplete;
+    expect(alert.open).toBe(false);
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(alert.state).toBe('closed');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('ALER-A03 can prevent close, show, hide, toggle and restore', async () => {
+  const alert = await make();
+  alert.addEventListener('war-dismiss', (e) => e.preventDefault(), { once: true });
+  expect(alert.close()).toBe(false);
+  expect(alert.open).toBe(true);
+  expect(alert.hide()).toBe(true);
+  await alert.updateComplete;
+  expect(alert.state).toBe('closed');
+  expect(alert.history).toContain(alert);
+  expect(alert.restoreLast()).toBe(alert);
+  await alert.updateComplete;
+  expect(alert.open).toBe(true);
+  alert.toggle();
+  await alert.updateComplete;
+  expect(alert.open).toBe(false);
+  alert.show();
+  await alert.updateComplete;
+  expect(alert.state).toBe('open');
+});
+
+test('ALER-A03 uses a duration per severity and shows progress', async () => {
+  vi.useFakeTimers();
+  try {
+    const alert = await make({
+      severity: 'error',
+      autoClose: true,
+      duration: 1000,
+      durationBySeverity: { error: 0, info: 200 },
+      showProgress: true,
+    });
+    vi.advanceTimersByTime(5000);
+    expect(alert.open).toBe(true);
+    expect(part(alert, 'progress')).toBeNull();
+    alert.severity = 'info';
+    await alert.updateComplete;
+    expect(part(alert, 'progress')).not.toBeNull();
+    vi.advanceTimersByTime(250);
+    await alert.updateComplete;
+    expect(alert.open).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('ALER-A03 queues alerts one at a time by priority and persists dismissal', async () => {
+  const a = await make({ queue: 'q' });
+  const b = await make({ queue: 'q', queuePriority: 5 });
+  await Promise.all([a.updateComplete, b.updateComplete]);
+  expect(part(b, 'message')?.children.length).toBeGreaterThan(0);
+  expect(part(a, 'message')?.children.length).toBe(0);
+  b.dismiss();
+  await Promise.all([a.updateComplete, b.updateComplete]);
+  expect(part(a, 'message')?.children.length).toBeGreaterThan(0);
+  const p = await make({ persistent: true, id: 'once' });
+  p.dismiss();
+  await p.updateComplete;
+  const again = await make({ persistent: true, id: 'once' });
+  expect(again.open).toBe(false);
+  localStorage.clear();
+});

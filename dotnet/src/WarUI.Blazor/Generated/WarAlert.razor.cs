@@ -61,6 +61,18 @@ public partial class WarAlert : IAsyncDisposable
     [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public string? Priority { get; set; }
     [Parameter] public bool? DetailsOpen { get; set; }
+    [Parameter] public bool? AutoClose { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public JsonElement? DurationBySeverity { get; set; }
+    [Parameter] public bool? PauseOnHover { get; set; }
+    [Parameter] public bool? PauseOnFocus { get; set; }
+    [Parameter] public double? TransitionDuration { get; set; }
+    [Parameter] public bool? Persistent { get; set; }
+    [Parameter] public string? Queue { get; set; }
+    [Parameter] public double? QueuePriority { get; set; }
+    [Parameter] public bool? ShowProgress { get; set; }
+    [Parameter] public string? ProgressType { get; set; }
+    [Parameter] public double? HistorySize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDismiss { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? IconContent { get; set; }
@@ -110,6 +122,17 @@ public partial class WarAlert : IAsyncDisposable
         ["loading"] = Loading,
         ["priority"] = Priority,
         ["detailsOpen"] = DetailsOpen,
+        ["auto-close"] = AutoClose,
+        ["duration"] = Duration,
+        ["pause-on-hover"] = PauseOnHover,
+        ["pause-on-focus"] = PauseOnFocus,
+        ["transition-duration"] = TransitionDuration,
+        ["persistent"] = Persistent,
+        ["queue"] = Queue,
+        ["queue-priority"] = QueuePriority,
+        ["show-progress"] = ShowProgress,
+        ["progress-type"] = ProgressType,
+        ["history-size"] = HistorySize,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -171,6 +194,18 @@ public partial class WarAlert : IAsyncDisposable
             ["messages"] = Messages,
             ["priority"] = Priority,
             ["detailsOpen"] = DetailsOpen,
+            ["autoClose"] = AutoClose,
+            ["duration"] = Duration,
+            ["durationBySeverity"] = DurationBySeverity,
+            ["pauseOnHover"] = PauseOnHover,
+            ["pauseOnFocus"] = PauseOnFocus,
+            ["transitionDuration"] = TransitionDuration,
+            ["persistent"] = Persistent,
+            ["queue"] = Queue,
+            ["queuePriority"] = QueuePriority,
+            ["showProgress"] = ShowProgress,
+            ["progressType"] = ProgressType,
+            ["historySize"] = HistorySize,
         });
     }
 

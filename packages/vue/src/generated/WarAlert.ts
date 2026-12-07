@@ -52,6 +52,18 @@ type NativeElement = HTMLElement & {
   messages?: string[] | undefined;
   priority?: 'all' | 'primary' | 'auto';
   detailsOpen?: boolean;
+  autoClose?: boolean;
+  duration?: number;
+  durationBySeverity?: { [severity: string]: number } | undefined;
+  pauseOnHover?: boolean;
+  pauseOnFocus?: boolean;
+  transitionDuration?: number;
+  persistent?: boolean;
+  queue?: string;
+  queuePriority?: number;
+  showProgress?: boolean;
+  progressType?: 'bar' | 'thin';
+  historySize?: number;
 };
 
 export const WarAlert = defineComponent({
@@ -124,6 +136,22 @@ export const WarAlert = defineComponent({
     messages: { type: null as unknown as PropType<string[] | undefined> },
     priority: { type: null as unknown as PropType<'all' | 'primary' | 'auto'> },
     detailsOpen: { type: Boolean, default: undefined },
+    autoClose: { type: Boolean, default: undefined },
+    duration: Number,
+    durationBySeverity: {
+      type: null as unknown as PropType<
+        { [severity: string]: number } | undefined
+      >,
+    },
+    pauseOnHover: { type: Boolean, default: undefined },
+    pauseOnFocus: { type: Boolean, default: undefined },
+    transitionDuration: Number,
+    persistent: { type: Boolean, default: undefined },
+    queue: String,
+    queuePriority: Number,
+    showProgress: { type: Boolean, default: undefined },
+    progressType: { type: null as unknown as PropType<'bar' | 'thin'> },
+    historySize: Number,
   },
   emits: {
     dismiss: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -190,6 +218,26 @@ export const WarAlert = defineComponent({
         if (props.priority !== undefined) node.priority = props.priority;
         if (props.detailsOpen !== undefined)
           node.detailsOpen = props.detailsOpen;
+        if (props.autoClose !== undefined) node.autoClose = props.autoClose;
+        if (props.duration !== undefined) node.duration = props.duration;
+        if (props.durationBySeverity !== undefined)
+          node.durationBySeverity = props.durationBySeverity;
+        if (props.pauseOnHover !== undefined)
+          node.pauseOnHover = props.pauseOnHover;
+        if (props.pauseOnFocus !== undefined)
+          node.pauseOnFocus = props.pauseOnFocus;
+        if (props.transitionDuration !== undefined)
+          node.transitionDuration = props.transitionDuration;
+        if (props.persistent !== undefined) node.persistent = props.persistent;
+        if (props.queue !== undefined) node.queue = props.queue;
+        if (props.queuePriority !== undefined)
+          node.queuePriority = props.queuePriority;
+        if (props.showProgress !== undefined)
+          node.showProgress = props.showProgress;
+        if (props.progressType !== undefined)
+          node.progressType = props.progressType;
+        if (props.historySize !== undefined)
+          node.historySize = props.historySize;
       },
       { flush: 'post' },
     );

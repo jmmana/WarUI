@@ -53,6 +53,18 @@ type NativeElement = HTMLElement & {
   messages?: string[] | undefined;
   priority?: 'all' | 'primary' | 'auto';
   detailsOpen?: boolean;
+  autoClose?: boolean;
+  duration?: number;
+  durationBySeverity?: { [severity: string]: number } | undefined;
+  pauseOnHover?: boolean;
+  pauseOnFocus?: boolean;
+  transitionDuration?: number;
+  persistent?: boolean;
+  queue?: string;
+  queuePriority?: number;
+  showProgress?: boolean;
+  progressType?: 'bar' | 'thin';
+  historySize?: number;
 };
 
 export interface WarAlertProps extends Omit<
@@ -101,6 +113,18 @@ export interface WarAlertProps extends Omit<
   | 'messages'
   | 'priority'
   | 'detailsOpen'
+  | 'autoClose'
+  | 'duration'
+  | 'durationBySeverity'
+  | 'pauseOnHover'
+  | 'pauseOnFocus'
+  | 'transitionDuration'
+  | 'persistent'
+  | 'queue'
+  | 'queuePriority'
+  | 'showProgress'
+  | 'progressType'
+  | 'historySize'
   | 'onDismiss'
 > {
   severity?: string | undefined;
@@ -147,6 +171,18 @@ export interface WarAlertProps extends Omit<
   messages?: string[] | undefined;
   priority?: 'all' | 'primary' | 'auto';
   detailsOpen?: boolean;
+  autoClose?: boolean;
+  duration?: number;
+  durationBySeverity?: { [severity: string]: number } | undefined;
+  pauseOnHover?: boolean;
+  pauseOnFocus?: boolean;
+  transitionDuration?: number;
+  persistent?: boolean;
+  queue?: string;
+  queuePriority?: number;
+  showProgress?: boolean;
+  progressType?: 'bar' | 'thin';
+  historySize?: number;
   onDismiss?: (event: CustomEvent<unknown>) => void;
 }
 
@@ -197,6 +233,18 @@ export const WarAlert = forwardRef<HTMLElement, WarAlertProps>(
       messages,
       priority,
       detailsOpen,
+      autoClose,
+      duration,
+      durationBySeverity,
+      pauseOnHover,
+      pauseOnFocus,
+      transitionDuration,
+      persistent,
+      queue,
+      queuePriority,
+      showProgress,
+      progressType,
+      historySize,
       onDismiss,
       ...attributes
     },
@@ -252,6 +300,20 @@ export const WarAlert = forwardRef<HTMLElement, WarAlertProps>(
       if (messages !== undefined) node.messages = messages;
       if (priority !== undefined) node.priority = priority;
       if (detailsOpen !== undefined) node.detailsOpen = detailsOpen;
+      if (autoClose !== undefined) node.autoClose = autoClose;
+      if (duration !== undefined) node.duration = duration;
+      if (durationBySeverity !== undefined)
+        node.durationBySeverity = durationBySeverity;
+      if (pauseOnHover !== undefined) node.pauseOnHover = pauseOnHover;
+      if (pauseOnFocus !== undefined) node.pauseOnFocus = pauseOnFocus;
+      if (transitionDuration !== undefined)
+        node.transitionDuration = transitionDuration;
+      if (persistent !== undefined) node.persistent = persistent;
+      if (queue !== undefined) node.queue = queue;
+      if (queuePriority !== undefined) node.queuePriority = queuePriority;
+      if (showProgress !== undefined) node.showProgress = showProgress;
+      if (progressType !== undefined) node.progressType = progressType;
+      if (historySize !== undefined) node.historySize = historySize;
       const handleonDismiss = (event: Event) => {
         onDismiss?.(event as CustomEvent<unknown>);
       };
