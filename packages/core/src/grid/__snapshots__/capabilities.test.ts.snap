@@ -3,6 +3,30 @@
 exports[`tracks the emitted WarGrid public declaration surface 1`] = `
 {
   "aggregation.d.ts": "export type GridAggregator = 'sum' | 'avg' | 'min' | 'max' | 'count';",
+  "block-error.d.ts": "/** Context passed to a custom \`errorRowRenderer\`. */
+export interface ErrorRowContext {
+    readonly blockIndex: number;
+    readonly startIndex: number;
+    readonly endIndex: number;
+    /** Plain-text error message. */
+    readonly message: string;
+}
+/** Returns the text of an error band. */
+export type ErrorRowRenderer = (context: ErrorRowContext) => string;
+/** Description of one failed block, rendered as a single band. */
+export interface BlockErrorBand {
+    readonly index: number;
+    readonly startIndex: number;
+    readonly endIndex: number;
+    readonly error: unknown;
+    /** Plain text. Render with textContent only. */
+    readonly message: string;
+    /** Band text from the renderer, or the default. Plain text. */
+    readonly text: string;
+    /** Label of the Retry button, for example 'Retry loading rows 201 to 300'. */
+    readonly retryLabel: string;
+    readonly role: 'alert';
+}",
   "capabilities.d.ts": "export type GridCapability = 'core' | 'row-model' | 'lifecycle' | 'history' | 'validation' | 'selection' | 'export';
 export type CapabilityProvider = {
     readonly capability: 'history';
@@ -108,7 +132,8 @@ import { type DuplicateRowIdInfo, type RowNode } from './identity.js';
 import { type GridPipeline, type GridRowModel, type RowModelStage } from './pipeline.js';
 import { type GridAttachment, type GridLifecyclePhase } from './lifecycle.js';
 import { VERSION } from '../version.js';
-import { type CountKind, type RemoteSource, type BlockInfo, type CacheState, type EvictionPolicy, type RemoteFocusRestore, type RefreshDisplay, type RefreshOptions, type InvalidateOptions, type PrefetchIssued, type RetryOptions, type RequestRetry } from './remote.js';
+import { type BlockErrorBand, type ErrorRowRenderer } from './block-error.js';
+import { type CountKind, type RemoteSource, type BlockInfo, type CacheState, type EvictionPolicy, type RemoteFocusRestore, type RefreshDisplay, type RefreshOptions, type InvalidateOptions, type PrefetchIssued, type RetryOptions, type RequestRetry, type BlockFailed } from './remote.js';
 import { type GridSelectionMode, type GridSelectionState } from './selection-engine.js';
 import { type HistoryHandler, type HistoryKeyEvent, type HistoryOptions } from './history-engine.js';
 import { type CellValidationResult, type GridValidationError, type ValidationEngineOptions, type ValidationSummary } from './validation-engine.js';
@@ -245,6 +270,10 @@ export interface GridOptions<TRow extends object> {
     readonly retry?: RetryOptions;
     /** Called before each retry wait with the attempt number and delay. */
     readonly onRequestRetry?: (info: RequestRetry) => void;
+    /** Called once when a block request fails for good. */
+    readonly onBlockFailed?: (info: BlockFailed) => void;
+    /** Supplies the text of the error band of a failed block. */
+    readonly errorRowRenderer?: ErrorRowRenderer;
     /** What refreshing rows show: old values or placeholders. Defaults to 'staleWhileRevalidate'. */
     readonly refreshDisplay?: RefreshDisplay;
     /** Return true to keep a block in the cache. Viewport blocks are always kept. */
@@ -476,6 +505,12 @@ export interface GridApi<TRow extends object> {
     getScrollableRowCount(): number;
     /** Cached blocks with index, state and lastAccess. */
     getCacheState(): CacheState;
+    /** One band per failed block, in block order. Needs blockSize. */
+    getErrorBands(): readonly BlockErrorBand[];
+    /** Re-requests every block in the error state. Returns how many were requested. */
+    retryFailedBlocks(): number;
+    /** Re-requests one failed block. Returns false when it is not in the error state. */
+    retryBlock(index: number): boolean;
     /** Loaded remote row by id, or undefined when it is not loaded. Needs the remote row model. */
     getRowNodeById(id: string): RowNode<TRow> | undefined;
     /** Remembers a logical focus position of a remote row by index, with its id when loaded. */
@@ -2337,6 +2372,10 @@ export interface BlockInfo {
     readonly startIndex: number;
     readonly endIndex: number;
 }
+export interface BlockFailed extends BlockInfo {
+    readonly blockIndex: number;
+    readonly error: unknown;
+}
 export interface BlockEvicted extends BlockInfo {
     readonly policy: EvictionPolicy;
 }
@@ -2483,6 +2522,34 @@ export interface RendererAdapter {
 }
 /** Writes the default grid cell as literal, direction-isolated text. */
 export declare function renderGridCellText(element: HTMLElement, value: unknown): void;",
+  "safe-error.d.ts": "export interface GridErrorOptions {
+    /** Longest displayed message in characters. Default 200. */
+    readonly maxMessageLength?: number;
+    /** Adds the error name, the full length and a stack to \`detail\`. Default false. */
+    readonly debugMode?: boolean;
+}
+export interface GridSafeError {
+    /** Plain text, control characters removed, truncated with an ellipsis. Render with textContent only. */
+    readonly message: string;
+    readonly truncated: boolean;
+    /** Length of the message before truncation. */
+    readonly fullLength: number;
+    /** Present only in debugMode. Still plain text; never render it as HTML. */
+    readonly detail?: string;
+}
+/** Normalizes any text for display: strips control and bidi characters, collapses whitespace, caps the length. */
+export declare function capGridErrorText(text: string, maxLength?: number): {
+    readonly text: string;
+    readonly truncated: boolean;
+    readonly fullLength: number;
+};
+/**
+ * Turns any thrown value into safe text. Production mode (the default) never includes stacks.
+ * Circular causes, throwing getters and non-error values are handled.
+ */
+export declare function formatGridError(error: unknown, fallback: string, options?: GridErrorOptions): GridSafeError;
+/** Validator and editor messages: same cleaning as errors, always a string. */
+export declare function formatValidatorMessage(message: unknown, maxLength?: number): string;",
   "security-events.d.ts": "/**
  * Unified, local-only security events for WarGrid (GRID-A29-F19).
  *

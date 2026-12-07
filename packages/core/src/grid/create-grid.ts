@@ -114,6 +114,11 @@ import {
 } from './lifecycle.js';
 
 import { VERSION } from '../version.js';
+import {
+  buildErrorBand,
+  type BlockErrorBand,
+  type ErrorRowRenderer,
+} from './block-error.js';
 import { checkFieldPath, resolveFieldPath } from './field-path.js';
 import {
   createRemote,
@@ -131,6 +136,7 @@ import {
   type PrefetchIssued,
   type RetryOptions,
   type RequestRetry,
+  type BlockFailed,
 } from './remote.js';
 import {
   createSelectionEngine,
@@ -361,6 +367,10 @@ export interface GridOptions<TRow extends object> {
   readonly retry?: RetryOptions;
   /** Called before each retry wait with the attempt number and delay. */
   readonly onRequestRetry?: (info: RequestRetry) => void;
+  /** Called once when a block request fails for good. */
+  readonly onBlockFailed?: (info: BlockFailed) => void;
+  /** Supplies the text of the error band of a failed block. */
+  readonly errorRowRenderer?: ErrorRowRenderer;
   /** What refreshing rows show: old values or placeholders. Defaults to 'staleWhileRevalidate'. */
   readonly refreshDisplay?: RefreshDisplay;
   /** Return true to keep a block in the cache. Viewport blocks are always kept. */
@@ -641,6 +651,12 @@ export interface GridApi<TRow extends object> {
   getScrollableRowCount(): number;
   /** Cached blocks with index, state and lastAccess. */
   getCacheState(): CacheState;
+  /** One band per failed block, in block order. Needs blockSize. */
+  getErrorBands(): readonly BlockErrorBand[];
+  /** Re-requests every block in the error state. Returns how many were requested. */
+  retryFailedBlocks(): number;
+  /** Re-requests one failed block. Returns false when it is not in the error state. */
+  retryBlock(index: number): boolean;
   /** Loaded remote row by id, or undefined when it is not loaded. Needs the remote row model. */
   getRowNodeById(id: string): RowNode<TRow> | undefined;
   /** Remembers a logical focus position of a remote row by index, with its id when loaded. */
@@ -1110,6 +1126,15 @@ function createGridCore<TRow extends object>(
           cancelled: (payload) => events.emit('requestCancelled', payload),
           cancelOutOfRange: options.cancelOutOfRangeRequests ?? true,
           ...(options.retry !== undefined && { retry: options.retry }),
+          ...(options.onBlockFailed !== undefined && {
+            blockFailed: (payload: BlockFailed) => {
+              try {
+                options.onBlockFailed?.(payload);
+              } catch (error) {
+                report(error);
+              }
+            },
+          }),
           ...(options.onRequestRetry !== undefined && {
             retried: (payload: RequestRetry) => {
               try {
@@ -2870,6 +2895,22 @@ function createGridCore<TRow extends object>(
     getCacheState() {
       active();
       return needRemote().cacheState();
+    },
+    getErrorBands() {
+      active();
+      const source = needRemote();
+      const known = source.total();
+      return source
+        .failedBlockList()
+        .map((info) => buildErrorBand(info, known, options.errorRowRenderer));
+    },
+    retryFailedBlocks() {
+      active();
+      return needRemote().retryFailed();
+    },
+    retryBlock(blockIndex) {
+      active();
+      return needRemote().retryFailed(blockIndex) > 0;
     },
     getRowNodeById(id) {
       active();
