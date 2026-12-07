@@ -462,9 +462,9 @@ export function mountGridView<TRow extends object>(
     cell.style.inlineSize = `${widthOf(column)}px`;
     cell.style.flexGrow = colIndex === columns.length - 1 ? '1' : '';
     cell.tabIndex = isActive ? 0 : -1;
-    pinCell(cell, colIndex);
     if (!grid || disposedGrid) {
       cell.className = classes.join(' ');
+      pinCell(cell, colIndex);
       return;
     }
     const { value, text } = cellText(grid, row, column);
@@ -473,6 +473,7 @@ export function mountGridView<TRow extends object>(
     const extra = options.cellClass?.(row, column.id, value);
     if (extra) classes.push(...extra.split(/\s+/).filter(Boolean));
     cell.className = classes.join(' ');
+    pinCell(cell, colIndex);
     if (allowed.has(column.id) && editing)
       cell.setAttribute('aria-readonly', 'false');
     else cell.removeAttribute('aria-readonly');
@@ -522,6 +523,7 @@ export function mountGridView<TRow extends object>(
     if (rowExtra) line.className += ` ${rowExtra}`;
     line.setAttribute('aria-rowindex', String(index + 2));
     line.dataset.row = String(index);
+    line.style.inlineSize = `${totalWidth()}px`;
     line.style.insetBlockStart = `${index * rowH}px`;
     if (mode !== 'none' || options.isRowSelected)
       line.setAttribute('aria-selected', String(isSelected(index)));

@@ -216,6 +216,8 @@ describe('WarGrid demo helper', () => {
         .insetInlineEnd,
     ).toBe('0px');
     expect(heads[2]?.classList.contains('pinned')).toBe(false);
+    const cell = target.querySelector<HTMLElement>('[role=gridcell]');
+    expect(cell?.classList.contains('pinned-left')).toBe(true);
     demo.destroy();
   });
 });
