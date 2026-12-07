@@ -105,6 +105,13 @@ type NativeElement = HTMLElement & {
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  renderBudget?: number;
+  maxPoints?: number;
+  emptyContent?: string;
+  resizeMode?: 'none' | 'auto';
+  minSize?: number;
+  showDiagnostics?: boolean;
+  clock?: (() => number) | undefined;
   adapter?: 'boolean' | 'number' | 'yesno' | 'onoff';
   customAdapter?:
     | {
@@ -283,6 +290,13 @@ export const WarSwitch = defineComponent({
         'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
       >,
     },
+    renderBudget: Number,
+    maxPoints: Number,
+    emptyContent: String,
+    resizeMode: { type: null as unknown as PropType<'none' | 'auto'> },
+    minSize: Number,
+    showDiagnostics: { type: Boolean, default: undefined },
+    clock: { type: null as unknown as PropType<(() => number) | undefined> },
     adapter: {
       type: null as unknown as PropType<
         'boolean' | 'number' | 'yesno' | 'onoff'
@@ -352,6 +366,10 @@ export const WarSwitch = defineComponent({
     key: (event: CustomEvent<{ key: string; action: string }>) =>
       event instanceof CustomEvent,
     announce: (event: CustomEvent<{ message: string }>) =>
+      event instanceof CustomEvent,
+    error: (event: CustomEvent<{ source: string; message: string }>) =>
+      event instanceof CustomEvent,
+    resize: (event: CustomEvent<{ compact: boolean; width: number }>) =>
       event instanceof CustomEvent,
     localechange: (event: CustomEvent<{ locale: string }>) =>
       event instanceof CustomEvent,
@@ -498,6 +516,16 @@ export const WarSwitch = defineComponent({
           node.touchTarget = props.touchTarget;
         if (props.size !== undefined) node.size = props.size;
         if (props.tone !== undefined) node.tone = props.tone;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
+        if (props.emptyContent !== undefined)
+          node.emptyContent = props.emptyContent;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.showDiagnostics !== undefined)
+          node.showDiagnostics = props.showDiagnostics;
+        if (props.clock !== undefined) node.clock = props.clock;
         if (props.adapter !== undefined) node.adapter = props.adapter;
         if (props.customAdapter !== undefined)
           node.customAdapter = props.customAdapter;
@@ -552,6 +580,16 @@ export const WarSwitch = defineComponent({
           },
           'on:war-announce': (event: CustomEvent<{ message: string }>) => {
             emit('announce', event);
+          },
+          'on:war-error': (
+            event: CustomEvent<{ source: string; message: string }>,
+          ) => {
+            emit('error', event);
+          },
+          'on:war-resize': (
+            event: CustomEvent<{ compact: boolean; width: number }>,
+          ) => {
+            emit('resize', event);
           },
           'on:war-localechange': (event: CustomEvent<{ locale: string }>) => {
             emit('localechange', event);

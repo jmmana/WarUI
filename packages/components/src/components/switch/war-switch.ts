@@ -35,6 +35,26 @@ export type {
 
 let bulk = false;
 
+/** One ResizeObserver shared by every switch that watches its width. */
+let sizeObserver: ResizeObserver | undefined;
+const sizeCallbacks = new WeakMap<Element, (width: number) => void>();
+function watchSize(
+  element: Element,
+  callback: (width: number) => void,
+): () => void {
+  if (typeof ResizeObserver !== 'function') return () => {};
+  sizeObserver ??= new ResizeObserver((entries) => {
+    for (const entry of entries)
+      sizeCallbacks.get(entry.target)?.(entry.contentRect.width);
+  });
+  sizeCallbacks.set(element, callback);
+  sizeObserver.observe(element);
+  return () => {
+    sizeCallbacks.delete(element);
+    sizeObserver?.unobserve(element);
+  };
+}
+
 export type WarSwitchCause = 'pointer' | 'keyboard' | 'programmatic' | 'reset';
 export interface WarSwitchChangeDetail {
   checked: boolean;
@@ -106,6 +126,17 @@ const isUser = (cause: WarSwitchCause) =>
  * @attr {string} palette - Name of a colour palette for the on state.
  * @attr {number} font-scale - Multiplies the text size.
  * @attr {'boolean'|'number'|'yesno'|'onoff'} adapter - Data shape used by `toData()` and `fromData()`.
+ * @attr {number} render-budget - Milliseconds one update may take.
+ * @attr {number} max-points - Most history entries kept; older ones are summarised.
+ * @attr {string} empty-content - Text used when no label is given.
+ * @attr {'none'|'auto'} resize-mode - `auto` hides detail when narrower than `min-size`.
+ * @attr {number} min-size - Width in pixels below which the switch is compact.
+ * @attr {boolean} show-diagnostics - Shows render timings (off by default).
+ * @fires {CustomEvent<{source:string;message:string}>} war-error - A hook or feature failed.
+ * @fires {CustomEvent<{compact:boolean;width:number}>} war-resize - Compact mode changed.
+ * @csspart error-state - Failure message with retry.
+ * @csspart retry - Retry button.
+ * @csspart diagnostics - Diagnostics panel.
  * @attr {number} count - A number shown next to the label, formatted for the locale.
  * @attr {string} numbering-system - Digit system such as `arab` or `thai`.
  * @attr {string} calendar - Calendar of dates such as `islamic` or `buddhist`.
@@ -238,6 +269,14 @@ export class WarSwitch extends WarElement {
     sound: { type: Boolean },
     shortcut: {},
     touchTarget: { type: Number, attribute: 'touch-target' },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    maxPoints: { type: Number, attribute: 'max-points' },
+    emptyContent: { attribute: 'empty-content' },
+    resizeMode: { attribute: 'resize-mode' },
+    minSize: { type: Number, attribute: 'min-size' },
+    showDiagnostics: { type: Boolean, attribute: 'show-diagnostics' },
+    clock: { attribute: false },
+    errorState: { state: true },
     adapter: {},
     customAdapter: { attribute: false },
     messages: { attribute: false },
@@ -579,6 +618,20 @@ export class WarSwitch extends WarElement {
       :host([data-writing^='vertical']) [part='label'] {
         writing-mode: var(--war-switch-writing-mode);
       }
+      :host([data-compact]) [part='description'],
+      :host([data-compact]) [part='help'],
+      :host([data-compact]) [part='meta'] {
+        display: none;
+      }
+      [part='error-state'] {
+        display: block;
+        color: var(--war-color-danger);
+      }
+      [part='diagnostics'] {
+        display: block;
+        font-family: monospace;
+        font-size: var(--war-font-size-sm);
+      }
       [part='base']:focus-visible {
         outline: 2px solid var(--war-color-focus-ring);
         outline-offset: 2px;
@@ -703,6 +756,15 @@ export class WarSwitch extends WarElement {
   declare size: 'sm' | 'md' | 'lg';
   declare tone:
     'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  declare renderBudget: number;
+  declare maxPoints: number;
+  declare emptyContent: string;
+  declare resizeMode: 'none' | 'auto';
+  declare minSize: number;
+  declare showDiagnostics: boolean;
+  /** Replaces the system time, for deterministic tests. */
+  declare clock: (() => number) | undefined;
+  declare private errorState: string;
   declare adapter: 'boolean' | 'number' | 'yesno' | 'onoff';
   /** A custom adapter; wins over `adapter`. */
   declare customAdapter:
@@ -775,6 +837,13 @@ export class WarSwitch extends WarElement {
   #seen: WarSwitchState | undefined;
   #applied: { [name: string]: string } = {};
   #scheme: MediaQueryList | undefined;
+  #perf = { renders: 0, lastRenderMs: 0, maxRenderMs: 0, overBudget: 0 };
+  #startedAt = 0;
+  #paused = false;
+  #dropped = 0;
+  #events: { type: string; at: number }[] = [];
+  #unwatch: (() => void) | undefined;
+  #features = new Map<string, Promise<unknown>>();
 
   static override get observedAttributes(): string[] {
     return [
@@ -881,6 +950,14 @@ export class WarSwitch extends WarElement {
     this.sound = false;
     this.shortcut = '';
     this.touchTarget = 0;
+    this.renderBudget = 4;
+    this.maxPoints = 100;
+    this.emptyContent = '';
+    this.resizeMode = 'none';
+    this.minSize = 160;
+    this.showDiagnostics = false;
+    this.clock = undefined;
+    this.errorState = '';
     this.adapter = 'boolean';
     this.customAdapter = undefined;
     this.messages = undefined;
@@ -1000,9 +1077,13 @@ export class WarSwitch extends WarElement {
   private recordChange(from: WarSwitchState, cause: WarSwitchCause): void {
     const to = this.state;
     if (this.trackHistory)
-      this.#log.push({ at: Date.now(), from, to, cause });
+      this.#log.push({ at: this.now(), from, to, cause });
+    while (this.#log.length > Math.max(1, this.maxPoints)) {
+      this.#log.shift();
+      this.#dropped += 1;
+    }
     this.#stats.changes += 1;
-    this.#stats.lastChangeAt = Date.now();
+    this.#stats.lastChangeAt = this.now();
     if (cause === 'pointer') this.#stats.pointer += 1;
     else if (cause === 'keyboard') this.#stats.keyboard += 1;
     else if (cause === 'reset') this.#stats.reset += 1;
@@ -1087,7 +1168,8 @@ export class WarSwitch extends WarElement {
     let result: boolean | Promise<boolean>;
     try {
       result = this.beforeChange?.(info) ?? true;
-    } catch {
+    } catch (error) {
+      this.fail('beforeChange', error);
       rollback();
       return;
     }
@@ -1095,7 +1177,10 @@ export class WarSwitch extends WarElement {
       (ok) => {
         if (ok !== true) rollback();
       },
-      rollback,
+      (error: unknown) => {
+        this.fail('beforeChange', error);
+        rollback();
+      },
     );
   }
 
@@ -1192,7 +1277,7 @@ export class WarSwitch extends WarElement {
     try {
       localStorage.setItem(
         this.persistKey,
-        JSON.stringify({ c: this.checked, i: this.indeterminate, t: Date.now() }),
+        JSON.stringify({ c: this.checked, i: this.indeterminate, t: this.now() }),
       );
     } catch {
       /* storage may be unavailable */
@@ -1332,7 +1417,7 @@ export class WarSwitch extends WarElement {
         }
     this.persist();
     if (this.offlineQueue && typeof navigator !== 'undefined' && navigator.onLine === false)
-      this.#queue.push({ checked: this.checked, at: Date.now() });
+      this.#queue.push({ checked: this.checked, at: this.now() });
     if (this.autosave) {
       try {
         localStorage.setItem(this.autosave, String(this.checked));
@@ -1412,6 +1497,122 @@ export class WarSwitch extends WarElement {
 
   setCustomValidity(message: string): void {
     this.error = String(message);
+  }
+
+  // ---- performance and reliability ---------------------------------------------
+
+  private now(): number {
+    return this.clock ? this.clock() : globalThis.Date.now();
+  }
+
+  /** Local render timings; nothing leaves the page. */
+  diagnostics(): {
+    renders: number;
+    lastRenderMs: number;
+    maxRenderMs: number;
+    overBudget: number;
+  } {
+    return { ...this.#perf };
+  }
+
+  /** The state combinations a visual regression run should cover. */
+  static get referenceStates(): {
+    name: string;
+    checked?: boolean;
+    indeterminate?: boolean;
+    disabled?: boolean;
+    readOnly?: boolean;
+    loading?: boolean;
+    invalid?: boolean;
+  }[] {
+    return [
+      { name: 'off' },
+      { name: 'on', checked: true },
+      { name: 'mixed', indeterminate: true },
+      { name: 'disabled', disabled: true },
+      { name: 'readonly', checked: true, readOnly: true },
+      { name: 'loading', loading: true },
+      { name: 'invalid', invalid: true },
+    ];
+  }
+
+  /** The retained history plus how many older entries were summarised away. */
+  historySummary(): { kept: number; summarised: number } {
+    return { kept: this.#log.length, summarised: this.#dropped };
+  }
+
+  /** Defers rendering until `resume()`; state and events keep working. */
+  pause(): void {
+    this.#paused = true;
+  }
+
+  resume(): void {
+    this.#paused = false;
+    this.requestUpdate();
+  }
+
+  protected override shouldUpdate(): boolean {
+    return !this.#paused;
+  }
+
+  /** Removes the element and releases timers and observers. */
+  destroy(): void {
+    this.#events = [];
+    this.#log = [];
+    this.#features.clear();
+    this.remove();
+  }
+
+  /** Loads an optional feature once; a failure is reported and can be retried. */
+  loadFeature(name: string, loader: () => Promise<unknown>): Promise<unknown> {
+    let pending = this.#features.get(name);
+    if (!pending) {
+      this.toggleAttribute('data-loading-feature', true);
+      pending = loader().then(
+        (feature) => {
+          this.toggleAttribute('data-loading-feature', false);
+          return feature;
+        },
+        (error: unknown) => {
+          this.toggleAttribute('data-loading-feature', false);
+          this.#features.delete(name);
+          this.fail(name, error);
+          return undefined;
+        },
+      );
+      this.#features.set(name, pending);
+    }
+    return pending;
+  }
+
+  private fail(source: string, error: unknown): void {
+    const message = error instanceof Error ? error.message : String(error);
+    this.errorState = message;
+    this.emit('error', { source, message });
+  }
+
+  /** The message of the last failure, or an empty string. */
+  get failure(): string {
+    return this.errorState;
+  }
+
+  /** Clears the failure and performs the user change again. */
+  retry(): void {
+    this.errorState = '';
+    void this.request('pointer');
+  }
+
+  /** `war-*` events fired while `testing` is on. */
+  get eventLog(): readonly { type: string; at: number }[] {
+    return [...this.#events];
+  }
+
+  override dispatchEvent(event: Event): boolean {
+    if (this.testing && event.type.startsWith('war-')) {
+      this.#events.push({ type: event.type, at: this.now() });
+      if (this.#events.length > 100) this.#events.shift();
+    }
+    return super.dispatchEvent(event);
   }
 
   // ---- data adapters -----------------------------------------------------------
@@ -1814,13 +2015,13 @@ export class WarSwitch extends WarElement {
     next: SwitchModel,
     cause: WarSwitchCause,
   ): boolean | Promise<boolean> {
-    const now = Date.now();
+    const now = this.now();
     if (now < this.#lockedUntil) return false;
     if (this.debounce > 0 && now - this.#last < this.debounce) return false;
     const info = this.detail(next, cause);
     if (!this.emit('beforechange', info, { cancelable: true })) return false;
     const proceed = (): boolean => {
-      this.#last = Date.now();
+      this.#last = this.now();
       if (this.lock > 0) this.#lockedUntil = this.#last + this.lock;
       return true;
     };
@@ -1835,7 +2036,8 @@ export class WarSwitch extends WarElement {
       let ok = false;
       try {
         ok = (await this.beforeChange?.(info)) === true;
-      } catch {
+      } catch (error) {
+        this.fail('beforeChange', error);
         ok = false;
       }
       this.#busy = false;
@@ -1878,6 +2080,7 @@ export class WarSwitch extends WarElement {
       this.#busy
     )
       return;
+    this.errorState = '';
     const next = forced ?? this.next();
     if (
       forced &&
@@ -1906,7 +2109,8 @@ export class WarSwitch extends WarElement {
       let accepted = false;
       try {
         accepted = (await this.confirmHandler(info)) === true;
-      } catch {
+      } catch (error) {
+        this.fail('confirmHandler', error);
         accepted = false;
       }
       this.#busy = false;
@@ -1946,6 +2150,7 @@ export class WarSwitch extends WarElement {
     this.#scheme = window.matchMedia?.('(prefers-color-scheme: dark)');
     this.#scheme?.addEventListener?.('change', this.onScheme);
     this.adoptFallback();
+    if (this.hasUpdated && this.resizeMode === 'auto') this.watchWidth();
     this.restore();
     if (this.autosave) {
       try {
@@ -1967,7 +2172,26 @@ export class WarSwitch extends WarElement {
     clearTimeout(this.#scheduleTimer);
     clearTimeout(this.#autoOffTimer);
     clearTimeout(this.#announceTimer);
+    this.#unwatch?.();
+    this.#unwatch = undefined;
     super.disconnectedCallback();
+  }
+
+  private watchWidth(): void {
+    this.#unwatch?.();
+    this.#unwatch = undefined;
+    if (this.resizeMode !== 'auto') {
+      this.toggleAttribute('data-compact', false);
+      return;
+    }
+    this.#unwatch = watchSize(this.parentElement ?? this, (width) => {
+      // Hidden containers report zero width and need no work.
+      if (width === 0) return;
+      const compact = width < this.minSize;
+      if (compact === this.hasAttribute('data-compact')) return;
+      this.toggleAttribute('data-compact', compact);
+      this.emit('resize', { compact, width });
+    });
   }
 
   /** Takes over a server-rendered native checkbox when `progressive`. */
@@ -1988,6 +2212,7 @@ export class WarSwitch extends WarElement {
   };
 
   protected override willUpdate(changed: PropertyValues): void {
+    this.#startedAt = performance.now();
     super.willUpdate(changed);
     if (changed.has('pattern')) this.applyPattern();
     if (changed.has('lazyParts')) this.partsShown = !this.lazyParts;
@@ -2021,7 +2246,7 @@ export class WarSwitch extends WarElement {
 
   /** Timers cannot wait longer than 32 bits of milliseconds, so long waits are chained. */
   private armSchedule(at: number): void {
-    const wait = at - Date.now();
+    const wait = at - this.now();
     this.#scheduleTimer = setTimeout(
       () => {
         if (wait > 2_147_483_647) this.armSchedule(at);
@@ -2033,6 +2258,12 @@ export class WarSwitch extends WarElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    const elapsed = performance.now() - this.#startedAt;
+    this.#perf.renders += 1;
+    this.#perf.lastRenderMs = elapsed;
+    this.#perf.maxRenderMs = Math.max(this.#perf.maxRenderMs, elapsed);
+    if (elapsed > this.renderBudget) this.#perf.overBudget += 1;
+    if (changed.has('resizeMode') || changed.has('minSize')) this.watchWidth();
     if (!this.#unnamedWarned && !this.accessibleName) {
       this.#unnamedWarned = true;
       devWarn('war-switch', 'a switch needs a label or aria-label.');
@@ -2078,7 +2309,7 @@ export class WarSwitch extends WarElement {
     if (changed.has('schedule')) {
       clearTimeout(this.#scheduleTimer);
       const at = Date.parse(this.schedule);
-      if (this.schedule && Number.isFinite(at) && at > Date.now())
+      if (this.schedule && Number.isFinite(at) && at > this.now())
         this.armSchedule(at);
     }
     if (changed.has('touchTarget'))
@@ -2369,7 +2600,7 @@ export class WarSwitch extends WarElement {
                 ></span
               >`
         }
-        <span part="label" dir=${this.bidi}><slot></slot></span>
+        <span part="label" dir=${this.bidi}><slot>${this.emptyContent}</slot></span>
       </button>
       ${this.showOnFocus && this.tooltipOpen
         ? html`<span part="tooltip" role="tooltip"
@@ -2378,6 +2609,20 @@ export class WarSwitch extends WarElement {
         : nothing}
       ${this.textAlternative
         ? html`<span part="text-alternative">${this.describe()}</span>`
+        : nothing}
+      ${this.errorState
+        ? html`<span part="error-state" role="alert"
+            >${this.errorState}
+            <button type="button" part="retry" @click=${() => this.retry()}>
+              ${this.msg('switchRetry')}
+            </button></span
+          >`
+        : nothing}
+      ${this.showDiagnostics
+        ? html`<span part="diagnostics"
+            >renders ${this.#perf.renders}, max
+            ${this.#perf.maxRenderMs.toFixed(2)} ms</span
+          >`
         : nothing}
       ${this.formattedValues
         ? html`<span part="meta">${this.formattedValues}</span>`

@@ -4,6 +4,7 @@ export const en = {
   switchMixedText: 'Mixed',
   switchScheduledFor: 'Scheduled for {when}',
   switchNoChange: 'No change',
+  switchRetry: 'Retry',
   switchChanged: '{name} changed from {from} to {to}',
 };
 export const es = {
@@ -12,5 +13,6 @@ export const es = {
   switchMixedText: 'Mixto',
   switchScheduledFor: 'Programado para {when}',
   switchNoChange: 'Sin cambios',
+  switchRetry: 'Reintentar',
   switchChanged: '{name} cambió de {from} a {to}',
 };

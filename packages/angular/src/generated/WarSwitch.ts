@@ -110,6 +110,13 @@ type NativeElement = HTMLElement & {
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  renderBudget?: number;
+  maxPoints?: number;
+  emptyContent?: string;
+  resizeMode?: 'none' | 'auto';
+  minSize?: number;
+  showDiagnostics?: boolean;
+  clock?: (() => number) | undefined;
   adapter?: 'boolean' | 'number' | 'yesno' | 'onoff';
   customAdapter?:
     | {
@@ -161,6 +168,8 @@ type NativeElement = HTMLElement & {
       #control
       (war-key)="handleonKey($event)"
       (war-announce)="handleonAnnounce($event)"
+      (war-error)="handleonError($event)"
+      (war-resize)="handleonResize($event)"
       (war-localechange)="handleonLocalechange($event)"
       (war-change)="handleonChange($event)"
       (war-confirm)="handleonConfirm($event)"
@@ -278,6 +287,13 @@ export class WarSwitch implements ControlValueAccessor {
   readonly tone = input<
     'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
   >();
+  readonly renderBudget = input<number>();
+  readonly maxPoints = input<number>();
+  readonly emptyContent = input<string>();
+  readonly resizeMode = input<'none' | 'auto'>();
+  readonly minSize = input<number>();
+  readonly showDiagnostics = input<boolean>();
+  readonly clock = input<(() => number) | undefined>();
   readonly adapter = input<'boolean' | 'number' | 'yesno' | 'onoff'>();
   readonly customAdapter = input<
     | {
@@ -316,6 +332,9 @@ export class WarSwitch implements ControlValueAccessor {
   readonly touchTargets = input<boolean>();
   readonly key = output<CustomEvent<{ key: string; action: string }>>();
   readonly announce = output<CustomEvent<{ message: string }>>();
+  readonly errorEvent =
+    output<CustomEvent<{ source: string; message: string }>>();
+  readonly resize = output<CustomEvent<{ compact: boolean; width: number }>>();
   readonly localechange = output<CustomEvent<{ locale: string }>>();
   readonly change =
     output<
@@ -530,6 +549,21 @@ export class WarSwitch implements ControlValueAccessor {
       if (size !== undefined) control.size = size;
       const tone = this.tone();
       if (tone !== undefined) control.tone = tone;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const emptyContent = this.emptyContent();
+      if (emptyContent !== undefined) control.emptyContent = emptyContent;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const showDiagnostics = this.showDiagnostics();
+      if (showDiagnostics !== undefined)
+        control.showDiagnostics = showDiagnostics;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
       const adapter = this.adapter();
       if (adapter !== undefined) control.adapter = adapter;
       const customAdapter = this.customAdapter();
@@ -621,6 +655,24 @@ export class WarSwitch implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ message: string }>;
 
     this.announce.emit(customEvent);
+  }
+
+  protected handleonError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      source: string;
+      message: string;
+    }>;
+
+    this.errorEvent.emit(customEvent);
+  }
+
+  protected handleonResize(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      compact: boolean;
+      width: number;
+    }>;
+
+    this.resize.emit(customEvent);
   }
 
   protected handleonLocalechange(event: Event): void {

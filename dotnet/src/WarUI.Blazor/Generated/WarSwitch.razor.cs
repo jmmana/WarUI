@@ -10,6 +10,8 @@ namespace WarUI.Blazor.Generated;
 
 public sealed record WarSwitchKeyDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("action")] string Action);
 public sealed record WarSwitchAnnounceDetail([property: JsonPropertyName("message")] string Message);
+public sealed record WarSwitchErrorDetail([property: JsonPropertyName("source")] string Source, [property: JsonPropertyName("message")] string Message);
+public sealed record WarSwitchResizeDetail([property: JsonPropertyName("compact")] bool Compact, [property: JsonPropertyName("width")] double Width);
 public sealed record WarSwitchLocalechangeDetail([property: JsonPropertyName("locale")] string Locale);
 
 public partial class WarSwitch : IAsyncDisposable
@@ -109,6 +111,13 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public double? TouchTarget { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Tone { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public string? EmptyContent { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public bool? ShowDiagnostics { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public string? Adapter { get; set; }
     [Parameter] public JsonElement? CustomAdapter { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -139,6 +148,8 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public bool? TouchTargets { get; set; }
     [Parameter] public EventCallback<WarSwitchKeyDetail> OnKey { get; set; }
     [Parameter] public EventCallback<WarSwitchAnnounceDetail> OnAnnounce { get; set; }
+    [Parameter] public EventCallback<WarSwitchErrorDetail> OnError { get; set; }
+    [Parameter] public EventCallback<WarSwitchResizeDetail> OnResize { get; set; }
     [Parameter] public EventCallback<WarSwitchLocalechangeDetail> OnLocalechange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnConfirm { get; set; }
@@ -231,6 +242,12 @@ public partial class WarSwitch : IAsyncDisposable
         ["touch-target"] = TouchTarget,
         ["size"] = Size,
         ["tone"] = Tone,
+        ["render-budget"] = RenderBudget,
+        ["max-points"] = MaxPoints,
+        ["empty-content"] = EmptyContent,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["show-diagnostics"] = ShowDiagnostics,
         ["adapter"] = Adapter,
         ["calendar"] = Calendar,
         ["numbering-system"] = NumberingSystem,
@@ -261,6 +278,8 @@ public partial class WarSwitch : IAsyncDisposable
             {
                 ["war-key"] = nameof(ReceiveOnKey),
                 ["war-announce"] = nameof(ReceiveOnAnnounce),
+                ["war-error"] = nameof(ReceiveOnError),
+                ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-localechange"] = nameof(ReceiveOnLocalechange),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-confirm"] = nameof(ReceiveOnConfirm),
@@ -360,6 +379,13 @@ public partial class WarSwitch : IAsyncDisposable
             ["touchTarget"] = TouchTarget,
             ["size"] = Size,
             ["tone"] = Tone,
+            ["renderBudget"] = RenderBudget,
+            ["maxPoints"] = MaxPoints,
+            ["emptyContent"] = EmptyContent,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["showDiagnostics"] = ShowDiagnostics,
+            ["clock"] = Clock,
             ["adapter"] = Adapter,
             ["customAdapter"] = CustomAdapter,
             ["messages"] = Messages,
@@ -401,6 +427,18 @@ public partial class WarSwitch : IAsyncDisposable
     public async Task ReceiveOnAnnounce(WarSwitchAnnounceDetail detail)
     {
         await OnAnnounce.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnError(WarSwitchErrorDetail detail)
+    {
+        await OnError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnResize(WarSwitchResizeDetail detail)
+    {
+        await OnResize.InvokeAsync(detail);
     }
 
     [JSInvokable]
