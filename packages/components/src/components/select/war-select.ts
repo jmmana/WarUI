@@ -35,6 +35,9 @@ interface Item {
 
 let nextId = 0;
 
+/** Display text of a label or value supplied by the application. */
+const str = (value: unknown): string => String(value);
+
 function read(
   option: unknown,
   accessor: WarSelectAccessor,
@@ -58,8 +61,8 @@ const same = (a: unknown, b: unknown): boolean => a === b || Object.is(a, b);
  * Single-value dropdown select with a listbox popup, native form participation and full keyboard support.
  *
  * `options` accepts strings, numbers, objects, or groups shaped `{ label, options }`.
- * Set `value` to control the selection (the display only changes when the property changes);
- * use `default-value` to let the element own it. `null` means no selection unless an option has that value.
+ * Like a native select, `value` always holds the current selection and `default-value` sets the initial one
+ * (the React adapter keeps a controlled `value` until the app changes it). `null` means no selection unless an option has that value.
  *
  * @tag war-select
  * @fires {CustomEvent<WarSelectChangeDetail>} war-change - The user chose another option.
@@ -219,7 +222,7 @@ export class WarSelect extends WarElement {
 
   /** Strings, numbers, option objects, or `{ label, options }` groups. */
   declare options: readonly unknown[];
-  /** Selected value. Leave `undefined` for uncontrolled use. */
+  /** Selected value. */
   declare value: unknown;
   declare defaultValue: unknown;
   declare placeholder: string;
@@ -254,8 +257,6 @@ export class WarSelect extends WarElement {
       : undefined;
   private readonly uid = `war-select-${++nextId}`;
   private items: Item[] = [];
-  private inner: unknown = null;
-  private controlled = false;
   private typed = '';
   private typedTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -288,10 +289,9 @@ export class WarSelect extends WarElement {
     this.formDisabled = false;
   }
 
-  /** The value currently displayed, or `null`. */
+  /** The selected value, or `null`. */
   getValue(): unknown {
-    const value = this.controlled || !this.hasUpdated ? this.value : this.inner;
-    return value === undefined ? (this.defaultValue ?? null) : value;
+    return this.value === undefined ? (this.defaultValue ?? null) : this.value;
   }
 
   get form(): HTMLFormElement | null {
@@ -366,14 +366,14 @@ export class WarSelect extends WarElement {
     return this.required && (value === null || value === '');
   }
 
-  private normalize(): Item[] {
+  private collectItems(): Item[] {
     const flat: { option: unknown; group: string; disabled: boolean }[] = [];
     for (const [index, entry] of (this.options ?? []).entries()) {
       if (isRecord(entry) && Array.isArray(entry.options)) {
         for (const option of entry.options as unknown[])
           flat.push({
             option,
-            group: String(entry.label ?? ''),
+            group: str(entry.label ?? ''),
             disabled: Boolean(entry.disabled),
           });
       } else {
@@ -405,7 +405,7 @@ export class WarSelect extends WarElement {
       return {
         option,
         value,
-        label: String(label ?? ''),
+        label: str(label ?? ''),
         key: this.optionKey ? read(option, this.optionKey, index) : value,
         disabled: disabled || Boolean(read(option, this.optionDisabled, index)),
         group,
@@ -424,10 +424,7 @@ export class WarSelect extends WarElement {
     const previousValue = this.getValue();
     const find = (value: unknown): unknown =>
       this.items.find((item) => same(item.value, value))?.option ?? null;
-    if (!this.controlled) {
-      this.inner = next;
-      this.requestUpdate();
-    }
+    this.value = next;
     this.emit<WarSelectChangeDetail>('change', {
       value: next,
       previousValue,
@@ -525,7 +522,8 @@ export class WarSelect extends WarElement {
 
   private readonly onFocusOut = (event: FocusEvent): void => {
     const next = event.relatedTarget as Node | null;
-    if (next && next !== this && !this.renderRoot.contains(next)) this.hide();
+    if (next && next !== (this as Node) && !this.renderRoot.contains(next))
+      this.hide();
   };
 
   /** Text of light-DOM elements referenced by id, which shadow ARIA cannot point at. */
@@ -550,13 +548,9 @@ export class WarSelect extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
-    if (!this.hasUpdated) {
-      this.controlled = this.value !== undefined;
-      this.inner = this.defaultValue ?? null;
-    } else if (changed.has('value') && this.value !== undefined) {
-      this.controlled = true;
-    }
-    this.items = this.normalize();
+    if (!this.hasUpdated && this.value === undefined)
+      this.value = this.defaultValue ?? null;
+    this.items = this.collectItems();
     if (this.locked) this.hide();
   }
 
@@ -565,7 +559,7 @@ export class WarSelect extends WarElement {
     const value = this.getValue();
     const disabled = this.disabled || this.formDisabled;
     this.internals?.setFormValue?.(
-      disabled ? null : value === null ? '' : String(value),
+      disabled ? null : value === null ? '' : str(value),
     );
     const anchor =
       this.renderRoot.querySelector<HTMLElement>('[part=trigger]') ?? undefined;
@@ -632,7 +626,7 @@ export class WarSelect extends WarElement {
       ? selected.label
       : empty || isRecord(value)
         ? ''
-        : String(value);
+        : str(value);
     return html`
       ${
         this.label

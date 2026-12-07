@@ -59,21 +59,21 @@ afterEach(() => {
 });
 
 describe('WarSelect', () => {
-  it('SELE-A01-F03 keeps the display on the value property', async () => {
+  it('SELE-A01-F03 follows the value property and reports user changes', async () => {
     const el = await create({ value: 'apple' });
     const seen = changes(el);
+    el.value = 'apricot';
+    await el.updateComplete;
+    expect(text(el)).toBe('Apricot');
+    expect(seen).toHaveLength(0);
     await click(el, trigger(el));
     await click(el, options(el)[3]!);
+    expect(el.value).toBe('cherry');
     expect(seen[0]).toMatchObject({
       value: 'cherry',
-      previousValue: 'apple',
+      previousValue: 'apricot',
       source: 'pointer',
     });
-    expect(text(el)).toBe('Apple');
-    el.value = 'cherry';
-    await el.updateComplete;
-    expect(text(el)).toBe('Cherry');
-    expect(seen).toHaveLength(1);
   });
 
   it('SELE-A01-F05 shows the placeholder only while empty', async () => {
@@ -317,15 +317,13 @@ describe('WarSelect', () => {
   it('SELE-A15-F01 submits, validates and resets in a native form', async () => {
     const setFormValue = vi.fn();
     const setValidity = vi.fn();
-    const original = HTMLElement.prototype.attachInternals;
-    HTMLElement.prototype.attachInternals = () =>
-      ({
-        setFormValue,
-        setValidity,
-        labels: [],
-      }) as unknown as ElementInternals;
+    // happy-dom has no ElementInternals, so provide a recording one.
+    Object.defineProperty(HTMLElement.prototype, 'attachInternals', {
+      configurable: true,
+      value: () => ({ setFormValue, setValidity, labels: [] }),
+    });
     const el = await create({ name: 'fruit', required: true });
-    HTMLElement.prototype.attachInternals = original;
+    Reflect.deleteProperty(HTMLElement.prototype, 'attachInternals');
     expect(setFormValue).toHaveBeenLastCalledWith('');
     expect(setValidity.mock.lastCall?.[0]).toEqual({ valueMissing: true });
     await press(el, 'ArrowDown', 'Enter');
