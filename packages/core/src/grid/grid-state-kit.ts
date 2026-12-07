@@ -4,10 +4,10 @@ import type { GridApi } from './create-grid.js';
 /** Version of the A21 state envelope. State with a newer version is rejected atomically. */
 export const stateSchemaVersion = 1;
 
-export const stateSlices = ['columns', 'sort', 'filter', 'selection', 'expansion', 'viewport'] as const;
+export const stateSlices = ['columns', 'sort', 'filter', 'selection', 'expansion', 'viewport', 'grouping', 'aggregation', 'pivot', 'pinning', 'pagination'] as const;
 export type StateSlice = (typeof stateSlices)[number];
 /** Scroll position is persisted only when asked for, and never triggers change events unless includeScrollInEvents. */
-const defaultSlices: readonly StateSlice[] = ['columns', 'sort', 'filter', 'selection', 'expansion'];
+const defaultSlices: readonly StateSlice[] = ['columns', 'sort', 'filter', 'selection', 'expansion', 'grouping', 'aggregation', 'pivot', 'pinning', 'pagination'];
 
 export interface ColumnStateEntry { readonly id: string; readonly order: number; readonly width?: number; readonly hidden?: boolean; readonly flex?: number }
 export type StateSelection = { readonly mode: 'some'; readonly ids: readonly string[] } | { readonly mode: 'all'; readonly except: readonly string[] };
@@ -21,11 +21,19 @@ export interface GridStateSnapshot {
   readonly selection?: StateSelection;
   /** Group key paths (JSON-encoded) that are expanded. */
   readonly expansion?: readonly string[];
+  /** The scroll slice: row anchor and offset (A21-F07). */
   readonly viewport?: { readonly anchorRowId?: string; readonly offset: number };
+  /** Ordered column ids. Group expansion belongs to `expansion`. */
+  readonly grouping?: readonly string[];
+  /** Column id to registered aggregation function name, never a function reference. */
+  readonly aggregation?: Readonly<Record<string, string>>;
+  readonly pivot?: { readonly pivotColumns: readonly string[]; readonly valueColumns: readonly string[]; readonly pivotMode: boolean };
+  readonly pinning?: { readonly columns: { readonly left: readonly string[]; readonly right: readonly string[] }; readonly rows?: { readonly top: readonly string[]; readonly bottom: readonly string[] } };
+  readonly pagination?: { readonly pageIndex: number; readonly pageSize: number };
 }
 
 export type StateIssueCode =
-  | 'SCHEMA_NEWER' | 'NOT_OBJECT' | 'UNKNOWN_COLUMN' | 'UNKNOWN_FILTER_COLUMN' | 'WIDTH_CLAMPED' | 'STALE_ROW_ID' | 'FINGERPRINT_MISMATCH' | 'INVALID_SLICE';
+  | 'UNKNOWN_AGGREGATION' | 'PIN_CONFLICT' | 'PIN_ROW_NEEDS_ROW_ID' | 'PAGE_CLAMPED' | 'REDACTED_FILTER' | 'SCHEMA_NEWER' | 'NOT_OBJECT' | 'UNKNOWN_COLUMN' | 'UNKNOWN_FILTER_COLUMN' | 'WIDTH_CLAMPED' | 'STALE_ROW_ID' | 'FINGERPRINT_MISMATCH' | 'INVALID_SLICE';
 export interface StateIssue { readonly code: StateIssueCode; readonly slice?: StateSlice; readonly path: string; readonly message: string }
 export interface RestoreReport {
   readonly applied: boolean;
@@ -59,7 +67,24 @@ export interface StateChangeEvent {
   readonly state: GridStateSnapshot;
 }
 
+/** Features the core grid does not own (aggregation names, pivot, pinning, pagination) are bridged by the application. */
+export interface SliceBridge<T> {
+  get(): T;
+  set(value: T): void;
+}
+export interface StateBridges {
+  /** `registered` lists the aggregation function names currently registered. */
+  readonly aggregation?: SliceBridge<Readonly<Record<string, string>>> & { registered(): readonly string[] };
+  readonly pivot?: SliceBridge<NonNullable<GridStateSnapshot['pivot']>>;
+  readonly pinning?: SliceBridge<NonNullable<GridStateSnapshot['pinning']>>;
+  /** `pageCount(pageSize)` lets restore clamp a page index beyond the last page. */
+  readonly pagination?: SliceBridge<NonNullable<GridStateSnapshot['pagination']>> & { pageCount(pageSize: number): number };
+}
+
 export interface StateKitOptions {
+  readonly bridges?: StateBridges;
+  /** Row pinning needs stable ids: when false, the rows part is excluded and a development warning is logged. */
+  readonly hasRowId?: boolean;
   readonly filter?: FilterBridge;
   readonly includeQuickFilter?: boolean;
   readonly includeScrollInEvents?: boolean;
@@ -145,6 +170,20 @@ export function createStateKit<TRow extends object>(grid: GridApi<TRow>, options
       out.selection = base.selection.inclusive ? { mode: 'some', ids: [...base.selection.ids] } : { mode: 'all', except: [...base.selection.ids] };
     if (slices.includes('expansion')) out.expansion = [...(base.expandedGroups ?? [])];
     if (slices.includes('viewport') && base.viewport) out.viewport = clone(base.viewport);
+    if (slices.includes('grouping')) out.grouping = [...grid.getGroupBy()];
+    const b = options.bridges;
+    if (slices.includes('aggregation') && b?.aggregation) out.aggregation = { ...b.aggregation.get() };
+    if (slices.includes('pivot') && b?.pivot) out.pivot = clone(b.pivot.get());
+    if (slices.includes('pagination') && b?.pagination) out.pagination = { ...b.pagination.get() };
+    if (slices.includes('pinning') && b?.pinning) {
+      const p = clone(b.pinning.get());
+      if (options.hasRowId === false && p.rows) {
+        delete (p as { rows?: unknown }).rows;
+        // eslint-disable-next-line no-console
+        console.warn('[warui] row pinning is excluded from state: configure getRowId to persist it');
+      }
+      out.pinning = p;
+    }
     return clone(out) as unknown as GridStateSnapshot;
   };
 
@@ -184,6 +223,50 @@ export function createStateKit<TRow extends object>(grid: GridApi<TRow>, options
     if (isRecord(state.filter) && isRecord(state.filter.model)) {
       const model: Record<string, unknown> = {};
       for (const [k, v] of Object.entries(state.filter.model)) if (known.has(k)) model[k] = v; else add('UNKNOWN_FILTER_COLUMN', `/filter/model/${esc(k)}`, `filter on unknown column "${k}" dropped`, 'filter');
+      state.filter = { ...state.filter, model };
+    }
+    if (Array.isArray(state.grouping)) state.grouping = (state.grouping as string[]).filter((g, i) => known.has(g) || (add('UNKNOWN_COLUMN', `/grouping/${i}`, `group column "${g}" no longer exists`, 'grouping'), false));
+    const bridges = options.bridges;
+    if (isRecord(state.aggregation)) {
+      const registered = new Set(bridges?.aggregation?.registered() ?? []);
+      const agg: Record<string, string> = {};
+      for (const [col, fn] of Object.entries(state.aggregation as Record<string, string>)) {
+        if (!known.has(col)) { add('UNKNOWN_COLUMN', `/aggregation/${esc(col)}`, `aggregation column "${col}" no longer exists`, 'aggregation'); continue; }
+        if (!registered.has(fn)) { add('UNKNOWN_AGGREGATION', `/aggregation/${esc(col)}`, `aggregation "${fn}" is not registered; the column default is used`, 'aggregation'); continue; }
+        agg[col] = fn;
+      }
+      state.aggregation = agg;
+    }
+    if (isRecord(state.pivot)) {
+      const pv = state.pivot as { pivotColumns: string[]; valueColumns: string[]; pivotMode: boolean };
+      state.pivot = { pivotMode: !!pv.pivotMode, pivotColumns: (pv.pivotColumns ?? []).filter((c) => known.has(c)), valueColumns: (pv.valueColumns ?? []).filter((c) => known.has(c)) };
+    }
+    if (isRecord(state.pinning)) {
+      const pin = state.pinning as { columns?: { left?: string[]; right?: string[] }; rows?: { top?: string[]; bottom?: string[] } };
+      const left = (pin.columns?.left ?? []).filter((c) => known.has(c));
+      const right = (pin.columns?.right ?? []).filter((c) => known.has(c) && !left.includes(c) || (known.has(c) && (add('PIN_CONFLICT', '/pinning/columns', `column "${c}" is pinned to both sides; left wins`, 'pinning'), false)));
+      const next: { columns: { left: string[]; right: string[] }; rows?: { top: string[]; bottom: string[] } } = { columns: { left, right } };
+      if (pin.rows) {
+        if (options.hasRowId === false) add('PIN_ROW_NEEDS_ROW_ID', '/pinning/rows', 'row pinning needs getRowId; ignored', 'pinning');
+        else {
+          const alive = (list: string[] = []) => list.filter((id) => grid.getRowById(String(id)) !== undefined);
+          const top = alive(pin.rows.top);
+          const bottom = alive(pin.rows.bottom);
+          const dropped = (pin.rows.top?.length ?? 0) + (pin.rows.bottom?.length ?? 0) - top.length - bottom.length;
+          if (dropped) add('STALE_ROW_ID', '/pinning/rows', `${dropped} stale pinned row ids dropped`, 'pinning');
+          next.rows = { top, bottom };
+        }
+      }
+      state.pinning = next;
+    }
+    if (isRecord(state.pagination) && bridges?.pagination) {
+      const pg = state.pagination as { pageIndex: number; pageSize: number };
+      const last = Math.max(0, bridges.pagination.pageCount(pg.pageSize) - 1);
+      if (pg.pageIndex > last) { add('PAGE_CLAMPED', '/pagination/pageIndex', `page ${pg.pageIndex} clamped to ${last}`, 'pagination'); state.pagination = { ...pg, pageIndex: last }; }
+    }
+    if (isRecord(state.filter) && isRecord(state.filter.model) && JSON.stringify(state.filter.model).includes('"[redacted]"')) {
+      const model: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(state.filter.model)) if (JSON.stringify(v).includes('"[redacted]"')) add('REDACTED_FILTER', `/filter/model/${esc(k)}`, `filter on "${k}" was redacted and is not applied`, 'filter'); else model[k] = v;
       state.filter = { ...state.filter, model };
     }
     let stale = 0;
@@ -230,6 +313,12 @@ export function createStateKit<TRow extends object>(grid: GridApi<TRow>, options
       if (slices.includes('viewport') && state.viewport) persisted.viewport = state.viewport;
       if (Object.keys(persisted).length > 1) grid.importState(persisted as never, { include: ['columns', 'query', 'selection', 'viewport', 'expandedGroups'] });
       if (slices.includes('filter') && state.filter && filterBridge) filterBridge.setFilter(state.filter);
+      if (slices.includes('grouping') && state.grouping) grid.setGroupBy(state.grouping);
+      const b = options.bridges;
+      if (slices.includes('aggregation') && state.aggregation && b?.aggregation) b.aggregation.set(state.aggregation);
+      if (slices.includes('pivot') && state.pivot && b?.pivot) b.pivot.set(state.pivot);
+      if (slices.includes('pinning') && state.pinning && b?.pinning) b.pinning.set(state.pinning);
+      if (slices.includes('pagination') && state.pagination && b?.pagination) b.pagination.set(state.pagination);
     });
   };
   const pickSlices = (state: GridStateSnapshot, slices: readonly StateSlice[]) => Object.fromEntries(slices.filter((s) => s in state).map((s) => [s, (state as unknown as Record<string, unknown>)[s]]));
