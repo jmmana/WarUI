@@ -10,6 +10,14 @@ import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { textOfIds } from './toggle-button-a11y.js';
+import {
+  formatToggleCount,
+  isWarUITestMode,
+  pickToggleLocale,
+  toggleConfigValue,
+  toggleStateName,
+  type WarToggleStrings,
+} from './toggle-button-intl.js';
 import { WarElement } from '../../base/war-element.js';
 import {
   WAR_APPEARANCES,
@@ -179,6 +187,8 @@ export class WarToggleButton extends WarElement {
     tooltip: { reflect: true },
     indicator: { reflect: true },
     wrapLabel: { type: Boolean, attribute: 'wrap-label', reflect: true },
+    locale: { reflect: true },
+    i18n: { attribute: false },
     theme: { reflect: true },
     variant: { reflect: true },
     color: { reflect: true },
@@ -201,7 +211,7 @@ export class WarToggleButton extends WarElement {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: var(--war-space-xs);
+        gap: var(--war-togg-gap, var(--war-space-xs));
         min-block-size: var(--war-togg-height, var(--war-control-block-size));
         padding-inline: var(
           --war-togg-padding-inline,
@@ -220,6 +230,18 @@ export class WarToggleButton extends WarElement {
         background: var(--war-togg-bg, var(--war-color-surface));
         color: var(--war-togg-color, var(--war-toggle-button-stroke));
         font: inherit;
+        font-family: var(
+          --war-togg-font-family,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          'Noto Sans',
+          'Noto Sans Arabic',
+          'Noto Sans Hebrew',
+          'Noto Sans CJK SC',
+          'Noto Sans Devanagari',
+          sans-serif
+        );
         font-weight: var(
           --war-togg-font-weight,
           var(--war-font-weight-semibold)
@@ -271,6 +293,8 @@ export class WarToggleButton extends WarElement {
         padding-inline: var(--war-space-xs);
       }
       [part='label'] {
+        unicode-bidi: isolate;
+        line-height: var(--war-togg-line-height, 1.4);
         min-inline-size: 0;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -498,10 +522,14 @@ export class WarToggleButton extends WarElement {
   declare density: 'compact' | 'spacious' | undefined;
   declare labelledBy: string | undefined;
   declare describedBy: string | undefined;
+  /** BCP 47 language of the spoken strings and number formatting; empty uses `lang` and `<war-ui-config>`. */
+  declare locale: string | undefined;
+  /** Partial overrides of the spoken state names. */
+  declare i18n: Partial<WarToggleStrings> | undefined;
   declare announceChanges: boolean;
   declare respectReducedMotion: boolean;
   declare private liveText: string;
-  private readonly i18n = new LocalizeController(this);
+  private readonly localizer = new LocalizeController(this);
   private announced: boolean | undefined;
   private warned = false;
   private pointerType: string | undefined;
@@ -542,6 +570,15 @@ export class WarToggleButton extends WarElement {
     this.label = '';
     this.size = 'md';
     this.disabledByForm = false;
+  }
+
+  /** Locale in effect: `locale`, then `<war-ui-config>` / `WarUIConfig`, then `lang`, then `en`. */
+  get effectiveLocale(): string {
+    return pickToggleLocale(
+      this.locale,
+      toggleConfigValue(this, 'locale'),
+      this.localizer.locale,
+    );
   }
 
   /** Current pressed state. Assigning it makes the button controlled; `undefined` makes it uncontrolled again. */
@@ -678,6 +715,7 @@ export class WarToggleButton extends WarElement {
     } finally {
       this.writing = false;
     }
+    this.setAttribute('data-war-pressed', String(next));
   }
 
   private record(previous: boolean, source: WarToggleSource): void {
@@ -707,6 +745,11 @@ export class WarToggleButton extends WarElement {
   }
 
   private syncFlags(): void {
+    this.setAttribute('data-war-pressed', String(this.pressedState));
+    this.toggleAttribute('data-war-disabled', this.hardDisabled);
+    this.toggleAttribute('data-war-readonly', this.readOnly);
+    this.setAttribute('data-war-variant', this.variant ?? 'outlined');
+    this.setAttribute('data-war-size', this.size);
     this.toggleAttribute('data-dirty', this.isDirty);
     this.toggleAttribute('data-touched', this.isTouched);
   }
@@ -756,6 +799,7 @@ export class WarToggleButton extends WarElement {
   }
 
   protected override updated(): void {
+    this.syncFlags();
     this.syncForm();
     this.announceState();
     this.warnUnlabelled();
@@ -777,7 +821,7 @@ export class WarToggleButton extends WarElement {
     if (!this.announceChanges) return;
     this.liveText =
       (now ? this.pressedLabel : this.unpressedLabel)?.trim() ||
-      this.i18n.message(now ? 'toggleButtonPressed' : 'toggleButtonNotPressed');
+      toggleStateName(this.effectiveLocale, now, this.i18n);
   }
 
   /** Development warning for a toggle that has no accessible name at all. */
@@ -885,7 +929,7 @@ export class WarToggleButton extends WarElement {
       this.slotText ||
       '';
     const glyph = (on ? this.pressedIcon : this.unpressedIcon) || this.icon;
-    const badge = String(this.badge ?? '').trim();
+    const badge = formatToggleCount(this.badge, this.effectiveLocale);
     const kind =
       this.indicator === 'check' || this.indicator === 'dot'
         ? this.indicator
@@ -911,7 +955,7 @@ export class WarToggleButton extends WarElement {
         @keydown=${this.handleKeydown}
         @pointerdown=${this.handlePointerDown}
         data-pressed=${String(on)}
-        style=${`--_td:${this.animated ? Math.max(0, Number(this.transitionDuration) || 0) : 0}ms`}
+        style=${`--_td:${this.animated && !isWarUITestMode() ? Math.max(0, Number(this.transitionDuration) || 0) : 0}ms`}
         @blur=${this.handleBlur}
       >
         ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}
@@ -924,7 +968,7 @@ export class WarToggleButton extends WarElement {
           ><slot name="icon"></slot
           >${on ? html`<slot name="pressed-icon"></slot>` : html`<slot name="unpressed-icon"></slot>`}</span
         >
-        <span part="label"
+        <span part="label" dir="auto"
           >${hasVisible ? text : nothing}<slot
             ?hidden=${hasVisible}
             @slotchange=${this.onSlot}
@@ -946,3 +990,10 @@ export class WarToggleButton extends WarElement {
 }
 
 defineWarElement('toggle-button', WarToggleButton);
+
+/** Registers the toggle button under another tag name; idempotent. */
+export function registerWarToggleButton(tagName: string): void {
+  if (typeof customElements === 'undefined' || customElements.get(tagName))
+    return;
+  customElements.define(tagName, class extends WarToggleButton {});
+}

@@ -53,6 +53,8 @@ public partial class WarToggleButton : IAsyncDisposable
     [Parameter] public string? Density { get; set; }
     [Parameter] public string? LabelledBy { get; set; }
     [Parameter] public string? DescribedBy { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? I18n { get; set; }
     [Parameter] public bool? AnnounceChanges { get; set; }
     [Parameter] public bool? RespectReducedMotion { get; set; }
     [Parameter] public bool? Pressed { get; set; }
@@ -107,6 +109,7 @@ public partial class WarToggleButton : IAsyncDisposable
         ["density"] = Density,
         ["labelled-by"] = LabelledBy,
         ["described-by"] = DescribedBy,
+        ["locale"] = Locale,
         ["announce-changes"] = AnnounceChanges,
         ["respect-reduced-motion"] = RespectReducedMotion,
         ["pressed"] = Pressed,
@@ -165,6 +168,8 @@ public partial class WarToggleButton : IAsyncDisposable
             ["density"] = Density,
             ["labelledBy"] = LabelledBy,
             ["describedBy"] = DescribedBy,
+            ["locale"] = Locale,
+            ["i18n"] = I18n,
             ["announceChanges"] = AnnounceChanges,
             ["respectReducedMotion"] = RespectReducedMotion,
             ["pressed"] = Pressed,
