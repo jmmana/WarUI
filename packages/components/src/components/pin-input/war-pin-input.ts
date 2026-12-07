@@ -18,6 +18,9 @@ import {
   PIN_VARIANTS,
   filterText,
   parseGroups,
+  parseIndexes,
+  pushHistory,
+  stepIndex,
   placeChars,
   type PinRules,
 } from './pin-input-model.js';
@@ -26,6 +29,8 @@ export type WarPinInputType = 'numeric' | 'alphanumeric' | 'custom';
 export type WarPinInputCase = 'preserve' | 'upper' | 'lower';
 export type WarPinInputVariant = 'boxes' | 'single';
 export type WarPinInputBackspace = 'back' | 'stay';
+export type WarPinInputTabMode = 'group' | 'each';
+export type WarPinInputCaret = 'line' | 'block' | 'underline' | 'hidden';
 
 /** Detail of `war-change` and `war-complete`; the only events that carry the code. */
 export interface WarPinInputValueDetail {
@@ -60,6 +65,16 @@ const MAX_LENGTH = 32;
  * @attr {string} label - Accessible name of the group (default "Verification code").
  * @attr {string} name - Form field name.
  * @attr {string} value - Initial code; partial codes are allowed, invalid ones are ignored.
+ * @attr {boolean} wrap - Arrow keys wrap from the last box to the first and back.
+ * @attr {boolean} allow-copy - Copy and cut place the whole code on the clipboard (default true; `allow-copy="false"` blocks copy, cut and drag).
+ * @attr {boolean} undoable - Ctrl/Cmd+Z undoes and Ctrl/Cmd+Shift+Z redoes changes.
+ * @attr {number} undo-limit - Number of undo steps kept (default 20).
+ * @attr {boolean} autofocus - Focuses the first empty box when first rendered.
+ * @attr {boolean} focus-first-empty - Focusing a box beyond the first empty one jumps back to it (default true; `focus-first-empty="false"` allows any box).
+ * @attr {WarPinInputTabMode} tab-mode - `group` (default) is one tab stop; `each` makes every box a tab stop.
+ * @attr {WarPinInputCaret} caret-style - `line` (default), `block`, `underline` or `hidden`.
+ * @attr {string} inputmode - Mobile keyboard: `auto` (default), `numeric`, `text`, `tel`, `decimal` or `none`.
+ * @attr {string} disabled-boxes - 1-based boxes that cannot be edited, such as `2,4`.
  * @attr {boolean} required - The code must be complete.
  * @attr {boolean} disabled - Disables every box.
  * @attr {boolean} readonly - Shows the code without allowing edits.
@@ -101,6 +116,29 @@ export class WarPinInput extends WarElement {
     groups: { reflect: true },
     separator: { reflect: true },
     mask: { reflect: true },
+    wrap: { type: Boolean, reflect: true },
+    allowCopy: {
+      attribute: 'allow-copy',
+      converter: {
+        fromAttribute: (value: string | null) => value !== 'false',
+        toAttribute: (value: unknown) => (value ? '' : 'false'),
+      },
+    },
+    undoable: { type: Boolean, reflect: true },
+    undoLimit: { attribute: 'undo-limit', type: Number, reflect: true },
+    autoFocus: { attribute: 'autofocus', type: Boolean, reflect: true },
+    focusFirstEmpty: {
+      attribute: 'focus-first-empty',
+      converter: {
+        fromAttribute: (value: string | null) => value !== 'false',
+        toAttribute: (value: unknown) => (value ? '' : 'false'),
+      },
+    },
+    tabMode: { attribute: 'tab-mode', reflect: true },
+    caretStyle: { attribute: 'caret-style', reflect: true },
+    inputMode: { attribute: 'inputmode', reflect: true },
+    disabledBoxes: { attribute: 'disabled-boxes', reflect: true },
+    allSelected: { state: true },
     revealable: { type: Boolean, reflect: true },
     revealed: { type: Boolean, reflect: true },
     label: { reflect: true },
@@ -143,6 +181,18 @@ export class WarPinInput extends WarElement {
         font: inherit;
         font-weight: var(--war-font-weight-semibold);
         text-align: center;
+      }
+      [part='cell'][data-selected] {
+        background: color-mix(in srgb, Highlight 30%, var(--war-color-surface));
+      }
+      :host([caret-style='block']) [part='cell'] {
+        caret-shape: block;
+      }
+      :host([caret-style='underline']) [part='cell'] {
+        caret-shape: underscore;
+      }
+      :host([caret-style='hidden']) [part='cell'] {
+        caret-color: transparent;
       }
       [part='cell'][disabled] {
         background: var(--war-color-disabled);
@@ -187,6 +237,17 @@ export class WarPinInput extends WarElement {
   declare groups: string | undefined;
   declare separator: string;
   declare mask: string | undefined;
+  declare wrap: boolean;
+  declare allowCopy: boolean;
+  declare undoable: boolean;
+  declare undoLimit: number;
+  declare autoFocus: boolean;
+  declare focusFirstEmpty: boolean;
+  declare tabMode: 'group' | 'each';
+  declare caretStyle: 'line' | 'block' | 'underline' | 'hidden';
+  declare inputMode: 'auto' | 'numeric' | 'text' | 'tel' | 'decimal' | 'none';
+  declare disabledBoxes: string;
+  declare private allSelected: boolean;
   declare revealable: boolean;
   declare revealed: boolean;
   declare label: string;
@@ -203,6 +264,8 @@ export class WarPinInput extends WarElement {
       ? this.attachInternals()
       : undefined;
   private composing = false;
+  private past: string[] = [];
+  private future: string[] = [];
 
   constructor() {
     super();
@@ -217,6 +280,17 @@ export class WarPinInput extends WarElement {
     this.autocomplete = 'one-time-code';
     this.variant = 'boxes';
     this.separator = '-';
+    this.wrap = false;
+    this.allowCopy = true;
+    this.undoable = false;
+    this.undoLimit = 20;
+    this.autoFocus = false;
+    this.focusFirstEmpty = true;
+    this.tabMode = 'group';
+    this.caretStyle = 'line';
+    this.inputMode = 'auto';
+    this.disabledBoxes = '';
+    this.allSelected = false;
     this.revealable = false;
     this.revealed = false;
     this.label = '';
@@ -259,6 +333,37 @@ export class WarPinInput extends WarElement {
     this.value = '';
     this.syncInputs();
     this.focus();
+  }
+
+  /** Selects the whole code; the next typed text, paste or delete replaces it. */
+  selectAll(): void {
+    if (this.single) this.cells[0]?.select();
+    else if (this.chars.length > 0) this.allSelected = true;
+    this.cells[this.single ? 0 : this.stop]?.focus();
+  }
+
+  /** Undoes the last change when `undoable` is on. */
+  undo(): void {
+    const previous = this.past.pop();
+    if (previous === undefined) return;
+    this.future.push(this.value);
+    this.restore(previous);
+  }
+
+  /** Redoes the last undone change. */
+  redo(): void {
+    const next = this.future.pop();
+    if (next === undefined) return;
+    this.past = pushHistory(this.past, this.value, this.undoLimit);
+    this.restore(next);
+  }
+
+  private restore(value: string): void {
+    this.value = value;
+    this.allSelected = false;
+    this.emit<WarPinInputValueDetail>('change', { value });
+    this.syncInputs();
+    this.focusCell(Math.min(this.chars.length, this.size - 1));
   }
 
   private get size(): number {
@@ -305,6 +410,15 @@ export class WarPinInput extends WarElement {
     return Math.min(this.chars.length, this.size - 1);
   }
 
+  /** Last box that can take focus. */
+  private get reach(): number {
+    return this.focusFirstEmpty ? this.stop : this.size - 1;
+  }
+
+  private boxDisabled(index: number): boolean {
+    return parseIndexes(this.disabledBoxes).has(index + 1);
+  }
+
   private get cells(): HTMLInputElement[] {
     return Array.from(
       this.renderRoot.querySelectorAll<HTMLInputElement>('[part=cell]'),
@@ -325,6 +439,11 @@ export class WarPinInput extends WarElement {
     this.cells.forEach((input, index) => {
       input.value = this.display(index);
     });
+  }
+
+  protected override firstUpdated(changed: PropertyValues<this>): void {
+    super.firstUpdated(changed);
+    if (this.autoFocus && !this.locked) this.focus();
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -363,11 +482,16 @@ export class WarPinInput extends WarElement {
     const value = next.join('');
     if (value !== this.value) {
       const wasComplete = this.complete;
+      if (this.undoable) {
+        this.past = pushHistory(this.past, this.value, this.undoLimit);
+        this.future = [];
+      }
       this.value = value;
       this.emit<WarPinInputValueDetail>('change', { value });
       if (!wasComplete && this.complete)
         this.emit<WarPinInputValueDetail>('complete', { value });
     }
+    this.allSelected = false;
     this.syncInputs();
     this.focusCell(focusIndex);
   }
@@ -382,6 +506,7 @@ export class WarPinInput extends WarElement {
     if (rejected) {
       this.reject();
       this.syncInputs();
+      if (this.autoFocus) this.focus();
       return;
     }
     const next = chars.slice(0, this.size);
@@ -393,8 +518,15 @@ export class WarPinInput extends WarElement {
     if (rejected) this.reject();
     if (chars.length > 1) return this.setCode(text);
     if (chars.length === 0) return this.syncInputs();
-    const at = Math.min(index, this.chars.length);
-    const next = placeChars(this.chars, at, chars, this.overwrite, this.size);
+    const replaceAll = this.allSelected;
+    const at = replaceAll ? 0 : Math.min(index, this.chars.length);
+    const next = placeChars(
+      replaceAll ? [] : this.chars,
+      at,
+      chars,
+      this.overwrite,
+      this.size,
+    );
     this.commit(next, this.autoAdvance ? at + 1 : at);
   }
 
@@ -410,6 +542,7 @@ export class WarPinInput extends WarElement {
     if (this.locked) return this.syncInputs();
     const old = this.display(index);
     const raw = input.value;
+    if (raw === '' && this.allSelected) return this.commit([], 0);
     if (raw === '') return old ? this.removeAt(index, index) : undefined;
     let typed = raw;
     if (old && raw.length > old.length) {
@@ -448,7 +581,8 @@ export class WarPinInput extends WarElement {
 
   private readonly handleFocus = (event: FocusEvent, index: number): void => {
     if (this.single) return;
-    if (index > this.stop) return this.focusCell(this.stop);
+    if (this.focusFirstEmpty && index > this.stop)
+      return this.focusCell(this.stop);
     (event.target as HTMLInputElement).select();
   };
 
@@ -456,22 +590,30 @@ export class WarPinInput extends WarElement {
     event: KeyboardEvent,
     index: number,
   ): void => {
-    if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey)
-      return;
+    if (event.isComposing || event.altKey) return;
+    if (event.ctrlKey || event.metaKey) return this.handleShortcut(event);
     const rtl = this.localize.direction === 'rtl';
-    const last = this.stop;
+    const last = this.reach;
     const move = (target: number): void => {
       event.preventDefault();
+      this.allSelected = false;
       this.focusCell(Math.min(target, last));
     };
+    const step = (direction: 1 | -1): void =>
+      move(
+        stepIndex(index, direction, last, this.wrap, (box) =>
+          this.boxDisabled(box),
+        ),
+      );
     if (event.key === 'Home' && !this.single) return move(0);
     if (event.key === 'End' && !this.single) return move(last);
     if (this.single) return;
-    if (event.key === 'ArrowLeft') return move(index + (rtl ? 1 : -1));
-    if (event.key === 'ArrowRight') return move(index + (rtl ? -1 : 1));
+    if (event.key === 'ArrowLeft') return step(rtl ? 1 : -1);
+    if (event.key === 'ArrowRight') return step(rtl ? -1 : 1);
     if (event.key !== 'Backspace' && event.key !== 'Delete') return;
     event.preventDefault();
     if (this.locked) return;
+    if (this.allSelected) return this.commit([], 0);
     const length = this.chars.length;
     if (event.key === 'Delete') {
       if (index < length) this.removeAt(index, index);
@@ -485,6 +627,44 @@ export class WarPinInput extends WarElement {
     } else if (length > 0) this.removeAt(length - 1, length - 1);
   };
 
+  private handleShortcut(event: KeyboardEvent): void {
+    const key = event.key.toLowerCase();
+    if (key === 'a') {
+      event.preventDefault();
+      this.selectAll();
+    } else if (this.undoable && !this.locked && (key === 'z' || key === 'y')) {
+      event.preventDefault();
+      if (key === 'y' || event.shiftKey) this.redo();
+      else this.undo();
+    } else if (key === 'backspace' && !this.locked && !this.single) {
+      event.preventDefault();
+      this.commit([], 0);
+    }
+  }
+
+  private readonly handleCopy = (event: ClipboardEvent): void => {
+    if (this.single && this.allowCopy) return;
+    event.preventDefault();
+    if (!this.allowCopy || this.masked) return;
+    event.clipboardData?.setData('text/plain', this.value);
+    if (event.type === 'cut' && !this.locked) this.commit([], 0);
+  };
+
+  private readonly handleDrag = (event: DragEvent): void => {
+    if (!this.allowCopy) event.preventDefault();
+  };
+
+  private readonly handleFocusOut = (event: FocusEvent): void => {
+    const next = event.relatedTarget as Node | null;
+    if (!next || !this.renderRoot.contains(next)) this.allSelected = false;
+  };
+
+  private get keyboard(): string {
+    const hint = this.inputMode;
+    if (hint && hint !== 'auto') return hint;
+    return this.rules.type === 'numeric' ? 'numeric' : 'text';
+  }
+
   private cellLabel(index: number): string {
     const key = this.rules.type === 'numeric' ? 'pinDigit' : 'pinCharacter';
     return this.localize.message(key, { n: index + 1, total: this.size });
@@ -495,7 +675,7 @@ export class WarPinInput extends WarElement {
     return html`<input
       part="cell"
       type="text"
-      inputmode=${numeric ? 'numeric' : 'text'}
+      inputmode=${this.keyboard}
       pattern=${numeric ? '[0-9]*' : '.*'}
       autocomplete=${enumOr(this.autocomplete, PIN_AUTOCOMPLETE, 'one-time-code')}
       autocapitalize="off"
@@ -503,14 +683,18 @@ export class WarPinInput extends WarElement {
       spellcheck="false"
       aria-label=${this.cellLabel(index)}
       aria-required=${this.required ? 'true' : 'false'}
-      tabindex=${index === this.stop ? 0 : -1}
-      ?disabled=${this.disabled || this.disabledByForm}
+      tabindex=${this.tabMode === 'each' || index === this.stop ? 0 : -1}
+      ?data-selected=${this.allSelected && index < this.chars.length}
+      ?disabled=${this.disabled || this.disabledByForm || this.boxDisabled(index)}
       ?readonly=${this.readonly}
       .value=${live(this.display(index))}
       @input=${(event: Event) => this.handleCellInput(event, index)}
       @keydown=${(event: KeyboardEvent) => this.handleKeydown(event, index)}
       @focus=${(event: FocusEvent) => this.handleFocus(event, index)}
       @paste=${this.handlePaste}
+      @copy=${this.handleCopy}
+      @cut=${this.handleCopy}
+      @dragstart=${this.handleDrag}
       @compositionstart=${() => (this.composing = true)}
       @compositionend=${(event: Event) => this.handleCompositionEnd(event, index)}
     />`;
@@ -539,7 +723,7 @@ export class WarPinInput extends WarElement {
       part="cell"
       data-single
       type=${this.masked ? 'password' : 'text'}
-      inputmode=${numeric ? 'numeric' : 'text'}
+      inputmode=${this.keyboard}
       pattern=${numeric ? '[0-9]*' : '.*'}
       maxlength=${this.size}
       autocomplete=${enumOr(this.autocomplete, PIN_AUTOCOMPLETE, 'one-time-code')}
@@ -554,6 +738,9 @@ export class WarPinInput extends WarElement {
       .value=${live(this.value)}
       @input=${this.handleSingleInput}
       @paste=${this.handlePaste}
+      @copy=${this.handleCopy}
+      @cut=${this.handleCopy}
+      @dragstart=${this.handleDrag}
       @compositionstart=${() => (this.composing = true)}
       @compositionend=${(event: Event) => this.handleCompositionEnd(event, 0)}
     />`;
@@ -576,6 +763,7 @@ export class WarPinInput extends WarElement {
       part="base"
       role="group"
       aria-label=${this.label.trim() || this.localize.message('pinCode')}
+      @focusout=${this.handleFocusOut}
     >
       ${this.single ? this.renderSingle() : this.renderBoxes()}${toggle}
     </div>`;

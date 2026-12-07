@@ -22,6 +22,16 @@ type NativeElement = HTMLElement & {
   groups?: string | undefined;
   separator?: string;
   mask?: string | undefined;
+  wrap?: boolean;
+  allowCopy?: boolean;
+  undoable?: boolean;
+  undoLimit?: number;
+  autoFocus?: boolean;
+  focusFirstEmpty?: boolean;
+  tabMode?: 'group' | 'each';
+  caretStyle?: 'line' | 'block' | 'underline' | 'hidden';
+  inputMode?: 'auto' | 'numeric' | 'text' | 'tel' | 'decimal' | 'none';
+  disabledBoxes?: string;
   revealable?: boolean;
   revealed?: boolean;
   label?: string;
@@ -47,6 +57,16 @@ export interface WarPinInputProps extends Omit<
   | 'groups'
   | 'separator'
   | 'mask'
+  | 'wrap'
+  | 'allowCopy'
+  | 'undoable'
+  | 'undoLimit'
+  | 'autoFocus'
+  | 'focusFirstEmpty'
+  | 'tabMode'
+  | 'caretStyle'
+  | 'inputMode'
+  | 'disabledBoxes'
   | 'revealable'
   | 'revealed'
   | 'label'
@@ -72,6 +92,16 @@ export interface WarPinInputProps extends Omit<
   groups?: string | undefined;
   separator?: string;
   mask?: string | undefined;
+  wrap?: boolean;
+  allowCopy?: boolean;
+  undoable?: boolean;
+  undoLimit?: number;
+  autoFocus?: boolean;
+  focusFirstEmpty?: boolean;
+  tabMode?: 'group' | 'each';
+  caretStyle?: 'line' | 'block' | 'underline' | 'hidden';
+  inputMode?: 'auto' | 'numeric' | 'text' | 'tel' | 'decimal' | 'none';
+  disabledBoxes?: string;
   revealable?: boolean;
   revealed?: boolean;
   label?: string;
@@ -101,6 +131,16 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       groups,
       separator,
       mask,
+      wrap,
+      allowCopy,
+      undoable,
+      undoLimit,
+      autoFocus,
+      focusFirstEmpty,
+      tabMode,
+      caretStyle,
+      inputMode,
+      disabledBoxes,
       revealable,
       revealed,
       label,
@@ -135,6 +175,16 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       if (groups !== undefined) node.groups = groups;
       if (separator !== undefined) node.separator = separator;
       if (mask !== undefined) node.mask = mask;
+      if (wrap !== undefined) node.wrap = wrap;
+      if (allowCopy !== undefined) node.allowCopy = allowCopy;
+      if (undoable !== undefined) node.undoable = undoable;
+      if (undoLimit !== undefined) node.undoLimit = undoLimit;
+      if (autoFocus !== undefined) node.autoFocus = autoFocus;
+      if (focusFirstEmpty !== undefined) node.focusFirstEmpty = focusFirstEmpty;
+      if (tabMode !== undefined) node.tabMode = tabMode;
+      if (caretStyle !== undefined) node.caretStyle = caretStyle;
+      if (inputMode !== undefined) node.inputMode = inputMode;
+      if (disabledBoxes !== undefined) node.disabledBoxes = disabledBoxes;
       if (revealable !== undefined) node.revealable = revealable;
       if (revealed !== undefined) node.revealed = revealed;
       if (label !== undefined) node.label = label;

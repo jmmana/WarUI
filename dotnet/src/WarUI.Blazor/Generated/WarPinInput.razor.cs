@@ -32,6 +32,16 @@ public partial class WarPinInput : IAsyncDisposable
     [Parameter] public string? Groups { get; set; }
     [Parameter] public string? Separator { get; set; }
     [Parameter] public string? Mask { get; set; }
+    [Parameter] public bool? Wrap { get; set; }
+    [Parameter] public bool? AllowCopy { get; set; }
+    [Parameter] public bool? Undoable { get; set; }
+    [Parameter] public double? UndoLimit { get; set; }
+    [Parameter] public bool? AutoFocus { get; set; }
+    [Parameter] public bool? FocusFirstEmpty { get; set; }
+    [Parameter] public string? TabMode { get; set; }
+    [Parameter] public string? CaretStyle { get; set; }
+    [Parameter] public JsonElement? InputMode { get; set; }
+    [Parameter] public string? DisabledBoxes { get; set; }
     [Parameter] public bool? Revealable { get; set; }
     [Parameter] public bool? Revealed { get; set; }
     [Parameter] public string? Label { get; set; }
@@ -63,6 +73,15 @@ public partial class WarPinInput : IAsyncDisposable
         ["groups"] = Groups,
         ["separator"] = Separator,
         ["mask"] = Mask,
+        ["wrap"] = Wrap,
+        ["allow-copy"] = AllowCopy,
+        ["undoable"] = Undoable,
+        ["undo-limit"] = UndoLimit,
+        ["autofocus"] = AutoFocus,
+        ["focus-first-empty"] = FocusFirstEmpty,
+        ["tab-mode"] = TabMode,
+        ["caret-style"] = CaretStyle,
+        ["disabled-boxes"] = DisabledBoxes,
         ["revealable"] = Revealable,
         ["revealed"] = Revealed,
         ["label"] = Label,
@@ -103,6 +122,16 @@ public partial class WarPinInput : IAsyncDisposable
             ["groups"] = Groups,
             ["separator"] = Separator,
             ["mask"] = Mask,
+            ["wrap"] = Wrap,
+            ["allowCopy"] = AllowCopy,
+            ["undoable"] = Undoable,
+            ["undoLimit"] = UndoLimit,
+            ["autoFocus"] = AutoFocus,
+            ["focusFirstEmpty"] = FocusFirstEmpty,
+            ["tabMode"] = TabMode,
+            ["caretStyle"] = CaretStyle,
+            ["inputMode"] = InputMode,
+            ["disabledBoxes"] = DisabledBoxes,
             ["revealable"] = Revealable,
             ["revealed"] = Revealed,
             ["label"] = Label,
