@@ -35,6 +35,14 @@ type NativeElement = HTMLElement & {
   warningAt?: number | string | undefined;
   dangerAt?: number | string | undefined;
   compact?: boolean;
+  description?: string | undefined;
+  textAlt?: 'visible' | 'sr' | undefined;
+  verbosity?: 'off' | 'brief' | 'verbose';
+  motion?: 'auto' | 'reduce' | 'full';
+  keys?: boolean;
+  keyStep?: number | string | undefined;
+  hint?: string | undefined;
+  focusFallback?: string | undefined;
   hideWhenFinished?: boolean;
   earlyAccess?: number | string | undefined;
   resetOnActivity?: boolean;
@@ -117,6 +125,18 @@ export const WarCountdown = defineComponent({
       type: null as unknown as PropType<number | string | undefined>,
     },
     compact: { type: Boolean, default: undefined },
+    description: { type: null as unknown as PropType<string | undefined> },
+    textAlt: {
+      type: null as unknown as PropType<'visible' | 'sr' | undefined>,
+    },
+    verbosity: {
+      type: null as unknown as PropType<'off' | 'brief' | 'verbose'>,
+    },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    keys: { type: Boolean, default: undefined },
+    keyStep: { type: null as unknown as PropType<number | string | undefined> },
+    hint: { type: null as unknown as PropType<string | undefined> },
+    focusFallback: { type: null as unknown as PropType<string | undefined> },
     hideWhenFinished: { type: Boolean, default: undefined },
     earlyAccess: {
       type: null as unknown as PropType<number | string | undefined>,
@@ -211,6 +231,16 @@ export const WarCountdown = defineComponent({
         if (props.warningAt !== undefined) node.warningAt = props.warningAt;
         if (props.dangerAt !== undefined) node.dangerAt = props.dangerAt;
         if (props.compact !== undefined) node.compact = props.compact;
+        if (props.description !== undefined)
+          node.description = props.description;
+        if (props.textAlt !== undefined) node.textAlt = props.textAlt;
+        if (props.verbosity !== undefined) node.verbosity = props.verbosity;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.keys !== undefined) node.keys = props.keys;
+        if (props.keyStep !== undefined) node.keyStep = props.keyStep;
+        if (props.hint !== undefined) node.hint = props.hint;
+        if (props.focusFallback !== undefined)
+          node.focusFallback = props.focusFallback;
         if (props.hideWhenFinished !== undefined)
           node.hideWhenFinished = props.hideWhenFinished;
         if (props.earlyAccess !== undefined)
