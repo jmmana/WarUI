@@ -124,6 +124,42 @@ export interface XlsxHookContext {
   readonly range: string;
 }
 
+export interface XlsxPageSetup {
+  readonly size?: 'A4' | 'A3' | 'Letter' | 'Legal';
+  readonly orientation?: 'portrait' | 'landscape';
+  /** Inches. */
+  readonly margins?: { readonly top?: number; readonly right?: number; readonly bottom?: number; readonly left?: number };
+  /** Repeat the column header rows at the top of every printed page. */
+  readonly repeatHeaderRows?: boolean;
+  /** Printed page header/footer text; fields `{page}`, `{pages}`, `{date}`. */
+  readonly header?: string;
+  readonly footer?: string;
+}
+
+const paperCodes = { Letter: 1, Legal: 5, A3: 8, A4: 9 } as const;
+
+function printField(text: string): string {
+  return xmlEscape(
+    text
+      .replaceAll('&', '&&')
+      .replaceAll('{page}', '&P')
+      .replaceAll('{pages}', '&N')
+      .replaceAll('{date}', '&D'),
+  );
+}
+
+/** Native print settings: margins, paper, orientation, header and footer. */
+export function pageSetupXml(setup: XlsxPageSetup): string {
+  const m = setup.margins ?? {};
+  const margins = `<pageMargins left="${m.left ?? 0.7}" right="${m.right ?? 0.7}" top="${m.top ?? 0.75}" bottom="${m.bottom ?? 0.75}" header="0.3" footer="0.3"/>`;
+  const paper = `<pageSetup${setup.size ? ` paperSize="${paperCodes[setup.size]}"` : ''}${setup.orientation ? ` orientation="${setup.orientation}"` : ''}/>`;
+  const hf =
+    setup.header || setup.footer
+      ? `<headerFooter>${setup.header ? `<oddHeader>&amp;C${printField(setup.header)}</oddHeader>` : ''}${setup.footer ? `<oddFooter>&amp;C${printField(setup.footer)}</oddFooter>` : ''}</headerFooter>`
+      : '';
+  return margins + paper + hf;
+}
+
 export interface ExportBannerItem {
   readonly text: string;
   readonly style?: XlsxCellStyle;
@@ -241,6 +277,8 @@ export interface XlsxSheetBundle {
   readonly overrides: readonly (readonly [part: string, contentType: string])[];
   /** `_xlnm._FilterDatabase` range, without the sheet name. */
   readonly filterRange?: string;
+  /** Print titles, for example `$1:$2`. */
+  readonly printTitles?: string;
 }
 
 interface ExtraSheet {
@@ -352,6 +390,10 @@ export function packageXlsx(
                 `<Relationship Id="${rel.id}" Type="${rel.type}" Target="${xmlEscape(rel.target)}"${rel.external ? ' TargetMode="External"' : ''}/>`,
             )
             .join('')}</Relationships>`;
+      if (bundle.printTitles)
+        names.push(
+          `<definedName name="_xlnm.Print_Titles" localSheetId="${index}">${xmlEscape(`${quote(entry.name)}!${bundle.printTitles}`)}</definedName>`,
+        );
       if (bundle.filterRange)
         names.push(
           `<definedName name="_xlnm._FilterDatabase" localSheetId="${index}" hidden="1">${xmlEscape(`${quote(entry.name)}!${bundle.filterRange}`)}</definedName>`,

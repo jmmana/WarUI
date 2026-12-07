@@ -7,6 +7,7 @@ import {
 import { protectSpreadsheetValue } from './spreadsheet-formulas.js';
 import { inspectGridUrl } from './link-column.js';
 import {
+  pageSetupXml,
   cleanSheetName,
   cleanTableName,
   columnLetters,
@@ -25,6 +26,7 @@ import {
   type XlsxAutoFilterOptions,
   type XlsxHookContext,
   type XlsxNotesOptions,
+  type XlsxPageSetup,
   type XlsxProtectionOptions,
   type XlsxSheetBundle,
   type XlsxTableOptions,
@@ -93,6 +95,8 @@ export interface XlsxExportOptions extends Omit<GridExportOptions, 'format'> {
     readonly autoFilter?: boolean | XlsxAutoFilterOptions;
     /** GRID-A20-F34 */
     readonly protection?: XlsxProtectionOptions;
+    /** GRID-A20-F29: native print settings. */
+    readonly pageSetup?: XlsxPageSetup;
     /** GRID-A20-F36 */
     readonly notes?: XlsxNotesOptions;
     /** GRID-A20-F33: base URL that resolves relative links; without it they are skipped. */
@@ -834,6 +838,7 @@ export function buildXlsxSheet<TRow extends object>(
       .join('');
     autoFilterXml = `<autoFilter ref="${ref}">${columnsXml}</autoFilter>`;
   }
+  if (options.xlsx?.pageSetup) tail = pageSetupXml(options.xlsx.pageSetup) + tail;
   if (hyperlinks.length) tail = `<hyperlinks>${hyperlinks.join('')}</hyperlinks>${tail}`;
   if (notes.length) {
     const number = ++context.commentCount;
@@ -856,6 +861,7 @@ export function buildXlsxSheet<TRow extends object>(
     parts,
     overrides,
     ...(filterRange && { filterRange }),
+    ...(options.xlsx?.pageSetup?.repeatHeaderRows && headerRows > 0 && { printTitles: '$' + String(base + 1) + ':$' + String(headerLast) }),
   };
 }
 

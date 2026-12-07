@@ -2403,7 +2403,30 @@ export interface PdfWatermark {
     /** Default \`behind\` the table. */
     readonly layer?: 'behind' | 'above';
 }
+export interface PdfFontFace {
+    readonly family: string;
+    readonly src: PdfFontSource;
+    readonly style?: 'normal' | 'italic';
+    readonly weight?: number | 'normal' | 'bold';
+}
 export interface PdfExportOptions {
+    /** GRID-A20-F27: registered faces; tried in registration order, or in \`fontFallbacks\` order. */
+    readonly fonts?: readonly PdfFontFace[];
+    /** Family names in the order they are tried per character (families not listed follow). */
+    readonly fontFallbacks?: readonly string[];
+    /** Fonts are always subset to the glyphs used; \`false\` is rejected so a full font is never embedded by accident. */
+    readonly subsetFonts?: boolean;
+    /** GRID-A20-F55: text read by assistive technology as the table summary. */
+    readonly tableSummary?: string;
+    /** GRID-A20-F29: header text on every page; fields \`{page}\`, \`{pages}\`, \`{date}\`. The footer takes the same fields. */
+    readonly header?: string;
+    /** Date written for \`{date}\` (\`YYYY-MM-DD\`). Default: today. */
+    readonly date?: string;
+    /** A first page with a title and optional subtitle. */
+    readonly coverPage?: {
+        readonly title: string;
+        readonly subtitle?: string;
+    };
     /** GRID-A20-F37: text drawn across every page. */
     readonly watermark?: PdfWatermark;
     /** GRID-A20-F43: \`width\` (default) shrinks columns to the printable width; \`none\` applies \`scale\`; \`page\` is treated as \`width\`. */
@@ -4197,7 +4220,7 @@ export declare function logicalScrollStart(scrollLeft: number, scrollWidth: numb
 export declare function createViewportModel(options: ViewportModelOptions): ViewportModel;",
   "xlsx-export.d.ts": "import type { ColumnDef, GridApi } from './create-grid.js';
 import { type GridExportOptions } from './csv-export.js';
-import { type ExportBanner, type XlsxAutoFilterOptions, type XlsxHookContext, type XlsxNotesOptions, type XlsxProtectionOptions, type XlsxSheetBundle, type XlsxTableOptions, type XlsxWorkbookContext } from './xlsx-parts.js';
+import { type ExportBanner, type XlsxAutoFilterOptions, type XlsxHookContext, type XlsxNotesOptions, type XlsxPageSetup, type XlsxProtectionOptions, type XlsxSheetBundle, type XlsxTableOptions, type XlsxWorkbookContext } from './xlsx-parts.js';
 import { type ExportRowGrid } from './export-rows.js';
 import { type XlsxAutoWidth, type XlsxCellStyle, type XlsxHeaderPreset, type XlsxStyleWarning } from './xlsx-styles.js';
 export type XlsxCellType = 'string' | 'number' | 'boolean' | 'date';
@@ -4231,6 +4254,8 @@ export interface XlsxExportOptions extends Omit<GridExportOptions, 'format'> {
         readonly autoFilter?: boolean | XlsxAutoFilterOptions;
         /** GRID-A20-F34 */
         readonly protection?: XlsxProtectionOptions;
+        /** GRID-A20-F29: native print settings. */
+        readonly pageSetup?: XlsxPageSetup;
         /** GRID-A20-F36 */
         readonly notes?: XlsxNotesOptions;
         /** GRID-A20-F33: base URL that resolves relative links; without it they are skipped. */
@@ -4410,6 +4435,24 @@ export interface XlsxHookContext {
     /** A1 range of the data rows (below the header rows). */
     readonly range: string;
 }
+export interface XlsxPageSetup {
+    readonly size?: 'A4' | 'A3' | 'Letter' | 'Legal';
+    readonly orientation?: 'portrait' | 'landscape';
+    /** Inches. */
+    readonly margins?: {
+        readonly top?: number;
+        readonly right?: number;
+        readonly bottom?: number;
+        readonly left?: number;
+    };
+    /** Repeat the column header rows at the top of every printed page. */
+    readonly repeatHeaderRows?: boolean;
+    /** Printed page header/footer text; fields \`{page}\`, \`{pages}\`, \`{date}\`. */
+    readonly header?: string;
+    readonly footer?: string;
+}
+/** Native print settings: margins, paper, orientation, header and footer. */
+export declare function pageSetupXml(setup: XlsxPageSetup): string;
 export interface ExportBannerItem {
     readonly text: string;
     readonly style?: XlsxCellStyle;
@@ -4460,6 +4503,8 @@ export interface XlsxSheetBundle {
     readonly overrides: readonly (readonly [part: string, contentType: string])[];
     /** \`_xlnm._FilterDatabase\` range, without the sheet name. */
     readonly filterRange?: string;
+    /** Print titles, for example \`$1:$2\`. */
+    readonly printTitles?: string;
 }
 interface ExtraSheet {
     readonly name: string;
