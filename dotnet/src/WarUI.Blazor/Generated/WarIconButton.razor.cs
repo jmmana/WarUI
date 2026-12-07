@@ -75,6 +75,14 @@ public partial class WarIconButton : IAsyncDisposable
     [Parameter] public string? PersistStorage { get; set; }
     [Parameter] public string? Responsive { get; set; }
     [Parameter] public string? TabStop { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? TextAlt { get; set; }
+    [Parameter] public JsonElement? Verbosity { get; set; }
+    [Parameter] public string? FocusFallback { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTarget { get; set; }
+    [Parameter] public JsonElement? ItemPosition { get; set; }
+    [Parameter] public JsonElement? ItemCount { get; set; }
     [Parameter] public JsonElement? Action { get; set; }
     [Parameter] public EventCallback<WarIconButtonIconButtonClickDetail> OnIconButtonClick { get; set; }
     [Parameter] public EventCallback<WarIconButtonIconButtonToggleDetail> OnIconButtonToggle { get; set; }
@@ -132,6 +140,11 @@ public partial class WarIconButton : IAsyncDisposable
         ["persist-storage"] = PersistStorage,
         ["responsive"] = Responsive,
         ["tab-stop"] = TabStop,
+        ["description"] = Description,
+        ["text-alt"] = TextAlt,
+        ["focus-fallback"] = FocusFallback,
+        ["motion"] = Motion,
+        ["touch-target"] = TouchTarget,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -206,6 +219,14 @@ public partial class WarIconButton : IAsyncDisposable
             ["persistStorage"] = PersistStorage,
             ["responsive"] = Responsive,
             ["tabStop"] = TabStop,
+            ["description"] = Description,
+            ["textAlt"] = TextAlt,
+            ["verbosity"] = Verbosity,
+            ["focusFallback"] = FocusFallback,
+            ["motion"] = Motion,
+            ["touchTarget"] = TouchTarget,
+            ["itemPosition"] = ItemPosition,
+            ["itemCount"] = ItemCount,
             ["action"] = Action,
         });
     }
