@@ -1160,7 +1160,7 @@ export class WarIconButton extends WarElement {
   private wireBehaviour(): void {
     const stopPress = (): void => {
       this.timer('press');
-      clearInterval(this.timers['repeat'] as never);
+      clearInterval(this.timers['repeat']);
       this.timers['repeat'] = undefined;
     };
     const down = (event: Event): void => {
@@ -1183,7 +1183,7 @@ export class WarIconButton extends WarElement {
               () =>
                 this.emit('icon-button-repeat', { count: ++this.repeatCount }),
               Math.max(every, 20),
-            ) as never;
+            );
         },
         ms,
       );

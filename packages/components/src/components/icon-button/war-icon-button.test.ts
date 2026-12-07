@@ -856,7 +856,7 @@ test('ICON-A03-F01/F02 submit, link and controlled toggle', async () => {
   const el = await add({ toggle: '' });
   const seen: boolean[] = [];
   el.addEventListener('war-icon-button-toggle', (e) =>
-    seen.push((e as CustomEvent).detail.active),
+    seen.push((e as CustomEvent<{ active: boolean }>).detail.active),
   );
   click(el);
   expect(el.active).toBe(true);
@@ -939,10 +939,11 @@ test('ICON-A03-F07/F08 long press repeats and secondary actions', async () => {
   expect(rep).toHaveBeenCalledTimes(2);
   el.dispatchEvent(new MouseEvent('dblclick'));
   el.dispatchEvent(new MouseEvent('contextmenu', { cancelable: true }));
-  expect(sec.mock.calls.map((c) => c[0].detail.kind)).toEqual([
-    'double-click',
-    'context',
-  ]);
+  expect(
+    sec.mock.calls.map(
+      (c) => (c[0] as CustomEvent<{ kind: string }>).detail.kind,
+    ),
+  ).toEqual(['double-click', 'context']);
   vi.useRealTimers();
 });
 

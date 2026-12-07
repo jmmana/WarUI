@@ -77,7 +77,7 @@ export function claimShortcut(
   owner: object,
 ): { owners: readonly object[]; release: () => void } {
   let map = registry.get(doc);
-  if (!map) registry.set(doc, (map = new Map()));
+  if (!map) registry.set(doc, (map = new Map<string, object[]>()));
   const owners = map.get(id) ?? [];
   owners.push(owner);
   map.set(id, owners);
