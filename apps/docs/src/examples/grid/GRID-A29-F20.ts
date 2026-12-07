@@ -1,6 +1,6 @@
 import { createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { createPeople, mountGridDemo } from './_demo/index.js';
 
 const source = `const grid = createGrid({ rows, columns });
 grid.setSort([{ columnId: 'label', direction: 'asc' }]);
@@ -83,27 +83,7 @@ export default {
     'Exercise grid operations and inspect attempted network activity.',
   expectedBehavior:
     'Local sort, filter and export run with zero grid requests.',
-  controls: [
-    {
-      name: 'offline',
-      label: 'Block network APIs during audit',
-      type: 'checkbox',
-      default: false,
-    },
-    {
-      name: 'export',
-      label: 'Include CSV export',
-      type: 'checkbox',
-      default: true,
-    },
-    { name: 'theme', label: 'Switch theme', type: 'checkbox', default: false },
-    {
-      name: 'locale',
-      label: 'Spanish locale',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [],
   sources: {
     html: source,
@@ -112,75 +92,99 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(host, values) {
-    const doc = host.ownerDocument;
-    const window = doc.defaultView;
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Request monitor';
-    const headings = table.createTHead().insertRow();
-    for (const label of ['Type', 'Destination']) {
-      const header = doc.createElement('th');
-      header.scope = 'col';
-      header.textContent = label;
-      headings.append(header);
-    }
-    const monitor = table.createTBody();
-    const summary = doc.createElement('p');
-    summary.setAttribute('role', 'status');
-    summary.textContent = 'Ready to audit';
-    const preview = doc.createElement('pre');
-    preview.setAttribute('aria-label', 'Local grid output');
-    let running = false;
-    const run = action(doc, 'Run network audit', () => {
-      if (!window || running) return;
-      running = true;
-      monitor.replaceChildren();
-      let requests = 0;
-      const stop = auditNetwork(
-        window,
-        values.offline === true,
-        (kind, destination) => {
-          const entry = monitor.insertRow();
-          entry.insertCell().textContent = kind;
-          entry.insertCell().textContent = destination;
-          requests++;
-        },
-      );
-      try {
-        const grid = createGrid({
-          rows: [
-            { label: 'Medellín', amount: 100 },
-            { label: 'Bogotá', amount: 200 },
-          ],
-          getRowId: ({ label }) => label,
-          columns: [
-            { id: 'label', field: 'label' },
-            { id: 'amount', field: 'amount' },
-          ],
-          batching: 'sync',
-        });
-        grid.setSort([{ columnId: 'label', direction: 'asc' }]);
-        grid.setPipeline({ filter: ({ amount }) => amount > 100 });
-        const rows = grid.getVisibleRows();
-        preview.lang = values.locale ? 'es' : 'en';
-        preview.dataset.theme = values.theme ? 'dark' : 'light';
-        preview.textContent = rows
-          .map(
-            ({ label, amount }) =>
-              `${label}: ${new Intl.NumberFormat(preview.lang).format(amount)}`,
-          )
-          .join('\n');
-        if (values.export)
-          grid.exportData({ format: 'csv', fileName: 'offline' });
-        grid.dispose();
-      } finally {
-        window.setTimeout(() => {
-          stop();
-          summary.textContent = `${requests} grid requests`;
-          running = false;
-        }, 150);
-      }
+  render(host) {
+    const window = host.ownerDocument.defaultView;
+    type Row = { id: string; label: string; amount: number };
+    const data: Row[] = [
+      { id: 'medellin', label: 'Medellín', amount: 100 },
+      { id: 'bogota', label: 'Bogotá', amount: 200 },
+      ...createPeople(200).map(({ id, name, balance }) => ({
+        id: String(id),
+        label: name,
+        amount: Math.round(balance),
+      })),
+    ];
+    const settings = {
+      offline: false,
+      export: true,
+      theme: false,
+      locale: false,
+    };
+    const createLocalGrid = () => {
+      const lang = settings.locale ? 'es' : 'en';
+      return createGrid<Row>({
+        rows: data,
+        getRowId: ({ id }) => id,
+        defaultColDef: { sortable: true },
+        columns: [
+          { id: 'label', field: 'label', header: 'Label', width: 240 },
+          {
+            id: 'amount',
+            field: 'amount',
+            header: 'Amount',
+            width: 160,
+            valueFormatter: (value) =>
+              new Intl.NumberFormat(lang).format(Number(value)),
+          },
+        ],
+        batching: 'sync',
+      });
+    };
+    let grid = createLocalGrid();
+    const demo = mountGridDemo<Row>(host, {
+      grid,
+      label: 'Local grid output',
     });
-    host.append(run, summary, preview, table);
+    const rebuild = () => {
+      const next = createLocalGrid();
+      demo.setGrid(next);
+      grid.dispose();
+      grid = next;
+    };
+    demo.toggle('Block network APIs during audit', settings.offline, (on) => {
+      settings.offline = on;
+    });
+    demo.toggle('Include CSV export', settings.export, (on) => {
+      settings.export = on;
+    });
+    demo.toggle('Switch theme', settings.theme, (on) => {
+      settings.theme = on;
+      demo.view.element.dataset.theme = on ? 'dark' : 'light';
+    });
+    demo.toggle('Spanish locale', settings.locale, (on) => {
+      settings.locale = on;
+      rebuild();
+    });
+    const summary = demo.output('Audit result', 'Ready to audit', 'Audit');
+    const monitor = demo.log('Request monitor', 'Requests');
+    let running = false;
+    demo.button(
+      'Run network audit',
+      () => {
+        if (!window || running) return;
+        running = true;
+        monitor.clear();
+        const stop = auditNetwork(
+          window,
+          settings.offline,
+          (kind, destination) => monitor.add(`${kind} ${destination}`),
+        );
+        try {
+          rebuild();
+          grid.setSort([{ columnId: 'label', direction: 'asc' }]);
+          grid.setPipeline({ filter: ({ amount }) => amount > 100 });
+          demo.refresh();
+          if (settings.export)
+            grid.exportData({ format: 'csv', fileName: 'offline' });
+        } finally {
+          window.setTimeout(() => {
+            stop();
+            summary.value = `${monitor.size} grid requests`;
+            running = false;
+          }, 150);
+        }
+      },
+      { primary: true },
+    );
   },
 } satisfies Example;

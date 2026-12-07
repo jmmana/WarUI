@@ -12,6 +12,7 @@ import {
   type GridSecurityEventType,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const events = createGridSecurityEvents({ onSecurityEvent: (e) => siem.push(e), redactValues: true });
 createGridPatternFilter({ mode: 'regex', onFilterRejected: events.bridge('filter-rejected', appHandler) });`;
@@ -39,25 +40,7 @@ export default {
     'One local event stream for sanitized HTML, blocked URLs, guarded exports, rejected pastes and filters, and sensitive reveals. Nothing is transmitted.',
   expectedBehavior:
     'Each trigger emits one typed event in the console. With redactValues on, string values show as length and hash placeholders.',
-  controls: [
-    {
-      name: 'redactValues',
-      label: 'redactValues',
-      type: 'checkbox',
-      default: true,
-    },
-    {
-      name: 'severity',
-      label: 'Minimum severity',
-      type: 'select',
-      default: 'info',
-      options: [
-        { label: 'Info and above', value: 'info' },
-        { label: 'Warning and above', value: 'warning' },
-        { label: 'Critical only', value: 'critical' },
-      ],
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -97,27 +80,43 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(host, values) {
+  render(host) {
     const doc = host.ownerDocument;
-    const minimum = rank[values.severity as keyof typeof rank] ?? 0;
-
-    const log = doc.createElement('ol');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Security event console');
-    log.tabIndex = 0;
-    log.style.cssText =
-      'max-height:16rem;overflow:auto;margin:.75rem 0;padding:.5rem 1.5rem;border:1px solid currentColor;font-family:monospace;font-size:.85rem';
-
-    const events = createGridSecurityEvents({
-      redactValues: values.redactValues === true,
-      onSecurityEvent(event: GridSecurityEvent) {
-        if (rank[event.severity] < minimum) return;
-        const item = doc.createElement('li');
-        item.textContent = `#${event.sequence} ${event.type} [${event.severity}] ${JSON.stringify(event.detail)}`;
-        log.append(item);
-        log.scrollTop = log.scrollHeight;
-      },
+    const demo = mountGridDemo(host, { height: 260 });
+    const log = demo.log('Security event console', 'Security events');
+    let redactValues = true;
+    let minimum: number = rank.info;
+    const createEvents = () =>
+      createGridSecurityEvents({
+        redactValues,
+        onSecurityEvent(event: GridSecurityEvent) {
+          if (rank[event.severity] < minimum) return;
+          log.add(
+            `#${event.sequence} ${event.type} [${event.severity}] ${JSON.stringify(event.detail)}`,
+          );
+        },
+      });
+    let events = createEvents();
+    const reset = () => {
+      log.clear();
+      events = createEvents();
+    };
+    demo.toggle('redactValues', redactValues, (on) => {
+      redactValues = on;
+      reset();
     });
+    demo.select(
+      'Minimum severity',
+      [
+        ['info', 'Info and above'],
+        ['warning', 'Warning and above'],
+        ['critical', 'Critical only'],
+      ],
+      (value) => {
+        minimum = rank[value as keyof typeof rank] ?? 0;
+        reset();
+      },
+    );
 
     const cell = () => doc.createElement('td');
     const grid = createGrid({
@@ -191,16 +190,6 @@ export default {
       'rate-limited': () => undefined,
     };
 
-    const bar = doc.createElement('div');
-    bar.setAttribute('role', 'group');
-    bar.setAttribute('aria-label', 'Event triggers');
-    for (const t of triggers) {
-      const button = doc.createElement('button');
-      button.type = 'button';
-      button.textContent = t.label;
-      button.addEventListener('click', actions[t.type]);
-      bar.append(button, ' ');
-    }
-    host.append(bar, log);
+    for (const t of triggers) demo.button(t.label, () => actions[t.type]());
   },
 } satisfies Example;

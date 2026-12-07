@@ -10,11 +10,6 @@ import { describe, expect, it } from 'vitest';
  * convert one, delete it from the list (the last test enforces that).
  */
 const pending: readonly string[] = [
-  'GRID-A29-F18',
-  'GRID-A29-F19',
-  'GRID-A29-F20',
-  'GRID-A29-F21',
-  'GRID-A29-F22',
 ];
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..');
