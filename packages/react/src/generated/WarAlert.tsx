@@ -32,6 +32,27 @@ type NativeElement = HTMLElement & {
   collapsed?: boolean;
   dismissible?: boolean;
   open?: boolean;
+  heading?: string;
+  description?: string;
+  media?: string;
+  mediaAlt?: string;
+  mediaPosition?: 'start' | 'end' | 'top' | 'bottom';
+  closable?: boolean;
+  closeButton?: boolean;
+  singleLine?: boolean;
+  compact?: boolean;
+  maxLines?: number;
+  expandable?: boolean;
+  expanded?: boolean;
+  showMoreLabel?: string;
+  showLessLabel?: string;
+  timestamp?: string;
+  meta?: string;
+  code?: boolean;
+  loading?: boolean;
+  messages?: string[] | undefined;
+  priority?: 'all' | 'primary' | 'auto';
+  detailsOpen?: boolean;
 };
 
 export interface WarAlertProps extends Omit<
@@ -59,6 +80,27 @@ export interface WarAlertProps extends Omit<
   | 'collapsed'
   | 'dismissible'
   | 'open'
+  | 'heading'
+  | 'description'
+  | 'media'
+  | 'mediaAlt'
+  | 'mediaPosition'
+  | 'closable'
+  | 'closeButton'
+  | 'singleLine'
+  | 'compact'
+  | 'maxLines'
+  | 'expandable'
+  | 'expanded'
+  | 'showMoreLabel'
+  | 'showLessLabel'
+  | 'timestamp'
+  | 'meta'
+  | 'code'
+  | 'loading'
+  | 'messages'
+  | 'priority'
+  | 'detailsOpen'
   | 'onDismiss'
 > {
   severity?: string | undefined;
@@ -84,6 +126,27 @@ export interface WarAlertProps extends Omit<
   collapsed?: boolean;
   dismissible?: boolean;
   open?: boolean;
+  heading?: string;
+  description?: string;
+  media?: string;
+  mediaAlt?: string;
+  mediaPosition?: 'start' | 'end' | 'top' | 'bottom';
+  closable?: boolean;
+  closeButton?: boolean;
+  singleLine?: boolean;
+  compact?: boolean;
+  maxLines?: number;
+  expandable?: boolean;
+  expanded?: boolean;
+  showMoreLabel?: string;
+  showLessLabel?: string;
+  timestamp?: string;
+  meta?: string;
+  code?: boolean;
+  loading?: boolean;
+  messages?: string[] | undefined;
+  priority?: 'all' | 'primary' | 'auto';
+  detailsOpen?: boolean;
   onDismiss?: (event: CustomEvent<unknown>) => void;
 }
 
@@ -113,6 +176,27 @@ export const WarAlert = forwardRef<HTMLElement, WarAlertProps>(
       collapsed,
       dismissible,
       open,
+      heading,
+      description,
+      media,
+      mediaAlt,
+      mediaPosition,
+      closable,
+      closeButton,
+      singleLine,
+      compact,
+      maxLines,
+      expandable,
+      expanded,
+      showMoreLabel,
+      showLessLabel,
+      timestamp,
+      meta,
+      code,
+      loading,
+      messages,
+      priority,
+      detailsOpen,
       onDismiss,
       ...attributes
     },
@@ -147,6 +231,27 @@ export const WarAlert = forwardRef<HTMLElement, WarAlertProps>(
       if (collapsed !== undefined) node.collapsed = collapsed;
       if (dismissible !== undefined) node.dismissible = dismissible;
       if (open !== undefined) node.open = open;
+      if (heading !== undefined) node.heading = heading;
+      if (description !== undefined) node.description = description;
+      if (media !== undefined) node.media = media;
+      if (mediaAlt !== undefined) node.mediaAlt = mediaAlt;
+      if (mediaPosition !== undefined) node.mediaPosition = mediaPosition;
+      if (closable !== undefined) node.closable = closable;
+      if (closeButton !== undefined) node.closeButton = closeButton;
+      if (singleLine !== undefined) node.singleLine = singleLine;
+      if (compact !== undefined) node.compact = compact;
+      if (maxLines !== undefined) node.maxLines = maxLines;
+      if (expandable !== undefined) node.expandable = expandable;
+      if (expanded !== undefined) node.expanded = expanded;
+      if (showMoreLabel !== undefined) node.showMoreLabel = showMoreLabel;
+      if (showLessLabel !== undefined) node.showLessLabel = showLessLabel;
+      if (timestamp !== undefined) node.timestamp = timestamp;
+      if (meta !== undefined) node.meta = meta;
+      if (code !== undefined) node.code = code;
+      if (loading !== undefined) node.loading = loading;
+      if (messages !== undefined) node.messages = messages;
+      if (priority !== undefined) node.priority = priority;
+      if (detailsOpen !== undefined) node.detailsOpen = detailsOpen;
       const handleonDismiss = (event: Event) => {
         onDismiss?.(event as CustomEvent<unknown>);
       };

@@ -109,6 +109,27 @@ export class WarAlert extends WarElement {
     collapsed: { type: Boolean },
     dismissible: { type: Boolean },
     open: { converter: defaultTrue, reflect: true },
+    heading: { type: String },
+    description: { type: String },
+    media: { type: String },
+    mediaAlt: { type: String, attribute: 'media-alt' },
+    mediaPosition: { type: String, attribute: 'media-position' },
+    closable: { type: Boolean },
+    closeButton: { attribute: 'close-button', converter: defaultTrue },
+    singleLine: { type: Boolean, attribute: 'single-line', reflect: true },
+    compact: { type: Boolean },
+    maxLines: { type: Number, attribute: 'max-lines' },
+    expandable: { type: Boolean },
+    expanded: { type: Boolean, reflect: true },
+    showMoreLabel: { type: String, attribute: 'show-more-label' },
+    showLessLabel: { type: String, attribute: 'show-less-label' },
+    timestamp: { type: String },
+    meta: { type: String },
+    code: { type: Boolean },
+    loading: { type: Boolean, reflect: true },
+    messages: { attribute: false },
+    priority: { type: String },
+    detailsOpen: { state: true },
   };
 
   static override styles = [WarElement.styles, alertStyles];
@@ -146,6 +167,27 @@ export class WarAlert extends WarElement {
   declare collapsed: boolean;
   declare dismissible: boolean;
   declare open: boolean;
+  declare heading: string;
+  declare description: string;
+  declare media: string;
+  declare mediaAlt: string;
+  declare mediaPosition: 'start' | 'end' | 'top' | 'bottom';
+  declare closable: boolean;
+  declare closeButton: boolean;
+  declare singleLine: boolean;
+  declare compact: boolean;
+  declare maxLines: number;
+  declare expandable: boolean;
+  declare expanded: boolean;
+  declare showMoreLabel: string;
+  declare showLessLabel: string;
+  declare timestamp: string;
+  declare meta: string;
+  declare code: boolean;
+  declare loading: boolean;
+  declare messages: string[] | undefined;
+  declare priority: 'all' | 'primary' | 'auto';
+  declare detailsOpen: boolean;
 
   private readonly localize = new LocalizeController(this);
   private readonly severityContext = new SeverityContext(this, () =>
@@ -171,6 +213,27 @@ export class WarAlert extends WarElement {
     this.collapsed = false;
     this.dismissible = false;
     this.open = true;
+    this.heading = '';
+    this.description = '';
+    this.media = '';
+    this.mediaAlt = '';
+    this.mediaPosition = 'start';
+    this.closable = false;
+    this.closeButton = true;
+    this.singleLine = false;
+    this.compact = false;
+    this.maxLines = 0;
+    this.expandable = false;
+    this.expanded = false;
+    this.showMoreLabel = 'Show more';
+    this.showLessLabel = 'Show less';
+    this.timestamp = '';
+    this.meta = '';
+    this.code = false;
+    this.loading = false;
+    this.messages = undefined;
+    this.priority = 'all';
+    this.detailsOpen = false;
   }
 
   /** Resolved name after severity registration, optional inheritance and fallback. */
@@ -396,6 +459,40 @@ export class WarAlert extends WarElement {
       : (definition.label ?? name);
   }
 
+  private clamped(): boolean {
+    return this.maxLines > 0 && !(this.expandable && this.expanded);
+  }
+
+  private renderMessages() {
+    const list = Array.isArray(this.messages) ? this.messages : [];
+    return list.length
+      ? html`<ul part="messages">
+          ${list.map((text) => html`<li>${text}</li>`)}
+        </ul>`
+      : nothing;
+  }
+
+  private renderSecondary() {
+    const hidden = this.priority !== 'all' && !this.detailsOpen;
+    return html`<span
+        part="secondary"
+        data-priority=${this.priority}
+        ?data-collapsed=${hidden}
+        ><slot name="secondary"></slot></span
+      >${this.priority !== 'all'
+        ? html`<button
+            type="button"
+            part="details"
+            aria-expanded=${String(this.detailsOpen)}
+            @click=${() => {
+              this.detailsOpen = !this.detailsOpen;
+            }}
+          >
+            ${this.detailsOpen ? this.showLessLabel : this.showMoreLabel}
+          </button>`
+        : nothing}`;
+  }
+
   override render() {
     const visible = this.open && !this.collapsed;
     const name = this.effectiveSeverity;
@@ -406,7 +503,9 @@ export class WarAlert extends WarElement {
       WAR_APPEARANCES,
       enumOr(this.variant, WAR_APPEARANCES, 'soft'),
     );
-    const density = enumOr(this.density, DENSITIES, 'comfortable');
+    const density = this.compact
+      ? 'compact'
+      : enumOr(this.density, DENSITIES, 'comfortable');
     const politeness = enumOr(
       this.politeness,
       ALERT_POLITENESS,
@@ -449,17 +548,60 @@ export class WarAlert extends WarElement {
           ${
             visible
               ? html`${this.renderIcon(definition.icon)}
-                  <div part="content">
-                    <span class="sr-only"
-                      >${this.severityLabel(name, definition)}. </span
-                    ><slot></slot>
+                  <div
+                    part="content"
+                    data-media-position=${this.media ? this.mediaPosition : nothing}
+                    ?data-single-line=${this.singleLine}
+                    ?data-code=${this.code}
+                    aria-busy=${this.loading ? 'true' : nothing}
+                  >
+                    ${this.media
+                      ? html`<img part="media" src=${this.media} alt=${this.mediaAlt} />`
+                      : nothing}
+                    <div part="text">
+                      <span class="sr-only"
+                        >${this.severityLabel(name, definition)}. </span
+                      >${this.loading
+                        ? html`<span part="skeleton" aria-hidden="true"
+                            ><i></i><i></i></span
+                          >`
+                        : html`${this.heading
+                            ? html`<strong part="title">${this.heading}</strong>`
+                            : nothing}${this.description
+                            ? html`<span part="description">${this.description}</span>`
+                            : nothing}<span
+                            part="body"
+                            data-clamped=${this.clamped() ? 'true' : nothing}
+                            style=${this.clamped() ? `--alert-lines:${this.maxLines}` : nothing}
+                            ><slot></slot>${this.renderMessages()}</span
+                          >${this.expandable && this.maxLines > 0
+                            ? html`<button
+                                type="button"
+                                part="expand"
+                                aria-expanded=${String(this.expanded)}
+                                @click=${() => {
+                                  this.expanded = !this.expanded;
+                                }}
+                              >
+                                ${this.expanded ? this.showLessLabel : this.showMoreLabel}
+                              </button>`
+                            : nothing}${this.renderSecondary()}${this.timestamp || this.meta
+                            ? html`<span part="meta"
+                                >${this.timestamp
+                                  ? html`<time datetime=${this.timestamp}
+                                      >${this.timestamp}</time
+                                    >`
+                                  : nothing}${this.timestamp && this.meta ? ' · ' : ''}${this.meta}</span
+                              >`
+                            : nothing}`}
+                    </div>
                   </div>`
               : nothing
           }
         </div>
         ${visible ? html`<span part="actions"><slot name="actions"></slot></span>` : nothing}
         ${
-          visible && this.dismissible
+          visible && (this.dismissible || this.closable) && this.closeButton
             ? html`<button
                 part="close"
                 type="button"

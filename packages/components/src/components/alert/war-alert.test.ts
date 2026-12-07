@@ -315,3 +315,45 @@ test('ALER-A01-F09 keeps one live region mounted through collapse, dismissal and
   expect(part(alert, 'message')).toBe(region);
   expect(alert.shadowRoot?.querySelectorAll('[aria-live]')).toHaveLength(1);
 });
+
+test('ALER-A02 composes title, description, media, meta, messages and clamping', async () => {
+  const alert = await make({
+    heading: 'Update',
+    description: 'Details',
+    media: 'https://example.com/a.png',
+    mediaPosition: 'top',
+    timestamp: '2026-12-07',
+    meta: 'System',
+    messages: ['one', 'two'],
+    maxLines: 2,
+    expandable: true,
+    closable: true,
+  });
+  expect(part(alert, 'title')?.textContent).toBe('Update');
+  expect(part(alert, 'description')?.textContent).toBe('Details');
+  expect(part(alert, 'media')?.getAttribute('src')).toContain('a.png');
+  expect(part(alert, 'content')?.getAttribute('data-media-position')).toBe('top');
+  expect(part(alert, 'meta')?.textContent).toContain('System');
+  expect(alert.shadowRoot?.querySelectorAll('[part="messages"] li')).toHaveLength(2);
+  expect(part(alert, 'body')?.getAttribute('data-clamped')).toBe('true');
+  part(alert, 'expand')?.click();
+  await alert.updateComplete;
+  expect(part(alert, 'body')?.hasAttribute('data-clamped')).toBe(false);
+  expect(part(alert, 'close')).not.toBeNull();
+  alert.closeButton = false;
+  await alert.updateComplete;
+  expect(part(alert, 'close')).toBeNull();
+});
+
+test('ALER-A02 loading shows a skeleton and priority collapses secondary content', async () => {
+  const alert = await make({ loading: true, priority: 'primary', compact: true, singleLine: true });
+  expect(part(alert, 'skeleton')).not.toBeNull();
+  expect(part(alert, 'content')?.getAttribute('aria-busy')).toBe('true');
+  expect(part(alert, 'base')?.getAttribute('data-density')).toBe('compact');
+  alert.loading = false;
+  await alert.updateComplete;
+  expect(part(alert, 'secondary')?.hasAttribute('data-collapsed')).toBe(true);
+  part(alert, 'details')?.click();
+  await alert.updateComplete;
+  expect(part(alert, 'secondary')?.hasAttribute('data-collapsed')).toBe(false);
+});
