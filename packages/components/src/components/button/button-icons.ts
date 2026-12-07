@@ -19,11 +19,22 @@ const NAMED_START_ICONS: ReadonlyMap<string, string> = new Map([
   ['error', 'm9 9 6 6m0-6-6 6M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z'],
   ['close', 'm6 6 12 12M18 6 6 18'],
   ['arrow-right', 'M5 12h14m-6-6 6 6-6 6'],
+  ['arrow-left', 'M19 12H5m6-6-6 6 6 6'],
+  ['chevron-right', 'm9 6 6 6-6 6'],
+  ['chevron-left', 'm15 6-6 6 6 6'],
 ]);
 
-function renderSvgPath(path: string): TemplateResult {
+const DIRECTIONAL_ICONS = new Set([
+  'arrow-right',
+  'arrow-left',
+  'chevron-right',
+  'chevron-left',
+]);
+
+function renderSvgPath(path: string, directional = false): TemplateResult {
   return html`<svg
     part="intent-icon"
+    ?data-directional=${directional}
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
@@ -45,8 +56,9 @@ export function renderButtonStartGraphic(
   const custom = typeof startIcon === 'string' ? startIcon.trim() : '';
   if (custom) {
     const path = NAMED_START_ICONS.get(custom);
+    const directional = DIRECTIONAL_ICONS.has(custom);
     return path
-      ? renderSvgPath(path)
+      ? renderSvgPath(path, directional)
       : html`<span part="intent-icon" aria-hidden="true">${custom}</span>`;
   }
   if (!intentIcon) return nothing;

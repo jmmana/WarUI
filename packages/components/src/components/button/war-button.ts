@@ -15,7 +15,6 @@ import {
   enumOr,
   toneStyles,
   type WarAppearance,
-  type WarSize,
   type WarTone,
 } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
@@ -31,10 +30,53 @@ import {
   type ButtonContrastMode,
   type WarButtonContrastWarning,
 } from './button-colors.js';
+import {
+  resolveButtonProviderConfig,
+  watchButtonConfig,
+} from './button-config.js';
 import { renderButtonStartGraphic } from './button-icons.js';
+import {
+  BUTTON_CONTENT_ALIGNS,
+  BUTTON_DENSITIES,
+  BUTTON_HIT_AREA_POINTERS,
+  BUTTON_ICON_ALIGNS,
+  BUTTON_OVERFLOWS,
+  BUTTON_RESPONSIVE_MODES,
+  BUTTON_SELF_ALIGNS,
+  BUTTON_SHAPES,
+  BUTTON_SIZES,
+  BUTTON_TEXT_ALIGNS,
+  buildResponsiveCss,
+  collectUnknownBreakpointKeys,
+  findContainerAncestor,
+  isBreakpointMap,
+  isCustomSizeObject,
+  normalizeCssLength,
+  parseJsonAttr,
+  parseLengthApproxPx,
+  resolveBreakpointSeries,
+  resolveHitAreaLength,
+  type ResponsiveRuleInput,
+  type WarButtonBreakpointKey,
+  type WarButtonBreakpointMap,
+  type WarButtonBreakpoints,
+  type WarButtonContentAlign,
+  type WarButtonCustomSize,
+  type WarButtonDensity,
+  type WarButtonHitArea,
+  type WarButtonHitAreaPointer,
+  type WarButtonIconAlign,
+  type WarButtonNamedSize,
+  type WarButtonOverflow,
+  type WarButtonResponsiveMode,
+  type WarButtonSelfAlign,
+  type WarButtonShape,
+  type WarButtonSize,
+  type WarButtonStableWidth,
+  type WarButtonTextAlign,
+} from './button-layout.js';
 import { buttonStyles } from './button-styles.js';
 
-const BUTTON_SIZES = ['sm', 'md', 'lg'] as const satisfies readonly WarSize[];
 const LOADING_LABELS = ['keep', 'hide', 'replace'] as const;
 const VISUAL_VARIANTS = [
   'solid',
@@ -60,13 +102,33 @@ export type WarButtonIntent =
   | (typeof BUILTIN_BUTTON_INTENTS)[number]
   | 'custom'
   | (string & {});
-export type WarButtonSize = (typeof BUTTON_SIZES)[number];
+export type {
+  WarButtonBreakpointKey,
+  WarButtonBreakpointMap,
+  WarButtonBreakpoints,
+  WarButtonContentAlign,
+  WarButtonCustomSize,
+  WarButtonDensity,
+  WarButtonHitArea,
+  WarButtonHitAreaPointer,
+  WarButtonIconAlign,
+  WarButtonNamedSize,
+  WarButtonOverflow,
+  WarButtonResponsiveMode,
+  WarButtonSelfAlign,
+  WarButtonShape,
+  WarButtonSize,
+  WarButtonStableWidth,
+  WarButtonTextAlign,
+};
 export type WarButtonType = WarButton['type'];
 export type WarButtonUnderline = (typeof LINK_UNDERLINES)[number];
 export type WarButtonContrastMode = ButtonContrastMode;
 export type WarButtonTheme = (typeof BUTTON_THEMES)[number];
 export type WarButtonColorScheme = (typeof COLOR_SCHEMES)[number];
 export type WarButtonForcedState = (typeof FORCED_STATES)[number];
+
+let nextTooltipId = 0;
 
 export interface WarButtonDevWarning {
   readonly code: string;
@@ -120,7 +182,8 @@ function resolveAncestorInverse(host: HTMLElement): boolean {
 
 /**
  * Themed native button or link supporting visual variants, semantic intents,
- * custom contrast-safe colors, inverse surfaces, elevation, gradients, and toggle states.
+ * custom contrast-safe colors, inverse surfaces, elevation, gradients, toggle states,
+ * and responsive sizing, shapes, density, truncation, hit-area, and provider defaults.
  * @tag war-button
  * @attr {string} variant - Visual variant (`solid | tonal | outlined | ghost | link | elevated | gradient`, plus legacy `primary | secondary | tertiary | danger`). Defaults to `solid`.
  * @attr {string} intent - Semantic intent (`primary | secondary | neutral | success | warning | danger | info | custom`, or a registered intent name). Defaults to `primary`.
@@ -140,12 +203,31 @@ function resolveAncestorInverse(host: HTMLElement): boolean {
  * @attr {string} as - Force rendered element tag (`button | a`).
  * @attr {boolean} focusable-when-disabled - Alias of `soft-disabled`: keep in tab order with `aria-disabled="true"`.
  * @attr {boolean} intent-icon - Render the default decorative icon for built-in intents when no start slot or `start-icon` is present.
- * @attr {string} start-icon - Named icon (`primary | secondary | neutral | success | warning | danger | info | plus | check | error | close | arrow-right`) or glyph.
+ * @attr {string} start-icon - Named icon (`primary | secondary | neutral | success | warning | danger | info | plus | check | error | close | arrow-right | arrow-left | chevron-right | chevron-left`) or glyph.
  * @attr {string} theme - Theme override (`auto | light | dark | high-contrast`).
  * @attr {string} color-scheme - Color scheme adaptation (`light | dark | system`).
  * @attr {boolean} forced-colors - Emulate Windows forced-colors mode.
  * @attr {string} forced-state - Force interaction visual state (`rest | hover | active | focus | disabled`).
- * @attr {WarButtonSize} size - Size of the control (`sm | md | lg`, subset of the shared size scale; invalid values fall back to `md`).
+ * @attr {string} size - Size of the control (`xs | sm | md | lg | xl`, custom size object, or breakpoint map; invalid values fall back to `md`).
+ * @attr {string} density - Density mode (`compact | comfortable | spacious`, or breakpoint map). Defaults to `comfortable`.
+ * @attr {string} shape - Corner shape (`default | square | rounded | pill | circle`, or breakpoint map). Defaults to `default`.
+ * @attr {string} icon-size - Override size for icons and spinner without changing button height.
+ * @attr {boolean} fluid - Grow and shrink inside flex/grid containers (`flex: 1 1 0`, `place-self: stretch`).
+ * @attr {string} self-align - Grid self-alignment (`stretch | start | center | end`).
+ * @attr {string} min-width - Minimum inline size (`CSS length` or `number` px).
+ * @attr {string} max-width - Maximum inline size (`CSS length` or `number` px).
+ * @attr {string} overflow - Label overflow mode (`visible | ellipsis | wrap | clip`, or breakpoint map). Defaults to `visible`.
+ * @attr {boolean} truncate-tooltip - Show full label tooltip on hover/focus when truncated.
+ * @attr {number} max-lines - Maximum lines before clamping with ellipsis in `overflow="wrap"` mode.
+ * @attr {string} icon-align - Vertical icon alignment for multi-line labels (`center | top`). Defaults to `center`.
+ * @attr {string} text-align - Text alignment inside multi-line labels (`start | center | end`).
+ * @attr {string} content-align - Logical horizontal alignment (`start | center | end | space-between`, or breakpoint map). Defaults to `center`.
+ * @attr {boolean} mirror-icons-in-rtl - Mirror directional icons in RTL contexts.
+ * @attr {string} responsive - Responsive breakpoint source (`viewport | container`). Defaults to `viewport`.
+ * @attr {string} container-name - Optional named CSS container when `responsive="container"`.
+ * @attr {string} hit-area - Minimum touch target (`none | aa | aaa` or CSS length/px) independent of visual bounds.
+ * @attr {string} hit-area-pointer - When hit-area extension activates (`always | coarse`). Defaults to `always`.
+ * @attr {string} stable-width - Keep width stable across label/state changes (`false | true | lock | string[]`).
  * @attr {WarTone} tone - Legacy semantic colour role; maps to `intent` when `intent` is omitted.
  * @attr {WarAppearance} appearance - Legacy fill treatment (`filled | outlined | soft`); maps to `variant` when `variant` is omitted.
  * @attr {boolean} full-width - Fill the available inline space.
@@ -172,27 +254,37 @@ function resolveAncestorInverse(host: HTMLElement): boolean {
  * @slot end - Trailing content.
  * @fires {CustomEvent<{type:string}>} war-click - Cancelable event before activation.
  * @fires {CustomEvent<{pressed:boolean}>} war-button-pressed-change - Fired when a standalone toggle button changes `pressed`.
+ * @fires {CustomEvent<{truncated:boolean}>} war-button-overflow-change - Fired when label truncation starts or stops.
  * @fires {CustomEvent<{ratio:number;required:number;foreground:string;background:string;variant:string;intent:string}>} war-button-contrast-warning - Fired when custom or gradient label contrast falls below 4.5:1.
  * @fires {CustomEvent<{code:string;message:string;prop:string;value:string;suggestion:string}>} war-button-dev-warning - Fired in development mode for invalid props or conflicting modifiers.
  * @csspart base - Native control.
  * @csspart label - Label wrapper.
+ * @csspart label-slot - Slot wrapper inside label when `stable-width` candidates are used.
+ * @csspart label-candidate - Hidden candidate text for `stable-width` width reservation.
  * @csspart start - Leading content wrapper.
  * @csspart end - Trailing content wrapper.
  * @csspart intent-icon - Built-in intent or start icon graphic.
  * @csspart spinner - Loading indicator.
+ * @csspart tooltip - Full-label tooltip displayed when truncated and `truncate-tooltip` is set.
  * @cssprop --war-button-background - Custom background.
  * @cssprop --war-button-foreground - Custom foreground.
  * @cssprop --war-button-border - Custom border color.
  * @cssprop --war-button-border-width - Border width.
  * @cssprop --war-button-radius - Corner radius of the control (set by WarButtonGroup to join buttons).
+ * @cssprop --war-button-radius-rounded - Corner radius when `shape="rounded"`.
+ * @cssprop --war-button-height - Explicit button height.
  * @cssprop --war-button-padding-inline - Inline padding of the button.
  * @cssprop --war-button-padding-block - Block padding of the button.
  * @cssprop --war-button-min-height - Minimum block size.
  * @cssprop --war-button-min-width - Minimum inline size.
+ * @cssprop --war-button-max-width - Maximum inline size.
+ * @cssprop --war-button-icon-size - Icon and spinner size.
+ * @cssprop --war-button-density-scale - Density scale factor.
  * @cssprop --war-button-gap - Gap between start, label, and end content.
  * @cssprop --war-button-font-family - Font family.
  * @cssprop --war-button-font-size - Font size.
  * @cssprop --war-button-font-weight - Font weight.
+ * @cssprop --war-button-line-height - Line height when `overflow="wrap"`.
  * @cssprop --war-button-shadow - Box shadow override.
  * @cssprop --war-button-hover-opacity - State-layer opacity on hover.
  * @cssprop --war-button-active-opacity - State-layer opacity on active press.
@@ -249,10 +341,124 @@ export class WarButton extends WarElement {
     colorScheme: { attribute: 'color-scheme', reflect: true },
     forcedColors: { type: Boolean, attribute: 'forced-colors', reflect: true },
     forcedState: { attribute: 'forced-state', reflect: true },
-    size: { reflect: true },
+    size: {
+      reflect: true,
+      converter: {
+        fromAttribute: (value: string | null) => {
+          if (value === null) return undefined;
+          const parsed = parseJsonAttr(value);
+          return parsed !== undefined ? parsed : value;
+        },
+        toAttribute: (value: unknown) =>
+          typeof value === 'string' ? value : null,
+      },
+    },
+    density: {
+      reflect: true,
+      converter: {
+        fromAttribute: (value: string | null) => {
+          if (value === null) return undefined;
+          const parsed = parseJsonAttr(value);
+          return parsed !== undefined ? parsed : value;
+        },
+        toAttribute: (value: unknown) =>
+          typeof value === 'string' ? value : null,
+      },
+    },
+    shape: {
+      reflect: true,
+      converter: {
+        fromAttribute: (value: string | null) => {
+          if (value === null) return undefined;
+          const parsed = parseJsonAttr(value);
+          return parsed !== undefined ? parsed : value;
+        },
+        toAttribute: (value: unknown) =>
+          typeof value === 'string' ? value : null,
+      },
+    },
+    iconSize: { attribute: 'icon-size', reflect: true },
+    fluid: { type: Boolean, reflect: true },
+    selfAlign: { attribute: 'self-align', reflect: true },
+    minWidth: { attribute: 'min-width', reflect: true },
+    maxWidth: { attribute: 'max-width', reflect: true },
+    overflow: {
+      reflect: true,
+      converter: {
+        fromAttribute: (value: string | null) => {
+          if (value === null) return undefined;
+          const parsed = parseJsonAttr(value);
+          return parsed !== undefined ? parsed : value;
+        },
+        toAttribute: (value: unknown) =>
+          typeof value === 'string' ? value : null,
+      },
+    },
+    truncateTooltip: {
+      type: Boolean,
+      attribute: 'truncate-tooltip',
+      reflect: true,
+    },
+    maxLines: { type: Number, attribute: 'max-lines', reflect: true },
+    iconAlign: { attribute: 'icon-align', reflect: true },
+    textAlign: { attribute: 'text-align', reflect: true },
+    contentAlign: {
+      attribute: 'content-align',
+      reflect: true,
+      converter: {
+        fromAttribute: (value: string | null) => {
+          if (value === null) return undefined;
+          const parsed = parseJsonAttr(value);
+          return parsed !== undefined ? parsed : value;
+        },
+        toAttribute: (value: unknown) =>
+          typeof value === 'string' ? value : null,
+      },
+    },
+    mirrorIconsInRtl: {
+      type: Boolean,
+      attribute: 'mirror-icons-in-rtl',
+      reflect: true,
+    },
+    responsive: { reflect: true },
+    containerName: { attribute: 'container-name', reflect: true },
+    hitArea: { attribute: 'hit-area', reflect: true },
+    hitAreaPointer: { attribute: 'hit-area-pointer', reflect: true },
+    stableWidth: {
+      attribute: 'stable-width',
+      reflect: true,
+      converter: {
+        fromAttribute: (value: string | null) => {
+          if (value === null) return undefined;
+          if (value === 'false') return false;
+          if (value === '' || value === 'true') return true;
+          if (value === 'lock') return 'lock';
+          const parsed = parseJsonAttr(value);
+          return Array.isArray(parsed) ? parsed : value;
+        },
+        toAttribute: (value: unknown) => {
+          if (value === true) return '';
+          if (value === 'lock') return 'lock';
+          return null;
+        },
+      },
+    },
     tone: { reflect: true },
     appearance: { reflect: true },
-    fullWidth: { type: Boolean, attribute: 'full-width', reflect: true },
+    fullWidth: {
+      attribute: 'full-width',
+      reflect: true,
+      converter: {
+        fromAttribute: (value: string | null) => {
+          if (value === null) return undefined;
+          if (value === 'false') return false;
+          if (value === '' || value === 'true') return true;
+          const parsed = parseJsonAttr(value);
+          return parsed !== undefined ? parsed : true;
+        },
+        toAttribute: (value: unknown) => (value === true ? '' : null),
+      },
+    },
     iconOnly: { type: Boolean, attribute: 'icon-only', reflect: true },
     loading: { type: Boolean, reflect: true },
     labelWhileLoading: { attribute: 'label-while-loading' },
@@ -265,6 +471,7 @@ export class WarButton extends WarElement {
       },
     },
     lockedWidth: { state: true },
+    lockedStableWidth: { state: true },
     disabled: { type: Boolean, reflect: true },
     softDisabled: { type: Boolean, attribute: 'soft-disabled', reflect: true },
     label: { reflect: true },
@@ -284,9 +491,15 @@ export class WarButton extends WarElement {
     description: { reflect: true },
     disabledByForm: { state: true },
     hasStartSlot: { state: true },
+    hasEndSlot: { state: true },
+    slottedLabelText: { state: true },
     inheritedInverse: { state: true },
     prefersDarkScheme: { state: true },
     prefersReducedMotion: { state: true },
+    tooltipOpen: { state: true },
+    isLabelTruncated: { state: true },
+    isMultiline: { state: true },
+    resolvedDir: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -330,10 +543,61 @@ export class WarButton extends WarElement {
   declare colorScheme: 'light' | 'dark' | 'system' | undefined;
   declare forcedColors: boolean;
   declare forcedState: 'rest' | 'hover' | 'active' | 'focus' | 'disabled' | undefined;
-  declare size: 'sm' | 'md' | 'lg';
+  declare size:
+    | 'xs'
+    | 'sm'
+    | 'md'
+    | 'lg'
+    | 'xl'
+    | WarButtonCustomSize
+    | WarButtonBreakpointMap<'xs' | 'sm' | 'md' | 'lg' | 'xl' | WarButtonCustomSize>
+    | undefined;
+  declare density:
+    | 'compact'
+    | 'comfortable'
+    | 'spacious'
+    | WarButtonBreakpointMap<'compact' | 'comfortable' | 'spacious'>
+    | undefined;
+  declare shape:
+    | 'default'
+    | 'square'
+    | 'rounded'
+    | 'pill'
+    | 'circle'
+    | WarButtonBreakpointMap<'default' | 'square' | 'rounded' | 'pill' | 'circle'>
+    | undefined;
+  declare iconSize: string | number | undefined;
+  declare fluid: boolean;
+  declare selfAlign: 'stretch' | 'start' | 'center' | 'end' | undefined;
+  declare minWidth: string | number | undefined;
+  declare maxWidth: string | number | undefined;
+  declare overflow:
+    | 'visible'
+    | 'ellipsis'
+    | 'wrap'
+    | 'clip'
+    | WarButtonBreakpointMap<'visible' | 'ellipsis' | 'wrap' | 'clip'>
+    | undefined;
+  declare truncateTooltip: boolean;
+  declare maxLines: number | undefined;
+  declare iconAlign: 'center' | 'top';
+  declare textAlign: 'start' | 'center' | 'end' | undefined;
+  declare contentAlign:
+    | 'start'
+    | 'center'
+    | 'end'
+    | 'space-between'
+    | WarButtonBreakpointMap<'start' | 'center' | 'end' | 'space-between'>
+    | undefined;
+  declare mirrorIconsInRtl: boolean;
+  declare responsive: 'viewport' | 'container';
+  declare containerName: string | undefined;
+  declare hitArea: 'none' | 'aa' | 'aaa' | (string & {}) | number | undefined;
+  declare hitAreaPointer: 'coarse' | 'always' | undefined;
+  declare stableWidth: boolean | 'lock' | readonly string[] | undefined;
   declare tone: WarTone | undefined;
   declare appearance: WarAppearance | undefined;
-  declare fullWidth: boolean;
+  declare fullWidth: boolean | WarButtonBreakpointMap<boolean> | undefined;
   declare iconOnly: boolean;
   declare label: string;
   declare loading: boolean;
@@ -341,6 +605,7 @@ export class WarButton extends WarElement {
   declare loadingText: string | undefined;
   declare preserveWidth: boolean;
   declare private lockedWidth: number | undefined;
+  declare private lockedStableWidth: number | undefined;
   declare disabled: boolean;
   declare softDisabled: boolean;
   declare href: string | undefined;
@@ -354,19 +619,32 @@ export class WarButton extends WarElement {
   declare description: string | undefined;
   declare private disabledByForm: boolean;
   declare private hasStartSlot: boolean;
+  declare private hasEndSlot: boolean;
+  declare private slottedLabelText: string;
   declare private inheritedInverse: boolean;
   declare private prefersDarkScheme: boolean;
   declare private prefersReducedMotion: boolean;
+  declare private tooltipOpen: boolean;
+  declare private isLabelTruncated: boolean;
+  declare private isMultiline: boolean;
+  declare private resolvedDir: 'ltr' | 'rtl';
 
   onPressedChange?: (pressed: boolean) => void;
+  onOverflowChange?: (truncated: boolean) => void;
   onContrastWarning?: (warning: WarButtonContrastWarning) => void;
   onDevWarning?: (warning: WarButtonDevWarning) => void;
 
   private ownsThemeAttr = false;
+  private reflectingSizeAttr = false;
   private ancestorObserver?: MutationObserver;
+  private labelResizeObserver?: ResizeObserver;
+  private unsubscribeConfig?: () => void;
   private darkMediaQuery?: MediaQueryList;
   private motionMediaQuery?: MediaQueryList;
   private lastContrastSignature = '';
+  private tooltipDismissed = false;
+  private readonly tooltipId = `war-btn-tip-${++nextTooltipId}`;
+  private readonly emittedWarnings = new Set<string>();
   private readonly internals =
     typeof this.attachInternals === 'function'
       ? this.attachInternals()
@@ -374,7 +652,6 @@ export class WarButton extends WarElement {
 
   constructor() {
     super();
-    this.size = 'md';
     this.contrastMode = 'auto';
     this.dashed = false;
     this.block = false;
@@ -386,7 +663,11 @@ export class WarButton extends WarElement {
     this.focusableWhenDisabled = false;
     this.intentIcon = false;
     this.forcedColors = false;
-    this.fullWidth = false;
+    this.fluid = false;
+    this.truncateTooltip = false;
+    this.iconAlign = 'center';
+    this.mirrorIconsInRtl = false;
+    this.responsive = 'viewport';
     this.iconOnly = false;
     this.label = '';
     this.loading = false;
@@ -398,9 +679,15 @@ export class WarButton extends WarElement {
     this.value = '';
     this.disabledByForm = false;
     this.hasStartSlot = false;
+    this.hasEndSlot = false;
+    this.slottedLabelText = '';
     this.inheritedInverse = false;
     this.prefersDarkScheme = false;
     this.prefersReducedMotion = false;
+    this.tooltipOpen = false;
+    this.isLabelTruncated = false;
+    this.isMultiline = false;
+    this.resolvedDir = 'ltr';
   }
 
   /** Resolved visual variant after legacy mapping, appearance fallback, and validation. */
@@ -465,15 +752,24 @@ export class WarButton extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     intentRegistryChanges.addEventListener('change', this.onIntentRegistered);
+    this.unsubscribeConfig = watchButtonConfig(this.ownerDocument, () => {
+      this.requestUpdate();
+    });
     this.syncEnvironmentListeners();
     this.inheritedInverse = resolveAncestorInverse(this);
     this.syncHostTheme();
+    this.syncDirection();
+    this.watchFonts();
   }
 
   override disconnectedCallback(): void {
     intentRegistryChanges.removeEventListener('change', this.onIntentRegistered);
+    this.unsubscribeConfig?.();
+    this.unsubscribeConfig = undefined;
     this.ancestorObserver?.disconnect();
     this.ancestorObserver = undefined;
+    this.labelResizeObserver?.disconnect();
+    this.labelResizeObserver = undefined;
     this.darkMediaQuery?.removeEventListener?.('change', this.onColorSchemeMedia);
     this.darkMediaQuery = undefined;
     this.motionMediaQuery?.removeEventListener?.('change', this.onMotionMedia);
@@ -495,6 +791,47 @@ export class WarButton extends WarElement {
     this.syncHostTheme();
   };
 
+  private watchFonts(): void {
+    const fonts = this.ownerDocument.fonts;
+    if (!fonts || typeof fonts.ready?.then !== 'function') return;
+    void fonts.ready.then(() => {
+      if (!this.isConnected) return;
+      if (this.stableWidth === true || this.stableWidth === 'lock') {
+        this.lockedStableWidth = undefined;
+        this.requestUpdate();
+      }
+      this.measureLabelOverflow();
+    });
+  }
+
+  private syncDirection(): void {
+    let dir: 'ltr' | 'rtl' = this.direction;
+    const ownAttr = this.getAttribute('dir')?.trim().toLowerCase();
+    if (ownAttr === 'rtl' || ownAttr === 'ltr') {
+      dir = ownAttr;
+    } else {
+      const root = this.getRootNode();
+      let node: Element | null =
+        this.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+      while (node) {
+        const attr = node.getAttribute('dir')?.trim().toLowerCase();
+        if (attr === 'rtl' || attr === 'ltr') {
+          dir = attr;
+          break;
+        }
+        if (node.parentElement) {
+          node = node.parentElement;
+        } else {
+          const nextRoot = node.getRootNode();
+          node = nextRoot instanceof ShadowRoot ? nextRoot.host : null;
+        }
+      }
+    }
+    if (dir !== this.resolvedDir) {
+      this.resolvedDir = dir;
+    }
+  }
+
   private syncEnvironmentListeners(): void {
     const view = this.ownerDocument.defaultView;
     if (view?.matchMedia) {
@@ -507,6 +844,13 @@ export class WarButton extends WarElement {
       this.motionMediaQuery?.addEventListener?.('change', this.onMotionMedia);
     }
 
+    if (typeof ResizeObserver !== 'undefined' && !this.labelResizeObserver) {
+      this.labelResizeObserver = new ResizeObserver(() => {
+        this.measureLabelOverflow();
+      });
+      this.labelResizeObserver.observe(this);
+    }
+
     if (typeof MutationObserver !== 'undefined') {
       this.ancestorObserver = new MutationObserver(() => {
         const nextInverse = resolveAncestorInverse(this);
@@ -514,19 +858,26 @@ export class WarButton extends WarElement {
           this.inheritedInverse = nextInverse;
         }
         this.syncHostTheme();
+        this.syncDirection();
+      });
+      const attrFilter = [
+        'data-war-inverse',
+        'data-war-surface',
+        'inverse',
+        'data-war-theme',
+        'data-theme',
+        'class',
+        'dir',
+      ];
+      this.ancestorObserver.observe(this, {
+        attributes: true,
+        attributeFilter: attrFilter,
       });
       let node: HTMLElement | null = this.parentElement;
       while (node) {
         this.ancestorObserver.observe(node, {
           attributes: true,
-          attributeFilter: [
-            'data-war-inverse',
-            'data-war-surface',
-            'inverse',
-            'data-war-theme',
-            'data-theme',
-            'class',
-          ],
+          attributeFilter: attrFilter,
         });
         node = node.parentElement;
       }
@@ -585,6 +936,13 @@ export class WarButton extends WarElement {
     this.emit('button-dev-warning', warning);
   }
 
+  private emitDevWarningOnce(signature: string, warning: WarButtonDevWarning): void {
+    if (!(WarButton.development || isDevMode())) return;
+    if (this.emittedWarnings.has(signature)) return;
+    this.emittedWarnings.add(signature);
+    this.emitDevWarning(warning);
+  }
+
   private emitContrastWarning(
     warning: WarButtonContrastWarning,
     mode: ButtonContrastMode,
@@ -619,6 +977,28 @@ export class WarButton extends WarElement {
       : 'keep';
   }
 
+  private normalizeNamedOrCustomSize(
+    value: unknown,
+  ): WarButtonNamedSize | WarButtonCustomSize | undefined {
+    if (typeof value === 'string') {
+      return (BUTTON_SIZES as readonly string[]).includes(value)
+        ? (value as WarButtonNamedSize)
+        : undefined;
+    }
+    if (isCustomSizeObject(value)) return value;
+    return undefined;
+  }
+
+  private syncHostAttr(name: string, value: string | boolean | undefined): void {
+    if (value === true) {
+      if (!this.hasAttribute(name)) this.setAttribute(name, '');
+    } else if (typeof value === 'string' && value !== '') {
+      if (this.getAttribute(name) !== value) this.setAttribute(name, value);
+    } else if (this.hasAttribute(name)) {
+      this.removeAttribute(name);
+    }
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has('loading') || changed.has('preserveWidth')) {
       if (!this.loading || !this.preserveWidth) this.lockedWidth = undefined;
@@ -630,7 +1010,206 @@ export class WarButton extends WarElement {
       }
     }
 
-    if (changed.has('size')) this.size = enumOr(this.size, BUTTON_SIZES, 'md');
+    if (
+      changed.has('size') ||
+      changed.has('density') ||
+      changed.has('shape') ||
+      changed.has('iconSize') ||
+      changed.has('stableWidth')
+    ) {
+      this.lockedStableWidth = undefined;
+    }
+
+    if (changed.has('size') && this.size !== undefined) {
+      if (typeof this.size === 'string') {
+        if (!(BUTTON_SIZES as readonly string[]).includes(this.size)) {
+          const raw = this.size;
+          const suggestion = closestOption(raw, BUTTON_SIZES) ?? 'md';
+          this.size = 'md';
+          this.emitDevWarning({
+            code: 'invalid-size',
+            prop: 'size',
+            value: raw,
+            suggestion,
+            message: `unknown size "${raw}", falling back to "md". Did you mean "${suggestion}"?`,
+          });
+        }
+      } else if (isCustomSizeObject(this.size)) {
+        for (const [key, rawVal] of Object.entries(this.size)) {
+          if (rawVal !== undefined && normalizeCssLength(rawVal).isNegative) {
+            this.emitDevWarningOnce(`neg-size:${key}:${String(rawVal)}`, {
+              code: 'negative-size-value',
+              prop: `size.${key}`,
+              value: String(rawVal),
+              suggestion: 'positive CSS length',
+              message: `negative value "${String(rawVal)}" for size.${key} is invalid and will be ignored.`,
+            });
+          }
+        }
+      } else if (isBreakpointMap(this.size)) {
+        const unknownKeys = collectUnknownBreakpointKeys(this.size);
+        for (const key of unknownKeys) {
+          this.emitDevWarningOnce(`bp:size:${key}`, {
+            code: 'invalid-breakpoint-key',
+            prop: 'size',
+            value: key,
+            suggestion: 'base | sm | md | lg | xl',
+            message: `unknown breakpoint key "${key}" in size map; expected base, sm, md, lg, or xl.`,
+          });
+        }
+      } else {
+        const raw = String(this.size);
+        this.size = 'md';
+        this.emitDevWarning({
+          code: 'invalid-size',
+          prop: 'size',
+          value: raw,
+          suggestion: 'md',
+          message: `invalid size value "${raw}", falling back to "md".`,
+        });
+      }
+    }
+
+    if (changed.has('density') && this.density !== undefined) {
+      if (typeof this.density === 'string') {
+        if (!(BUTTON_DENSITIES as readonly string[]).includes(this.density)) {
+          const raw = this.density;
+          const suggestion = closestOption(raw, BUTTON_DENSITIES) ?? 'comfortable';
+          this.density = 'comfortable';
+          this.emitDevWarning({
+            code: 'invalid-density',
+            prop: 'density',
+            value: raw,
+            suggestion,
+            message: `unknown density "${raw}", falling back to "comfortable".`,
+          });
+        }
+      } else if (isBreakpointMap(this.density)) {
+        for (const key of collectUnknownBreakpointKeys(this.density)) {
+          this.emitDevWarningOnce(`bp:density:${key}`, {
+            code: 'invalid-breakpoint-key',
+            prop: 'density',
+            value: key,
+            suggestion: 'base | sm | md | lg | xl',
+            message: `unknown breakpoint key "${key}" in density map.`,
+          });
+        }
+      }
+    }
+
+    if (changed.has('shape') && this.shape !== undefined) {
+      if (typeof this.shape === 'string') {
+        if (!(BUTTON_SHAPES as readonly string[]).includes(this.shape)) {
+          const raw = this.shape;
+          const suggestion = closestOption(raw, BUTTON_SHAPES) ?? 'default';
+          this.shape = 'default';
+          this.emitDevWarning({
+            code: 'invalid-shape',
+            prop: 'shape',
+            value: raw,
+            suggestion,
+            message: `unknown shape "${raw}", falling back to "default".`,
+          });
+        }
+      } else if (isBreakpointMap(this.shape)) {
+        for (const key of collectUnknownBreakpointKeys(this.shape)) {
+          this.emitDevWarningOnce(`bp:shape:${key}`, {
+            code: 'invalid-breakpoint-key',
+            prop: 'shape',
+            value: key,
+            suggestion: 'base | sm | md | lg | xl',
+            message: `unknown breakpoint key "${key}" in shape map.`,
+          });
+        }
+      }
+    }
+
+    if (changed.has('contentAlign') && this.contentAlign !== undefined) {
+      if (typeof this.contentAlign === 'string') {
+        if (!(BUTTON_CONTENT_ALIGNS as readonly string[]).includes(this.contentAlign)) {
+          const raw = this.contentAlign;
+          this.contentAlign = 'center';
+          this.emitDevWarning({
+            code: 'invalid-content-align',
+            prop: 'contentAlign',
+            value: raw,
+            suggestion: 'center',
+            message: `unknown contentAlign "${raw}", falling back to "center".`,
+          });
+        }
+      } else if (isBreakpointMap(this.contentAlign)) {
+        for (const key of collectUnknownBreakpointKeys(this.contentAlign)) {
+          this.emitDevWarningOnce(`bp:contentAlign:${key}`, {
+            code: 'invalid-breakpoint-key',
+            prop: 'contentAlign',
+            value: key,
+            suggestion: 'base | sm | md | lg | xl',
+            message: `unknown breakpoint key "${key}" in contentAlign map.`,
+          });
+        }
+      }
+    }
+
+    if (changed.has('overflow') && this.overflow !== undefined) {
+      if (typeof this.overflow === 'string') {
+        if (!(BUTTON_OVERFLOWS as readonly string[]).includes(this.overflow)) {
+          const raw = this.overflow;
+          this.overflow = 'visible';
+          this.emitDevWarning({
+            code: 'invalid-overflow',
+            prop: 'overflow',
+            value: raw,
+            suggestion: 'visible',
+            message: `unknown overflow "${raw}", falling back to "visible".`,
+          });
+        }
+      } else if (isBreakpointMap(this.overflow)) {
+        for (const key of collectUnknownBreakpointKeys(this.overflow)) {
+          this.emitDevWarningOnce(`bp:overflow:${key}`, {
+            code: 'invalid-breakpoint-key',
+            prop: 'overflow',
+            value: key,
+            suggestion: 'base | sm | md | lg | xl',
+            message: `unknown breakpoint key "${key}" in overflow map.`,
+          });
+        }
+      }
+    }
+
+    if (changed.has('selfAlign') && this.selfAlign !== undefined) {
+      this.selfAlign = enumOr(this.selfAlign, BUTTON_SELF_ALIGNS, undefined);
+    }
+    if (changed.has('iconAlign')) {
+      this.iconAlign = enumOr(this.iconAlign, BUTTON_ICON_ALIGNS, 'center');
+    }
+    if (changed.has('textAlign') && this.textAlign !== undefined) {
+      this.textAlign = enumOr(this.textAlign, BUTTON_TEXT_ALIGNS, undefined);
+    }
+    if (changed.has('responsive')) {
+      this.responsive = enumOr(this.responsive, BUTTON_RESPONSIVE_MODES, 'viewport');
+    }
+    if (changed.has('hitAreaPointer') && this.hitAreaPointer !== undefined) {
+      this.hitAreaPointer = enumOr(
+        this.hitAreaPointer,
+        BUTTON_HIT_AREA_POINTERS,
+        'always',
+      );
+    }
+
+    if (changed.has('minWidth') || changed.has('maxWidth')) {
+      const minPx = parseLengthApproxPx(this.minWidth);
+      const maxPx = parseLengthApproxPx(this.maxWidth);
+      if (minPx !== undefined && maxPx !== undefined && minPx > maxPx) {
+        this.emitDevWarningOnce(`min-max:${minPx}:${maxPx}`, {
+          code: 'min-exceeds-max',
+          prop: 'minWidth',
+          value: String(this.minWidth),
+          suggestion: String(this.maxWidth),
+          message: `minWidth (${String(this.minWidth)}) exceeds maxWidth (${String(this.maxWidth)}); minWidth takes precedence.`,
+        });
+      }
+    }
+
     if (changed.has('tone') && this.tone !== undefined) {
       this.tone = enumOr(this.tone, WAR_TONES, undefined);
     }
@@ -751,6 +1330,98 @@ export class WarButton extends WarElement {
     }
   }
 
+  private measureLabelOverflow(): void {
+    const labelEl = this.renderRoot.querySelector<HTMLElement>('[part=label]');
+    if (!labelEl) return;
+
+    const baseEl = this.renderRoot.querySelector<HTMLElement>('[part=base]');
+    const activeOverflow = baseEl?.dataset.overflow ?? 'visible';
+    const isEllipsisOrClip =
+      activeOverflow === 'ellipsis' || activeOverflow === 'clip';
+    const isClamped =
+      activeOverflow === 'wrap' &&
+      this.maxLines !== undefined &&
+      this.maxLines >= 1;
+
+    const nextTruncated =
+      isEllipsisOrClip || isClamped
+        ? labelEl.scrollWidth > labelEl.clientWidth + 0.5 ||
+          (isClamped && labelEl.scrollHeight > labelEl.clientHeight + 0.5)
+        : false;
+
+    if (nextTruncated !== this.isLabelTruncated) {
+      this.isLabelTruncated = nextTruncated;
+      if (!nextTruncated) {
+        this.tooltipOpen = false;
+        this.tooltipDismissed = false;
+      }
+      this.onOverflowChange?.(nextTruncated);
+      this.emit('button-overflow-change', { truncated: nextTruncated });
+    }
+
+    if (activeOverflow === 'wrap' && !isClamped) {
+      const style = this.ownerDocument.defaultView?.getComputedStyle(labelEl);
+      const lineHeight = Number.parseFloat(style?.lineHeight ?? '');
+      const multiline =
+        Number.isFinite(lineHeight) && lineHeight > 0
+          ? labelEl.getBoundingClientRect().height > lineHeight * 1.5
+          : false;
+      if (multiline !== this.isMultiline) {
+        this.isMultiline = multiline;
+      }
+    } else if (this.isMultiline) {
+      this.isMultiline = false;
+    }
+  }
+
+  private checkHitAreaOverlap(hitAreaPx: number): void {
+    if (!(WarButton.development || isDevMode()) || !this.isConnected) return;
+    const parent = this.parentElement;
+    if (!parent) return;
+    const myRect = this.getBoundingClientRect();
+    if (myRect.width === 0 && myRect.height === 0) return;
+
+    const myW = Math.max(myRect.width, hitAreaPx);
+    const myH = Math.max(myRect.height, hitAreaPx);
+    const myCx = myRect.left + myRect.width / 2;
+    const myCy = myRect.top + myRect.height / 2;
+
+    for (const sibling of Array.from(parent.children)) {
+      if (sibling === this || sibling.localName !== 'war-button') continue;
+      const otherRect = sibling.getBoundingClientRect();
+      if (otherRect.width === 0 && otherRect.height === 0) continue;
+      const otherHit = (sibling as WarButton).hitArea;
+      const otherHitPx = parseLengthApproxPx(resolveHitAreaLength(otherHit)) ?? 0;
+      const oW = Math.max(otherRect.width, otherHitPx);
+      const oH = Math.max(otherRect.height, otherHitPx);
+      const oCx = otherRect.left + otherRect.width / 2;
+      const oCy = otherRect.top + otherRect.height / 2;
+      if (
+        Math.abs(myCx - oCx) < (myW + oW) / 2 - 0.5 &&
+        Math.abs(myCy - oCy) < (myH + oH) / 2 - 0.5
+      ) {
+        this.emitDevWarningOnce(`hit-overlap:${hitAreaPx}`, {
+          code: 'hit-area-overlap',
+          prop: 'hitArea',
+          value: String(this.hitArea),
+          suggestion: 'increase spacing between adjacent buttons',
+          message:
+            'extended hit-area overlaps an adjacent war-button; add gap or reduce hit-area.',
+        });
+        break;
+      }
+    }
+  }
+
+  override attributeChangedCallback(
+    name: string,
+    oldVal: string | null,
+    newVal: string | null,
+  ): void {
+    if (name === 'size' && this.reflectingSizeAttr) return;
+    super.attributeChangedCallback(name, oldVal, newVal);
+  }
+
   protected override updated(changed: PropertyValues<this>): void {
     if (
       this.iconOnly &&
@@ -785,6 +1456,59 @@ export class WarButton extends WarElement {
         });
       }
     }
+
+    const baseEl = this.renderRoot.querySelector<HTMLElement>('[part=base]');
+    if (this.size === undefined) {
+      const reflectedSize = baseEl?.dataset.size ?? 'md';
+      if (this.getAttribute('size') !== reflectedSize) {
+        this.reflectingSizeAttr = true;
+        try {
+          this.setAttribute('size', reflectedSize);
+        } finally {
+          this.reflectingSizeAttr = false;
+        }
+      }
+    }
+    const activeShape = baseEl?.dataset.shape;
+    if (activeShape === 'circle') {
+      const hasName = Boolean(
+        this.label.trim() ||
+          this.getAttribute('aria-label')?.trim() ||
+          this.getAttribute('aria-labelledby')?.trim() ||
+          this.slottedLabelText.trim() ||
+          this.textContent?.trim(),
+      );
+      if (!hasName) {
+        this.emitDevWarningOnce('circle-name', {
+          code: 'circle-missing-accessible-name',
+          prop: 'shape',
+          value: 'circle',
+          suggestion: 'aria-label',
+          message:
+            'shape="circle" requires an accessible name via label, aria-label, aria-labelledby, or text content.',
+        });
+      }
+    }
+
+    const isLockedStable =
+      (this.stableWidth === true || this.stableWidth === 'lock') &&
+      !baseEl?.hasAttribute('data-full-width') &&
+      !(this.block || this.fullWidth === true);
+    if (isLockedStable && this.lockedStableWidth === undefined && baseEl) {
+      const width = baseEl.getBoundingClientRect().width;
+      if (width > 0) this.lockedStableWidth = width;
+    }
+
+    const provider = this.isConnected ? resolveButtonProviderConfig(this) : undefined;
+    const effectiveHit =
+      this.hitArea !== undefined ? this.hitArea : provider?.hitArea;
+    const hitLen = resolveHitAreaLength(effectiveHit);
+    const hitPx = parseLengthApproxPx(hitLen);
+    if (hitPx && hitPx > 0) {
+      this.checkHitAreaOverlap(hitPx);
+    }
+
+    this.measureLabelOverflow();
   }
 
   private get hardDisabled(): boolean {
@@ -822,7 +1546,59 @@ export class WarButton extends WarElement {
     }
   };
 
+  private readonly onEndSlotChange = (event: Event): void => {
+    const slot = event.target as HTMLSlotElement;
+    const hasContent = slot
+      .assignedNodes({ flatten: false })
+      .some(
+        (node) =>
+          node.nodeType === Node.ELEMENT_NODE ||
+          (node.nodeType === Node.TEXT_NODE && (node.textContent?.trim() ?? '') !== ''),
+      );
+    if (hasContent !== this.hasEndSlot) {
+      this.hasEndSlot = hasContent;
+    }
+  };
+
+  private readonly onDefaultSlotChange = (event: Event): void => {
+    const slot = event.target as HTMLSlotElement;
+    const text = slot
+      .assignedNodes({ flatten: true })
+      .map((node) => node.textContent ?? '')
+      .join('')
+      .trim();
+    if (text !== this.slottedLabelText) {
+      this.slottedLabelText = text;
+    }
+    queueMicrotask(() => this.measureLabelOverflow());
+  };
+
+  private readonly handleTooltipOpen = (): void => {
+    if (this.truncateTooltip && this.isLabelTruncated && !this.tooltipDismissed) {
+      this.tooltipOpen = true;
+    }
+  };
+
+  private readonly handleTooltipClose = (): void => {
+    this.tooltipOpen = false;
+    this.tooltipDismissed = false;
+  };
+
+  private readonly handleButtonKeydown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && this.tooltipOpen) {
+      this.tooltipOpen = false;
+      this.tooltipDismissed = true;
+      event.stopPropagation();
+    }
+  };
+
   private readonly handleLinkKeydown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && this.tooltipOpen) {
+      this.tooltipOpen = false;
+      this.tooltipDismissed = true;
+      event.stopPropagation();
+      return;
+    }
     if (this.href === undefined && event.key === 'Enter' && !this.blocked) {
       event.preventDefault();
       this.click();
@@ -871,9 +1647,11 @@ export class WarButton extends WarElement {
   override render() {
     const mode = this.loadingMode;
     const replaced = mode === 'replace' && (this.loadingText ?? '') !== '';
+    const rawText = this.slottedLabelText || this.textContent?.trim() || '';
+    const fullLabelText = this.label.trim() || rawText;
     const label =
       this.label.trim() ||
-      (mode === 'hide' ? this.textContent?.trim() : '') ||
+      (mode === 'hide' ? rawText : '') ||
       undefined;
     const locked = this.lockedWidth;
     const variant = this.resolvedVariant;
@@ -884,9 +1662,220 @@ export class WarButton extends WarElement {
     const isCta = this.cta && variant !== 'link';
     const isAttention = isCta && this.attention;
 
+    const provider = resolveButtonProviderConfig(this);
+    if (provider.hasGlobalCircleShape) {
+      this.emitDevWarningOnce('provider-circle', {
+        code: 'provider-circle-shape',
+        prop: 'shape',
+        value: 'circle',
+        suggestion: 'pill or rounded',
+        message:
+          'setting shape="circle" globally on WarConfigProvider forces all buttons into fixed-aspect icon circles; prefer per-button circle.',
+      });
+    }
+
+    const effSize =
+      this.size !== undefined ? this.size : (provider.size ?? 'md');
+    const effDensity =
+      this.density !== undefined ? this.density : (provider.density ?? 'comfortable');
+    const effShape =
+      this.shape !== undefined ? this.shape : (provider.shape ?? 'default');
+    const effFullWidth = this.block
+      ? true
+      : this.fullWidth !== undefined
+        ? this.fullWidth
+        : (provider.fullWidth ?? false);
+    const effContentAlign =
+      this.contentAlign !== undefined
+        ? this.contentAlign
+        : (provider.contentAlign ?? 'center');
+    const effOverflow =
+      this.overflow !== undefined ? this.overflow : (provider.overflow ?? 'visible');
+    const effHitArea =
+      this.hitArea !== undefined ? this.hitArea : (provider.hitArea ?? 'none');
+    const effHitPointer =
+      this.hitAreaPointer !== undefined
+        ? this.hitAreaPointer
+        : (provider.hitAreaPointer ?? 'always');
+
+    const hasResponsiveMap =
+      isBreakpointMap(effSize) ||
+      isBreakpointMap(effDensity) ||
+      isBreakpointMap(effShape) ||
+      isBreakpointMap(effFullWidth) ||
+      isBreakpointMap(effContentAlign) ||
+      isBreakpointMap(effOverflow);
+
+    let responsiveStyleBlock: string | undefined;
+    let baseSize: WarButtonNamedSize | WarButtonCustomSize = 'md';
+    let baseDensity: WarButtonDensity = 'comfortable';
+    let baseShape: WarButtonShape = 'default';
+    let baseFullWidth = false;
+    let baseContentAlign: WarButtonContentAlign = 'center';
+    let baseOverflow: WarButtonOverflow = 'visible';
+
+    if (hasResponsiveMap) {
+      const sizeSeries = resolveBreakpointSeries<
+        WarButtonNamedSize | WarButtonCustomSize
+      >(effSize, 'md', (v) => this.normalizeNamedOrCustomSize(v));
+      const densitySeries = resolveBreakpointSeries<WarButtonDensity>(
+        effDensity,
+        'comfortable',
+        (v) => enumOr(v, BUTTON_DENSITIES, undefined),
+      );
+      const shapeSeries = resolveBreakpointSeries<WarButtonShape>(
+        effShape,
+        'default',
+        (v) => enumOr(v, BUTTON_SHAPES, undefined),
+      );
+      const fwSeries = resolveBreakpointSeries<boolean>(
+        effFullWidth,
+        false,
+        (v) => (typeof v === 'boolean' ? v : undefined),
+      );
+      const alignSeries = resolveBreakpointSeries<WarButtonContentAlign>(
+        effContentAlign,
+        'center',
+        (v) => enumOr(v, BUTTON_CONTENT_ALIGNS, undefined),
+      );
+      const overflowSeries = resolveBreakpointSeries<WarButtonOverflow>(
+        effOverflow,
+        'visible',
+        (v) => enumOr(v, BUTTON_OVERFLOWS, undefined),
+      );
+
+      const combinedSeries = {} as Record<WarButtonBreakpointKey, ResponsiveRuleInput>;
+      for (const bp of ['base', 'sm', 'md', 'lg', 'xl'] as const) {
+        if (shapeSeries[bp] === 'circle' && fwSeries[bp]) {
+          this.emitDevWarningOnce(`circle-fw:${bp}`, {
+            code: 'circle-with-full-width',
+            prop: 'fullWidth',
+            value: 'true',
+            suggestion: 'pill',
+            message: `fullWidth is ignored when shape="circle" (breakpoint ${bp}).`,
+          });
+        }
+        combinedSeries[bp] = {
+          size: sizeSeries[bp],
+          density: densitySeries[bp],
+          shape: shapeSeries[bp],
+          fullWidth: fwSeries[bp],
+          contentAlign: alignSeries[bp],
+          overflow: overflowSeries[bp],
+          hasEndSlot: this.hasEndSlot,
+        };
+      }
+
+      baseSize = sizeSeries.base;
+      baseDensity = densitySeries.base;
+      baseShape = shapeSeries.base;
+      baseFullWidth = fwSeries.base && baseShape !== 'circle';
+      baseContentAlign = alignSeries.base;
+      baseOverflow = overflowSeries.base;
+
+      let hasContainer = false;
+      if (this.responsive === 'container') {
+        hasContainer = Boolean(findContainerAncestor(this, this.containerName));
+        if (!hasContainer && this.isConnected) {
+          this.emitDevWarningOnce(
+            `no-container:${this.containerName ?? ''}`,
+            {
+              code: 'missing-container-ancestor',
+              prop: 'responsive',
+              value: 'container',
+              suggestion: 'add container-type: inline-size to an ancestor',
+              message:
+                'responsive="container" found no ancestor with container-type: inline-size; falling back to viewport breakpoints.',
+            },
+          );
+        }
+      }
+
+      responsiveStyleBlock = buildResponsiveCss(
+        combinedSeries,
+        this.responsive,
+        provider.breakpoints ?? {},
+        provider.containerBreakpoints ?? {},
+        this.containerName,
+        hasContainer,
+      );
+    } else {
+      baseSize = this.normalizeNamedOrCustomSize(effSize) ?? 'md';
+      baseDensity = enumOr(effDensity, BUTTON_DENSITIES, 'comfortable');
+      baseShape = enumOr(effShape, BUTTON_SHAPES, 'default');
+      const rawFullWidth = effFullWidth === true;
+      if (baseShape === 'circle' && rawFullWidth) {
+        this.emitDevWarningOnce('circle-fw', {
+          code: 'circle-with-full-width',
+          prop: 'fullWidth',
+          value: 'true',
+          suggestion: 'pill',
+          message: 'fullWidth is ignored when shape="circle".',
+        });
+      }
+      baseFullWidth = rawFullWidth && baseShape !== 'circle';
+      baseContentAlign = enumOr(effContentAlign, BUTTON_CONTENT_ALIGNS, 'center');
+      baseOverflow = enumOr(effOverflow, BUTTON_OVERFLOWS, 'visible');
+    }
+
+    this.syncHostAttr('data-shape', baseShape !== 'default' ? baseShape : undefined);
+    this.syncHostAttr('data-full-width', baseFullWidth || undefined);
+    this.syncHostAttr(
+      'data-fluid',
+      this.fluid && baseShape !== 'circle' ? true : undefined,
+    );
+    this.syncHostAttr('data-self-align', this.selfAlign);
+
     const customStyles: Record<string, string | undefined> = {};
     if (locked) {
       customStyles['inline-size'] = `${locked}px`;
+    } else if (this.lockedStableWidth && !baseFullWidth) {
+      customStyles['min-inline-size'] = `${this.lockedStableWidth}px`;
+    }
+
+    if (typeof baseSize !== 'string') {
+      const h = normalizeCssLength(baseSize.height).value;
+      const pi = normalizeCssLength(baseSize.paddingInline).value;
+      const fs = normalizeCssLength(baseSize.fontSize).value;
+      const is = normalizeCssLength(baseSize.iconSize).value;
+      const g = normalizeCssLength(baseSize.gap).value;
+      if (h) customStyles['--war-button-height'] = h;
+      if (pi) customStyles['--war-button-padding-inline'] = pi;
+      if (fs) customStyles['--war-button-font-size'] = fs;
+      if (is) customStyles['--war-button-icon-size'] = is;
+      if (g) customStyles['--war-button-gap'] = g;
+    }
+
+    const iconSizeOverride = normalizeCssLength(this.iconSize);
+    if (iconSizeOverride.value && !iconSizeOverride.isNegative) {
+      customStyles['--war-button-icon-size'] = iconSizeOverride.value;
+    }
+
+    const minW = normalizeCssLength(this.minWidth);
+    const hasMinWidth = Boolean(minW.value && !minW.isNegative);
+    if (hasMinWidth && minW.value) {
+      customStyles['--war-button-min-width'] = minW.value;
+    }
+
+    const maxW = normalizeCssLength(this.maxWidth);
+    if (maxW.value && !maxW.isNegative) {
+      customStyles['--war-button-max-width'] = maxW.value;
+    }
+
+    const clampedLines =
+      baseOverflow === 'wrap' &&
+      this.maxLines !== undefined &&
+      Number.isFinite(this.maxLines) &&
+      this.maxLines > 1
+        ? Math.round(this.maxLines)
+        : undefined;
+    if (clampedLines !== undefined) {
+      customStyles['--_btn-max-lines'] = String(clampedLines);
+    }
+
+    const hitAreaLen = resolveHitAreaLength(effHitArea);
+    if (hitAreaLen) {
+      customStyles['--_btn-hit-area'] = hitAreaLen;
     }
 
     const registeredColor = getRegisteredIntent(intent);
@@ -978,6 +1967,17 @@ export class WarButton extends WarElement {
       ? nothing
       : renderButtonStartGraphic(this.startIcon, this.intentIcon, intent);
 
+    const candidates =
+      Array.isArray(this.stableWidth) && !baseFullWidth
+        ? this.stableWidth.filter((c) => typeof c === 'string')
+        : undefined;
+    const hasCandidates = Boolean(candidates && candidates.length > 0);
+
+    const activeLabelBody = replaced ? this.loadingText : html`<slot @slotchange=${this.onDefaultSlotChange}></slot>`;
+    const labelHidden = mode === 'hide' || baseShape === 'circle';
+    const hasTooltip =
+      this.truncateTooltip && this.isLabelTruncated && fullLabelText !== '';
+
     const contents = html`
       ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}
       <span part="start"
@@ -985,20 +1985,66 @@ export class WarButton extends WarElement {
           >${startGraphic}</slot
         ></span
       >
-      <span part="label" ?data-hidden=${mode === 'hide'}
-        >${replaced ? this.loadingText : html`<slot></slot>`}</span
+      <span
+        part="label"
+        ?data-hidden=${labelHidden}
+        ?data-stable-candidates=${hasCandidates}
+        >${hasCandidates
+          ? html`<span part="label-slot">${activeLabelBody}</span>${candidates!.map(
+                (candidate) =>
+                  html`<span part="label-candidate" aria-hidden="true">${candidate}</span>`,
+              )}`
+          : activeLabelBody}</span
       >
-      <span part="end"><slot name="end"></slot></span>
+      <span part="end"
+        ><slot name="end" @slotchange=${this.onEndSlotChange}></slot
+      ></span>
     `;
+
+    const tooltipNode = hasTooltip
+      ? html`<span
+          part="tooltip"
+          id=${this.tooltipId}
+          role="tooltip"
+          ?hidden=${!this.tooltipOpen}
+          >${fullLabelText}</span
+        >`
+      : nothing;
 
     const renderAsLink =
       this.as === 'a' || (this.as !== 'button' && this.href !== undefined);
 
+    const sizeAttr = typeof baseSize === 'string' ? baseSize : 'md';
+    const customSizeFlag = typeof baseSize !== 'string';
+
     if (renderAsLink) {
-      return html`<a
+      return html`${responsiveStyleBlock
+          ? html`<style>${responsiveStyleBlock}</style>`
+          : nothing}<a
         part="base"
         data-variant=${variant}
         data-intent=${intent}
+        data-size=${sizeAttr}
+        ?data-custom-size=${customSizeFlag}
+        data-density=${baseDensity}
+        data-shape=${baseShape}
+        data-content-align=${baseContentAlign}
+        data-overflow=${baseOverflow}
+        data-icon-align=${ifDefined(
+          this.iconAlign !== 'center' ? this.iconAlign : undefined,
+        )}
+        data-text-align=${ifDefined(this.textAlign)}
+        data-max-lines=${ifDefined(
+          this.maxLines !== undefined ? String(this.maxLines) : undefined,
+        )}
+        ?data-clamped=${clampedLines !== undefined}
+        ?data-multiline=${this.isMultiline}
+        ?data-full-width=${baseFullWidth}
+        ?data-has-end=${this.hasEndSlot}
+        ?data-min-width=${hasMinWidth}
+        ?data-mirror-rtl=${this.mirrorIconsInRtl}
+        data-dir=${this.resolvedDir}
+        data-hit-area=${ifDefined(hitAreaLen ? effHitPointer : undefined)}
         ?data-custom-intent=${isCustomIntent}
         ?data-inverse=${inverse}
         ?data-dashed=${isDashed}
@@ -1030,20 +2076,48 @@ export class WarButton extends WarElement {
         )}
         aria-busy=${String(this.loading)}
         aria-disabled=${String(this.blocked)}
+        aria-describedby=${ifDefined(hasTooltip ? this.tooltipId : undefined)}
         aria-label=${ifDefined(label)}
         style=${styleMap(customStyles)}
         ?data-locked=${locked !== undefined}
         @click=${this.handleClick}
         @keydown=${this.handleLinkKeydown}
+        @mouseenter=${this.handleTooltipOpen}
+        @mouseleave=${this.handleTooltipClose}
+        @focusin=${this.handleTooltipOpen}
+        @focusout=${this.handleTooltipClose}
         >${contents}</a
-      >`;
+      >${tooltipNode}`;
     }
 
-    return html`<button
+    return html`${responsiveStyleBlock
+        ? html`<style>${responsiveStyleBlock}</style>`
+        : nothing}<button
       part="base"
       type="button"
       data-variant=${variant}
       data-intent=${intent}
+      data-size=${sizeAttr}
+      ?data-custom-size=${customSizeFlag}
+      data-density=${baseDensity}
+      data-shape=${baseShape}
+      data-content-align=${baseContentAlign}
+      data-overflow=${baseOverflow}
+      data-icon-align=${ifDefined(
+        this.iconAlign !== 'center' ? this.iconAlign : undefined,
+      )}
+      data-text-align=${ifDefined(this.textAlign)}
+      data-max-lines=${ifDefined(
+        this.maxLines !== undefined ? String(this.maxLines) : undefined,
+      )}
+      ?data-clamped=${clampedLines !== undefined}
+      ?data-multiline=${this.isMultiline}
+      ?data-full-width=${baseFullWidth}
+      ?data-has-end=${this.hasEndSlot}
+      ?data-min-width=${hasMinWidth}
+      ?data-mirror-rtl=${this.mirrorIconsInRtl}
+      data-dir=${this.resolvedDir}
+      data-hit-area=${ifDefined(hitAreaLen ? effHitPointer : undefined)}
       ?data-custom-intent=${isCustomIntent}
       ?data-inverse=${inverse}
       ?data-dashed=${isDashed}
@@ -1068,13 +2142,19 @@ export class WarButton extends WarElement {
         this.pressed === undefined ? undefined : String(this.pressed),
       )}
       aria-description=${ifDefined(this.description?.trim() || undefined)}
+      aria-describedby=${ifDefined(hasTooltip ? this.tooltipId : undefined)}
       aria-label=${ifDefined(label)}
       style=${styleMap(customStyles)}
       ?data-locked=${locked !== undefined}
       @click=${this.handleClick}
+      @keydown=${this.handleButtonKeydown}
+      @mouseenter=${this.handleTooltipOpen}
+      @mouseleave=${this.handleTooltipClose}
+      @focusin=${this.handleTooltipOpen}
+      @focusout=${this.handleTooltipClose}
     >
       ${contents}
-    </button>`;
+    </button>${tooltipNode}`;
   }
 }
 

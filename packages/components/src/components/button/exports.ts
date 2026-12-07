@@ -1,11 +1,27 @@
 export {
   WarButton,
+  type WarButtonBreakpointKey,
+  type WarButtonBreakpointMap,
+  type WarButtonBreakpoints,
   type WarButtonColorScheme,
+  type WarButtonContentAlign,
   type WarButtonContrastMode,
+  type WarButtonCustomSize,
+  type WarButtonDensity,
   type WarButtonDevWarning,
   type WarButtonForcedState,
+  type WarButtonHitArea,
+  type WarButtonHitAreaPointer,
+  type WarButtonIconAlign,
   type WarButtonIntent,
+  type WarButtonNamedSize,
+  type WarButtonOverflow,
+  type WarButtonResponsiveMode,
+  type WarButtonSelfAlign,
+  type WarButtonShape,
   type WarButtonSize,
+  type WarButtonStableWidth,
+  type WarButtonTextAlign,
   type WarButtonTheme,
   type WarButtonType,
   type WarButtonUnderline,
@@ -26,3 +42,20 @@ export {
   type WarButtonIntentPalette,
 } from './button-colors.js';
 export { BUTTON_INTENT_ICONS } from './button-icons.js';
+export {
+  BUTTON_CONTENT_ALIGNS,
+  BUTTON_DENSITIES,
+  BUTTON_DENSITY_DELTAS,
+  BUTTON_OVERFLOWS,
+  BUTTON_SHAPES,
+  BUTTON_SIZES,
+  BUTTON_SIZE_TOKENS,
+  DEFAULT_BUTTON_BREAKPOINTS,
+  type WarButtonDensityDelta,
+  type WarButtonSizeTokenEntry,
+} from './button-layout.js';
+export {
+  WarConfigProvider,
+  type ResolvedButtonProviderConfig,
+  type WarButtonConfigDefaults,
+} from './button-config.js';

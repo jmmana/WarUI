@@ -10,6 +10,7 @@ namespace WarUI.Blazor.Generated;
 
 public sealed record WarButtonClickDetail([property: JsonPropertyName("type")] string Type);
 public sealed record WarButtonButtonPressedChangeDetail([property: JsonPropertyName("pressed")] bool Pressed);
+public sealed record WarButtonButtonOverflowChangeDetail([property: JsonPropertyName("truncated")] bool Truncated);
 public sealed record WarButtonButtonContrastWarningDetail([property: JsonPropertyName("ratio")] double Ratio, [property: JsonPropertyName("required")] double Required, [property: JsonPropertyName("foreground")] string Foreground, [property: JsonPropertyName("background")] string Background, [property: JsonPropertyName("variant")] string Variant, [property: JsonPropertyName("intent")] string Intent);
 public sealed record WarButtonButtonDevWarningDetail([property: JsonPropertyName("code")] string Code, [property: JsonPropertyName("message")] string Message, [property: JsonPropertyName("prop")] string Prop, [property: JsonPropertyName("value")] string Value, [property: JsonPropertyName("suggestion")] string Suggestion);
 
@@ -44,10 +45,29 @@ public partial class WarButton : IAsyncDisposable
     [Parameter] public string? ColorScheme { get; set; }
     [Parameter] public bool? ForcedColors { get; set; }
     [Parameter] public string? ForcedState { get; set; }
-    [Parameter] public string? Size { get; set; }
+    [Parameter] public JsonElement? Size { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public JsonElement? Shape { get; set; }
+    [Parameter] public JsonElement? IconSize { get; set; }
+    [Parameter] public bool? Fluid { get; set; }
+    [Parameter] public string? SelfAlign { get; set; }
+    [Parameter] public JsonElement? MinWidth { get; set; }
+    [Parameter] public JsonElement? MaxWidth { get; set; }
+    [Parameter] public JsonElement? Overflow { get; set; }
+    [Parameter] public bool? TruncateTooltip { get; set; }
+    [Parameter] public JsonElement? MaxLines { get; set; }
+    [Parameter] public string? IconAlign { get; set; }
+    [Parameter] public string? TextAlign { get; set; }
+    [Parameter] public JsonElement? ContentAlign { get; set; }
+    [Parameter] public bool? MirrorIconsInRtl { get; set; }
+    [Parameter] public string? Responsive { get; set; }
+    [Parameter] public string? ContainerName { get; set; }
+    [Parameter] public JsonElement? HitArea { get; set; }
+    [Parameter] public string? HitAreaPointer { get; set; }
+    [Parameter] public JsonElement? StableWidth { get; set; }
     [Parameter] public string? Tone { get; set; }
     [Parameter] public string? Appearance { get; set; }
-    [Parameter] public bool? FullWidth { get; set; }
+    [Parameter] public JsonElement? FullWidth { get; set; }
     [Parameter] public bool? IconOnly { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public bool? Loading { get; set; }
@@ -66,10 +86,12 @@ public partial class WarButton : IAsyncDisposable
     [Parameter] public JsonElement? Pressed { get; set; }
     [Parameter] public string? Description { get; set; }
     [Parameter] public JsonElement? OnPressedChange { get; set; }
+    [Parameter] public JsonElement? OnOverflowChange { get; set; }
     [Parameter] public JsonElement? OnContrastWarning { get; set; }
     [Parameter] public JsonElement? OnDevWarning { get; set; }
     [Parameter] public EventCallback<WarButtonClickDetail> OnClick { get; set; }
     [Parameter] public EventCallback<WarButtonButtonPressedChangeDetail> OnButtonPressedChange { get; set; }
+    [Parameter] public EventCallback<WarButtonButtonOverflowChangeDetail> OnButtonOverflowChange { get; set; }
     [Parameter] public EventCallback<WarButtonButtonContrastWarningDetail> OnButtonContrastWarning { get; set; }
     [Parameter] public EventCallback<WarButtonButtonDevWarningDetail> OnButtonDevWarning { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -102,10 +124,17 @@ public partial class WarButton : IAsyncDisposable
         ["color-scheme"] = ColorScheme,
         ["forced-colors"] = ForcedColors,
         ["forced-state"] = ForcedState,
-        ["size"] = Size,
+        ["fluid"] = Fluid,
+        ["self-align"] = SelfAlign,
+        ["truncate-tooltip"] = TruncateTooltip,
+        ["icon-align"] = IconAlign,
+        ["text-align"] = TextAlign,
+        ["mirror-icons-in-rtl"] = MirrorIconsInRtl,
+        ["responsive"] = Responsive,
+        ["container-name"] = ContainerName,
+        ["hit-area-pointer"] = HitAreaPointer,
         ["tone"] = Tone,
         ["appearance"] = Appearance,
-        ["full-width"] = FullWidth,
         ["icon-only"] = IconOnly,
         ["label"] = Label,
         ["loading"] = Loading,
@@ -134,6 +163,7 @@ public partial class WarButton : IAsyncDisposable
             {
                 ["war-click"] = nameof(ReceiveOnClick),
                 ["war-button-pressed-change"] = nameof(ReceiveOnButtonPressedChange),
+                ["war-button-overflow-change"] = nameof(ReceiveOnButtonOverflowChange),
                 ["war-button-contrast-warning"] = nameof(ReceiveOnButtonContrastWarning),
                 ["war-button-dev-warning"] = nameof(ReceiveOnButtonDevWarning),
             });
@@ -166,6 +196,25 @@ public partial class WarButton : IAsyncDisposable
             ["forcedColors"] = ForcedColors,
             ["forcedState"] = ForcedState,
             ["size"] = Size,
+            ["density"] = Density,
+            ["shape"] = Shape,
+            ["iconSize"] = IconSize,
+            ["fluid"] = Fluid,
+            ["selfAlign"] = SelfAlign,
+            ["minWidth"] = MinWidth,
+            ["maxWidth"] = MaxWidth,
+            ["overflow"] = Overflow,
+            ["truncateTooltip"] = TruncateTooltip,
+            ["maxLines"] = MaxLines,
+            ["iconAlign"] = IconAlign,
+            ["textAlign"] = TextAlign,
+            ["contentAlign"] = ContentAlign,
+            ["mirrorIconsInRtl"] = MirrorIconsInRtl,
+            ["responsive"] = Responsive,
+            ["containerName"] = ContainerName,
+            ["hitArea"] = HitArea,
+            ["hitAreaPointer"] = HitAreaPointer,
+            ["stableWidth"] = StableWidth,
             ["tone"] = Tone,
             ["appearance"] = Appearance,
             ["fullWidth"] = FullWidth,
@@ -187,6 +236,7 @@ public partial class WarButton : IAsyncDisposable
             ["pressed"] = Pressed,
             ["description"] = Description,
             ["onPressedChange"] = OnPressedChange,
+            ["onOverflowChange"] = OnOverflowChange,
             ["onContrastWarning"] = OnContrastWarning,
             ["onDevWarning"] = OnDevWarning,
         });
@@ -202,6 +252,12 @@ public partial class WarButton : IAsyncDisposable
     public async Task ReceiveOnButtonPressedChange(WarButtonButtonPressedChangeDetail detail)
     {
         await OnButtonPressedChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnButtonOverflowChange(WarButtonButtonOverflowChangeDetail detail)
+    {
+        await OnButtonOverflowChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

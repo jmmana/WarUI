@@ -11,7 +11,9 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarButtonBreakpointMap,
   WarButtonContrastWarning,
+  WarButtonCustomSize,
   WarButtonDevWarning,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
@@ -52,7 +54,62 @@ type NativeElement = HTMLElement & {
   colorScheme?: 'light' | 'dark' | 'system' | undefined;
   forcedColors?: boolean;
   forcedState?: 'rest' | 'hover' | 'active' | 'focus' | 'disabled' | undefined;
-  size?: 'sm' | 'md' | 'lg';
+  size?:
+    | 'xs'
+    | 'sm'
+    | 'md'
+    | 'lg'
+    | 'xl'
+    | WarButtonCustomSize
+    | WarButtonBreakpointMap<
+        'xs' | 'sm' | 'md' | 'lg' | 'xl' | WarButtonCustomSize
+      >
+    | undefined;
+  density?:
+    | 'compact'
+    | 'comfortable'
+    | 'spacious'
+    | WarButtonBreakpointMap<'compact' | 'comfortable' | 'spacious'>
+    | undefined;
+  shape?:
+    | 'default'
+    | 'square'
+    | 'rounded'
+    | 'pill'
+    | 'circle'
+    | WarButtonBreakpointMap<
+        'default' | 'square' | 'rounded' | 'pill' | 'circle'
+      >
+    | undefined;
+  iconSize?: string | number | undefined;
+  fluid?: boolean;
+  selfAlign?: 'stretch' | 'start' | 'center' | 'end' | undefined;
+  minWidth?: string | number | undefined;
+  maxWidth?: string | number | undefined;
+  overflow?:
+    | 'visible'
+    | 'ellipsis'
+    | 'wrap'
+    | 'clip'
+    | WarButtonBreakpointMap<'visible' | 'ellipsis' | 'wrap' | 'clip'>
+    | undefined;
+  truncateTooltip?: boolean;
+  maxLines?: number | undefined;
+  iconAlign?: 'center' | 'top';
+  textAlign?: 'start' | 'center' | 'end' | undefined;
+  contentAlign?:
+    | 'start'
+    | 'center'
+    | 'end'
+    | 'space-between'
+    | WarButtonBreakpointMap<'start' | 'center' | 'end' | 'space-between'>
+    | undefined;
+  mirrorIconsInRtl?: boolean;
+  responsive?: 'viewport' | 'container';
+  containerName?: string | undefined;
+  hitArea?: 'none' | 'aa' | 'aaa' | (string & {}) | number | undefined;
+  hitAreaPointer?: 'coarse' | 'always' | undefined;
+  stableWidth?: boolean | 'lock' | readonly string[] | undefined;
   tone?:
     | 'primary'
     | 'neutral'
@@ -62,7 +119,7 @@ type NativeElement = HTMLElement & {
     | 'info'
     | undefined;
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
-  fullWidth?: boolean;
+  fullWidth?: boolean | WarButtonBreakpointMap<boolean> | undefined;
   iconOnly?: boolean;
   label?: string;
   loading?: boolean;
@@ -81,6 +138,7 @@ type NativeElement = HTMLElement & {
   pressed?: boolean | undefined;
   description?: string | undefined;
   onPressedChange?: (pressed: boolean) => void | undefined;
+  onOverflowChange?: (truncated: boolean) => void | undefined;
   onContrastWarning?: (warning: WarButtonContrastWarning) => void | undefined;
   onDevWarning?: (warning: WarButtonDevWarning) => void | undefined;
 };
@@ -101,6 +159,7 @@ type NativeElement = HTMLElement & {
       #control
       (war-click)="handleonClick($event)"
       (war-button-pressed-change)="handleonButtonPressedChange($event)"
+      (war-button-overflow-change)="handleonButtonOverflowChange($event)"
       (war-button-contrast-warning)="handleonButtonContrastWarning($event)"
       (war-button-dev-warning)="handleonButtonDevWarning($event)"
       (focusout)="onTouched()"
@@ -152,7 +211,73 @@ export class WarButton implements ControlValueAccessor {
   readonly forcedState = input<
     'rest' | 'hover' | 'active' | 'focus' | 'disabled' | undefined
   >();
-  readonly size = input<'sm' | 'md' | 'lg'>();
+  readonly size = input<
+    | 'xs'
+    | 'sm'
+    | 'md'
+    | 'lg'
+    | 'xl'
+    | WarButtonCustomSize
+    | WarButtonBreakpointMap<
+        'xs' | 'sm' | 'md' | 'lg' | 'xl' | WarButtonCustomSize
+      >
+    | undefined
+  >();
+  readonly density = input<
+    | 'compact'
+    | 'comfortable'
+    | 'spacious'
+    | WarButtonBreakpointMap<'compact' | 'comfortable' | 'spacious'>
+    | undefined
+  >();
+  readonly shape = input<
+    | 'default'
+    | 'square'
+    | 'rounded'
+    | 'pill'
+    | 'circle'
+    | WarButtonBreakpointMap<
+        'default' | 'square' | 'rounded' | 'pill' | 'circle'
+      >
+    | undefined
+  >();
+  readonly iconSize = input<string | number | undefined>();
+  readonly fluid = input<boolean>();
+  readonly selfAlign = input<
+    'stretch' | 'start' | 'center' | 'end' | undefined
+  >();
+  readonly minWidth = input<string | number | undefined>();
+  readonly maxWidth = input<string | number | undefined>();
+  readonly overflow = input<
+    | 'visible'
+    | 'ellipsis'
+    | 'wrap'
+    | 'clip'
+    | WarButtonBreakpointMap<'visible' | 'ellipsis' | 'wrap' | 'clip'>
+    | undefined
+  >();
+  readonly truncateTooltip = input<boolean>();
+  readonly maxLines = input<number | undefined>();
+  readonly iconAlign = input<'center' | 'top'>();
+  readonly textAlign = input<'start' | 'center' | 'end' | undefined>();
+  readonly contentAlign = input<
+    | 'start'
+    | 'center'
+    | 'end'
+    | 'space-between'
+    | WarButtonBreakpointMap<'start' | 'center' | 'end' | 'space-between'>
+    | undefined
+  >();
+  readonly mirrorIconsInRtl = input<boolean>();
+  readonly responsive = input<'viewport' | 'container'>();
+  readonly containerName = input<string | undefined>();
+  readonly hitArea = input<
+    'none' | 'aa' | 'aaa' | (string & {}) | number | undefined
+  >();
+  readonly hitAreaPointer = input<'coarse' | 'always' | undefined>();
+  readonly stableWidth = input<
+    boolean | 'lock' | readonly string[] | undefined
+  >();
   readonly tone = input<
     | 'primary'
     | 'neutral'
@@ -163,7 +288,9 @@ export class WarButton implements ControlValueAccessor {
     | undefined
   >();
   readonly appearance = input<'filled' | 'outlined' | 'soft' | undefined>();
-  readonly fullWidth = input<boolean>();
+  readonly fullWidth = input<
+    boolean | WarButtonBreakpointMap<boolean> | undefined
+  >();
   readonly iconOnly = input<boolean>();
   readonly label = input<string>();
   readonly loading = input<boolean>();
@@ -182,12 +309,14 @@ export class WarButton implements ControlValueAccessor {
   readonly pressed = input<boolean | undefined>();
   readonly description = input<string | undefined>();
   readonly onPressedChange = input<(pressed: boolean) => void | undefined>();
+  readonly onOverflowChange = input<(truncated: boolean) => void | undefined>();
   readonly onContrastWarning =
     input<(warning: WarButtonContrastWarning) => void | undefined>();
   readonly onDevWarning =
     input<(warning: WarButtonDevWarning) => void | undefined>();
   readonly click = output<CustomEvent<{ type: string }>>();
   readonly buttonPressedChange = output<CustomEvent<{ pressed: boolean }>>();
+  readonly buttonOverflowChange = output<CustomEvent<{ truncated: boolean }>>();
   readonly buttonContrastWarning =
     output<
       CustomEvent<{
@@ -265,6 +394,46 @@ export class WarButton implements ControlValueAccessor {
       if (forcedState !== undefined) control.forcedState = forcedState;
       const size = this.size();
       if (size !== undefined) control.size = size;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const shape = this.shape();
+      if (shape !== undefined) control.shape = shape;
+      const iconSize = this.iconSize();
+      if (iconSize !== undefined) control.iconSize = iconSize;
+      const fluid = this.fluid();
+      if (fluid !== undefined) control.fluid = fluid;
+      const selfAlign = this.selfAlign();
+      if (selfAlign !== undefined) control.selfAlign = selfAlign;
+      const minWidth = this.minWidth();
+      if (minWidth !== undefined) control.minWidth = minWidth;
+      const maxWidth = this.maxWidth();
+      if (maxWidth !== undefined) control.maxWidth = maxWidth;
+      const overflow = this.overflow();
+      if (overflow !== undefined) control.overflow = overflow;
+      const truncateTooltip = this.truncateTooltip();
+      if (truncateTooltip !== undefined)
+        control.truncateTooltip = truncateTooltip;
+      const maxLines = this.maxLines();
+      if (maxLines !== undefined) control.maxLines = maxLines;
+      const iconAlign = this.iconAlign();
+      if (iconAlign !== undefined) control.iconAlign = iconAlign;
+      const textAlign = this.textAlign();
+      if (textAlign !== undefined) control.textAlign = textAlign;
+      const contentAlign = this.contentAlign();
+      if (contentAlign !== undefined) control.contentAlign = contentAlign;
+      const mirrorIconsInRtl = this.mirrorIconsInRtl();
+      if (mirrorIconsInRtl !== undefined)
+        control.mirrorIconsInRtl = mirrorIconsInRtl;
+      const responsive = this.responsive();
+      if (responsive !== undefined) control.responsive = responsive;
+      const containerName = this.containerName();
+      if (containerName !== undefined) control.containerName = containerName;
+      const hitArea = this.hitArea();
+      if (hitArea !== undefined) control.hitArea = hitArea;
+      const hitAreaPointer = this.hitAreaPointer();
+      if (hitAreaPointer !== undefined) control.hitAreaPointer = hitAreaPointer;
+      const stableWidth = this.stableWidth();
+      if (stableWidth !== undefined) control.stableWidth = stableWidth;
       const tone = this.tone();
       if (tone !== undefined) control.tone = tone;
       const appearance = this.appearance();
@@ -309,6 +478,9 @@ export class WarButton implements ControlValueAccessor {
       const onPressedChange = this.onPressedChange();
       if (onPressedChange !== undefined)
         control.onPressedChange = onPressedChange;
+      const onOverflowChange = this.onOverflowChange();
+      if (onOverflowChange !== undefined)
+        control.onOverflowChange = onOverflowChange;
       const onContrastWarning = this.onContrastWarning();
       if (onContrastWarning !== undefined)
         control.onContrastWarning = onContrastWarning;
@@ -347,6 +519,12 @@ export class WarButton implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ pressed: boolean }>;
 
     this.buttonPressedChange.emit(customEvent);
+  }
+
+  protected handleonButtonOverflowChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ truncated: boolean }>;
+
+    this.buttonOverflowChange.emit(customEvent);
   }
 
   protected handleonButtonContrastWarning(event: Event): void {
