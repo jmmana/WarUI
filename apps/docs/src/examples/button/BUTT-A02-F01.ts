@@ -1,4 +1,7 @@
-import { BUTTON_SIZE_TOKENS, type WarButtonNamedSize } from '@warlockcode/warui';
+import {
+  BUTTON_SIZE_TOKENS,
+  type WarButtonNamedSize,
+} from '@warlockcode/warui';
 import {
   button,
   buttonExample,
@@ -42,7 +45,9 @@ export default buttonExample(
       target.append(row);
 
       if (showMetrics) {
-        const token = BUTTON_SIZE_TOKENS[String(size) as WarButtonNamedSize] ?? BUTTON_SIZE_TOKENS.md;
+        const token =
+          BUTTON_SIZE_TOKENS[String(size) as WarButtonNamedSize] ??
+          BUTTON_SIZE_TOKENS.md;
         const panel = doc.createElement('pre');
         panel.style.marginTop = 'var(--war-space-sm)';
         panel.style.fontSize = 'var(--war-font-size-xs)';

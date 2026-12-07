@@ -16,9 +16,18 @@ export default buttonExample(
       'Buttons remain circular (1:1 aspect ratio) at every size and density; text children stay in the accessible name but remain visually hidden.',
     controls: [
       choice('size', 'Size', 'md', ['xs', 'sm', 'md', 'lg', 'xl']),
-      choice('density', 'Density', 'comfortable', ['compact', 'comfortable', 'spacious']),
+      choice('density', 'Density', 'comfortable', [
+        'compact',
+        'comfortable',
+        'spacious',
+      ]),
       check('includeText', 'Include visually hidden text child', false),
-      { name: 'ariaLabel', label: 'aria-label', type: 'text', default: 'Play media' },
+      {
+        name: 'ariaLabel',
+        label: 'aria-label',
+        type: 'text',
+        default: 'Play media',
+      },
     ],
     render(target, { size, density, includeText, ariaLabel }) {
       const doc = target.ownerDocument;
@@ -40,7 +49,8 @@ export default buttonExample(
           ['density', String(density)],
           ['start-icon', preset.icon],
         ]);
-        if (preset.label.trim()) el.setAttribute('aria-label', preset.label.trim());
+        if (preset.label.trim())
+          el.setAttribute('aria-label', preset.label.trim());
         row.append(el);
       }
 

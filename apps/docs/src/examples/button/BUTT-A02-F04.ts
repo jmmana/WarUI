@@ -19,7 +19,14 @@ export default buttonExample(
     controls: [
       choice('shape', 'Preview shape', 'pill', [...shapes]),
       choice('size', 'Size', 'md', ['xs', 'sm', 'md', 'lg', 'xl']),
-      { name: 'themeRadius', label: 'Theme radius (px)', type: 'number', default: 8, min: 0, max: 24 },
+      {
+        name: 'themeRadius',
+        label: 'Theme radius (px)',
+        type: 'number',
+        default: 8,
+        min: 0,
+        max: 24,
+      },
       check('outlined', 'Outlined variant', false),
     ],
     render(target, { shape, size, themeRadius, outlined }) {

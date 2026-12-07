@@ -14,9 +14,23 @@ export default buttonExample(
     expectedBehavior:
       'Auto picks the highest-contrast label; enforce replaces an insufficient labelColor; off keeps it while logging in dev mode.',
     controls: [
-      { name: 'customColor', label: 'Base color', type: 'text', default: '#a7f3d0' },
-      choice('contrastMode', 'Contrast mode', 'auto', ['auto', 'enforce', 'off']),
-      { name: 'labelColor', label: 'Manual labelColor', type: 'text', default: '' },
+      {
+        name: 'customColor',
+        label: 'Base color',
+        type: 'text',
+        default: '#a7f3d0',
+      },
+      choice('contrastMode', 'Contrast mode', 'auto', [
+        'auto',
+        'enforce',
+        'off',
+      ]),
+      {
+        name: 'labelColor',
+        label: 'Manual labelColor',
+        type: 'text',
+        default: '',
+      },
     ],
     render(target, { customColor, contrastMode, labelColor }) {
       const doc = target.ownerDocument;
@@ -34,7 +48,9 @@ export default buttonExample(
       status.style.fontSize = 'var(--war-font-size-sm)';
       status.textContent = 'No contrast warnings.';
       el.addEventListener('war-button-contrast-warning', (event: Event) => {
-        const detail = (event as CustomEvent<{ ratio: number; required: number }>).detail;
+        const detail = (
+          event as CustomEvent<{ ratio: number; required: number }>
+        ).detail;
         status.textContent = `Contrast warning: ${detail.ratio}:1 (needs ${detail.required}:1)`;
       });
       target.append(el, status);

@@ -14,8 +14,20 @@ export default buttonExample(
     expectedBehavior:
       'Shrinking the container truncates the label with an ellipsis and logs an overflow event; widening removes it. Hovering or focusing shows the full label when truncateTooltip is enabled.',
     controls: [
-      { name: 'containerWidth', label: 'Container width (px)', type: 'number', default: 180, min: 80, max: 360 },
-      { name: 'labelText', label: 'Label text', type: 'text', default: 'Quarterly Financial Reports 2026 Archive' },
+      {
+        name: 'containerWidth',
+        label: 'Container width (px)',
+        type: 'number',
+        default: 180,
+        min: 80,
+        max: 360,
+      },
+      {
+        name: 'labelText',
+        label: 'Label text',
+        type: 'text',
+        default: 'Quarterly Financial Reports 2026 Archive',
+      },
       check('truncateTooltip', 'Enable truncateTooltip', true),
     ],
     render(target, { containerWidth, labelText, truncateTooltip }) {
@@ -29,11 +41,15 @@ export default buttonExample(
       log.style.fontSize = 'var(--war-font-size-xs)';
       log.textContent = 'Overflow log: waiting for measurement…';
 
-      const el = button(doc, String(labelText || 'Quarterly Financial Reports 2026 Archive'), [
-        ['overflow', 'ellipsis'],
-        ['full-width', true],
-        ['start-icon', 'info'],
-      ]);
+      const el = button(
+        doc,
+        String(labelText || 'Quarterly Financial Reports 2026 Archive'),
+        [
+          ['overflow', 'ellipsis'],
+          ['full-width', true],
+          ['start-icon', 'info'],
+        ],
+      );
       if (truncateTooltip) el.setAttribute('truncate-tooltip', '');
       el.addEventListener('war-button-overflow-change', (event) => {
         const detail = (event as CustomEvent<{ truncated: boolean }>).detail;

@@ -14,9 +14,25 @@ export default buttonExample(
     expectedBehavior:
       'Instance overrides take precedence over container overrides, and the exported CSS snippet reflects the selected scope.',
     controls: [
-      { name: 'radius', label: 'Radius (px)', type: 'number', default: 16, min: 0, max: 32 },
-      { name: 'dangerColor', label: 'Danger color', type: 'text', default: '#b91c1c' },
-      choice('scope', 'Scope', 'container', ['global', 'container', 'instance']),
+      {
+        name: 'radius',
+        label: 'Radius (px)',
+        type: 'number',
+        default: 16,
+        min: 0,
+        max: 32,
+      },
+      {
+        name: 'dangerColor',
+        label: 'Danger color',
+        type: 'text',
+        default: '#b91c1c',
+      },
+      choice('scope', 'Scope', 'container', [
+        'global',
+        'container',
+        'instance',
+      ]),
     ],
     render(target, { radius, dangerColor, scope }) {
       const doc = target.ownerDocument;
@@ -47,7 +63,11 @@ export default buttonExample(
       snippet.style.margin = '0';
       snippet.style.fontSize = 'var(--war-font-size-xs)';
       const selector =
-        scope === 'global' ? ':root' : scope === 'container' ? '.toolbar' : 'war-button.custom';
+        scope === 'global'
+          ? ':root'
+          : scope === 'container'
+            ? '.toolbar'
+            : 'war-button.custom';
       snippet.textContent = `${selector} {\n  --war-button-radius: ${r};\n  --war-button-background: ${d};\n}`;
 
       container.append(row, snippet);

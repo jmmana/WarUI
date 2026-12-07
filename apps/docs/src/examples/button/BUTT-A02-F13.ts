@@ -20,7 +20,14 @@ export default buttonExample(
       choice('contentAlign', 'Highlight mode', 'space-between', [...aligns]),
       check('showStart', 'Show start icon', true),
       check('showEnd', 'Show end chevron', true),
-      { name: 'containerWidth', label: 'Container width (px)', type: 'number', default: 320, min: 180, max: 520 },
+      {
+        name: 'containerWidth',
+        label: 'Container width (px)',
+        type: 'number',
+        default: 320,
+        min: 180,
+        max: 520,
+      },
     ],
     render(target, { contentAlign, showStart, showEnd, containerWidth }) {
       const doc = target.ownerDocument;

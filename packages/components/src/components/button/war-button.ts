@@ -1,9 +1,4 @@
-import {
-  html,
-  nothing,
-  type CSSResultGroup,
-  type PropertyValues,
-} from 'lit';
+import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { devWarn, isDevMode, WarUITestMode } from '../../base/dev-warn.js';
@@ -35,6 +30,15 @@ import {
   watchButtonConfig,
 } from './button-config.js';
 import { renderButtonStartGraphic } from './button-icons.js';
+import {
+  buttonContentStyles,
+  buttonLiveRegion,
+  formatButtonBadge,
+  parseButtonShortcut,
+  renderButtonAvatar,
+  renderButtonKbd,
+  renderButtonSvgSprite,
+} from './button-content.js';
 import {
   BUTTON_CONTENT_ALIGNS,
   BUTTON_DENSITIES,
@@ -99,9 +103,7 @@ const FORCED_STATES = ['rest', 'hover', 'active', 'focus', 'disabled'] as const;
 export type WarButtonVisualVariant = (typeof VISUAL_VARIANTS)[number];
 export type WarButtonVariant = (typeof ALL_VARIANTS)[number];
 export type WarButtonIntent =
-  | (typeof BUILTIN_BUTTON_INTENTS)[number]
-  | 'custom'
-  | (string & {});
+  (typeof BUILTIN_BUTTON_INTENTS)[number] | 'custom' | (string & {});
 export type {
   WarButtonBreakpointKey,
   WarButtonBreakpointMap,
@@ -489,6 +491,55 @@ export class WarButton extends WarElement {
       },
     },
     description: { reflect: true },
+    icon: { reflect: true },
+    iconPosition: { attribute: 'icon-position', reflect: true },
+    iconStart: { attribute: 'icon-start', reflect: true },
+    iconEnd: { attribute: 'icon-end', reflect: true },
+    iconDecorative: {
+      attribute: 'icon-decorative',
+      converter: (value: string | null) => value !== 'false',
+    },
+    iconLabel: { attribute: 'icon-label' },
+    iconClass: { attribute: 'icon-class' },
+    iconSprite: { attribute: 'icon-sprite' },
+    iconGap: { attribute: 'icon-gap' },
+    iconMirror: { type: Boolean, attribute: 'icon-mirror' },
+    iconStates: { type: Object, attribute: 'icon-states' },
+    iconPressed: { attribute: 'icon-pressed' },
+    descriptionPlacement: {
+      attribute: 'description-placement',
+      reflect: true,
+    },
+    describeDescription: {
+      attribute: 'describe-description',
+      converter: (value: string | null) => value !== 'false',
+    },
+    shortcut: {},
+    badge: { type: Number },
+    badgeMax: { type: Number, attribute: 'badge-max' },
+    badgeFormat: { attribute: 'badge-format' },
+    badgeLabel: { attribute: 'badge-label' },
+    badgePlacement: { attribute: 'badge-placement' },
+    hideWhenZero: { type: Boolean, attribute: 'hide-when-zero' },
+    locale: {},
+    dot: {},
+    dotLabel: { attribute: 'dot-label' },
+    avatarSrc: { attribute: 'avatar-src' },
+    avatarName: { attribute: 'avatar-name' },
+    imageSrc: { attribute: 'image-src' },
+    imageAlt: { attribute: 'image-alt' },
+    caret: { type: Boolean, reflect: true },
+    expanded: {
+      converter: (value: string | null) =>
+        value === null ? undefined : value !== 'false',
+    },
+    hasPopup: { attribute: 'has-popup' },
+    labelLines: { type: Number, attribute: 'label-lines' },
+    announceChanges: { type: Boolean, attribute: 'announce-changes' },
+    announceThrottleMs: { type: Number, attribute: 'announce-throttle-ms' },
+    announcePoliteness: { attribute: 'announce-politeness' },
+    renderContent: { attribute: false },
+    avatarFailed: { state: true },
     disabledByForm: { state: true },
     hasStartSlot: { state: true },
     hasEndSlot: { state: true },
@@ -506,6 +557,7 @@ export class WarButton extends WarElement {
     WarElement.styles,
     toneStyles('button'),
     buttonStyles,
+    buttonContentStyles,
   ];
 
   declare variant:
@@ -542,7 +594,8 @@ export class WarButton extends WarElement {
   declare theme: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
   declare colorScheme: 'light' | 'dark' | 'system' | undefined;
   declare forcedColors: boolean;
-  declare forcedState: 'rest' | 'hover' | 'active' | 'focus' | 'disabled' | undefined;
+  declare forcedState:
+    'rest' | 'hover' | 'active' | 'focus' | 'disabled' | undefined;
   declare size:
     | 'xs'
     | 'sm'
@@ -550,7 +603,9 @@ export class WarButton extends WarElement {
     | 'lg'
     | 'xl'
     | WarButtonCustomSize
-    | WarButtonBreakpointMap<'xs' | 'sm' | 'md' | 'lg' | 'xl' | WarButtonCustomSize>
+    | WarButtonBreakpointMap<
+        'xs' | 'sm' | 'md' | 'lg' | 'xl' | WarButtonCustomSize
+      >
     | undefined;
   declare density:
     | 'compact'
@@ -564,7 +619,9 @@ export class WarButton extends WarElement {
     | 'rounded'
     | 'pill'
     | 'circle'
-    | WarButtonBreakpointMap<'default' | 'square' | 'rounded' | 'pill' | 'circle'>
+    | WarButtonBreakpointMap<
+        'default' | 'square' | 'rounded' | 'pill' | 'circle'
+      >
     | undefined;
   declare iconSize: string | number | undefined;
   declare fluid: boolean;
@@ -595,6 +652,63 @@ export class WarButton extends WarElement {
   declare hitArea: 'none' | 'aa' | 'aaa' | (string & {}) | number | undefined;
   declare hitAreaPointer: 'coarse' | 'always' | undefined;
   declare stableWidth: boolean | 'lock' | readonly string[] | undefined;
+  /** Icon name or glyph placed according to `iconPosition`. */
+  declare icon: string | undefined;
+  declare iconPosition: 'start' | 'end' | undefined;
+  /** Leading icon; wins over the `icon` shorthand. */
+  declare iconStart: string | undefined;
+  /** Trailing icon; wins over the `icon` shorthand. */
+  declare iconEnd: string | undefined;
+  declare iconDecorative: boolean;
+  declare iconLabel: string | undefined;
+  /** Icon font classes, rendered as a light DOM element so page CSS applies. */
+  declare iconClass: string | undefined;
+  /** SVG sprite reference, for example `/icons.svg#save`. */
+  declare iconSprite: string | undefined;
+  declare iconGap: string | undefined;
+  declare iconMirror: boolean;
+  /** Icons per state: `default`, `pressed`, `loading`, `success`, `error`. */
+  declare iconStates: Record<string, string> | undefined;
+  declare iconPressed: string | undefined;
+  declare descriptionPlacement: 'below' | 'hidden' | undefined;
+  declare describeDescription: boolean;
+  /** Keyboard shortcut hint such as `Mod+S`. */
+  declare shortcut: string | undefined;
+  declare badge: number | undefined;
+  declare badgeMax: number | undefined;
+  declare badgeFormat: 'standard' | 'compact' | undefined;
+  /** Accessible badge text; `{count}` is replaced with the exact count. */
+  declare badgeLabel: string | undefined;
+  declare badgePlacement: 'inline' | 'corner' | undefined;
+  declare hideWhenZero: boolean;
+  declare locale: string | undefined;
+  declare dot: 'info' | 'success' | 'warning' | 'danger' | undefined;
+  declare dotLabel: string | undefined;
+  declare avatarSrc: string | undefined;
+  declare avatarName: string | undefined;
+  declare imageSrc: string | undefined;
+  declare imageAlt: string | undefined;
+  declare caret: boolean;
+  declare expanded: boolean | undefined;
+  declare hasPopup: 'menu' | 'listbox' | 'dialog' | 'tree' | 'grid' | undefined;
+  declare labelLines: number | undefined;
+  declare announceChanges: boolean;
+  declare announceThrottleMs: number;
+  declare announcePoliteness: 'polite' | 'assertive';
+  /** Replaces the default content; receives the current button context. */
+  declare renderContent:
+    | ((context: {
+        label: string;
+        pressed: boolean | undefined;
+        loading: boolean;
+        disabled: boolean;
+        badge: number | undefined;
+      }) => unknown)
+    | undefined;
+  declare private avatarFailed: boolean;
+  private classIcon?: HTMLElement;
+  private announceTimer?: ReturnType<typeof setTimeout>;
+
   declare tone: WarTone | undefined;
   declare appearance: WarAppearance | undefined;
   declare fullWidth: boolean | WarButtonBreakpointMap<boolean> | undefined;
@@ -677,6 +791,15 @@ export class WarButton extends WarElement {
     this.type = 'button';
     this.name = '';
     this.value = '';
+    this.iconDecorative = true;
+    this.iconMirror = false;
+    this.describeDescription = true;
+    this.hideWhenZero = false;
+    this.caret = false;
+    this.announceChanges = false;
+    this.announceThrottleMs = 1000;
+    this.announcePoliteness = 'polite';
+    this.avatarFailed = false;
     this.disabledByForm = false;
     this.hasStartSlot = false;
     this.hasEndSlot = false;
@@ -763,17 +886,25 @@ export class WarButton extends WarElement {
   }
 
   override disconnectedCallback(): void {
-    intentRegistryChanges.removeEventListener('change', this.onIntentRegistered);
+    intentRegistryChanges.removeEventListener(
+      'change',
+      this.onIntentRegistered,
+    );
     this.unsubscribeConfig?.();
     this.unsubscribeConfig = undefined;
     this.ancestorObserver?.disconnect();
     this.ancestorObserver = undefined;
     this.labelResizeObserver?.disconnect();
     this.labelResizeObserver = undefined;
-    this.darkMediaQuery?.removeEventListener?.('change', this.onColorSchemeMedia);
+    this.darkMediaQuery?.removeEventListener?.(
+      'change',
+      this.onColorSchemeMedia,
+    );
     this.darkMediaQuery = undefined;
     this.motionMediaQuery?.removeEventListener?.('change', this.onMotionMedia);
     this.motionMediaQuery = undefined;
+    clearTimeout(this.announceTimer);
+    this.announceTimer = undefined;
     super.disconnectedCallback();
   }
 
@@ -837,9 +968,14 @@ export class WarButton extends WarElement {
     if (view?.matchMedia) {
       this.darkMediaQuery = view.matchMedia('(prefers-color-scheme: dark)');
       this.prefersDarkScheme = Boolean(this.darkMediaQuery?.matches);
-      this.darkMediaQuery?.addEventListener?.('change', this.onColorSchemeMedia);
+      this.darkMediaQuery?.addEventListener?.(
+        'change',
+        this.onColorSchemeMedia,
+      );
 
-      this.motionMediaQuery = view.matchMedia('(prefers-reduced-motion: reduce)');
+      this.motionMediaQuery = view.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+      );
       this.prefersReducedMotion = Boolean(this.motionMediaQuery?.matches);
       this.motionMediaQuery?.addEventListener?.('change', this.onMotionMedia);
     }
@@ -936,7 +1072,10 @@ export class WarButton extends WarElement {
     this.emit('button-dev-warning', warning);
   }
 
-  private emitDevWarningOnce(signature: string, warning: WarButtonDevWarning): void {
+  private emitDevWarningOnce(
+    signature: string,
+    warning: WarButtonDevWarning,
+  ): void {
     if (!(WarButton.development || isDevMode())) return;
     if (this.emittedWarnings.has(signature)) return;
     this.emittedWarnings.add(signature);
@@ -989,7 +1128,10 @@ export class WarButton extends WarElement {
     return undefined;
   }
 
-  private syncHostAttr(name: string, value: string | boolean | undefined): void {
+  private syncHostAttr(
+    name: string,
+    value: string | boolean | undefined,
+  ): void {
     if (value === true) {
       if (!this.hasAttribute(name)) this.setAttribute(name, '');
     } else if (typeof value === 'string' && value !== '') {
@@ -1000,6 +1142,14 @@ export class WarButton extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('avatarSrc')) this.avatarFailed = false;
+    if (changed.has('iconClass')) this.syncClassIcon();
+    if (
+      this.hasUpdated &&
+      this.announceChanges &&
+      (changed.has('badge') || changed.has('dot') || changed.has('dotLabel'))
+    )
+      this.scheduleAnnouncement();
     if (changed.has('loading') || changed.has('preserveWidth')) {
       if (!this.loading || !this.preserveWidth) this.lockedWidth = undefined;
       else if (this.lockedWidth === undefined && this.hasUpdated) {
@@ -1074,7 +1224,8 @@ export class WarButton extends WarElement {
       if (typeof this.density === 'string') {
         if (!(BUTTON_DENSITIES as readonly string[]).includes(this.density)) {
           const raw = this.density;
-          const suggestion = closestOption(raw, BUTTON_DENSITIES) ?? 'comfortable';
+          const suggestion =
+            closestOption(raw, BUTTON_DENSITIES) ?? 'comfortable';
           this.density = 'comfortable';
           this.emitDevWarning({
             code: 'invalid-density',
@@ -1126,7 +1277,11 @@ export class WarButton extends WarElement {
 
     if (changed.has('contentAlign') && this.contentAlign !== undefined) {
       if (typeof this.contentAlign === 'string') {
-        if (!(BUTTON_CONTENT_ALIGNS as readonly string[]).includes(this.contentAlign)) {
+        if (
+          !(BUTTON_CONTENT_ALIGNS as readonly string[]).includes(
+            this.contentAlign,
+          )
+        ) {
           const raw = this.contentAlign;
           this.contentAlign = 'center';
           this.emitDevWarning({
@@ -1186,7 +1341,11 @@ export class WarButton extends WarElement {
       this.textAlign = enumOr(this.textAlign, BUTTON_TEXT_ALIGNS, undefined);
     }
     if (changed.has('responsive')) {
-      this.responsive = enumOr(this.responsive, BUTTON_RESPONSIVE_MODES, 'viewport');
+      this.responsive = enumOr(
+        this.responsive,
+        BUTTON_RESPONSIVE_MODES,
+        'viewport',
+      );
     }
     if (changed.has('hitAreaPointer') && this.hitAreaPointer !== undefined) {
       this.hitAreaPointer = enumOr(
@@ -1256,7 +1415,8 @@ export class WarButton extends WarElement {
         raw === 'custom' ||
         getRegisteredIntent(raw) !== undefined;
       if (!valid) {
-        const suggestion = closestOption(raw, BUILTIN_BUTTON_INTENTS) ?? 'primary';
+        const suggestion =
+          closestOption(raw, BUILTIN_BUTTON_INTENTS) ?? 'primary';
         this.emitDevWarning({
           code: 'invalid-intent',
           prop: 'intent',
@@ -1283,7 +1443,13 @@ export class WarButton extends WarElement {
     }
 
     const variant = this.resolvedVariant;
-    if ((changed.has('dashed') || changed.has('variant') || changed.has('appearance')) && this.dashed && variant === 'solid') {
+    if (
+      (changed.has('dashed') ||
+        changed.has('variant') ||
+        changed.has('appearance')) &&
+      this.dashed &&
+      variant === 'solid'
+    ) {
       this.emitDevWarning({
         code: 'dashed-with-solid',
         prop: 'dashed',
@@ -1294,7 +1460,13 @@ export class WarButton extends WarElement {
       });
     }
 
-    if ((changed.has('cta') || changed.has('variant') || changed.has('appearance')) && this.cta && variant === 'link') {
+    if (
+      (changed.has('cta') ||
+        changed.has('variant') ||
+        changed.has('appearance')) &&
+      this.cta &&
+      variant === 'link'
+    ) {
       this.emitDevWarning({
         code: 'cta-with-link',
         prop: 'cta',
@@ -1305,7 +1477,11 @@ export class WarButton extends WarElement {
       });
     }
 
-    if (changed.has('gradientFrom') && this.gradientFrom && !parseButtonColor(this.gradientFrom)) {
+    if (
+      changed.has('gradientFrom') &&
+      this.gradientFrom &&
+      !parseButtonColor(this.gradientFrom)
+    ) {
       this.emitDevWarning({
         code: 'invalid-gradient-from',
         prop: 'gradientFrom',
@@ -1315,7 +1491,11 @@ export class WarButton extends WarElement {
       });
     }
 
-    if (changed.has('gradientTo') && this.gradientTo && !parseButtonColor(this.gradientTo)) {
+    if (
+      changed.has('gradientTo') &&
+      this.gradientTo &&
+      !parseButtonColor(this.gradientTo)
+    ) {
       this.emitDevWarning({
         code: 'invalid-gradient-to',
         prop: 'gradientTo',
@@ -1391,7 +1571,8 @@ export class WarButton extends WarElement {
       const otherRect = sibling.getBoundingClientRect();
       if (otherRect.width === 0 && otherRect.height === 0) continue;
       const otherHit = (sibling as WarButton).hitArea;
-      const otherHitPx = parseLengthApproxPx(resolveHitAreaLength(otherHit)) ?? 0;
+      const otherHitPx =
+        parseLengthApproxPx(resolveHitAreaLength(otherHit)) ?? 0;
       const oW = Math.max(otherRect.width, otherHitPx);
       const oH = Math.max(otherRect.height, otherHitPx);
       const oCx = otherRect.left + otherRect.width / 2;
@@ -1424,18 +1605,6 @@ export class WarButton extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     if (
-      this.iconOnly &&
-      !this.label.trim() &&
-      (changed.has('iconOnly') || changed.has('label'))
-    ) {
-      devWarn(
-        'war-button',
-        'requires a label when icon-only is set.',
-        WarButton.development || isDevMode(),
-      );
-    }
-
-    if (
       this.cta &&
       this.resolvedVariant !== 'link' &&
       this.isConnected &&
@@ -1457,6 +1626,7 @@ export class WarButton extends WarElement {
       }
     }
 
+    this.checkContentRules();
     const baseEl = this.renderRoot.querySelector<HTMLElement>('[part=base]');
     if (this.size === undefined) {
       const reflectedSize = baseEl?.dataset.size ?? 'md';
@@ -1473,10 +1643,10 @@ export class WarButton extends WarElement {
     if (activeShape === 'circle') {
       const hasName = Boolean(
         this.label.trim() ||
-          this.getAttribute('aria-label')?.trim() ||
-          this.getAttribute('aria-labelledby')?.trim() ||
-          this.slottedLabelText.trim() ||
-          this.textContent?.trim(),
+        this.getAttribute('aria-label')?.trim() ||
+        this.getAttribute('aria-labelledby')?.trim() ||
+        this.slottedLabelText.trim() ||
+        this.textContent?.trim(),
       );
       if (!hasName) {
         this.emitDevWarningOnce('circle-name', {
@@ -1499,7 +1669,9 @@ export class WarButton extends WarElement {
       if (width > 0) this.lockedStableWidth = width;
     }
 
-    const provider = this.isConnected ? resolveButtonProviderConfig(this) : undefined;
+    const provider = this.isConnected
+      ? resolveButtonProviderConfig(this)
+      : undefined;
     const effectiveHit =
       this.hitArea !== undefined ? this.hitArea : provider?.hitArea;
     const hitLen = resolveHitAreaLength(effectiveHit);
@@ -1509,6 +1681,99 @@ export class WarButton extends WarElement {
     }
 
     this.measureLabelOverflow();
+  }
+
+  private syncClassIcon(): void {
+    this.classIcon?.remove();
+    this.classIcon = undefined;
+    if (!this.iconClass?.trim()) return;
+    const icon = this.ownerDocument.createElement('i');
+    icon.className = this.iconClass.trim();
+    icon.slot = 'start';
+    icon.setAttribute('aria-hidden', 'true');
+    this.append(icon);
+    this.classIcon = icon;
+  }
+
+  private get badgeText(): { visible: string; spoken: string } | undefined {
+    if (this.badge === undefined || !Number.isFinite(this.badge)) return;
+    if (this.badge === 0 && this.hideWhenZero) return;
+    const { visible, exact } = formatButtonBadge(
+      this.badge,
+      this.badgeMax,
+      this.badgeFormat === 'compact',
+      this.locale,
+    );
+    const spoken = this.badgeLabel?.replace('{count}', exact) ?? exact;
+    return { visible, spoken };
+  }
+
+  private scheduleAnnouncement(): void {
+    if (this.announceTimer !== undefined) return;
+    this.announceTimer = setTimeout(() => {
+      this.announceTimer = undefined;
+      const message = [
+        this.badgeText?.spoken,
+        this.dot ? this.dotLabel : undefined,
+      ]
+        .filter(Boolean)
+        .join(', ');
+      if (message)
+        buttonLiveRegion(
+          this.ownerDocument,
+          this.announcePoliteness,
+        ).textContent = message;
+    }, this.announceThrottleMs);
+  }
+
+  private checkContentRules(): void {
+    const named = Boolean(
+      this.label.trim() ||
+      this.getAttribute('aria-label')?.trim() ||
+      this.getAttribute('aria-labelledby')?.trim(),
+    );
+    const warn = (code: string, prop: string, message: string) =>
+      this.emitDevWarningOnce(code, {
+        code,
+        prop,
+        value: '',
+        suggestion: prop,
+        message,
+      });
+    if (this.iconOnly && !named)
+      warn(
+        'icon-only-missing-name',
+        'aria-label',
+        'icon-only buttons require an accessible name via label, aria-label or aria-labelledby.',
+      );
+    if (this.iconOnly && this.dot && !this.dotLabel)
+      warn(
+        'dot-missing-label',
+        'dotLabel',
+        'dot on an icon-only button requires dotLabel.',
+      );
+    if (this.imageSrc && !named && !this.imageAlt && !this.textContent?.trim())
+      warn(
+        'image-missing-name',
+        'imageAlt',
+        'image content without a label requires aria-label or imageAlt.',
+      );
+    if (this.caret && !this.hasPopup)
+      warn(
+        'caret-missing-popup',
+        'hasPopup',
+        'caret requires has-popup so the popup is announced.',
+      );
+    if (
+      this.querySelector(
+        '[slot] :is(a[href],button,input,select,textarea,[tabindex]), [slot]:is(a[href],button,input,select,textarea,[tabindex])',
+      )
+    )
+      warn(
+        'focusable-slot-content',
+        'slot',
+        'button slots must not contain focusable elements.',
+      );
   }
 
   private get hardDisabled(): boolean {
@@ -1539,7 +1804,8 @@ export class WarButton extends WarElement {
       .some(
         (node) =>
           node.nodeType === Node.ELEMENT_NODE ||
-          (node.nodeType === Node.TEXT_NODE && (node.textContent?.trim() ?? '') !== ''),
+          (node.nodeType === Node.TEXT_NODE &&
+            (node.textContent?.trim() ?? '') !== ''),
       );
     if (hasContent !== this.hasStartSlot) {
       this.hasStartSlot = hasContent;
@@ -1553,7 +1819,8 @@ export class WarButton extends WarElement {
       .some(
         (node) =>
           node.nodeType === Node.ELEMENT_NODE ||
-          (node.nodeType === Node.TEXT_NODE && (node.textContent?.trim() ?? '') !== ''),
+          (node.nodeType === Node.TEXT_NODE &&
+            (node.textContent?.trim() ?? '') !== ''),
       );
     if (hasContent !== this.hasEndSlot) {
       this.hasEndSlot = hasContent;
@@ -1574,7 +1841,11 @@ export class WarButton extends WarElement {
   };
 
   private readonly handleTooltipOpen = (): void => {
-    if (this.truncateTooltip && this.isLabelTruncated && !this.tooltipDismissed) {
+    if (
+      this.truncateTooltip &&
+      this.isLabelTruncated &&
+      !this.tooltipDismissed
+    ) {
       this.tooltipOpen = true;
     }
   };
@@ -1644,15 +1915,51 @@ export class WarButton extends WarElement {
     }
   };
 
+  private labelledByText(): string {
+    const ids = this.getAttribute('aria-labelledby')?.split(/\s+/u) ?? [];
+    return ids
+      .map((id) => this.ownerDocument.getElementById(id)?.textContent?.trim())
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  private wrapIcon(graphic: unknown, name: string | undefined): unknown {
+    if (graphic === nothing || !name) return graphic;
+    const decorative = this.iconDecorative;
+    return html`<span
+      part="icon"
+      data-icon=${name}
+      ?data-icon-mirror=${this.iconMirror}
+      role=${ifDefined(decorative ? undefined : 'img')}
+      aria-label=${ifDefined(decorative ? undefined : this.iconLabel)}
+      aria-hidden=${ifDefined(decorative ? 'true' : undefined)}
+      >${graphic}</span
+    >`;
+  }
+
   override render() {
     const mode = this.loadingMode;
     const replaced = mode === 'replace' && (this.loadingText ?? '') !== '';
     const rawText = this.slottedLabelText || this.textContent?.trim() || '';
     const fullLabelText = this.label.trim() || rawText;
-    const label =
+    const badge = this.badgeText;
+    const spokenExtras = [
+      badge?.spoken,
+      this.dot ? this.dotLabel : undefined,
+      this.descriptionPlacement && !this.describeDescription
+        ? this.description
+        : undefined,
+    ].filter(Boolean);
+    const explicitName =
       this.label.trim() ||
+      this.getAttribute('aria-label')?.trim() ||
+      this.labelledByText() ||
       (mode === 'hide' ? rawText : '') ||
-      undefined;
+      (this.imageSrc && !rawText ? this.imageAlt : '') ||
+      '';
+    const label = explicitName
+      ? [explicitName, ...spokenExtras].join(', ')
+      : undefined;
     const locked = this.lockedWidth;
     const variant = this.resolvedVariant;
     const intent = this.resolvedIntent;
@@ -1677,7 +1984,9 @@ export class WarButton extends WarElement {
     const effSize =
       this.size !== undefined ? this.size : (provider.size ?? 'md');
     const effDensity =
-      this.density !== undefined ? this.density : (provider.density ?? 'comfortable');
+      this.density !== undefined
+        ? this.density
+        : (provider.density ?? 'comfortable');
     const effShape =
       this.shape !== undefined ? this.shape : (provider.shape ?? 'default');
     const effFullWidth = this.block
@@ -1690,7 +1999,9 @@ export class WarButton extends WarElement {
         ? this.contentAlign
         : (provider.contentAlign ?? 'center');
     const effOverflow =
-      this.overflow !== undefined ? this.overflow : (provider.overflow ?? 'visible');
+      this.overflow !== undefined
+        ? this.overflow
+        : (provider.overflow ?? 'visible');
     const effHitArea =
       this.hitArea !== undefined ? this.hitArea : (provider.hitArea ?? 'none');
     const effHitPointer =
@@ -1744,7 +2055,10 @@ export class WarButton extends WarElement {
         (v) => enumOr(v, BUTTON_OVERFLOWS, undefined),
       );
 
-      const combinedSeries = {} as Record<WarButtonBreakpointKey, ResponsiveRuleInput>;
+      const combinedSeries = {} as Record<
+        WarButtonBreakpointKey,
+        ResponsiveRuleInput
+      >;
       for (const bp of ['base', 'sm', 'md', 'lg', 'xl'] as const) {
         if (shapeSeries[bp] === 'circle' && fwSeries[bp]) {
           this.emitDevWarningOnce(`circle-fw:${bp}`, {
@@ -1777,17 +2091,14 @@ export class WarButton extends WarElement {
       if (this.responsive === 'container') {
         hasContainer = Boolean(findContainerAncestor(this, this.containerName));
         if (!hasContainer && this.isConnected) {
-          this.emitDevWarningOnce(
-            `no-container:${this.containerName ?? ''}`,
-            {
-              code: 'missing-container-ancestor',
-              prop: 'responsive',
-              value: 'container',
-              suggestion: 'add container-type: inline-size to an ancestor',
-              message:
-                'responsive="container" found no ancestor with container-type: inline-size; falling back to viewport breakpoints.',
-            },
-          );
+          this.emitDevWarningOnce(`no-container:${this.containerName ?? ''}`, {
+            code: 'missing-container-ancestor',
+            prop: 'responsive',
+            value: 'container',
+            suggestion: 'add container-type: inline-size to an ancestor',
+            message:
+              'responsive="container" found no ancestor with container-type: inline-size; falling back to viewport breakpoints.',
+          });
         }
       }
 
@@ -1814,11 +2125,18 @@ export class WarButton extends WarElement {
         });
       }
       baseFullWidth = rawFullWidth && baseShape !== 'circle';
-      baseContentAlign = enumOr(effContentAlign, BUTTON_CONTENT_ALIGNS, 'center');
+      baseContentAlign = enumOr(
+        effContentAlign,
+        BUTTON_CONTENT_ALIGNS,
+        'center',
+      );
       baseOverflow = enumOr(effOverflow, BUTTON_OVERFLOWS, 'visible');
     }
 
-    this.syncHostAttr('data-shape', baseShape !== 'default' ? baseShape : undefined);
+    this.syncHostAttr(
+      'data-shape',
+      baseShape !== 'default' ? baseShape : undefined,
+    );
     this.syncHostAttr('data-full-width', baseFullWidth || undefined);
     this.syncHostAttr(
       'data-fluid',
@@ -1862,12 +2180,13 @@ export class WarButton extends WarElement {
       customStyles['--war-button-max-width'] = maxW.value;
     }
 
+    const lines = this.maxLines ?? this.labelLines;
     const clampedLines =
       baseOverflow === 'wrap' &&
-      this.maxLines !== undefined &&
-      Number.isFinite(this.maxLines) &&
-      this.maxLines > 1
-        ? Math.round(this.maxLines)
+      lines !== undefined &&
+      Number.isFinite(lines) &&
+      lines > 1
+        ? Math.round(lines)
         : undefined;
     if (clampedLines !== undefined) {
       customStyles['--_btn-max-lines'] = String(clampedLines);
@@ -1878,11 +2197,13 @@ export class WarButton extends WarElement {
       customStyles['--_btn-hit-area'] = hitAreaLen;
     }
 
+    const gap = normalizeCssLength(this.iconGap);
+    if (gap.value && !gap.isNegative)
+      customStyles['--war-button-gap'] = gap.value;
+
     const registeredColor = getRegisteredIntent(intent);
     const activeCustomColor =
-      intent === 'custom'
-        ? this.customColor
-        : registeredColor;
+      intent === 'custom' ? this.customColor : registeredColor;
     const isCustomIntent = Boolean(
       activeCustomColor && parseButtonColor(activeCustomColor),
     );
@@ -1963,9 +2284,44 @@ export class WarButton extends WarElement {
       }
     }
 
+    const stateIcon =
+      this.iconStates?.[
+        this.loading ? 'loading' : this.pressed ? 'pressed' : 'default'
+      ] ??
+      (this.pressed ? this.iconPressed : undefined) ??
+      this.iconStates?.['default'];
+    const shorthandEnd = this.iconPosition === 'end';
+    const startName =
+      stateIcon ??
+      this.iconStart ??
+      this.startIcon ??
+      (shorthandEnd ? undefined : this.icon);
+    const endName = this.iconEnd ?? (shorthandEnd ? this.icon : undefined);
     const startGraphic = this.hasStartSlot
       ? nothing
-      : renderButtonStartGraphic(this.startIcon, this.intentIcon, intent);
+      : this.avatarName !== undefined || this.avatarSrc
+        ? renderButtonAvatar(
+            this.avatarSrc,
+            this.avatarName ?? rawText,
+            this.avatarFailed,
+            () => (this.avatarFailed = true),
+          )
+        : this.imageSrc
+          ? html`<img
+              part="image"
+              src=${this.imageSrc}
+              alt=${explicitName || rawText ? '' : (this.imageAlt ?? '')}
+              draggable="false"
+            />`
+          : this.iconSprite
+            ? renderButtonSvgSprite(this.iconSprite)
+            : this.wrapIcon(
+                renderButtonStartGraphic(startName, this.intentIcon, intent),
+                startName,
+              );
+    const endGraphic = endName
+      ? this.wrapIcon(renderButtonStartGraphic(endName, false, intent), endName)
+      : nothing;
 
     const candidates =
       Array.isArray(this.stableWidth) && !baseFullWidth
@@ -1973,33 +2329,121 @@ export class WarButton extends WarElement {
         : undefined;
     const hasCandidates = Boolean(candidates && candidates.length > 0);
 
-    const activeLabelBody = replaced ? this.loadingText : html`<slot @slotchange=${this.onDefaultSlotChange}></slot>`;
+    const below = this.descriptionPlacement === 'below';
+    const shortcut = this.shortcut
+      ? parseButtonShortcut(
+          this.shortcut,
+          /Mac|iPhone|iPad/u.test(
+            this.ownerDocument.defaultView?.navigator.platform ?? '',
+          ),
+        )
+      : undefined;
+    const activeLabelBody = replaced
+      ? this.loadingText
+      : html`<slot name="label"
+          ><slot @slotchange=${this.onDefaultSlotChange}></slot
+        ></slot>`;
     const labelHidden = mode === 'hide' || baseShape === 'circle';
     const hasTooltip =
       this.truncateTooltip && this.isLabelTruncated && fullLabelText !== '';
 
-    const contents = html`
+    const defaultContents = html`
       ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}
       <span part="start"
         ><slot name="start" @slotchange=${this.onStartSlotChange}
           >${startGraphic}</slot
         ></span
       >
-      <span
-        part="label"
-        ?data-hidden=${labelHidden}
-        ?data-stable-candidates=${hasCandidates}
-        >${hasCandidates
-          ? html`<span part="label-slot">${activeLabelBody}</span>${candidates!.map(
-                (candidate) =>
-                  html`<span part="label-candidate" aria-hidden="true">${candidate}</span>`,
-              )}`
-          : activeLabelBody}</span
+      <span part="text"
+        ><span
+          part="label"
+          ?data-hidden=${labelHidden}
+          ?data-stable-candidates=${hasCandidates}
+          >${
+            hasCandidates
+              ? html`<span part="label-slot">${activeLabelBody}</span
+                  >${candidates!.map(
+                    (candidate) =>
+                      html`<span part="label-candidate" aria-hidden="true"
+                        >${candidate}</span
+                      >`,
+                  )}`
+              : activeLabelBody
+          }</span
+        ><slot name="description"
+          >${
+            below && this.description
+              ? html`<span part="description" id=${`${this.tooltipId}-desc`}
+                  >${this.description}</span
+                >`
+              : nothing
+          }</slot
+        ></span
       >
       <span part="end"
-        ><slot name="end" @slotchange=${this.onEndSlotChange}></slot
+        >${endGraphic}<slot
+          name="end"
+          @slotchange=${this.onEndSlotChange}
+        ></slot
       ></span>
+      <slot name="shortcut">${renderButtonKbd(shortcut)}</slot>
+      <slot name="badge"
+        >${
+          badge
+            ? html`<span
+                  part="badge"
+                  aria-hidden="true"
+                  data-placement=${this.badgePlacement ?? 'inline'}
+                  >${badge.visible}</span
+                >${
+                  explicitName
+                    ? nothing
+                    : html`<span class="sr-only">${badge.spoken}</span>`
+                }`
+            : nothing
+        }</slot
+      >
+      ${
+        this.dot
+          ? html`<span
+                part="dot"
+                aria-hidden="true"
+                data-status=${this.dot}
+                data-placement=${this.iconOnly ? 'corner' : 'inline'}
+              ></span
+              >${
+                this.dotLabel && !explicitName
+                  ? html`<span class="sr-only">${this.dotLabel}</span>`
+                  : nothing
+              }`
+          : nothing
+      }
+      ${
+        this.caret
+          ? html`<slot name="caret"
+              ><svg
+                part="caret"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="m6 9 6 6 6-6" /></svg
+            ></slot>`
+          : nothing
+      }
     `;
+    const contents = this.renderContent
+      ? this.renderContent({
+          label: fullLabelText,
+          pressed: this.pressed,
+          loading: this.loading,
+          disabled: this.hardDisabled,
+          badge: this.badge,
+        })
+      : defaultContents;
 
     const tooltipNode = hasTooltip
       ? html`<span
@@ -2018,10 +2462,105 @@ export class WarButton extends WarElement {
     const customSizeFlag = typeof baseSize !== 'string';
 
     if (renderAsLink) {
-      return html`${responsiveStyleBlock
-          ? html`<style>${responsiveStyleBlock}</style>`
-          : nothing}<a
+      return html`${
+          responsiveStyleBlock
+            ? html`<style>
+                ${responsiveStyleBlock}
+              </style>`
+            : nothing
+        }<a
+          part="base"
+          data-variant=${variant}
+          data-intent=${intent}
+          data-size=${sizeAttr}
+          ?data-custom-size=${customSizeFlag}
+          data-density=${baseDensity}
+          data-shape=${baseShape}
+          data-content-align=${baseContentAlign}
+          data-overflow=${baseOverflow}
+          data-icon-align=${ifDefined(
+            this.iconAlign !== 'center' ? this.iconAlign : undefined,
+          )}
+          data-text-align=${ifDefined(this.textAlign)}
+          data-max-lines=${ifDefined(
+            this.maxLines !== undefined ? String(this.maxLines) : undefined,
+          )}
+          ?data-clamped=${clampedLines !== undefined}
+          ?data-multiline=${this.isMultiline}
+          ?data-full-width=${baseFullWidth}
+          ?data-has-end=${this.hasEndSlot}
+          ?data-min-width=${hasMinWidth}
+          ?data-mirror-rtl=${this.mirrorIconsInRtl}
+          data-dir=${this.resolvedDir}
+          data-hit-area=${ifDefined(hitAreaLen ? effHitPointer : undefined)}
+          ?data-custom-intent=${isCustomIntent}
+          ?data-inverse=${inverse}
+          ?data-dashed=${isDashed}
+          ?data-cta=${isCta}
+          ?data-attention=${isAttention}
+          ?data-gradient-flat=${isGradientFlat}
+          data-elevation=${ifDefined(
+            variant === 'elevated' ? String(this.elevation) : undefined,
+          )}
+          data-underline=${ifDefined(
+            variant === 'link' ? this.underline : undefined,
+          )}
+          data-forced-state=${ifDefined(
+            this.forcedState && this.forcedState !== 'rest'
+              ? this.forcedState
+              : undefined,
+          )}
+          href=${ifDefined(this.hardDisabled ? undefined : this.href)}
+          target=${ifDefined(this.target)}
+          rel=${ifDefined(
+            this.rel ?? (this.target === '_blank' ? 'noopener' : undefined),
+          )}
+          download=${ifDefined(this.download)}
+          role=${ifDefined(
+            this.hardDisabled || this.href === undefined ? 'link' : undefined,
+          )}
+          tabindex=${ifDefined(
+            this.hardDisabled ? -1 : this.href === undefined ? 0 : undefined,
+          )}
+          aria-busy=${String(this.loading)}
+          aria-disabled=${String(this.blocked)}
+          aria-describedby=${ifDefined(
+            [
+              hasTooltip ? this.tooltipId : '',
+              below && this.describeDescription && this.description
+                ? `${this.tooltipId}-desc`
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined,
+          )}
+          aria-expanded=${ifDefined(
+            this.expanded === undefined ? undefined : String(this.expanded),
+          )}
+          aria-haspopup=${ifDefined(this.hasPopup)}
+          aria-keyshortcuts=${ifDefined(shortcut?.aria)}
+          aria-label=${ifDefined(label)}
+          style=${styleMap(customStyles)}
+          ?data-locked=${locked !== undefined}
+          @click=${this.handleClick}
+          @keydown=${this.handleLinkKeydown}
+          @mouseenter=${this.handleTooltipOpen}
+          @mouseleave=${this.handleTooltipClose}
+          @focusin=${this.handleTooltipOpen}
+          @focusout=${this.handleTooltipClose}
+          >${contents}</a
+        >${tooltipNode}`;
+    }
+
+    return html`${
+        responsiveStyleBlock
+          ? html`<style>
+              ${responsiveStyleBlock}
+            </style>`
+          : nothing
+      }<button
         part="base"
+        type="button"
         data-variant=${variant}
         data-intent=${intent}
         data-size=${sizeAttr}
@@ -2062,99 +2601,44 @@ export class WarButton extends WarElement {
             ? this.forcedState
             : undefined,
         )}
-        href=${ifDefined(this.hardDisabled ? undefined : this.href)}
-        target=${ifDefined(this.target)}
-        rel=${ifDefined(
-          this.rel ?? (this.target === '_blank' ? 'noopener' : undefined),
-        )}
-        download=${ifDefined(this.download)}
-        role=${ifDefined(
-          this.hardDisabled || this.href === undefined ? 'link' : undefined,
-        )}
-        tabindex=${ifDefined(
-          this.hardDisabled ? -1 : this.href === undefined ? 0 : undefined,
-        )}
+        ?disabled=${this.hardDisabled}
         aria-busy=${String(this.loading)}
         aria-disabled=${String(this.blocked)}
-        aria-describedby=${ifDefined(hasTooltip ? this.tooltipId : undefined)}
+        aria-pressed=${ifDefined(
+          this.pressed === undefined ? undefined : String(this.pressed),
+        )}
+        aria-description=${ifDefined(
+          this.descriptionPlacement
+            ? undefined
+            : this.description?.trim() || undefined,
+        )}
+        aria-describedby=${ifDefined(
+          [
+            hasTooltip ? this.tooltipId : '',
+            below && this.describeDescription && this.description
+              ? `${this.tooltipId}-desc`
+              : '',
+          ]
+            .filter(Boolean)
+            .join(' ') || undefined,
+        )}
+        aria-expanded=${ifDefined(
+          this.expanded === undefined ? undefined : String(this.expanded),
+        )}
+        aria-haspopup=${ifDefined(this.hasPopup)}
+        aria-keyshortcuts=${ifDefined(shortcut?.aria)}
         aria-label=${ifDefined(label)}
         style=${styleMap(customStyles)}
         ?data-locked=${locked !== undefined}
         @click=${this.handleClick}
-        @keydown=${this.handleLinkKeydown}
+        @keydown=${this.handleButtonKeydown}
         @mouseenter=${this.handleTooltipOpen}
         @mouseleave=${this.handleTooltipClose}
         @focusin=${this.handleTooltipOpen}
         @focusout=${this.handleTooltipClose}
-        >${contents}</a
+      >
+        ${contents}</button
       >${tooltipNode}`;
-    }
-
-    return html`${responsiveStyleBlock
-        ? html`<style>${responsiveStyleBlock}</style>`
-        : nothing}<button
-      part="base"
-      type="button"
-      data-variant=${variant}
-      data-intent=${intent}
-      data-size=${sizeAttr}
-      ?data-custom-size=${customSizeFlag}
-      data-density=${baseDensity}
-      data-shape=${baseShape}
-      data-content-align=${baseContentAlign}
-      data-overflow=${baseOverflow}
-      data-icon-align=${ifDefined(
-        this.iconAlign !== 'center' ? this.iconAlign : undefined,
-      )}
-      data-text-align=${ifDefined(this.textAlign)}
-      data-max-lines=${ifDefined(
-        this.maxLines !== undefined ? String(this.maxLines) : undefined,
-      )}
-      ?data-clamped=${clampedLines !== undefined}
-      ?data-multiline=${this.isMultiline}
-      ?data-full-width=${baseFullWidth}
-      ?data-has-end=${this.hasEndSlot}
-      ?data-min-width=${hasMinWidth}
-      ?data-mirror-rtl=${this.mirrorIconsInRtl}
-      data-dir=${this.resolvedDir}
-      data-hit-area=${ifDefined(hitAreaLen ? effHitPointer : undefined)}
-      ?data-custom-intent=${isCustomIntent}
-      ?data-inverse=${inverse}
-      ?data-dashed=${isDashed}
-      ?data-cta=${isCta}
-      ?data-attention=${isAttention}
-      ?data-gradient-flat=${isGradientFlat}
-      data-elevation=${ifDefined(
-        variant === 'elevated' ? String(this.elevation) : undefined,
-      )}
-      data-underline=${ifDefined(
-        variant === 'link' ? this.underline : undefined,
-      )}
-      data-forced-state=${ifDefined(
-        this.forcedState && this.forcedState !== 'rest'
-          ? this.forcedState
-          : undefined,
-      )}
-      ?disabled=${this.hardDisabled}
-      aria-busy=${String(this.loading)}
-      aria-disabled=${String(this.blocked)}
-      aria-pressed=${ifDefined(
-        this.pressed === undefined ? undefined : String(this.pressed),
-      )}
-      aria-description=${ifDefined(this.description?.trim() || undefined)}
-      aria-describedby=${ifDefined(hasTooltip ? this.tooltipId : undefined)}
-      aria-label=${ifDefined(label)}
-      style=${styleMap(customStyles)}
-      ?data-locked=${locked !== undefined}
-      @click=${this.handleClick}
-      @keydown=${this.handleButtonKeydown}
-      @mouseenter=${this.handleTooltipOpen}
-      @mouseleave=${this.handleTooltipClose}
-      @focusin=${this.handleTooltipOpen}
-      @focusout=${this.handleTooltipClose}
-    >
-      ${contents}
-    </button>${tooltipNode}`;
   }
 }
 

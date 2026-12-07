@@ -15,16 +15,53 @@ export default buttonExample(
     expectedBehavior:
       'Adjusting any slider updates the button immediately. Prop-object mode and CSS-variable mode produce visually identical results, and omitted keys inherit from md.',
     controls: [
-      { name: 'height', label: 'Height (px)', type: 'number', default: 56, min: 16, max: 96 },
-      { name: 'paddingInline', label: 'Padding inline (px)', type: 'number', default: 28, min: 4, max: 64 },
-      { name: 'fontSize', label: 'Font size (px)', type: 'number', default: 20, min: 10, max: 32 },
-      { name: 'iconSize', label: 'Icon size (px)', type: 'number', default: 24, min: 12, max: 40 },
-      { name: 'gap', label: 'Gap (px)', type: 'number', default: 12, min: 2, max: 24 },
+      {
+        name: 'height',
+        label: 'Height (px)',
+        type: 'number',
+        default: 56,
+        min: 16,
+        max: 96,
+      },
+      {
+        name: 'paddingInline',
+        label: 'Padding inline (px)',
+        type: 'number',
+        default: 28,
+        min: 4,
+        max: 64,
+      },
+      {
+        name: 'fontSize',
+        label: 'Font size (px)',
+        type: 'number',
+        default: 20,
+        min: 10,
+        max: 32,
+      },
+      {
+        name: 'iconSize',
+        label: 'Icon size (px)',
+        type: 'number',
+        default: 24,
+        min: 12,
+        max: 40,
+      },
+      {
+        name: 'gap',
+        label: 'Gap (px)',
+        type: 'number',
+        default: 12,
+        min: 2,
+        max: 24,
+      },
       choice('mode', 'Mode', 'prop-object', ['prop-object', 'css-variables']),
     ],
     render(target, { height, paddingInline, fontSize, iconSize, gap, mode }) {
       const doc = target.ownerDocument;
-      const el = button(doc, 'Custom action', [['start-icon', 'plus']]) as HTMLElement & {
+      const el = button(doc, 'Custom action', [
+        ['start-icon', 'plus'],
+      ]) as HTMLElement & {
         size: string | WarButtonCustomSize;
       };
       const h = `${Number(height)}px`;
@@ -40,7 +77,13 @@ export default buttonExample(
         el.style.setProperty('--war-button-icon-size', is);
         el.style.setProperty('--war-button-gap', g);
       } else {
-        el.size = { height: h, paddingInline: pi, fontSize: fs, iconSize: is, gap: g };
+        el.size = {
+          height: h,
+          paddingInline: pi,
+          fontSize: fs,
+          iconSize: is,
+          gap: g,
+        };
       }
 
       target.append(el);
@@ -56,6 +99,9 @@ export default buttonExample(
   },
   (frame) =>
     buttonSource(frame, 'Custom action', [
-      ['style', '--war-button-height: 56px; --war-button-padding-inline: 28px; --war-button-font-size: 1.25rem;'],
+      [
+        'style',
+        '--war-button-height: 56px; --war-button-padding-inline: 28px; --war-button-font-size: 1.25rem;',
+      ],
     ]),
 );
