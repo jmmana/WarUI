@@ -18,17 +18,18 @@ export const LAYOUT = {
   canonicalOrigin: 'https://warui.warlockcode.com',
 } as const;
 
-/** Components whose feature pages use layout v2 (phase 1: WarGrid only). */
-export const LAYOUT_V2_COMPONENTS: readonly string[] = ['grid'];
+/** Components whose feature pages use layout v2: 'all' (phase 2, 2026-12-07) or a list of component folders. */
+export const LAYOUT_V2_COMPONENTS: readonly string[] | 'all' = 'all';
 
 /**
- * Build-time switch. `DOCS_LAYOUT=v1` forces the old layout everywhere, `DOCS_LAYOUT=v2` (or `all`) forces
- * layout v2 on every component page; unset uses {@link LAYOUT_V2_COMPONENTS}.
+ * Build-time switch. `DOCS_LAYOUT=v1` is the escape hatch that forces the old layout everywhere; otherwise
+ * {@link LAYOUT_V2_COMPONENTS} decides (now all components).
  */
 export function usesLayoutV2(component: string | undefined): boolean {
   const mode = process.env.DOCS_LAYOUT;
   if (mode === 'v1') return false;
   if (mode === 'v2' || mode === 'all') return true;
+  if (LAYOUT_V2_COMPONENTS === 'all') return true;
   return component !== undefined && LAYOUT_V2_COMPONENTS.includes(component);
 }
 
@@ -40,3 +41,6 @@ export const VERSIONS = [
   { id: 'stable', label: 'Stable', branch: 'main', origin: LAYOUT.canonicalOrigin },
   { id: 'next', label: 'Next', branch: 'develop', origin: 'https://develop.warui-docs.pages.dev' },
 ] as const;
+
+/** Components whose demos need the whole stage width; every other component's demo is centered at its natural size. */
+export const FULL_WIDTH_DEMOS: readonly string[] = ['grid', 'kanban', 'dashboard', 'dock', 'calendar', 'data-pager', 'fixture', 'foundation'];

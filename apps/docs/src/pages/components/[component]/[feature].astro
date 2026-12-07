@@ -3,8 +3,8 @@ import CodeViewer from '../../../components/CodeViewer.astro';
 import Docs from '../../../layouts/Docs.astro';
 import { apiRows } from '../../../lib/api.js';
 import { featureNumber } from '../../../lib/numbering.js';
-import { featureCode, featureHref } from '../../../lib/feature-urls.js';
-import { usesLayoutV2 } from '../../../lib/layout.js';
+import { componentNameFor, featureCode, featureHref } from '../../../lib/feature-urls.js';
+import { FULL_WIDTH_DEMOS, usesLayoutV2 } from '../../../lib/layout.js';
 import { examples, frameworks, type Framework } from '../../../lib/examples.js';
 import {
   STATUS_LABEL,
@@ -48,8 +48,8 @@ const title = example?.title ?? spec?.title ?? id;
 const shipped = Boolean(example);
 const api = example ? (example.api ?? apiRows(example.element)) : [];
 const sources = Object.entries(frameworks) as [Framework, string][];
-const componentName = componentBySlug.get(component)?.name ?? (component === 'fixture' ? 'Test fixtures' : component);
-const num = featureNumber(id, componentBySlug.get(component)?.name);
+const componentName = componentNameFor(component) ?? (component === 'fixture' ? 'Test fixtures' : component);
+const num = featureNumber(id, componentNameFor(component));
 const anchor = num ? `c${num.componentNo}-f${num.featureNo}` : undefined;
 const area = spec ? areaByCode.get(spec.area) : undefined;
 
@@ -98,8 +98,9 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
           )}
         </div>
         <div role="tabpanel" id="demo" aria-labelledby="tab-demo" data-tabpanel="demo">
-          <h2 class="sr-only">Live demo</h2>
-          <div class="stage" id="preview">
+          <section aria-labelledby="demo-title">
+          <h2 id="demo-title" class="sr-only">Live example</h2>
+          <div class:list={['stage', { small: !FULL_WIDTH_DEMOS.includes(component) }]} id="preview">
             {example ? (
               <>
                 <div class="demo" data-demo={example.path} data-module={example.module} aria-live="polite"></div>
@@ -130,6 +131,7 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
               <p class="placeholder">{spec?.liveExample || 'The live example appears here when this feature ships.'}</p>
             )}
           </div>
+          </section>
         </div>
       </div>
     </div>

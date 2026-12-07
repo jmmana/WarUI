@@ -74,3 +74,9 @@ export const catalogTotals = (() => {
   };
 })();
 export const familyOrder = [...new Set(progress.map((item) => item.family))];
+
+/** Catalog name for an examples folder or page slug (copy-button -> WarCopyButton, grid -> WarGrid). */
+export const componentNameForSlug = (slug: string): string | undefined => {
+  const name = folderName(slug);
+  return progressByName.has(name) ? name : undefined;
+};

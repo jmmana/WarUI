@@ -10,7 +10,7 @@ import {
   specs,
 } from '../lib/portal.js';
 import { VERSIONS } from '../lib/layout.js';
-import { featureHref } from '../lib/feature-urls.js';
+import { componentNameFor, featureHref } from '../lib/feature-urls.js';
 import { featureNumber } from '../lib/numbering.js';
 
 interface Props {
@@ -37,7 +37,7 @@ const numSearch = (id: string, name: string): string => {
   return n ? `${n.code} ${n.featureNo} c${n.componentNo} c${n.componentNo}-${n.featureNo}` : '';
 };
 const label = (slug: string) =>
-  slug === 'fixture' ? 'Test fixtures' : (componentBySlug.get(slug)?.name ?? slug);
+  slug === 'fixture' ? 'Test fixtures' : (componentNameFor(slug) ?? slug);
 ---
 <Site v2={v2} canonicalPath={canonicalPath} navToggle={v2} title={title} description={description} current={component === 'grid' ? 'grid' : 'components'}>
   <div class:list={['wrap', { wide: v2 }]}>
@@ -93,8 +93,8 @@ const label = (slug: string) =>
               <h2>{label(slug)}</h2>
               <ul>
                 {list.map((entry) => (
-                  <li data-search={`${entry.component} ${entry.featureId} ${entry.title} ${entry.description} ${numSearch(entry.featureId, componentBySlug.get(entry.component)?.name ?? '')}`}>
-                    <a href={entry.path} aria-current={entry.featureId === current ? 'page' : undefined}>{entry.title}</a>
+                  <li data-search={`${entry.component} ${entry.featureId} ${entry.title} ${entry.description} ${numSearch(entry.featureId, componentNameFor(entry.component) ?? '')}`}>
+                    <a href={v2 ? featureHref(entry.component, entry.featureId) : entry.path} aria-current={entry.featureId === current ? 'page' : undefined}>{v2 && featureNumber(entry.featureId, componentNameFor(entry.component)) && <span class="fno">{featureNumber(entry.featureId, componentNameFor(entry.component))?.featureNo}</span>}{entry.title}</a>
                   </li>
                 ))}
               </ul>

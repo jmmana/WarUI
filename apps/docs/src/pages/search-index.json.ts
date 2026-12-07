@@ -1,6 +1,6 @@
 import { examples } from '../lib/examples.js';
-import { featureHref } from '../lib/feature-urls.js';
-import { componentBySlug, featureStatus, specs } from '../lib/portal.js';
+import { featureHref, componentNameFor } from '../lib/feature-urls.js';
+import { featureStatus, specs } from '../lib/portal.js';
 import { featureNumber } from '../lib/numbering.js';
 
 /**
@@ -10,7 +10,7 @@ import { featureNumber } from '../lib/numbering.js';
 export function GET() {
   const rows: string[][] = [];
   const push = (component: string, id: string, title: string, status: string) => {
-    const name = componentBySlug.get(component)?.name ?? component;
+    const name = componentNameFor(component) ?? component;
     rows.push([component, name, id, title, status, featureHref(component, id), featureNumber(id, name)?.code ?? '']);
   };
   const specIds = new Set(specs.map((spec) => spec.id));

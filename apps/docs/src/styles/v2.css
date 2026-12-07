@@ -205,3 +205,8 @@ html[data-docs-tab='demo'] #tab-demo::after, html[data-docs-tab='example'] #tab-
 .v2 .cat-count { color: var(--p-muted); font-size: 13.5px; }
 .v2 .area summary { grid-template-columns: minmax(0, 1fr) minmax(6rem, 14rem) 5rem; }
 .v2 .card .note { margin-block-start: 0; }
+.v2 main.home .wrap { max-inline-size: 96rem; }
+/* Small components keep a sensible demo size and sit centered in the wide stage */
+.v2 .stage.small .demo { display: flex; min-block-size: clamp(16rem, 40vh, 28rem); }
+.v2 .stage.small .demo > * { margin: auto; max-inline-size: 100%; }
+@media (max-width: 639px) { .v2 .stage.small .demo { min-block-size: 10rem; } }
