@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WarDateTimePicker } from './war-date-time-picker.js';
 
 async function create(
@@ -105,5 +105,48 @@ describe('day grid', () => {
     await el.updateComplete;
     expect(el.shadowRoot?.textContent).toContain('2024');
     expect(el.value).toEqual(new Date(Date.UTC(2021, 0, 15)));
+  });
+});
+
+describe('day grid timers and views', () => {
+  it('re-renders at midnight so today follows the date', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(Date.UTC(2021, 0, 15, 23, 59, 0)));
+    const el = await create();
+    const mark = () =>
+      el.shadowRoot?.querySelector('[aria-current]')?.textContent.trim();
+    expect(mark()).toBe('15');
+    await vi.advanceTimersByTimeAsync(61_000);
+    await el.updateComplete;
+    expect(mark()).toBe('16');
+    vi.useRealTimers();
+  });
+
+  it('viewDate moves the panel; navigate pages and emits', async () => {
+    const el = await create();
+    el.viewDate = new Date(Date.UTC(2023, 4, 10));
+    await el.updateComplete;
+    expect(el.activeDate.getUTCFullYear()).toBe(2023);
+    const seen: string[] = [];
+    el.addEventListener('war-navigation', (e) =>
+      seen.push((e as CustomEvent<{ direction: string }>).detail.direction),
+    );
+    el.navigate('next');
+    await el.updateComplete;
+    expect(seen).toEqual(['next']);
+    expect(el.activeDate.getUTCMonth()).toBe(5);
+  });
+
+  it('month mode honours monthValueAnchor end', async () => {
+    const el = await create((e) => {
+      e.mode = 'month';
+      e.monthValueAnchor = 'end';
+    });
+    let got: unknown;
+    el.addEventListener('war-value-change', (e) => {
+      got = (e as CustomEvent<{ value: unknown }>).detail.value;
+    });
+    el.shadowRoot?.querySelectorAll<HTMLElement>('[data-cell]')[2]?.click();
+    expect((got as Date).getUTCDate()).toBe(31);
   });
 });
