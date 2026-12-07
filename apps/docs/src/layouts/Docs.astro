@@ -68,7 +68,7 @@ const label = (slug: string) =>
               const open = area.code === currentArea || (!currentArea && area.code === 'A01');
               return (
                 <details open={open}>
-                  <summary><span class="tag">{area.code}</span><span>{area.title}</span></summary>
+                  <summary>{!v2 && <span class="tag">{area.code}</span>}<span>{area.title}</span>{v2 && <span class="count">{stats.total} features</span>}</summary>
                   <ul>
                     {open ? items.map((spec) => (
                       <li data-search={`${spec.id} ${spec.title} ${numSearch(spec.id, gridName)}`}>
@@ -79,7 +79,7 @@ const label = (slug: string) =>
                       </li>
                     )) : (
                       <li data-search={`${area.code} ${area.title}`}>
-                        <a href={featurePath('grid', items[0]?.id ?? '')}>Open {area.title} · {stats.done}/{stats.total} shipped</a>
+                        <a href={v2 ? featureHref('grid', items[0]?.id ?? '') : featurePath('grid', items[0]?.id ?? '')}>Open {area.title} · {stats.done}/{stats.total} shipped</a>
                       </li>
                     )}
                   </ul>

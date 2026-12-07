@@ -22,3 +22,12 @@ for (const query of ['0001', 'c001', 'c001-0001', 'WarGrid-001-0001', 'GRID-A01-
     await expect(page.locator('.sidenav li:not([hidden]) a', { hasText: 'Headless grid instance' })).toBeVisible();
   });
 }
+
+test('no old area or feature codes are visible on v2 pages', async ({ page }) => {
+  await page.goto('/components/grid/GRID-A07-F03/');
+  const visible = await page.evaluate(() => document.body.innerText);
+  expect(visible).not.toMatch(/\bA\d{2}\b/);
+  expect(visible).not.toMatch(/GRID-A\d{2}-F\d{2}/);
+  await expect(page.locator('.sidenav details[open] summary')).toContainText('Column definition and templating');
+  await expect(page.locator('.sidenav details[open] summary .count')).toContainText('features');
+});

@@ -174,3 +174,4 @@ html[data-docs-tab='demo'] #tab-demo::after, html[data-docs-tab='example'] #tab-
 .v2 .panel > summary { padding: 16px 0; font-size: 18px; }
 .v2 .panels { gap: 12px; margin-block-start: 28px; }
 .v2 .docs > main { padding-block-end: 24px; }
+.v2 .sidenav summary .count { margin-inline-start: auto; color: var(--p-muted); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
