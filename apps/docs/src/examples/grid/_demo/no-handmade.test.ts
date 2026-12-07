@@ -15,7 +15,7 @@ const pending: readonly string[] = [
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const files = readdirSync(dir).filter((name) => /^GRID-.*\.ts$/.test(name));
 const isReal = (source: string) =>
-  /\bmount(GridDemo|GridView)\b/.test(source) &&
+  /\bmount(GridDemo|GridView|RemoteDemo)\b/.test(source) &&
   !/createElement\(\s*['"]table['"]\s*\)/.test(source);
 
 describe('WarGrid examples use the demo helper', () => {
