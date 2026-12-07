@@ -474,8 +474,8 @@ export const alertFeatureStyles = css`
     cursor: not-allowed;
   }
   [part='close'] {
-    min-block-size: var(--war-alert-touch-target, 24px);
-    min-inline-size: var(--war-alert-touch-target, 24px);
+    min-block-size: var(--war-alert-touch-target, 44px);
+    min-inline-size: var(--war-alert-touch-target, 44px);
   }
   [part='spinner'] {
     inline-size: 0.8em;
