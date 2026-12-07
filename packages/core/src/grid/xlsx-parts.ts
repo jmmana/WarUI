@@ -273,7 +273,7 @@ export interface XlsxSheetBundle {
   readonly name: string;
   readonly sheetXml: string;
   readonly rels: readonly SheetRel[];
-  readonly parts: Readonly<Record<string, string>>;
+  readonly parts: Readonly<Record<string, string | Uint8Array>>;
   readonly overrides: readonly (readonly [part: string, contentType: string])[];
   /** `_xlnm._FilterDatabase` range, without the sheet name. */
   readonly filterRange?: string;
@@ -296,6 +296,8 @@ export interface XlsxWorkbookContext {
   tableCount: number;
   commentCount: number;
   sheetCount: number;
+  mediaCount: number;
+  drawingCount: number;
 }
 
 export function createWorkbookContext(
@@ -310,6 +312,8 @@ export function createWorkbookContext(
     tableCount: 0,
     commentCount: 0,
     sheetCount: 0,
+    mediaCount: 0,
+    drawingCount: 0,
   };
 }
 
@@ -367,7 +371,7 @@ export function packageXlsx(
     ...bundles.map((bundle) => ({ name: bundle.name, xml: bundle.sheetXml, bundle })),
     ...after,
   ];
-  const files: Record<string, string> = {};
+  const files: Record<string, string | Uint8Array> = {};
   const overrides: string[] = [];
   const quote = (name: string) => `'${name.replaceAll("'", "''")}'`;
   const names: string[] = [];
@@ -406,7 +410,7 @@ export function packageXlsx(
     );
   const styleRel = entries.length + 1;
   files['[Content_Types].xml'] =
-    `${xmlHeader}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/><Override PartName="/xl/workbook.xml" ContentType="${mime}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${mime}.styles+xml"/>${overrides.join('')}</Types>`;
+    `${xmlHeader}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Override PartName="/xl/workbook.xml" ContentType="${mime}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${mime}.styles+xml"/>${overrides.join('')}</Types>`;
   files['_rels/.rels'] =
     `${xmlHeader}<Relationships xmlns="${packageRelationshipNamespace}"><Relationship Id="rId1" Type="${relationshipNamespace}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
   files['xl/workbook.xml'] =

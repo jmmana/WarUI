@@ -17,10 +17,10 @@ export function crc32(bytes: Uint8Array, previous = 0): number {
 
 /** Writes a ZIP32 archive with UTF-8 names and uncompressed entries. */
 export function zipStore(
-  files: Readonly<Record<string, string>>,
+  files: Readonly<Record<string, string | Uint8Array>>,
 ): Uint8Array<ArrayBuffer> {
-  const entries = Object.entries(files).map(([name, text]) => {
-    const bytes = encoder.encode(text);
+  const entries = Object.entries(files).map(([name, content]) => {
+    const bytes = typeof content === 'string' ? encoder.encode(content) : content;
     return { name: encoder.encode(name), bytes, crc: crc32(bytes) };
   });
   const localSize = entries.reduce(

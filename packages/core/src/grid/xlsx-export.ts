@@ -5,7 +5,15 @@ import {
   type GridExportOptions,
 } from './csv-export.js';
 import { protectSpreadsheetValue } from './spreadsheet-formulas.js';
+import { crc32 } from './zip-store.js';
 import { inspectGridUrl } from './link-column.js';
+import {
+  drawingXml,
+  resolveImage,
+  type DrawingAnchor,
+  type XlsxDetail,
+  type XlsxDetailsOptions,
+} from './xlsx-images.js';
 import {
   pageSetupXml,
   cleanSheetName,
@@ -66,7 +74,9 @@ export type XlsxWarning =
   | 'link-blocked'
   | 'filter-skipped'
   | 'protection-unresolved'
-  | 'hook-failed';
+  | 'hook-failed'
+  | 'image-failed'
+  | 'details-unsupported';
 
 export interface XlsxCellStyleContext {
   readonly row: object;
@@ -95,6 +105,8 @@ export interface XlsxExportOptions extends Omit<GridExportOptions, 'format'> {
     readonly autoFilter?: boolean | XlsxAutoFilterOptions;
     /** GRID-A20-F34 */
     readonly protection?: XlsxProtectionOptions;
+    /** GRID-A20-F35: master-detail export. */
+    readonly details?: XlsxDetailsOptions;
     /** GRID-A20-F29: native print settings. */
     readonly pageSetup?: XlsxPageSetup;
     /** GRID-A20-F36 */
@@ -358,7 +370,7 @@ export function buildXlsxSheet<TRow extends object>(
   const protection = options.xlsx?.protection;
   const notesConfig = options.xlsx?.notes;
   const rels: SheetRel[] = [];
-  const parts: Record<string, string> = {};
+  const parts: Record<string, string | Uint8Array> = {};
   const overrides: [string, string][] = [];
   const nextRel = () => `rId${rels.length + 1}`;
   const editableColumns = new Set(protection?.editableColumns);
@@ -384,8 +396,33 @@ export function buildXlsxSheet<TRow extends object>(
   }
   const hiddenRows = new Set<number>();
   const hookRows: unknown[][] = [];
+  // ---- GRID-A20-F35 detail blocks (leaf masters only) and the row each record lands on
+  const detailsConfig = options.xlsx?.details as XlsxDetailsOptions<TRow> | undefined;
+  const detailBlocks: (XlsxDetail | undefined)[] = records.map(() => undefined);
+  if (detailsConfig && model !== undefined) onWarning('details-unsupported');
+  else if (detailsConfig)
+    records.forEach((record, i) => {
+      if (record.kind !== 'leaf' || record.row === undefined) return;
+      if (detailsConfig.expandedOnly && detailsConfig.isExpanded && !detailsConfig.isExpanded(record.row)) return;
+      const block = detailsConfig.detailExporter(record.row);
+      if (block && (block.rows.length || block.headers?.length)) detailBlocks[i] = block;
+    });
+  const inlineDetails = detailsConfig?.mode === 'inline';
+  const positions: number[] = [];
+  let cursor = base + headerRows + 1;
+  records.forEach((_, i) => {
+    positions[i] = cursor;
+    const block = detailBlocks[i];
+    cursor += 1 + (inlineDetails && block ? block.rows.length + (block.headers ? 1 : 0) : 0);
+  });
   const dataFirst = base + headerRows + 1;
-  const dataLast = base + headerRows + records.length;
+  const dataLast = cursor - 1;
+  const imageAnchors: DrawingAnchor[] = [];
+  const mediaPaths: { relId: string; path: string }[] = [];
+  const mediaByData = new Map<string, string>();
+  const rowHeights = new Map<number, number>();
+  const imageColumnWidth: number[] = columns.map(() => 0);
+  const internalLinks: string[] = [];
   const lastColumn = columnLetters(Math.max(0, columns.length - 1));
   const hookContext = (): XlsxHookContext => ({
     workbook: {
@@ -457,7 +494,7 @@ export function buildXlsxSheet<TRow extends object>(
     return hasStyle ? registry.resolve(merged) : 0;
   };
 
-  const rowNumberOf = (index: number) => base + headerRows + index + 1;
+  const rowNumberOf = (index: number) => positions[index] ?? base + headerRows + index + 1;
   const sheetRows: string[] = [];
   const total = records.length;
   const autoWidth = options.xlsx?.autoWidth;
@@ -515,6 +552,33 @@ export function buildXlsxSheet<TRow extends object>(
                   column: columnIndex,
                 });
             }
+          }
+          if (column.exportImage) {
+            const image = resolveImage(column.exportImage.src(row), column.exportImage);
+            if (image) {
+              const mediaKey = `${crc32(image.data)}:${image.data.length}`;
+              let path = mediaByData.get(mediaKey);
+              if (!path) {
+                path = `xl/media/image${++context.mediaCount}.${image.type}`;
+                mediaByData.set(mediaKey, path);
+                parts[path] = image.data;
+                mediaPaths.push({ relId: `rId${mediaPaths.length + 1}`, path });
+              }
+              imageAnchors.push({
+                column: columnIndex,
+                row: rowNumber - 1,
+                width: image.width,
+                height: image.height,
+                relId: mediaPaths.find((m) => m.path === path)!.relId,
+                alt: column.exportImage.alt?.(row) ?? column.header ?? column.id,
+              });
+              rowHeights.set(rowNumber, Math.max(rowHeights.get(rowNumber) ?? 0, image.height * 0.75 + 2));
+              imageColumnWidth[columnIndex] = Math.max(imageColumnWidth[columnIndex] ?? 0, image.width);
+              cells.push(`<c r="${reference}"/>`);
+              return;
+            }
+            if (column.exportImage.src(row)) onWarning('image-failed', column.id);
+            output = column.exportImage.src(row) ? '[image]' : '';
           }
           track(columnIndex, displayText(output));
           cells.push(
@@ -574,9 +638,39 @@ export function buildXlsxSheet<TRow extends object>(
         ),
       );
     });
+    const height = rowHeights.get(rowNumber);
+    const detail = detailBlocks[recordIndex];
+    if (detail && detailsConfig?.mode === 'sheets' && cells.length) {
+      const wanted = `${detailsConfig.sheetPrefix ?? 'Detail'} ${detail.title ?? rowNumber}`;
+      const cleaned = cleanSheetName(wanted, context.sheetNames);
+      context.extraSheets.push({
+        name: cleaned.name,
+        rows: [...(detail.headers ? [detail.headers] : []), ...detail.rows],
+        position: 'after',
+      });
+      internalLinks.push(`<hyperlink ref="A${rowNumber}" location="'${cleaned.name.replaceAll("'", "''")}'!A1" display="${xmlEscape(cleaned.name)}"/>`);
+    }
     sheetRows.push(
-      `<row r="${rowNumber}"${attributes}${hiddenRows.has(rowNumber) ? ' hidden="1"' : ''}>${cells.join('')}</row>`,
+      `<row r="${rowNumber}"${attributes}${hiddenRows.has(rowNumber) ? ' hidden="1"' : ''}${height ? ` ht="${height}" customHeight="1"` : ''}>${cells.join('')}</row>`,
     );
+    if (detail && inlineDetails) {
+      let at = rowNumber + 1;
+      const emit = (values: readonly unknown[], bold: boolean) => {
+        const style = bold ? registry.resolve(emphasis) : 0;
+        const detailCells = values.map((value, c) => {
+          const ref = coordinate(c + 1, at);
+          if (value === null || value === undefined || value === '') return '';
+          if (typeof value === 'number' && Number.isFinite(value)) return `<c r="${ref}"${style ? ` s="${style}"` : ''}><v>${value}</v></c>`;
+          if (typeof value === 'boolean') return `<c r="${ref}" t="b"><v>${Number(value)}</v></c>`;
+          const text = value instanceof Date ? value.toISOString() : typeof value === 'string' ? value : JSON.stringify(value);
+          return `<c r="${ref}"${style ? ` s="${style}"` : ''} t="inlineStr"><is><t xml:space="preserve">${xmlEscape(text)}</t></is></c>`;
+        });
+        sheetRows.push(`<row r="${at}" outlineLevel="1">${detailCells.join('')}</row>`);
+        at++;
+      };
+      if (detail.headers) emit(detail.headers, true);
+      for (const detailRow of detail.rows) emit(detailRow, false);
+    }
   });
 
   function linkFor(
@@ -666,6 +760,10 @@ export function buildXlsxSheet<TRow extends object>(
     tableOk = false;
     onWarning('table-grouped');
   }
+  if (tableOk && inlineDetails && detailBlocks.some(Boolean)) {
+    tableOk = false;
+    onWarning('table-grouped');
+  }
   if (tableOk && (!matrix || records.length === 0)) {
     tableOk = false;
     onWarning('table-empty');
@@ -725,6 +823,7 @@ export function buildXlsxSheet<TRow extends object>(
   const columnWidths = columns.map((column, index) => {
     if (column.exportWidth !== undefined && column.exportWidth > 0)
       return Math.min(255, column.exportWidth);
+    if (imageColumnWidth[index]) return Math.round((imageColumnWidth[index] / 7 + 1) * 100) / 100;
     if (!autoWidth) return undefined;
     return computeColumnWidth(
       widths[index] ?? [],
@@ -744,7 +843,10 @@ export function buildXlsxSheet<TRow extends object>(
     options.xlsx?.freezeHeader && headerRows > 0
       ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${base + headerRows}" topLeftCell="A${base + headerRows + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${base + headerRows + 1}" sqref="A${base + headerRows + 1}"/></sheetView></sheetViews>`
       : '';
-  const maxLevel = outline ? Math.max(0, ...records.map((r) => r.level)) : 0;
+  const maxLevel = Math.max(
+    outline ? Math.max(0, ...records.map((r) => r.level)) : 0,
+    inlineDetails && detailBlocks.some(Boolean) ? 1 : 0,
+  );
   const sheetFormat =
     maxLevel > 0
       ? `<sheetFormatPr defaultRowHeight="15" outlineLevelRow="${maxLevel}"/>`
@@ -838,8 +940,20 @@ export function buildXlsxSheet<TRow extends object>(
       .join('');
     autoFilterXml = `<autoFilter ref="${ref}">${columnsXml}</autoFilter>`;
   }
+  if (imageAnchors.length) {
+    const number = ++context.drawingCount;
+    const drawingRel = nextRel();
+    rels.push({ id: drawingRel, type: `${partsRelationshipNamespace}/drawing`, target: `../drawings/drawing${number}.xml` });
+    parts[`xl/drawings/drawing${number}.xml`] = drawingXml(imageAnchors);
+    parts[`xl/drawings/_rels/drawing${number}.xml.rels`] = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${mediaPaths
+      .map((m) => `<Relationship Id="${m.relId}" Type="${partsRelationshipNamespace}/image" Target="../media/${m.path.split('/').pop()}"/>`)
+      .join('')}</Relationships>`;
+    overrides.push([`xl/drawings/drawing${number}.xml`, 'application/vnd.openxmlformats-officedocument.drawing+xml']);
+    tail = `<drawing r:id="${drawingRel}"/>${tail}`;
+  }
   if (options.xlsx?.pageSetup) tail = pageSetupXml(options.xlsx.pageSetup) + tail;
-  if (hyperlinks.length) tail = `<hyperlinks>${hyperlinks.join('')}</hyperlinks>${tail}`;
+  if (hyperlinks.length || internalLinks.length)
+    tail = `<hyperlinks>${[...hyperlinks, ...internalLinks].join('')}</hyperlinks>${tail}`;
   if (notes.length) {
     const number = ++context.commentCount;
     const commentsId = nextRel();
