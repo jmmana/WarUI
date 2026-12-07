@@ -357,3 +357,11 @@ test('ALER-A02 loading shows a skeleton and priority collapses secondary content
   await alert.updateComplete;
   expect(part(alert, 'secondary')?.hasAttribute('data-collapsed')).toBe(false);
 });
+
+test('ALER-A02 localizes the show more and show less labels', async () => {
+  const alert = await make({ maxLines: 2, expandable: true });
+  expect(part(alert, 'expand')?.textContent?.trim()).toBe('Show more');
+  alert.showMoreLabel = 'More';
+  await alert.updateComplete;
+  expect(part(alert, 'expand')?.textContent?.trim()).toBe('More');
+});

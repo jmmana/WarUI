@@ -5,6 +5,8 @@ export const en = {
   alertError: 'Error',
   alertNeutral: 'Notice',
   alertDismiss: 'Dismiss alert',
+  alertShowMore: 'Show more',
+  alertShowLess: 'Show less',
 };
 
 export const es = {
@@ -14,4 +16,6 @@ export const es = {
   alertError: 'Error',
   alertNeutral: 'Aviso',
   alertDismiss: 'Cerrar aviso',
+  alertShowMore: 'Ver más',
+  alertShowLess: 'Ver menos',
 };

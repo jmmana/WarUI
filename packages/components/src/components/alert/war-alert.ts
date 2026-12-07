@@ -225,8 +225,8 @@ export class WarAlert extends WarElement {
     this.maxLines = 0;
     this.expandable = false;
     this.expanded = false;
-    this.showMoreLabel = 'Show more';
-    this.showLessLabel = 'Show less';
+    this.showMoreLabel = '';
+    this.showLessLabel = '';
     this.timestamp = '';
     this.meta = '';
     this.code = false;
@@ -459,6 +459,14 @@ export class WarAlert extends WarElement {
       : (definition.label ?? name);
   }
 
+  private moreLabel(): string {
+    return this.showMoreLabel || this.localize.message('alertShowMore');
+  }
+
+  private lessLabel(): string {
+    return this.showLessLabel || this.localize.message('alertShowLess');
+  }
+
   private clamped(): boolean {
     return this.maxLines > 0 && !(this.expandable && this.expanded);
   }
@@ -488,7 +496,7 @@ export class WarAlert extends WarElement {
               this.detailsOpen = !this.detailsOpen;
             }}
           >
-            ${this.detailsOpen ? this.showLessLabel : this.showMoreLabel}
+            ${this.detailsOpen ? this.lessLabel() : this.moreLabel()}
           </button>`
         : nothing}`;
   }
@@ -583,7 +591,7 @@ export class WarAlert extends WarElement {
                                   this.expanded = !this.expanded;
                                 }}
                               >
-                                ${this.expanded ? this.showLessLabel : this.showMoreLabel}
+                                ${this.expanded ? this.lessLabel() : this.moreLabel()}
                               </button>`
                             : nothing}${this.renderSecondary()}${this.timestamp || this.meta
                             ? html`<span part="meta"
