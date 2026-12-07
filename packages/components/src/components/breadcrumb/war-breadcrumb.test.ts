@@ -527,3 +527,187 @@ test('BREA-A04-F08/F09: prefetch once per item and external marks', async () => 
   expect(t.shadowRoot!.querySelector('[part="external"]')).not.toBeNull();
   t.remove();
 });
+
+const tree = [
+  {
+    label: 'Home',
+    href: '/',
+    siblings: [
+      { label: 'Home', href: '/' },
+      { label: 'Blog', href: '/blog' },
+    ],
+  },
+  {
+    label: 'Docs',
+    href: '/docs',
+    siblings: [
+      { label: 'Docs', href: '/docs' },
+      { label: 'Guides', href: '/guides' },
+    ],
+  },
+  {
+    label: 'API',
+    children: [
+      { label: 'Methods', href: '/m' },
+      { label: 'Events', href: '/e' },
+    ],
+  },
+];
+async function menuTrail(
+  props: Partial<WarBreadcrumb>,
+): Promise<WarBreadcrumb> {
+  const trail = document.createElement('war-breadcrumb');
+  trail.items = tree;
+  Object.assign(trail, props);
+  document.body.append(trail);
+  await trail.updateComplete;
+  return trail;
+}
+const part = (t: WarBreadcrumb, name: string) =>
+  t.shadowRoot!.querySelectorAll<HTMLElement>(`[part="${name}"]`);
+
+test('BREA-A05-F01/F02/F03/F11: siblings, children, search and split', async () => {
+  const t = await menuTrail({
+    siblingsMenu: true,
+    childrenMenu: true,
+    menuSearch: true,
+  });
+  expect(part(t, 'menu-button')).toHaveLength(1);
+  t.splitItems = true;
+  await t.updateComplete;
+  expect(part(t, 'menu-button')).toHaveLength(3);
+  part(t, 'menu-button')[2]!.click();
+  await t.updateComplete;
+  expect(part(t, 'menu-item')).toHaveLength(2);
+  const search = part(t, 'menu-search')[0] as HTMLInputElement;
+  search.value = 'meth';
+  search.dispatchEvent(new Event('input'));
+  await t.updateComplete;
+  expect(part(t, 'menu-item')).toHaveLength(1);
+  expect(t.shadowRoot!.querySelector('mark')!.textContent).toBe('Meth');
+  t.remove();
+});
+
+test('BREA-A05-F04: lazy items show loading, then entries or an error', async () => {
+  let fail = false;
+  const t = await menuTrail({
+    siblingsMenu: true,
+    splitItems: true,
+    loadItems: () =>
+      fail
+        ? Promise.reject(new Error('x'))
+        : Promise.resolve([{ label: 'Loaded', href: '/l' }]),
+  });
+  part(t, 'menu-button')[0]!.click();
+  await t.updateComplete;
+  expect(part(t, 'menu-status')[0]!.textContent).toContain('Loading');
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await t.updateComplete;
+  expect(part(t, 'menu-item')[0]!.textContent).toContain('Loaded');
+  fail = true;
+  part(t, 'menu-button')[0]!.click();
+  part(t, 'menu-button')[0]!.click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await t.updateComplete;
+  expect(part(t, 'menu-status')[0]!.getAttribute('role')).toBe('alert');
+  t.remove();
+});
+
+test('BREA-A05-F05/F06: editing, typeahead and path change', async () => {
+  const t = await menuTrail({
+    editable: true,
+    suggestions: ['Home/Docs/API/Methods'],
+  });
+  part(t, 'edit')[0]!.click();
+  await t.updateComplete;
+  const input = part(t, 'path-input')[0] as HTMLInputElement;
+  expect(input.value).toBe('Home/Docs/API');
+  input.value = 'Home/D';
+  input.dispatchEvent(new Event('input'));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await t.updateComplete;
+  input.value = 'Home/Docs/API/Me';
+  input.dispatchEvent(new Event('input'));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await t.updateComplete;
+  input.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Tab', cancelable: true }),
+  );
+  await t.updateComplete;
+  expect((part(t, 'path-input')[0] as HTMLInputElement).value).toBe(
+    'Home/Docs/API/Methods',
+  );
+  const paths: string[] = [];
+  t.addEventListener('war-breadcrumb-path-change', (e) =>
+    paths.push((e as CustomEvent<{ path: string }>).detail.path),
+  );
+  part(t, 'path-input')[0]!.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter' }),
+  );
+  expect(paths).toEqual(['Home/Docs/API/Methods']);
+  t.remove();
+});
+
+test('BREA-A05-F07/F10: copy path and favourites', async () => {
+  const written: string[] = [];
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: {
+      writeText: (text: string) => (written.push(text), Promise.resolve()),
+    },
+  });
+  const t = await menuTrail({
+    copyButton: true,
+    favoriteButton: true,
+    copyFormat: 'markdown',
+  });
+  expect(await t.copyPath()).toBe(true);
+  expect(written[0]).toContain('[Home](/)');
+  await t.updateComplete;
+  expect(part(t, 'copy')).toHaveLength(1);
+  t.addFavorite();
+  await t.updateComplete;
+  expect(t.favorites).toHaveLength(1);
+  expect(part(t, 'favorites-button')).toHaveLength(1);
+  t.remove();
+});
+
+test('BREA-A05-F08/F09/F12: drop, context menu and shortcuts', async () => {
+  const t = await menuTrail({
+    dropTarget: true,
+    acceptTypes: ['text/plain'],
+    contextMenu: true,
+    menuItems: [{ id: 'open', label: 'Open' }],
+    shortcuts: true,
+    shortcutHelp: true,
+  });
+  const drops: number[] = [];
+  t.addEventListener('war-breadcrumb-drop', (e) =>
+    drops.push((e as CustomEvent<{ index: number }>).detail.index),
+  );
+  const li = t.shadowRoot!.querySelectorAll('li')[1]!;
+  const transfer = { types: ['text/plain'], getData: () => 'x' };
+  const over = new Event('dragover', { cancelable: true, bubbles: true });
+  Object.assign(over, { dataTransfer: transfer });
+  li.dispatchEvent(over);
+  await t.updateComplete;
+  expect(li.hasAttribute('data-drop-over')).toBe(true);
+  const drop = new Event('drop', { cancelable: true, bubbles: true });
+  Object.assign(drop, { dataTransfer: transfer });
+  li.dispatchEvent(drop);
+  expect(drops).toEqual([1]);
+  li.dispatchEvent(
+    new MouseEvent('contextmenu', { cancelable: true, bubbles: true }),
+  );
+  await t.updateComplete;
+  const actions: string[] = [];
+  t.addEventListener('war-breadcrumb-menu-action', (e) =>
+    actions.push((e as CustomEvent<{ action: string }>).detail.action),
+  );
+  part(t, 'menu-item')[0]!.click();
+  expect(actions).toEqual(['open']);
+  t.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }));
+  await t.updateComplete;
+  expect(part(t, 'shortcut-help')).toHaveLength(1);
+  t.remove();
+});
