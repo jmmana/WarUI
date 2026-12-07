@@ -6,17 +6,20 @@ test('marks an invalid quantity, keeps it and clears it after correction', async
   page,
 }) => {
   await page.goto('/components/grid/GRID-A15-F01/');
-  const input = page.getByLabel('Quantity for Product 1', { exact: true });
+  const grid = page.getByRole('grid', { name: 'Products' });
+  const cell = grid.locator('[role=row][data-row="0"] [role=gridcell]').nth(1);
   const status = page.getByRole('status', { name: 'Validation status' });
-  await expect(input).toHaveAttribute('aria-invalid', 'false');
-  await input.fill('-3');
-  await input.press('Tab');
-  await expect(input).toHaveAttribute('aria-invalid', 'true');
-  await expect(input).toHaveValue('-3');
+  await expect(cell).not.toHaveAttribute('aria-invalid', 'true');
+  await cell.dblclick();
+  await page.getByRole('textbox').fill('-3');
+  await page.getByRole('textbox').press('Enter');
+  await expect(cell).toHaveAttribute('aria-invalid', 'true');
+  await expect(cell).toContainText('-3');
   await expect(status).toContainText('min');
-  await input.fill('5');
-  await input.press('Tab');
-  await expect(input).toHaveAttribute('aria-invalid', 'false');
+  await cell.dblclick();
+  await page.getByRole('textbox').fill('5');
+  await page.getByRole('textbox').press('Enter');
+  await expect(cell).not.toHaveAttribute('aria-invalid', 'true');
   await expect(status).toContainText('0 invalid cells');
 });
 
