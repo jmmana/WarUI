@@ -14,7 +14,9 @@ export type TranslationErrorCode =
   | 'UNSUPPORTED_FEATURE'
   | 'INVALID_LITERAL'
   | 'INVALID_MAPPING'
-  | 'FORBIDDEN_FIELD';
+  | 'FORBIDDEN_FIELD'
+  | 'OPERATOR_UNSUPPORTED_BY_TRANSLATOR'
+  | 'FORBIDDEN_RELATION';
 
 /** Typed error thrown by every reference translator. It never contains user values. */
 export class TranslationError extends Error {
@@ -48,6 +50,8 @@ export interface GroupingInput {
 
 export interface TranslatorInput extends GroupingInput {
   readonly request: ServerRowRequest;
+  /** Custom operator predicates, AND-ed after the validated request. Requires `operators` in the translator options. */
+  readonly custom?: readonly import('./custom-operators.js').CustomCondition[];
 }
 
 const safeIdentifier = /^[A-Za-z_][A-Za-z0-9_$]*(\.[A-Za-z_][A-Za-z0-9_$]*)*$/;
