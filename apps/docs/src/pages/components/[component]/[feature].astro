@@ -3,6 +3,7 @@ import CodeViewer from '../../../components/CodeViewer.astro';
 import Docs from '../../../layouts/Docs.astro';
 import { apiRows } from '../../../lib/api.js';
 import { featureNumber } from '../../../lib/numbering.js';
+import { featureCode, featureHref } from '../../../lib/feature-urls.js';
 import { usesLayoutV2 } from '../../../lib/layout.js';
 import { examples, frameworks, type Framework } from '../../../lib/examples.js';
 import {
@@ -30,7 +31,13 @@ export function getStaticPaths() {
   const planned = specs
     .filter((spec) => !shippedGrid.has(spec.id))
     .map((spec) => ({ params: { component: 'grid', feature: spec.id }, props: { example: undefined, spec } }));
-  return [...shipped, ...planned];
+  const all = [...shipped, ...planned];
+  // Layout v2 components also get the numbered URL (WarGrid-001-0001); the old id URL redirects to it.
+  const aliases = all.flatMap((entry) => {
+    const code = usesLayoutV2(entry.params.component) ? featureCode(entry.params.component, entry.params.feature) : undefined;
+    return code ? [{ ...entry, params: { ...entry.params, feature: code } }] : [];
+  });
+  return [...all, ...aliases];
 }
 
 const { example, spec } = Astro.props as { example?: Example; spec?: Spec };
@@ -54,7 +61,7 @@ const index = sequence.findIndex((item) => item.id === id);
 const prev = index > 0 ? sequence[index - 1] : undefined;
 const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : undefined;
 ---
-<Docs v2={v2} title={v2 && num ? `${num.code} ${title}` : title} component={component} current={id} description={example?.description ?? spec?.summary}>
+<Docs v2={v2} canonicalPath={v2 && num ? featureHref(component, id) : undefined} title={v2 && num ? `${num.code} ${title}` : title} component={component} current={id} description={example?.description ?? spec?.summary}>
   {v2 ? (
   <article class="feature fv2" data-feature-id={id}>
     <nav class="crumbs" aria-label="Breadcrumb">
@@ -166,8 +173,8 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
 
     {(prev || next) && (
       <nav class="pager" aria-label="Previous and next feature">
-        {prev ? <a href={prev.path}><small>Previous</small><span class="t">{prev.title}</span></a> : <span></span>}
-        {next ? <a class="next" href={next.path}><small>Next</small><span class="t">{next.title}</span></a> : <span></span>}
+        {prev ? <a href={v2 ? featureHref(component, prev.id) : prev.path}><small>Previous</small><span class="t">{prev.title}</span></a> : <span></span>}
+        {next ? <a class="next" href={v2 ? featureHref(component, next.id) : next.path}><small>Next</small><span class="t">{next.title}</span></a> : <span></span>}
       </nav>
     )}
   </article>

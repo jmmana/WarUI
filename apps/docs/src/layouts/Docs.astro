@@ -9,6 +9,8 @@ import {
   featureStatus,
   specs,
 } from '../lib/portal.js';
+import { VERSIONS } from '../lib/layout.js';
+import { featureHref } from '../lib/feature-urls.js';
 import { featureNumber } from '../lib/numbering.js';
 
 interface Props {
@@ -20,8 +22,10 @@ interface Props {
   current?: string;
   /** Layout v2 shell (epic #3169). */
   v2?: boolean;
+  /** Canonical path for this page (overrides the request path). */
+  canonicalPath?: string;
 }
-const { title, description, component, current, v2 = false } = Astro.props;
+const { title, description, component, current, v2 = false, canonicalPath } = Astro.props;
 const hasRail = Astro.slots.has('rail');
 const currentArea = current ? specs.find((spec) => spec.id === current)?.area : undefined;
 const groups = component
@@ -35,10 +39,22 @@ const numSearch = (id: string, name: string): string => {
 const label = (slug: string) =>
   slug === 'fixture' ? 'Test fixtures' : (componentBySlug.get(slug)?.name ?? slug);
 ---
-<Site v2={v2} title={title} description={description} current={component === 'grid' ? 'grid' : 'components'}>
+<Site v2={v2} canonicalPath={canonicalPath} navToggle={v2} title={title} description={description} current={component === 'grid' ? 'grid' : 'components'}>
   <div class="wrap">
     <div class:list={['docs', { 'no-rail': !hasRail }]}>
-      <nav class="sidenav" aria-label="Components and examples">
+      {v2 && <div class="nav-backdrop" data-nav-backdrop></div>}
+      <nav class="sidenav" id="sidenav" aria-label="Components and examples">
+        {v2 && (
+          <>
+            <button type="button" class="nav-close" data-nav-close>Close</button>
+            <div class="version">
+              <label for="docs-version">Version</label>
+              <select id="docs-version" data-version-select>
+                {VERSIONS.map((version) => <option value={version.origin}>{version.label} ({version.branch})</option>)}
+              </select>
+            </div>
+          </>
+        )}
         <div class="search">
           <label for="example-search">Search components and features</label>
           <input id="example-search" type="search" autocomplete="off" />
@@ -56,7 +72,7 @@ const label = (slug: string) =>
                   <ul>
                     {open ? items.map((spec) => (
                       <li data-search={`${spec.id} ${spec.title} ${numSearch(spec.id, gridName)}`}>
-                        <a class={featureStatus(spec.id)} href={featurePath('grid', spec.id)}
+                        <a class={featureStatus(spec.id)} href={v2 ? featureHref('grid', spec.id) : featurePath('grid', spec.id)}
                           aria-current={spec.id === current ? 'page' : undefined}>
                           <span class:list={['dot', featureStatus(spec.id)]} aria-hidden="true"></span>{v2 && featureNumber(spec.id, gridName) && <span class="fno">{featureNumber(spec.id, gridName)?.featureNo}</span>}{spec.title}
                         </a>
@@ -94,6 +110,12 @@ const label = (slug: string) =>
 </Site>
 
 <script>
+  const versionSelect = document.querySelector<HTMLSelectElement>('[data-version-select]');
+  if (versionSelect) {
+    const here = [...versionSelect.options].find((option) => option.value === location.origin);
+    if (here) versionSelect.value = here.value;
+    versionSelect.addEventListener('change', () => { location.href = `${versionSelect.value}${location.pathname}${location.hash}`; });
+  }
   const search = document.querySelector<HTMLInputElement>('#example-search');
   const items = [...document.querySelectorAll<HTMLLIElement>('[data-search]')];
   const status = document.querySelector<HTMLElement>('[data-search-status]');

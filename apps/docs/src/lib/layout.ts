@@ -32,3 +32,9 @@ export function usesLayoutV2(component: string | undefined): boolean {
 
 /** Inline style for <html>: the CSS custom properties that carry the constants above. */
 export const layoutStyle = `--v2-max:${LAYOUT.maxWidth};--v2-gutter:${LAYOUT.gutter};--v2-nav:${LAYOUT.navWidth};--v2-rail:${LAYOUT.railWidth};--v2-header:${LAYOUT.headerHeight};--v2-gap:${LAYOUT.columnGap}`;
+
+/** Docs versions offered in the left panel. `origin` is where that build is hosted (Cloudflare Pages). */
+export const VERSIONS = [
+  { id: 'stable', label: 'Stable', branch: 'main', origin: LAYOUT.canonicalOrigin },
+  { id: 'next', label: 'Next', branch: 'develop', origin: 'https://develop.warui-docs.pages.dev' },
+] as const;
