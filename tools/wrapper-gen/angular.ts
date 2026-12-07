@@ -6,6 +6,9 @@ import {
 
 export function renderAngular(element: ElementModel): string {
   const isForm = element.formAssociated;
+  const untyped = element.properties.some(
+    ({ name, type }) => name === 'value' && type === 'unknown',
+  );
   const inputs = element.properties
     .map(({ name, type }) => `  readonly ${name} = input<${type}>();`)
     .join('\n');
@@ -50,7 +53,7 @@ export function renderAngular(element: ElementModel): string {
         type,
       }) => `  protected handle${callback}(event: Event): void {
     const customEvent = event as ${type};
-    ${isForm && callback === 'onChange' ? 'const value = this.control()?.nativeElement.value;\n    if (value !== undefined) this.onChange(value);' : ''}
+    ${isForm && callback === 'onChange' ? 'const value = this.control()?.nativeElement.value;\n    if (value !== undefined) this.onChange(value' + (untyped ? ' as string' : '') + ');' : ''}
     this.${output}.emit(customEvent);
   }`,
     )
