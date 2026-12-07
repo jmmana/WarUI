@@ -21,9 +21,6 @@
 [![CI](https://github.com/jmmana/warui/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/warui/actions/workflows/ci.yml)
 [![GitHub stars](https://img.shields.io/github/stars/jmmana/warui?style=flat)](https://github.com/jmmana/warui/stargazers)
 [![Issues](https://img.shields.io/github/issues/jmmana/warui)](https://github.com/jmmana/warui/issues)
-[![npm version](https://img.shields.io/npm/v/@warlockcode/warui?style=flat&logo=npm&logoColor=white&label=npm&color=CB3837)](https://www.npmjs.com/package/@warlockcode/warui)
-[![NuGet version](https://img.shields.io/nuget/v/WarUI.Blazor?style=flat&logo=nuget&logoColor=white&label=NuGet&color=004880)](https://www.nuget.org/packages/WarUI.Blazor)
-[![PyPI version](https://img.shields.io/pypi/v/warui?style=flat&logo=pypi&logoColor=white&label=PyPI&color=10B981)](https://pypi.org/project/warui/)
 
 [Website](https://warui.warlockcode.com) · [Live examples](https://ui.warlockcode.com/components/) · [Progress](#progress-by-component) · [Roadmap](#roadmap) · [Contribute](#join-the-project)
 
