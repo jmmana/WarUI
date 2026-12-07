@@ -1,5 +1,6 @@
 import { createGrid, createPivotMode } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const pivot = createPivotMode(grid, {
   columns: [
@@ -52,8 +53,8 @@ export default {
     vue: source,
     blazor: source,
   },
+
   render(target) {
-    const doc = target.ownerDocument;
     let seed = 5000;
     const rand = (n: number) => {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -65,72 +66,45 @@ export default {
       product: `Product ${1 + rand(20)}`,
       revenue: 10 + rand(990),
     }));
-    const grid = createGrid({
+    type Line = Record<string, string | number>;
+    const grid = createGrid<Line>({
       batching: 'sync',
       rows,
-      getRowId: (r) => r.id,
+      getRowId: (r) => String(r.id),
       columns: [
-        { id: 'id', field: 'id' },
-        { id: 'region', field: 'region' },
-        { id: 'product', field: 'product' },
-        { id: 'revenue', field: 'revenue' },
+        { id: 'id', field: 'id', header: 'Order' },
+        { id: 'region', field: 'region', header: 'Region' },
+        { id: 'product', field: 'product', header: 'Product' },
+        { id: 'revenue', field: 'revenue', header: 'Revenue' },
       ],
     });
-
-    const toggle = doc.createElement('input');
-    toggle.type = 'checkbox';
+    const summary = createGrid<Line>({
+      batching: 'sync',
+      rows: [],
+      getRowId: (r) => String(r.id),
+      columns: [
+        { id: 'label', field: 'label', header: 'Region' },
+        { id: 'count', field: 'count', header: 'Orders' },
+        { id: 'revenue', field: 'revenue', header: 'Revenue (sum)' },
+      ],
+    });
+    const demo = mountGridDemo<Line>(target, {
+      grid,
+      label: 'Orders',
+      height: 300,
+      selection: 'none',
+      editable: [],
+    });
+    let flatScroll = 0;
+    const scroller = demo.view.gridElement;
+    const toggle = demo.toggle('Pivot mode', false, (on) =>
+      pivot.setPivotEnabled(on),
+    );
     toggle.setAttribute('role', 'switch');
     toggle.setAttribute('aria-checked', 'false');
-    toggle.id = 'pivot-mode-switch';
-    const label = doc.createElement('label');
-    label.htmlFor = toggle.id;
-    label.textContent = 'Pivot mode';
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-live', 'polite');
-    status.setAttribute('aria-label', 'Pivot announcement');
-    const log = doc.createElement('ul');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Pivot event log');
-    const scroller = doc.createElement('div');
-    scroller.style.cssText = 'max-height:16rem;overflow:auto';
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Orders');
-    scroller.append(table);
-
-    const cell = (tag: 'th' | 'td', text: string) => {
-      const c = doc.createElement(tag);
-      if (tag === 'th') c.scope = 'col';
-      c.textContent = text;
-      return c;
-    };
-    const line = (tag: 'th' | 'td', texts: string[]) => {
-      const tr = doc.createElement('tr');
-      for (const t of texts) tr.append(cell(tag, t));
-      return tr;
-    };
-    let flatScroll = 0;
-    const draw = () => {
-      table.replaceChildren();
-      if (pivot.isPivotEnabled()) {
-        table.append(line('th', ['Region', 'Orders', 'Revenue (sum)']));
-        for (const r of pivot.getPivotRows())
-          table.append(
-            line('td', [
-              r.label,
-              String(r.count),
-              String(r.values.revenue ?? ''),
-            ]),
-          );
-      } else {
-        table.append(line('th', ['Order', 'Region', 'Product', 'Revenue']));
-        for (const r of grid.getVisibleRows().slice(0, 20))
-          table.append(
-            line('td', [String(r.id), r.region, r.product, String(r.revenue)]),
-          );
-      }
-      status.textContent = pivot.getAnnouncement();
-    };
+    demo.button('Reset to flat view', () => pivot.setPivotEnabled(false));
+    const status = demo.output('Pivot announcement', '', 'Pivot status');
+    const log = demo.log('Pivot event log', 'Events');
     const pivot = createPivotMode(grid, {
       columns: [
         { id: 'region', enableRowGroup: true, enablePivot: true },
@@ -144,23 +118,26 @@ export default {
         if (!pivot.isPivotEnabled()) flatScroll = scroller.scrollTop;
       },
       onPivotModeChange: (e) => {
-        const item = doc.createElement('li');
-        item.textContent = `onPivotModeChange: previous ${String(e.previous)}, enabled ${String(e.enabled)}`;
-        log.append(item);
+        log.add(
+          `onPivotModeChange: previous ${String(e.previous)}, enabled ${String(e.enabled)}`,
+        );
         toggle.checked = e.enabled;
         toggle.setAttribute('aria-checked', String(e.enabled));
-        draw();
+        if (e.enabled) {
+          summary.setRows(
+            pivot.getPivotRows().map((r) => ({
+              id: r.label,
+              label: r.label,
+              count: r.count,
+              revenue: Number(r.values.revenue ?? 0),
+            })),
+          );
+        }
+        demo.setGrid(e.enabled ? summary : grid);
         scroller.scrollTop = e.enabled ? 0 : flatScroll;
+        status.value = pivot.getAnnouncement();
       },
     });
-    toggle.addEventListener('change', () =>
-      pivot.setPivotEnabled(toggle.checked),
-    );
-    const reset = doc.createElement('button');
-    reset.type = 'button';
-    reset.textContent = 'Reset to flat view';
-    reset.addEventListener('click', () => pivot.setPivotEnabled(false));
-    draw();
-    target.append(toggle, label, reset, status, scroller, log);
+    status.value = pivot.getAnnouncement();
   },
 } satisfies Example;

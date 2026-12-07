@@ -7,7 +7,7 @@ test('generates pivot columns from the data, nests headers and adds a new year',
 }) => {
   await page.goto('/components/grid/GRID-A18-F03/');
   const status = page.getByRole('status', { name: 'Result columns' });
-  const table = page.getByRole('table', { name: 'Pivot result' });
+  const table = page.getByRole('grid', { name: 'Pivot result' });
   await expect(status).toHaveText('4 result columns');
   await expect(
     table.getByRole('columnheader', {
@@ -16,7 +16,9 @@ test('generates pivot columns from the data, nests headers and adds a new year',
     }),
   ).toBeVisible();
   await page.getByLabel('Column key sort').selectOption('desc');
-  await expect(table.getByRole('columnheader').nth(1)).toHaveText('2024');
+  await expect(table.getByRole('columnheader').nth(1)).toHaveText(
+    '2024, Revenue (Sum)',
+  );
   await page.getByLabel('Add a second column field').check();
   await expect(status).toHaveText('16 result columns');
   await expect(
