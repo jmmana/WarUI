@@ -46,6 +46,15 @@ type NativeElement = HTMLElement & {
   counts?: boolean;
   reorderable?: boolean;
   roving?: boolean;
+  announce?: boolean;
+  announceLevel?: 'polite' | 'assertive' | 'off';
+  textAlternative?: 'off' | 'visible' | 'sr-only';
+  keyboardAlternatives?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  changeSummary?: boolean;
   controlled?: boolean;
   required?: boolean;
   min?: number;
@@ -105,6 +114,15 @@ export class WarCheckboxGroup {
   readonly counts = input<boolean>();
   readonly reorderable = input<boolean>();
   readonly roving = input<boolean>();
+  readonly announce = input<boolean>();
+  readonly announceLevel = input<'polite' | 'assertive' | 'off'>();
+  readonly textAlternative = input<'off' | 'visible' | 'sr-only'>();
+  readonly keyboardAlternatives = input<boolean>();
+  readonly tooltip = input<string>();
+  readonly showOnFocus = input<boolean>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<boolean>();
+  readonly changeSummary = input<boolean>();
   readonly controlled = input<boolean>();
   readonly required = input<boolean>();
   readonly min = input<number>();
@@ -188,6 +206,26 @@ export class WarCheckboxGroup {
       if (reorderable !== undefined) control.reorderable = reorderable;
       const roving = this.roving();
       if (roving !== undefined) control.roving = roving;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const keyboardAlternatives = this.keyboardAlternatives();
+      if (keyboardAlternatives !== undefined)
+        control.keyboardAlternatives = keyboardAlternatives;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const changeSummary = this.changeSummary();
+      if (changeSummary !== undefined) control.changeSummary = changeSummary;
       const controlled = this.controlled();
       if (controlled !== undefined) control.controlled = controlled;
       const required = this.required();

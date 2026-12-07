@@ -44,6 +44,15 @@ type NativeElement = HTMLElement & {
   counts?: boolean;
   reorderable?: boolean;
   roving?: boolean;
+  announce?: boolean;
+  announceLevel?: 'polite' | 'assertive' | 'off';
+  textAlternative?: 'off' | 'visible' | 'sr-only';
+  keyboardAlternatives?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  changeSummary?: boolean;
   controlled?: boolean;
   required?: boolean;
   min?: number;
@@ -106,6 +115,19 @@ export const WarCheckboxGroup = defineComponent({
     counts: { type: Boolean, default: undefined },
     reorderable: { type: Boolean, default: undefined },
     roving: { type: Boolean, default: undefined },
+    announce: { type: Boolean, default: undefined },
+    announceLevel: {
+      type: null as unknown as PropType<'polite' | 'assertive' | 'off'>,
+    },
+    textAlternative: {
+      type: null as unknown as PropType<'off' | 'visible' | 'sr-only'>,
+    },
+    keyboardAlternatives: { type: Boolean, default: undefined },
+    tooltip: String,
+    showOnFocus: { type: Boolean, default: undefined },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: { type: Boolean, default: undefined },
+    changeSummary: { type: Boolean, default: undefined },
     controlled: { type: Boolean, default: undefined },
     required: { type: Boolean, default: undefined },
     min: Number,
@@ -171,6 +193,21 @@ export const WarCheckboxGroup = defineComponent({
         if (props.reorderable !== undefined)
           node.reorderable = props.reorderable;
         if (props.roving !== undefined) node.roving = props.roving;
+        if (props.announce !== undefined) node.announce = props.announce;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.keyboardAlternatives !== undefined)
+          node.keyboardAlternatives = props.keyboardAlternatives;
+        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.showOnFocus !== undefined)
+          node.showOnFocus = props.showOnFocus;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
+        if (props.changeSummary !== undefined)
+          node.changeSummary = props.changeSummary;
         if (props.controlled !== undefined) node.controlled = props.controlled;
         if (props.required !== undefined) node.required = props.required;
         if (props.min !== undefined) node.min = props.min;

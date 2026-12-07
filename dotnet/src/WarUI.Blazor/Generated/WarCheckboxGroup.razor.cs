@@ -48,6 +48,15 @@ public partial class WarCheckboxGroup : IAsyncDisposable
     [Parameter] public bool? Counts { get; set; }
     [Parameter] public bool? Reorderable { get; set; }
     [Parameter] public bool? Roving { get; set; }
+    [Parameter] public bool? Announce { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public bool? KeyboardAlternatives { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public bool? ChangeSummary { get; set; }
     [Parameter] public bool? Controlled { get; set; }
     [Parameter] public bool? Required { get; set; }
     [Parameter] public double? Min { get; set; }
@@ -90,6 +99,15 @@ public partial class WarCheckboxGroup : IAsyncDisposable
         ["counts"] = Counts,
         ["reorderable"] = Reorderable,
         ["roving"] = Roving,
+        ["announce"] = Announce,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["keyboard-alternatives"] = KeyboardAlternatives,
+        ["tooltip"] = Tooltip,
+        ["show-on-focus"] = ShowOnFocus,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
+        ["change-summary"] = ChangeSummary,
         ["controlled"] = Controlled,
         ["required"] = Required,
         ["min"] = Min,
@@ -148,6 +166,15 @@ public partial class WarCheckboxGroup : IAsyncDisposable
             ["counts"] = Counts,
             ["reorderable"] = Reorderable,
             ["roving"] = Roving,
+            ["announce"] = Announce,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["keyboardAlternatives"] = KeyboardAlternatives,
+            ["tooltip"] = Tooltip,
+            ["showOnFocus"] = ShowOnFocus,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
+            ["changeSummary"] = ChangeSummary,
             ["controlled"] = Controlled,
             ["required"] = Required,
             ["min"] = Min,
