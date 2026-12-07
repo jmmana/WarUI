@@ -21,6 +21,16 @@ type NativeElement = HTMLElement & {
   groups?: string | undefined;
   separator?: string;
   mask?: string | undefined;
+  wrap?: boolean;
+  allowCopy?: boolean;
+  undoable?: boolean;
+  undoLimit?: number;
+  autoFocus?: boolean;
+  focusFirstEmpty?: boolean;
+  tabMode?: 'group' | 'each';
+  caretStyle?: 'line' | 'block' | 'underline' | 'hidden';
+  inputMode?: 'auto' | 'numeric' | 'text' | 'tel' | 'decimal' | 'none';
+  disabledBoxes?: string;
   revealable?: boolean;
   revealed?: boolean;
   label?: string;
@@ -54,6 +64,24 @@ export const WarPinInput = defineComponent({
     groups: { type: null as unknown as PropType<string | undefined> },
     separator: String,
     mask: { type: null as unknown as PropType<string | undefined> },
+    wrap: { type: Boolean, default: undefined },
+    allowCopy: { type: Boolean, default: undefined },
+    undoable: { type: Boolean, default: undefined },
+    undoLimit: Number,
+    autoFocus: { type: Boolean, default: undefined },
+    focusFirstEmpty: { type: Boolean, default: undefined },
+    tabMode: { type: null as unknown as PropType<'group' | 'each'> },
+    caretStyle: {
+      type: null as unknown as PropType<
+        'line' | 'block' | 'underline' | 'hidden'
+      >,
+    },
+    inputMode: {
+      type: null as unknown as PropType<
+        'auto' | 'numeric' | 'text' | 'tel' | 'decimal' | 'none'
+      >,
+    },
+    disabledBoxes: String,
     revealable: { type: Boolean, default: undefined },
     revealed: { type: Boolean, default: undefined },
     label: String,
@@ -93,6 +121,18 @@ export const WarPinInput = defineComponent({
         if (props.groups !== undefined) node.groups = props.groups;
         if (props.separator !== undefined) node.separator = props.separator;
         if (props.mask !== undefined) node.mask = props.mask;
+        if (props.wrap !== undefined) node.wrap = props.wrap;
+        if (props.allowCopy !== undefined) node.allowCopy = props.allowCopy;
+        if (props.undoable !== undefined) node.undoable = props.undoable;
+        if (props.undoLimit !== undefined) node.undoLimit = props.undoLimit;
+        if (props.autoFocus !== undefined) node.autoFocus = props.autoFocus;
+        if (props.focusFirstEmpty !== undefined)
+          node.focusFirstEmpty = props.focusFirstEmpty;
+        if (props.tabMode !== undefined) node.tabMode = props.tabMode;
+        if (props.caretStyle !== undefined) node.caretStyle = props.caretStyle;
+        if (props.inputMode !== undefined) node.inputMode = props.inputMode;
+        if (props.disabledBoxes !== undefined)
+          node.disabledBoxes = props.disabledBoxes;
         if (props.revealable !== undefined) node.revealable = props.revealable;
         if (props.revealed !== undefined) node.revealed = props.revealed;
         if (props.label !== undefined) node.label = props.label;

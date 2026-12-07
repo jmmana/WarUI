@@ -26,6 +26,16 @@ type NativeElement = HTMLElement & {
   groups?: string | undefined;
   separator?: string;
   mask?: string | undefined;
+  wrap?: boolean;
+  allowCopy?: boolean;
+  undoable?: boolean;
+  undoLimit?: number;
+  autoFocus?: boolean;
+  focusFirstEmpty?: boolean;
+  tabMode?: 'group' | 'each';
+  caretStyle?: 'line' | 'block' | 'underline' | 'hidden';
+  inputMode?: 'auto' | 'numeric' | 'text' | 'tel' | 'decimal' | 'none';
+  disabledBoxes?: string;
   revealable?: boolean;
   revealed?: boolean;
   label?: string;
@@ -72,6 +82,18 @@ export class WarPinInput implements ControlValueAccessor {
   readonly groups = input<string | undefined>();
   readonly separator = input<string>();
   readonly mask = input<string | undefined>();
+  readonly wrap = input<boolean>();
+  readonly allowCopy = input<boolean>();
+  readonly undoable = input<boolean>();
+  readonly undoLimit = input<number>();
+  readonly autoFocus = input<boolean>();
+  readonly focusFirstEmpty = input<boolean>();
+  readonly tabMode = input<'group' | 'each'>();
+  readonly caretStyle = input<'line' | 'block' | 'underline' | 'hidden'>();
+  readonly inputMode = input<
+    'auto' | 'numeric' | 'text' | 'tel' | 'decimal' | 'none'
+  >();
+  readonly disabledBoxes = input<string>();
   readonly revealable = input<boolean>();
   readonly revealed = input<boolean>();
   readonly label = input<string>();
@@ -116,6 +138,27 @@ export class WarPinInput implements ControlValueAccessor {
       if (separator !== undefined) control.separator = separator;
       const mask = this.mask();
       if (mask !== undefined) control.mask = mask;
+      const wrap = this.wrap();
+      if (wrap !== undefined) control.wrap = wrap;
+      const allowCopy = this.allowCopy();
+      if (allowCopy !== undefined) control.allowCopy = allowCopy;
+      const undoable = this.undoable();
+      if (undoable !== undefined) control.undoable = undoable;
+      const undoLimit = this.undoLimit();
+      if (undoLimit !== undefined) control.undoLimit = undoLimit;
+      const autoFocus = this.autoFocus();
+      if (autoFocus !== undefined) control.autoFocus = autoFocus;
+      const focusFirstEmpty = this.focusFirstEmpty();
+      if (focusFirstEmpty !== undefined)
+        control.focusFirstEmpty = focusFirstEmpty;
+      const tabMode = this.tabMode();
+      if (tabMode !== undefined) control.tabMode = tabMode;
+      const caretStyle = this.caretStyle();
+      if (caretStyle !== undefined) control.caretStyle = caretStyle;
+      const inputMode = this.inputMode();
+      if (inputMode !== undefined) control.inputMode = inputMode;
+      const disabledBoxes = this.disabledBoxes();
+      if (disabledBoxes !== undefined) control.disabledBoxes = disabledBoxes;
       const revealable = this.revealable();
       if (revealable !== undefined) control.revealable = revealable;
       const revealed = this.revealed();
