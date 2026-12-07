@@ -8,6 +8,8 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarDataPagerPageErrorDetail([property: JsonPropertyName("requestId")] double RequestId, [property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("message")] string Message);
+public sealed record WarDataPagerPageRetryDetail([property: JsonPropertyName("page")] double Page);
 
 public partial class WarDataPager : IAsyncDisposable
 {
@@ -45,6 +47,23 @@ public partial class WarDataPager : IAsyncDisposable
     [Parameter] public string? Appearance { get; set; }
     [Parameter] public string? Layout { get; set; }
     [Parameter] public string? Shortcuts { get; set; }
+    [Parameter] public bool? Summary { get; set; }
+    [Parameter] public string? TotalLabel { get; set; }
+    [Parameter] public string? PageLabel { get; set; }
+    [Parameter] public bool? BusyIndicator { get; set; }
+    [Parameter] public bool? LoadingDisables { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public bool? EmptyContent { get; set; }
+    [Parameter] public bool? Progress { get; set; }
+    [Parameter] public string? Announce { get; set; }
+    [Parameter] public double? SelectedCount { get; set; }
+    [Parameter] public JsonElement? UpdatedAt { get; set; }
+    [Parameter] public double? MaxRecommended { get; set; }
+    [Parameter] public JsonElement? FilteredTotal { get; set; }
+    [Parameter] public EventCallback<WarDataPagerPageErrorDetail> OnPageError { get; set; }
+    [Parameter] public EventCallback<WarDataPagerPageRetryDetail> OnPageRetry { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPageRefresh { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSelectionClear { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageChanged { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageCorrect { get; set; }
@@ -75,6 +94,17 @@ public partial class WarDataPager : IAsyncDisposable
         ["appearance"] = Appearance,
         ["layout"] = Layout,
         ["shortcuts"] = Shortcuts,
+        ["summary"] = Summary,
+        ["total-label"] = TotalLabel,
+        ["page-label"] = PageLabel,
+        ["busy-indicator"] = BusyIndicator,
+        ["loading-disables"] = LoadingDisables,
+        ["error"] = Error,
+        ["empty-content"] = EmptyContent,
+        ["progress"] = Progress,
+        ["announce"] = Announce,
+        ["selected-count"] = SelectedCount,
+        ["max-recommended"] = MaxRecommended,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -85,6 +115,10 @@ public partial class WarDataPager : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-page-error"] = nameof(ReceiveOnPageError),
+                ["war-page-retry"] = nameof(ReceiveOnPageRetry),
+                ["war-page-refresh"] = nameof(ReceiveOnPageRefresh),
+                ["war-selection-clear"] = nameof(ReceiveOnSelectionClear),
                 ["war-page-change"] = nameof(ReceiveOnPageChange),
                 ["war-page-changed"] = nameof(ReceiveOnPageChanged),
                 ["war-page-correct"] = nameof(ReceiveOnPageCorrect),
@@ -122,7 +156,44 @@ public partial class WarDataPager : IAsyncDisposable
             ["appearance"] = Appearance,
             ["layout"] = Layout,
             ["shortcuts"] = Shortcuts,
+            ["summary"] = Summary,
+            ["totalLabel"] = TotalLabel,
+            ["pageLabel"] = PageLabel,
+            ["busyIndicator"] = BusyIndicator,
+            ["loadingDisables"] = LoadingDisables,
+            ["error"] = Error,
+            ["emptyContent"] = EmptyContent,
+            ["progress"] = Progress,
+            ["announce"] = Announce,
+            ["selectedCount"] = SelectedCount,
+            ["updatedAt"] = UpdatedAt,
+            ["maxRecommended"] = MaxRecommended,
+            ["filteredTotal"] = FilteredTotal,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPageError(WarDataPagerPageErrorDetail detail)
+    {
+        await OnPageError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPageRetry(WarDataPagerPageRetryDetail detail)
+    {
+        await OnPageRetry.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPageRefresh(JsonElement detail)
+    {
+        await OnPageRefresh.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectionClear(JsonElement detail)
+    {
+        await OnSelectionClear.InvokeAsync(detail);
     }
 
     [JSInvokable]

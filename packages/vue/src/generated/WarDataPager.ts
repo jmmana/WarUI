@@ -36,6 +36,19 @@ type NativeElement = HTMLElement & {
   appearance?: 'outlined' | 'ghost' | 'segmented';
   layout?: string;
   shortcuts?: string | undefined;
+  summary?: boolean;
+  totalLabel?: string | undefined;
+  pageLabel?: 'text' | 'compact' | undefined;
+  busyIndicator?: boolean;
+  loadingDisables?: boolean;
+  error?: string | undefined;
+  emptyContent?: boolean;
+  progress?: boolean;
+  announce?: string | undefined;
+  selectedCount?: number;
+  updatedAt?: string | number | undefined;
+  maxRecommended?: number;
+  filteredTotal?: number | undefined;
 };
 
 export const WarDataPager = defineComponent({
@@ -78,8 +91,34 @@ export const WarDataPager = defineComponent({
     },
     layout: String,
     shortcuts: { type: null as unknown as PropType<string | undefined> },
+    summary: { type: Boolean, default: undefined },
+    totalLabel: { type: null as unknown as PropType<string | undefined> },
+    pageLabel: {
+      type: null as unknown as PropType<'text' | 'compact' | undefined>,
+    },
+    busyIndicator: { type: Boolean, default: undefined },
+    loadingDisables: { type: Boolean, default: undefined },
+    error: { type: null as unknown as PropType<string | undefined> },
+    emptyContent: { type: Boolean, default: undefined },
+    progress: { type: Boolean, default: undefined },
+    announce: { type: null as unknown as PropType<string | undefined> },
+    selectedCount: Number,
+    updatedAt: {
+      type: null as unknown as PropType<string | number | undefined>,
+    },
+    maxRecommended: Number,
+    filteredTotal: { type: null as unknown as PropType<number | undefined> },
   },
   emits: {
+    'page-error': (
+      event: CustomEvent<{ requestId: number; page: number; message: string }>,
+    ) => event instanceof CustomEvent,
+    'page-retry': (event: CustomEvent<{ page: number }>) =>
+      event instanceof CustomEvent,
+    'page-refresh': (event: CustomEvent<Record<string, never>>) =>
+      event instanceof CustomEvent,
+    'selection-clear': (event: CustomEvent<Record<string, never>>) =>
+      event instanceof CustomEvent,
     'page-change': (
       event: CustomEvent<{
         page: number;
@@ -153,6 +192,25 @@ export const WarDataPager = defineComponent({
         if (props.appearance !== undefined) node.appearance = props.appearance;
         if (props.layout !== undefined) node.layout = props.layout;
         if (props.shortcuts !== undefined) node.shortcuts = props.shortcuts;
+        if (props.summary !== undefined) node.summary = props.summary;
+        if (props.totalLabel !== undefined) node.totalLabel = props.totalLabel;
+        if (props.pageLabel !== undefined) node.pageLabel = props.pageLabel;
+        if (props.busyIndicator !== undefined)
+          node.busyIndicator = props.busyIndicator;
+        if (props.loadingDisables !== undefined)
+          node.loadingDisables = props.loadingDisables;
+        if (props.error !== undefined) node.error = props.error;
+        if (props.emptyContent !== undefined)
+          node.emptyContent = props.emptyContent;
+        if (props.progress !== undefined) node.progress = props.progress;
+        if (props.announce !== undefined) node.announce = props.announce;
+        if (props.selectedCount !== undefined)
+          node.selectedCount = props.selectedCount;
+        if (props.updatedAt !== undefined) node.updatedAt = props.updatedAt;
+        if (props.maxRecommended !== undefined)
+          node.maxRecommended = props.maxRecommended;
+        if (props.filteredTotal !== undefined)
+          node.filteredTotal = props.filteredTotal;
       },
       { flush: 'post' },
     );
@@ -163,6 +221,28 @@ export const WarDataPager = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-page-error': (
+            event: CustomEvent<{
+              requestId: number;
+              page: number;
+              message: string;
+            }>,
+          ) => {
+            emit('page-error', event);
+          },
+          'on:war-page-retry': (event: CustomEvent<{ page: number }>) => {
+            emit('page-retry', event);
+          },
+          'on:war-page-refresh': (
+            event: CustomEvent<Record<string, never>>,
+          ) => {
+            emit('page-refresh', event);
+          },
+          'on:war-selection-clear': (
+            event: CustomEvent<Record<string, never>>,
+          ) => {
+            emit('selection-clear', event);
+          },
           'on:war-page-change': (
             event: CustomEvent<{
               page: number;
