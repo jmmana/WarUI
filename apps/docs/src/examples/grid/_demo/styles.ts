@@ -111,6 +111,8 @@ export const demoCss = /* css */ `
 .wgd-cell.is-crash { background: color-mix(in srgb, var(--wgd-danger) 18%, transparent); }
 .wgd-row.row-halted { opacity: 0.6; font-style: italic; }
 .wgd-row.wgd-anchor { box-shadow: inset 3px 0 0 var(--wgd-accent); }
+.wgd-cell[aria-invalid='true'] { box-shadow: inset 0 0 0 2px var(--wgd-danger); }
+.wgd-cell[aria-invalid='true'] small { color: var(--wgd-danger); font-weight: 600; }
 .wgd-cell.invalid { box-shadow: inset 0 0 0 2px var(--wgd-danger); }
 .wgd-editor { all: unset; box-sizing: border-box; inline-size: 100%; block-size: calc(100% - 6px); padding-inline: 6px; border-radius: 4px; background: var(--wgd-bg); color: var(--wgd-fg); box-shadow: inset 0 0 0 2px var(--wgd-accent); font: inherit; }
 .wgd-cell.num .wgd-editor { text-align: end; }
