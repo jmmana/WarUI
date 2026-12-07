@@ -32,7 +32,7 @@ function custom(id: string, extra: Partial<ImportParser> = {}): ImportParser {
 
 describe('import parser registry', () => {
   it('lists built-ins and rejects duplicates unless replaced', () => {
-    expect(getImportParsers().map((p) => p.id)).toEqual(['csv', 'json', 'xlsx']);
+    expect(getImportParsers().map((p) => p.id)).toEqual(['csv', 'json', 'xlsx', 'ndjson']);
     expect(() => registerImportParser(custom('csv'))).toThrow(/already/u);
     registerImportParser(custom('csv', { extensions: ['dat'] }), {
       replace: true,

@@ -99,7 +99,8 @@ export function resolveExportValue<TRow extends object>(
   return value;
 }
 
-function csvQuoter(dialect: CsvDialect) {
+/** The CSV field quoter of `createCsvExport`, shared with streaming exports (GRID-A20-F25). */
+export function csvQuoter(dialect: CsvDialect) {
   const delimiter = dialect.delimiter ?? ',';
   const quote = dialect.quoteChar ?? '"';
   if (

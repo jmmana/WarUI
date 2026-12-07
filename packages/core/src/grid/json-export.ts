@@ -111,13 +111,17 @@ function makeRow(entries: readonly [string, JsonValue][], nested: boolean) {
   return root;
 }
 
-export function createJsonExport<TRow extends object>(
-  grid: Pick<GridApi<TRow>, 'getColumns' | 'getVisibleRows' | 'getCellValue'>,
-  options: JsonExportOptions,
+/**
+ * Maps grid rows to JSON rows exactly as `createJsonExport` does. Shared by
+ * the JSON Lines writer and streaming exports (GRID-A20-F25), so buffered and
+ * streamed output stay byte-identical.
+ */
+export function createJsonRowMapper<TRow extends object>(
+  grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>,
+  options: Pick<JsonExportOptions, 'json' | 'valueMode'>,
   onError: (columnId: string, error: unknown) => void,
   onNonFinite: (columnId: string) => void,
-  scopedRows?: readonly TRow[],
-): CsvExport {
+) {
   const dialect = options.json ?? {};
   const columns = grid
     .getColumns()
@@ -134,10 +138,7 @@ export function createJsonExport<TRow extends object>(
     return key;
   });
   const types = columns.map(() => new Set<string>());
-  const source = scopedRows ?? grid.getVisibleRows();
-  const rows = source.map((row, rowIndex) => {
-    options.signal?.throwIfAborted();
-    options.progress?.(rowIndex + 1, source.length);
+  const map = (row: TRow): JsonValue => {
     const entries = columns.map((column, index): [string, JsonValue] => {
       let data: JsonValue = null;
       try {
@@ -167,6 +168,29 @@ export function createJsonExport<TRow extends object>(
           entries,
           dialect.nested === true && dialect.keyField !== 'header',
         );
+  };
+  return { columns, keys, types, map };
+}
+
+export function createJsonExport<TRow extends object>(
+  grid: Pick<GridApi<TRow>, 'getColumns' | 'getVisibleRows' | 'getCellValue'>,
+  options: JsonExportOptions,
+  onError: (columnId: string, error: unknown) => void,
+  onNonFinite: (columnId: string) => void,
+  scopedRows?: readonly TRow[],
+): CsvExport {
+  const dialect = options.json ?? {};
+  const { columns, keys, types, map } = createJsonRowMapper(
+    grid,
+    options,
+    onError,
+    onNonFinite,
+  );
+  const source = scopedRows ?? grid.getVisibleRows();
+  const rows = source.map((row, rowIndex) => {
+    options.signal?.throwIfAborted();
+    options.progress?.(rowIndex + 1, source.length);
+    return map(row);
   });
   const schema = columns.map((column, index) => {
     const type = types[index];
@@ -185,5 +209,45 @@ export function createJsonExport<TRow extends object>(
       null,
       dialect.indent ?? 2,
     ),
+  };
+}
+
+export interface JsonLinesExportOptions
+  extends Omit<JsonExportOptions, 'format'> {
+  readonly format: 'jsonl';
+}
+
+/** One JSON value per line, each line ending in `\n` (JSON Lines / NDJSON). */
+export function jsonLine(value: unknown): string {
+  return `${JSON.stringify(value)}\n`;
+}
+
+/**
+ * GRID-A20-F25: buffered JSON Lines export. Streaming exports write the same
+ * bytes chunk by chunk.
+ */
+export function createJsonLinesExport<TRow extends object>(
+  grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>,
+  rows: readonly TRow[],
+  options: Pick<
+    JsonLinesExportOptions,
+    'json' | 'valueMode' | 'fileName' | 'signal' | 'progress'
+  >,
+  onError: (columnId: string, error: unknown) => void,
+  onNonFinite: (columnId: string) => void,
+): CsvExport {
+  const { map } = createJsonRowMapper(grid, options, onError, onNonFinite);
+  let text = '';
+  rows.forEach((row, index) => {
+    options.signal?.throwIfAborted();
+    options.progress?.(index + 1, rows.length);
+    text += jsonLine(map(row));
+  });
+  const filename = options.fileName?.trim() || 'export';
+  return {
+    fileName: /\.(?:jsonl|ndjson)$/iu.test(filename)
+      ? filename
+      : `${filename}.jsonl`,
+    text,
   };
 }

@@ -20,6 +20,34 @@ export const gridEnglishCatalog = {
   'pager.status': 'Page {page} of {pages}',
   'overlay.noRows': 'No rows to show',
   'overlay.loading': 'Loading',
+  'exportMenu.button': 'Export',
+  'exportMenu.exportAs': 'Export as {format}',
+  'exportMenu.scope': 'Rows to export',
+  'exportMenu.scope.visible': 'Visible rows',
+  'exportMenu.scope.filtered': 'Filtered rows',
+  'exportMenu.scope.all': 'All rows',
+  'exportMenu.scope.selected': 'Selected rows',
+  'exportMenu.selectedDisabled': 'Select at least one row to export the selection.',
+  'exportMenu.import': 'Import\u2026',
+  'exportMenu.print': 'Print',
+  'fileDrop.title': 'Drop a file here to load data',
+  'fileDrop.hint': 'Accepted: {types}. Maximum size {size}.',
+  'fileDrop.browse': 'Browse files',
+  'fileDrop.overlay': 'Drop the file to load it',
+  'fileDrop.loading': 'Loading {name}',
+  'fileDrop.success': 'Loaded {count} rows from {name}.',
+  'fileDrop.unchanged': 'Data unchanged.',
+  'fileDrop.error.folder': 'Folders cannot be loaded. Drop a single file.',
+  'fileDrop.error.multiple':
+    'Several files were dropped. Only one file can be loaded at a time.',
+  'fileDrop.error.type':
+    '{name} is not an accepted file type. Accepted: {types}.',
+  'fileDrop.error.size': '{name} is {size}, over the {max} limit.',
+  'fileDrop.error.empty': '{name} is empty.',
+  'fileDrop.error.parse': 'Could not read {name}: {reason}',
+  'fileDrop.error.invalid':
+    '{name} has {count} invalid rows (first: line {line}, {column}: {message}).',
+  'fileDrop.error.rejected': 'Import rejected: {reason}',
 } as const satisfies GridMessageCatalog;
 
 export interface LocaleChanged {

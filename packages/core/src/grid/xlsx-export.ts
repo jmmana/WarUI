@@ -67,16 +67,16 @@ export interface XlsxExport {
   readonly bytes: Uint8Array<ArrayBuffer>;
 }
 
-const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-const sheetNamespace =
+export const xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+export const sheetNamespace =
   'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
-const relationshipNamespace =
+export const relationshipNamespace =
   'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-const packageRelationshipNamespace =
+export const packageRelationshipNamespace =
   'http://schemas.openxmlformats.org/package/2006/relationships';
-const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+export const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
 
-function escapeXml(text: string): string {
+export function escapeXml(text: string): string {
   return text
     .replace(
       /[\u0000-\u0008\u000B-\u000C\u000E-\u001F\uFFFE\uFFFF]/gu,
@@ -90,7 +90,7 @@ function escapeXml(text: string): string {
     .replaceAll('\r', '&#13;');
 }
 
-function coordinate(index: number, row: number): string {
+export function coordinate(index: number, row: number): string {
   let prefix = '';
   for (
     let column = index + 1;
@@ -102,7 +102,7 @@ function coordinate(index: number, row: number): string {
   return prefix + String(row);
 }
 
-function toCell<TRow extends object>(
+export function toCell<TRow extends object>(
   reference: string,
   value: unknown,
   column: ColumnDef<TRow> | undefined,

@@ -114,6 +114,9 @@ export interface ComputedColumns<TRow extends object> {
 export declare function createComputedColumns<TRow extends object>(options: ComputedColumnsOptions<TRow>): ComputedColumns<TRow>;",
   "create-grid.d.ts": "import { type GridPrintOptions, type GridPrintResult } from './print-layout.js';
 import { type ImportBatchChange, type ImportCommitOptions, type ImportCommitSummary, type ImportUndoState } from './import-commit.js';
+import { type DroppedFeature, type DroppedReport, type DroppedReportOptions } from './dropped-features.js';
+import type { ImportCell, ImportTable } from './import-table.js';
+import { type InferTypesOptions, type TypeInference } from './type-inference.js';
 import { type FeatureApi, type GridFeature } from './features.js';
 import { type GridSliceName, type GridStateAtoms, type GridStateSlices } from './state-atoms.js';
 import { type InputRoutingOptions, type InputTarget } from './input-router.js';
@@ -121,6 +124,8 @@ import { type DiagnosticsReport, type StageTiming } from './dev-diagnostics.js';
 import { type GridEnvironment } from './grid-environment.js';
 import { type GridAggregator } from './aggregation.js';
 import { type JsonExportOptions } from './json-export.js';
+import type { StreamWorkerLike } from './stream-worker.js';
+import { type StreamImportInput, type StreamImportOptions, type StreamImportResult } from './streaming-import.js';
 import { type ExportResult, type ExportStartOptions } from './export-output.js';
 import type { GridCellRenderMode } from './trusted-cell-html.js';
 import { type XlsxCellType, type XlsxExport, type XlsxExportOptions } from './xlsx-export.js';
@@ -248,6 +253,8 @@ export interface GridOptions<TRow extends object> {
     /** \`remote\` loads rows by index window from \`remoteSource\`. Defaults to \`local\`. */
     readonly rowModel?: 'local' | 'remote';
     readonly remoteSource?: RemoteSource<TRow>;
+    /** GRID-A20-F25: creates the worker that streaming exports and imports use with \`useWorker\`. */
+    readonly createExportWorker?: () => StreamWorkerLike;
     /** How very large row counts map to scroll height. Defaults to 'scale'. */
     readonly maxVirtualHeightStrategy?: 'scale' | 'clamp';
     /** Fixed block size for aligned remote requests. Enables infinite-scroll blocks. */
@@ -382,8 +389,21 @@ export interface GridApi<TRow extends object> {
     previewImport(rows: readonly TRow[], options: ImportCommitOptions): ImportCommitSummary;
     /** Applies an import as one batch and one history entry. Remote sources get \`onBatchChange\`. */
     commitImport(rows: readonly TRow[], options: ImportCommitOptions): ImportCommitSummary;
+    /**
+     * GRID-A20-F28: emits \`fileDrop\` for a dropped or browsed file and returns
+     * true when a listener called preventDefault() (the default load is skipped).
+     */
+    notifyFileDrop(file: File): boolean;
     /** Reverts the last import (rows, order, selection). Returns false when unavailable. */
     undoImport(): boolean;
+    /** GRID-A20-F41: proposes a type for each imported column and emits \`typesInferred\`. */
+    inferColumnTypes(data: ImportTable | readonly (readonly ImportCell[])[], options?: InferTypesOptions): TypeInference;
+    /**
+     * GRID-A20-F42: groups what an import or export could not carry over, logs it
+     * in development builds, emits \`featuresDropped\` and returns the report.
+     * With \`failOnDrop\` it throws \`DroppedFeaturesError\` (the event still fires).
+     */
+    reportDroppedFeatures(operation: 'import' | 'export', items: readonly DroppedFeature[], options?: DroppedReportOptions): DroppedReport;
     getImportUndoState(): ImportUndoState;
     validate(): Promise<ValidationSummary>;
     validateCell(rowId: string, columnId: string, value: unknown): Promise<CellValidationResult>;
@@ -411,6 +431,16 @@ export interface GridApi<TRow extends object> {
      */
     runExport(options: GridExportOptions | JsonExportOptions | XlsxExportOptions | ExportStartOptions): Promise<ExportResult>;
     getRowCount(): number;
+    /**
+     * GRID-A20-F25: streams a CSV or JSON Lines file into the grid in batches.
+     * Each batch is validated, then committed with \`commitImport\` (one history
+     * entry per batch; \`replace\` applies to the first batch only). Progress is
+     * reported through \`importProgress\`.
+     */
+    importStream(input: StreamImportInput, options?: StreamImportOptions & {
+        readonly mode?: 'append' | 'replace' | 'upsert';
+        readonly keyField?: string;
+    }): Promise<StreamImportResult>;
     /** GRID-A20-F14: prints every scoped row in a separate non-virtualized table. Settles after \`afterPrint\`. */
     print(options?: GridPrintOptions): Promise<GridPrintResult>;
     getColumns(): readonly ColumnDef<TRow>[];
@@ -630,9 +660,65 @@ export interface CsvExport {
     readonly text: string;
 }
 export declare function resolveExportValue<TRow extends object>(context: GridExportValueContext<TRow>, mode: GridExportValueMode, locale?: ExportLocaleFormatter): unknown;
+/** The CSV field quoter of \`createCsvExport\`, shared with streaming exports (GRID-A20-F25). */
+export declare function csvQuoter(dialect: CsvDialect): (value: unknown) => string;
 export declare function resolveColumns<TRow extends object>(columns: readonly ColumnDef<TRow>[], options: Pick<GridExportOptions, 'columns' | 'includeHiddenColumns'>, onDuplicate?: (ids: readonly string[]) => void): readonly ColumnDef<TRow>[];
 export declare function createCsvExport<TRow extends object>(grid: ExportRowGrid<TRow>, rows: readonly TRow[], options: GridExportOptions, onError?: (columnId: string, error: unknown) => void, onDuplicate?: (ids: readonly string[]) => void, onLocaleWarning?: (code: ExportLocaleWarning) => void, gridLocale?: string): CsvExport;
 export declare function downloadCsv(file: CsvExport, format?: 'csv' | 'json'): void;",
+  "csv-import.d.ts": "import type { ImportTable } from './import-table.js';
+export type CsvDelimiter = ',' | ';' | '\\t' | '|';
+export interface CsvParseOptions {
+    readonly delimiter?: CsvDelimiter | 'auto';
+    readonly encoding?: string;
+    readonly hasHeader?: boolean;
+}
+export interface ParsedCsv {
+    readonly headers: readonly string[];
+    readonly rows: readonly (readonly string[])[];
+    readonly delimiter: CsvDelimiter;
+    readonly raggedRows: readonly number[];
+    readonly sourceLines: readonly number[];
+}
+export declare function parseCsv(file: string | ArrayBuffer | Uint8Array, options?: CsvParseOptions): ParsedCsv;
+export interface CsvImportColumn {
+    readonly id: string;
+    readonly field?: string;
+    readonly header?: string;
+    readonly importAliases?: readonly string[];
+    readonly importRequired?: boolean;
+}
+export interface CsvImportOptions extends CsvParseOptions {
+    readonly format: 'csv';
+    readonly file: string | ArrayBuffer | Uint8Array;
+    readonly autoMap?: boolean;
+    readonly mapping?: Readonly<Record<number, string | null>>;
+}
+export declare function mapCsvColumns(headers: readonly string[], columns: readonly CsvImportColumn[], options?: Pick<CsvImportOptions, 'autoMap' | 'mapping'>): readonly (string | null)[];
+export interface ImportMappingOptions {
+    readonly autoMap?: boolean;
+    readonly mapping?: Readonly<Record<number, string | null>>;
+}
+/**
+ * Maps a parser-neutral table onto grid columns. Shared by CSV, JSON and every
+ * registered parser. Cells keep their native type; missing cells become ''.
+ */
+export declare function importTable(columns: readonly CsvImportColumn[], table: ImportTable, options?: ImportMappingOptions, label?: string): {
+    mapping: readonly (string | null)[];
+    importedRows: {
+        [k: string]: import("./import-table.js").ImportCell;
+    }[];
+};
+export declare function importCsv(columns: readonly CsvImportColumn[], options: CsvImportOptions): {
+    mapping: readonly (string | null)[];
+    importedRows: {
+        [k: string]: import("./import-table.js").ImportCell;
+    }[];
+    headers: readonly string[];
+    rows: readonly (readonly string[])[];
+    delimiter: CsvDelimiter;
+    raggedRows: readonly number[];
+    sourceLines: readonly number[];
+};",
   "data-source.d.ts": "import type { GridSort } from './state.js';
 /** The query descriptor the core sends to a data source. It carries no transport detail. */
 export interface DataRequest {
@@ -771,12 +857,66 @@ export interface Diagnostics {
 export declare function createDiagnostics(options?: DiagnosticsOptions): Diagnostics;
 /** Serialises a report for local download. Never sent anywhere by the grid. */
 export declare function exportDiagnosticsJson(report: DiagnosticsReport): string;",
+  "dropped-features.d.ts": "/**
+ * GRID-A20-F42: what an import could not read or an export could not write.
+ * \`scanXlsxDropped\` lists the unsupported parts of a workbook (charts, pivot
+ * tables, macros, images, notes, conditional formatting...);
+ * \`droppedFromExportWarnings\` maps export warnings; \`buildDroppedReport\`
+ * groups, logs in development builds and can abort with \`failOnDrop\`.
+ */
+export interface DroppedFeature {
+    /** Kind of feature, for example \`chart\`, \`pivot table\`, \`macro\`. */
+    readonly feature: string;
+    /** Sheet, part or column where it was found. */
+    readonly location: string;
+    readonly reason: string;
+}
+export interface DroppedGroup {
+    readonly feature: string;
+    readonly count: number;
+    readonly locations: readonly string[];
+}
+export interface DroppedReport {
+    readonly operation: 'import' | 'export';
+    readonly items: readonly DroppedFeature[];
+    readonly groups: readonly DroppedGroup[];
+    readonly total: number;
+    /** "3 features were not carried over: 2 chart, 1 macro." or "Nothing was dropped." */
+    readonly summary: string;
+}
+export interface DroppedReportOptions {
+    /** Throw \`DroppedFeaturesError\` when anything was dropped. Default false. */
+    readonly failOnDrop?: boolean;
+    /** Console warnings; default: on in development builds. */
+    readonly warn?: boolean | ((message: string) => void);
+}
+export declare class DroppedFeaturesError extends Error {
+    readonly report: DroppedReport;
+    constructor(report: DroppedReport);
+}
+export declare function buildDroppedReport(operation: 'import' | 'export', items: readonly DroppedFeature[], options?: DroppedReportOptions): DroppedReport;
+/** Lists the parts of an .xlsx that the importer does not carry over. Never executes anything. */
+export declare function scanXlsxDropped(input: ArrayBuffer | Uint8Array, options?: {
+    readonly maxBytes?: number;
+}): DroppedFeature[];
+/** Maps export warnings (\`{ code, columnId? }\`) to dropped features. Unknown codes are kept as-is. */
+export declare function droppedFromExportWarnings(warnings: readonly {
+    readonly code: string;
+    readonly columnId?: string;
+}[]): DroppedFeature[];
+export interface DroppedFeaturesEvent extends DroppedReport {
+    readonly source: string;
+}",
   "events.d.ts": "import type { GridAfterPrintEvent, GridBeforePrintEvent } from './print-layout.js';
 import type { InvariantViolation } from './dev-diagnostics.js';
 import type { GridGroupExpansion } from './grouping.js';
 import type { XlsxWarning } from './xlsx-export.js';
 import type { RowModelStage } from './pipeline.js';
 import type { ImportCommittedEvent } from './import-commit.js';
+import type { StreamImportProgress } from './streaming-import.js';
+import type { GridFileDropEvent } from './file-drop.js';
+import type { DroppedFeaturesEvent } from './dropped-features.js';
+import type { TypesInferredEvent } from './type-inference.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
 import type { RemoteWindowFailed, RemoteWindowLoaded, TotalCountChanged, EndOfDataReached, BlockEvicted, RemoteRefreshed, RequestCancelled } from './remote.js';
@@ -829,6 +969,11 @@ export interface GridEventMap extends LifecycleEvents {
     afterPrint: GridAfterPrintEvent;
     'batch:committed': BatchInfo;
     importCommitted: ImportCommittedEvent;
+    /** GRID-A20-F25: one per committed (or validated) batch of a streaming import. */
+    importProgress: StreamImportProgress;
+    fileDrop: GridFileDropEvent;
+    typesInferred: TypesInferredEvent;
+    featuresDropped: DroppedFeaturesEvent;
     sortChanged: {
         readonly sort: readonly GridSort[];
     };
@@ -1111,6 +1256,11 @@ export interface GridExportProgressEvent {
     readonly processedRows: number;
     readonly totalRows: number;
     readonly percent: number;
+    /** GRID-A20-F25 streaming exports: estimated time left, from the rate so far. */
+    readonly etaMs?: number;
+    /** GRID-A20-F25 streaming exports: bytes handed to the sink so far. */
+    readonly bytesWritten?: number;
+    readonly streaming?: boolean;
 }
 export interface GridExportCompleteEvent {
     readonly format: string;
@@ -1430,6 +1580,62 @@ export {};",
  * With \`suppress\` the whole string is one key. The source is never mutated.
  */
 export declare function resolveFieldPath(source: unknown, field: string, suppress?: boolean): unknown;",
+  "file-drop.d.ts": "import type { GridApi } from './create-grid.js';
+import { type GridMessageCatalog } from './locale.js';
+import type { ImportCommitMode, ImportCommitSummary } from './import-commit.js';
+import { type ImportReport, type ValidatedImportColumn } from './import-validation.js';
+/**
+ * GRID-A20-F28: load data by dropping a file on the grid. Framework-free DOM
+ * helper over the import pipeline (parsers, mapping, validation, safe-import
+ * guards, commitImport). The grid itself only gains \`notifyFileDrop\`, which
+ * emits the cancelable \`fileDrop\` event.
+ */
+export interface GridFileDropEvent {
+    readonly file: File;
+    readonly defaultPrevented: boolean;
+    /** Skips the default load; the handler processes the file itself. */
+    preventDefault(): void;
+}
+export interface GridFileDropOptions<TRow extends object = Record<string, unknown>> {
+    /** Extensions (\`.csv\`) and MIME types (\`text/csv\`). Default: every registered import parser. */
+    readonly accept?: readonly string[];
+    /** Largest file in bytes, checked before the file is read. Default 10485760 (the safe-import limit). */
+    readonly maxSize?: number;
+    /** Show the overlay while a file is dragged over a non-empty grid. Default true. */
+    readonly overlay?: boolean;
+    /** Several files at once: reject them all (default) or load the first accepted one. */
+    readonly onMultiple?: 'reject' | 'first';
+    /** \`append\` (default) or \`replace\`. */
+    readonly mode?: Extract<ImportCommitMode, 'append' | 'replace'>;
+    /** Replaces the built-in parsing: return the rows for the file. */
+    readonly parseFile?: (file: File) => Promise<readonly TRow[]> | readonly TRow[];
+    /** Columns used for header mapping and validation. Default: the grid columns. */
+    readonly columns?: readonly ValidatedImportColumn[];
+    /** Localized strings, keys \`fileDrop.*\` (see \`gridEnglishCatalog\`). */
+    readonly messages?: GridMessageCatalog;
+    readonly onLoaded?: (summary: ImportCommitSummary, file: File) => void;
+    readonly onRejected?: (reason: GridFileDropRejection) => void;
+}
+export type GridFileDropRejectionCode = 'folder' | 'multiple' | 'type' | 'size' | 'empty' | 'parse' | 'invalid' | 'rejected';
+export interface GridFileDropRejection {
+    readonly code: GridFileDropRejectionCode;
+    readonly message: string;
+    readonly fileName?: string;
+    readonly report?: ImportReport;
+}
+export interface GridFileDropHandle {
+    /** The drop zone element (also holds the live regions). */
+    readonly element: HTMLElement;
+    /** Opens the browser file picker. */
+    open(): void;
+    /** Runs the same path as a drop; resolves when finished. */
+    loadFile(file: File): Promise<boolean>;
+    /** Replaces the options in place (accept, size, mode, parseFile ...). */
+    update(options: Partial<GridFileDropOptions<never>>): void;
+    destroy(): void;
+}
+export declare function formatFileSize(bytes: number): string;
+export declare function attachFileDrop<TRow extends object>(grid: GridApi<TRow>, target: HTMLElement, initial?: GridFileDropOptions<TRow>): GridFileDropHandle;",
   "grid-environment.d.ts": "/** Minimal event target the shared listeners attach to (a window, a document or an element). */
 export interface GridEventTarget {
     addEventListener(type: string, listener: (event: Event) => void, options?: boolean | AddEventListenerOptions): void;
@@ -1679,6 +1885,179 @@ export declare function createImportCommit<TRow extends object>(ctx: ImportCommi
     redo: () => boolean;
     undoState: () => ImportUndoState;
 };",
+  "import-parsers.d.ts": "import { type CsvDelimiter } from './csv-import.js';
+import type { ImportCell, ImportTable } from './import-table.js';
+/**
+ * GRID-A20-F24: import parser registry. Parsers stream header and row records
+ * that are collected into the parser-neutral \`ImportTable\`.
+ */
+export type ImportInput = string | ArrayBuffer | Uint8Array;
+export interface ImportParseOptions {
+    readonly hasHeader?: boolean;
+    readonly encoding?: string;
+    readonly delimiter?: CsvDelimiter | 'auto';
+    readonly rowsPath?: string;
+    readonly flattenNested?: boolean;
+    readonly maxDepth?: number;
+    readonly [option: string]: unknown;
+}
+export type ImportParserEvent = {
+    readonly type: 'header';
+    readonly values: readonly ImportCell[];
+} | {
+    readonly type: 'row';
+    readonly values: readonly ImportCell[];
+    readonly line: number;
+};
+export interface ImportParser {
+    readonly id: string;
+    readonly label?: string;
+    /** File extensions without the dot, case-insensitive. */
+    readonly extensions: readonly string[];
+    readonly mimeTypes: readonly string[];
+    sniff?(sample: string): boolean;
+    parse(input: ImportInput, options: ImportParseOptions): AsyncIterable<ImportParserEvent>;
+}
+export interface ImportParserRegistration {
+    readonly replace?: boolean;
+    /** Higher wins when several sniff() functions match. Default 0. */
+    readonly priority?: number;
+}
+export declare class ImportParserError extends Error {
+    readonly parserId: string;
+    readonly line?: number | undefined;
+    constructor(message: string, parserId: string, line?: number | undefined, options?: {
+        cause?: unknown;
+    });
+}
+export declare class UnsupportedImportFormatError extends Error {
+    readonly accepted: readonly string[];
+    constructor(accepted: readonly string[]);
+}
+export declare function registerImportParser(parser: ImportParser, options?: ImportParserRegistration): () => void;
+export declare function unregisterImportParser(id: string): boolean;
+export declare function getImportParsers(): readonly ImportParser[];
+/** Wraps a synchronous table parser (CSV, JSON, XLSX) as streaming events. */
+export declare function importTableEvents(table: ImportTable): AsyncGenerator<ImportParserEvent>;
+export declare function resetImportParsers(): void;
+export interface ImportDetectionInput {
+    readonly format?: string;
+    readonly input?: ImportInput;
+    readonly fileName?: string;
+    readonly mimeType?: string;
+}
+export declare function acceptedImportTypes(): string[];
+/** Explicit format, then sniff, then extension, then MIME type. */
+export declare function detectImportParser(source: ImportDetectionInput): ImportParser | undefined;
+export interface ImportSourceOptions extends ImportParseOptions {
+    readonly format?: string;
+    readonly file?: ImportInput;
+    readonly text?: string;
+    readonly fileName?: string;
+    readonly mimeType?: string;
+}
+export declare function collectImportTable(parser: ImportParser, input: ImportInput, options?: ImportParseOptions): Promise<ImportTable>;
+export declare function parseImportTable(options: ImportSourceOptions): Promise<ImportTable>;",
+  "import-table.d.ts": "/**
+ * GRID-A20-F20, F21 and F24: the parser-neutral table that every import
+ * format (CSV, JSON, XLSX or a registered parser) hands to mapping and
+ * validation. CSV cells are strings; JSON and XLSX keep native types.
+ */
+export type ImportCell = string | number | boolean | Date | null;
+export interface ImportTable {
+    readonly headers: readonly string[];
+    readonly rows: readonly (readonly ImportCell[])[];
+    /** 1-based source position (text line or sheet row) of each row, for error context. */
+    readonly sourceLines: readonly number[];
+    /**
+     * Optional per-column grid column ids supplied by the source itself (the
+     * schema-wrapped JSON export). Used as the automatic mapping; an explicit
+     * \`mapping\` option still overrides it.
+     */
+    readonly columnIds?: readonly (string | null)[];
+}",
+  "import-validation.d.ts": "import { type CsvImportColumn, type CsvImportOptions } from './csv-import.js';
+import { type ImportSourceOptions } from './import-parsers.js';
+import type { ImportCell } from './import-table.js';
+import { type InferredTypeOverride, type InferTypesOptions, type TypeInference } from './type-inference.js';
+export type ImportValue = string | number | boolean | Date | undefined;
+export type ImportRow = Readonly<Record<string, ImportValue | null>>;
+export type InvalidImportPolicy = 'reject' | 'skip' | 'importWithErrors';
+export interface ValidatedImportColumn extends CsvImportColumn {
+    readonly importType?: 'string' | 'number' | 'boolean' | 'date';
+    /** Date pattern such as \`DD/MM/YYYY\`; without it dates must be ISO 8601. */
+    readonly dateFormat?: string;
+    /** Decimal separator of numbers (\`,\` for \`1.234,56\`). Derived from \`locale\` when omitted. */
+    readonly decimalSeparator?: string;
+    readonly groupingSeparator?: string;
+    /** Boolean pair such as \`yes/no\` or \`oui/non\`: enables boolean words in non-strict mode. */
+    readonly booleanFormat?: string;
+    /** Locale whose separators parse numbers, for example \`de-DE\`. */
+    readonly locale?: string;
+    readonly required?: boolean;
+    readonly unique?: boolean;
+    readonly min?: number;
+    readonly max?: number;
+    readonly validate?: (value: ImportValue, row: ImportRow) => string | undefined | Promise<string | undefined>;
+}
+export interface ImportIssue {
+    readonly line: number;
+    readonly column: string;
+    readonly message: string;
+}
+export interface ImportReport {
+    readonly validCount: number;
+    readonly invalidCount: number;
+    readonly errors: readonly ImportIssue[];
+}
+export interface ImportValidationCommon {
+    readonly onInvalid?: InvalidImportPolicy;
+    readonly strict?: boolean;
+    readonly existingRows?: readonly ImportRow[];
+    readonly concurrency?: number;
+    readonly importValidated?: (report: ImportReport) => void;
+    /**
+     * GRID-A20-F41: columns without an \`importType\` use the inferred type.
+     * \`overrides\` (by column id) are the user's changes to the proposal and win
+     * over it and over an explicit \`importType\`.
+     */
+    readonly inferTypes?: boolean | (InferTypesOptions & {
+        readonly overrides?: Readonly<Record<string, InferredTypeOverride>>;
+        readonly typesInferred?: (inference: TypeInference) => void;
+    });
+}
+/** CSV, JSON (\`format: 'json'\`) or any registered parser (\`format: id\`, or detected). */
+export type ImportValidationOptions = ImportValidationCommon & (CsvImportOptions | (ImportSourceOptions & {
+    readonly autoMap?: boolean;
+    readonly mapping?: Readonly<Record<number, string | null>>;
+}));
+/** Values seen so far per \`unique\` column; share one across batches of a streaming import. */
+export type ImportUniqueState = Map<string, Set<string | number | boolean | undefined>>;
+export declare function createImportUniqueState(columns: readonly ValidatedImportColumn[], existingRows?: readonly ImportRow[]): ImportUniqueState;
+/** Mapped source rows, as produced by \`importTable\` or \`importCsv\`. */
+export interface MappedImportRows {
+    readonly rows: readonly (readonly ImportCell[])[];
+    readonly mapping: readonly (string | null)[];
+    readonly sourceLines: readonly number[];
+}
+/**
+ * Coerces and validates mapped rows. Returns the typed rows and the issues of
+ * each row. Shared by \`validateImport\` and batch-wise streaming imports
+ * (GRID-A20-F25), which pass one \`unique\` state for the whole file.
+ */
+export declare function validateImportedRows(columns: readonly ValidatedImportColumn[], imported: MappedImportRows, options: ImportValidationCommon, unique?: ImportUniqueState): Promise<{
+    rows: ImportRow[];
+    issues: ImportIssue[][];
+}>;
+/** Applies inferred (or overridden) settings to columns that have no explicit type. */
+export declare function applyInferredTypes(columns: readonly ValidatedImportColumn[], inference: TypeInference, mapping: readonly (string | null)[], overrides?: Readonly<Record<string, InferredTypeOverride>>): ValidatedImportColumn[];
+export declare function validateImport(inputColumns: readonly ValidatedImportColumn[], options: ImportValidationOptions): Promise<{
+    rows: Readonly<Record<string, ImportValue | null>>[];
+    importedRows: Readonly<Record<string, ImportValue | null>>[];
+    getImportReport: () => ImportReport;
+    getInferredTypes: () => TypeInference | undefined;
+}>;
+export declare function importReportCsv(report: ImportReport): string;",
   "input-router.d.ts": "import type { GridApi } from './create-grid.js';
 import type { GridEnvironment, GridEventTarget } from './grid-environment.js';
 /** Attribute a renderer puts on the grid root so delegated input can be scoped to its instance. */
@@ -1721,7 +2100,88 @@ export interface JsonExportOptions extends Omit<GridExportOptions, 'format' | 'i
     readonly format: 'json';
     readonly json?: JsonDialect;
 }
-export declare function createJsonExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getVisibleRows' | 'getCellValue'>, options: JsonExportOptions, onError: (columnId: string, error: unknown) => void, onNonFinite: (columnId: string) => void, scopedRows?: readonly TRow[]): CsvExport;",
+type JsonValue = string | number | boolean | null | JsonValue[] | {
+    readonly [key: string]: JsonValue;
+};
+/**
+ * Maps grid rows to JSON rows exactly as \`createJsonExport\` does. Shared by
+ * the JSON Lines writer and streaming exports (GRID-A20-F25), so buffered and
+ * streamed output stay byte-identical.
+ */
+export declare function createJsonRowMapper<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>, options: Pick<JsonExportOptions, 'json' | 'valueMode'>, onError: (columnId: string, error: unknown) => void, onNonFinite: (columnId: string) => void): {
+    columns: import("./create-grid.js").ColumnDef<TRow>[];
+    keys: string[];
+    types: Set<string>[];
+    map: (row: TRow) => JsonValue;
+};
+export declare function createJsonExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getVisibleRows' | 'getCellValue'>, options: JsonExportOptions, onError: (columnId: string, error: unknown) => void, onNonFinite: (columnId: string) => void, scopedRows?: readonly TRow[]): CsvExport;
+export interface JsonLinesExportOptions extends Omit<JsonExportOptions, 'format'> {
+    readonly format: 'jsonl';
+}
+/** One JSON value per line, each line ending in \`\\n\` (JSON Lines / NDJSON). */
+export declare function jsonLine(value: unknown): string;
+/**
+ * GRID-A20-F25: buffered JSON Lines export. Streaming exports write the same
+ * bytes chunk by chunk.
+ */
+export declare function createJsonLinesExport<TRow extends object>(grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>, rows: readonly TRow[], options: Pick<JsonLinesExportOptions, 'json' | 'valueMode' | 'fileName' | 'signal' | 'progress'>, onError: (columnId: string, error: unknown) => void, onNonFinite: (columnId: string) => void): CsvExport;
+export {};",
+  "json-import.d.ts": "import { type CsvImportColumn } from './csv-import.js';
+import type { ImportCell, ImportTable } from './import-table.js';
+/**
+ * GRID-A20-F20: JSON input to the parser-neutral \`ImportTable\`.
+ * Accepts arrays of objects, arrays of arrays and the schema-wrapped export of
+ * \`exportData({ format: 'json', json: { includeSchema: true } })\`.
+ */
+export interface JsonImportParseOptions {
+    /** Dot path to the rows array, for example \`data.items\`. */
+    readonly rowsPath?: string;
+    /** Turn nested objects into dot-path columns (\`address.city\`). */
+    readonly flattenNested?: boolean;
+    /** Deepest object level that is flattened; deeper values become JSON text. Default 8. */
+    readonly maxDepth?: number;
+    /** Arrays of arrays: first row is the header unless false. */
+    readonly hasHeader?: boolean;
+    readonly encoding?: string;
+}
+export interface JsonImportOptions extends JsonImportParseOptions {
+    readonly format: 'json';
+    readonly text?: string;
+    readonly file?: string | ArrayBuffer | Uint8Array;
+    readonly autoMap?: boolean;
+    readonly mapping?: Readonly<Record<number, string | null>>;
+}
+/** Thrown for malformed JSON text; position is engine independent. */
+export declare class JsonImportSyntaxError extends SyntaxError {
+    readonly reason: string;
+    readonly offset: number;
+    readonly line: number;
+    readonly column: number;
+    constructor(reason: string, offset: number, line: number, column: number);
+}
+/** Thrown when the JSON is valid but is not an importable shape. */
+export declare class JsonImportShapeError extends Error {
+    constructor(message: string);
+}
+/** Small strict JSON scanner; returns where and why \`text\` is not JSON. */
+export declare function locateJsonError(text: string): {
+    offset: number;
+    reason: string;
+} | undefined;
+export declare function parseJsonText(text: string): unknown;
+export declare function jsonToImportTable(data: unknown, options?: JsonImportParseOptions): ImportTable;
+export declare function parseJsonImport(input: string | ArrayBuffer | Uint8Array, options?: JsonImportParseOptions): ImportTable;
+/** Headless JSON import through the shared mapping step. */
+export declare function importJson(columns: readonly CsvImportColumn[], options: JsonImportOptions): {
+    mapping: readonly (string | null)[];
+    importedRows: {
+        [k: string]: ImportCell;
+    }[];
+    headers: readonly string[];
+    rows: readonly (readonly ImportCell[])[];
+    sourceLines: readonly number[];
+    columnIds?: readonly (string | null)[];
+};",
   "lifecycle.d.ts": "export type GridLifecyclePhase = 'created' | 'attached' | 'ready' | 'detached' | 'disposing' | 'disposed';
 export interface GridAttachment {
     render(signal: AbortSignal): void | PromiseLike<void>;
@@ -1732,6 +2192,143 @@ export interface GridAttachment {
 export declare class GridLifecycleError extends Error {
     name: string;
 }",
+  "locale.d.ts": "/** Flat catalog of message templates keyed by dotted names. Placeholders look like \`{name}\`. */
+export type GridMessageCatalog = Readonly<Record<string, string>>;
+/** Built-in English catalog. It is always available. */
+export declare const gridEnglishCatalog: {
+    readonly 'column.name': "Product";
+    readonly 'column.price': "Price";
+    readonly 'column.stock': "Stock";
+    readonly 'sort.ascending': "Sort ascending";
+    readonly 'sort.descending': "Sort descending";
+    readonly 'sort.clear': "Clear sort";
+    readonly 'sort.aria': "Sort by {column}";
+    readonly 'menu.open': "Column menu";
+    readonly 'filter.placeholder': "Filter products";
+    readonly 'filter.aria': "Filter products";
+    readonly 'pager.next': "Next";
+    readonly 'pager.previous': "Previous";
+    readonly 'pager.status': "Page {page} of {pages}";
+    readonly 'overlay.noRows': "No rows to show";
+    readonly 'overlay.loading': "Loading";
+    readonly 'exportMenu.button': "Export";
+    readonly 'exportMenu.exportAs': "Export as {format}";
+    readonly 'exportMenu.scope': "Rows to export";
+    readonly 'exportMenu.scope.visible': "Visible rows";
+    readonly 'exportMenu.scope.filtered': "Filtered rows";
+    readonly 'exportMenu.scope.all': "All rows";
+    readonly 'exportMenu.scope.selected': "Selected rows";
+    readonly 'exportMenu.selectedDisabled': "Select at least one row to export the selection.";
+    readonly 'exportMenu.import': "Import…";
+    readonly 'exportMenu.print': "Print";
+    readonly 'fileDrop.title': "Drop a file here to load data";
+    readonly 'fileDrop.hint': "Accepted: {types}. Maximum size {size}.";
+    readonly 'fileDrop.browse': "Browse files";
+    readonly 'fileDrop.overlay': "Drop the file to load it";
+    readonly 'fileDrop.loading': "Loading {name}";
+    readonly 'fileDrop.success': "Loaded {count} rows from {name}.";
+    readonly 'fileDrop.unchanged': "Data unchanged.";
+    readonly 'fileDrop.error.folder': "Folders cannot be loaded. Drop a single file.";
+    readonly 'fileDrop.error.multiple': "Several files were dropped. Only one file can be loaded at a time.";
+    readonly 'fileDrop.error.type': "{name} is not an accepted file type. Accepted: {types}.";
+    readonly 'fileDrop.error.size': "{name} is {size}, over the {max} limit.";
+    readonly 'fileDrop.error.empty': "{name} is empty.";
+    readonly 'fileDrop.error.parse': "Could not read {name}: {reason}";
+    readonly 'fileDrop.error.invalid': "{name} has {count} invalid rows (first: line {line}, {column}: {message}).";
+    readonly 'fileDrop.error.rejected': "Import rejected: {reason}";
+};
+export interface LocaleChanged {
+    readonly previous: string;
+    readonly next: string;
+}
+export interface GridLocaleOptions {
+    /** BCP 47 tag. Defaults to 'en'. */
+    readonly locale?: string;
+    /** Show catalog keys instead of text. Defaults to false. */
+    readonly rawKeys?: boolean;
+    readonly onLocaleChanged?: (event: LocaleChanged) => void;
+    /** Receives warnings such as an invalid tag. Defaults to console.warn. */
+    readonly onWarning?: (message: string) => void;
+    /** Extra tags tried after the tag's own subtag chain and before 'en'. */
+    readonly fallbackLocales?: readonly string[];
+    /** Called at most once per key and locale when a key is not found in the requested chain. */
+    readonly onMissingTranslation?: (event: MissingTranslation) => void;
+    /** Render missing keys as visible ⟦key⟧ markers. Never throws. */
+    readonly strictTranslations?: boolean;
+}
+/** Payload of onMissingTranslation. */
+export interface MissingTranslation {
+    readonly key: string;
+    readonly locale: string;
+    readonly chain: readonly string[];
+}
+export interface GridLocale {
+    /** The ordered tags used for lookup, ending at 'en'. */
+    getResolvedLocaleChain(): readonly string[];
+    setFallbackLocales(tags: readonly string[]): void;
+    setStrictTranslations(strict: boolean): void;
+    /** Language tag of the catalog that supplies a key when its language differs from the active one. Use it as the lang attribute of that element. */
+    getStringLang(key: string): string | undefined;
+    getLocale(): string;
+    /** Sets the locale. An invalid tag falls back to 'en' with one warning. */
+    setLocale(tag: string): void;
+    /** Registers or replaces the catalog of a tag. May be called before or after the locale is set. */
+    registerLocale(tag: string, catalog: GridMessageCatalog): void;
+    /** Resolves a key: exact tag, then language, then English, then the key itself. */
+    t(key: string, params?: Readonly<Record<string, string | number>>): string;
+    setRawKeys(raw: boolean): void;
+    isRawKeys(): boolean;
+    onLocaleChanged(listener: (event: LocaleChanged) => void): () => void;
+    /** Sets \`lang\` on a root element now and whenever the locale changes. Returns a release function. */
+    bindRoot(element: Element): () => void;
+    dispose(): void;
+}
+/** Locale selection and message lookup for built-in grid strings. */
+export declare function createGridLocale(options?: GridLocaleOptions): GridLocale;",
+  "ndjson.d.ts": "import type { ImportTable } from './import-table.js';
+import type { GridApi } from './create-grid.js';
+import type { ExportResult } from './export-output.js';
+import type { JsonExportOptions } from './json-export.js';
+/**
+ * GRID-A20-F47: newline-delimited JSON. One JSON object per line; blank lines
+ * are ignored, lines with extra fields add columns, invalid lines are
+ * reported with their 1-based line number.
+ */
+export interface NdjsonLineError {
+    readonly line: number;
+    readonly message: string;
+}
+export interface NdjsonImportOptions {
+    /** \`skip\` (default) reports and skips invalid lines; \`fail\` throws on the first. */
+    readonly onInvalid?: 'skip' | 'fail';
+    /** Called once per invalid line, as soon as it is found. */
+    readonly onError?: (error: NdjsonLineError) => void;
+    /** Aborts a long stream; \`importNdjson\` rejects with the signal's reason. */
+    readonly signal?: AbortSignal;
+}
+export interface NdjsonImportResult {
+    readonly table: ImportTable;
+    readonly errors: readonly NdjsonLineError[];
+    /** Non-empty lines read, valid or not. */
+    readonly lineCount: number;
+}
+export declare class NdjsonImportError extends Error {
+    readonly line: number;
+    readonly reason: string;
+    constructor(line: number, reason: string);
+}
+export type NdjsonSource = string | ArrayBuffer | Uint8Array | ReadableStream<string | Uint8Array> | AsyncIterable<string | Uint8Array>;
+export declare function importNdjson(source: NdjsonSource, options?: NdjsonImportOptions): Promise<NdjsonImportResult>;
+/** Synchronous variant for text already in memory. */
+export declare function parseNdjson(text: string, options?: NdjsonImportOptions): NdjsonImportResult;
+/**
+ * One JSON object per line with the export column settings (\`exportable\`,
+ * \`exportHeader\`, \`exportValueGetter\`). Goes through \`runExport\`, so lifecycle
+ * events and \`output\` targets apply; the default output is \`string\`.
+ */
+export declare function exportNdjson<TRow extends object>(grid: Pick<GridApi<TRow>, 'runExport'>, options?: Omit<JsonExportOptions, 'format'> & {
+    readonly output?: 'string' | 'blob' | 'download';
+}): Promise<ExportResult>;",
   "pdf-export.d.ts": "/**
  * GRID-A20-F13: zero-dependency PDF export. A deterministic layout model
  * paginates the normalized export model (F23) into pages with a title,
@@ -2550,6 +3147,55 @@ export declare function capGridErrorText(text: string, maxLength?: number): {
 export declare function formatGridError(error: unknown, fallback: string, options?: GridErrorOptions): GridSafeError;
 /** Validator and editor messages: same cleaning as errors, always a string. */
 export declare function formatValidatorMessage(message: unknown, maxLength?: number): string;",
+  "safe-import.d.ts": "import type { DataTransaction } from './data-source.js';
+export type GridDangerousKeyMode = 'reject' | 'rename';
+export interface GridImportOptions {
+    /** Default 100000. */
+    readonly maxRows?: number;
+    /** UTF-8 bytes for strings; an estimate for already parsed values. Default 10485760. */
+    readonly maxBytes?: number;
+    /** Deepest nesting of objects and arrays inside a row. Default 8. */
+    readonly maxDepth?: number;
+    /** Default 'reject'. */
+    readonly dangerousKeys?: GridDangerousKeyMode;
+    /** Prefix for renamed keys. Default 'safe_'. */
+    readonly renamePrefix?: string;
+    readonly onImportRejected?: (event: GridImportRejection) => void;
+}
+export type GridImportRejectionCode = 'invalid-json' | 'not-array' | 'not-object' | 'too-many-rows' | 'too-large' | 'too-deep' | 'dangerous-key' | 'circular';
+export interface GridImportRejection {
+    readonly code: GridImportRejectionCode;
+    /** Plain text for an aria-live announcement. */
+    readonly message: string;
+    /** Offending key for 'dangerous-key'. */
+    readonly key?: string;
+}
+export type GridImportResult<TRow extends object = Record<string, unknown>> = {
+    readonly ok: true;
+    readonly rows: TRow[];
+    /** Original key to stored key, for every renamed key. */
+    readonly renamed: readonly {
+        readonly from: string;
+        readonly to: string;
+    }[];
+} | ({
+    readonly ok: false;
+} & GridImportRejection);
+/** True for the reserved names, including NFKC look-alikes and names hidden by invisible characters. */
+export declare function isDangerousGridKey(key: string): boolean;
+/**
+ * Validates and copies untrusted rows. Copies use own data properties only, so
+ * \`__proto__\` is stored as a plain key and never reaches Object.prototype.
+ * Walks iteratively, so deep input cannot overflow the stack.
+ */
+export declare function sanitizeGridImport<TRow extends object = Record<string, unknown>>(input: unknown, options?: GridImportOptions): GridImportResult<TRow>;
+/** Sanitizes the rows of an add/update transaction. IDs to remove are kept as strings. */
+export declare function sanitizeGridTransaction<TRow extends object>(transaction: DataTransaction<TRow>, options?: GridImportOptions): {
+    readonly ok: true;
+    readonly transaction: DataTransaction<TRow>;
+} | ({
+    readonly ok: false;
+} & GridImportRejection);",
   "security-events.d.ts": "/**
  * Unified, local-only security events for WarGrid (GRID-A29-F19).
  *
@@ -2833,6 +3479,434 @@ export interface SubscribeOptions<T> {
     readonly fireImmediately?: boolean;
 }
 export type Unsubscribe = () => void;",
+  "stream-codec.d.ts": "/**
+ * GRID-A20-F25: chunk encoders and decoders for streaming export and import.
+ *
+ * The same functions run in the calling thread or inside the streaming worker
+ * (\`startStreamWorker\`), so worker output is byte-identical to main-thread
+ * output. Each encoder or decoder keeps O(1) state between chunks (a running
+ * CRC, offsets, at most one partial line or field), so memory stays bounded by
+ * the chunk size and never grows with the row count.
+ */
+import { type CsvDialect } from './csv-export.js';
+import { type CsvDelimiter } from './csv-import.js';
+import type { ImportCell } from './import-table.js';
+export type StreamExportFormat = 'csv' | 'jsonl' | 'xlsx';
+export type StreamImportFormat = 'csv' | 'jsonl';
+/** A prepared CSV cell. \`{ verbatim }\` is written as is, without quoting. */
+export type StreamCsvCell = string | number | boolean | bigint | Date | null | undefined | {
+    readonly verbatim: string;
+};
+export interface StreamZipPart {
+    readonly name: string;
+    readonly text: string;
+}
+export type StreamEncoderSpec = {
+    readonly format: 'csv';
+    readonly csv?: CsvDialect;
+} | {
+    readonly format: 'jsonl';
+} | {
+    readonly format: 'xlsx';
+    /** Parts written before the streamed entry. */
+    readonly parts: readonly StreamZipPart[];
+    /** Name and leading XML of the streamed worksheet entry. */
+    readonly streamed: {
+        readonly name: string;
+        readonly prefix: string;
+    };
+};
+/** Closing data for the xlsx encoder: worksheet suffix and parts written after it. */
+export interface StreamEncoderEnd {
+    readonly suffix?: string;
+    readonly parts?: readonly StreamZipPart[];
+}
+export interface StreamEncoder {
+    begin(): Uint8Array;
+    /** CSV: cell arrays. JSON Lines: JSON values. XLSX: \`<row>\` XML strings. */
+    rows(rows: readonly unknown[]): Uint8Array;
+    end(final?: StreamEncoderEnd): Uint8Array;
+}
+/** Creates the chunk encoder for a streaming export. */
+export declare function createStreamEncoder(spec: StreamEncoderSpec): StreamEncoder;
+export interface StreamDecoderSpec {
+    readonly format: StreamImportFormat;
+    /** CSV only. \`auto\` (default) detects it from the first 64 KiB. */
+    readonly delimiter?: CsvDelimiter | 'auto';
+    /** Text encoding label for TextDecoder. Default utf-8; a BOM is skipped. */
+    readonly encoding?: string;
+}
+/** One decoded source record: CSV cells, a JSON Lines object, or a per-line error. */
+export type DecodedRecord = {
+    readonly line: number;
+    readonly values: readonly ImportCell[];
+} | {
+    readonly line: number;
+    readonly object: Readonly<Record<string, ImportCell>>;
+} | {
+    readonly line: number;
+    readonly error: string;
+};
+export interface StreamDecoder {
+    push(bytes: Uint8Array): DecodedRecord[];
+    end(): DecodedRecord[];
+    /** The CSV delimiter in use, once known. */
+    readonly delimiter: CsvDelimiter | undefined;
+}
+/** Creates the chunk decoder for a streaming import. */
+export declare function createStreamDecoder(spec: StreamDecoderSpec): StreamDecoder;",
+  "stream-worker.d.ts": "/**
+ * GRID-A20-F25: worker messaging protocol for streaming export and import.
+ *
+ * The app hosts a module worker that calls \`startStreamWorker(self)\` (see
+ * \`apps/docs/src/lib/stream-export.worker.ts\`) and passes a \`createWorker\`
+ * factory; a CSP that blocks \`blob:\` workers is not a problem because the
+ * worker is a normal same-origin module. Without a factory, the same handler
+ * runs in the calling thread.
+ *
+ * Protocol (every request is answered once, in order, with the same job and seq):
+ * - \`encode-begin {job, spec}\` -> \`bytes {seq: 0}\`
+ * - \`encode-rows {job, seq, rows}\` -> \`bytes {seq}\` (the buffer is transferred)
+ * - \`encode-end {job, seq, final}\` -> \`bytes {seq}\`; the job is released
+ * - \`decode-begin {job, spec}\` -> \`records {seq: 0}\`
+ * - \`decode-bytes {job, seq, bytes}\` (transferred) -> \`records {seq}\`
+ * - \`decode-end {job, seq}\` -> \`records {seq}\`; the job is released
+ * - \`release {job}\` -> no answer; drops the job state (cancellation)
+ * - any failure -> \`error {job, seq, message}\`; the job is released
+ */
+import { type DecodedRecord, type StreamDecoder, type StreamDecoderSpec, type StreamEncoder, type StreamEncoderEnd, type StreamEncoderSpec } from './stream-codec.js';
+/** The part of \`Worker\` the streaming pipeline uses (structurally the same as the columnar engine's \`WorkerLike\`). */
+export interface StreamWorkerLike {
+    postMessage(message: unknown, transfer?: Transferable[]): void;
+    addEventListener(type: string, listener: (event: Event) => void): void;
+    terminate(): void;
+}
+export type StreamWorkerRequest = {
+    readonly type: 'encode-begin';
+    readonly job: number;
+    readonly spec: StreamEncoderSpec;
+} | {
+    readonly type: 'encode-rows';
+    readonly job: number;
+    readonly seq: number;
+    readonly rows: readonly unknown[];
+} | {
+    readonly type: 'encode-end';
+    readonly job: number;
+    readonly seq: number;
+    readonly final?: StreamEncoderEnd;
+} | {
+    readonly type: 'decode-begin';
+    readonly job: number;
+    readonly spec: StreamDecoderSpec;
+} | {
+    readonly type: 'decode-bytes';
+    readonly job: number;
+    readonly seq: number;
+    readonly bytes: Uint8Array;
+} | {
+    readonly type: 'decode-end';
+    readonly job: number;
+    readonly seq: number;
+} | {
+    readonly type: 'release';
+    readonly job: number;
+};
+export type StreamWorkerResponse = {
+    readonly type: 'bytes';
+    readonly job: number;
+    readonly seq: number;
+    readonly bytes: Uint8Array;
+} | {
+    readonly type: 'records';
+    readonly job: number;
+    readonly seq: number;
+    readonly records: readonly DecodedRecord[];
+    readonly delimiter?: string;
+} | {
+    readonly type: 'error';
+    readonly job: number;
+    readonly seq: number;
+    readonly message: string;
+};
+export interface StreamWorkerScope {
+    postMessage(message: StreamWorkerResponse, transfer?: Transferable[]): void;
+    addEventListener(type: 'message', listener: (event: {
+        readonly data: StreamWorkerRequest;
+    }) => void): void;
+}
+type JobState = StreamEncoder | StreamDecoder;
+/** Handles one request against the job table. Shared by the worker and the inline transport. */
+export declare function handleStreamRequest(jobs: Map<number, JobState>, request: StreamWorkerRequest): StreamWorkerResponse | undefined;
+/** The buffer of \`bytes\` when the view covers all of it, so it can be transferred safely. */
+export declare function ownBuffer(bytes: Uint8Array): Transferable[];
+/** Entry point of the streaming worker: call \`startStreamWorker(self)\` in a module worker. */
+export declare function startStreamWorker(scope: StreamWorkerScope): void;
+/** Sends requests to the encoder/decoder, in a worker or in this thread. */
+export interface StreamTransport {
+    /** True when requests run in a worker. */
+    readonly inWorker: boolean;
+    request(message: Exclude<StreamWorkerRequest, {
+        type: 'release';
+    }>, transfer?: Transferable[]): Promise<StreamWorkerResponse>;
+    /** Drops the job; terminates the worker when this transport created it. */
+    close(job?: number): void;
+}
+export declare class StreamWorkerError extends Error {
+    readonly name = "StreamWorkerError";
+}
+/** Runs the protocol in the calling thread. */
+export declare function createInlineStreamTransport(): StreamTransport;
+/** Runs the protocol in a worker made by \`createWorker\`. The worker is terminated on close. */
+export declare function createWorkerStreamTransport(worker: StreamWorkerLike): StreamTransport;
+export {};",
+  "streaming-export.d.ts": "/**
+ * GRID-A20-F25: streaming export for large datasets.
+ *
+ * Pipeline: data source pages (local snapshot, the grid's remote source or a
+ * custom \`dataSource\`) -> values resolved in this thread in time-sliced loops
+ * -> chunk encoder (in a worker with \`useWorker\`) -> sink (file stream,
+ * WritableStream, \`onChunk\`, or chunked Blob assembly). At most two pages are
+ * held at once (the one being written and the one prefetched), so peak extra
+ * memory is about \`2 x chunkSize\` rows plus one encoded chunk, whatever the
+ * total row count. See docs/a20-f25-streaming.md.
+ */
+import type { GridApi } from './create-grid.js';
+import { type GridExportScope } from './csv-export.js';
+import { type ExportResult, type ExportStartOptions } from './export-output.js';
+import type { createGridEvents } from './events.js';
+import type { RemoteSource } from './remote.js';
+import type { StreamExportFormat } from './stream-codec.js';
+import { type StreamWorkerLike } from './stream-worker.js';
+export interface ExportFetchRequest {
+    /** Inclusive start index of the page. */
+    readonly startIndex: number;
+    /** Exclusive end index: \`startIndex + chunkSize\`. */
+    readonly endIndex: number;
+    /** Aborted when the export is cancelled or fails; pass it to fetch(). */
+    readonly signal: AbortSignal;
+    /** \`nextCursor\` of the previous page; absent for the first page. */
+    readonly cursor?: unknown;
+    /** Token returned by \`openSnapshot\`, when the source has one. */
+    readonly snapshot?: unknown;
+    /** 0 on the first try, then 1, 2, ... on retries. */
+    readonly attempt: number;
+}
+export interface ExportFetchResult<TRow extends object> {
+    readonly rows: readonly TRow[];
+    readonly totalCount?: number;
+    /** Ends the export after this page. An empty page also ends it. */
+    readonly isLastBlock?: boolean;
+    readonly nextCursor?: unknown;
+}
+/** Paging contract for exports. Same shape as \`RemoteSource.fetchWindow\`, plus snapshots. */
+export interface ExportDataSource<TRow extends object> {
+    fetchRows(request: ExportFetchRequest): ExportFetchResult<TRow> | PromiseLike<ExportFetchResult<TRow>>;
+    /** Opens a consistent read view; its token is sent with every page. */
+    openSnapshot?(signal: AbortSignal): unknown;
+    /** Always called once the export ends, fails or is cancelled. */
+    closeSnapshot?(snapshot: unknown): void | PromiseLike<void>;
+}
+/**
+ * \`snapshot\`: rows are read from a fixed view (local exports, or a source with
+ * \`openSnapshot\`). \`cursor\`: the source pages by \`nextCursor\`, which is stable
+ * against inserts and deletes. \`offset\`: index paging; rows inserted or removed
+ * during the export can be skipped or repeated (a warning is raised).
+ */
+export type ExportConsistency = 'snapshot' | 'cursor' | 'offset';
+export interface StreamRetryPolicy {
+    /** Retries after the first failure of a page. Default 2. */
+    readonly retries?: number;
+    /** Delay before the first retry. Default 250 ms. */
+    readonly delayMs?: number;
+    /** Multiplier per retry. Default 2. */
+    readonly factor?: number;
+    /** Upper bound of one delay. Default 5000 ms. */
+    readonly maxDelayMs?: number;
+}
+/** What \`FileSystemFileHandle.createWritable()\` returns, reduced to what the export uses. */
+export interface WritableFileLike {
+    write(data: Uint8Array): unknown;
+    close(): unknown;
+    abort?(reason?: unknown): unknown;
+}
+export interface FileHandleLike {
+    createWritable(): WritableFileLike | Promise<WritableFileLike>;
+}
+export interface StreamExportOptions<TRow extends object = object> {
+    /** Turns \`runExport\` into a streaming export. */
+    readonly stream?: boolean;
+    /** Rows per page and per encoded chunk. Default 1000, range 1..100000. */
+    readonly chunkSize?: number;
+    /** Encode chunks in a worker. Needs \`createWorker\` here or on the grid. */
+    readonly useWorker?: boolean;
+    readonly createWorker?: () => StreamWorkerLike;
+    /** Writes straight to a file (File System Access API). */
+    readonly fileHandle?: FileHandleLike;
+    /** Writes to any WritableStream (for example a fetch upload or a service worker). */
+    readonly writable?: WritableStream<Uint8Array>;
+    /** Overrides the grid's local rows or remote source. */
+    readonly dataSource?: ExportDataSource<TRow>;
+    readonly retry?: StreamRetryPolicy;
+    /** After the last retry, finish the file with the rows written so far instead of failing. */
+    readonly partialOnError?: boolean;
+    /** Longest synchronous slice of the value loop before yielding. Default 12 ms. */
+    readonly timeSliceMs?: number;
+}
+export interface StreamExportStats {
+    readonly chunkSize: number;
+    readonly chunks: number;
+    readonly bytesWritten: number;
+    /** Most source rows held at once (current page plus the prefetched one). */
+    readonly peakBufferedRows: number;
+    /** Largest encoded chunk waiting for the sink. */
+    readonly peakChunkBytes: number;
+    /** Longest synchronous slice of this pipeline in the calling thread. */
+    readonly longestSliceMs: number;
+    readonly worker: boolean;
+    readonly consistency: ExportConsistency;
+    readonly fetches: number;
+    readonly retries: number;
+}
+export interface StreamExportResult extends ExportResult {
+    /** True when \`partialOnError\` finished the file after a failure. */
+    readonly partial: boolean;
+    /** True when the XLSX row limit cut the export. */
+    readonly truncated: boolean;
+    readonly error?: unknown;
+    readonly stats: StreamExportStats;
+}
+export declare class StreamExportError extends Error {
+    readonly rowsWritten: number;
+    readonly name = "StreamExportError";
+    constructor(message: string, rowsWritten: number, options?: {
+        cause?: unknown;
+    });
+}
+export declare const streamExportFormats: readonly StreamExportFormat[];
+/** True when the browser can stream to a user-picked file (\`showSaveFilePicker\`). */
+export declare function supportsFileStreams(): boolean;
+export interface StreamExportHost<TRow extends object> {
+    readonly grid: Pick<GridApi<TRow>, 'getColumns' | 'getCellValue'>;
+    readonly events?: Pick<ReturnType<typeof createGridEvents>, 'emit' | 'emitCollect'>;
+    readonly gridLocale?: string | undefined;
+    /** Rows in scope, captured once (snapshot semantics). */
+    readonly getRows?: (scope: GridExportScope | undefined) => readonly TRow[];
+    /** Used when the grid has \`rowModel: 'remote'\` and no \`dataSource\` is given. */
+    readonly remoteSource?: RemoteSource<TRow> | undefined;
+    readonly createWorker?: (() => StreamWorkerLike) | undefined;
+    readonly download?: (blob: Blob, fileName: string) => boolean;
+    readonly onError?: (columnId: string, error: unknown) => void;
+    readonly onDuplicate?: (ids: readonly string[]) => void;
+    /** Test hooks: clock and yield. */
+    readonly now?: () => number;
+    readonly yieldToMain?: () => Promise<void>;
+}
+type Options<TRow extends object> = ExportStartOptions & StreamExportOptions<TRow>;
+/** Yields to the event loop: \`scheduler.yield()\` where available, else a macrotask. */
+export declare function yieldToMain(): Promise<void>;
+/**
+ * Runs a streaming export with the grid lifecycle events (\`exportStart\`,
+ * \`exportProgress\` with \`etaMs\`, \`exportComplete\`, \`exportError\`).
+ */
+export declare function runStreamingExport<TRow extends object>(host: StreamExportHost<TRow>, input: Options<TRow>): Promise<StreamExportResult>;
+export {};",
+  "streaming-import.d.ts": "/**
+ * GRID-A20-F25: streaming import for large files.
+ *
+ * Bytes are read in chunks (Blob.stream(), a ReadableStream, or slices of a
+ * string or buffer), decoded and tokenized by the stream decoder (in a worker
+ * with \`useWorker\`), mapped and validated batch by batch, and committed batch
+ * by batch. Validation reports are aggregated across batches: counts by column
+ * and message plus the first \`maxReportedErrors\` issues with their source line.
+ */
+import { type ImportMappingOptions } from './csv-import.js';
+import type { CsvDelimiter } from './csv-import.js';
+import { type ImportIssue, type ImportRow, type ImportValidationCommon, type ValidatedImportColumn } from './import-validation.js';
+import type { StreamImportFormat } from './stream-codec.js';
+import { type StreamWorkerLike } from './stream-worker.js';
+export type StreamImportInput = Blob | ReadableStream<Uint8Array> | string | Uint8Array | ArrayBuffer;
+/** \`reject\` validates the whole file first and commits nothing when a row is invalid. */
+export type StreamInvalidPolicy = 'skip' | 'importWithErrors' | 'reject';
+export interface StreamImportOptions extends ImportMappingOptions, Omit<ImportValidationCommon, 'onInvalid' | 'importValidated'> {
+    /** Marks the import as streamed (\`importOptions.stream\`). Always on here. */
+    readonly stream?: boolean;
+    /** \`csv\` (default) or \`jsonl\`; guessed from a Blob name or type when omitted. */
+    readonly format?: StreamImportFormat;
+    readonly delimiter?: CsvDelimiter | 'auto';
+    readonly encoding?: string;
+    /** CSV: the first record holds the headers. Default true. */
+    readonly hasHeader?: boolean;
+    /** Rows validated and committed together. Default 5000. */
+    readonly batchSize?: number;
+    /** Size hint for ReadableStream input (for example Content-Length), for percent and ETA. */
+    readonly totalBytes?: number;
+    /** Bytes read per chunk from strings and buffers. Default 1 MiB. */
+    readonly readChunkBytes?: number;
+    readonly onInvalid?: StreamInvalidPolicy;
+    /** Issues kept with their line; the rest are only counted. Default 1000. */
+    readonly maxReportedErrors?: number;
+    /** Decode and tokenize in a worker. Needs \`createWorker\` here or on the grid. */
+    readonly useWorker?: boolean;
+    readonly createWorker?: () => StreamWorkerLike;
+    readonly signal?: AbortSignal;
+    readonly onProgress?: (progress: StreamImportProgress) => void;
+    /** Target columns for mapping and validation. Grids default to their own columns. */
+    readonly columns?: readonly ValidatedImportColumn[];
+}
+export interface StreamImportProgress {
+    readonly phase: 'validate' | 'commit';
+    readonly processedRows: number;
+    readonly committedRows: number;
+    readonly bytesRead: number;
+    /** Known for Blobs, strings and buffers. */
+    readonly totalBytes?: number;
+    readonly percent?: number;
+    readonly etaMs?: number;
+    readonly batch: number;
+}
+/** Aggregated validation report of a streaming import. */
+export interface StreamImportReport {
+    readonly validCount: number;
+    readonly invalidCount: number;
+    /** Invalid rows left out (\`skip\`) or the whole file (\`reject\`). */
+    readonly skippedCount: number;
+    /** All issues, including the ones not kept in \`errors\`. */
+    readonly errorCount: number;
+    readonly errors: readonly ImportIssue[];
+    readonly truncatedErrors: boolean;
+    readonly byColumn: Readonly<Record<string, number>>;
+    readonly byMessage: Readonly<Record<string, number>>;
+}
+export interface StreamImportBatchInfo {
+    readonly batch: number;
+    readonly firstLine: number;
+    /** True for the first committed batch (a \`replace\` commit applies to it only). */
+    readonly first: boolean;
+}
+export interface StreamImportResult {
+    readonly report: StreamImportReport;
+    readonly committedRows: number;
+    readonly batches: number;
+    readonly bytesRead: number;
+    readonly durationMs: number;
+    readonly worker: boolean;
+    /** Largest number of rows held at once (one batch). */
+    readonly peakBatchRows: number;
+}
+export interface StreamImportHost {
+    /** Commits one batch of valid rows. Batches arrive in file order. */
+    readonly commit: (rows: readonly ImportRow[], info: StreamImportBatchInfo) => void | Promise<void>;
+    /** Used when \`options.columns\` is not given. */
+    readonly columns: readonly ValidatedImportColumn[];
+    readonly createWorker?: (() => StreamWorkerLike) | undefined;
+    readonly now?: () => number;
+}
+/**
+ * Streams a CSV or JSON Lines file into \`host.commit\`, batch by batch.
+ * Grids use \`grid.importStream(input, options)\`.
+ */
+export declare function streamImport(input: StreamImportInput, host: StreamImportHost, options?: StreamImportOptions): Promise<StreamImportResult>;",
   "trusted-cell-html.d.ts": "import { type GridTrustedTypesOptions } from './trusted-types.js';
 export type GridCellRenderMode = 'text' | 'html';
 export interface GridSanitizerConfig {
@@ -2870,6 +3944,85 @@ export interface GridTrustedTypesOptions {
 export declare function gridTrustedTypesFactory(document: Document): PolicyFactory | undefined;
 export declare function gridTrustedTypesPolicy(document: Document, options: GridTrustedTypesOptions): GridTrustedTypesPolicy | undefined;
 export {};",
+  "type-inference.d.ts": "/**
+ * GRID-A20-F41: infers a type and its settings for every imported column
+ * (header-row detection, numbers with locale separators, dates with their
+ * format, multilingual booleans) so the user can review them before loading.
+ * Pure functions, no DOM, no network.
+ */
+import type { ImportCell, ImportTable } from './import-table.js';
+export type InferredColumnType = 'number' | 'date' | 'boolean' | 'string';
+export type ConfidenceLabel = 'high' | 'medium' | 'low';
+export interface InferTypesOptions {
+    /** Rows analysed per column (after the header). Default 200. */
+    readonly sampleSize?: number;
+    /** Locales whose decimal and grouping separators are tried, in order of preference. Default \`['en-US']\`. */
+    readonly locales?: readonly string[];
+    /** \`undefined\` detects a header row in raw rows. Tables keep their own headers. */
+    readonly hasHeader?: boolean;
+}
+export interface InferredColumn {
+    readonly index: number;
+    readonly header: string;
+    readonly type: InferredColumnType;
+    /** Date pattern (\`DD/MM/YYYY\`), number pattern (\`#.##0,00\`) or boolean pair (\`yes/no\`). */
+    readonly format?: string;
+    readonly decimalSeparator?: string;
+    readonly groupingSeparator?: string;
+    readonly locale?: string;
+    /** 0..1 */
+    readonly confidence: number;
+    readonly confidenceLabel: ConfidenceLabel;
+    /** Non-empty values analysed. */
+    readonly sampleCount: number;
+    /** Values that do not fit the proposed type (for \`string\`: that do not fit the closest typed candidate). */
+    readonly mismatches: number;
+    readonly mismatchRatio: number;
+    /** True when several formats fit equally (for example \`DD/MM/YYYY\` and \`MM/DD/YYYY\`). */
+    readonly ambiguous: boolean;
+    readonly note?: string;
+}
+export interface TypeInference {
+    readonly hasHeader: boolean;
+    readonly sampleSize: number;
+    readonly columns: readonly InferredColumn[];
+}
+/** A user's decision for one column; wins over the proposal. */
+export interface InferredTypeOverride {
+    readonly type: InferredColumnType;
+    readonly format?: string;
+    readonly decimalSeparator?: string;
+    readonly groupingSeparator?: string;
+}
+export interface TypesInferredEvent extends TypeInference {
+    readonly source: 'grid' | 'import';
+}
+export declare const dateFormats: readonly ["YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY", "DD.MM.YYYY", "DD-MM-YYYY", "MM-DD-YYYY", "YYYY/MM/DD", "YYYY-MM-DDTHH:mm:ss", "YYYY-MM-DDTHH:mm"];
+export interface NumberSeparators {
+    readonly decimal: string;
+    readonly group: string;
+}
+export declare function numberSeparators(locale: string): NumberSeparators;
+/** Parses \`1.234,56\` with the given separators. Returns undefined when the text is not a plain number. */
+export declare function parseNumberWithSeparators(text: string, decimal?: string, group?: string): number | undefined;
+export declare function numberFormatPattern(decimal: string, group: string): string;
+/** Parses a date with a pattern from {@link dateFormats}. A real calendar day is required. */
+export declare function parseDateWithFormat(text: string, format: string): Date | undefined;
+/** Parses a boolean word (true, yes, y, si, sí, ja, oui and their negatives). */
+export declare function parseBooleanWord(text: string): boolean | undefined;
+/**
+ * Proposes a type and settings for each column from the first \`sampleSize\`
+ * rows. Pass an \`ImportTable\` (its headers are kept) or raw rows (a header row
+ * is detected unless \`hasHeader\` is set).
+ */
+export declare function inferColumnTypes(data: ImportTable | readonly (readonly ImportCell[])[], options?: InferTypesOptions): TypeInference;
+/** Column settings that validation and import understand for one proposal or override. */
+export declare function inferredColumnSettings(proposal: InferredColumn | undefined, override?: InferredTypeOverride): {
+    importType: InferredColumnType;
+    dateFormat?: string;
+    decimalSeparator?: string;
+    groupingSeparator?: string;
+} | undefined;",
   "validation-engine.d.ts": "export type ValidationPolicy = 'block' | 'commit-with-error' | 'warn';
 export interface GridValidatorContext<TRow extends object = object> {
     readonly rowId: string;
@@ -2975,7 +4128,7 @@ export interface ViewportModel {
  */
 export declare function logicalScrollStart(scrollLeft: number, scrollWidth: number, clientWidth: number, direction: 'ltr' | 'rtl'): number;
 export declare function createViewportModel(options: ViewportModelOptions): ViewportModel;",
-  "xlsx-export.d.ts": "import type { GridApi } from './create-grid.js';
+  "xlsx-export.d.ts": "import type { ColumnDef, GridApi } from './create-grid.js';
 import { type GridExportOptions } from './csv-export.js';
 import { type ExportRowGrid } from './export-rows.js';
 import { type XlsxAutoWidth, type XlsxCellStyle, type XlsxHeaderPreset, type XlsxStyleWarning } from './xlsx-styles.js';
@@ -3012,10 +4165,83 @@ export interface XlsxExport {
     readonly fileName: string;
     readonly bytes: Uint8Array<ArrayBuffer>;
 }
+export declare const xml = "<?xml version=\\"1.0\\" encoding=\\"UTF-8\\" standalone=\\"yes\\"?>";
+export declare const sheetNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+export declare const relationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+export declare const packageRelationshipNamespace = "http://schemas.openxmlformats.org/package/2006/relationships";
+export declare const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+export declare function escapeXml(text: string): string;
+export declare function coordinate(index: number, row: number): string;
+export declare function toCell<TRow extends object>(reference: string, value: unknown, column: ColumnDef<TRow> | undefined, options: XlsxExportOptions, warn: (code: XlsxWarning) => void, row?: TRow, styleOf?: (isDate: boolean) => number): string;
 type XlsxGrid<TRow extends object> = ExportRowGrid<TRow> & Pick<GridApi<TRow>, 'getVisibleRows'>;
 export declare function createXlsxExport<TRow extends object>(grid: XlsxGrid<TRow>, options: XlsxExportOptions, onError: (columnId: string, error: unknown) => void, onWarning: (code: XlsxWarning, columnId?: string) => void, scopedRows?: readonly TRow[]): XlsxExport;
 export declare function downloadXlsx(file: XlsxExport): void;
 export {};",
+  "xlsx-import.d.ts": "/**
+ * GRID-A20-F21: XLSX import without dependencies. Reads the workbook with the
+ * own ZIP reader and DEFLATE decoder (\`zip-read.ts\`) and a minimal XML
+ * scanner (no DTDs, no entity expansion). Formulas are never evaluated: the
+ * cached value or the formula text is returned.
+ */
+import type { ImportTable } from './import-table.js';
+export type XlsxImportErrorCode = 'encrypted' | 'corrupt' | 'unsupported' | 'too-large' | 'sheet-not-found' | 'invalid-option';
+export declare class XlsxImportError extends Error {
+    readonly code: XlsxImportErrorCode;
+    readonly name = "XlsxImportError";
+    constructor(message: string, code: XlsxImportErrorCode, options?: {
+        cause?: unknown;
+    });
+}
+export interface XlsxSheetInfo {
+    readonly name: string;
+    /** Zero-based position in workbook order. */
+    readonly index: number;
+    readonly hidden: boolean;
+    readonly state: 'visible' | 'hidden' | 'veryHidden';
+}
+export interface XlsxImportOptions {
+    /** Sheet name or zero-based index. Default: the first visible sheet. */
+    readonly sheet?: string | number;
+    /** 1-based sheet row holding the headers; 0 means no header row. Default: the first row of \`range\`, else 1. */
+    readonly headerRow?: number;
+    /** \`hasHeader: false\` is the same as \`headerRow: 0\`: headers become \`Column A\`, \`Column B\`... */
+    readonly hasHeader?: boolean;
+    /** A1 range such as \`A3:F40\`, or a start cell such as \`B3\` (to the end of the data). */
+    readonly range?: string;
+    /** \`cachedValue\` (default) returns the value saved with the file; \`formulaText\` returns \`=FORMULA\`. */
+    readonly readFormulas?: 'cachedValue' | 'formulaText';
+    /** Copies a merged range's value into every cell of the range. Default false: top-left only. */
+    readonly fillMerged?: boolean;
+    /** Cap on the decompressed size of the parts read. Default 512 MiB. */
+    readonly maxBytes?: number;
+}
+export interface XlsxMerge {
+    readonly firstRow: number;
+    readonly lastRow: number;
+    readonly firstColumn: number;
+    readonly lastColumn: number;
+}
+export interface XlsxImportTable extends ImportTable {
+    readonly sheet: XlsxSheetInfo;
+    readonly sheets: readonly XlsxSheetInfo[];
+    readonly dateSystem: '1900' | '1904';
+    /** Zero-based merged ranges of the sheet, in sheet coordinates. */
+    readonly merges: readonly XlsxMerge[];
+    /** 1-based sheet row and zero-based sheet column of the first imported cell. */
+    readonly origin: {
+        readonly row: number;
+        readonly column: number;
+    };
+}
+export declare function xlsxColumnName(index: number): string;
+/** True when a format code shows a date or time. */
+export declare function isDateFormat(code: string): boolean;
+/** Converts a date serial to a UTC \`Date\` (the 1900 system keeps the 1900-02-29 quirk). */
+export declare function xlsxSerialToDate(serial: number, system: '1900' | '1904'): Date;
+/** Lists every sheet in workbook order, hidden ones included and marked. */
+export declare function listXlsxSheets(input: ArrayBuffer | Uint8Array): readonly XlsxSheetInfo[];
+/** Reads one sheet into a typed table. Formulas are never evaluated. */
+export declare function parseXlsxImport(input: ArrayBuffer | Uint8Array | string, options?: XlsxImportOptions): XlsxImportTable;",
   "xlsx-styles.d.ts": "/** GRID-A20-F09: style table, number formats and widths for XLSX output. */
 export interface XlsxFont {
     readonly bold?: boolean;
@@ -3119,8 +4345,32 @@ export interface XlsxAutoWidth {
  * its longest line) plus two characters of padding, clamped to \`min\`..\`max\`.
  */
 export declare function computeColumnWidth(values: readonly string[], options?: XlsxAutoWidth): number;",
-  "zip-store.d.ts": "/** CRC-32 (IEEE) of the bytes, as stored in ZIP headers. */
-export declare function crc32(bytes: Uint8Array): number;
+  "zip-read.d.ts": "export declare class ZipFormatError extends Error {
+    readonly code: 'corrupt' | 'encrypted' | 'unsupported' | 'too-large';
+    readonly name = "ZipFormatError";
+    constructor(message: string, code: 'corrupt' | 'encrypted' | 'unsupported' | 'too-large');
+}
+export interface InflateOptions {
+    /** Expected output size, used to size the buffer and verified at the end. */
+    readonly expectedSize?: number;
+    /** Hard cap on the output, a guard against decompression bombs. */
+    readonly maxSize?: number;
+}
+/** Inflates a raw DEFLATE stream (no zlib or gzip wrapper). */
+export declare function inflateRaw(input: Uint8Array, options?: InflateOptions): Uint8Array;
+export interface ZipEntry {
+    readonly name: string;
+    readonly size: number;
+    read(): Uint8Array;
+}
+export interface ZipReadOptions {
+    /** Cap on the total decompressed size of the entries read. Default 512 MiB. */
+    readonly maxTotalSize?: number;
+}
+/** Lists the entries of a ZIP32 archive; data is inflated on \`read()\`. */
+export declare function readZip(bytes: Uint8Array, options?: ZipReadOptions): ReadonlyMap<string, ZipEntry>;",
+  "zip-store.d.ts": "/** CRC-32 (IEEE) of the bytes, as stored in ZIP headers. Pass the previous result to continue a running checksum. */
+export declare function crc32(bytes: Uint8Array, previous?: number): number;
 /** Writes a ZIP32 archive with UTF-8 names and uncompressed entries. */
 export declare function zipStore(files: Readonly<Record<string, string>>): Uint8Array<ArrayBuffer>;",
 }
