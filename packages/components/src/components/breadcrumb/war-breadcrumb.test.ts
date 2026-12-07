@@ -265,3 +265,34 @@ test('BREA-A01-F12 displays placeholders, caches names and falls back to the ID'
   );
   expect(calls).toBe(2);
 });
+
+test('BREA-A02: separators, size, limits, label modes and sticky offset', async () => {
+  const trail = document.createElement('war-breadcrumb');
+  trail.items = [
+    { label: 'Home', shortLabel: 'H', href: '#' },
+    { label: 'A very long section title' },
+  ];
+  trail.separator = '>';
+  trail.trailingSeparator = true;
+  trail.itemMaxWidth = '4ch';
+  trail.size = 'lg';
+  trail.sticky = true;
+  trail.stickyOffset = '12px';
+  trail.labelMode = 'short';
+  document.body.append(trail);
+  await trail.updateComplete;
+  const seps = trail.shadowRoot!.querySelectorAll('[part="separator"]');
+  expect(seps).toHaveLength(2);
+  expect(seps[0]!.textContent).toBe('>');
+  expect(trail.getAttribute('size')).toBe('lg');
+  expect(trail.shadowRoot!.querySelector('a')!.textContent).toContain('H');
+  expect(trail.shadowRoot!.querySelector('a')!.hasAttribute('data-limit')).toBe(
+    true,
+  );
+  expect(trail.style.getPropertyValue('--war-breadcrumb-sticky-offset')).toBe(
+    '12px',
+  );
+  trail.setAttribute('wrap', 'false');
+  expect(trail.wrap).toBe(false);
+  trail.remove();
+});
