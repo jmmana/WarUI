@@ -11,6 +11,9 @@ namespace WarUI.Blazor.Generated;
 public sealed record WarPinInputResendDetail([property: JsonPropertyName("value")] string Value);
 public sealed record WarPinInputExpireDetail([property: JsonPropertyName("value")] string Value);
 public sealed record WarPinInputLockoutDetail([property: JsonPropertyName("value")] string Value);
+public sealed record WarPinInputInputDetail([property: JsonPropertyName("value")] string Value, [property: JsonPropertyName("complete")] bool Complete);
+public sealed record WarPinInputInteractionDetail([property: JsonPropertyName("action")] string Action);
+public sealed record WarPinInputAlternativeDetail([property: JsonPropertyName("value")] string Value);
 public sealed record WarPinInputChangeDetail([property: JsonPropertyName("value")] string Value);
 public sealed record WarPinInputCompleteDetail([property: JsonPropertyName("value")] string Value);
 
@@ -57,6 +60,11 @@ public partial class WarPinInput : IAsyncDisposable
     [Parameter] public double? MismatchIndex { get; set; }
     [Parameter] public string? ValidateOn { get; set; }
     [Parameter] public JsonElement? Verify { get; set; }
+    [Parameter] public string? Pattern { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Shape { get; set; }
+    [Parameter] public string? DefaultValue { get; set; }
+    [Parameter] public string? Alternative { get; set; }
     [Parameter] public bool? Revealable { get; set; }
     [Parameter] public bool? Revealed { get; set; }
     [Parameter] public string? Label { get; set; }
@@ -68,6 +76,9 @@ public partial class WarPinInput : IAsyncDisposable
     [Parameter] public EventCallback<WarPinInputResendDetail> OnResend { get; set; }
     [Parameter] public EventCallback<WarPinInputExpireDetail> OnExpire { get; set; }
     [Parameter] public EventCallback<WarPinInputLockoutDetail> OnLockout { get; set; }
+    [Parameter] public EventCallback<WarPinInputInputDetail> OnInput { get; set; }
+    [Parameter] public EventCallback<WarPinInputInteractionDetail> OnInteraction { get; set; }
+    [Parameter] public EventCallback<WarPinInputAlternativeDetail> OnAlternative { get; set; }
     [Parameter] public EventCallback<WarPinInputChangeDetail> OnChange { get; set; }
     [Parameter] public EventCallback<WarPinInputCompleteDetail> OnComplete { get; set; }
     [Parameter] public EventCallback<JsonElement> OnReject { get; set; }
@@ -112,6 +123,11 @@ public partial class WarPinInput : IAsyncDisposable
         ["hint"] = Hint,
         ["mismatch-index"] = MismatchIndex,
         ["validate-on"] = ValidateOn,
+        ["pattern"] = Pattern,
+        ["size"] = Size,
+        ["shape"] = Shape,
+        ["default-value"] = DefaultValue,
+        ["alternative"] = Alternative,
         ["revealable"] = Revealable,
         ["revealed"] = Revealed,
         ["label"] = Label,
@@ -133,6 +149,9 @@ public partial class WarPinInput : IAsyncDisposable
                 ["war-resend"] = nameof(ReceiveOnResend),
                 ["war-expire"] = nameof(ReceiveOnExpire),
                 ["war-lockout"] = nameof(ReceiveOnLockout),
+                ["war-input"] = nameof(ReceiveOnInput),
+                ["war-interaction"] = nameof(ReceiveOnInteraction),
+                ["war-alternative"] = nameof(ReceiveOnAlternative),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-complete"] = nameof(ReceiveOnComplete),
                 ["war-reject"] = nameof(ReceiveOnReject),
@@ -177,6 +196,11 @@ public partial class WarPinInput : IAsyncDisposable
             ["mismatchIndex"] = MismatchIndex,
             ["validateOn"] = ValidateOn,
             ["verify"] = Verify,
+            ["pattern"] = Pattern,
+            ["size"] = Size,
+            ["shape"] = Shape,
+            ["defaultValue"] = DefaultValue,
+            ["alternative"] = Alternative,
             ["revealable"] = Revealable,
             ["revealed"] = Revealed,
             ["label"] = Label,
@@ -204,6 +228,24 @@ public partial class WarPinInput : IAsyncDisposable
     public async Task ReceiveOnLockout(WarPinInputLockoutDetail detail)
     {
         await OnLockout.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnInput(WarPinInputInputDetail detail)
+    {
+        await OnInput.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnInteraction(WarPinInputInteractionDetail detail)
+    {
+        await OnInteraction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAlternative(WarPinInputAlternativeDetail detail)
+    {
+        await OnAlternative.InvokeAsync(detail);
     }
 
     [JSInvokable]

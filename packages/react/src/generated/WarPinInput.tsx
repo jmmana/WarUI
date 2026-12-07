@@ -44,6 +44,11 @@ type NativeElement = HTMLElement & {
   mismatchIndex?: number;
   validateOn?: 'complete' | 'input' | 'blur' | 'submit';
   verify?: ((value: string) => Promise<boolean>) | undefined;
+  pattern?: 'otp' | 'pin' | 'verify' | 'key' | 'pairing' | undefined;
+  size?: 'sm' | 'md' | 'lg';
+  shape?: 'rounded' | 'square' | 'circle';
+  defaultValue?: string | undefined;
+  alternative?: string;
   revealable?: boolean;
   revealed?: boolean;
   label?: string;
@@ -91,6 +96,11 @@ export interface WarPinInputProps extends Omit<
   | 'mismatchIndex'
   | 'validateOn'
   | 'verify'
+  | 'pattern'
+  | 'size'
+  | 'shape'
+  | 'defaultValue'
+  | 'alternative'
   | 'revealable'
   | 'revealed'
   | 'label'
@@ -102,6 +112,9 @@ export interface WarPinInputProps extends Omit<
   | 'onResend'
   | 'onExpire'
   | 'onLockout'
+  | 'onInput'
+  | 'onInteraction'
+  | 'onAlternative'
   | 'onChange'
   | 'onComplete'
   | 'onReject'
@@ -141,6 +154,11 @@ export interface WarPinInputProps extends Omit<
   mismatchIndex?: number;
   validateOn?: 'complete' | 'input' | 'blur' | 'submit';
   verify?: ((value: string) => Promise<boolean>) | undefined;
+  pattern?: 'otp' | 'pin' | 'verify' | 'key' | 'pairing' | undefined;
+  size?: 'sm' | 'md' | 'lg';
+  shape?: 'rounded' | 'square' | 'circle';
+  defaultValue?: string | undefined;
+  alternative?: string;
   revealable?: boolean;
   revealed?: boolean;
   label?: string;
@@ -152,6 +170,9 @@ export interface WarPinInputProps extends Omit<
   onResend?: (event: CustomEvent<{ value: string }>) => void;
   onExpire?: (event: CustomEvent<{ value: string }>) => void;
   onLockout?: (event: CustomEvent<{ value: string }>) => void;
+  onInput?: (event: CustomEvent<{ value: string; complete: boolean }>) => void;
+  onInteraction?: (event: CustomEvent<{ action: string }>) => void;
+  onAlternative?: (event: CustomEvent<{ value: string }>) => void;
   onChange?: (event: CustomEvent<{ value: string }>) => void;
   onComplete?: (event: CustomEvent<{ value: string }>) => void;
   onReject?: (event: CustomEvent<{ reason: 'charset' }>) => void;
@@ -195,6 +216,11 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       mismatchIndex,
       validateOn,
       verify,
+      pattern,
+      size,
+      shape,
+      defaultValue,
+      alternative,
       revealable,
       revealed,
       label,
@@ -206,6 +232,9 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       onResend,
       onExpire,
       onLockout,
+      onInput,
+      onInteraction,
+      onAlternative,
       onChange,
       onComplete,
       onReject,
@@ -255,6 +284,11 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       if (mismatchIndex !== undefined) node.mismatchIndex = mismatchIndex;
       if (validateOn !== undefined) node.validateOn = validateOn;
       if (verify !== undefined) node.verify = verify;
+      if (pattern !== undefined) node.pattern = pattern;
+      if (size !== undefined) node.size = size;
+      if (shape !== undefined) node.shape = shape;
+      if (defaultValue !== undefined) node.defaultValue = defaultValue;
+      if (alternative !== undefined) node.alternative = alternative;
       if (revealable !== undefined) node.revealable = revealable;
       if (revealed !== undefined) node.revealed = revealed;
       if (label !== undefined) node.label = label;
@@ -275,6 +309,18 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
         onLockout?.(event as CustomEvent<{ value: string }>);
       };
       node.addEventListener('war-lockout', handleonLockout);
+      const handleonInput = (event: Event) => {
+        onInput?.(event as CustomEvent<{ value: string; complete: boolean }>);
+      };
+      node.addEventListener('war-input', handleonInput);
+      const handleonInteraction = (event: Event) => {
+        onInteraction?.(event as CustomEvent<{ action: string }>);
+      };
+      node.addEventListener('war-interaction', handleonInteraction);
+      const handleonAlternative = (event: Event) => {
+        onAlternative?.(event as CustomEvent<{ value: string }>);
+      };
+      node.addEventListener('war-alternative', handleonAlternative);
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<{ value: string }>);
         if (value !== undefined) node.value = value;
@@ -292,6 +338,9 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
         node.removeEventListener('war-resend', handleonResend);
         node.removeEventListener('war-expire', handleonExpire);
         node.removeEventListener('war-lockout', handleonLockout);
+        node.removeEventListener('war-input', handleonInput);
+        node.removeEventListener('war-interaction', handleonInteraction);
+        node.removeEventListener('war-alternative', handleonAlternative);
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-complete', handleonComplete);
         node.removeEventListener('war-reject', handleonReject);
