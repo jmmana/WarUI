@@ -4,6 +4,7 @@ import {
   createRowDataLoader,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Report {
   id: number;
@@ -62,51 +63,41 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const rate = doc.createElement('input');
-    rate.type = 'range';
-    rate.min = '0';
-    rate.max = '100';
-    rate.value = '100';
-    const rateLabel = doc.createElement('label');
-    rateLabel.append('Failure rate (%) ', rate);
-    const mode = doc.createElement('select');
-    mode.add(new Option('replace', 'replace'));
-    mode.add(new Option('banner', 'banner'));
-    const modeLabel = doc.createElement('label');
-    modeLabel.append('Error overlay mode ', mode);
-    const reload = doc.createElement('button');
-    reload.type = 'button';
-    reload.textContent = 'Reload data';
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Load status');
-    const overlayHost = doc.createElement('div');
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Reports');
     let attempts = 0;
     const api = createGrid<Report>({
       batching: 'sync',
       rows: [],
       columns: [
-        { id: 'id', field: 'id' },
-        { id: 'name', field: 'name' },
+        { id: 'id', field: 'id', header: 'Id', width: 90 },
+        { id: 'name', field: 'name', header: 'Name', width: 260 },
       ],
       getRowId: (row) => row.id,
+      defaultColDef: { sortable: true },
     });
+    const demo = mountGridDemo(target, {
+      grid: api,
+      label: 'Reports',
+      selection: 'none',
+      height: 260,
+    });
+    const rate = demo.input(
+      'Failure rate (%)',
+      { type: 'range', min: '0', max: '100', value: '100' },
+      () => undefined,
+    );
+    demo.select(
+      'Error overlay mode',
+      [
+        ['replace', 'replace'],
+        ['banner', 'banner'],
+      ],
+      (value) => errors.setMode(value as 'replace' | 'banner'),
+    );
+    demo.button('Reload data', () => loader.reload());
+    const status = demo.output('Load status', '', 'Load status');
+    const overlayHost = demo.box('Load error');
     const draw = () => {
-      table.hidden = !errors.getState().rowsVisible;
-      table.replaceChildren(
-        ...api.getVisibleRows().map((row) => {
-          const tr = doc.createElement('tr');
-          for (const text of [String(row.id), row.name]) {
-            const td = doc.createElement('td');
-            td.textContent = text;
-            tr.append(td);
-          }
-          return tr;
-        }),
-      );
+      demo.view.setBusy(errors.getState().rowsVisible ? 'off' : 'replace');
     };
     const loader = createRowDataLoader<Report>(api, {
       rowDataLoader: () => {
@@ -130,11 +121,11 @@ export default {
         );
       },
       onRowDataLoaded: ({ rowCount }) => {
-        status.textContent = `Loaded ${rowCount} rows`;
+        status.value = `Loaded ${rowCount} rows`;
         draw();
       },
       onRowDataLoadError: () => {
-        status.textContent = 'Load failed';
+        status.value = 'Load failed';
       },
     });
     const errors = createErrorOverlay({
@@ -143,10 +134,5 @@ export default {
     });
     errors.subscribe(draw);
     errors.mount(overlayHost);
-    mode.addEventListener('change', () =>
-      errors.setMode(mode.value as 'replace' | 'banner'),
-    );
-    reload.addEventListener('click', () => loader.reload());
-    target.append(rateLabel, modeLabel, reload, status, overlayHost, table);
   },
 } satisfies Example;

@@ -1,38 +1,18 @@
 import type { Example } from '../../lib/examples.js';
 import {
+  createCellEditing,
   createComputedColumns,
   createGrid,
   createValueSetters,
+  type GridApi,
 } from '@warlockcode/warui-core';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Line {
   id: string;
   qty: number;
   price: number;
 }
-
-const make = <K extends keyof HTMLElementTagNameMap>(
-  doc: Document,
-  tag: K,
-  text = '',
-  label?: string,
-) => {
-  const el = doc.createElement(tag);
-  if (text) el.textContent = text;
-  if (label) el.setAttribute('aria-label', label);
-  return el;
-};
-const status = (doc: Document, label: string) => {
-  const p = make(doc, 'p', '', label);
-  p.setAttribute('role', 'status');
-  return p;
-};
-const btn = (doc: Document, label: string, run: () => void) => {
-  const b = make(doc, 'button', label);
-  b.type = 'button';
-  b.addEventListener('click', run);
-  return b;
-};
 
 const source = `const computed = createComputedColumns({
   sourceColumnIds: ['qty', 'price'],
@@ -50,14 +30,7 @@ export default {
     'dependsOn lets a change refresh only the dependent computed cells, in topological order.',
   expectedBehavior:
     'Editing qty recomputes Subtotal, then Tax, then Total in the same row only. With declarations off the computed cells go stale.',
-  controls: [
-    {
-      name: 'declared',
-      label: 'dependsOn declarations on',
-      type: 'checkbox',
-      default: true,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Property',
@@ -82,8 +55,7 @@ export default {
     vue: source,
     blazor: '// JavaScript interop module\n' + source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
+  render(target) {
     const grid = createGrid<Line>({
       batching: 'sync',
       development: false,
@@ -92,10 +64,17 @@ export default {
         { id: 'l2', qty: 1, price: 5 },
       ],
       columns: [
-        { id: 'qty', field: 'qty' },
-        { id: 'price', field: 'price' },
+        { id: 'qty', field: 'qty', header: 'Qty', width: 90 },
+        { id: 'price', field: 'price', header: 'Price', width: 90 },
+        ...['sub', 'tax', 'total'].map((id) => ({
+          id,
+          header: id.charAt(0).toUpperCase() + id.slice(1),
+          width: 100,
+          valueGetter: (row: Line) => shown.get(row.id)?.[id],
+        })),
       ],
       getRowId: (r) => r.id,
+      defaultColDef: { sortable: true },
     });
     const computed = createComputedColumns<Line>({
       sourceColumnIds: ['qty', 'price'],
@@ -118,9 +97,10 @@ export default {
         },
       ],
     });
-    computed.setEnabled(values['declared'] !== false);
-    const refreshed = status(doc, 'Recomputed columns');
     const shown = new Map<string, Record<string, unknown>>();
+    for (const row of grid.getState().rows)
+      shown.set(row.id, computed.computeRow(row, ['sub', 'tax', 'total']));
+    let refreshed: HTMLOutputElement | undefined;
     const setters = createValueSetters(grid, {
       columns: [
         { id: 'qty', field: 'qty' },
@@ -128,7 +108,8 @@ export default {
       ],
       computed,
       onCellValueChanged: (e) => {
-        refreshed.textContent = `Recomputed: ${e.refreshedColumnIds.join(', ') || 'none'}`;
+        if (refreshed)
+          refreshed.value = `Recomputed: ${e.refreshedColumnIds.join(', ') || 'none'}`;
         if (e.refreshedColumnIds.length) {
           const row = grid.getRowNode(e.rowId)?.data;
           if (row)
@@ -139,47 +120,41 @@ export default {
         }
       },
     });
-    const table = make(doc, 'table', '', 'Invoice');
-    const body = make(doc, 'tbody');
-    table.append(body);
-    const render = () => {
-      body.replaceChildren(
-        ...grid.getState().rows.map((row) => {
-          const tr = make(doc, 'tr');
-          if (!shown.has(row.id))
-            shown.set(
-              row.id,
-              computed.computeRow(row, ['sub', 'tax', 'total']),
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Invoice',
+      height: 240,
+      selection: 'none',
+      editable: ['qty', 'price'],
+      createEditing: (g: GridApi<Line>) => {
+        const inner = createCellEditing(g, {
+          columns: [
+            { id: 'qty', editable: true },
+            { id: 'price', editable: true },
+          ],
+        });
+        return {
+          ...inner,
+          stopEditing(cancel = false) {
+            const state = inner.getEditingCell();
+            if (cancel || !state) return inner.stopEditing(cancel);
+            const text = state.value;
+            inner.stopEditing(true);
+            setters.setDataValue(
+              state.rowId,
+              state.columnId,
+              Number(text),
+              'edit',
             );
-          const cur = shown.get(row.id) ?? {};
-          const input = (col: 'qty' | 'price') => {
-            const td = make(doc, 'td');
-            const i = make(doc, 'input', '', `${col} ${row.id}`);
-            i.value = String(row[col]);
-            i.addEventListener('change', () => {
-              setters.setDataValue(row.id, col, Number(i.value), 'edit');
-              render();
-            });
-            td.append(i);
-            return td;
-          };
-          const out = (col: string) => {
-            const td = make(doc, 'td', String(cur[col]));
-            td.setAttribute('aria-label', `${col} ${row.id}`);
-            return td;
-          };
-          tr.append(
-            input('qty'),
-            input('price'),
-            out('sub'),
-            out('tax'),
-            out('total'),
-          );
-          return tr;
-        }),
-      );
-    };
-    target.append(table, refreshed);
-    render();
+            demo.refresh();
+            return true;
+          },
+        };
+      },
+    });
+    refreshed = demo.output('Recomputed columns', '', 'Recomputed columns');
+    demo.toggle('dependsOn declarations on', true, (on) => {
+      computed.setEnabled(on);
+    });
   },
 } satisfies Example;
