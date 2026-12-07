@@ -172,4 +172,25 @@ describe('WarGrid demo helper', () => {
     expect(region?.querySelector('ol > li')?.textContent).toBe('sortChanged');
     expect(log.size).toBe(1);
   });
+
+  it('lets a renderCell hook fill cells and falls back on false', async () => {
+    const target = document.createElement('div');
+    document.body.append(target);
+    const demo = mountGridDemo(target, {
+      renderCell: (cell, _row, columnId, value) => {
+        if (columnId !== 'name') return false;
+        const strong = document.createElement('strong');
+        strong.textContent = String(value);
+        cell.append(strong);
+      },
+    });
+    await flush();
+    expect(target.querySelector('[role=gridcell] strong')).not.toBeNull();
+    const ages = [...target.querySelectorAll('[role=gridcell]')].filter(
+      (cell) => cell.querySelector('strong') === null,
+    );
+    expect(ages.length).toBeGreaterThan(0);
+    expect(ages[0]?.textContent).not.toBe('');
+    demo.destroy();
+  });
 });
