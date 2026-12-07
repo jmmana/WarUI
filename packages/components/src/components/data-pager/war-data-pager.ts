@@ -4,7 +4,10 @@ import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   DEFAULT_PAGE_SIZE,
+  CONFIG_KEYS,
   DEFAULT_PAGE_SIZES,
+  PageCache,
+  visibleRows,
   gapTarget,
   pageCountOf,
   pageTokens,
@@ -62,6 +65,8 @@ export interface WarPageResult {
   hasPrevious?: boolean;
   cursor?: string;
 }
+
+const groups = new Map<string, Set<WarDataPager>>();
 
 const bool = {
   fromAttribute: (value: string | null) => value !== 'false',
@@ -128,6 +133,25 @@ const sizesConverter = {
  * @fires {CustomEvent<{ page: number }>} war-page-retry - Retry was pressed.
  * @fires {CustomEvent<Record<string, never>>} war-page-refresh - Refresh was pressed.
  * @fires {CustomEvent<Record<string, never>>} war-selection-clear - Clear selection was pressed.
+ * @attr {string} for - Id of a list, table body or grid in the same tree that receives the current slice of `items`.
+ * @attr {boolean} sync-url - Reflect page and size in the URL ("page", "size") and restore them on load.
+ * @attr {string} group - Pagers with the same group share page and size.
+ * @attr {string} sort-key - Signature of the sort; with reset-on "change" or "sort" a change returns to page one.
+ * @attr {string} filter-key - Signature of the filters; with reset-on "change" or "filter" a change returns to page one.
+ * @attr {number} cache - Maximum cached pages (0 disables); see cacheGet and cachePut.
+ * @attr {number} cache-ttl - Cache expiry in milliseconds (0 never expires).
+ * @attr {boolean} prefetch - Emit war-page-prefetch for the next page when idle.
+ * @attr {boolean} virtual - Emit war-page-rows with the row count of every page.
+ * @attr {string} export - "page", "all" or empty for both: shows export buttons that fire war-export.
+ * @attr {string} persist-key - Remember the page size in localStorage under this key.
+ * @fires {CustomEvent<{ page: number; pageSize: number; previousPage: number; previousPageSize: number; reason: string; source: string; total: number | undefined; range: { first: number; last: number; count: number } | undefined }>} war-pagechange - The page number changed (after war-page-changed).
+ * @fires {CustomEvent<{ page: number; pageSize: number; previousPage: number; previousPageSize: number; reason: string; source: string; total: number | undefined; range: { first: number; last: number; count: number } | undefined }>} war-sizechange - The page size changed (after war-pagechange).
+ * @fires {CustomEvent<{ kind: string; control: string; page: number; pageSize: number }>} war-interaction - A control was used; plain data for the host's own analytics.
+ * @fires {CustomEvent<{ scope: 'page' | 'all'; page: number; pageSize: number; total: number | undefined }>} war-export - Export requested; the host does the work.
+ * @fires {CustomEvent<{ page: number; pageSize: number; cursor: string | undefined }>} war-page-prefetch - The next page may be fetched ahead of time.
+ * @fires {CustomEvent<Record<string, never>>} war-page-prefetch-cancel - A pending prefetch is stale.
+ * @fires {CustomEvent<{ rows: number }>} war-page-rows - Row count of the page (virtual).
+ * @fires {CustomEvent<{ keys: string[] }>} war-config-error - `config` had unknown keys.
  * @attr {string} label - Accessible name of the navigation landmark (default: localized "Pagination").
  *
  * @fires {CustomEvent<{ page: number; pageSize: number; previousPage: number; previousPageSize: number; cursor: string | undefined; reason: 'first' | 'previous' | 'next' | 'last' | 'goto' | 'size' | 'reset'; source: 'ui' | 'api' | 'data'; requestId: number }>} war-page-change - A change is requested; cancelable. In controlled mode the host applies it.
@@ -158,6 +182,9 @@ const sizesConverter = {
  * @csspart hint - The large page size warning.
  * @csspart error - The error message.
  * @csspart retry - The retry button.
+ * @csspart export - The export buttons group.
+ * @csspart export-page - Export the current page.
+ * @csspart export-all - Export the whole set.
  * @csspart load-more - The load more button.
  *
  * @cssprop --war-data-pager-gap - Space between controls.
@@ -208,6 +235,18 @@ export class WarDataPager extends WarElement {
     updatedAt: { attribute: 'updated-at' },
     maxRecommended: { type: Number, attribute: 'max-recommended' },
     filteredTotal: { type: Number, attribute: 'filtered-total' },
+    forId: { attribute: 'for' },
+    syncUrl: { type: Boolean, attribute: 'sync-url' },
+    group: { reflect: true },
+    sortKey: { attribute: 'sort-key' },
+    filterKey: { attribute: 'filter-key' },
+    cache: { type: Number },
+    cacheTtl: { type: Number, attribute: 'cache-ttl' },
+    prefetch: { type: Boolean },
+    virtual: { type: Boolean },
+    exportOptions: { attribute: 'export' },
+    persistKey: { attribute: 'persist-key' },
+    config: { attribute: false },
   };
 
   declare page: number;
@@ -221,7 +260,7 @@ export class WarDataPager extends WarElement {
   declare loading: boolean;
   declare controlled: boolean;
   declare keepPosition: 'first-item' | 'start';
-  declare resetOn: 'change' | 'never';
+  declare resetOn: 'change' | 'never' | 'filter' | 'sort';
   declare resetKey: string | undefined;
   declare clamp: boolean;
   declare pageBase: 0 | 1;
@@ -252,6 +291,24 @@ export class WarDataPager extends WarElement {
   declare updatedAt: string | number | undefined;
   declare maxRecommended: number;
   declare filteredTotal: number | undefined;
+  declare forId: string | undefined;
+  declare syncUrl: boolean;
+  declare group: string | undefined;
+  declare sortKey: string | undefined;
+  declare filterKey: string | undefined;
+  declare cache: number;
+  declare cacheTtl: number;
+  declare prefetch: boolean;
+  declare virtual: boolean;
+  declare exportOptions: string | undefined;
+  declare persistKey: string | undefined;
+  /** One options object for sizes, labels and layout; unknown keys fire `war-config-error`. */
+  declare config: Record<string, unknown> | undefined;
+  private pageCache = new PageCache<unknown>();
+  private registeredGroup: string | undefined;
+  private prefetchKey = '';
+  private prefetchTimer: ReturnType<typeof setTimeout> | undefined;
+  private prefetchOpen = false;
   private failed: { page: number; pageSize: number } | undefined;
 
   private readonly i18n = new LocalizeController(this);
@@ -306,6 +363,200 @@ export class WarDataPager extends WarElement {
     this.updatedAt = undefined;
     this.maxRecommended = 0;
     this.filteredTotal = undefined;
+    this.forId = undefined;
+    this.syncUrl = false;
+    this.group = undefined;
+    this.sortKey = undefined;
+    this.filterKey = undefined;
+    this.cache = 0;
+    this.cacheTtl = 0;
+    this.prefetch = false;
+    this.virtual = false;
+    this.exportOptions = undefined;
+    this.persistKey = undefined;
+    this.config = undefined;
+  }
+
+  // --- integration ---------------------------------------------------------
+
+  /** Cached value of a page (page-base units), or undefined when absent or expired. */
+  cacheGet(page: number, key = ''): unknown {
+    this.syncCache();
+    return this.pageCache.get(`${key}|${this.size}|${page}`);
+  }
+
+  cachePut(page: number, value: unknown, key = ''): void {
+    this.syncCache();
+    this.pageCache.set(`${key}|${this.size}|${page}`, value);
+  }
+
+  clearCache(): void {
+    this.pageCache.clear();
+  }
+
+  private syncCache(): void {
+    this.pageCache.limit = wholeOr(this.cache, 0);
+    this.pageCache.ttl = wholeOr(this.cacheTtl, 0);
+  }
+
+  /** Rows to render for a virtual list inside the current page. */
+  visibleRows(scrollTop: number, rowHeight: number, viewport: number) {
+    return visibleRows(
+      this.state.range?.count ?? 0,
+      scrollTop,
+      rowHeight,
+      viewport,
+    );
+  }
+
+  /** Asks the host to export; nothing is sent anywhere by the library. */
+  requestExport(scope: 'page' | 'all'): boolean {
+    const state = this.state;
+    return this.emit(
+      'export',
+      {
+        scope,
+        page: state.page,
+        pageSize: state.pageSize,
+        total: state.total,
+        range: state.range,
+      },
+      { cancelable: true },
+    );
+  }
+
+  private applyConfig(): void {
+    const unknown: string[] = [];
+    const target = this as unknown as Record<string, unknown>;
+    for (const [key, value] of Object.entries(this.config ?? {})) {
+      if ((CONFIG_KEYS as readonly string[]).includes(key)) target[key] = value;
+      else unknown.push(key);
+    }
+    if (unknown.length) this.emit('config-error', { keys: unknown });
+  }
+
+  private storageKey(): string | undefined {
+    return this.persistKey?.trim()
+      ? `war-data-pager:${this.persistKey}`
+      : undefined;
+  }
+
+  private restoreSize(): void {
+    const key = this.storageKey();
+    if (!key) return;
+    try {
+      const raw = localStorage.getItem(key);
+      const size = raw === null ? -1 : wholeOr(raw, -1);
+      if (size >= 0) this.pageSize = size;
+    } catch {
+      /* storage is optional */
+    }
+  }
+
+  private restoreUrl(): void {
+    const params = new URLSearchParams(window.location.search);
+    const page = params.get('page');
+    const size = params.get('size');
+    if (size !== null && wholeOr(size, -1) >= 0 && size.trim() !== '')
+      this.pageSize = wholeOr(size, this.size);
+    if (page !== null && page.trim() !== '' && wholeOr(page, -1) >= this.base)
+      this.page = wholeOr(page, this.base);
+  }
+
+  private afterApplied(detail: WarPageChange): void {
+    const state = this.state;
+    const pageMoved = detail.page !== detail.previousPage;
+    const sizeMoved = detail.pageSize !== detail.previousPageSize;
+    const extra = { ...detail, range: state.range, total: state.total };
+    if (pageMoved) this.emit('pagechange', extra);
+    if (sizeMoved) this.emit('sizechange', extra);
+    if (this.virtual)
+      this.emit('page-rows', {
+        rows: state.range?.count ?? 0,
+        range: state.range,
+      });
+    const key = this.storageKey();
+    if (key && sizeMoved) {
+      try {
+        localStorage.setItem(key, String(state.pageSize));
+      } catch {
+        /* storage is optional */
+      }
+    }
+    if (this.syncUrl) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('page', String(state.page));
+      url.searchParams.set('size', String(state.pageSize));
+      window.history.replaceState(window.history.state, '', url);
+    }
+    if (this.group) {
+      for (const other of groups.get(this.group) ?? []) {
+        if (other === this) continue;
+        other.page = state.page;
+        other.pageSize = state.pageSize;
+      }
+    }
+  }
+
+  private bindTarget(): void {
+    const id = this.forId?.trim();
+    if (!id || !this.items) return;
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const target = root.getElementById?.(id) as
+      (HTMLElement & { items?: unknown }) | null | undefined;
+    if (!target) return;
+    const state = this.state;
+    target.dataset.page = String(state.page);
+    target.dataset.pageSize = String(state.pageSize);
+    if ('items' in target) target.items = this.pageItems;
+    else if (['UL', 'OL', 'TBODY'].includes(target.tagName)) {
+      const tag = target.tagName === 'TBODY' ? 'tr' : 'li';
+      target.replaceChildren(
+        ...this.pageItems.map((item) => {
+          const row = target.ownerDocument.createElement(tag);
+          row.textContent = String(item);
+          return row;
+        }),
+      );
+    }
+  }
+
+  private schedulePrefetch(): void {
+    clearTimeout(this.prefetchTimer);
+    if (!this.prefetch || this.loading) return;
+    const state = this.state;
+    if (!state.hasNext) return;
+    const next = state.page + 1;
+    const key = `${next}|${state.pageSize}|${this.resetKey}|${this.filterKey}|${this.sortKey}`;
+    if (key === this.prefetchKey) return;
+    this.prefetchTimer = setTimeout(() => {
+      this.prefetchKey = key;
+      this.prefetchOpen = true;
+      this.emit('page-prefetch', {
+        page: next,
+        pageSize: state.pageSize,
+        cursor: this.cursor,
+      });
+    }, 0);
+  }
+
+  private cancelPrefetch(): void {
+    clearTimeout(this.prefetchTimer);
+    if (this.prefetchOpen) this.emit('page-prefetch-cancel', {});
+    this.prefetchOpen = false;
+    this.prefetchKey = '';
+  }
+
+  private interact(event: Event): void {
+    const path = event.composedPath() as HTMLElement[];
+    const hit = path.find((n) => n.getAttribute?.('part'));
+    const state = this.state;
+    this.emit('interaction', {
+      kind: event.type,
+      control: hit?.getAttribute('part')?.split(' ')[0] ?? 'base',
+      page: state.page,
+      pageSize: state.pageSize,
+    });
   }
 
   private narrow = false;
@@ -317,6 +568,7 @@ export class WarDataPager extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     window.addEventListener('keydown', this.onKey);
+    if (this.group) this.joinGroup();
     if (typeof ResizeObserver !== 'undefined') {
       this.resizer = new ResizeObserver(() => {
         const narrow =
@@ -334,6 +586,8 @@ export class WarDataPager extends WarElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     window.removeEventListener('keydown', this.onKey);
+    this.leaveGroup();
+    clearTimeout(this.prefetchTimer);
     this.resizer?.disconnect();
     this.sentinel?.disconnect();
     this.sentinel = undefined;
@@ -360,6 +614,26 @@ export class WarDataPager extends WarElement {
     event.preventDefault();
     this[hit.action]();
   };
+
+  private joinGroup(): void {
+    this.leaveGroup();
+    if (!this.group) return;
+    const set = groups.get(this.group) ?? new Set<WarDataPager>();
+    const peer = [...set][0];
+    set.add(this);
+    groups.set(this.group, set);
+    this.registeredGroup = this.group;
+    if (peer) {
+      this.page = peer.page;
+      this.pageSize = peer.pageSize;
+    }
+  }
+
+  private leaveGroup(): void {
+    if (!this.registeredGroup) return;
+    groups.get(this.registeredGroup)?.delete(this);
+    this.registeredGroup = undefined;
+  }
 
   private get isCompact(): boolean {
     return this.compact || this.narrow;
@@ -388,6 +662,8 @@ export class WarDataPager extends WarElement {
   }
 
   protected override updated(): void {
+    this.bindTarget();
+    this.schedulePrefetch();
     this.sentinel?.disconnect();
     this.sentinel = undefined;
     const mark = this.renderRoot.querySelector('.sentinel');
@@ -607,19 +883,28 @@ export class WarDataPager extends WarElement {
     this.page = detail.page;
     this.pageSize = size;
     this.emit('page-changed', detail);
+    this.afterApplied(detail);
     return this.state;
   }
 
   // --- lifecycle -----------------------------------------------------------
 
   protected override willUpdate(changed: PropertyValues<this>): void {
-    if (
-      changed.has('resetKey') &&
-      changed.get('resetKey') !== undefined &&
-      this.resetOn !== 'never' &&
-      this.index > 0
-    )
-      this.change('reset', 0, this.size, 'data');
+    if (changed.has('config')) this.applyConfig();
+    if (changed.has('persistKey')) this.restoreSize();
+    if (changed.has('syncUrl') && this.syncUrl) this.restoreUrl();
+    if (changed.has('group') && this.isConnected) this.joinGroup();
+    const reset = (name: 'resetKey' | 'filterKey' | 'sortKey') =>
+      changed.has(name) && changed.get(name) !== undefined;
+    const wants =
+      (reset('resetKey') && this.resetOn !== 'never') ||
+      (reset('filterKey') && ['change', 'filter'].includes(this.resetOn)) ||
+      (reset('sortKey') && ['change', 'sort'].includes(this.resetOn));
+    if (reset('resetKey') || reset('filterKey') || reset('sortKey')) {
+      this.clearCache();
+      this.cancelPrefetch();
+    }
+    if (wants && this.index > 0) this.change('reset', 0, this.size, 'data');
     const index = this.index;
     if (this.rawIndex === index && Number(this.page) === index + this.base) {
       this.lastCorrection = '';
@@ -1023,6 +1308,36 @@ export class WarDataPager extends WarElement {
           })}</span
         >`,
       );
+    if (this.exportOptions !== undefined) {
+      const scopes = this.exportOptions.trim().toLowerCase();
+      const page = scopes !== 'all';
+      const all = scopes !== 'page';
+      bits.push(
+        html`<span part="export"
+          >${
+            page
+              ? html`<button
+                  type="button"
+                  part="export-page"
+                  @click=${() => this.requestExport('page')}
+                >
+                  ${i18n.message('pagerExportPage')}
+                </button>`
+              : ''
+          }${
+            all
+              ? html`<button
+                  type="button"
+                  part="export-all"
+                  @click=${() => this.requestExport('all')}
+                >
+                  ${i18n.message('pagerExportAll')}
+                </button>`
+              : ''
+          }</span
+        >`,
+      );
+    }
     if (this.error)
       bits.push(
         html`<span part="error" role="alert"
@@ -1098,6 +1413,8 @@ export class WarDataPager extends WarElement {
       aria-label=${this.label.trim() || this.i18n.message('pagerLabel')}
       aria-busy=${this.loading ? 'true' : 'false'}
       data-appearance=${this.appearance}
+      @click=${(e: Event) => this.interact(e)}
+      @change=${(e: Event) => this.interact(e)}
     >
       ${tokens.map(section)}${this.renderExtras(state)}
       <span role="status" aria-live="polite" class="live"

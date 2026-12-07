@@ -10,6 +10,8 @@ namespace WarUI.Blazor.Generated;
 
 public sealed record WarDataPagerPageErrorDetail([property: JsonPropertyName("requestId")] double RequestId, [property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("message")] string Message);
 public sealed record WarDataPagerPageRetryDetail([property: JsonPropertyName("page")] double Page);
+public sealed record WarDataPagerInteractionDetail([property: JsonPropertyName("kind")] string Kind, [property: JsonPropertyName("control")] string Control, [property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("pageSize")] double PageSize);
+public sealed record WarDataPagerPageRowsDetail([property: JsonPropertyName("rows")] double Rows);
 
 public partial class WarDataPager : IAsyncDisposable
 {
@@ -60,10 +62,30 @@ public partial class WarDataPager : IAsyncDisposable
     [Parameter] public JsonElement? UpdatedAt { get; set; }
     [Parameter] public double? MaxRecommended { get; set; }
     [Parameter] public JsonElement? FilteredTotal { get; set; }
+    [Parameter] public string? ForId { get; set; }
+    [Parameter] public bool? SyncUrl { get; set; }
+    [Parameter] public string? Group { get; set; }
+    [Parameter] public string? SortKey { get; set; }
+    [Parameter] public string? FilterKey { get; set; }
+    [Parameter] public double? Cache { get; set; }
+    [Parameter] public double? CacheTtl { get; set; }
+    [Parameter] public bool? Prefetch { get; set; }
+    [Parameter] public bool? Virtual { get; set; }
+    [Parameter] public string? ExportOptions { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public JsonElement? Config { get; set; }
     [Parameter] public EventCallback<WarDataPagerPageErrorDetail> OnPageError { get; set; }
     [Parameter] public EventCallback<WarDataPagerPageRetryDetail> OnPageRetry { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageRefresh { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionClear { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPagechange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSizechange { get; set; }
+    [Parameter] public EventCallback<WarDataPagerInteractionDetail> OnInteraction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnExport { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPagePrefetch { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPagePrefetchCancel { get; set; }
+    [Parameter] public EventCallback<WarDataPagerPageRowsDetail> OnPageRows { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnConfigError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageChanged { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageCorrect { get; set; }
@@ -105,6 +127,17 @@ public partial class WarDataPager : IAsyncDisposable
         ["announce"] = Announce,
         ["selected-count"] = SelectedCount,
         ["max-recommended"] = MaxRecommended,
+        ["for"] = ForId,
+        ["sync-url"] = SyncUrl,
+        ["group"] = Group,
+        ["sort-key"] = SortKey,
+        ["filter-key"] = FilterKey,
+        ["cache"] = Cache,
+        ["cache-ttl"] = CacheTtl,
+        ["prefetch"] = Prefetch,
+        ["virtual"] = Virtual,
+        ["export"] = ExportOptions,
+        ["persist-key"] = PersistKey,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -119,6 +152,14 @@ public partial class WarDataPager : IAsyncDisposable
                 ["war-page-retry"] = nameof(ReceiveOnPageRetry),
                 ["war-page-refresh"] = nameof(ReceiveOnPageRefresh),
                 ["war-selection-clear"] = nameof(ReceiveOnSelectionClear),
+                ["war-pagechange"] = nameof(ReceiveOnPagechange),
+                ["war-sizechange"] = nameof(ReceiveOnSizechange),
+                ["war-interaction"] = nameof(ReceiveOnInteraction),
+                ["war-export"] = nameof(ReceiveOnExport),
+                ["war-page-prefetch"] = nameof(ReceiveOnPagePrefetch),
+                ["war-page-prefetch-cancel"] = nameof(ReceiveOnPagePrefetchCancel),
+                ["war-page-rows"] = nameof(ReceiveOnPageRows),
+                ["war-config-error"] = nameof(ReceiveOnConfigError),
                 ["war-page-change"] = nameof(ReceiveOnPageChange),
                 ["war-page-changed"] = nameof(ReceiveOnPageChanged),
                 ["war-page-correct"] = nameof(ReceiveOnPageCorrect),
@@ -169,6 +210,18 @@ public partial class WarDataPager : IAsyncDisposable
             ["updatedAt"] = UpdatedAt,
             ["maxRecommended"] = MaxRecommended,
             ["filteredTotal"] = FilteredTotal,
+            ["forId"] = ForId,
+            ["syncUrl"] = SyncUrl,
+            ["group"] = Group,
+            ["sortKey"] = SortKey,
+            ["filterKey"] = FilterKey,
+            ["cache"] = Cache,
+            ["cacheTtl"] = CacheTtl,
+            ["prefetch"] = Prefetch,
+            ["virtual"] = Virtual,
+            ["exportOptions"] = ExportOptions,
+            ["persistKey"] = PersistKey,
+            ["config"] = Config,
         });
     }
 
@@ -194,6 +247,54 @@ public partial class WarDataPager : IAsyncDisposable
     public async Task ReceiveOnSelectionClear(JsonElement detail)
     {
         await OnSelectionClear.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPagechange(JsonElement detail)
+    {
+        await OnPagechange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSizechange(JsonElement detail)
+    {
+        await OnSizechange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnInteraction(WarDataPagerInteractionDetail detail)
+    {
+        await OnInteraction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnExport(JsonElement detail)
+    {
+        await OnExport.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPagePrefetch(JsonElement detail)
+    {
+        await OnPagePrefetch.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPagePrefetchCancel(JsonElement detail)
+    {
+        await OnPagePrefetchCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPageRows(WarDataPagerPageRowsDetail detail)
+    {
+        await OnPageRows.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConfigError(JsonElement detail)
+    {
+        await OnConfigError.InvokeAsync(detail);
     }
 
     [JSInvokable]
