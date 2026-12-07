@@ -47,6 +47,13 @@ type NativeElement = HTMLElement & {
   checkedLabel?: string;
   respectReducedMotion?: boolean;
   announcement?: string;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  checkedIcon?: string;
+  indeterminateIcon?: string;
+  labelPosition?: 'end' | 'start';
+  labelAlign?: 'center' | 'top';
+  variant?: 'default' | 'accent' | 'subtle';
   animated?: boolean;
   transitionDuration?: number;
   showStateBadge?: boolean;
@@ -87,6 +94,13 @@ export interface WarTriStateCheckboxProps extends Omit<
   | 'checkedLabel'
   | 'respectReducedMotion'
   | 'announcement'
+  | 'theme'
+  | 'density'
+  | 'checkedIcon'
+  | 'indeterminateIcon'
+  | 'labelPosition'
+  | 'labelAlign'
+  | 'variant'
   | 'animated'
   | 'transitionDuration'
   | 'showStateBadge'
@@ -135,6 +149,13 @@ export interface WarTriStateCheckboxProps extends Omit<
   checkedLabel?: string;
   respectReducedMotion?: boolean;
   announcement?: string;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  checkedIcon?: string;
+  indeterminateIcon?: string;
+  labelPosition?: 'end' | 'start';
+  labelAlign?: 'center' | 'top';
+  variant?: 'default' | 'accent' | 'subtle';
   animated?: boolean;
   transitionDuration?: number;
   showStateBadge?: boolean;
@@ -198,6 +219,13 @@ export const WarTriStateCheckbox = forwardRef<
     checkedLabel,
     respectReducedMotion,
     announcement,
+    theme,
+    density,
+    checkedIcon,
+    indeterminateIcon,
+    labelPosition,
+    labelAlign,
+    variant,
     animated,
     transitionDuration,
     showStateBadge,
@@ -257,6 +285,14 @@ export const WarTriStateCheckbox = forwardRef<
     if (respectReducedMotion !== undefined)
       node.respectReducedMotion = respectReducedMotion;
     if (announcement !== undefined) node.announcement = announcement;
+    if (theme !== undefined) node.theme = theme;
+    if (density !== undefined) node.density = density;
+    if (checkedIcon !== undefined) node.checkedIcon = checkedIcon;
+    if (indeterminateIcon !== undefined)
+      node.indeterminateIcon = indeterminateIcon;
+    if (labelPosition !== undefined) node.labelPosition = labelPosition;
+    if (labelAlign !== undefined) node.labelAlign = labelAlign;
+    if (variant !== undefined) node.variant = variant;
     if (animated !== undefined) node.animated = animated;
     if (transitionDuration !== undefined)
       node.transitionDuration = transitionDuration;

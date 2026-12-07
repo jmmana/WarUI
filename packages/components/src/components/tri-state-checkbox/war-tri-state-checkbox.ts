@@ -86,6 +86,13 @@ export class WarTriStateCheckbox extends WarElement {
       attribute: 'respect-reduced-motion',
       reflect: true,
     },
+    theme: { type: String, reflect: true },
+    density: { type: String, reflect: true },
+    checkedIcon: { type: String, attribute: 'checked-icon' },
+    indeterminateIcon: { type: String, attribute: 'indeterminate-icon' },
+    labelPosition: { type: String, attribute: 'label-position', reflect: true },
+    labelAlign: { type: String, attribute: 'label-align', reflect: true },
+    variant: { type: String, reflect: true },
     announcement: { state: true },
     errorShown: { state: true },
   };
@@ -93,11 +100,77 @@ export class WarTriStateCheckbox extends WarElement {
   static override styles = css`
     :host {
       display: inline-block;
+      --_size: var(--war-tris-size, 1em);
+      --_gap: var(--war-tris-gap, 0.5em);
+      --_error: var(--war-tris-error-color, var(--war-color-danger, LinkText));
+    }
+    :host([theme='light']) {
+      color-scheme: light;
+    }
+    :host([theme='dark']) {
+      color-scheme: dark;
+    }
+    :host([theme='high-contrast']) {
+      --war-tris-border-color: CanvasText;
+      --war-tris-checked-bg: Highlight;
+      --war-tris-indicator-color: HighlightText;
+      --war-tris-focus-ring-color: CanvasText;
+    }
+    :host([theme='high-contrast']) [part='indicator'] {
+      border-width: 2px;
+    }
+    :host([density='compact']) {
+      --_gap: var(--war-tris-gap, 0.25em);
+    }
+    :host([density='spacious']) {
+      --_gap: var(--war-tris-gap, 0.85em);
+    }
+    :host([density='spacious']) button {
+      padding: 0.35em;
+    }
+    :host([label-position='start']) button {
+      flex-direction: row-reverse;
+    }
+    :host([label-align='top']) button {
+      align-items: flex-start;
+    }
+    :host([variant='accent']) {
+      --war-tris-checked-bg: var(--war-color-primary, Highlight);
+      --war-tris-indicator-color: var(--war-color-on-primary, HighlightText);
+    }
+    :host([variant='subtle']) [part='indicator'] {
+      border-color: color-mix(in srgb, currentColor 40%, transparent);
+    }
+    .base {
+      display: contents;
+    }
+    .box {
+      display: inline-flex;
+    }
+    [part='error'] {
+      color: var(--_error);
+    }
+    [part='description'],
+    [part='error'] {
+      font-size: 0.875em;
+    }
+    :host([invalid]) [part='indicator'] {
+      border-color: var(--_error);
+    }
+    :host([readonly]) [part='indicator'] {
+      border-style: dashed;
+    }
+    @media print {
+      [part='indicator'] {
+        border-color: CanvasText;
+        background: none;
+        print-color-adjust: exact;
+      }
     }
     button {
       display: inline-flex;
       align-items: center;
-      gap: 0.5em;
+      gap: var(--_gap);
       min-block-size: 24px;
       min-inline-size: 24px;
       padding: 0.125em;
@@ -127,8 +200,10 @@ export class WarTriStateCheckbox extends WarElement {
       border: 1px solid var(--war-tris-border-color, currentColor);
       color: var(--war-tris-indicator-color, inherit);
       border-radius: 0.2em;
-      inline-size: 1em;
-      block-size: 1em;
+      inline-size: var(--_size);
+      block-size: var(--_size);
+      border-radius: var(--war-tris-radius, 0.2em);
+      background: var(--war-tris-unchecked-bg, transparent);
       font-weight: bold;
     }
     button:not(:disabled):not([aria-readonly='true']):hover [part='indicator'] {
@@ -147,6 +222,9 @@ export class WarTriStateCheckbox extends WarElement {
     button[aria-checked='true'] [part='indicator'],
     button[aria-checked='mixed'] [part='indicator'] {
       background: var(--war-tris-checked-bg, transparent);
+    }
+    button[aria-checked='mixed'] [part='indicator'] {
+      background: var(--war-tris-indeterminate-bg, var(--war-tris-checked-bg, transparent));
     }
     @media (prefers-reduced-motion: reduce) {
       :host([respect-reduced-motion]) [part='indicator'] {
@@ -214,6 +292,13 @@ export class WarTriStateCheckbox extends WarElement {
   declare checkedLabel: string;
   declare respectReducedMotion: boolean;
   declare announcement: string;
+  declare theme: 'auto' | 'light' | 'dark' | 'high-contrast';
+  declare density: 'compact' | 'comfortable' | 'spacious';
+  declare checkedIcon: string;
+  declare indeterminateIcon: string;
+  declare labelPosition: 'end' | 'start';
+  declare labelAlign: 'center' | 'top';
+  declare variant: 'default' | 'accent' | 'subtle';
   declare animated: boolean;
   declare transitionDuration: number;
   declare showStateBadge: boolean;
@@ -267,6 +352,13 @@ export class WarTriStateCheckbox extends WarElement {
     this.checkedLabel = '';
     this.respectReducedMotion = true;
     this.announcement = '';
+    this.theme = 'auto';
+    this.density = 'comfortable';
+    this.checkedIcon = '✓';
+    this.indeterminateIcon = '−';
+    this.labelPosition = 'end';
+    this.labelAlign = 'center';
+    this.variant = 'default';
     this.animated = true;
     this.transitionDuration = 150;
     this.showStateBadge = false;
@@ -645,7 +737,7 @@ export class WarTriStateCheckbox extends WarElement {
     const state = this.getState();
     const label = this.label || this.localize.message('triStateCheckboxLabel');
     const stateText = this.stateText(state);
-    return html`<button
+    return html`<div part="base" class="base"><button
       part="control"
       type="button"
       role="checkbox"
@@ -654,7 +746,7 @@ export class WarTriStateCheckbox extends WarElement {
       aria-invalid=${String(this.showError() && !this.validity.valid)}
       aria-required=${String(this.required)}
       aria-label=${this.getAttribute('aria-label') || this.getAttribute('aria-labelledby') || this.internals?.labels?.length ? this.accessibleName() : nothing}
-      aria-describedby=${[this.description || this.showError() ? 'desc' : '', this.getAttribute('aria-describedby') ?? ''].filter(Boolean).join(' ') || nothing}
+      aria-describedby=${[this.description || this.querySelector(':scope > [slot=description]') ? 'desc' : '', this.showError() && !this.validity.valid ? 'err' : '', this.getAttribute('aria-describedby') ?? ''].filter(Boolean).join(' ') || nothing}
       ?disabled=${this.disabled || this.formDisabled}
       @click=${(event: MouseEvent) => this.step(event.shiftKey ? -1 : 1, event.detail ? 'pointer' : 'keyboard')}
       @keydown=${(event: KeyboardEvent) => {
@@ -666,17 +758,23 @@ export class WarTriStateCheckbox extends WarElement {
           this.errorShown = true;
       }}
     >
-      <span part="indicator" aria-hidden="true"
+      <span part="box" class="box"><span part="indicator" aria-hidden="true"
         style=${`transition: all ${this.animated ? this.transitionDuration : 0}ms`}
-        >${state === 'checked' ? '✓' : state === 'indeterminate' ? '−' : ''}</span
+        >${state === 'checked'
+          ? html`<slot name="checked-icon">${this.checkedIcon}</slot>`
+          : state === 'indeterminate'
+            ? html`<slot name="indeterminate-icon">${this.indeterminateIcon}</slot>`
+            : ''}</span></span
       >
       ${this.showStateBadge ? html`<span part="badge">${state}</span>` : nothing}
-      <span part="label">${label}${stateText ? html`<span class="sr-only">, ${stateText}</span>` : nothing}${this.required && this.showRequiredIndicator ? html`<span part="required" aria-hidden="true"> *</span>` : nothing}</span>
-    </button>${this.description || (this.showError() && !this.validity.valid)
-      ? html`<div id="desc" part="description">${this.showError() && !this.validity.valid ? this.validationMessage : this.description}</div>`
+      <span part="label"><slot>${label}</slot>${stateText ? html`<span class="sr-only">, ${stateText}</span>` : nothing}${this.required && this.showRequiredIndicator ? html`<span part="required" aria-hidden="true"> *</span>` : nothing}</span>
+    </button>${this.description || this.querySelector(':scope > [slot=description]')
+      ? html`<div id="desc" part="description"><slot name="description" @slotchange=${() => this.requestUpdate()}>${this.description}</slot></div>`
+      : nothing}${this.showError() && !this.validity.valid
+      ? html`<div id="err" part="error" role="alert"><slot name="error">${this.validationMessage}</slot></div>`
       : nothing}${this.announceChanges
       ? html`<span class="sr-only" role="status" aria-live="polite">${this.announcement}</span>`
-      : nothing}`;
+      : nothing}</div>`;
   }
 }
 
