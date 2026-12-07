@@ -1,5 +1,10 @@
-import { createGridLocale } from '@warlockcode/warui-core';
+import {
+  createGrid,
+  createGridLocale,
+  type GridLocale,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const locale = createGridLocale({ locale: 'fr-CA', fallbackLocales: ['fr'],
   onMissingTranslation: (e) => console.warn(e.key) });
@@ -34,16 +39,7 @@ export default {
     'Lookup falls back from fr-CA to fr to English, and reports missing keys.',
   expectedBehavior:
     'Overridden keys show fr-CA text and others show French. Without the fr catalog they show English and are logged. Strict mode shows markers.',
-  controls: [
-    { name: 'fr', label: 'Enable fr catalog', type: 'checkbox', default: true },
-    {
-      name: 'order',
-      label: 'Custom fallback order',
-      type: 'text',
-      default: '',
-    },
-    { name: 'strict', label: 'Strict mode', type: 'checkbox', default: false },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Property',
@@ -73,44 +69,92 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const log = doc.createElement('ul');
-    log.setAttribute('aria-label', 'Missing-key log');
-    const locale = createGridLocale({
-      locale: 'fr-CA',
-      strictTranslations: values.strict === true,
-      fallbackLocales: String(values.order)
-        .split(',')
-        .map((v) => v.trim())
-        .filter(Boolean),
-      onMissingTranslation: (e) => {
-        const item = doc.createElement('li');
-        item.textContent = `${e.key} (${e.locale})`;
-        log.append(item);
+    let useFr = true;
+    let order = '';
+    let strict = false;
+    let locale: GridLocale | undefined;
+
+    const demo = mountGridDemo<{ id: string }>(target, {
+      grid: createGrid<{ id: string }>({
+        batching: 'sync',
+        getRowId: (row) => row.id,
+        defaultColDef: { sortable: true },
+        rows: keys.map((id) => ({ id })),
+        columns: [
+          {
+            id: 'key',
+            header: 'Message key',
+            width: 180,
+            valueGetter: (r) => r.id,
+          },
+          {
+            id: 'text',
+            header: 'Translation (fr-CA)',
+            width: 280,
+            valueGetter: (r) => locale?.t(r.id) ?? '',
+          },
+          {
+            id: 'lang',
+            header: 'Language used',
+            valueGetter: (r) => locale?.getStringLang(r.id) ?? 'fr-CA',
+          },
+        ],
+      }),
+      label: 'Translated strings',
+      height: 220,
+      hideStatus: true,
+      renderCell(host, row, columnId) {
+        if (columnId !== 'text') return false;
+        host.lang = locale?.getStringLang(row.id) ?? 'fr-CA';
+        return false;
       },
     });
-    locale.registerLocale('fr-CA', frCa);
-    if (values.fr === true) locale.registerLocale('fr', fr);
-    // Keep only 3 keys overridden in fr-CA by dropping two.
-    locale.registerLocale('fr-CA', {
-      'sort.ascending': frCa['sort.ascending'],
-      'pager.next': frCa['pager.next'],
-      'pager.previous': frCa['pager.previous'],
+    demo.toggle('Enable fr catalog', useFr, (on) => {
+      useFr = on;
+      update();
     });
-    const chain = doc.createElement('p');
-    chain.setAttribute('role', 'status');
-    chain.textContent = `Chain: ${locale.getResolvedLocaleChain().join(' > ')}`;
-    const list = doc.createElement('ul');
-    list.setAttribute('aria-label', 'Translated strings');
-    list.lang = 'fr-CA';
-    for (const key of keys) {
-      const item = doc.createElement('li');
-      item.textContent = locale.t(key);
-      const lang = locale.getStringLang(key);
-      if (lang) item.lang = lang;
-      list.append(item);
+    demo.input('Custom fallback order', {}, (value) => {
+      order = value;
+      update();
+    });
+    demo.toggle('Strict mode', strict, (on) => {
+      strict = on;
+      update();
+    });
+    const chain = demo.output('Fallback chain', '', 'Locale chain');
+    const box = demo.box('Missing keys');
+    const log = doc.createElement('ul');
+    log.setAttribute('aria-label', 'Missing-key log');
+    box.append(log);
+
+    function update() {
+      log.replaceChildren();
+      locale = createGridLocale({
+        locale: 'fr-CA',
+        strictTranslations: strict,
+        fallbackLocales: order
+          .split(',')
+          .map((v) => v.trim())
+          .filter(Boolean),
+        onMissingTranslation: (e) => {
+          const item = doc.createElement('li');
+          item.textContent = `${e.key} (${e.locale})`;
+          log.append(item);
+        },
+      });
+      locale.registerLocale('fr-CA', frCa);
+      if (useFr) locale.registerLocale('fr', fr);
+      // Keep only 3 keys overridden in fr-CA by dropping two.
+      locale.registerLocale('fr-CA', {
+        'sort.ascending': frCa['sort.ascending'],
+        'pager.next': frCa['pager.next'],
+        'pager.previous': frCa['pager.previous'],
+      });
+      chain.value = `Chain: ${locale.getResolvedLocaleChain().join(' > ')}`;
+      demo.refresh();
     }
-    target.append(chain, list, log);
+    update();
   },
 } satisfies Example;

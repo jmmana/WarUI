@@ -12,5 +12,5 @@ test('shows one total per currency and a single total for a fixed code', async (
   await page.getByLabel('Per-row currency field').uncheck();
   await expect(totals.getByRole('listitem')).toHaveCount(1);
   await page.getByLabel('currencySign').selectOption('accounting');
-  await expect(page.getByRole('table', { name: 'Expenses' })).toBeVisible();
+  await expect(page.getByRole('grid', { name: 'Expenses' })).toBeVisible();
 });
