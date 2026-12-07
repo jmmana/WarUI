@@ -63,6 +63,8 @@ export interface GridViewOptions<TRow extends object> {
   }) => void;
   /** Text shown over the body when there are no rows. */
   readonly emptyText?: string;
+  /** Called when an edit is refused because the view is busy (see setBusy). */
+  readonly onEditBlocked?: () => void;
 }
 
 export interface GridView<TRow extends object> {
@@ -77,6 +79,11 @@ export interface GridView<TRow extends object> {
   refresh(): void;
   /** Shows a message over the body, or hides it with undefined. */
   setMessage(text: string | undefined): void;
+  /**
+   * Marks the grid busy: aria-busy, the body inert, and the message over it.
+   * 'replace' hides the rows, 'dim' keeps them visible at reduced opacity, 'off' clears it.
+   */
+  setBusy(mode: 'off' | 'replace' | 'dim', text?: string): void;
   scrollToRow(index: number): void;
   /** Moves keyboard focus to the active cell. */
   focus(): void;
@@ -148,6 +155,7 @@ export function mountGridView<TRow extends object>(
   gridEl.setAttribute('aria-label', options.label);
   // The docs stage is a polite live region; a grid must not announce every redraw.
   gridEl.setAttribute('aria-live', 'off');
+  gridEl.setAttribute('aria-busy', 'false');
   if (mode === 'multiple') gridEl.setAttribute('aria-multiselectable', 'true');
   gridEl.style.setProperty('--wgd-height', `${options.height ?? 400}px`);
   const head = doc.createElement('div');
@@ -204,6 +212,7 @@ export function mountGridView<TRow extends object>(
   let message: string | undefined;
   let error: string | undefined;
   let disposedGrid = false;
+  let busyMode: 'off' | 'replace' | 'dim' = 'off';
   let scheduled = false;
   let frameRequest = 0;
   let destroyed = false;
@@ -709,6 +718,10 @@ export function mountGridView<TRow extends object>(
   ): boolean => {
     const column = columns[colIndex];
     const id = ids[rowIndex];
+    if (busyMode !== 'off') {
+      options.onEditBlocked?.();
+      return false;
+    }
     if (!editing || !column || id === undefined || disposedGrid) return false;
     let started = false;
     try {
@@ -1012,6 +1025,15 @@ export function mountGridView<TRow extends object>(
       }
     },
     refresh: render,
+    setBusy(mode, text) {
+      busyMode = mode;
+      gridEl.setAttribute('aria-busy', String(mode !== 'off'));
+      body.hidden = mode === 'replace';
+      body.inert = mode !== 'off';
+      body.style.opacity = mode === 'dim' ? '0.6' : '';
+      message = mode === 'off' ? undefined : text;
+      showOverlay();
+    },
     setMessage(text) {
       message = text;
       showOverlay();
