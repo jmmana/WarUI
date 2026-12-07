@@ -39,6 +39,20 @@ type NativeElement = HTMLElement & {
   passive?: boolean;
   closeButton?: string;
   closeLabel?: string;
+  modal?: boolean;
+  edge?: 'start' | 'end' | 'top' | 'bottom' | undefined;
+  adaptiveDim?: number | undefined;
+  adaptiveThreshold?: number;
+  tour?:
+    readonly { target: string; title?: string; text?: string }[] | undefined;
+  tourStep?: number;
+  focusContent?: boolean;
+  focusTarget?: string | undefined;
+  inertPage?: boolean;
+  inertScope?: string | undefined;
+  portal?: boolean;
+  routeRule?: 'keep' | 'close';
+  print?: 'hide' | 'show' | undefined;
   loading?: boolean;
   message?: string | undefined;
   detail?: string | undefined;
@@ -111,6 +125,21 @@ export class WarBackdrop {
   readonly passive = input<boolean>();
   readonly closeButton = input<string>();
   readonly closeLabel = input<string>();
+  readonly modal = input<boolean>();
+  readonly edge = input<'start' | 'end' | 'top' | 'bottom' | undefined>();
+  readonly adaptiveDim = input<number | undefined>();
+  readonly adaptiveThreshold = input<number>();
+  readonly tour = input<
+    readonly { target: string; title?: string; text?: string }[] | undefined
+  >();
+  readonly tourStep = input<number>();
+  readonly focusContent = input<boolean>();
+  readonly focusTarget = input<string | undefined>();
+  readonly inertPage = input<boolean>();
+  readonly inertScope = input<string | undefined>();
+  readonly portal = input<boolean>();
+  readonly routeRule = input<'keep' | 'close'>();
+  readonly print = input<'hide' | 'show' | undefined>();
   readonly loading = input<boolean>();
   readonly message = input<string | undefined>();
   readonly detail = input<string | undefined>();
@@ -220,6 +249,33 @@ export class WarBackdrop {
       if (closeButton !== undefined) control.closeButton = closeButton;
       const closeLabel = this.closeLabel();
       if (closeLabel !== undefined) control.closeLabel = closeLabel;
+      const modal = this.modal();
+      if (modal !== undefined) control.modal = modal;
+      const edge = this.edge();
+      if (edge !== undefined) control.edge = edge;
+      const adaptiveDim = this.adaptiveDim();
+      if (adaptiveDim !== undefined) control.adaptiveDim = adaptiveDim;
+      const adaptiveThreshold = this.adaptiveThreshold();
+      if (adaptiveThreshold !== undefined)
+        control.adaptiveThreshold = adaptiveThreshold;
+      const tour = this.tour();
+      if (tour !== undefined) control.tour = tour;
+      const tourStep = this.tourStep();
+      if (tourStep !== undefined) control.tourStep = tourStep;
+      const focusContent = this.focusContent();
+      if (focusContent !== undefined) control.focusContent = focusContent;
+      const focusTarget = this.focusTarget();
+      if (focusTarget !== undefined) control.focusTarget = focusTarget;
+      const inertPage = this.inertPage();
+      if (inertPage !== undefined) control.inertPage = inertPage;
+      const inertScope = this.inertScope();
+      if (inertScope !== undefined) control.inertScope = inertScope;
+      const portal = this.portal();
+      if (portal !== undefined) control.portal = portal;
+      const routeRule = this.routeRule();
+      if (routeRule !== undefined) control.routeRule = routeRule;
+      const print = this.print();
+      if (print !== undefined) control.print = print;
       const loading = this.loading();
       if (loading !== undefined) control.loading = loading;
       const message = this.message();
