@@ -3,6 +3,23 @@
 exports[`tracks the emitted WarGrid public declaration surface 1`] = `
 {
   "aggregation.d.ts": "export type GridAggregator = 'sum' | 'avg' | 'min' | 'max' | 'count';",
+  "backends.d.ts": "import { ColumnStoreError } from './page-codec.js';
+/** Storage the store spills pages to: OPFS, memory, or an injected native file-store bridge. Every write must replace the whole file atomically or throw. */
+export interface ColumnStoreBackend {
+    readonly kind: 'opfs' | 'memory' | 'bridge';
+    readonly persistent: boolean;
+    read(path: string): Promise<Uint8Array | undefined>;
+    write(path: string, bytes: Uint8Array): Promise<void>;
+    remove(path: string): Promise<void>;
+    list(prefix: string): Promise<readonly string[]>;
+}
+export declare function memoryBackend(): ColumnStoreBackend;
+export declare function fileStoreBridge(bridge: Pick<ColumnStoreBackend, 'read' | 'write' | 'remove' | 'list'>): ColumnStoreBackend;
+export declare function mapWriteError(error: unknown, path: string): ColumnStoreError;
+export declare function opfsBackend(options?: {
+    directory?: string;
+    getRoot?: () => Promise<FileSystemDirectoryHandle>;
+}): Promise<ColumnStoreBackend>;",
   "block-error.d.ts": "/** Context passed to a custom \`errorRowRenderer\`. */
 export interface ErrorRowContext {
     readonly blockIndex: number;
@@ -39,6 +56,146 @@ export declare class CapabilityMissingError extends Error {
     name: string;
     constructor(capability: GridCapability);
 }",
+  "column-store.d.ts": "import type { RemoteSource } from '../remote.js';
+import { type ColumnStoreBackend } from './backends.js';
+import { type ColumnStoreColumn, ColumnStoreError } from './page-codec.js';
+export interface ColumnStoreOptions {
+    readonly name: string;
+    readonly backend?: ColumnStoreBackend | 'auto';
+    readonly columns?: readonly ColumnStoreColumn[];
+    readonly pageRows?: number;
+    readonly maxResidentBytes: number;
+    readonly keepVersions?: number;
+    readonly onStorageError?: (error: ColumnStoreError) => void;
+}
+export interface StorageStats {
+    readonly backend: 'opfs' | 'memory' | 'bridge';
+    readonly persistent: boolean;
+    readonly committedVersion: number;
+    readonly rowCount: number;
+    readonly pageRows: number;
+    readonly totalPages: number;
+    readonly residentPages: number;
+    readonly residentBytes: number;
+    readonly maxResidentBytes: number;
+    readonly pendingRows: number;
+    readonly loads: number;
+    readonly evictions: number;
+    readonly uncachedReads: number;
+    readonly writes: number;
+    readonly failedWrites: number;
+}
+type Row = Readonly<Record<string, unknown>>;
+export interface ColumnStore {
+    getColumns(): readonly ColumnStoreColumn[];
+    getRowCount(): number;
+    append(rows: readonly Row[]): void;
+    commit(): Promise<number>;
+    readRows(start: number, count: number, options?: {
+        signal?: AbortSignal;
+    }): Promise<readonly Row[]>;
+    isResident(row: number): boolean;
+    getStorageStats(): StorageStats;
+    setMaxResidentBytes(bytes: number): void;
+    close(): void;
+}
+export declare function openColumnStore(options: ColumnStoreOptions): Promise<ColumnStore>;
+export declare function columnStoreSource(store: ColumnStore): RemoteSource<Row>;
+export {};",
+  "columnar-engine.d.ts": "import type { Unsubscribe } from '../state.js';
+import { type AggregateOp, type KernelBuild } from './wasm-kernel.js';
+import { type EngineErrorCode, type FallbackReason } from './worker-host.js';
+export type WasmBuild = 'auto' | KernelBuild;
+export declare class EngineError extends Error {
+    name: string;
+    readonly code: EngineErrorCode;
+    readonly generation?: number;
+    constructor(code: EngineErrorCode, message: string, options?: {
+        generation?: number;
+        cause?: unknown;
+    });
+}
+/** The part of \`Worker\` the engine uses. */
+export interface WorkerLike {
+    postMessage(message: unknown, transfer?: Transferable[]): void;
+    addEventListener(type: string, listener: (event: Event) => void): void;
+    terminate(): void;
+}
+export interface EngineCapabilities {
+    readonly webAssembly: boolean;
+    readonly memory64: boolean;
+    /** True when queries run in a worker created by \`createWorker\`. */
+    readonly worker: boolean;
+    readonly requestedBuild: WasmBuild;
+    readonly selectedBuild: KernelBuild;
+    /** Address-space ceiling of the selected build, capped by \`maxMemoryBytes\`. */
+    readonly capacityBytes: number;
+    readonly maxMemoryBytes: number;
+    readonly fallbackReason?: FallbackReason;
+}
+export interface ColumnarEngineOptions {
+    /** Build to use. \`auto\` (default) picks wasm64, then wasm32, then js. */
+    readonly wasmBuild?: WasmBuild;
+    /** Configurable memory ceiling. Defaults to 16 GiB; wasm32 is capped at 4 GiB. */
+    readonly maxMemoryBytes?: number;
+    /** Creates the worker that runs queries. Without it queries run in this thread. */
+    readonly createWorker?: () => WorkerLike;
+    /** Values per chunk; a cancelled query stops before its next chunk. */
+    readonly chunkSize?: number;
+    /** Capability simulation for demos and tests. */
+    readonly simulate?: {
+        readonly webAssembly?: boolean;
+        readonly memory64?: boolean;
+        /** Treat allocations above this many bytes as refused by the device. */
+        readonly allocationLimitBytes?: number;
+    };
+    readonly onEngineError?: (error: EngineError) => void;
+}
+export interface QueryResult {
+    readonly generation: number;
+    readonly op: AggregateOp;
+    readonly column: string;
+    readonly value: number | null;
+    readonly build: KernelBuild;
+    /** Measured time inside the worker, in milliseconds. */
+    readonly elapsedMs: number;
+    /** False when a newer result was already applied (the result is stale). */
+    readonly applied: boolean;
+}
+export interface QueryHandle {
+    readonly generation: number;
+    readonly result: Promise<QueryResult>;
+    /** Stops the query; its result never replaces another result. */
+    cancel(): void;
+}
+export interface ColumnarEngine {
+    getEngineCapabilities(): EngineCapabilities;
+    /** Resolves when the worker has instantiated the selected build. */
+    ready(): Promise<EngineCapabilities>;
+    load(columns: Readonly<Record<string, Float64Array | readonly (number | null)[]>>, options?: {
+        readonly transfer?: boolean;
+    }): Promise<{
+        readonly rows: number;
+    }>;
+    query(request: {
+        readonly op: AggregateOp;
+        readonly column: string;
+    }): QueryHandle;
+    /** The newest applied result. */
+    getLatestResult(): QueryResult | undefined;
+    onResult(listener: (result: QueryResult) => void): Unsubscribe;
+    dispose(): void;
+}
+/** Selects a build from the request and the detected (or simulated) support. */
+export declare function probeEngineCapabilities(options?: Pick<ColumnarEngineOptions, 'wasmBuild' | 'maxMemoryBytes' | 'simulate' | 'createWorker'>): EngineCapabilities;
+/** Runs the worker host in this thread; messages are structured-cloned like postMessage. */
+export declare function createInlineWorker(): WorkerLike;
+/**
+ * Creates the optional typed columnar engine. Queries run in a worker (or in
+ * this thread without \`createWorker\`) and results are keyed by generation, so
+ * a cancelled or superseded query never replaces a newer result.
+ */
+export declare function createColumnarEngine(options?: ColumnarEngineOptions): ColumnarEngine;",
   "command-log.d.ts": "import type { GridPipelineDescriptor } from './pipeline.js';
 import type { GridSort } from './state.js';
 export type GridCommand = {
@@ -258,6 +415,10 @@ export interface GridOptions<TRow extends object> {
     /** \`remote\` loads rows by index window from \`remoteSource\`. Defaults to \`local\`. */
     readonly rowModel?: 'local' | 'remote';
     readonly remoteSource?: RemoteSource<TRow>;
+    /** GRID-A01-F29: opened column store used as the remote row source. Pass \`rows: []\`. */
+    readonly columnStore?: import('./column-store/column-store.js').ColumnStore;
+    /** GRID-A01-F30: columnar engine used by \`aggregateColumn\` (wasm64, wasm32 or TypeScript fallback). */
+    readonly columnarEngine?: import('./columnar-engine/columnar-engine.js').ColumnarEngine;
     /** GRID-A20-F25: creates the worker that streaming exports and imports use with \`useWorker\`. */
     readonly createExportWorker?: () => StreamWorkerLike;
     /** How very large row counts map to scroll height. Defaults to 'scale'. */
@@ -585,6 +746,12 @@ export interface GridApi<TRow extends object> {
     isDisposed(): boolean;
     onDispose(release: () => void): Unsubscribe;
     dispose(): void;
+    /** GRID-A01-F29: the injected column store, if any. */
+    getColumnStore(): import('./column-store/column-store.js').ColumnStore | undefined;
+    /** GRID-A01-F30: the injected columnar engine, if any. */
+    getColumnarEngine(): import('./columnar-engine/columnar-engine.js').ColumnarEngine | undefined;
+    /** Aggregates a numeric column over all rows through the columnar engine, or in TypeScript when none is set. */
+    aggregateColumn(op: 'sum' | 'min' | 'max' | 'count', columnId: string): Promise<import('./storage-wiring.js').AggregateOutcome>;
 }
 /** Creates an isolated instance without a renderer or access to the DOM. */
 export declare function createGrid<TRow extends object, const F extends readonly GridFeature[]>(options: GridOptions<TRow> & {
@@ -2377,6 +2544,26 @@ export declare function parseNdjson(text: string, options?: NdjsonImportOptions)
 export declare function exportNdjson<TRow extends object>(grid: Pick<GridApi<TRow>, 'runExport'>, options?: Omit<JsonExportOptions, 'format'> & {
     readonly output?: 'string' | 'blob' | 'download';
 }): Promise<ExportResult>;",
+  "page-codec.d.ts": "export type ColumnStoreType = 'f64' | 'i32' | 'text';
+export interface ColumnStoreColumn {
+    readonly id: string;
+    readonly type: ColumnStoreType;
+}
+export type ColumnStoreErrorCode = 'quota' | 'write-failed' | 'read-failed' | 'corrupt-page' | 'corrupt-manifest' | 'persistence-unavailable' | 'closed' | 'invalid-option';
+export declare class ColumnStoreError extends Error {
+    name: string;
+    readonly code: ColumnStoreErrorCode;
+    readonly path?: string;
+    constructor(code: ColumnStoreErrorCode, message: string, options?: {
+        path?: string;
+        cause?: unknown;
+    });
+}
+export type PageValue = number | string | null;
+/** FNV-1a 32-bit checksum. */
+export declare function checksum(bytes: Uint8Array): number;
+export declare function encodePage(type: ColumnStoreType, values: readonly PageValue[]): Uint8Array;
+export declare function decodePage(type: ColumnStoreType, bytes: Uint8Array, path: string): PageValue[];",
   "pdf-export.d.ts": "/**
  * GRID-A20-F13: zero-dependency PDF export. A deterministic layout model
  * paginates the normalized export model (F23) into pages with a title,
@@ -3553,6 +3740,43 @@ export interface SubscribeOptions<T> {
     readonly fireImmediately?: boolean;
 }
 export type Unsubscribe = () => void;",
+  "storage-wiring.d.ts": "import type { ColumnStore } from './column-store/column-store.js';
+import type { AggregateOp } from './columnar-engine/wasm-kernel.js';
+import type { ColumnarEngine, QueryResult } from './columnar-engine/columnar-engine.js';
+import type { RemoteSource } from './remote.js';
+/** Minimal slice of the grid that the storage wiring needs. */
+export interface StorageHost<TRow extends object> {
+    getColumns(): readonly {
+        readonly id: string;
+        readonly field?: unknown;
+    }[];
+    getVisibleRows(): readonly TRow[];
+    getCellValue(row: TRow, columnId: string): unknown;
+}
+export interface StorageOptions {
+    /** GRID-A01-F29: an opened column store (memory, OPFS or native bridge). Used as the remote row source when no \`remoteSource\` is set. Pass \`rows: []\`. */
+    readonly columnStore?: ColumnStore;
+    /** GRID-A01-F30: a columnar engine (wasm64, wasm32 or the TypeScript fallback, chosen by the engine). Used by \`aggregateColumn\`. */
+    readonly columnarEngine?: ColumnarEngine;
+}
+export interface AggregateOutcome {
+    readonly value: number | null;
+    /** 'engine' ran in the columnar engine; 'ts' used the in-thread TypeScript reduction. */
+    readonly via: 'engine' | 'ts';
+    /** Engine build (wasm64, wasm32, js) when via is 'engine'. */
+    readonly build?: QueryResult['build'];
+    readonly elapsedMs: number;
+}
+export interface StorageApi {
+    getColumnStore(): ColumnStore | undefined;
+    getColumnarEngine(): ColumnarEngine | undefined;
+    /** Aggregates a numeric column over every row (the whole store in column-store mode, the visible rows otherwise). */
+    aggregateColumn(op: AggregateOp, columnId: string): Promise<AggregateOutcome>;
+}
+/** Adapts an opened store to the remote row-model contract without importing the store implementation. */
+export declare function storeRemoteSource<TRow extends object>(store: ColumnStore): RemoteSource<TRow>;
+export declare function reduceTs(op: AggregateOp, values: readonly (number | null)[]): number | null;
+export declare function createStorageApi<TRow extends object>(host: StorageHost<TRow>, options: StorageOptions): StorageApi;",
   "stream-codec.d.ts": "/**
  * GRID-A20-F25: chunk encoders and decoders for streaming export and import.
  *
@@ -4202,6 +4426,111 @@ export interface ViewportModel {
  */
 export declare function logicalScrollStart(scrollLeft: number, scrollWidth: number, clientWidth: number, direction: 'ltr' | 'rtl'): number;
 export declare function createViewportModel(options: ViewportModelOptions): ViewportModel;",
+  "wasm-kernel.d.ts": "/**
+ * Columnar aggregate kernels for GRID-A01-F30.
+ *
+ * The WebAssembly kernels are real wasm modules, emitted as bytes by the small
+ * encoder below (no wasm toolchain, no eval). Each module exports one memory
+ * plus \`sum\`, \`min\`, \`max\`, \`count\` and \`grow\`. The wasm32 build uses 32-bit
+ * memory addresses (4 GiB address space); the wasm64 build uses the Memory64
+ * proposal (64-bit addresses). The pure TypeScript kernel performs the same
+ * left-to-right additions, so all builds return bit-identical results.
+ */
+export type AggregateOp = 'sum' | 'min' | 'max' | 'count';
+export type KernelBuild = 'wasm64' | 'wasm32' | 'js';
+export declare const WASM_PAGE_BYTES = 65536;
+/** wasm32 addresses at most 65 536 pages = 4 GiB. */
+export declare const WASM32_MAX_BYTES: number;
+/** Default and maximum configurable ceiling of the Memory64 build: 16 GiB. */
+export declare const WASM64_MAX_BYTES: number;
+/** Emits the kernel module bytes for one build. */
+export declare function buildKernelModule(options: {
+    readonly memory64: boolean;
+    readonly maxPages: number;
+}): Uint8Array<ArrayBuffer>;
+/** Initial accumulator per operation. */
+export declare const initialValue: (op: AggregateOp) => number;
+/** Pure TypeScript kernel with the same evaluation order as the wasm kernels. */
+export declare function jsAggregate(op: AggregateOp, data: Float64Array, start: number, length: number, accumulator: number): number;
+/** A wasm kernel instance with typed helpers. */
+export interface WasmKernel {
+    readonly build: 'wasm64' | 'wasm32';
+    /** Grows memory to hold at least \`bytes\`. False when the engine refuses the allocation. */
+    ensureBytes(bytes: number): boolean;
+    byteLength(): number;
+    view(byteOffset: number, length: number): Float64Array;
+    run(op: AggregateOp, byteOffset: number, length: number, accumulator: number): number;
+}
+export declare function supportsWebAssembly(): boolean;
+/** True when this engine validates the Memory64 kernel. */
+export declare function supportsMemory64(): boolean;
+/** Instantiates one wasm build; \`ceilingBytes\` becomes the declared memory maximum. */
+export declare function instantiateKernel(build: 'wasm64' | 'wasm32', ceilingBytes: number): Promise<WasmKernel>;",
+  "worker-host.d.ts": "import { type AggregateOp, type KernelBuild } from './wasm-kernel.js';
+export type EngineErrorCode = 'instantiate-failed' | 'allocation-failed' | 'transfer' | 'worker-crashed' | 'not-loaded' | 'unknown-column' | 'invalid-request' | 'cancelled' | 'disposed' | 'internal';
+export type FallbackReason = 'memory64-unsupported' | 'webassembly-unsupported' | 'instantiate-failed' | 'allocation-failed';
+/** Messages from the engine to the worker host. */
+export type HostRequest = {
+    readonly type: 'init';
+    readonly build: KernelBuild;
+    readonly maxMemoryBytes: number;
+    readonly chunkSize: number;
+    readonly allocationLimitBytes?: number;
+} | {
+    readonly type: 'load';
+    readonly generation: number;
+    readonly columns: Readonly<Record<string, Float64Array>>;
+} | {
+    readonly type: 'query';
+    readonly generation: number;
+    readonly op: AggregateOp;
+    readonly column: string;
+} | {
+    readonly type: 'cancel';
+    readonly generation: number;
+};
+/** Messages from the worker host to the engine. */
+export type HostResponse = {
+    readonly type: 'ready';
+    readonly build: KernelBuild;
+    readonly capacityBytes: number;
+    readonly fallbackReason?: FallbackReason;
+} | {
+    readonly type: 'loaded';
+    readonly generation: number;
+    readonly rows: number;
+    readonly build: KernelBuild;
+    readonly capacityBytes: number;
+    readonly fallbackReason?: FallbackReason;
+    readonly requestedBytes: number;
+} | {
+    readonly type: 'result';
+    readonly generation: number;
+    readonly value: number | null;
+    readonly build: KernelBuild;
+    readonly elapsedMs: number;
+} | {
+    readonly type: 'cancelled';
+    readonly generation: number;
+} | {
+    readonly type: 'error';
+    readonly generation?: number;
+    readonly code: EngineErrorCode;
+    readonly message: string;
+};
+/** The part of a DedicatedWorkerGlobalScope the host needs. */
+export interface ColumnarWorkerScope {
+    postMessage(message: HostResponse): void;
+    addEventListener(type: 'message', listener: (event: {
+        readonly data: HostRequest;
+    }) => void): void;
+}
+/**
+ * Runs the columnar engine inside a worker: call it from the worker module with
+ * \`startColumnarWorker(self)\`. Queries run in chunks and yield between chunks,
+ * so a \`cancel\` message stops a running query before its next chunk.
+ */
+export declare function startColumnarWorker(scope: ColumnarWorkerScope): void;",
   "xlsx-export.d.ts": "import type { ColumnDef, GridApi } from './create-grid.js';
 import { type GridExportOptions } from './csv-export.js';
 import { type ExportBanner, type XlsxAutoFilterOptions, type XlsxHookContext, type XlsxNotesOptions, type XlsxProtectionOptions, type XlsxSheetBundle, type XlsxTableOptions, type XlsxWorkbookContext } from './xlsx-parts.js';
