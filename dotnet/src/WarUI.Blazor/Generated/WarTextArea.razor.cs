@@ -181,6 +181,14 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public string? Motion { get; set; }
     [Parameter] public bool? TouchTargets { get; set; }
     [Parameter] public string? ChangeSummary { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
+    [Parameter] public JsonElement? Brand { get; set; }
+    [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public JsonElement? ColorScale { get; set; }
+    [Parameter] public double? FontScale { get; set; }
+    [Parameter] public string? Nonce { get; set; }
+    [Parameter] public bool? StrictCsp { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaClear { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaCopy { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaFullscreen { get; set; }
@@ -237,6 +245,9 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnTextAreaKeydown { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaAnnounce { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaChangeSummary { get; set; }
+    [Parameter] public RenderFragment? LabelContent { get; set; }
+    [Parameter] public RenderFragment? TooltipContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
     [Parameter] public RenderFragment? PrefixContent { get; set; }
     [Parameter] public RenderFragment? SuffixContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
@@ -359,6 +370,10 @@ public partial class WarTextArea : IAsyncDisposable
         ["motion"] = Motion,
         ["touch-targets"] = TouchTargets,
         ["changeSummary"] = ChangeSummary,
+        ["theme"] = Theme,
+        ["font-scale"] = FontScale,
+        ["nonce"] = Nonce,
+        ["strict-csp"] = StrictCsp,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -595,6 +610,14 @@ public partial class WarTextArea : IAsyncDisposable
             ["motion"] = Motion,
             ["touchTargets"] = TouchTargets,
             ["changeSummary"] = ChangeSummary,
+            ["theme"] = Theme,
+            ["tokens"] = Tokens,
+            ["brand"] = Brand,
+            ["palette"] = Palette,
+            ["colorScale"] = ColorScale,
+            ["fontScale"] = FontScale,
+            ["nonce"] = Nonce,
+            ["strictCsp"] = StrictCsp,
         });
     }
 

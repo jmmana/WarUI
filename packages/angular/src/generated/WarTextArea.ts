@@ -229,7 +229,7 @@ type NativeElement = HTMLElement & {
   dictation?: boolean;
   readAloud?: boolean;
   size?: 'sm' | 'md' | 'lg';
-  density?: 'comfortable' | 'compact';
+  density?: 'compact' | 'comfortable' | 'spacious';
   variant?: 'outlined' | 'filled' | 'underline' | 'borderless';
   toolbar?:
     | readonly {
@@ -569,6 +569,30 @@ type NativeElement = HTMLElement & {
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
   changeSummary?: string;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  tokens?: Record<string, string> | undefined;
+  brand?:
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | undefined;
+  palette?:
+    | string
+    | {
+        kind: 'sequential' | 'diverging' | 'categorical';
+        colors: readonly string[];
+        colorBlindSafe?: boolean;
+      }
+    | undefined;
+  colorScale?:
+    'auto' | 'accessible' | 'sequential' | 'diverging' | 'categorical';
+  fontScale?: number;
+  nonce?: string;
+  strictCsp?: boolean;
 };
 
 @Component({
@@ -651,6 +675,9 @@ type NativeElement = HTMLElement & {
       (war-text-area-change-summary)="handleonTextAreaChangeSummary($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='label']"></ng-content>
+      <ng-content select="[slot='tooltip']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
       <ng-content select="[slot='prefix']"></ng-content>
       <ng-content select="[slot='suffix']"></ng-content>
       <ng-content select="[slot='header']"></ng-content>
@@ -888,7 +915,7 @@ export class WarTextArea implements ControlValueAccessor {
   readonly dictation = input<boolean>();
   readonly readAloud = input<boolean>();
   readonly size = input<'sm' | 'md' | 'lg'>();
-  readonly density = input<'comfortable' | 'compact'>();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
   readonly variant = input<
     'outlined' | 'filled' | 'underline' | 'borderless'
   >();
@@ -1259,6 +1286,33 @@ export class WarTextArea implements ControlValueAccessor {
   readonly motion = input<'auto' | 'reduce' | 'full'>();
   readonly touchTargets = input<boolean>();
   readonly changeSummary = input<string>();
+  readonly theme = input<'light' | 'dark' | 'auto' | 'high-contrast'>();
+  readonly tokens = input<Record<string, string> | undefined>();
+  readonly brand = input<
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | undefined
+  >();
+  readonly palette = input<
+    | string
+    | {
+        kind: 'sequential' | 'diverging' | 'categorical';
+        colors: readonly string[];
+        colorBlindSafe?: boolean;
+      }
+    | undefined
+  >();
+  readonly colorScale = input<
+    'auto' | 'accessible' | 'sequential' | 'diverging' | 'categorical'
+  >();
+  readonly fontScale = input<number>();
+  readonly nonce = input<string>();
+  readonly strictCsp = input<boolean>();
   readonly textAreaClear = output<CustomEvent<unknown>>();
   readonly textAreaCopy = output<CustomEvent<unknown>>();
   readonly textAreaFullscreen = output<CustomEvent<unknown>>();
@@ -1666,6 +1720,22 @@ export class WarTextArea implements ControlValueAccessor {
       if (touchTargets !== undefined) control.touchTargets = touchTargets;
       const changeSummary = this.changeSummary();
       if (changeSummary !== undefined) control.changeSummary = changeSummary;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const tokens = this.tokens();
+      if (tokens !== undefined) control.tokens = tokens;
+      const brand = this.brand();
+      if (brand !== undefined) control.brand = brand;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const colorScale = this.colorScale();
+      if (colorScale !== undefined) control.colorScale = colorScale;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const nonce = this.nonce();
+      if (nonce !== undefined) control.nonce = nonce;
+      const strictCsp = this.strictCsp();
+      if (strictCsp !== undefined) control.strictCsp = strictCsp;
     });
   }
 
