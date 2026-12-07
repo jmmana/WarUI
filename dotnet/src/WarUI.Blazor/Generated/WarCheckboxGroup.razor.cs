@@ -48,6 +48,15 @@ public partial class WarCheckboxGroup : IAsyncDisposable
     [Parameter] public bool? Counts { get; set; }
     [Parameter] public bool? Reorderable { get; set; }
     [Parameter] public bool? Roving { get; set; }
+    [Parameter] public bool? Announce { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public bool? KeyboardAlternatives { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TouchTargets { get; set; }
+    [Parameter] public bool? ChangeSummary { get; set; }
     [Parameter] public bool? Controlled { get; set; }
     [Parameter] public bool? Required { get; set; }
     [Parameter] public double? Min { get; set; }
@@ -56,6 +65,29 @@ public partial class WarCheckboxGroup : IAsyncDisposable
     [Parameter] public bool? RangeSelect { get; set; }
     [Parameter] public bool? KeepHidden { get; set; }
     [Parameter] public bool? ShowSummary { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? NumberLocale { get; set; }
+    [Parameter] public JsonElement? NumberOptions { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? DateFormat { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? Sort { get; set; }
+    [Parameter] public double? Truncate { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? Writing { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? Adapter { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public bool? Paused { get; set; }
+    [Parameter] public bool? Lazy { get; set; }
+    [Parameter] public bool? TestHooks { get; set; }
+    [Parameter] public bool? Diagnostics { get; set; }
     [Parameter] public JsonElement? RenderOption { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCheckboxGroupInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCheckboxGroupChange { get; set; }
@@ -90,6 +122,15 @@ public partial class WarCheckboxGroup : IAsyncDisposable
         ["counts"] = Counts,
         ["reorderable"] = Reorderable,
         ["roving"] = Roving,
+        ["announce"] = Announce,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["keyboard-alternatives"] = KeyboardAlternatives,
+        ["tooltip"] = Tooltip,
+        ["show-on-focus"] = ShowOnFocus,
+        ["motion"] = Motion,
+        ["touch-targets"] = TouchTargets,
+        ["change-summary"] = ChangeSummary,
         ["controlled"] = Controlled,
         ["required"] = Required,
         ["min"] = Min,
@@ -98,6 +139,22 @@ public partial class WarCheckboxGroup : IAsyncDisposable
         ["range-select"] = RangeSelect,
         ["keep-hidden"] = KeepHidden,
         ["show-summary"] = ShowSummary,
+        ["number-locale"] = NumberLocale,
+        ["numbering-system"] = NumberingSystem,
+        ["date-format"] = DateFormat,
+        ["time-zone"] = TimeZone,
+        ["calendar"] = Calendar,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["sort"] = Sort,
+        ["truncate"] = Truncate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing"] = Writing,
+        ["page-size"] = PageSize,
+        ["paused"] = Paused,
+        ["lazy"] = Lazy,
+        ["test-hooks"] = TestHooks,
+        ["diagnostics"] = Diagnostics,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -148,6 +205,15 @@ public partial class WarCheckboxGroup : IAsyncDisposable
             ["counts"] = Counts,
             ["reorderable"] = Reorderable,
             ["roving"] = Roving,
+            ["announce"] = Announce,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["keyboardAlternatives"] = KeyboardAlternatives,
+            ["tooltip"] = Tooltip,
+            ["showOnFocus"] = ShowOnFocus,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
+            ["changeSummary"] = ChangeSummary,
             ["controlled"] = Controlled,
             ["required"] = Required,
             ["min"] = Min,
@@ -156,6 +222,29 @@ public partial class WarCheckboxGroup : IAsyncDisposable
             ["rangeSelect"] = RangeSelect,
             ["keepHidden"] = KeepHidden,
             ["showSummary"] = ShowSummary,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["palette"] = Palette,
+            ["messages"] = Messages,
+            ["numberLocale"] = NumberLocale,
+            ["numberOptions"] = NumberOptions,
+            ["numberingSystem"] = NumberingSystem,
+            ["dateFormat"] = DateFormat,
+            ["timeZone"] = TimeZone,
+            ["calendar"] = Calendar,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["sort"] = Sort,
+            ["truncate"] = Truncate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writing"] = Writing,
+            ["clock"] = Clock,
+            ["adapter"] = Adapter,
+            ["pageSize"] = PageSize,
+            ["paused"] = Paused,
+            ["lazy"] = Lazy,
+            ["testHooks"] = TestHooks,
+            ["diagnostics"] = Diagnostics,
             ["renderOption"] = RenderOption,
         });
     }
