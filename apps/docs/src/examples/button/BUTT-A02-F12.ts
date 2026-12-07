@@ -5,11 +5,21 @@ import {
   choice,
 } from '../../lib/button-example.js';
 
-const localeLabels: Record<string, { lang: string; dir?: string; text: string }> = {
+const localeLabels: Record<
+  string,
+  { lang: string; dir?: string; text: string }
+> = {
   en: { lang: 'en', text: 'Download annual financial summary report' },
-  de: { lang: 'de', text: 'Datenschutzeinstellungen aktualisieren und speichern' },
+  de: {
+    lang: 'de',
+    text: 'Datenschutzeinstellungen aktualisieren und speichern',
+  },
   ja: { lang: 'ja', text: '年次財務レポートと設定を保存して続行する' },
-  ar: { lang: 'ar', dir: 'rtl', text: 'حفظ إعدادات الخصوصية والمتابعة إلى لوحة التحكم' },
+  ar: {
+    lang: 'ar',
+    dir: 'rtl',
+    text: 'حفظ إعدادات الخصوصية والمتابعة إلى لوحة التحكم',
+  },
 };
 
 export default buttonExample(
@@ -22,13 +32,30 @@ export default buttonExample(
       'In wrap mode the button grows vertically with lines, maxLines clamps with an ellipsis, iconAlign pins icons to center or top, and pill radius stays capped.',
     controls: [
       choice('overflow', 'Overflow', 'wrap', ['wrap', 'ellipsis', 'clip']),
-      { name: 'maxLines', label: 'maxLines (0 = unlimited)', type: 'number', default: 2, min: 0, max: 5 },
+      {
+        name: 'maxLines',
+        label: 'maxLines (0 = unlimited)',
+        type: 'number',
+        default: 2,
+        min: 0,
+        max: 5,
+      },
       choice('iconAlign', 'iconAlign', 'top', ['top', 'center']),
       choice('textAlign', 'textAlign', 'start', ['start', 'center', 'end']),
-      { name: 'containerWidth', label: 'Container width (px)', type: 'number', default: 180, min: 100, max: 360 },
+      {
+        name: 'containerWidth',
+        label: 'Container width (px)',
+        type: 'number',
+        default: 180,
+        min: 100,
+        max: 360,
+      },
       choice('locale', 'Locale preset', 'de', ['en', 'de', 'ja', 'ar']),
     ],
-    render(target, { overflow, maxLines, iconAlign, textAlign, containerWidth, locale }) {
+    render(
+      target,
+      { overflow, maxLines, iconAlign, textAlign, containerWidth, locale },
+    ) {
       const doc = target.ownerDocument;
       const preset = localeLabels[String(locale)] ?? localeLabels.de;
       const box = doc.createElement('div');

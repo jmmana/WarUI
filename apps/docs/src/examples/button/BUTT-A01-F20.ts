@@ -5,8 +5,23 @@ import {
   choice,
 } from '../../lib/button-example.js';
 
-const variants = ['solid', 'tonal', 'outlined', 'ghost', 'elevated', 'gradient'];
-const intents = ['primary', 'secondary', 'neutral', 'success', 'warning', 'danger', 'info'];
+const variants = [
+  'solid',
+  'tonal',
+  'outlined',
+  'ghost',
+  'elevated',
+  'gradient',
+];
+const intents = [
+  'primary',
+  'secondary',
+  'neutral',
+  'success',
+  'warning',
+  'danger',
+  'info',
+];
 
 export default buttonExample(
   {
@@ -17,7 +32,11 @@ export default buttonExample(
     expectedBehavior:
       'Switching colorScheme updates all buttons and elevated surface tints smoothly with no layout shift.',
     controls: [
-      choice('colorScheme', 'Color scheme', 'light', ['light', 'dark', 'system']),
+      choice('colorScheme', 'Color scheme', 'light', [
+        'light',
+        'dark',
+        'system',
+      ]),
     ],
     render(target, { colorScheme }) {
       const doc = target.ownerDocument;

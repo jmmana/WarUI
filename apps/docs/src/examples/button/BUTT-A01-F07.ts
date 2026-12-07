@@ -27,9 +27,26 @@ export default buttonExample(
       'The gradient updates live, highlights on hover, and reports the worst-case label contrast across both stops.',
     controls: [
       choice('intent', 'Intent', 'primary', intents),
-      { name: 'gradientFrom', label: 'Gradient from', type: 'text', default: '#2563eb' },
-      { name: 'gradientTo', label: 'Gradient to', type: 'text', default: '#7c3aed' },
-      { name: 'angle', label: 'Angle (deg)', type: 'number', default: 135, min: 0, max: 360 },
+      {
+        name: 'gradientFrom',
+        label: 'Gradient from',
+        type: 'text',
+        default: '#2563eb',
+      },
+      {
+        name: 'gradientTo',
+        label: 'Gradient to',
+        type: 'text',
+        default: '#7c3aed',
+      },
+      {
+        name: 'angle',
+        label: 'Angle (deg)',
+        type: 'number',
+        default: 135,
+        min: 0,
+        max: 360,
+      },
       check('showContrast', 'Show contrast readout', true),
     ],
     render(target, { intent, gradientFrom, gradientTo, angle, showContrast }) {

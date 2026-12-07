@@ -26,7 +26,11 @@ export default buttonExample(
       'Emulation removes shadows/gradients, renders ButtonText borders on every variant, LinkText on links, and Highlight on focus/pressed.',
     controls: [
       check('emulation', 'Forced-colors emulation', true),
-      choice('systemTheme', 'System theme', 'dark', ['dark', 'light', 'default']),
+      choice('systemTheme', 'System theme', 'dark', [
+        'dark',
+        'light',
+        'default',
+      ]),
     ],
     render(target, { emulation, systemTheme }) {
       const doc = target.ownerDocument;

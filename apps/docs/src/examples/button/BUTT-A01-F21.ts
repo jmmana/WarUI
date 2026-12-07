@@ -26,8 +26,7 @@ export default buttonExample(
         onDevWarning?: (w: { message: string }) => void;
       };
       const ctor = customElements.get('war-button') as
-        | { development?: boolean }
-        | undefined;
+        { development?: boolean } | undefined;
       if (ctor) ctor.development = true;
 
       el.textContent = 'Save';

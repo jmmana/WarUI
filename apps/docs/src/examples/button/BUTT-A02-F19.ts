@@ -18,7 +18,11 @@ export default buttonExample(
     expectedBehavior:
       'With stableWidth enabled, cycling Save -> Saving… -> Saved ✓ keeps the Cancel button stationary. Candidate spans remain aria-hidden.',
     controls: [
-      choice('mode', 'stableWidth mode', 'candidates', ['off', 'lock', 'candidates']),
+      choice('mode', 'stableWidth mode', 'candidates', [
+        'off',
+        'lock',
+        'candidates',
+      ]),
       choice('step', 'Active label', 'Save', [...cycleLabels]),
       check('loading', 'Loading', false),
     ],

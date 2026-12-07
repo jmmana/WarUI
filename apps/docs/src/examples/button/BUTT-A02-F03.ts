@@ -1,4 +1,9 @@
-import { BUTTON_DENSITY_DELTAS, BUTTON_SIZE_TOKENS, type WarButtonDensity, type WarButtonNamedSize } from '@warlockcode/warui';
+import {
+  BUTTON_DENSITY_DELTAS,
+  BUTTON_SIZE_TOKENS,
+  type WarButtonDensity,
+  type WarButtonNamedSize,
+} from '@warlockcode/warui';
 import {
   button,
   buttonExample,
@@ -57,8 +62,12 @@ export default buttonExample(
       target.append(grid, preview);
 
       if (showMetrics) {
-        const sTok = BUTTON_SIZE_TOKENS[String(size) as WarButtonNamedSize] ?? BUTTON_SIZE_TOKENS.md;
-        const dTok = BUTTON_DENSITY_DELTAS[String(density) as WarButtonDensity] ?? BUTTON_DENSITY_DELTAS.comfortable;
+        const sTok =
+          BUTTON_SIZE_TOKENS[String(size) as WarButtonNamedSize] ??
+          BUTTON_SIZE_TOKENS.md;
+        const dTok =
+          BUTTON_DENSITY_DELTAS[String(density) as WarButtonDensity] ??
+          BUTTON_DENSITY_DELTAS.comfortable;
         const note = doc.createElement('div');
         note.style.marginTop = 'var(--war-space-xs)';
         note.style.fontSize = 'var(--war-font-size-xs)';
