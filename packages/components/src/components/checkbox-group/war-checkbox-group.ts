@@ -5,6 +5,7 @@ import {
   type PropertyValues,
   type TemplateResult,
 } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
 import {
   formatDate,
   formatMessage,
@@ -16,6 +17,7 @@ import {
 } from '@warlockcode/warui-core';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { WarUITestMode } from '../../base/dev-warn.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   middleTruncateCheckboxLabel,
@@ -218,6 +220,11 @@ export class WarCheckboxGroup extends WarElement {
     writing: { type: String, reflect: true },
     clock: { attribute: false },
     adapter: { attribute: false },
+    pageSize: { type: Number, attribute: 'page-size' },
+    paused: { type: Boolean, reflect: true },
+    lazy: { type: Boolean, reflect: true },
+    testHooks: { type: Boolean, attribute: 'test-hooks' },
+    diagnostics: { type: Boolean, reflect: true },
     renderOption: { attribute: false },
   };
 
@@ -682,6 +689,23 @@ export class WarCheckboxGroup extends WarElement {
     :host(:lang(ar)) [part='label'] {
       line-height: var(--war-cbg-line-height, 1.8);
     }
+    :host([data-width='narrow']) [part='options'] {
+      grid-template-columns: minmax(0, 1fr) !important;
+      grid-auto-flow: row;
+    }
+    :host([data-width='narrow']) [part='description'],
+    :host([data-width='narrow']) [part='tags'] {
+      font-size: 0.75em;
+    }
+    [part='pager'] {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    [part='render-error'],
+    [part='feature'][data-state='failed'] {
+      color: var(--war-color-danger, currentColor);
+    }
   `;
 
   declare options: readonly unknown[];
@@ -750,9 +774,27 @@ export class WarCheckboxGroup extends WarElement {
   declare writing: 'horizontal' | 'vertical';
   declare clock: () => number;
   declare adapter?: (data: unknown) => readonly unknown[];
+  declare pageSize: number;
+  declare paused: boolean;
+  declare lazy: boolean;
+  declare testHooks: boolean;
+  declare diagnostics: boolean;
   declare renderOption?: (option: unknown) => string;
 
   private readonly localize = new LocalizeController(this);
+  private page = 0;
+  private visibleOnScreen = false;
+  private visibility?: IntersectionObserver;
+  private resize?: ResizeObserver;
+  private renderCount = 0;
+  private renderStart = 0;
+  private lastRenderMs = 0;
+  private renderFailure = false;
+  private readonly lastGoodCustom = new Map<unknown, unknown>();
+  private readonly features = new Map<string, 'loading' | 'ready' | 'failed'>();
+  private log: string[] = [];
+  private selectedSet = new Set<unknown>();
+  private renderedTotal = 0;
   private readonly internals =
     typeof this.attachInternals === 'function'
       ? this.attachInternals()
@@ -828,6 +870,11 @@ export class WarCheckboxGroup extends WarElement {
     this.rangeSelect = false;
     this.keepHidden = true;
     this.showSummary = false;
+    this.pageSize = 0;
+    this.paused = false;
+    this.lazy = false;
+    this.testHooks = false;
+    this.diagnostics = false;
     this.messages = {};
     this.numberLocale = '';
     this.numberOptions = {};
@@ -848,6 +895,14 @@ export class WarCheckboxGroup extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    this.renderStart = performance.now();
+    if (changed.has('options')) this.renderFailure = false;
+    if (
+      changed.has('options') ||
+      changed.has('query') ||
+      changed.has('pageSize')
+    )
+      this.page = 0;
     if (
       changed.has('options') ||
       changed.has('query') ||
@@ -882,6 +937,8 @@ export class WarCheckboxGroup extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    this.renderCount += 1;
+    this.lastRenderMs = performance.now() - this.renderStart;
     this.syncForm();
     this.syncAppearance();
     if (
@@ -1056,21 +1113,14 @@ export class WarCheckboxGroup extends WarElement {
     const selected = Array.isArray(this.value)
       ? this.value
       : this.internalValue;
-    const order: unknown[] = [];
-    const visit = (items: readonly WarCheckboxGroupOption[]): void => {
-      for (const item of items) {
-        order.push(item.value);
-        if (item.children) visit(item.children);
-      }
-    };
-    if (this.optionItems.length) visit(this.mappedOptions());
-    return order.length
-      ? [...selected].sort(
-          (left, right) =>
-            order.findIndex((item) => Object.is(item, left)) -
-            order.findIndex((item) => Object.is(item, right)),
-        )
-      : selected;
+    if (!selected.length || !this.optionItems.length) return selected;
+    const order = new Map<unknown, number>();
+    this.flatten(this.mappedOptions()).forEach((item, index) =>
+      order.set(item.value, index),
+    );
+    return [...selected].sort(
+      (left, right) => (order.get(left) ?? -1) - (order.get(right) ?? -1),
+    );
   }
 
   get selectedCount(): number {
@@ -1165,6 +1215,7 @@ export class WarCheckboxGroup extends WarElement {
         : Array.isArray(option.dependsOn)
           ? option.dependsOn
           : [option.dependsOn];
+    if (!dependencies.length) return false;
     const linked =
       this.linkedTo && typeof document !== 'undefined'
         ? (document.getElementById(this.linkedTo) as WarCheckboxGroup | null)
@@ -1196,6 +1247,7 @@ export class WarCheckboxGroup extends WarElement {
       );
     this.readMarkupData();
     this.restorePersistedValue();
+    this.observeLayout();
   }
 
   override disconnectedCallback(): void {
@@ -1217,6 +1269,9 @@ export class WarCheckboxGroup extends WarElement {
       );
     if (this.typeaheadTimer) clearTimeout(this.typeaheadTimer);
     if (this.announcementTimer) clearTimeout(this.announcementTimer);
+    this.visibility?.disconnect();
+    this.resize?.disconnect();
+    this.visibility = this.resize = undefined;
     super.disconnectedCallback();
   }
 
@@ -1324,6 +1379,116 @@ export class WarCheckboxGroup extends WarElement {
     } catch (error) {
       this.emit('checkbox-group-load-error', { error });
     }
+  }
+
+  private observeLayout(): void {
+    if (this.lazy && typeof IntersectionObserver !== 'undefined') {
+      this.visibility = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        this.visibleOnScreen = true;
+        this.visibility?.disconnect();
+        this.requestUpdate();
+      });
+      this.visibility.observe(this);
+    }
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resize = new ResizeObserver((entries) =>
+        this.applyWidth(entries[0]?.contentRect.width ?? 0),
+      );
+      this.resize.observe(this);
+    }
+  }
+
+  /** Records the container width class; hidden containers are ignored. */
+  applyWidth(width: number): void {
+    if (!(width > 0)) return;
+    const next = width < 320 ? 'narrow' : width < 640 ? 'medium' : 'wide';
+    if (this.getAttribute('data-width') !== next)
+      this.setAttribute('data-width', next);
+  }
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    this.log = [...(this.log ?? []).slice(-19), `war-${name}`];
+    return super.emit(name, detail, options);
+  }
+
+  /** Names of the last twenty events, oldest first. */
+  get eventLog(): readonly string[] {
+    return [...this.log];
+  }
+
+  get renderStats(): Readonly<{ renders: number; lastMs: number }> {
+    return { renders: this.renderCount, lastMs: this.lastRenderMs };
+  }
+
+  /** Serializable state for tests and bug reports. */
+  snapshot() {
+    return {
+      value: [...this.selectedValues],
+      selection: this.selectionState,
+      options: this.flatten(this.mappedOptions()).length,
+      invalidOptions: this.invalidOptionCount,
+      loading: this.loading,
+      disabled: this.disabled,
+      query: this.query,
+      page: this.page,
+    };
+  }
+
+  get invalidOptionCount(): number {
+    if (!Array.isArray(this.options)) return 1;
+    return (
+      this.mappedOptions().length - uniqueOptions(this.mappedOptions()).length
+    );
+  }
+
+  /** Loads an optional feature once; failures leave the group usable. */
+  async loadFeature<T>(
+    name: string,
+    loader: () => Promise<T>,
+  ): Promise<T | undefined> {
+    this.features.set(name, 'loading');
+    this.requestUpdate();
+    try {
+      const result = await loader();
+      this.features.set(name, 'ready');
+      return result;
+    } catch (error) {
+      this.features.set(name, 'failed');
+      this.emit('checkbox-group-error', { source: name, error });
+      return undefined;
+    } finally {
+      this.requestUpdate();
+    }
+  }
+
+  /** Clears the error state and renders custom content again. */
+  retry(): void {
+    this.renderFailure = false;
+    this.requestUpdate();
+  }
+
+  private customContent(option: WarCheckboxGroupOption): unknown {
+    try {
+      const content: unknown = this.renderOption?.(option);
+      this.lastGoodCustom.set(option.value, content);
+      return content;
+    } catch (error) {
+      if (!this.renderFailure) {
+        this.renderFailure = true;
+        this.emit('checkbox-group-error', { source: 'renderOption', error });
+        queueMicrotask(() => this.requestUpdate());
+      }
+      return this.lastGoodCustom.get(option.value);
+    }
+  }
+
+  protected override shouldUpdate(changed: PropertyValues<this>): boolean {
+    return !this.paused || changed.has('paused');
   }
 
   private restorePersistedValue(): void {
@@ -1666,10 +1831,13 @@ export class WarCheckboxGroup extends WarElement {
     if (!this.announce || this.announceLevel === 'off') return;
     this.pendingAnnouncement = message;
     if (this.announcementTimer) clearTimeout(this.announcementTimer);
-    this.announcementTimer = setTimeout(() => {
-      this.announcementTimer = undefined;
-      this.requestUpdate();
-    }, 80);
+    this.announcementTimer = setTimeout(
+      () => {
+        this.announcementTimer = undefined;
+        this.requestUpdate();
+      },
+      WarUITestMode.instantTransitions ? 0 : 80,
+    );
   }
 
   private toggle(value: unknown, checked: boolean, range = false): void {
@@ -1836,9 +2004,7 @@ export class WarCheckboxGroup extends WarElement {
     option: WarCheckboxGroupOption,
     index: number,
   ): TemplateResult {
-    const checked = this.selectedValues.some((value) =>
-      Object.is(value, option.value),
-    );
+    const checked = this.selectedSet.has(option.value);
     const linkedGroup =
       this.linkedTo && typeof document !== 'undefined'
         ? (document.getElementById(this.linkedTo) as WarCheckboxGroup | null)
@@ -1856,30 +2022,31 @@ export class WarCheckboxGroup extends WarElement {
     const disabled =
       this.isDisabled(option) ||
       !linkedMatch ||
-      (this.selectedValues.length >= this.effectiveMaximum && !checked) ||
-      (this.selectedValues.length <= this.effectiveMinimum && checked);
+      (this.selectedSet.size >= this.effectiveMaximum && !checked) ||
+      (this.selectedSet.size <= this.effectiveMinimum && checked);
     const id = `${this.id || 'checkbox-group'}-option-${index}`;
     const descriptionId = `${id}-description`;
     const image = safeImageSource(option.image);
     const tooltip =
       typeof option.tooltip === 'string' ? option.tooltip : this.tooltip;
-    const optionCount = this.flatten(
-      this.visibleOptions(this.mappedOptions()),
-    ).length;
-    const custom = this.renderOption?.(option);
+    const optionCount = this.renderedTotal;
+    const custom = this.customContent(option);
     const customTemplate =
       custom && typeof custom === 'object' && 'strings' in custom
         ? (custom as TemplateResult)
         : nothing;
-    const optionIndex = this.optionItems.findIndex((item) =>
-      Object.is((item as WarCheckboxGroupOption)?.value, option.value),
-    );
+    const optionIndex = this.reorderable
+      ? this.optionItems.findIndex((item) =>
+          Object.is((item as WarCheckboxGroupOption)?.value, option.value),
+        )
+      : index;
     const label = option.label || displayValue(option.value);
     return html`<label
       part="option"
       data-value-index=${index}
       data-variant=${this.variant}
       data-swatch=${index % 5}
+      data-testid=${this.testHooks ? `war-cbg-option-${displayValue(option.value)}` : nothing}
       data-checked=${checked ? 'true' : 'false'}
       data-disabled=${disabled ? 'true' : 'false'}
       data-label-position=${this.labelPosition}
@@ -1961,17 +2128,22 @@ export class WarCheckboxGroup extends WarElement {
   private renderOptionTemplates(
     options: readonly WarCheckboxGroupOption[],
     depth = 0,
-  ): TemplateResult[] {
-    const rendered: TemplateResult[] = [];
+  ): { key: unknown; template: TemplateResult }[] {
+    const rendered: { key: unknown; template: TemplateResult }[] = [];
     let activeGroup: string | undefined;
     options.forEach((option) => {
       if (option.group && option.group !== activeGroup) {
         activeGroup = option.group;
-        rendered.push(
-          html`<div part="heading" role="presentation">${activeGroup}</div>`,
-        );
+        rendered.push({
+          key: `heading:${activeGroup}`,
+          // prettier-ignore
+          template: html`<div part="heading" role="presentation">${activeGroup}</div>`,
+        });
       }
-      rendered.push(this.optionTemplate(option, this.renderedOptionIndex++));
+      rendered.push({
+        key: option.value,
+        template: this.optionTemplate(option, this.renderedOptionIndex++),
+      });
       if (option.children?.length)
         rendered.push(
           ...this.renderOptionTemplates(option.children, depth + 1),
@@ -1988,9 +2160,21 @@ export class WarCheckboxGroup extends WarElement {
     const limit = this.effectiveMaxVisible;
     const remainingCount =
       limit && !this.expanded ? Math.max(0, flatOptions.length - limit) : 0;
-    const renderedOptions = remainingCount
-      ? flatOptions.slice(0, limit)
-      : options;
+    this.selectedSet = new Set(this.selectedValues);
+    this.renderedTotal = flatOptions.length;
+    const size =
+      Number.isFinite(this.pageSize) && this.pageSize > 0
+        ? Math.floor(this.pageSize)
+        : 0;
+    const pages = size ? Math.max(1, Math.ceil(flatOptions.length / size)) : 1;
+    const page = Math.min(this.page, pages - 1);
+    const renderedOptions = size
+      ? flatOptions
+          .slice(page * size, (page + 1) * size)
+          .map((option) => ({ ...option, children: undefined }))
+      : remainingCount
+        ? flatOptions.slice(0, limit)
+        : options;
     const describedBy =
       [
         this.getAttribute('aria-describedby') ?? '',
@@ -2004,7 +2188,11 @@ export class WarCheckboxGroup extends WarElement {
       ]
         .filter(Boolean)
         .join(' ') || nothing;
-    this.renderedOptionIndex = 0;
+    this.renderedOptionIndex = size ? page * size : 0;
+    if (this.lazy && !this.visibleOnScreen && this.visibility)
+      return html`<div part="placeholder" role="status">
+        ${this.text('checkboxGroupLoading')}
+      </div>`;
     return html`<fieldset
       part="fieldset"
       ?disabled=${this.disabled}
@@ -2052,7 +2240,21 @@ export class WarCheckboxGroup extends WarElement {
           data-indicator=${this.indicator}
           dir=${this.textDirection}
         >
-          ${hasOptions ? (options.length ? this.renderOptionTemplates(renderedOptions) : html`<div part="empty"><slot name="empty">${this.text('checkboxGroupEmpty')}</slot></div>`) : html`<slot @slotchange=${() => this.readMarkupData()}></slot>`}
+          ${
+            hasOptions
+              ? options.length
+                ? repeat(
+                    this.renderOptionTemplates(renderedOptions),
+                    (item) => item.key,
+                    (item) => item.template,
+                  )
+                : html`<div part="empty">
+                    <slot name="empty">${this.text('checkboxGroupEmpty')}</slot>
+                  </div>`
+              : html`<slot @slotchange=${() => this.readMarkupData()}
+                  >${this.text('checkboxGroupNoData')}</slot
+                >`
+          }
         </div>
         ${
           remainingCount
@@ -2105,9 +2307,19 @@ export class WarCheckboxGroup extends WarElement {
         ${this.textAlternative !== 'off' ? html`<p id=${`${this.id || 'checkbox-group'}-text-alternative`} part="${this.textAlternative === 'sr-only' ? 'visually-hidden' : 'text-alternative'}">${this.describe()}</p>` : nothing}
         ${this.changeSummary ? html`<output part="change-summary">${this.describeChanges()}</output>` : nothing}
         ${this.announce ? html`<div part="announcement" aria-live=${this.announceLevel} aria-atomic="true">${this.pendingAnnouncement}</div>` : nothing}
+        ${size && pages > 1 ? html`<div part="pager"><button type="button" part="previous-page" ?disabled=${page === 0} @click=${() => this.showPage(page - 1)}>${this.text('checkboxGroupPrevious')}</button><span role="status">${this.text('checkboxGroupRange', { start: page * size + 1, end: Math.min(flatOptions.length, (page + 1) * size), total: flatOptions.length })}</span><button type="button" part="next-page" ?disabled=${page >= pages - 1} @click=${() => this.showPage(page + 1)}>${this.text('checkboxGroupNext')}</button></div>` : nothing}
+        ${this.renderFailure ? html`<div part="render-error" role="alert">${this.text('checkboxGroupRenderError')}<button type="button" @click=${() => this.retry()}>${this.text('checkboxGroupRetry')}</button></div>` : nothing}
+        ${this.invalidOptionCount ? html`<div part="invalid" role="status">${this.text('checkboxGroupInvalid', { count: this.invalidOptionCount })}</div>` : nothing}
+        ${[...this.features].map(([name, state]) => (state === 'ready' ? nothing : html`<div part="feature" data-state=${state} role="status">${this.text(state === 'loading' ? 'checkboxGroupLoading' : 'checkboxGroupFeatureFailed', { name })}</div>`))}
+        ${this.diagnostics ? html`<output part="diagnostics">renders: ${this.renderCount + 1} · previous: ${this.lastRenderMs.toFixed(1)} ms · options: ${flatOptions.length} · invalid: ${this.invalidOptionCount} · events: ${this.log.slice(-3).join(', ')}</output>` : nothing}
         <slot name="footer"></slot>
       </div>
     </fieldset>`;
+  }
+
+  private showPage(page: number): void {
+    this.page = Math.max(0, page);
+    this.requestUpdate();
   }
 
   private limitMessage(): string {

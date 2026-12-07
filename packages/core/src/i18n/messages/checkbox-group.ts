@@ -1,4 +1,13 @@
 export const en = {
+  checkboxGroupPrevious: 'Previous',
+  checkboxGroupNext: 'Next',
+  checkboxGroupRange: 'Showing {start}–{end} of {total}',
+  checkboxGroupRenderError: 'Some custom content could not be shown.',
+  checkboxGroupRetry: 'Retry',
+  checkboxGroupInvalid:
+    'Skipped invalid options: {count}. Check that each has a unique value.',
+  checkboxGroupFeatureFailed: '{name} is unavailable. The options still work.',
+  checkboxGroupNoData: 'No options yet. Add options to continue.',
   checkboxGroupResults: {
     type: 'plural',
     argument: 'count',
@@ -24,6 +33,17 @@ export const en = {
 } as const;
 
 export const es = {
+  checkboxGroupPrevious: 'Anterior',
+  checkboxGroupNext: 'Siguiente',
+  checkboxGroupRange: 'Mostrando {start}–{end} de {total}',
+  checkboxGroupRenderError:
+    'No se pudo mostrar parte del contenido personalizado.',
+  checkboxGroupRetry: 'Reintentar',
+  checkboxGroupInvalid:
+    'Opciones no válidas omitidas: {count}. Revisa que cada una tenga un valor único.',
+  checkboxGroupFeatureFailed:
+    '{name} no está disponible. Las opciones siguen funcionando.',
+  checkboxGroupNoData: 'Aún no hay opciones. Añade opciones para continuar.',
   checkboxGroupResults: {
     type: 'plural',
     argument: 'count',
