@@ -78,7 +78,7 @@ export function buttonLiveRegion(
   politeness: 'polite' | 'assertive',
 ): HTMLElement {
   let byDoc = regions.get(doc);
-  if (!byDoc) regions.set(doc, (byDoc = new Map()));
+  if (!byDoc) regions.set(doc, (byDoc = new Map<string, HTMLElement>()));
   let region = byDoc.get(politeness);
   if (!region?.isConnected) {
     region = doc.createElement('div');

@@ -47,7 +47,9 @@ test('A08-F08 toggle reports state and rejects label changes', async () => {
   button.label = 'Unmute';
   button.pressed = false;
   await button.updateComplete;
-  expect(warn.mock.calls[0]![0].code).toBe('toggle-label-change');
+  expect(warn).toHaveBeenCalledWith(
+    expect.objectContaining({ code: 'toggle-label-change' }),
+  );
 });
 
 test('A08-F09 menu button wires the popup and its keys', async () => {

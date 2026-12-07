@@ -38,7 +38,7 @@ test('A03-F01/F02 icons render in order and explicit props win', async () => {
 });
 
 test('A03-F03 icon-only without a name warns exactly once', async () => {
-  const warn = vi.fn();
+  const warn = vi.fn<(warning: { code: string }) => void>();
   const button = new WarButton();
   WarButton.development = true;
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -113,7 +113,7 @@ test('A03-F10..F12 badge, dot, max and compact', async () => {
 
 test('A03-F13/F14 avatar falls back to initials; image names the button', async () => {
   const avatar = await make({ 'avatar-name': 'Ada King Lovelace' });
-  expect(q(avatar, '[part=avatar]')!.textContent!.trim()).toBe('AL');
+  expect(q(avatar, '[part=avatar]')!.textContent.trim()).toBe('AL');
   const image = await make(
     { 'image-src': 'logo.png', 'image-alt': 'Acme' },
     '',

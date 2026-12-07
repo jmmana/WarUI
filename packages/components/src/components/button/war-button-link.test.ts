@@ -118,7 +118,7 @@ test('A06-F13..F17 submitter, external form, overrides and validation', async ()
   const seen: (string | null)[] = [];
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const submitter = (event as SubmitEvent).submitter as HTMLButtonElement;
+    const submitter = event.submitter as HTMLButtonElement;
     seen.push(
       submitter.name,
       submitter.value,
@@ -172,7 +172,7 @@ test('A06-F20/F21 typed props and one diagnostic per misuse', async () => {
   expect([good, bad]).toHaveLength(2);
   WarButton.development = true;
   vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const warn = vi.fn();
+  const warn = vi.fn<(warning: { message: string }) => void>();
   const button = await make({ onDevWarning: warn, target: '_blank' });
   button.requestUpdate();
   await button.updateComplete;

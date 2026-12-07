@@ -42,7 +42,9 @@ export interface ButtonPressHost extends HTMLElement {
   onHoldProgress?: (progress: number) => void;
   onHoldConfirm?: () => void;
   onHoldCancel?: (progress: number) => void;
-  onBeforeActivate?: (event: WarButtonPressEvent) => unknown;
+  onBeforeActivate?: (
+    event: WarButtonPressEvent,
+  ) => boolean | Promise<boolean> | void;
   onActivateIgnored?: (event: WarButtonIgnoredEvent) => void;
   onActivateVetoed?: (event: WarButtonVetoEvent) => void;
   onConfirmDisarm?: (reason: 'timeout' | 'escape' | 'blur') => void;

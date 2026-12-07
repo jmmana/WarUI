@@ -890,7 +890,9 @@ export class WarButton extends WarElement {
   declare onHoldProgress?: (progress: number) => void;
   declare onHoldConfirm?: () => void;
   declare onHoldCancel?: (progress: number) => void;
-  declare onBeforeActivate?: (event: WarButtonPressEvent) => unknown;
+  declare onBeforeActivate?: (
+    event: WarButtonPressEvent,
+  ) => boolean | Promise<boolean> | void;
   declare onActivateIgnored?: (event: WarButtonIgnoredEvent) => void;
   declare onActivateVetoed?: (event: WarButtonVetoEvent) => void;
   declare onConfirmDisarm?: (reason: 'timeout' | 'escape' | 'blur') => void;
