@@ -44,6 +44,10 @@ type NativeElement = HTMLElement & {
   transitionDuration?: number;
   ignoreModifiers?: boolean;
   density?: 'compact' | 'spacious' | undefined;
+  labelledBy?: string | undefined;
+  describedBy?: string | undefined;
+  announceChanges?: boolean;
+  respectReducedMotion?: boolean;
   pressed?: boolean;
   value?: string;
 };
@@ -103,6 +107,10 @@ export const WarToggleButton = defineComponent({
     density: {
       type: null as unknown as PropType<'compact' | 'spacious' | undefined>,
     },
+    labelledBy: { type: null as unknown as PropType<string | undefined> },
+    describedBy: { type: null as unknown as PropType<string | undefined> },
+    announceChanges: { type: Boolean, default: undefined },
+    respectReducedMotion: { type: Boolean, default: undefined },
     pressed: { type: Boolean, default: undefined },
     modelValue: String,
   },
@@ -172,6 +180,13 @@ export const WarToggleButton = defineComponent({
         if (props.ignoreModifiers !== undefined)
           node.ignoreModifiers = props.ignoreModifiers;
         if (props.density !== undefined) node.density = props.density;
+        if (props.labelledBy !== undefined) node.labelledBy = props.labelledBy;
+        if (props.describedBy !== undefined)
+          node.describedBy = props.describedBy;
+        if (props.announceChanges !== undefined)
+          node.announceChanges = props.announceChanges;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
         if (props.pressed !== undefined) node.pressed = props.pressed;
         if (props.modelValue !== undefined) node.value = props.modelValue;
       },

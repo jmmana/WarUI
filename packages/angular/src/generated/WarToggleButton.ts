@@ -49,6 +49,10 @@ type NativeElement = HTMLElement & {
   transitionDuration?: number;
   ignoreModifiers?: boolean;
   density?: 'compact' | 'spacious' | undefined;
+  labelledBy?: string | undefined;
+  describedBy?: string | undefined;
+  announceChanges?: boolean;
+  respectReducedMotion?: boolean;
   pressed?: boolean;
   value?: string;
 };
@@ -117,6 +121,10 @@ export class WarToggleButton implements ControlValueAccessor {
   readonly transitionDuration = input<number>();
   readonly ignoreModifiers = input<boolean>();
   readonly density = input<'compact' | 'spacious' | undefined>();
+  readonly labelledBy = input<string | undefined>();
+  readonly describedBy = input<string | undefined>();
+  readonly announceChanges = input<boolean>();
+  readonly respectReducedMotion = input<boolean>();
   readonly pressed = input<boolean>();
   readonly value = input<string>();
   readonly input =
@@ -205,6 +213,16 @@ export class WarToggleButton implements ControlValueAccessor {
         control.ignoreModifiers = ignoreModifiers;
       const density = this.density();
       if (density !== undefined) control.density = density;
+      const labelledBy = this.labelledBy();
+      if (labelledBy !== undefined) control.labelledBy = labelledBy;
+      const describedBy = this.describedBy();
+      if (describedBy !== undefined) control.describedBy = describedBy;
+      const announceChanges = this.announceChanges();
+      if (announceChanges !== undefined)
+        control.announceChanges = announceChanges;
+      const respectReducedMotion = this.respectReducedMotion();
+      if (respectReducedMotion !== undefined)
+        control.respectReducedMotion = respectReducedMotion;
       const pressed = this.pressed();
       if (pressed !== undefined) control.pressed = pressed;
       const value = this.value() ?? this.formValue();
