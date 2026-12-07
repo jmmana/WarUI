@@ -62,6 +62,38 @@ type NativeElement = HTMLElement & {
   exportOptions?: string | undefined;
   persistKey?: string | undefined;
   config?: Record<string, unknown> | undefined;
+  ariaLabelText?: string | undefined;
+  labelledBy?: string | undefined;
+  describedBy?: string | undefined;
+  announceLevel?: 'off' | 'polite' | 'verbose';
+  textAlternative?: boolean;
+  tooltip?: boolean;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
+  fontScale?: number | undefined;
+  locale?: string | undefined;
+  messages?: Record<string, string> | undefined;
+  numberingSystem?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  dateFormat?: 'short' | 'medium' | 'long' | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  abbreviate?: boolean;
+  bidi?: 'isolate' | 'plaintext' | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
+  maxOptions?: number;
+  renderBudget?: number;
+  lazyParts?: boolean;
+  resizeMode?: 'auto' | 'none';
+  minSize?: number | undefined;
+  clock?: (() => number) | undefined;
 };
 
 export interface WarDataPagerProps extends Omit<
@@ -119,6 +151,38 @@ export interface WarDataPagerProps extends Omit<
   | 'exportOptions'
   | 'persistKey'
   | 'config'
+  | 'ariaLabelText'
+  | 'labelledBy'
+  | 'describedBy'
+  | 'announceLevel'
+  | 'textAlternative'
+  | 'tooltip'
+  | 'showOnFocus'
+  | 'motion'
+  | 'touchTargets'
+  | 'size'
+  | 'density'
+  | 'theme'
+  | 'palette'
+  | 'fontScale'
+  | 'locale'
+  | 'messages'
+  | 'numberingSystem'
+  | 'calendar'
+  | 'timeZone'
+  | 'dateFormat'
+  | 'currency'
+  | 'unit'
+  | 'abbreviate'
+  | 'bidi'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'maxOptions'
+  | 'renderBudget'
+  | 'lazyParts'
+  | 'resizeMode'
+  | 'minSize'
+  | 'clock'
   | 'onPageError'
   | 'onPageRetry'
   | 'onPageRefresh'
@@ -134,6 +198,8 @@ export interface WarDataPagerProps extends Omit<
   | 'onPageChange'
   | 'onPageChanged'
   | 'onPageCorrect'
+  | 'onAnnounce'
+  | 'onLocalechange'
 > {
   page?: number;
   pageSize?: number;
@@ -188,6 +254,38 @@ export interface WarDataPagerProps extends Omit<
   exportOptions?: string | undefined;
   persistKey?: string | undefined;
   config?: Record<string, unknown> | undefined;
+  ariaLabelText?: string | undefined;
+  labelledBy?: string | undefined;
+  describedBy?: string | undefined;
+  announceLevel?: 'off' | 'polite' | 'verbose';
+  textAlternative?: boolean;
+  tooltip?: boolean;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
+  fontScale?: number | undefined;
+  locale?: string | undefined;
+  messages?: Record<string, string> | undefined;
+  numberingSystem?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  dateFormat?: 'short' | 'medium' | 'long' | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  abbreviate?: boolean;
+  bidi?: 'isolate' | 'plaintext' | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
+  maxOptions?: number;
+  renderBudget?: number;
+  lazyParts?: boolean;
+  resizeMode?: 'auto' | 'none';
+  minSize?: number | undefined;
+  clock?: (() => number) | undefined;
   onPageError?: (
     event: CustomEvent<{ requestId: number; page: number; message: string }>,
   ) => void;
@@ -277,6 +375,8 @@ export interface WarDataPagerProps extends Omit<
       reason: 'range' | 'invalid' | 'failed';
     }>,
   ) => void;
+  onAnnounce?: (event: CustomEvent<{ message: string }>) => void;
+  onLocalechange?: (event: CustomEvent<{ locale: string }>) => void;
 }
 
 export const WarDataPager = forwardRef<HTMLElement, WarDataPagerProps>(
@@ -335,6 +435,38 @@ export const WarDataPager = forwardRef<HTMLElement, WarDataPagerProps>(
       exportOptions,
       persistKey,
       config,
+      ariaLabelText,
+      labelledBy,
+      describedBy,
+      announceLevel,
+      textAlternative,
+      tooltip,
+      showOnFocus,
+      motion,
+      touchTargets,
+      size,
+      density,
+      theme,
+      palette,
+      fontScale,
+      locale,
+      messages,
+      numberingSystem,
+      calendar,
+      timeZone,
+      dateFormat,
+      currency,
+      unit,
+      abbreviate,
+      bidi,
+      pseudoLocale,
+      writingMode,
+      maxOptions,
+      renderBudget,
+      lazyParts,
+      resizeMode,
+      minSize,
+      clock,
       onPageError,
       onPageRetry,
       onPageRefresh,
@@ -350,6 +482,8 @@ export const WarDataPager = forwardRef<HTMLElement, WarDataPagerProps>(
       onPageChange,
       onPageChanged,
       onPageCorrect,
+      onAnnounce,
+      onLocalechange,
       ...attributes
     },
     ref,
@@ -413,6 +547,38 @@ export const WarDataPager = forwardRef<HTMLElement, WarDataPagerProps>(
       if (exportOptions !== undefined) node.exportOptions = exportOptions;
       if (persistKey !== undefined) node.persistKey = persistKey;
       if (config !== undefined) node.config = config;
+      if (ariaLabelText !== undefined) node.ariaLabelText = ariaLabelText;
+      if (labelledBy !== undefined) node.labelledBy = labelledBy;
+      if (describedBy !== undefined) node.describedBy = describedBy;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (tooltip !== undefined) node.tooltip = tooltip;
+      if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+      if (motion !== undefined) node.motion = motion;
+      if (touchTargets !== undefined) node.touchTargets = touchTargets;
+      if (size !== undefined) node.size = size;
+      if (density !== undefined) node.density = density;
+      if (theme !== undefined) node.theme = theme;
+      if (palette !== undefined) node.palette = palette;
+      if (fontScale !== undefined) node.fontScale = fontScale;
+      if (locale !== undefined) node.locale = locale;
+      if (messages !== undefined) node.messages = messages;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (abbreviate !== undefined) node.abbreviate = abbreviate;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (maxOptions !== undefined) node.maxOptions = maxOptions;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (lazyParts !== undefined) node.lazyParts = lazyParts;
+      if (resizeMode !== undefined) node.resizeMode = resizeMode;
+      if (minSize !== undefined) node.minSize = minSize;
+      if (clock !== undefined) node.clock = clock;
       const handleonPageError = (event: Event) => {
         onPageError?.(
           event as CustomEvent<{
@@ -566,6 +732,14 @@ export const WarDataPager = forwardRef<HTMLElement, WarDataPagerProps>(
         );
       };
       node.addEventListener('war-page-correct', handleonPageCorrect);
+      const handleonAnnounce = (event: Event) => {
+        onAnnounce?.(event as CustomEvent<{ message: string }>);
+      };
+      node.addEventListener('war-announce', handleonAnnounce);
+      const handleonLocalechange = (event: Event) => {
+        onLocalechange?.(event as CustomEvent<{ locale: string }>);
+      };
+      node.addEventListener('war-localechange', handleonLocalechange);
       return () => {
         node.removeEventListener('war-page-error', handleonPageError);
         node.removeEventListener('war-page-retry', handleonPageRetry);
@@ -585,6 +759,8 @@ export const WarDataPager = forwardRef<HTMLElement, WarDataPagerProps>(
         node.removeEventListener('war-page-change', handleonPageChange);
         node.removeEventListener('war-page-changed', handleonPageChanged);
         node.removeEventListener('war-page-correct', handleonPageCorrect);
+        node.removeEventListener('war-announce', handleonAnnounce);
+        node.removeEventListener('war-localechange', handleonLocalechange);
       };
     });
 
