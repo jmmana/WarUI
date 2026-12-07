@@ -15,3 +15,9 @@ export {
   type WarPinInputValueDetail,
   type WarPinInputVariant,
 } from './war-pin-input.js';
+export {
+  PIN_INPUT_KEYMAP,
+  describePinInput,
+  summarizePinInputChanges,
+  type PinInputKey,
+} from './pin-input-a11y.js';
