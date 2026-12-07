@@ -1,4 +1,10 @@
 export const en = {
+  checkboxGroupResults: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: '# result', other: '# results' },
+  },
+  checkboxGroupLinked: 'Unavailable based on linked selection',
   checkboxGroupSearch: 'Search options',
   checkboxGroupLoading: 'Loading options…',
   checkboxGroupEmpty: 'No options match your search.',
@@ -18,6 +24,12 @@ export const en = {
 } as const;
 
 export const es = {
+  checkboxGroupResults: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: '# resultado', other: '# resultados' },
+  },
+  checkboxGroupLinked: 'No disponible según la selección vinculada',
   checkboxGroupSearch: 'Buscar opciones',
   checkboxGroupLoading: 'Cargando opciones…',
   checkboxGroupEmpty: 'No hay opciones que coincidan con la búsqueda.',

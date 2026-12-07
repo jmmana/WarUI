@@ -13,3 +13,7 @@ export {
   type CheckboxGroupBrand,
   type CheckboxGroupBrandTheme,
 } from './checkbox-group-theme.js';
+export {
+  middleTruncateCheckboxLabel,
+  pseudoCheckboxGroupText,
+} from './checkbox-group-locale.js';

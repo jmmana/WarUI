@@ -5,9 +5,22 @@ import {
   type PropertyValues,
   type TemplateResult,
 } from 'lit';
+import {
+  formatDate,
+  formatMessage,
+  formatNumber,
+  formatRelativeTime,
+  validateMessage,
+  type Message,
+  type MessageValues,
+} from '@warlockcode/warui-core';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  middleTruncateCheckboxLabel,
+  pseudoCheckboxGroupText,
+} from './checkbox-group-locale.js';
 
 export interface WarCheckboxGroupOption {
   value?: unknown;
@@ -190,6 +203,20 @@ export class WarCheckboxGroup extends WarElement {
     theme: { type: String, reflect: true },
     density: { type: String, reflect: true },
     palette: { type: String, reflect: true },
+    messages: { attribute: false },
+    numberLocale: { type: String, attribute: 'number-locale' },
+    numberOptions: { attribute: false },
+    numberingSystem: { type: String, attribute: 'numbering-system' },
+    dateFormat: { type: String, attribute: 'date-format' },
+    timeZone: { type: String, attribute: 'time-zone' },
+    calendar: { type: String },
+    currency: { type: String },
+    unit: { type: String },
+    sort: { type: String, reflect: true },
+    truncate: { type: Number },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale', reflect: true },
+    writing: { type: String, reflect: true },
+    clock: { attribute: false },
     renderOption: { attribute: false },
   };
 
@@ -645,6 +672,15 @@ export class WarCheckboxGroup extends WarElement {
       border-inline-start: 0.25rem solid var(--war-cbg-accent);
       padding-inline-start: 0.5rem;
     }
+    :host([writing='vertical']) [part='options'] {
+      writing-mode: vertical-rl;
+      max-block-size: 20rem;
+    }
+    :host(:lang(th)) [part='label'],
+    :host(:lang(hi)) [part='label'],
+    :host(:lang(ar)) [part='label'] {
+      line-height: var(--war-cbg-line-height, 1.8);
+    }
   `;
 
   declare options: readonly unknown[];
@@ -698,6 +734,20 @@ export class WarCheckboxGroup extends WarElement {
   declare theme: '' | 'auto' | 'light' | 'dark' | 'high-contrast';
   declare density: '' | 'compact' | 'comfortable' | 'spacious';
   declare palette: '' | 'categorical' | 'sequential' | 'diverging';
+  declare messages: Readonly<Record<string, Message>>;
+  declare numberLocale: string;
+  declare numberOptions: Intl.NumberFormatOptions;
+  declare numberingSystem: string;
+  declare dateFormat: 'short' | 'medium' | 'long' | 'relative';
+  declare timeZone: string;
+  declare calendar: string;
+  declare currency: string;
+  declare unit: string;
+  declare sort: 'none' | 'asc' | 'desc';
+  declare truncate: number;
+  declare pseudoLocale: boolean;
+  declare writing: 'horizontal' | 'vertical';
+  declare clock: () => number;
   declare renderOption?: (option: unknown) => string;
 
   private readonly localize = new LocalizeController(this);
@@ -775,6 +825,20 @@ export class WarCheckboxGroup extends WarElement {
     this.rangeSelect = false;
     this.keepHidden = true;
     this.showSummary = false;
+    this.messages = {};
+    this.numberLocale = '';
+    this.numberOptions = {};
+    this.numberingSystem = '';
+    this.dateFormat = 'medium';
+    this.timeZone = '';
+    this.calendar = '';
+    this.currency = '';
+    this.unit = '';
+    this.sort = 'none';
+    this.truncate = 0;
+    this.pseudoLocale = false;
+    this.writing = 'horizontal';
+    this.clock = () => Date.now();
     this.theme = '';
     this.density = '';
     this.palette = '';
@@ -831,6 +895,83 @@ export class WarCheckboxGroup extends WarElement {
       );
       if (next.length !== this.selectedCount) this.applyValue(next, 'clear');
     }
+  }
+
+  /** Built-in text, honouring `messages` overrides and the pseudo-locale. */
+  private text(key: string, values?: MessageValues): string {
+    const override = this.messages?.[key];
+    const message =
+      override !== undefined && !validateMessage(override).length
+        ? formatMessage(override, this.localize.locale, values)
+        : this.localize.message(key, values);
+    return this.pseudoLocale ? pseudoCheckboxGroupText(message) : message;
+  }
+
+  private get formatLocale(): string {
+    const base = this.numberLocale || this.localize.locale;
+    try {
+      const options: Intl.LocaleOptions = {};
+      if (this.numberingSystem) options.numberingSystem = this.numberingSystem;
+      if (this.calendar) options.calendar = this.calendar;
+      return new Intl.Locale(base, options).toString();
+    } catch {
+      return this.localize.locale;
+    }
+  }
+
+  private get textDirection(): 'ltr' | 'rtl' {
+    return this.pseudoLocale ? 'rtl' : this.localize.direction;
+  }
+
+  /** Formats the count, amount and date of one option for the active locale. */
+  formatOptionValues(option: WarCheckboxGroupOption): string[] {
+    const locale = this.formatLocale;
+    const parts: string[] = [];
+    if (typeof option.amount === 'number') {
+      const options: Intl.NumberFormatOptions = this.currency
+        ? { style: 'currency', currency: this.currency }
+        : this.unit
+          ? { style: 'unit', unit: this.unit }
+          : this.numberOptions;
+      try {
+        parts.push(formatNumber(option.amount, locale, options));
+      } catch {
+        parts.push(formatNumber(option.amount, locale));
+      }
+    }
+    const raw = option.date;
+    if (typeof raw === 'string' || raw instanceof Date) {
+      const date = new Date(raw);
+      if (!Number.isNaN(date.getTime())) {
+        parts.push(
+          this.dateFormat === 'relative'
+            ? formatRelativeTime(
+                Math.round((date.getTime() - this.clock()) / 86_400_000),
+                'day',
+                locale,
+                { numeric: 'auto' },
+              )
+            : formatDate(date, locale, {
+                dateStyle: this.dateFormat,
+                timeZone: this.timeZone || undefined,
+              }),
+        );
+      }
+    }
+    return parts;
+  }
+
+  private sortOptions(
+    options: WarCheckboxGroupOption[],
+  ): WarCheckboxGroupOption[] {
+    if (this.sort !== 'asc' && this.sort !== 'desc') return options;
+    const collator = new Intl.Collator(this.localize.locale, { numeric: true });
+    const sign = this.sort === 'asc' ? 1 : -1;
+    return [...options].sort(
+      (a, b) =>
+        (a.group ?? '').localeCompare(b.group ?? '') ||
+        sign * collator.compare(a.label ?? '', b.label ?? ''),
+    );
   }
 
   private syncAppearance(): void {
@@ -1353,7 +1494,7 @@ export class WarCheckboxGroup extends WarElement {
     const query = (typeof this.query === 'string' ? this.query : '')
       .trim()
       .toLocaleLowerCase(this.localize.locale);
-    return uniqueOptions(options).flatMap((option) => {
+    return this.sortOptions(uniqueOptions(options)).flatMap((option) => {
       if (option.hidden) return [];
       const children = option.children
         ? this.visibleOptions(option.children)
@@ -1397,9 +1538,9 @@ export class WarCheckboxGroup extends WarElement {
       this.limitError =
         next.length < minimum
           ? minimum === 1 && this.required
-            ? this.localize.message('checkboxGroupRequired')
-            : this.localize.message('checkboxGroupMinimum', { count: minimum })
-          : this.localize.message('checkboxGroupMaximum', {
+            ? this.text('checkboxGroupRequired')
+            : this.text('checkboxGroupMinimum', { count: minimum })
+          : this.text('checkboxGroupMaximum', {
               count: this.effectiveMaximum,
             });
       this.emit('checkbox-group-limit', {
@@ -1451,11 +1592,11 @@ export class WarCheckboxGroup extends WarElement {
 
   describe(): string {
     const options = this.flatten(this.mappedOptions());
-    if (!options.length) return this.localize.message('checkboxGroupEmpty');
+    if (!options.length) return this.text('checkboxGroupEmpty');
     return options
       .map(
         (option) =>
-          `${option.label || displayValue(option.value)}${this.selectedValues.some((value) => Object.is(value, option.value)) ? `, ${this.localize.message('checkboxGroupSelectedMark')}` : ''}`,
+          `${option.label || displayValue(option.value)}${this.selectedValues.some((value) => Object.is(value, option.value)) ? `, ${this.text('checkboxGroupSelectedMark')}` : ''}`,
       )
       .join('. ');
   }
@@ -1470,7 +1611,7 @@ export class WarCheckboxGroup extends WarElement {
     const removed = previous.filter(
       (value) => !current.some((item) => Object.is(item, value)),
     ).length;
-    return this.localize.message('checkboxGroupChangeSummary', {
+    return this.text('checkboxGroupChangeSummary', {
       added,
       removed,
       count: current.length,
@@ -1549,9 +1690,8 @@ export class WarCheckboxGroup extends WarElement {
       ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(event.key)
     ) {
       event.preventDefault();
-      const direction = ['ArrowDown', 'ArrowRight'].includes(event.key)
-        ? 1
-        : -1;
+      const forward = this.textDirection === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+      const direction = ['ArrowDown', forward].includes(event.key) ? 1 : -1;
       const options = this.flatten(
         this.visibleOptions(this.mappedOptions()),
       ).filter((item) => !this.isDisabled(item));
@@ -1690,6 +1830,7 @@ export class WarCheckboxGroup extends WarElement {
     const optionIndex = this.optionItems.findIndex((item) =>
       Object.is((item as WarCheckboxGroupOption)?.value, option.value),
     );
+    const label = option.label || displayValue(option.value);
     return html`<label
       part="option"
       data-value-index=${index}
@@ -1758,11 +1899,13 @@ export class WarCheckboxGroup extends WarElement {
       <span part="content">
         ${image ? html`<img part="visual" src=${image} alt="" loading="lazy" />` : nothing}
         ${option.icon ? html`<span part="visual" aria-hidden="true">${option.icon}</span>` : nothing}
-        <span part="label"
-          >${option.label || displayValue(option.value)}${this.counts && typeof option.count === 'number' ? html` <span part="count" aria-label=${`${option.count} results`}>${option.count}</span>` : nothing}${!linkedMatch ? html`<span part="linked-status" role="status">Unavailable based on linked selection</span>` : nothing}</span
+        <span part="label" title=${this.truncate ? label : nothing}
+          ><bdi>${middleTruncateCheckboxLabel(label, this.truncate)}</bdi
+          >${this.counts && typeof option.count === 'number' ? html` <span part="count" aria-label=${this.text('checkboxGroupResults', { count: option.count })}>${formatNumber(option.count, this.formatLocale, this.numberOptions)}</span>` : nothing}${!linkedMatch ? html`<span part="linked-status" role="status">${this.text('checkboxGroupLinked')}</span>` : nothing}</span
         >
+        ${this.formatOptionValues(option).map((value) => html`<bdi part="formatted">${value}</bdi>`)}
         ${tooltip ? html`<span id=${`${id}-tooltip`} part="tooltip" role="tooltip"><slot name=${`tooltip-${displayValue(option.value)}`}>${tooltip}</slot></span>` : nothing}
-        ${option.description ? html`<span id=${descriptionId} part="description">${option.description}</span>` : nothing}
+        ${option.description ? html`<span id=${descriptionId} part="description"><bdi>${option.description}</bdi></span>` : nothing}
         ${option.tags?.length ? html`<span part="tags">${option.tags.map((tag) => html`<span part="tag">${tag}</span>`)}</span>` : nothing}
         ${option.metadata ? html`<span part="metadata">${Object.entries(option.metadata).map(([key, value]) => html`<span data-metadata-key=${key}>${key}: ${String(value)}</span>`)}</span>` : nothing}
         <slot name=${`option-${displayValue(option.value)}`}></slot>
@@ -1835,13 +1978,13 @@ export class WarCheckboxGroup extends WarElement {
         role="group"
         aria-label=${this.label || nothing}
         aria-disabled=${this.disabled ? 'true' : 'false'}
-        dir=${this.localize.direction}
+        dir=${this.textDirection}
       >
-        ${(this.showSelectAll || this.keyboardAlternatives) && hasOptions ? html`<label part="select-all"><input type="checkbox" .checked=${this.selectionState === 'all'} .indeterminate=${this.selectionState === 'partial'} .disabled=${this.disabled || !this.flatten(options).some((option) => !this.isDisabled(option))} @change=${(event: Event) => ((event.currentTarget as HTMLInputElement).checked ? this.selectAll() : this.clear())} />${this.localize.message('checkboxGroupSelectAll')}</label>` : nothing}
+        ${(this.showSelectAll || this.keyboardAlternatives) && hasOptions ? html`<label part="select-all"><input type="checkbox" .checked=${this.selectionState === 'all'} .indeterminate=${this.selectionState === 'partial'} .disabled=${this.disabled || !this.flatten(options).some((option) => !this.isDisabled(option))} @change=${(event: Event) => ((event.currentTarget as HTMLInputElement).checked ? this.selectAll() : this.clear())} />${this.text('checkboxGroupSelectAll')}</label>` : nothing}
         ${
           this.filterable
             ? html`<label part="search-label"
-                >${this.localize.message('checkboxGroupSearch')}<input
+                >${this.text('checkboxGroupSearch')}<input
                   type="search"
                   .value=${this.query}
                   @input=${(event: Event) => {
@@ -1852,20 +1995,20 @@ export class WarCheckboxGroup extends WarElement {
               /></label>`
             : nothing
         }
-        ${this.loading ? html`<div part="loading" role="status">${this.localize.message('checkboxGroupLoading')}</div>` : nothing}
+        ${this.loading ? html`<div part="loading" role="status">${this.text('checkboxGroupLoading')}</div>` : nothing}
         ${this.limitError || !this.valid ? html`<div part="error" role="alert">${this.limitError ?? this.limitMessage()}</div>` : nothing}
         ${this.error ? html`<div id=${`${this.id || 'checkbox-group'}-error`} part="validation-error" role="alert">${this.error}</div>` : nothing}
         ${this.warning ? html`<div id=${`${this.id || 'checkbox-group'}-warning`} part="validation-warning" role="status">${this.warning}</div>` : nothing}
         ${this.success ? html`<div id=${`${this.id || 'checkbox-group'}-success`} part="validation-success" role="status">${this.success}</div>` : nothing}
-        ${this.actions && this.selectedCount ? html`<div part="actions" role="toolbar" aria-label=${this.localize.message('checkboxGroupActions')}><slot name="actions"></slot></div>` : nothing}
+        ${this.actions && this.selectedCount ? html`<div part="actions" role="toolbar" aria-label=${this.text('checkboxGroupActions')}><slot name="actions"></slot></div>` : nothing}
         <div
           part="options"
           data-orientation=${this.orientation}
           data-size=${this.size}
           data-indicator=${this.indicator}
-          dir=${this.localize.direction}
+          dir=${this.textDirection}
         >
-          ${hasOptions ? (options.length ? this.renderOptionTemplates(renderedOptions) : html`<div part="empty"><slot name="empty">${this.localize.message('checkboxGroupEmpty')}</slot></div>`) : html`<slot></slot>`}
+          ${hasOptions ? (options.length ? this.renderOptionTemplates(renderedOptions) : html`<div part="empty"><slot name="empty">${this.text('checkboxGroupEmpty')}</slot></div>`) : html`<slot></slot>`}
         </div>
         ${
           remainingCount
@@ -1878,7 +2021,7 @@ export class WarCheckboxGroup extends WarElement {
                   this.requestUpdate();
                 }}
               >
-                ${this.localize.message('checkboxGroupShowMore', { count: remainingCount })}
+                ${this.text('checkboxGroupShowMore', { count: remainingCount })}
               </button>`
             : this.expanded && limit
               ? html`<button
@@ -1890,18 +2033,18 @@ export class WarCheckboxGroup extends WarElement {
                     this.requestUpdate();
                   }}
                 >
-                  ${this.localize.message('checkboxGroupShowLess')}
+                  ${this.text('checkboxGroupShowLess')}
                 </button>`
               : nothing
         }
-        ${this.hiddenSelectedCount ? html`<button part="clear-hidden" type="button" @click=${() => this.clearHiddenSelection()}>${this.localize.message('checkboxGroupClearHidden', { count: this.hiddenSelectedCount })}</button>` : nothing}
+        ${this.hiddenSelectedCount ? html`<button part="clear-hidden" type="button" @click=${() => this.clearHiddenSelection()}>${this.text('checkboxGroupClearHidden', { count: this.hiddenSelectedCount })}</button>` : nothing}
         ${
           this.showSummary
             ? html`<div
                 part="summary"
                 aria-live=${this.announce ? 'off' : 'polite'}
               >
-                ${this.localize.message('checkboxGroupSummary', { count: this.selectedCount, total: this.flatten(allOptions).length })}<span
+                ${this.text('checkboxGroupSummary', { count: this.selectedCount, total: this.flatten(allOptions).length })}<span
                   part="selected-chips"
                   >${this.selectedValues.map((value) => {
                     const option = this.flatten(allOptions).find((item) =>
@@ -1926,12 +2069,12 @@ export class WarCheckboxGroup extends WarElement {
   private limitMessage(): string {
     if (this.selectedCount < this.effectiveMinimum) {
       return this.required
-        ? this.localize.message('checkboxGroupRequired')
-        : this.localize.message('checkboxGroupMinimum', {
+        ? this.text('checkboxGroupRequired')
+        : this.text('checkboxGroupMinimum', {
             count: this.effectiveMinimum,
           });
     }
-    return this.localize.message('checkboxGroupMaximum', {
+    return this.text('checkboxGroupMaximum', {
       count: this.effectiveMaximum,
     });
   }

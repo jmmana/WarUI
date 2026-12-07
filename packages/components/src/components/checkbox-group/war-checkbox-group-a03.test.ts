@@ -99,7 +99,7 @@ describe('WarCheckboxGroup CHECK-A03 layout and appearance', () => {
     const group = await mount({ maxHeight: 180 });
     const options = group.shadowRoot?.querySelector('[part="options"]');
     expect(options?.getAttribute('style')).toContain('max-block-size: 180px');
-    expect(options?.getAttribute('style')).toContain('overflow:auto');
+    expect(options?.getAttribute('style')).toContain('overflow: auto');
   });
 
   it('CHECK-A03-F12 customizes the native checkbox indicator shape', async () => {
