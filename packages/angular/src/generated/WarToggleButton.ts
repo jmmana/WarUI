@@ -45,6 +45,11 @@ type NativeElement = HTMLElement & {
   appearance?: 'filled' | 'outlined' | 'soft' | undefined;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   shape?: 'circle' | 'rounded' | 'square' | 'pill' | undefined;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  variant?: 'outlined' | 'filled' | 'ghost' | 'soft' | undefined;
+  color?: 'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined;
+  align?: 'center' | 'start' | 'space-between' | undefined;
+  fullWidth?: boolean;
   animated?: boolean;
   transitionDuration?: number;
   ignoreModifiers?: boolean;
@@ -78,6 +83,10 @@ type NativeElement = HTMLElement & {
       <ng-content></ng-content>
       <ng-content select="[slot='start']"></ng-content>
       <ng-content select="[slot='end']"></ng-content>
+      <ng-content select="[slot='icon']"></ng-content>
+      <ng-content select="[slot='pressed-icon']"></ng-content>
+      <ng-content select="[slot='unpressed-icon']"></ng-content>
+      <ng-content select="[slot='suffix']"></ng-content>
     </war-toggle-button>
   `,
 })
@@ -117,6 +126,17 @@ export class WarToggleButton implements ControlValueAccessor {
   readonly shape = input<
     'circle' | 'rounded' | 'square' | 'pill' | undefined
   >();
+  readonly theme = input<
+    'auto' | 'light' | 'dark' | 'high-contrast' | undefined
+  >();
+  readonly variant = input<
+    'outlined' | 'filled' | 'ghost' | 'soft' | undefined
+  >();
+  readonly color = input<
+    'default' | 'primary' | 'success' | 'warning' | 'danger' | undefined
+  >();
+  readonly align = input<'center' | 'start' | 'space-between' | undefined>();
+  readonly fullWidth = input<boolean>();
   readonly animated = input<boolean>();
   readonly transitionDuration = input<number>();
   readonly ignoreModifiers = input<boolean>();
@@ -203,6 +223,16 @@ export class WarToggleButton implements ControlValueAccessor {
       if (size !== undefined) control.size = size;
       const shape = this.shape();
       if (shape !== undefined) control.shape = shape;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const color = this.color();
+      if (color !== undefined) control.color = color;
+      const align = this.align();
+      if (align !== undefined) control.align = align;
+      const fullWidth = this.fullWidth();
+      if (fullWidth !== undefined) control.fullWidth = fullWidth;
       const animated = this.animated();
       if (animated !== undefined) control.animated = animated;
       const transitionDuration = this.transitionDuration();

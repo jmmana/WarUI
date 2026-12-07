@@ -19,3 +19,4 @@ export {
   type WarToggleGroupSource,
   type WarToggleGroupSummary,
 } from './toggle-group-helpers.js';
+export { resolveTheme } from './toggle-button-visual.js';
