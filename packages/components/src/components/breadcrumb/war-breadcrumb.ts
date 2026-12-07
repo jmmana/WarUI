@@ -21,6 +21,21 @@ import {
   highlight,
   shortcutHelp,
 } from './breadcrumb-menu.js';
+import { keyed } from 'lit/directives/keyed.js';
+import {
+  addVisit,
+  applyPermissions,
+  buildJsonLd,
+  fileSeparator,
+  filesystemTrail,
+  formatTitle,
+  loadTrail,
+  pickPath,
+  runAdapter,
+  saveTrail,
+  stepsTrail,
+  type BreadcrumbAdapter,
+} from './breadcrumb-data.js';
 import { safeHref } from '../icon-button/icon-sanitizer.js';
 
 export type WarBreadcrumbTemplateResult = TemplateResult;
@@ -46,6 +61,7 @@ export interface WarBreadcrumbItem {
   iconOnly?: boolean;
   shortLabel?: string;
   priority?: number;
+  permission?: string;
   siblings?: WarBreadcrumbItem[];
   children?: WarBreadcrumbItem[];
   pinned?: boolean;
@@ -177,6 +193,32 @@ export class WarBreadcrumb extends WarElement {
     splitItems: { type: Boolean, attribute: 'split-items' },
     shortcuts: { type: Boolean },
     shortcutHelp: { type: Boolean, attribute: 'shortcut-help' },
+    structuredData: { type: Boolean, attribute: 'structured-data' },
+    jsonLd: { type: Boolean, attribute: 'json-ld' },
+    syncTitle: { type: Boolean, attribute: 'sync-title' },
+    titleTemplate: { type: String, attribute: 'title-template' },
+    titleSeparator: { type: String, attribute: 'title-separator' },
+    trailType: { type: String, attribute: 'trail-type', reflect: true },
+    historyLimit: { type: Number, attribute: 'history-limit' },
+    paths: { attribute: false },
+    pathStrategy: { type: String, attribute: 'path-strategy' },
+    canonical: { type: String },
+    entryPath: { type: String, attribute: 'entry-path' },
+    mode: { type: String, reflect: true },
+    rootStyle: { type: String, attribute: 'root-style' },
+    allowJump: { type: Boolean, attribute: 'allow-jump' },
+    linkGroup: { type: String, attribute: 'link-group' },
+    syncSelection: { type: Boolean, attribute: 'sync-selection' },
+    hooks: { attribute: false },
+    interaction: { type: Boolean },
+    transition: { type: String, reflect: true },
+    transitionDuration: { type: Number, attribute: 'transition-duration' },
+    adapter: { attribute: 'adapter' },
+    data: { attribute: false },
+    canAccess: { attribute: false },
+    deniedPolicy: { type: String, attribute: 'denied-policy' },
+    persistKey: { type: String, attribute: 'persist-key' },
+    storage: { type: String },
   };
 
   static override styles = css`
@@ -323,6 +365,34 @@ export class WarBreadcrumb extends WarElement {
     [part='menu'][data-placement='bottom-end'] {
       inset-inline-start: auto;
       inset-inline-end: 0;
+    }
+    :host([transition='fade']) li {
+      animation: war-breadcrumb-fade var(--war-breadcrumb-duration, 200ms)
+        ease-out;
+    }
+    :host([transition='slide']) li {
+      animation: war-breadcrumb-in var(--war-breadcrumb-duration, 200ms)
+        ease-out;
+    }
+    :host([transition='scale']) li {
+      animation: war-breadcrumb-scale var(--war-breadcrumb-duration, 200ms)
+        ease-out;
+    }
+    @keyframes war-breadcrumb-fade {
+      from {
+        opacity: 0;
+      }
+    }
+    @keyframes war-breadcrumb-scale {
+      from {
+        opacity: 0;
+        transform: scale(0.7);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :host([transition]) li {
+        animation: none;
+      }
     }
     :host([animate]) li {
       animation: war-breadcrumb-in var(--war-breadcrumb-duration, 200ms)
@@ -589,6 +659,39 @@ export class WarBreadcrumb extends WarElement {
   declare splitItems: boolean;
   declare shortcuts: boolean;
   declare shortcutHelp: boolean;
+  declare structuredData: boolean;
+  /** Keeps a schema.org JSON-LD script in the element's light DOM. */
+  declare jsonLd: boolean;
+  declare syncTitle: boolean;
+  /** `{current}` and `{trail}` are replaced; the trail is listed from the current step outward. */
+  declare titleTemplate: string;
+  declare titleSeparator: string;
+  declare trailType: 'location' | 'history' | 'attribute';
+  declare historyLimit: number;
+  declare paths:
+    Readonly<Record<string, readonly WarBreadcrumbItem[]>> | undefined;
+  declare pathStrategy: 'arrival' | 'canonical';
+  declare canonical: string;
+  declare entryPath: string;
+  declare mode: 'trail' | 'filesystem' | 'steps';
+  declare rootStyle: 'posix' | 'windows' | 'url';
+  declare allowJump: boolean;
+  declare linkGroup: string;
+  declare syncSelection: boolean;
+  /** Callbacks by event name, such as `breadcrumb-navigate`. */
+  declare hooks:
+    Readonly<Record<string, (detail: unknown) => void>> | undefined;
+  /** Also reports every event as `war-breadcrumb-interaction`. */
+  declare interaction: boolean;
+  declare transition: 'none' | 'fade' | 'slide' | 'scale';
+  declare transitionDuration: number;
+  declare adapter: string | BreadcrumbAdapter | undefined;
+  declare data: unknown;
+  declare canAccess:
+    ((permission: string, item: WarBreadcrumbItem) => boolean) | undefined;
+  declare deniedPolicy: 'hide' | 'dim' | 'text';
+  declare persistKey: string;
+  declare storage: 'local' | 'session' | 'memory';
 
   declare fromUrl: string | undefined;
   declare segmentLabels: Readonly<Record<string, string>>;
@@ -697,6 +800,27 @@ export class WarBreadcrumb extends WarElement {
     this.splitItems = false;
     this.shortcuts = false;
     this.shortcutHelp = false;
+    this.structuredData = false;
+    this.jsonLd = false;
+    this.syncTitle = false;
+    this.titleTemplate = '{trail}';
+    this.titleSeparator = ' | ';
+    this.trailType = 'location';
+    this.historyLimit = 6;
+    this.pathStrategy = 'arrival';
+    this.canonical = '';
+    this.entryPath = '';
+    this.mode = 'trail';
+    this.rootStyle = 'posix';
+    this.allowJump = true;
+    this.linkGroup = '';
+    this.syncSelection = false;
+    this.interaction = false;
+    this.transition = 'none';
+    this.transitionDuration = 200;
+    this.deniedPolicy = 'hide';
+    this.persistKey = '';
+    this.storage = 'memory';
     this.addEventListener('keydown', (event) => {
       if (this.shortcuts && !this.editing) this.onShortcut(event);
       if (this.upShortcut && event.altKey && event.key === 'ArrowUp') {
@@ -707,6 +831,120 @@ export class WarBreadcrumb extends WarElement {
   }
 
   private historyIndex: number | undefined;
+  private visited: readonly WarBreadcrumbItem[] = [];
+  private originalTitle: string | undefined;
+  private static readonly groups = new Map<string, Set<WarBreadcrumb>>();
+  private groupName = '';
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    const proceed = super.emit(name, detail, options);
+    if (name !== 'breadcrumb-interaction') {
+      try {
+        this.hooks?.[name]?.(detail);
+      } catch {
+        /* a hook must not break navigation */
+      }
+      if (this.interaction)
+        super.emit('breadcrumb-interaction', { type: name, detail });
+    }
+    return proceed;
+  }
+
+  /** Schema.org BreadcrumbList that matches the visible steps. */
+  getStructuredData(): Record<string, unknown> {
+    return buildJsonLd(this.model);
+  }
+
+  /** The document title the trail produces with the template. */
+  getTitle(): string {
+    return formatTitle(this.model, this.titleTemplate, this.titleSeparator);
+  }
+
+  /** Adds a page to the history type of trail. */
+  visit(item: WarBreadcrumbItem): void {
+    this.visited = addVisit(this.visited, item, this.historyLimit);
+    this.requestUpdate();
+  }
+
+  /** Loads the saved trail for `persist-key`; false when nothing is saved. */
+  restore(): boolean {
+    if (!this.persistKey) return false;
+    const saved = loadTrail(this.storage, this.persistKey);
+    if (!saved?.length) return false;
+    this.items = saved;
+    this.currentIndex = undefined;
+    return true;
+  }
+
+  private finalize(
+    base: readonly WarBreadcrumbItem[],
+  ): readonly WarBreadcrumbItem[] {
+    let items = [...base];
+    if (this.paths && Object.keys(this.paths).length) {
+      const picked = pickPath(
+        this.paths,
+        this.pathStrategy,
+        this.entryPath,
+        this.canonical,
+      );
+      if (picked) items = picked;
+    }
+    items = applyPermissions(items, this.canAccess, this.deniedPolicy);
+    if (this.mode === 'steps') {
+      const marked = items.findIndex((item) => item.current);
+      const current = this.currentIndex ?? (marked >= 0 ? marked : 0);
+      items = stepsTrail(
+        items,
+        current,
+        this.allowJump,
+        this.localize.message('breadcrumbStepLocked'),
+      );
+    } else if (this.mode === 'filesystem')
+      items = filesystemTrail(items, this.rootLabel, this.rootStyle);
+    if (this.trailType === 'history' && this.visited.length)
+      items = [...this.visited];
+    else if (this.trailType === 'attribute')
+      items = items.map((item) => {
+        const key = (item as { key?: string }).key;
+        return key ? { ...item, label: `${key}: ${item.label}` } : item;
+      });
+    return items;
+  }
+
+  private syncDocument(): void {
+    if (this.syncTitle) {
+      this.originalTitle ??= document.title;
+      document.title = this.getTitle();
+    } else if (this.originalTitle !== undefined) {
+      document.title = this.originalTitle;
+      this.originalTitle = undefined;
+    }
+    const existing = this.querySelector(
+      ':scope > script[data-war-breadcrumb-jsonld]',
+    );
+    if (this.jsonLd) {
+      const script = existing ?? document.createElement('script');
+      script.setAttribute('type', 'application/ld+json');
+      script.setAttribute('data-war-breadcrumb-jsonld', '');
+      script.textContent = JSON.stringify(this.getStructuredData());
+      if (!existing) this.append(script);
+    } else existing?.remove();
+    if (this.linkGroup !== this.groupName) {
+      WarBreadcrumb.groups.get(this.groupName)?.delete(this);
+      this.groupName = this.linkGroup;
+      if (this.linkGroup) {
+        const set = WarBreadcrumb.groups.get(this.linkGroup) ?? new Set();
+        set.add(this);
+        WarBreadcrumb.groups.set(this.linkGroup, set);
+      }
+    }
+    if (this.persistKey && this.model.length)
+      saveTrail(this.storage, this.persistKey, this.model);
+  }
   private menu:
     | {
         key: string;
@@ -1184,6 +1422,12 @@ export class WarBreadcrumb extends WarElement {
       }
     }
     this.currentIndex = index;
+    if (this.trailType === 'history') this.visit(item);
+    if (this.syncSelection && item.id !== undefined) {
+      this.currentId = item.id;
+      for (const peer of WarBreadcrumb.groups.get(this.linkGroup) ?? [])
+        if (peer !== this) peer.currentId = item.id;
+    }
     if (this.syncHistory) {
       try {
         history.pushState({ breadcrumbIndex: index }, '');
@@ -1349,10 +1593,15 @@ export class WarBreadcrumb extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    if (this.persistKey && !this.items.length) this.restore();
     window.addEventListener('popstate', this.onPopState);
-    this.disposables.add(() =>
-      window.removeEventListener('popstate', this.onPopState),
-    );
+    this.disposables.add(() => {
+      window.removeEventListener('popstate', this.onPopState);
+      WarBreadcrumb.groups.get(this.groupName)?.delete(this);
+      this.groupName = '';
+      if (this.originalTitle !== undefined) document.title = this.originalTitle;
+      this.originalTitle = undefined;
+    });
     if (typeof ResizeObserver === 'undefined') return;
     this.observer = new ResizeObserver((entries) => {
       const width = entries[0]?.contentRect.width ?? 0;
@@ -1389,17 +1638,10 @@ export class WarBreadcrumb extends WarElement {
       this.labelCache.clear();
       this.pending.clear();
     }
-    if (
-      changes.has('currentId') ||
-      changes.has('tree') ||
-      changes.has('idField') ||
-      changes.has('parentField') ||
-      changes.has('fromUrl') ||
-      changes.has('items') ||
-      changes.has('segmentLabels') ||
-      changes.has('labelFormatter')
-    ) {
-      if (this.currentId !== undefined && Array.isArray(this.tree)) {
+    {
+      if (this.adapter && this.data !== undefined) {
+        this.model = runAdapter(this.adapter, this.data);
+      } else if (this.currentId !== undefined && Array.isArray(this.tree)) {
         const result = hierarchyTrail(
           this.tree,
           this.currentId,
@@ -1422,11 +1664,13 @@ export class WarBreadcrumb extends WarElement {
             ? this.items
             : [];
       }
+      this.model = this.finalize(this.model);
     }
   }
 
   protected override updated(): void {
     this.bindSections();
+    this.syncDocument();
     if (this.overflowMode === 'scroll' && this.scrollToCurrent) {
       const current = this.renderRoot.querySelector('[aria-current]');
       (current as HTMLElement | null)?.scrollIntoView?.({
@@ -1574,7 +1818,14 @@ export class WarBreadcrumb extends WarElement {
     }
     return this.entries(items, currentIndex).map((entry, position) =>
       entry.kind === 'item'
-        ? this.renderItem(entry.item, entry.index, entry.index === currentIndex)
+        ? keyed(
+            `${entry.index}:${entry.item.label}`,
+            this.renderItem(
+              entry.item,
+              entry.index,
+              entry.index === currentIndex,
+            ),
+          )
         : this.renderGap(entry.hidden, position),
     );
   }
@@ -1648,7 +1899,7 @@ export class WarBreadcrumb extends WarElement {
     ]
       .filter(Boolean)
       .join(';');
-    return this.animated
+    return this.animated || this.transition !== 'none'
       ? `${value};--war-breadcrumb-duration:${this.animationDuration}ms`
       : value;
   }
@@ -1656,7 +1907,12 @@ export class WarBreadcrumb extends WarElement {
   private renderSeparator() {
     const custom = this.separatorTemplate?.();
     return html`<span part="separator" aria-hidden="true"
-      >${custom ?? this.separator}</span
+      >${
+        custom ??
+        (this.mode === 'filesystem'
+          ? fileSeparator(this.rootStyle, this.separator)
+          : this.separator)
+      }</span
     >`;
   }
 
