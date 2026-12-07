@@ -157,6 +157,7 @@ export function mountGridView<TRow extends object>(
   frame.className = 'wgd-frame';
   const gridEl = doc.createElement('div');
   gridEl.className = 'wgd-grid';
+  gridEl.tabIndex = -1;
   gridEl.setAttribute('role', 'grid');
   gridEl.setAttribute('aria-label', options.label);
   // The docs stage is a polite live region; a grid must not announce every redraw.
@@ -171,6 +172,8 @@ export function mountGridView<TRow extends object>(
   const body = doc.createElement('div');
   body.className = 'wgd-body';
   body.setAttribute('role', 'rowgroup');
+  // Firefox puts scrollable containers in the tab order; the cells own the tab stop.
+  body.tabIndex = -1;
   gridEl.append(head, body);
   const overlay = doc.createElement('div');
   overlay.className = 'wgd-overlay';
