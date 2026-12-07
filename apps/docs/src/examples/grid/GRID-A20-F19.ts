@@ -1,11 +1,12 @@
 import {
+  createGrid,
   importReportCsv,
   validateImport,
   type InvalidImportPolicy,
   type ValidatedImportColumn,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const columns: ValidatedImportColumn[] = [
   {
@@ -30,25 +31,7 @@ export default {
     'Review invalid cells, choose an import policy and download the report.',
   expectedBehavior:
     'The report shows a negative price and duplicate ID before any rows are committed.',
-  controls: [
-    {
-      name: 'policy',
-      label: 'Invalid row policy',
-      type: 'select',
-      default: 'reject',
-      options: [
-        { label: 'Reject all', value: 'reject' },
-        { label: 'Import valid rows', value: 'skip' },
-        { label: 'Import with errors', value: 'importWithErrors' },
-      ],
-    },
-    {
-      name: 'strict',
-      label: 'Strict coercion',
-      type: 'checkbox',
-      default: true,
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Method', name: 'validateImport' },
     { kind: 'Method', name: 'getImportReport' },
@@ -61,73 +44,109 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const summary = doc.createElement('p');
-    summary.setAttribute('role', 'status');
-    const committed = doc.createElement('p');
-    committed.setAttribute('role', 'status');
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Import validation preview';
-    const headings = table.createTHead().insertRow();
-    for (const column of columns) {
-      const header = doc.createElement('th');
-      header.scope = 'col';
-      header.textContent = column.header ?? column.id;
-      headings.append(header);
-    }
-    const body = table.createTBody();
-    let disposed = false;
-    void validateImport(columns, {
-      format: 'csv',
-      file,
-      strict: values.strict === true,
-      onInvalid: values.policy as InvalidImportPolicy,
-    }).then((result) => {
-      if (disposed) return;
-      const report = result.getImportReport();
-      summary.textContent = `${report.validCount} valid, ${report.invalidCount} invalid`;
-      result.rows.forEach((row, index) => {
-        const rendered = body.insertRow();
-        for (const column of columns) {
-          const cell = rendered.insertCell();
-          cell.textContent = String(row[column.id] ?? '');
-          const issues = report.errors.filter(
-            ({ line, column: id }) => line === index + 2 && id === column.id,
-          );
-          if (issues.length) {
-            const message = doc.createElement('small');
-            message.id = `import-issue-${index}-${column.id}`;
-            message.textContent = issues
-              .map((issue) => issue.message)
-              .join(' ');
-            cell.setAttribute('aria-invalid', 'true');
-            cell.setAttribute('aria-describedby', message.id);
-            cell.append(' ', message);
-          }
-        }
+    type Preview = Record<string, unknown> & { key: string };
+    let issuesFor = (_key: string, _column: string): string => '';
+    const grid = createGrid<Preview>({
+      batching: 'sync',
+      getRowId: (row) => row.key,
+      rows: [],
+      columns: columns.map(({ id, header }) => ({
+        id,
+        header: header ?? id,
+        field: id,
+        width: id === 'name' ? 180 : 300,
+      })),
+    });
+    const demo = mountGridDemo<Preview>(target, {
+      grid,
+      label: 'Import validation preview',
+      rowId: (row) => row.key,
+      renderCell(host, row, columnId, value) {
+        const cell = host.parentElement;
+        cell?.removeAttribute('aria-describedby');
+        host.textContent = String(value ?? '');
+        const message = issuesFor(row.key, columnId);
+        if (!message) return true;
+        const note = doc.createElement('small');
+        note.id = `import-issue-${row.key}-${columnId}`;
+        note.textContent = ` ${message}`;
+        cell?.setAttribute('aria-invalid', 'true');
+        cell?.setAttribute('aria-describedby', note.id);
+        host.append(note);
+        return true;
+      },
+    });
+    const summary = demo.output('Validation summary', 'Validating', 'Report');
+    const committed = demo.output('Commit result', '', 'Report');
+    let policy: InvalidImportPolicy = 'reject';
+    let strict = true;
+    let result: Awaited<ReturnType<typeof validateImport>> | undefined;
+    let token = 0;
+    const run = () => {
+      const current = ++token;
+      result = undefined;
+      committed.value = '';
+      void validateImport(columns, {
+        format: 'csv',
+        file,
+        strict,
+        onInvalid: policy,
+      }).then((next) => {
+        if (current !== token || grid.isDisposed()) return;
+        result = next;
+        const report = next.getImportReport();
+        summary.value = `${report.validCount} valid, ${report.invalidCount} invalid`;
+        issuesFor = (key, column) =>
+          report.errors
+            .filter(
+              (issue) => issue.line === Number(key) && issue.column === column,
+            )
+            .map((issue) => issue.message)
+            .join(' ');
+        grid.setRows(
+          next.rows.map((row, index) => ({ ...row, key: String(index + 2) })),
+        );
       });
-      target.append(
-        action(doc, 'Commit import', () => {
-          committed.textContent = `${result.importedRows.length} rows imported`;
-        }),
-        action(doc, 'Download error report', () => {
-          const url = URL.createObjectURL(
-            new Blob([importReportCsv(report)], {
-              type: 'text/csv;charset=utf-8',
-            }),
-          );
-          const link = doc.createElement('a');
-          link.href = url;
-          link.download = 'import-errors.csv';
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(url), 0);
+    };
+    demo.select(
+      'Invalid row policy',
+      [
+        ['reject', 'Reject all'],
+        ['skip', 'Import valid rows'],
+        ['importWithErrors', 'Import with errors'],
+      ],
+      (value) => {
+        policy = value as InvalidImportPolicy;
+        run();
+      },
+    );
+    demo.toggle('Strict coercion', strict, (on) => {
+      strict = on;
+      run();
+    });
+    demo.button(
+      'Commit import',
+      () => {
+        if (result)
+          committed.value = `${result.importedRows.length} rows imported`;
+      },
+      { primary: true },
+    );
+    demo.button('Download error report', () => {
+      if (!result) return;
+      const url = URL.createObjectURL(
+        new Blob([importReportCsv(result.getImportReport())], {
+          type: 'text/csv;charset=utf-8',
         }),
       );
+      const link = doc.createElement('a');
+      link.href = url;
+      link.download = 'import-errors.csv';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
     });
-    target.append(summary, table, committed);
-    return () => {
-      disposed = true;
-    };
+    run();
   },
 } satisfies Example;

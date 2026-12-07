@@ -1,9 +1,10 @@
 import {
-  createAccessibleGrid,
   createGrid,
   createGridNaming,
+  type GridNaming,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo, mountGridView } from './_demo/index.js';
 
 const source = `const naming = createGridNaming(root, { ariaLabelledBy: 'heading', ariaDescribedBy: 'hint' });`;
 
@@ -13,18 +14,17 @@ const rows = [
   { id: 'INV-3', total: 45 },
 ];
 
-function build(doc: Document, label: string) {
-  const grid = createGrid({
+function build() {
+  return createGrid<(typeof rows)[number]>({
     batching: 'sync',
     rows,
+    getRowId: (row) => row.id,
+    defaultColDef: { sortable: true },
     columns: [
       { id: 'id', field: 'id', header: 'Invoice' },
       { id: 'total', field: 'total', header: 'Total' },
     ],
   });
-  const holder = doc.createElement('div');
-  const root = createAccessibleGrid(grid, { label }).render(holder);
-  return { holder, root };
 }
 
 export default {
@@ -34,38 +34,7 @@ export default {
     'Name a grid with aria-label, aria-labelledby or a caption, and describe it.',
   expectedBehavior:
     'The computed name panel updates live. Choosing none shows a warning badge.',
-  controls: [
-    {
-      name: 'strategy',
-      label: 'Naming strategy',
-      type: 'select',
-      default: 'caption',
-      options: [
-        { value: 'ariaLabel', label: 'ariaLabel' },
-        { value: 'ariaLabelledBy', label: 'ariaLabelledBy' },
-        { value: 'caption', label: 'caption' },
-        { value: 'none', label: 'none' },
-      ],
-    },
-    {
-      name: 'text',
-      label: 'Caption text',
-      type: 'text',
-      default: 'Open invoices',
-    },
-    {
-      name: 'captionVisible',
-      label: 'Caption visible',
-      type: 'checkbox',
-      default: true,
-    },
-    {
-      name: 'description',
-      label: 'Description',
-      type: 'text',
-      default: 'Invoices waiting for payment',
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -80,51 +49,95 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    target.replaceChildren();
-    const strategy = String(values.strategy);
-    const text = String(values.text);
-    const description = String(values.description);
+    let strategy = 'caption';
+    let text = 'Open invoices';
+    let description = 'Invoices waiting for payment';
+    let captionVisible = true;
 
+    const demo = mountGridDemo(target, {
+      grid: build(),
+      label: 'Open invoices',
+      height: 180,
+      hideStatus: true,
+    });
     const hint = doc.createElement('p');
     hint.id = 'open-hint';
-    hint.textContent = description;
     const heading = doc.createElement('h3');
     heading.id = 'open-heading';
-    heading.textContent = text;
-    const first = build(doc, 'unused');
-    target.append(hint);
-    if (strategy === 'ariaLabelledBy') target.append(heading);
-    target.append(first.holder);
-    const naming = createGridNaming(first.root, {
-      captionVisible: values.captionVisible === true,
-      devWarnings: true,
-      ...(strategy === 'caption' && { caption: text }),
-      ...(strategy === 'ariaLabel' && { ariaLabel: text }),
-      ...(strategy === 'ariaLabelledBy' && { ariaLabelledBy: 'open-heading' }),
-      ...(description && { ariaDescribedBy: 'open-hint' }),
-    });
-
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Computed accessible name');
-    status.textContent = `Accessible name: ${naming.getAccessibleName() || '(none)'}`;
-    target.append(status);
-    if (naming.getStrategy() === 'none') {
-      const badge = doc.createElement('p');
-      badge.textContent = 'Warning: no accessible name';
-      target.append(badge);
-    }
+    demo.view.element.before(hint, heading);
 
     const paid = doc.createElement('h3');
     paid.id = 'paid-heading';
     paid.textContent = 'Paid invoices';
-    const second = build(doc, 'unused');
-    target.append(paid, second.holder);
-    createGridNaming(second.root, {
+    const secondHost = doc.createElement('div');
+    demo.panel.before(paid, secondHost);
+    const second = mountGridView(secondHost, build(), {
+      label: 'Paid invoices',
+      height: 180,
+    });
+    createGridNaming(second.gridElement, {
       ariaLabelledBy: 'paid-heading',
       devWarnings: false,
     });
+
+    demo.select(
+      'Naming strategy',
+      [
+        ['ariaLabel', 'ariaLabel'],
+        ['ariaLabelledBy', 'ariaLabelledBy'],
+        ['caption', 'caption'],
+        ['none', 'none'],
+      ],
+      (value) => {
+        strategy = value;
+        apply();
+      },
+      strategy,
+    );
+    demo.input('Caption text', { value: text }, (value) => {
+      text = value;
+      apply();
+    });
+    demo.toggle('Caption visible', captionVisible, (on) => {
+      captionVisible = on;
+      apply();
+    });
+    demo.input('Description', { value: description }, (value) => {
+      description = value;
+      apply();
+    });
+    const status = demo.output(
+      'Computed accessible name',
+      '',
+      'Accessible name',
+    );
+    const warnings = demo.box('Warnings');
+    const badge = doc.createElement('span');
+    badge.textContent = 'Warning: no accessible name';
+    warnings.append(badge);
+
+    let naming: GridNaming | undefined;
+    function apply() {
+      naming?.dispose();
+      hint.textContent = description;
+      heading.textContent = text;
+      heading.hidden = strategy !== 'ariaLabelledBy';
+      demo.view.gridElement.removeAttribute('aria-label');
+      naming = createGridNaming(demo.view.gridElement, {
+        captionVisible,
+        devWarnings: true,
+        ...(strategy === 'caption' && { caption: text }),
+        ...(strategy === 'ariaLabel' && { ariaLabel: text }),
+        ...(strategy === 'ariaLabelledBy' && {
+          ariaLabelledBy: 'open-heading',
+        }),
+        ...(description && { ariaDescribedBy: 'open-hint' }),
+      });
+      status.value = `Accessible name: ${naming.getAccessibleName() || '(none)'}`;
+      warnings.hidden = naming.getStrategy() !== 'none';
+    }
+    apply();
   },
 } satisfies Example;

@@ -8,12 +8,12 @@ test('values are masked, reveal one cell, log it and re-mask', async ({
   page,
 }) => {
   await page.goto(url);
-  await expect(page.getByRole('table', { name: 'Customers' })).toBeVisible();
+  await expect(page.getByRole('grid', { name: 'Customers' })).toBeVisible();
   expect(await page.content()).not.toContain('900-00-0001');
   await page
     .getByRole('button', { name: 'Reveal national ID for row Ada' })
     .click();
-  await expect(page.getByRole('table', { name: 'Customers' })).toContainText(
+  await expect(page.getByRole('grid', { name: 'Customers' })).toContainText(
     '900-00-0001',
   );
   expect(await page.content()).not.toContain('900-00-0002');

@@ -5,6 +5,8 @@ import {
   type RangeSelectionMode,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+import { cellOf, markRange, positionOf } from './_demo/cells.js';
 
 const ROWS = 200;
 const COLS = 12;
@@ -77,75 +79,57 @@ export default {
     vue: source,
     blazor: '// JavaScript interop module\n' + source,
   },
+
   render(target) {
     const doc = target.ownerDocument;
-    type Sale = Record<string, number> & { id: number };
-    const rows: Sale[] = Array.from({ length: ROWS }, (_, r) => {
-      const row: Sale = { id: r };
-      for (let c = 0; c < COLS; c++) row[`c${c}`] = (r + 1) * (c + 1);
-      return row;
+    type Sale = Record<string, string> & { id: string };
+    const rows = Array.from({ length: ROWS }, (_, r) => {
+      const row: Record<string, string> = { id: String(r) };
+      for (let c = 0; c < COLS; c++) row[`c${c}`] = `${r + 1}-${c + 1}`;
+      return row as Sale;
     });
     const grid = createGrid<Sale>({
       batching: 'sync',
       rows,
-      columns: Array.from({ length: COLS }, (_, c) => ({ id: `c${c}` })),
+      columns: Array.from({ length: COLS }, (_, c) => ({
+        id: `c${c}`,
+        field: `c${c}`,
+        header: `Col ${c + 1}`,
+        width: 90,
+      })),
       getRowId: (row) => row.id,
     });
-    const cells: HTMLElement[][] = [];
-
-    const check = (label: string, checked: boolean) => {
-      const input = doc.createElement('input');
-      input.type = 'checkbox';
-      input.checked = checked;
-      const wrap = doc.createElement('label');
-      wrap.append(input, ` ${label}`);
-      return { input, wrap };
-    };
-    const enable = check('Enable range selection', true);
-    const auto = check('Auto-scroll while dragging', true);
-    const modeSelect = doc.createElement('select');
-    modeSelect.add(new Option('range', 'range'));
-    modeSelect.add(new Option('cell', 'cell'));
-    const modeLabel = doc.createElement('label');
-    modeLabel.append('Mode ', modeSelect);
-    const readout = doc.createElement('output');
-    readout.setAttribute('role', 'status');
-    readout.setAttribute('aria-label', 'Range readout');
-    const endCount = doc.createElement('output');
-    endCount.setAttribute('role', 'status');
-    endCount.setAttribute('aria-label', 'Range end events');
+    let range: ReturnType<typeof createRangeSelection> | undefined;
+    const demo = mountGridDemo<Sale>(target, {
+      grid,
+      label: 'Sales',
+      height: 260,
+      selection: 'none',
+      editable: [],
+      renderCell: (host) => {
+        const { el, rowIndex, columnIndex } = cellOf(host);
+        const active = range?.getActiveCell();
+        markRange(
+          el,
+          range?.isCellSelected(rowIndex, columnIndex) ?? false,
+          active?.rowIndex === rowIndex && active.columnIndex === columnIndex
+            ? 'active'
+            : 'none',
+        );
+        return false;
+      },
+    });
+    const scroller = demo.view.gridElement;
+    scroller.style.userSelect = 'none';
+    scroller.style.touchAction = 'none';
     let ends = 0;
-
-    const scroller = doc.createElement('div');
-    scroller.style.cssText =
-      'height:260px;overflow:auto;border:1px solid #8886;user-select:none;touch-action:none';
-    const table = doc.createElement('div');
-    table.setAttribute('role', 'grid');
-    table.setAttribute('aria-label', 'Sales');
-    table.setAttribute('aria-multiselectable', 'true');
-    table.setAttribute('aria-rowcount', String(ROWS));
-    table.setAttribute('aria-colcount', String(COLS));
-    table.style.width = `${COLS * 90}px`;
-    scroller.append(table);
-
+    let readout: HTMLOutputElement | undefined;
     const paint = () => {
-      const active = range.getActiveCell();
-      cells.forEach((line, r) =>
-        line.forEach((el, c) => {
-          const on = range.isCellSelected(r, c);
-          el.setAttribute('aria-selected', String(on));
-          el.style.background = on
-            ? 'var(--war-grid-range-bg, rgba(59,130,246,.25))'
-            : '';
-          el.style.outline =
-            active && active.rowIndex === r && active.columnIndex === c
-              ? '2px solid var(--war-grid-range-border, #2563eb)'
-              : '';
-        }),
-      );
-      readout.value = JSON.stringify(range.getSelectedRanges());
+      demo.refresh();
+      if (readout)
+        readout.value = JSON.stringify(range?.getSelectedRanges() ?? []);
     };
-    const range = createRangeSelection(grid, {
+    range = createRangeSelection(grid, {
       rangeSelection: { enabled: true, mode: 'range' },
       onRangeChange: paint,
       onRangeChangeEnd: () => {
@@ -154,43 +138,36 @@ export default {
         paint();
       },
     });
-
-    for (let r = 0; r < ROWS; r++) {
-      const row = doc.createElement('div');
-      row.setAttribute('role', 'row');
-      row.setAttribute('aria-rowindex', String(r + 1));
-      row.style.cssText = 'display:flex;height:28px';
-      const line: HTMLElement[] = [];
-      for (let c = 0; c < COLS; c++) {
-        const cell = doc.createElement('div');
-        cell.setAttribute('role', 'gridcell');
-        cell.setAttribute('aria-colindex', String(c + 1));
-        cell.dataset.row = String(r);
-        cell.dataset.col = String(c);
-        cell.textContent = `${r + 1}-${c + 1}`;
-        cell.style.cssText =
-          'width:90px;flex:none;box-sizing:border-box;padding:4px 6px;border:1px solid #8883';
-        row.append(cell);
-        line.push(cell);
-      }
-      table.append(row);
-      cells.push(line);
-    }
+    demo.toggle('Enable range selection', true, (on) => {
+      range?.setEnabled(on);
+      paint();
+    });
+    demo.select(
+      'Mode',
+      [
+        ['range', 'range'],
+        ['cell', 'cell'],
+      ],
+      (value) => range?.setMode(value as RangeSelectionMode),
+    );
+    const auto = demo.toggle(
+      'Auto-scroll while dragging',
+      true,
+      () => undefined,
+    );
+    readout = demo.output('Range readout', '', 'Selected ranges');
+    const endCount = demo.output('Range end events', '', 'Selected ranges');
 
     const cellAt = (x: number, y: number) => {
-      const el = doc.elementFromPoint(x, y)?.closest<HTMLElement>('[role=gridcell]');
-      if (!el || !table.contains(el)) return undefined;
-      return {
-        rowIndex: Number(el.dataset.row),
-        columnIndex: Number(el.dataset.col),
-      };
+      const el = doc.elementFromPoint(x, y);
+      return el && scroller.contains(el) ? positionOf(el) : undefined;
     };
     let pointer = { x: 0, y: 0 };
     let timer: ReturnType<typeof setInterval> | undefined;
     const move = (e: PointerEvent) => {
       pointer = { x: e.clientX, y: e.clientY };
       const cell = cellAt(e.clientX, e.clientY);
-      if (cell) range.pointerMove(cell);
+      if (cell) range?.pointerMove(cell);
     };
     const up = () => {
       doc.removeEventListener('pointermove', move);
@@ -199,10 +176,10 @@ export default {
       globalThis.removeEventListener('blur', up);
       if (timer !== undefined) clearInterval(timer);
       timer = undefined;
-      range.pointerUp();
+      range?.pointerUp();
     };
     scroller.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || !range.isEnabled()) return;
+      if (e.button !== 0 || !range?.isEnabled()) return;
       const cell = cellAt(e.clientX, e.clientY);
       if (!cell) return;
       pointer = { x: e.clientX, y: e.clientY };
@@ -212,7 +189,7 @@ export default {
       doc.addEventListener('pointercancel', up);
       globalThis.addEventListener('blur', up);
       timer = setInterval(() => {
-        if (!auto.input.checked) return;
+        if (!auto.checked) return;
         const box = scroller.getBoundingClientRect();
         const dx = autoScrollDelta(pointer.x, box.left, box.right);
         const dy = autoScrollDelta(pointer.y, box.top, box.bottom);
@@ -223,24 +200,9 @@ export default {
           Math.min(Math.max(pointer.x, box.left + 1), box.right - 1),
           Math.min(Math.max(pointer.y, box.top + 1), box.bottom - 1),
         );
-        if (under) range.pointerMove(under);
+        if (under) range?.pointerMove(under);
       }, 16);
     });
-    enable.input.addEventListener('change', () => {
-      range.setEnabled(enable.input.checked);
-      paint();
-    });
-    modeSelect.addEventListener('change', () =>
-      range.setMode(modeSelect.value as RangeSelectionMode),
-    );
-    target.append(
-      enable.wrap,
-      modeLabel,
-      auto.wrap,
-      readout,
-      endCount,
-      scroller,
-    );
     paint();
   },
 } satisfies Example;

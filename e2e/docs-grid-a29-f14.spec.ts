@@ -22,5 +22,5 @@ test('manager role may filter on salary', async ({ page }) => {
   await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toHaveCount(
     0,
   );
-  await expect(page.getByRole('cell', { name: 'Luis' })).toBeVisible();
+  await expect(page.getByRole('gridcell', { name: 'Luis' })).toBeVisible();
 });

@@ -1,5 +1,10 @@
-import { parseNumber } from '@warlockcode/warui-core';
+import {
+  createCellEditing,
+  createGrid,
+  parseNumber,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const result = parseNumber('1 234,5', 'fr-FR', { type: 'currency', currency: 'EUR', strict: true });
 if (result.ok) store(result.value);`;
@@ -11,27 +16,7 @@ export default {
     'An editable price cell reads input by the active locale and rejects ambiguous text.',
   expectedBehavior:
     'Valid input is stored as a number and redisplayed formatted. Invalid input keeps the editor open with an error.',
-  controls: [
-    {
-      name: 'locale',
-      label: 'Locale',
-      type: 'select',
-      default: 'fr-FR',
-      options: [
-        { value: 'fr-FR', label: 'fr-FR' },
-        { value: 'de-DE', label: 'de-DE' },
-        { value: 'en-US', label: 'en-US' },
-        { value: 'ar-EG', label: 'ar-EG' },
-        { value: 'hi-IN', label: 'hi-IN' },
-      ],
-    },
-    {
-      name: 'strict',
-      label: 'Strict parsing',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Function',
@@ -51,69 +36,128 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const locale = String(values.locale);
-    const strict = values.strict === true;
-    const label = doc.createElement('label');
-    label.textContent = 'Price ';
-    const input = doc.createElement('input');
-    input.type = 'text';
-    input.inputMode = 'decimal';
-    label.append(input);
-    const error = doc.createElement('p');
-    error.id = `price-error-${Math.random().toString(36).slice(2)}`;
-    error.hidden = true;
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Stored value');
-    status.textContent = 'Stored value: none';
-    const log = doc.createElement('ul');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Parsed values');
-    const format = new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency: 'EUR',
+    let locale = 'fr-FR';
+    let strict = false;
+    type Row = { id: number; name: string; price: number };
+    const grid = createGrid<Row>({
+      batching: 'sync',
+      getRowId: (row) => String(row.id),
+      defaultColDef: { sortable: true },
+      rows: Array.from({ length: 40 }, (_, i) => ({
+        id: i + 1,
+        name: `Product ${i + 1}`,
+        price: 1000 + i * 12.5,
+      })),
+      columns: [
+        { id: 'name', field: 'name', header: 'Product', width: 200 },
+        {
+          id: 'price',
+          field: 'price',
+          header: 'Price',
+          width: 200,
+          valueFormatter: (value) =>
+            new Intl.NumberFormat(locale, {
+              style: 'currency',
+              currency: 'EUR',
+            }).format(value as number),
+        },
+      ],
     });
-    const commit = (text: string) => {
+    // Parses the text, logs the outcome and stores it in the given row.
+    const commit = (text: string, rowId: string): boolean => {
       const result = parseNumber(text, locale, {
         type: 'currency',
         currency: 'EUR',
         strict,
       });
-      const item = doc.createElement('li');
-      if (result.ok) {
-        item.textContent = `${text} → ${result.value}`;
-        input.removeAttribute('aria-invalid');
-        input.removeAttribute('aria-describedby');
-        error.hidden = true;
-        error.removeAttribute('role');
-        error.textContent = '';
-        status.textContent = `Stored value: ${format.format(result.value)}`;
-        input.value = format.format(result.value);
-      } else {
-        item.textContent = `${text} → error: ${result.code}`;
-        input.setAttribute('aria-invalid', 'true');
-        input.setAttribute('aria-describedby', error.id);
-        error.hidden = false;
+      error.hidden = result.ok;
+      if (!result.ok) {
+        log.add(`${text} → error: ${result.code}`);
         error.setAttribute('role', 'alert');
         error.textContent = result.message;
+        return false;
       }
-      log.append(item);
+      log.add(`${text} → ${result.value}`);
+      error.removeAttribute('role');
+      error.textContent = '';
+      grid.setRows(
+        grid
+          .getState()
+          .rows.map((row) =>
+            String(row.id) === rowId ? { ...row, price: result.value } : row,
+          ),
+      );
+      stored.value = `Stored value: ${new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(result.value)}`;
+      return true;
+    };
+    const demo = mountGridDemo<Row>(target, {
+      grid,
+      label: 'Products',
+      height: 300,
+      selection: 'single',
+      editable: ['price'],
+      createEditing(current) {
+        const inner = createCellEditing(current, {
+          columns: [{ id: 'price', editable: true }],
+        });
+        return {
+          ...inner,
+          stopEditing(cancel = false) {
+            const cell = inner.getEditingCell();
+            if (cancel || !cell) return inner.stopEditing(cancel);
+            if (!commit(cell.value, cell.rowId)) return false;
+            inner.stopEditing(true);
+            return true;
+          },
+        };
+      },
+    });
+    demo.select(
+      'Locale',
+      ['fr-FR', 'de-DE', 'en-US', 'ar-EG', 'hi-IN'].map((v) => [v, v] as const),
+      (value) => {
+        locale = value;
+        demo.refresh();
+      },
+      locale,
+    );
+    demo.toggle('Strict parsing', strict, (on) => {
+      strict = on;
+    });
+    const selected = () => grid.getState().selection.rowIds[0] ?? '1';
+    const input = demo.input(
+      'Price',
+      { inputmode: 'decimal', placeholder: 'selected row' },
+      () => undefined,
+    );
+    const submit = () => {
+      if (commit(input.value, selected())) {
+        input.removeAttribute('aria-invalid');
+        input.removeAttribute('aria-describedby');
+      } else {
+        input.setAttribute('aria-invalid', 'true');
+        input.setAttribute('aria-describedby', error.id);
+      }
     };
     input.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') commit(input.value);
+      if (event.key === 'Enter') submit();
     });
-    const buttons = ['1 234,5', '1.234', '1,234.5'].map((sample) => {
-      const button = doc.createElement('button');
-      button.type = 'button';
-      button.textContent = `Paste ${sample}`;
-      button.addEventListener('click', () => {
+    for (const sample of ['1 234,5', '1.234', '1,234.5'])
+      demo.button(`Paste ${sample}`, () => {
         input.value = sample;
-        commit(sample);
+        submit();
       });
-      return button;
-    });
-    target.append(label, error, ...buttons, status, log);
+    const stored = demo.output(
+      'Stored value',
+      'Stored value: none',
+      'Selected row',
+    );
+    const error = doc.createElement('span');
+    error.id = `price-error-${Math.random().toString(36).slice(2)}`;
+    error.hidden = true;
+    demo.box('Selected row').append(error);
+    const log = demo.log('Parsed values', 'Parser log');
   },
 } satisfies Example;

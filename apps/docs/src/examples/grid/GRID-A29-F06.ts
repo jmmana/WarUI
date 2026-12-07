@@ -4,6 +4,7 @@ import {
   type GridTrustedTypesPolicy,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const render = createGridHtmlRenderer({
   trustedTypesPolicyName: 'war-grid',
@@ -26,25 +27,7 @@ export default {
     'Render sanitized descriptions in a frame with enforced Trusted Types.',
   expectedBehavior:
     'A policy permits sanitized formatting. Without a policy the description remains literal.',
-  controls: [
-    {
-      name: 'policy',
-      label: 'Trusted Types policy',
-      type: 'select',
-      default: 'named',
-      options: [
-        { label: 'Built-in named', value: 'named' },
-        { label: 'App supplied', value: 'app' },
-        { label: 'None', value: 'none' },
-      ],
-    },
-    {
-      name: 'html',
-      label: 'Enable HTML column',
-      type: 'checkbox',
-      default: true,
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Property', name: 'trustedTypesPolicyName' },
     { kind: 'Property', name: 'trustedTypesPolicy' },
@@ -56,26 +39,35 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
+    const settings = { policy: 'named', html: true };
+    const demo = mountGridDemo(target, { height: 280 });
     const frame = doc.createElement('iframe');
     frame.title = 'Grid with enforced Trusted Types';
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.textContent = '0 Trusted Types violations';
-    const warning = doc.createElement('p');
-    warning.setAttribute('role', 'status');
+    frame.style.inlineSize = '100%';
+    frame.style.blockSize = '8rem';
+    demo.box('Trusted Types frame').append(frame);
+    const status = demo.output(
+      'Trusted Types violations',
+      '0 Trusted Types violations',
+      'Trusted Types',
+    );
+    const warning = demo.output('Trusted Types warning', '', 'Trusted Types');
+
     frame.addEventListener('load', () => {
       const child = frame.contentDocument;
       const cell = child?.querySelector('td');
       if (!child || !cell) return;
       let violations = 0;
+      status.value = '0 Trusted Types violations';
+      warning.value = '';
       child.addEventListener('securitypolicyviolation', () => {
-        status.textContent = `${++violations} Trusted Types violations`;
+        status.value = `${++violations} Trusted Types violations`;
       });
       let appPolicy: GridTrustedTypesPolicy | null | undefined;
-      if (values.policy === 'none') appPolicy = null;
-      if (values.policy === 'app') {
+      if (settings.policy === 'none') appPolicy = null;
+      if (settings.policy === 'app') {
         const realm = child.defaultView as PolicyWindow | null;
         appPolicy =
           realm?.trustedTypes?.createPolicy('app-grid', {
@@ -86,16 +78,35 @@ export default {
         sanitizer: createGridHtmlSanitizer(),
         ...(appPolicy !== undefined && { trustedTypesPolicy: appPolicy }),
         onWarning(message) {
-          warning.textContent = message;
+          warning.value = message;
         },
       });
       render(
         cell,
         '<strong>Product description</strong>',
-        values.html ? 'html' : 'text',
+        settings.html ? 'html' : 'text',
       );
     });
-    frame.srcdoc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"></head><body><table><caption>Catalog</caption><thead><tr><th scope="col">Description</th></tr></thead><tbody><tr><td></td></tr></tbody></table></body></html>`;
-    target.append(frame, status, warning);
+    const load = () => {
+      frame.srcdoc = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"></head><body><table><caption>Catalog</caption><thead><tr><th scope="col">Description</th></tr></thead><tbody><tr><td></td></tr></tbody></table></body></html>`;
+    };
+    demo.select(
+      'Trusted Types policy',
+      [
+        ['named', 'Built-in named'],
+        ['app', 'App supplied'],
+        ['none', 'None'],
+      ],
+      (value) => {
+        settings.policy = value;
+        load();
+      },
+      settings.policy,
+    );
+    demo.toggle('Enable HTML column', true, (on) => {
+      settings.html = on;
+      load();
+    });
+    load();
   },
 } satisfies Example;

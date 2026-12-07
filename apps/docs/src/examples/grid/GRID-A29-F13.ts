@@ -1,5 +1,6 @@
 import {
   createGrid,
+  type ColumnDef,
   gridExpressionAstChildren,
   isGridExpressionError,
   parseExpression,
@@ -8,6 +9,7 @@ import {
   type GridExpressionColumnError,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `createGrid({
   rows,
@@ -39,7 +41,10 @@ const orders: readonly Order[] = [
 const presets = [
   { label: 'price * qty', value: 'price * qty' },
   { label: 'IF(stock < 5, "low", "ok")', value: 'IF(stock < 5, "low", "ok")' },
-  { label: 'ROUND(price * qty * 1.16, 2)', value: 'ROUND(price * qty * 1.16, 2)' },
+  {
+    label: 'ROUND(price * qty * 1.16, 2)',
+    value: 'ROUND(price * qty * 1.16, 2)',
+  },
   { label: 'Division by zero', value: 'price / stock' },
   {
     label: 'Escape: constructor.constructor("x")()',
@@ -48,9 +53,6 @@ const presets = [
   { label: 'Escape: window', value: 'window' },
   { label: 'Deep nesting', value: `${'('.repeat(40)}price${')'.repeat(40)}` },
 ];
-
-// Keeps the typed text when another control re-renders the example.
-const editor = { preset: '', text: '' };
 
 const nodeLabel = (node: GridExpressionAst): string => {
   switch (node.type) {
@@ -136,7 +138,9 @@ function renderTree(doc: Document, ast: GridExpressionAst): HTMLElement {
     else if (event.key === 'ArrowRight') {
       if (expanded === 'false') current.setAttribute('aria-expanded', 'true');
       else if (expanded === 'true')
-        focus(current.querySelector<HTMLElement>('[role="treeitem"]') ?? undefined);
+        focus(
+          current.querySelector<HTMLElement>('[role="treeitem"]') ?? undefined,
+        );
     } else if (event.key === 'ArrowLeft') {
       if (expanded === 'true') current.setAttribute('aria-expanded', 'false');
       else
@@ -157,46 +161,7 @@ export default {
     'Computed columns use a purpose-built parser and an interpreter with an allowlist of functions and limits on length, depth and steps. Nothing is evaluated with eval or Function.',
   expectedBehavior:
     'Valid expressions update the Total column live. Escape attempts such as constructor.constructor("x")() or window fail parsing with a clear, positioned error. Exceeding a limit names the limit that was hit.',
-  controls: [
-    {
-      name: 'preset',
-      label: 'Expression preset',
-      type: 'select',
-      default: presets[0]?.value ?? '',
-      options: presets,
-    },
-    {
-      name: 'allowed',
-      label: 'Allowed functions (comma-separated)',
-      type: 'text',
-      default: 'IF, ROUND, SUM, MIN, MAX',
-    },
-    {
-      name: 'maxDepth',
-      label: 'maxDepth',
-      type: 'number',
-      default: 32,
-      min: 1,
-      max: 256,
-    },
-    {
-      name: 'maxLength',
-      label: 'maxLength',
-      type: 'number',
-      default: 200,
-      min: 1,
-      max: 2000,
-    },
-    {
-      name: 'maxSteps',
-      label: 'maxSteps',
-      type: 'number',
-      default: 1000,
-      min: 1,
-      max: 100000,
-    },
-    { name: 'ast', label: 'Show AST viewer', type: 'checkbox', default: true },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Property',
@@ -208,7 +173,8 @@ export default {
       kind: 'Property',
       name: 'expressionEngine.allowedFunctions',
       type: 'string[]',
-      description: 'Functions expressions may call. Defaults to every built-in.',
+      description:
+        'Functions expressions may call. Defaults to every built-in.',
     },
     {
       kind: 'Property',
@@ -226,19 +192,22 @@ export default {
       kind: 'Property',
       name: 'expressionEngine.maxSteps',
       type: 'number',
-      description: 'Interpreter steps per evaluation; over budget the cell shows #STEPS!.',
+      description:
+        'Interpreter steps per evaluation; over budget the cell shows #STEPS!.',
     },
     {
       kind: 'Event',
       name: 'onExpressionError',
       type: '(error: GridExpressionColumnError) => void',
-      description: 'Parse, cycle and step-limit errors with code, message and position.',
+      description:
+        'Parse, cycle and step-limit errors with code, message and position.',
     },
     {
       kind: 'Method',
       name: 'parseExpression',
       type: '(text, { fields, ...engine }) => GridExpressionParseResult',
-      description: 'Parses against declared fields and returns the AST or a positioned error.',
+      description:
+        'Parses against declared fields and returns the AST or a positioned error.',
     },
   ],
   sources: {
@@ -248,119 +217,155 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(host, values) {
-    const doc = host.ownerDocument;
-    const preset = String(values.preset);
-    if (editor.preset !== preset) {
-      editor.preset = preset;
-      editor.text = preset;
-    }
-    const label = doc.createElement('label');
-    label.textContent = 'Total expression ';
-    const input = doc.createElement('input');
-    input.type = 'text';
-    input.size = 48;
-    input.spellcheck = false;
-    input.autocomplete = 'off';
-    input.value = editor.text;
-    label.append(input);
+  render(target) {
+    const doc = target.ownerDocument;
+    const settings = {
+      allowed: 'IF, ROUND, SUM, MIN, MAX',
+      maxDepth: 32,
+      maxLength: 200,
+      maxSteps: 1000,
+      ast: true,
+    };
+    let expression = presets[0]?.value ?? '';
+
+    const baseColumns: ColumnDef<Order>[] = [
+      { id: 'item', field: 'item', header: 'Item' },
+      { id: 'price', field: 'price', header: 'Price' },
+      { id: 'qty', field: 'qty', header: 'Qty' },
+      { id: 'stock', field: 'stock', header: 'Stock' },
+    ];
+    const engine = () => ({
+      allowedFunctions: settings.allowed
+        .split(',')
+        .map((name) => name.trim())
+        .filter(Boolean),
+      maxDepth: settings.maxDepth,
+      maxLength: settings.maxLength,
+      maxSteps: settings.maxSteps,
+    });
+    const make = (
+      text: string,
+      problems: GridExpressionColumnError[],
+    ): GridApi<Order> =>
+      createGrid<Order>({
+        batching: 'sync',
+        accessibleName: 'Orders with a computed total',
+        rows: orders,
+        getRowId: (row) => row.id,
+        defaultColDef: { sortable: true },
+        columns: [
+          ...baseColumns,
+          { id: 'total', header: 'Total', expression: text },
+        ],
+        expressionEngine: engine(),
+        onExpressionError: (problem) => problems.push(problem),
+      });
+
+    let grid = make('price * qty', []);
+    const demo = mountGridDemo<Order>(target, {
+      grid,
+      label: 'Orders',
+      height: 260,
+      selection: 'single',
+      editable: [],
+      hideStatus: true,
+      renderCell(host, _row, columnId, value) {
+        if (columnId !== 'total') return false;
+        host.textContent =
+          value === null || value === undefined ? '' : String(value);
+        if (isGridExpressionError(value)) host.title = value.message;
+        return true;
+      },
+    });
     const error = doc.createElement('p');
     error.id = 'war-grid-expression-error';
     error.setAttribute('role', 'alert');
-    const table = doc.createElement('table');
-    const caption = doc.createElement('caption');
-    caption.textContent = 'Orders';
-    const head = doc.createElement('thead');
-    const headRow = doc.createElement('tr');
-    for (const name of ['Item', 'Price', 'Qty', 'Stock', 'Total']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = name;
-      headRow.append(th);
-    }
-    head.append(headRow);
-    const body = doc.createElement('tbody');
-    table.append(caption, head, body);
-    const astRegion = doc.createElement('section');
-    astRegion.setAttribute('aria-label', 'AST viewer');
+    demo.box('Expression result').append(error);
+    const astBox = demo.box('Syntax tree');
 
-    const allowed = String(values.allowed)
-      .split(',')
-      .map((name) => name.trim())
-      .filter(Boolean);
-    const engine = {
-      allowedFunctions: allowed,
-      maxDepth: Number(values.maxDepth),
-      maxLength: Number(values.maxLength),
-      maxSteps: Number(values.maxSteps),
-    };
-
+    let input: HTMLInputElement;
     const showError = (message: string) => {
       error.textContent = message;
       input.setAttribute('aria-invalid', 'true');
       input.setAttribute('aria-describedby', error.id);
     };
     const update = () => {
-      editor.text = input.value;
       error.textContent = '';
       input.removeAttribute('aria-invalid');
       input.removeAttribute('aria-describedby');
-      body.replaceChildren();
-      astRegion.replaceChildren();
+      for (const node of [...astBox.children])
+        if (node.tagName !== 'H3') node.remove();
       const problems: GridExpressionColumnError[] = [];
-      let grid: GridApi<Order>;
+      let next: GridApi<Order> | undefined;
       try {
-        grid = createGrid<Order>({
-          batching: 'sync',
-          accessibleName: 'Orders with a computed total',
-          rows: orders,
-          getRowId: (row) => row.id,
-          columns: [
-            { id: 'item', field: 'item' },
-            { id: 'price', field: 'price' },
-            { id: 'qty', field: 'qty' },
-            { id: 'stock', field: 'stock' },
-            { id: 'total', header: 'Total', expression: input.value },
-          ],
-          expressionEngine: engine,
-          onExpressionError: (problem) => problems.push(problem),
-        });
+        next = make(input.value, problems);
       } catch (thrown) {
         showError(thrown instanceof Error ? thrown.message : 'Invalid options');
         return;
       }
+      const previous = grid;
+      grid = next;
+      demo.setGrid(next);
+      previous.dispose();
       const problem = problems[0];
       if (problem) {
         const { error: e } = problem;
         const limit = e.limit ? ` Limit hit: ${e.limit}.` : '';
-        showError(
-          `${e.message} (line ${e.line}, column ${e.column}).${limit}`,
-        );
+        showError(`${e.message} (line ${e.line}, column ${e.column}).${limit}`);
         input.setSelectionRange(e.start, Math.max(e.end, e.start + 1));
       }
-      for (const row of orders) {
-        const tr = doc.createElement('tr');
-        const total = grid.getCellValue(row, 'total');
-        for (const value of [row.item, row.price, row.qty, row.stock, total]) {
-          const td = doc.createElement('td');
-          td.textContent =
-            value === null || value === undefined ? '' : String(value);
-          if (isGridExpressionError(value)) td.title = value.message;
-          tr.append(td);
-        }
-        body.append(tr);
-      }
-      grid.dispose();
-      if (values.ast && !problem) {
+      if (settings.ast && !problem) {
         const parsed = parseExpression(input.value, {
           fields: ['item', 'price', 'qty', 'stock'],
-          ...engine,
+          ...engine(),
         });
-        if (parsed.ok) astRegion.append(renderTree(doc, parsed.expression.ast));
+        if (parsed.ok) astBox.append(renderTree(doc, parsed.expression.ast));
       }
     };
-    input.addEventListener('input', update);
-    host.append(label, error, table, astRegion);
+
+    input = demo.input('Total expression', {}, (value) => {
+      expression = value;
+      update();
+    });
+    input.size = 40;
+    input.spellcheck = false;
+    input.autocomplete = 'off';
+    input.value = expression;
+    demo.select(
+      'Expression preset',
+      presets.map((preset) => [preset.value, preset.label] as const),
+      (value) => {
+        expression = value;
+        input.value = value;
+        update();
+      },
+      expression,
+    );
+    demo.input('Allowed functions (comma-separated)', {}, (value) => {
+      settings.allowed = value;
+      update();
+    }).value = settings.allowed;
+    const numeric = (
+      label: 'maxDepth' | 'maxLength' | 'maxSteps',
+      min: number,
+      max: number,
+    ) => {
+      demo.input(
+        label,
+        { type: 'number', min: String(min), max: String(max) },
+        (value) => {
+          settings[label] = Number(value) || min;
+          update();
+        },
+      ).value = String(settings[label]);
+    };
+    numeric('maxDepth', 1, 256);
+    numeric('maxLength', 1, 2000);
+    numeric('maxSteps', 1, 100000);
+    demo.toggle('Show AST viewer', true, (on) => {
+      settings.ast = on;
+      update();
+    });
     update();
   },
 } satisfies Example;

@@ -5,6 +5,7 @@ import {
   type OverlayContext,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Order {
   id: number;
@@ -64,30 +65,35 @@ export default {
   },
   render(target) {
     const doc = target.ownerDocument;
-    const state = doc.createElement('select');
-    for (const name of ['auto', 'noRows', 'noMatch', 'loading', 'error'])
-      state.add(new Option(name, name));
-    const stateLabel = doc.createElement('label');
-    stateLabel.append('Preview state ', state);
-    const custom = doc.createElement('input');
-    custom.type = 'checkbox';
-    custom.checked = true;
-    const customLabel = doc.createElement('label');
-    customLabel.append(custom, ' Use custom renderers');
-    const host = doc.createElement('div');
-    const count = doc.createElement('p');
-    count.setAttribute('role', 'status');
-    count.setAttribute('aria-label', 'Row count');
-
     const api = createGrid<Order>({
       batching: 'sync',
       rows: [],
       columns: [
-        { id: 'id', field: 'id' },
-        { id: 'name', field: 'name' },
+        { id: 'id', field: 'id', header: 'Id', width: 90 },
+        { id: 'name', field: 'name', header: 'Name', width: 260 },
       ],
       getRowId: (row) => row.id,
+      defaultColDef: { sortable: true },
     });
+    const demo = mountGridDemo(target, {
+      grid: api,
+      label: 'Orders',
+      selection: 'none',
+      height: 260,
+    });
+    const state = demo.select(
+      'Preview state',
+      ['auto', 'noRows', 'noMatch', 'loading', 'error'].map(
+        (name) => [name, name] as const,
+      ),
+      () => sync(),
+    );
+    demo.toggle('Use custom renderers', true, (on) => {
+      overlayHost.setRenderers(on ? renderers : {});
+    });
+    const host = demo.box('Overlay preview');
+    const count = demo.output('Row count', '', 'Rows');
+
     const real = createOverlay(api, { loadingDelayMs: 0 });
     const preview = {
       ...real,
@@ -111,6 +117,7 @@ export default {
         const el = box('No orders yet', ctx);
         const add = doc.createElement('button');
         add.type = 'button';
+        add.className = 'wgd-btn';
         add.textContent = 'Add sample rows';
         add.addEventListener('click', () => {
           state.value = 'auto';
@@ -136,15 +143,10 @@ export default {
       ...renderers,
     });
     const sync = () => {
-      count.textContent = `${api.getRowCount()} rows`;
+      count.value = `${api.getRowCount()} rows`;
       overlayHost.refresh();
     };
     api.subscribe((s) => s.version, sync);
-    state.addEventListener('change', sync);
-    custom.addEventListener('change', () => {
-      overlayHost.setRenderers(custom.checked ? renderers : {});
-    });
     sync();
-    target.append(stateLabel, customLabel, count, host);
   },
 } satisfies Example;

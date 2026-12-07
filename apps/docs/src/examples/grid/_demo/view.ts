@@ -157,6 +157,7 @@ export function mountGridView<TRow extends object>(
   frame.className = 'wgd-frame';
   const gridEl = doc.createElement('div');
   gridEl.className = 'wgd-grid';
+  gridEl.tabIndex = -1;
   gridEl.setAttribute('role', 'grid');
   gridEl.setAttribute('aria-label', options.label);
   // The docs stage is a polite live region; a grid must not announce every redraw.
@@ -171,6 +172,8 @@ export function mountGridView<TRow extends object>(
   const body = doc.createElement('div');
   body.className = 'wgd-body';
   body.setAttribute('role', 'rowgroup');
+  // Firefox puts scrollable containers in the tab order; the cells own the tab stop.
+  body.tabIndex = -1;
   gridEl.append(head, body);
   const overlay = doc.createElement('div');
   overlay.className = 'wgd-overlay';
@@ -524,6 +527,11 @@ export function mountGridView<TRow extends object>(
         (host as HTMLElement).dataset.custom = '1';
         cell.replaceChildren(host);
       }
+      // Keep a focused link: redrawing between mousedown and click would swap
+      // the element under the pointer and the click would never arrive.
+      const focused = doc.activeElement;
+      if (focused && host.contains(focused) && focused.matches('a[href]'))
+        return;
       host.replaceChildren();
       if (
         options.renderCell(host as HTMLElement, row, column.id, value) !== false
@@ -915,6 +923,10 @@ export function mountGridView<TRow extends object>(
 
   gridEl.addEventListener('click', (event) => {
     if ((event.target as Element | null)?.closest('[data-resize], .wgd-extras'))
+      return;
+    // A link drawn by renderCell handles its own click. Redrawing the
+    // cell here would replace it under the pointer and drop its focus or dialog.
+    if ((event.target as Element | null)?.closest('[data-custom] a[href]'))
       return;
     const hit = cellFromEvent(event);
     if (!hit || editor?.input === event.target) return;

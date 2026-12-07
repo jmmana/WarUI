@@ -1,27 +1,11 @@
 import {
   cellFlashCss,
   createCellFlasher,
+  createGrid,
   paintFlashElement,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-
-const make = <K extends keyof HTMLElementTagNameMap>(
-  doc: Document,
-  tag: K,
-  text = '',
-  label?: string,
-) => {
-  const el = doc.createElement(tag);
-  if (text) el.textContent = text;
-  if (label) el.setAttribute('aria-label', label);
-  return el;
-};
-const btn = (doc: Document, label: string, run: () => void) => {
-  const b = make(doc, 'button', label);
-  b.type = 'button';
-  b.addEventListener('click', run);
-  return b;
-};
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const flasher = createCellFlasher({
   enableCellChangeFlash: true,
@@ -40,30 +24,7 @@ export default {
     'Changed cells highlight briefly and fade. User edits do not flash unless asked.',
   expectedBehavior:
     'Updated cells flash and fade. Edits made by the user do not flash. flashCells highlights chosen cells. Reduced motion shows a static marker.',
-  controls: [
-    {
-      name: 'flashValue',
-      label: 'Flash value column',
-      type: 'checkbox',
-      default: true,
-    },
-    {
-      name: 'flashDuration',
-      label: 'Flash duration (ms)',
-      type: 'number',
-      default: 500,
-      min: 0,
-      max: 5000,
-    },
-    {
-      name: 'fadeDuration',
-      label: 'Fade duration (ms)',
-      type: 'number',
-      default: 1000,
-      min: 0,
-      max: 5000,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Property',
@@ -98,7 +59,7 @@ export default {
     vue: source,
     blazor: '// JavaScript interop module\n' + source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
     const style = doc.createElement('style');
     style.textContent = cellFlashCss;
@@ -107,47 +68,65 @@ export default {
       name: `Metric ${i + 1}`,
       value: 100 + i,
     }));
-    const table = make(doc, 'table', '', 'Live metrics');
-    const cells = new Map<string, HTMLElement>();
-    const head = table.createTHead().insertRow();
-    for (const h of ['Metric', 'Value']) {
-      const th = make(doc, 'th', h);
-      th.scope = 'col';
-      head.append(th);
-    }
-    const body = table.createTBody();
-    for (const row of data) {
-      const tr = body.insertRow();
-      tr.insertCell().textContent = row.name;
-      const td = tr.insertCell();
-      td.textContent = String(row.value);
-      td.setAttribute('data-cell', `${row.id}.value`);
-      cells.set(`${row.id}.value`, td);
-    }
-    const status = make(doc, 'p', '', 'Flash status');
-    status.setAttribute('role', 'status');
+    const grid = createGrid<(typeof data)[number]>({
+      batching: 'sync',
+      rows: data,
+      columns: [
+        { id: 'name', field: 'name', header: 'Metric', width: 200 },
+        { id: 'value', field: 'value', header: 'Value', width: 140 },
+      ],
+      getRowId: (row) => row.id,
+      defaultColDef: { sortable: true },
+    });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Live metrics',
+      height: 260,
+      selection: 'none',
+      editable: [],
+    });
+    demo.root.append(style);
+    const status = demo.output('Flash status', '', 'Flash status');
     let flashed = 0;
-    const announce = make(doc, 'p', '', 'Flash announcement');
-    announce.setAttribute('role', 'status');
+    const announce = demo.output('Flash announcement', '', 'Announcement');
     announce.setAttribute('aria-live', 'polite');
+    const flashValue = demo.toggle('Flash value column', true, () => undefined);
+    const flashDuration = demo.input(
+      'Flash duration (ms)',
+      { type: 'number', min: '0', max: '5000', value: '500' },
+      () => undefined,
+    );
+    const fadeDuration = demo.input(
+      'Fade duration (ms)',
+      { type: 'number', min: '0', max: '5000', value: '1000' },
+      () => undefined,
+    );
+    const cellEl = (rowId: string, columnId: string) => {
+      const row = data.findIndex((r) => r.id === rowId);
+      const col = columnId === 'name' ? 0 : 1;
+      return demo.view.gridElement
+        .querySelector(`[role=row][data-row="${row}"]`)
+        ?.querySelectorAll<HTMLElement>('[role=gridcell]')
+        .item(col);
+    };
     const flasher = createCellFlasher({
       enableCellChangeFlash: false,
       getColumn: () => ({
-        enableCellChangeFlash: values['flashValue'] === true,
-        flashDuration: Number(values['flashDuration']),
-        fadeDuration: Number(values['fadeDuration']),
+        enableCellChangeFlash: flashValue.checked,
+        flashDuration: Number(flashDuration.value),
+        fadeDuration: Number(fadeDuration.value),
       }),
       paint: (paint, cell) => {
-        const el = cells.get(`${cell.rowId}.${cell.columnId}`);
+        const el = cellEl(cell.rowId, cell.columnId);
         if (el) paintFlashElement(el, paint);
       },
       onCellFlashed: () => {
         flashed += 1;
-        status.textContent = `Flashed ${flashed} cells`;
+        status.value = `Flashed ${flashed} cells`;
       },
       getFocusedCell: () => ({ rowId: 'm1', columnId: 'value' }),
       announce: (t) => {
-        announce.textContent = t;
+        announce.value = t;
       },
     });
     const set = (id: string, value: number, source: 'update' | 'edit') => {
@@ -155,8 +134,7 @@ export default {
       if (!row) return;
       const previousValue = row.value;
       row.value = value;
-      const td = cells.get(`${id}.value`);
-      if (td) td.firstChild!.textContent = String(value);
+      demo.refresh();
       flasher.cellChanged({
         rowId: id,
         columnId: 'value',
@@ -166,19 +144,10 @@ export default {
       });
     };
     let n = 0;
-    target.append(
-      style,
-      table,
-      btn(doc, 'Update a value', () => set('m1', 200 + ++n, 'update')),
-      btn(doc, 'Edit a value (user edit)', () => set('m2', 300 + ++n, 'edit')),
-      btn(doc, 'Flash rows 2 to 4', () => {
-        flasher.flashCells({
-          rowIds: ['m2', 'm3', 'm4'],
-          columns: ['value'],
-        });
-      }),
-      status,
-      announce,
-    );
+    demo.button('Update a value', () => set('m1', 200 + ++n, 'update'));
+    demo.button('Edit a value (user edit)', () => set('m2', 300 + ++n, 'edit'));
+    demo.button('Flash rows 2 to 4', () => {
+      flasher.flashCells({ rowIds: ['m2', 'm3', 'm4'], columns: ['value'] });
+    });
   },
 } satisfies Example;

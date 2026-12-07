@@ -4,12 +4,14 @@ import {
   type WindowResult,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountRemoteDemo } from './_demo/remote-demo.js';
 
 interface Row {
   id: number;
   summary: string;
 }
+
+const TOTAL = 2350;
 
 const source = `const api = createGrid({
   rows: [],
@@ -26,9 +28,6 @@ const source = `const api = createGrid({
   },
 });
 api.on('endOfDataReached', ({ totalCount }) => announce('All rows loaded'));`;
-
-const TOTAL = 2350;
-const VISIBLE = 10;
 
 export default {
   featureId: 'GRID-A04-F04',
@@ -73,123 +72,21 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const field = (
-      label: string,
-      options: readonly (readonly [string, string])[],
-      value: string,
-    ) => {
-      const el = doc.createElement('select');
-      for (const [name, v] of options) el.add(new Option(name, v));
-      el.value = value;
-      const wrap = doc.createElement('label');
-      wrap.append(label + ' ', el);
-      return { el, wrap };
-    };
-    const size = field(
-      'Block size',
-      [
-        ['25', '25'],
-        ['100', '100'],
-        ['500', '500'],
-      ],
-      '100',
-    );
-    const signal = field(
-      'End signalling',
-      [
-        ['short block', 'short'],
-        ['explicit isLastBlock', 'flag'],
-      ],
-      'short',
-    );
-    const style = field(
-      'Pagination style',
-      [
-        ['offset', 'offset'],
-        ['cursor', 'cursor'],
-      ],
-      'offset',
-    );
-    const status = doc.createElement('output');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Data status');
-    const events = doc.createElement('p');
-    events.setAttribute('role', 'status');
-    events.setAttribute('aria-label', 'End events');
-    const live = doc.createElement('p');
-    live.setAttribute('role', 'status');
-    live.setAttribute('aria-live', 'polite');
-    live.setAttribute('aria-label', 'Announcements');
-    const log = doc.createElement('ol');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Request log');
-    const gridEl = doc.createElement('div');
-    gridEl.setAttribute('role', 'grid');
-    gridEl.setAttribute('aria-label', 'Activity feed');
-
-    let grid = createGrid<Row>({ rows: [], columns: [] });
-    let top = 0;
+    let blockSize = 100;
+    let flag = false;
+    let cursorMode = false;
     let loadedMax = 0;
     let endCount = 0;
-
-    const refresh = () => {
-      const total = grid.getTotalCount();
-      const kind = grid.getCountKind();
-      gridEl.setAttribute('aria-rowcount', String(ariaRowCount(total, kind)));
-      status.value =
-        kind === 'exact' && total !== undefined
-          ? `All rows loaded: ${total}`
-          : `Loaded ${loadedMax} rows`;
-      events.textContent = `endOfDataReached fired ${endCount} time${endCount === 1 ? '' : 's'}`;
-      const header = doc.createElement('div');
-      header.setAttribute('role', 'row');
-      for (const name of ['Event', 'Summary']) {
-        const cell = doc.createElement('span');
-        cell.setAttribute('role', 'columnheader');
-        cell.textContent = name;
-        header.append(cell, ' ');
-      }
-      const rows: HTMLElement[] = [header];
-      const end =
-        total === undefined ? top + VISIBLE : Math.min(total, top + VISIBLE);
-      for (let index = top; index < end; index++) {
-        const data = grid.getRemoteRow(index);
-        const row = doc.createElement('div');
-        row.setAttribute('role', 'row');
-        const values = data
-          ? [String(data.id), data.summary]
-          : ['Loading…', 'Loading…'];
-        for (const value of values) {
-          const cell = doc.createElement('span');
-          cell.setAttribute('role', 'gridcell');
-          cell.textContent = value;
-          row.append(cell, ' ');
-        }
-        rows.push(row);
-      }
-      gridEl.replaceChildren(...rows);
-    };
-    const load = () => {
-      grid.requestWindow(top, top + VISIBLE);
-      refresh();
-    };
-    const moveTo = (next: number) => {
-      const total = grid.getTotalCount();
-      const max = total === undefined ? next : Math.max(0, total - VISIBLE);
-      top = Math.max(0, Math.min(next, max));
-      load();
-    };
-    const mount = () => {
-      grid.dispose();
-      const blockSize = Number(size.el.value);
-      const cursorMode = style.el.value === 'cursor';
-      const flag = signal.el.value === 'flag';
-      const instance = createGrid<Row>({
+    let onRequest: (line: string) => void = () => undefined;
+    let onChange: (ended?: boolean) => void = () => undefined;
+    const build = () => {
+      const cursors = cursorMode;
+      const explicit = flag;
+      const grid = createGrid<Row>({
         rows: [],
         columns: [
-          { id: 'id', field: 'id' },
-          { id: 'summary', field: 'summary' },
+          { id: 'id', field: 'id', header: 'Event' },
+          { id: 'summary', field: 'summary', header: 'Summary', width: 260 },
         ],
         batching: 'sync',
         rowModel: 'remote',
@@ -197,12 +94,12 @@ export default {
         infiniteGrowthRows: blockSize,
         remoteSource: {
           fetchWindow: (request) => {
-            const line = doc.createElement('li');
-            line.textContent = `#${request.requestId}: startIndex ${request.startIndex}, endIndex ${request.endIndex}, cursor ${String(request.cursor ?? 'none')}`;
-            log.append(line);
+            onRequest(
+              `#${request.requestId}: startIndex ${request.startIndex}, endIndex ${request.endIndex}, cursor ${String(request.cursor ?? 'none')}`,
+            );
             return new Promise<WindowResult<Row>>((resolve, reject) => {
               setTimeout(() => {
-                if (cursorMode) {
+                if (cursors) {
                   const expected =
                     request.startIndex === 0
                       ? undefined
@@ -221,8 +118,8 @@ export default {
                   rows.push({ id: i + 1, summary: `Activity ${i + 1}` });
                 resolve({
                   rows,
-                  ...(cursorMode && { nextCursor: `c${request.endIndex}` }),
-                  ...(flag &&
+                  ...(cursors && { nextCursor: `c${request.endIndex}` }),
+                  ...(explicit &&
                     request.endIndex >= TOTAL && { isLastBlock: true }),
                 });
               }, 20);
@@ -230,40 +127,101 @@ export default {
           },
         },
       });
-      grid = instance;
-      top = 0;
+      grid.on('remoteWindowLoaded', (event) => {
+        loadedMax = Math.max(loadedMax, event.startIndex + event.rowCount);
+        onChange();
+      });
+      grid.on('endOfDataReached', () => {
+        endCount++;
+        onChange(true);
+      });
+      return grid;
+    };
+    let grid = build();
+    const remote = mountRemoteDemo(target, grid, {
+      label: 'Activity feed',
+      hideStatus: true,
+      request: (instance, top, visible) =>
+        instance.requestWindow(top, top + visible),
+    });
+    const { demo } = remote;
+    const aria = demo.stat('aria-rowcount');
+    const status = demo.output('Data status', '', 'Feed');
+    const events = demo.output('End events', '', 'Events');
+    const live = demo.output('Announcements', '', 'Screen reader');
+    const log = demo.log('Request log', 'Requests');
+    const update = () => {
+      const total = grid.getTotalCount();
+      const kind = grid.getCountKind();
+      aria.set(String(ariaRowCount(total, kind)));
+      status.value =
+        kind === 'exact' && total !== undefined
+          ? `All rows loaded: ${total}`
+          : `Loaded ${loadedMax} rows`;
+      events.value = `endOfDataReached fired ${endCount} time${endCount === 1 ? '' : 's'}`;
+    };
+    onRequest = (line) => log.add(line);
+    onChange = (ended) => {
+      if (ended) live.value = 'All rows loaded';
+      update();
+    };
+    const mount = () => {
+      const previous = grid;
       loadedMax = 0;
       endCount = 0;
-      live.textContent = '';
-      log.replaceChildren();
-      instance.on('remoteWindowLoaded', (event) => {
-        loadedMax = Math.max(loadedMax, event.startIndex + event.rowCount);
-        refresh();
-      });
-      instance.on('remoteWindowFailed', refresh);
-      instance.on('endOfDataReached', () => {
-        endCount++;
-        live.textContent = 'All rows loaded';
-        refresh();
-      });
-      load();
+      live.value = '';
+      log.clear();
+      grid = build();
+      remote.useGrid(grid);
+      previous.dispose();
+      update();
     };
-    for (const control of [size, signal, style])
-      control.el.addEventListener('change', mount);
-    target.append(
-      size.wrap,
-      signal.wrap,
-      style.wrap,
-      action(doc, 'Scroll to bottom', () =>
-        moveTo(Math.max(0, grid.getScrollableRowCount() - VISIBLE)),
-      ),
-      action(doc, 'Jump to index 1,000', () => moveTo(1000)),
-      status,
-      events,
-      live,
-      gridEl,
-      log,
+    demo.select(
+      'Block size',
+      [
+        ['25', '25'],
+        ['100', '100'],
+        ['500', '500'],
+      ],
+      (value) => {
+        blockSize = Number(value);
+        mount();
+      },
+      String(blockSize),
     );
-    mount();
+    demo.select(
+      'End signalling',
+      [
+        ['short', 'short block'],
+        ['flag', 'explicit isLastBlock'],
+      ],
+      (value) => {
+        flag = value === 'flag';
+        mount();
+      },
+    );
+    demo.select(
+      'Pagination style',
+      [
+        ['offset', 'offset'],
+        ['cursor', 'cursor'],
+      ],
+      (value) => {
+        cursorMode = value === 'cursor';
+        mount();
+      },
+    );
+    demo.button('Scroll to bottom', () =>
+      remote.scrollTo(
+        Math.max(0, grid.getScrollableRowCount() - remote.visibleCount()),
+      ),
+    );
+    demo.button('Jump to index 1,000', () => {
+      // The feed is shorter than the target: ask the engine for it directly.
+      grid.requestWindow(1000, 1000 + remote.visibleCount());
+      remote.scrollTo(1000);
+    });
+    update();
+    remote.load();
   },
 } satisfies Example;

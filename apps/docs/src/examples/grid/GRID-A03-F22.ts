@@ -4,29 +4,12 @@ import {
   createOverlay,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Quote {
   id: string;
   price: number;
 }
-
-const make = <K extends keyof HTMLElementTagNameMap>(
-  doc: Document,
-  tag: K,
-  text = '',
-  label?: string,
-) => {
-  const el = doc.createElement(tag);
-  if (text) el.textContent = text;
-  if (label) el.setAttribute('aria-label', label);
-  return el;
-};
-const btn = (doc: Document, label: string, run: () => void) => {
-  const b = make(doc, 'button', label);
-  b.type = 'button';
-  b.addEventListener('click', run);
-  return b;
-};
 
 const source = `const binding = bindRowDataSource(grid, {
   getRowId: (r) => r.id,
@@ -43,20 +26,7 @@ export default {
     'Bind any observable-like source that emits snapshots, transactions, loading and error emissions.',
   expectedBehavior:
     'Snapshots are applied as deltas, transactions directly, loading shows the overlay and errors the error overlay. Swapping the source unsubscribes the old one.',
-  controls: [
-    {
-      name: 'type',
-      label: 'Emission type',
-      type: 'select',
-      default: 'transaction',
-      options: [
-        { value: 'snapshot', label: 'snapshot' },
-        { value: 'transaction', label: 'transaction' },
-        { value: 'loading', label: 'loading' },
-      ],
-    },
-    { name: 'swap', label: 'Use source B', type: 'checkbox', default: false },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -76,18 +46,31 @@ export default {
     vue: source,
     blazor: '// JavaScript interop module\n' + source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
     const grid = createGrid<Quote>({
       batching: 'sync',
       development: false,
       rows: [],
-      columns: [{ id: 'price', field: 'price' }],
+      columns: [
+        { id: 'id', field: 'id', header: 'Id', width: 140 },
+        { id: 'price', field: 'price', header: 'Price', width: 120 },
+      ],
       getRowId: (r) => r.id,
+      defaultColDef: { sortable: true },
+    });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Quotes',
+      height: 240,
+      selection: 'none',
+      editable: [],
     });
     const overlay = createOverlay(grid, { loadingDelayMs: 0 });
-    const alert = make(doc, 'p', '', 'Error overlay');
+    const alert = doc.createElement('p');
     alert.setAttribute('role', 'alert');
+    alert.setAttribute('aria-label', 'Error overlay');
+    demo.box('Error banner').append(alert);
     const errorOverlay = {
       showErrorOverlay: (e?: unknown) => {
         alert.textContent = e instanceof Error ? e.message : 'Error';
@@ -96,10 +79,15 @@ export default {
         alert.textContent = '';
       },
     };
-    const info = make(doc, 'p', '', 'Source status');
-    info.setAttribute('role', 'status');
-    const err = make(doc, 'p', '', 'Source error');
-    err.setAttribute('role', 'status');
+    const info = demo.output('Source status', '', 'Source');
+    const err = demo.output('Source error', '', 'Source error');
+    const type = demo.select(
+      'Emission type',
+      ['snapshot', 'transaction', 'loading'].map((v) => [v, v] as const),
+      () => undefined,
+      'transaction',
+    );
+    const swap = demo.toggle('Use source B', false, () => undefined);
     let seq = 0;
     const makeSource = (name: string) => {
       const observers = new Set<(e: unknown) => void>();
@@ -119,7 +107,7 @@ export default {
     let current = a;
     let state = 'idle';
     const render = () => {
-      info.textContent = `Source ${current.name}: ${state}, ${grid.getState().rows.length} rows`;
+      info.value = `Source ${current.name}: ${state}, ${grid.getState().rows.length} rows`;
     };
     const binding = bindRowDataSource(grid, {
       getRowId: (r) => r.id,
@@ -127,7 +115,7 @@ export default {
       overlay,
       errorOverlay,
       onSourceError: () => {
-        err.textContent = 'Source error shown';
+        err.value = 'Source error shown';
       },
       onStateChanged: (s) => {
         state = s;
@@ -139,11 +127,12 @@ export default {
     render();
     const emit = () => {
       seq += 1;
-      err.textContent = '';
-      const t = String(values['type']);
-      const wantB = values['swap'] === true;
+      err.value = '';
+      const t = type.value;
+      const wantB = swap.checked;
       if (wantB !== (current === b)) {
         current = wantB ? b : a;
+        grid.setRows([]);
         binding.setSource(current);
       }
       if (t === 'snapshot')
@@ -162,15 +151,10 @@ export default {
         });
       render();
     };
-    target.append(
-      btn(doc, 'Emit', emit),
-      btn(doc, 'Emit an error', () =>
-        current.emit({ type: 'error', error: new Error('Stream failed') }),
-      ),
-      btn(doc, 'Complete the stream', () => binding.setSource(undefined)),
-      info,
-      err,
-      alert,
+    demo.button('Emit', emit);
+    demo.button('Emit an error', () =>
+      current.emit({ type: 'error', error: new Error('Stream failed') }),
     );
+    demo.button('Complete the stream', () => binding.setSource(undefined));
   },
 } satisfies Example;

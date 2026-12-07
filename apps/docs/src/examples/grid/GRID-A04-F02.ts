@@ -1,18 +1,21 @@
 import {
   ariaRowCount,
-  computeWindow,
   createGrid,
   rowIndexAtScroll,
   virtualHeight,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountRemoteDemo } from './_demo/remote-demo.js';
 
 interface Row {
   id: number;
   customer: string;
   total: number;
 }
+
+const VISIBLE = 10;
+const ROW_HEIGHT = 24;
+const MAX_HEIGHT = 16_000_000;
 
 const source = `const api = createGrid({
   rows: [],
@@ -28,11 +31,6 @@ const source = `const api = createGrid({
 });
 api.on('totalCountChanged', ({ previous, next }) => update(previous, next));
 grid.setAttribute('aria-rowcount', String(ariaRowCount(api.getTotalCount(), api.getCountKind())));`;
-
-const VISIBLE = 10;
-const BUFFER = 10;
-const ROW_HEIGHT = 24;
-const MAX_HEIGHT = 16_000_000;
 
 export default {
   featureId: 'GRID-A04-F02',
@@ -72,142 +70,20 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
     let actual = 1_200_000;
-    const kind = doc.createElement('select');
-    for (const name of ['exact', 'estimate', 'unknown'])
-      kind.add(new Option(name, name));
-    const kindLabel = doc.createElement('label');
-    kindLabel.append('Count kind ', kind);
-    const showStatus = doc.createElement('input');
-    showStatus.type = 'checkbox';
-    showStatus.checked = true;
-    const statusToggle = doc.createElement('label');
-    statusToggle.append(showStatus, ' Status bar count');
-    const slider = doc.createElement('input');
-    slider.type = 'range';
-    slider.min = '0';
-    slider.max = '100';
-    slider.value = '0';
-    const sliderLabel = doc.createElement('label');
-    sliderLabel.append('Scroll position (%) ', slider);
-    const status = doc.createElement('output');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Row count');
-    showStatus.addEventListener('change', () => {
-      status.hidden = !showStatus.checked;
-    });
-    const live = doc.createElement('p');
-    live.setAttribute('role', 'status');
-    live.setAttribute('aria-live', 'polite');
-    live.setAttribute('aria-label', 'Count announcements');
-    const log = doc.createElement('ol');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Request log');
-    const gridEl = doc.createElement('div');
-    gridEl.setAttribute('role', 'grid');
-    gridEl.setAttribute('aria-label', 'Audit log');
-
-    let grid = createGrid<Row>({ rows: [], columns: [] });
-    let top = 0;
+    let kind = 'exact';
     let loadedMax = 0;
     let last = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const text = () => {
-      const n = grid.getTotalCount();
-      const k = grid.getCountKind();
-      if (n === undefined || k === 'unknown') return 'Rows: unknown';
-      if (k === 'estimate') {
-        const m = (n / 1e6).toFixed(1);
-        return `Rows: ~${m}M (about ${m} million rows)`;
-      }
-      return `Rows: ${n.toLocaleString('en-US')}`;
-    };
-    const announce = (message: string) => {
-      clearTimeout(timer);
-      const wait = Math.max(0, last + 2000 - Date.now());
-      timer = setTimeout(() => {
-        last = Date.now();
-        live.textContent = message;
-      }, wait);
-    };
-    const refresh = () => {
-      const total = grid.getTotalCount();
-      gridEl.setAttribute(
-        'aria-rowcount',
-        String(ariaRowCount(total, grid.getCountKind())),
-      );
-      status.value = text();
-      const header = doc.createElement('div');
-      header.setAttribute('role', 'row');
-      for (const name of ['Event', 'Customer', 'Total']) {
-        const cell = doc.createElement('span');
-        cell.setAttribute('role', 'columnheader');
-        cell.textContent = name;
-        header.append(cell, ' ');
-      }
-      const rows: HTMLElement[] = [header];
-      const end =
-        total === undefined ? top + VISIBLE : Math.min(total, top + VISIBLE);
-      for (let index = top; index < end; index++) {
-        const data = grid.getRemoteRow(index);
-        const row = doc.createElement('div');
-        row.setAttribute('role', 'row');
-        const values = data
-          ? [String(data.id), data.customer, String(data.total)]
-          : ['Loading…', 'Loading…', 'Loading…'];
-        for (const value of values) {
-          const cell = doc.createElement('span');
-          cell.setAttribute('role', 'gridcell');
-          cell.textContent = value;
-          row.append(cell, ' ');
-        }
-        rows.push(row);
-      }
-      gridEl.replaceChildren(...rows);
-    };
-    const load = () => {
-      const total = grid.getTotalCount();
-      const cap = grid.getCountKind() === 'estimate' ? undefined : total;
-      const { startIndex, endIndex } = computeWindow(
-        top,
-        top + VISIBLE - 1,
-        BUFFER,
-        cap,
-      );
-      if (endIndex > startIndex) grid.requestWindow(startIndex, endIndex);
-      refresh();
-    };
-    const setTop = (next: number) => {
-      const total = grid.getTotalCount();
-      const max = total === undefined ? next : Math.max(0, total - VISIBLE);
-      top = Math.max(0, Math.min(next, max));
-      load();
-    };
-    slider.addEventListener('input', () => {
-      const count = grid.getTotalCount() ?? loadedMax;
-      const { height } = virtualHeight(count, ROW_HEIGHT, MAX_HEIGHT);
-      const physical =
-        (Number(slider.value) / 100) *
-        Math.max(0, height - VISIBLE * ROW_HEIGHT);
-      setTop(
-        rowIndexAtScroll(
-          physical,
-          VISIBLE * ROW_HEIGHT,
-          count,
-          ROW_HEIGHT,
-          MAX_HEIGHT,
-        ),
-      );
-    });
-    const mount = () => {
-      grid.dispose();
-      const instance = createGrid<Row>({
+    let onLoaded: (line: string) => void = () => undefined;
+    let onCount: () => void = () => undefined;
+    const build = () => {
+      const grid = createGrid<Row>({
         rows: [],
         columns: [
-          { id: 'id', field: 'id' },
-          { id: 'customer', field: 'customer' },
-          { id: 'total', field: 'total' },
+          { id: 'id', field: 'id', header: 'Event' },
+          { id: 'customer', field: 'customer', header: 'Customer', width: 220 },
+          { id: 'total', field: 'total', header: 'Total' },
         ],
         batching: 'sync',
         rowModel: 'remote',
@@ -222,9 +98,9 @@ export default {
                     customer: `Customer ${i + 1}`,
                     total: (i % 90) + 10,
                   });
-                if (kind.value === 'exact')
+                if (kind === 'exact')
                   resolve({ rows, totalCount: actual, countKind: 'exact' });
-                else if (kind.value === 'estimate')
+                else if (kind === 'estimate')
                   resolve({
                     rows,
                     totalCount: Math.round((actual * 0.95) / 100000) * 100000,
@@ -235,40 +111,99 @@ export default {
             ),
         },
       });
-      grid = instance;
-      top = 0;
-      loadedMax = 0;
-      slider.value = '0';
-      log.replaceChildren();
-      instance.on('remoteWindowLoaded', (event) => {
+      grid.on('remoteWindowLoaded', (event) => {
         loadedMax = Math.max(loadedMax, event.startIndex + event.rowCount);
-        const line = doc.createElement('li');
-        line.textContent = `#${event.requestId}: startIndex ${event.startIndex}, endIndex ${event.endIndex}`;
-        log.append(line);
-        refresh();
+        onLoaded(
+          `#${event.requestId}: startIndex ${event.startIndex}, endIndex ${event.endIndex}`,
+        );
       });
-      instance.on('totalCountChanged', () => announce(text()));
-      load();
+      grid.on('totalCountChanged', () => onCount());
+      return grid;
     };
-    kind.addEventListener('change', mount);
-    target.append(
-      kindLabel,
-      statusToggle,
-      action(doc, 'Server adds 500 rows', () => {
-        actual += 500;
-        grid.resetRemote();
-        load();
-      }),
-      action(doc, 'Jump to last row', () => {
-        const total = grid.getTotalCount() ?? loadedMax;
-        setTop(total);
-      }),
-      sliderLabel,
-      status,
-      live,
-      gridEl,
-      log,
+    let grid = build();
+    const remote = mountRemoteDemo(target, grid, {
+      label: 'Audit log',
+      hideStatus: true,
+      buffer: 10,
+      height: 370,
+    });
+    const { demo } = remote;
+    const aria = demo.stat('aria-rowcount');
+    const status = demo.output('Row count', '', 'Server total');
+    const live = demo.output('Count announcements', '', 'Announcements');
+    const log = demo.log('Request log', 'Requests');
+    const text = () => {
+      const n = grid.getTotalCount();
+      const k = grid.getCountKind();
+      if (n === undefined || k === 'unknown') return 'Rows: unknown';
+      if (k === 'estimate') {
+        const m = (n / 1e6).toFixed(1);
+        return `Rows: ~${m}M (about ${m} million rows)`;
+      }
+      return `Rows: ${n.toLocaleString('en-US')}`;
+    };
+    const update = () => {
+      status.value = text();
+      aria.set(String(ariaRowCount(grid.getTotalCount(), grid.getCountKind())));
+    };
+    onLoaded = (line) => {
+      log.add(line);
+      update();
+    };
+    onCount = () => {
+      clearTimeout(timer);
+      const wait = Math.max(0, last + 2000 - Date.now());
+      timer = setTimeout(() => {
+        last = Date.now();
+        live.value = text();
+      }, wait);
+    };
+    const kinds = ['exact', 'estimate', 'unknown'] as const;
+    demo.select(
+      'Count kind',
+      kinds.map((k) => [k, k] as const),
+      (value) => {
+        kind = value;
+        const previous = grid;
+        loadedMax = 0;
+        log.clear();
+        grid = build();
+        remote.useGrid(grid);
+        previous.dispose();
+        update();
+      },
     );
-    mount();
+    demo.toggle('Status bar count', true, (on) => {
+      status.hidden = !on;
+    });
+    demo.button('Server adds 500 rows', () => {
+      actual += 500;
+      grid.resetRemote();
+      remote.load();
+    });
+    demo.button('Jump to last row', () =>
+      remote.scrollTo((grid.getTotalCount() ?? loadedMax) - 1),
+    );
+    demo.input(
+      'Scroll position (%)',
+      { type: 'range', min: '0', max: '100', value: '0' },
+      (value) => {
+        const count = grid.getTotalCount() ?? loadedMax;
+        const { height } = virtualHeight(count, ROW_HEIGHT, MAX_HEIGHT);
+        const physical =
+          (Number(value) / 100) * Math.max(0, height - VISIBLE * ROW_HEIGHT);
+        remote.scrollTo(
+          rowIndexAtScroll(
+            physical,
+            VISIBLE * ROW_HEIGHT,
+            count,
+            ROW_HEIGHT,
+            MAX_HEIGHT,
+          ),
+        );
+      },
+    );
+    update();
+    remote.load();
   },
 } satisfies Example;

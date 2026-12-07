@@ -1,10 +1,17 @@
 import {
+  createGrid,
   createServerRowRequest,
   describeFilterAstResponse,
   validateFilterAst,
   type FilterAstNode,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+
+interface Person {
+  name: string;
+  age: number;
+}
 
 const source = `const request = createServerRowRequest({ filterModel, sortModel });
 const result = validateFilterAst(request, { fieldAllowlist });
@@ -39,25 +46,7 @@ export default {
     'A mock server re-validates a typed, versioned filter AST against a per-role field allowlist.',
   expectedBehavior:
     'The inspector shows the JSON request. A tampered request is rejected with 403 and an alert; the manager role may filter on salary.',
-  controls: [
-    {
-      name: 'role',
-      label: 'User role',
-      type: 'select',
-      default: 'viewer',
-      options: [
-        { label: 'Viewer', value: 'viewer' },
-        { label: 'Manager', value: 'manager' },
-      ],
-    },
-    { name: 'tamper', label: 'Tamper request', type: 'checkbox', default: false },
-    {
-      name: 'allowlist',
-      label: 'Field allowlist (field:op|op, comma separated)',
-      type: 'text',
-      default: '',
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Method', name: 'validateFilterAst' },
     { kind: 'Method', name: 'createServerRowRequest' },
@@ -73,90 +62,115 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(host, values) {
-    const doc = host.ownerDocument;
-    const role = String(values.role);
-    const allowlist = parseAllowlist(
-      String(values.allowlist).trim() || defaults[role] || defaults.viewer!,
-    );
-    const filterModel: FilterAstNode = {
-      type: 'group',
-      op: 'and',
-      children: [
-        { type: 'condition', field: 'age', operator: 'gt', value: 30 },
-        ...(values.tamper === true
-          ? [
-              {
-                type: 'condition',
-                field: 'salary',
-                operator: 'gt',
-                value: 6000,
-              } as FilterAstNode,
-            ]
-          : []),
-      ],
-    };
-    const request = createServerRowRequest({
-      filterModel,
-      sortModel: [{ field: 'name', direction: 'asc' }],
-    });
+  render(target) {
+    const doc = target.ownerDocument;
+    let role = 'viewer';
+    let tamper = false;
+    let allowText = '';
 
-    // In-browser mock server: it never trusts the client and validates again.
-    const validation = validateFilterAst(request, {
-      fieldAllowlist: allowlist,
+    const grid = createGrid<Person>({
+      batching: 'sync',
+      getRowId: (row) => row.name,
+      defaultColDef: { sortable: true },
+      rows: [],
+      columns: [
+        { id: 'name', field: 'name', header: 'Name' },
+        { id: 'age', field: 'age', header: 'Age' },
+      ],
     });
-    const status = validation.ok ? 200 : 403;
-    const body = validation.ok
-      ? { rows: data.filter((r) => r.age > 30).map(({ name, age }) => ({ name, age })) }
-      : { issues: validation.issues };
+    const demo = mountGridDemo<Person>(target, {
+      grid,
+      label: 'People',
+      height: 220,
+      selection: 'single',
+      editable: [],
+      hideStatus: true,
+      emptyText: 'No rows: the request was rejected.',
+    });
 
     const details = doc.createElement('details');
     const summary = doc.createElement('summary');
     summary.textContent = 'Request inspector';
-    const pre = doc.createElement('pre');
-    pre.textContent = JSON.stringify(request, null, 2);
-    details.append(summary, pre);
-
-    const responseHead = doc.createElement('h3');
-    responseHead.textContent = 'Server response';
-    const response = doc.createElement('pre');
-    response.setAttribute('aria-label', 'Server response viewer');
-    response.tabIndex = 0;
-    response.textContent = `${status}\n${JSON.stringify(body, null, 2)}`;
-
+    const request = doc.createElement('pre');
+    request.tabIndex = 0;
+    details.append(summary, request);
+    demo.box('Request').append(details);
     const alert = doc.createElement('p');
     alert.setAttribute('role', 'alert');
-    const note = describeFilterAstResponse(status);
-    const first = validation.issues[0];
-    alert.textContent =
-      status === 200
-        ? ''
-        : `${note.message}${first ? ` ${first.message}` : ''}`;
+    demo.box('Validation').append(alert);
+    const response = demo.code('Server response');
+    response.setAttribute('aria-label', 'Server response viewer');
 
-    const table = doc.createElement('table');
-    const caption = doc.createElement('caption');
-    caption.textContent = 'People';
-    table.append(caption);
-    if (status === 200) {
-      const rows = (body as { rows: { name: string; age: number }[] }).rows;
-      const head = doc.createElement('tr');
-      for (const h of ['Name', 'Age']) {
-        const th = doc.createElement('th');
-        th.scope = 'col';
-        th.textContent = h;
-        head.append(th);
-      }
-      table.append(head);
-      for (const r of rows) {
-        const tr = doc.createElement('tr');
-        for (const v of [r.name, String(r.age)]) {
-          const td = doc.createElement('td');
-          td.textContent = v;
-          tr.append(td);
-        }
-        table.append(tr);
-      }
-    }
-    host.append(details, alert, table, responseHead, response);
+    const apply = () => {
+      const allowlist = parseAllowlist(
+        allowText.trim() || defaults[role] || defaults.viewer!,
+      );
+      const filterModel: FilterAstNode = {
+        type: 'group',
+        op: 'and',
+        children: [
+          { type: 'condition', field: 'age', operator: 'gt', value: 30 },
+          ...(tamper
+            ? [
+                {
+                  type: 'condition',
+                  field: 'salary',
+                  operator: 'gt',
+                  value: 6000,
+                } as FilterAstNode,
+              ]
+            : []),
+        ],
+      };
+      const built = createServerRowRequest({
+        filterModel,
+        sortModel: [{ field: 'name', direction: 'asc' }],
+      });
+      request.textContent = JSON.stringify(built, null, 2);
+
+      // In-browser mock server: it never trusts the client and validates again.
+      const validation = validateFilterAst(built, {
+        fieldAllowlist: allowlist,
+      });
+      const status = validation.ok ? 200 : 403;
+      const rows = validation.ok
+        ? data.filter((r) => r.age > 30).map(({ name, age }) => ({ name, age }))
+        : [];
+      const body = validation.ok ? { rows } : { issues: validation.issues };
+      response.textContent = `${status}\n${JSON.stringify(body, null, 2)}`;
+      const note = describeFilterAstResponse(status);
+      const first = validation.issues[0];
+      alert.textContent =
+        status === 200
+          ? ''
+          : `${note.message}${first ? ` ${first.message}` : ''}`;
+      grid.setRows(rows);
+      demo.refresh();
+    };
+    demo.select(
+      'User role',
+      [
+        ['viewer', 'Viewer'],
+        ['manager', 'Manager'],
+      ],
+      (value) => {
+        role = value;
+        apply();
+      },
+      role,
+    );
+    demo.toggle('Tamper request', false, (on) => {
+      tamper = on;
+      apply();
+    });
+    demo.input(
+      'Field allowlist (field:op|op, comma separated)',
+      {},
+      (value) => {
+        allowText = value;
+        apply();
+      },
+    );
+    apply();
   },
 } satisfies Example;

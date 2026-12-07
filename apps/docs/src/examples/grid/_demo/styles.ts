@@ -124,6 +124,7 @@ export const demoCss = /* css */ `
 .wgd-cell[aria-invalid='true'] .wgd-editor { box-shadow: inset 0 0 0 2px var(--wgd-danger); }
 .wgd-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: color-mix(in srgb, var(--wgd-bg) 82%, transparent); color: var(--wgd-fg); font-weight: 600; z-index: 3; }
 .wgd-overlay[hidden] { display: none; }
+.wgd [hidden] { display: none !important; }
 .wgd-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; padding: 6px 12px; border-block-start: 1px solid var(--wgd-line); background: var(--wgd-head-bg); color: var(--wgd-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .wgd-foot kbd { font: 600 11.5px/1 var(--war-font-family-mono, ui-monospace, monospace); padding: 2px 5px; border: 1px solid var(--wgd-line); border-radius: 4px; background: var(--wgd-bg); color: var(--wgd-fg); }
 

@@ -22,5 +22,7 @@ test('binds only the latest region and logs superseded requests as cancelled', a
   await expect(status).toHaveText('Loaded 5 rows');
   await expect(log).toContainText('US: cancelled');
   await expect(log).not.toContainText('US: loaded');
-  await expect(table.getByRole('gridcell', { name: 'APAC order 1' })).toBeVisible();
+  await expect(
+    table.getByRole('gridcell', { name: 'APAC order 1' }),
+  ).toBeVisible();
 });

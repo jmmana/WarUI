@@ -4,6 +4,7 @@ import {
   createRowDataLoader,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `createErrorOverlay({ loader, errorOptions: { maxMessageLength: 120, debugMode: false } });`;
 const failures: Record<string, () => unknown> = {
@@ -23,24 +24,7 @@ export default {
     'Error text is plain, capped and free of stack traces unless debugMode is on.',
   expectedBehavior:
     'The overlay shows an escaped, truncated message. debugMode adds a collapsible details region, still escaped.',
-  controls: [
-    {
-      name: 'failure',
-      label: 'Failure type',
-      type: 'select',
-      default: 'html',
-      options: Object.keys(failures).map((k) => ({ label: k, value: k })),
-    },
-    { name: 'debug', label: 'debugMode', type: 'checkbox', default: false },
-    {
-      name: 'max',
-      label: 'Max message length',
-      type: 'number',
-      default: 80,
-      min: 10,
-      max: 500,
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Method', name: 'createErrorOverlay' },
     { kind: 'Method', name: 'formatGridError' },
@@ -56,8 +40,8 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(host, values) {
-    const doc = host.ownerDocument;
+  render(host) {
+    const demo = mountGridDemo(host, { height: 260 });
     const api = createGrid<{ id: number }>({
       rows: [],
       columns: [{ id: 'id', field: 'id' }],
@@ -66,16 +50,49 @@ export default {
       // Never settles, so the demo error is not cleared by a successful load.
       rowDataLoader: () => new Promise<{ id: number }[]>(() => undefined),
     });
-    const overlay = createErrorOverlay({
-      loader,
-      errorOptions: {
-        maxMessageLength: Number(values.max),
-        debugMode: values.debug === true,
+    let failure = 'html';
+    let debugMode = false;
+    let max = 80;
+    let release: (() => void) | undefined;
+    const box = demo.box('Error overlay');
+    const show = () => {
+      release?.();
+      const overlay = createErrorOverlay({
+        loader,
+        errorOptions: { maxMessageLength: max, debugMode },
+        getErrorMessage: (e) =>
+          e instanceof Error ? e.message : JSON.stringify(e),
+      });
+      // isEditing keeps focus on the toolbar control that changed the error.
+      const unmount = overlay.mount(box, { isEditing: () => true });
+      for (const button of box.querySelectorAll('button'))
+        button.className = 'wgd-btn';
+      overlay.showErrorOverlay(failures[failure]?.());
+      release = () => {
+        unmount();
+        overlay.dispose();
+      };
+    };
+    demo.select(
+      'Failure type',
+      Object.keys(failures).map((k) => [k, k] as const),
+      (value) => {
+        failure = value;
+        show();
       },
-      getErrorMessage: (e) =>
-        e instanceof Error ? e.message : JSON.stringify(e),
+    );
+    demo.toggle('debugMode', debugMode, (on) => {
+      debugMode = on;
+      show();
     });
-    overlay.mount(host);
-    overlay.showErrorOverlay(failures[String(values.failure)]?.());
+    demo.input(
+      'Max message length',
+      { type: 'number', value: '80', min: '10', max: '500' },
+      (value) => {
+        max = Number(value);
+        show();
+      },
+    );
+    show();
   },
 } satisfies Example;

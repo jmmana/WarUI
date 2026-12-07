@@ -1,4 +1,5 @@
 import {
+  createGrid,
   evaluateFilterNode,
   normalizeFilter,
   validateFilterNode,
@@ -6,6 +7,7 @@ import {
   type FilterLeaf,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 type B =
   | { kind: 'leaf'; label: string; leaf: FilterLeaf }
@@ -117,11 +119,28 @@ export default {
           ? 'NOT'
           : `${b.kind.toUpperCase()} group`;
 
+    const grid = createGrid<Ticket>({
+      batching: 'sync',
+      rows: tickets,
+      columns: ['id', 'priority', 'overdue', 'assignee'].map((id) => ({
+        id,
+        field: id as keyof Ticket,
+      })),
+      defaultColDef: { sortable: true },
+      getRowId: (row) => String(row.id),
+    });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Tickets',
+      height: 320,
+      selection: 'none',
+      editable: [],
+      hideStatus: true,
+    });
+    const builder = demo.box('Builder');
     const error = doc.createElement('p');
     error.setAttribute('role', 'alert');
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Result count');
+    const status = demo.output('Result count', '', 'Result');
     const tree = doc.createElement('ul');
     tree.setAttribute('role', 'tree');
     tree.setAttribute('aria-label', 'Filter builder');
@@ -131,23 +150,26 @@ export default {
     jsonRegion.setAttribute('aria-label', 'Filter AST');
     const pre = doc.createElement('pre');
     jsonRegion.append(pre);
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Tickets');
     const undoBar = doc.createElement('div');
+    builder.append(error, tree, jsonRegion, undoBar);
 
-    const select = doc.createElement('select');
-    for (const name of Object.keys(conditions)) select.add(new Option(name));
-    const selectLabel = doc.createElement('label');
-    selectLabel.append('Condition ', select);
-    const button = (text: string, run: () => void) => {
-      const b = doc.createElement('button');
-      b.type = 'button';
-      b.textContent = text;
-      b.addEventListener('click', () => {
+    const select = demo.select(
+      'Condition',
+      Object.keys(conditions).map((name) => [name, name] as const),
+      () => undefined,
+    );
+    const button = (text: string, run: () => void, inToolbar = false) => {
+      const act = () => {
         error.textContent = '';
         run();
         refresh();
-      });
+      };
+      if (inToolbar) return demo.button(text, act);
+      const b = doc.createElement('button');
+      b.type = 'button';
+      b.className = 'wgd-btn';
+      b.textContent = text;
+      b.addEventListener('click', act);
       return b;
     };
 
@@ -228,7 +250,7 @@ export default {
       li.setAttribute('aria-level', String(level));
       li.setAttribute('aria-selected', String(node === selected));
       li.tabIndex = node === selected ? 0 : -1;
-      li.style.cssText = `padding:6px;${node === selected ? 'outline:2px solid #36c' : ''}`;
+      li.style.cssText = `padding:6px;${node === selected ? 'outline:2px solid currentColor' : ''}`;
       const text = doc.createElement('span');
       text.textContent = label(node);
       li.append(text);
@@ -282,25 +304,9 @@ export default {
             fields,
           ),
       );
-      status.textContent = `${rows.length} of ${tickets.length} tickets`;
-      const head = doc.createElement('tr');
-      for (const name of ['id', 'priority', 'overdue', 'assignee']) {
-        const th = doc.createElement('th');
-        th.textContent = name;
-        head.append(th);
-      }
-      table.replaceChildren(
-        head,
-        ...rows.map((t) => {
-          const tr = doc.createElement('tr');
-          for (const v of [t.id, t.priority, t.overdue, t.assignee]) {
-            const td = doc.createElement('td');
-            td.textContent = String(v);
-            tr.append(td);
-          }
-          return tr;
-        }),
-      );
+      status.value = `${rows.length} of ${tickets.length} tickets`;
+      grid.setRows(rows);
+      demo.refresh();
       tree.hidden = showJson;
       jsonRegion.hidden = !showJson;
       undoBar.replaceChildren(
@@ -320,22 +326,17 @@ export default {
       }
     }
 
-    target.append(
-      selectLabel,
-      button('Add condition', addCondition),
-      button('Add group', addGroup),
-      button('Toggle group operator', toggle),
-      button('Wrap in NOT', wrap),
-      button('Delete node', remove),
-      button('Toggle tree/JSON view', () => {
+    button('Add condition', addCondition, true);
+    button('Add group', addGroup, true);
+    button('Toggle group operator', toggle, true);
+    button('Wrap in NOT', wrap, true);
+    button('Delete node', remove, true);
+    button(
+      'Toggle tree/JSON view',
+      () => {
         showJson = !showJson;
-      }),
-      undoBar,
-      error,
-      tree,
-      jsonRegion,
-      status,
-      table,
+      },
+      true,
     );
     refresh();
   },

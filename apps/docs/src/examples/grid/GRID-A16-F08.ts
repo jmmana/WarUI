@@ -5,6 +5,8 @@ import {
   type GridRowGroup,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+import { cellOf } from './_demo/cells.js';
 
 const rows = [
   {
@@ -46,13 +48,6 @@ const numberColumns = [
   { id: 'qty', label: 'Quantity', initial: 'max' },
 ] as const;
 const operations = ['sum', 'avg', 'min', 'max', 'count'] as const;
-const controls = numberColumns.map(({ id, label, initial }) => ({
-  name: id,
-  label: `${label} aggregator`,
-  type: 'select' as const,
-  default: initial,
-  options: operations.map((value) => ({ value, label: value })),
-}));
 const source = `const grid = createGrid({ rows, columns: [
   { id: 'region', field: 'region' },
   { id: 'country', field: 'country' },
@@ -67,20 +62,7 @@ export default {
     'Apply numeric aggregators to orders grouped by region and country.',
   expectedBehavior:
     'Changing an aggregator updates its column. Average divides the parent sum by its numeric leaf count.',
-  controls: [
-    {
-      name: 'levels',
-      label: 'Group by',
-      type: 'select',
-      default: 'both',
-      options: [
-        { value: 'both', label: 'Region then Country' },
-        { value: 'region', label: 'Region' },
-        { value: 'country', label: 'Country' },
-      ],
-    },
-    ...controls,
-  ],
+  controls: [],
   api: [
     {
       kind: 'Property',
@@ -102,66 +84,129 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Order aggregates');
-    const headers = table.createTHead().insertRow();
-    const heading = doc.createElement('th');
-    heading.textContent = 'Group';
-    headers.append(heading);
-    const numbers = numberColumns.map(({ id, label, initial }) => {
-      const aggregate: GridAggregator =
-        operations.find((op) => op === values[id]) ?? initial;
-      const th = doc.createElement('th');
-      th.textContent = label;
-      th.setAttribute('aria-description', `Aggregate: ${aggregate}`);
-      headers.append(th);
-      return { id, field: id, label, aggregate };
-    });
-    const api = createGrid({
-      rows,
+
+  render(target) {
+    type Line = {
+      id: string;
+      name: string;
+      depth: number;
+      values: Record<string, number | undefined>;
+    };
+    const chosen: Record<string, GridAggregator> = {};
+    for (const { id, initial } of numberColumns) chosen[id] = initial;
+    let levels = 'both';
+    const format = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
+    const compute = () => {
+      const api = createGrid({
+        rows,
+        columns: [
+          { id: 'region', field: 'region' },
+          { id: 'country', field: 'country' },
+          ...numberColumns.map(({ id, label }) => ({
+            id,
+            field: id,
+            label,
+            aggregate: chosen[id] as GridAggregator,
+          })),
+        ],
+        getRowId: (order) => order.id,
+        grouping: {
+          groupBy: levels === 'both' ? ['region', 'country'] : [levels],
+        },
+      });
+      const lines: Line[] = [];
+      const walk = (
+        groups: readonly GridRowGroup<(typeof rows)[number]>[],
+        parent: GridGroupPath,
+      ) => {
+        for (const group of groups) {
+          const path = [...parent, group.key];
+          lines.push({
+            id: JSON.stringify(path),
+            name: String(group.key),
+            depth: parent.length,
+            values: Object.fromEntries(
+              numberColumns.map(({ id }) => [
+                id,
+                api.getGroupAggregate(path, id) as number | undefined,
+              ]),
+            ),
+          });
+          if (group.children) walk(group.children, path);
+        }
+      };
+      walk(api.getGroupedRows(), []);
+      api.dispose();
+      return lines;
+    };
+    const view = createGrid<Line>({
+      batching: 'sync',
+      rows: compute(),
+      getRowId: (row) => row.id,
       columns: [
-        { id: 'region', field: 'region' },
-        { id: 'country', field: 'country' },
-        ...numbers,
+        { id: 'group', field: 'name', header: 'Group', width: 200 },
+        ...numberColumns.map(({ id, label }) => ({
+          id,
+          header: label,
+          valueGetter: (line: Line) => line.values[id],
+        })),
       ],
-      getRowId: (order) => order.id,
-      grouping: {
-        groupBy:
-          values.levels === 'both'
-            ? ['region', 'country']
-            : [String(values.levels)],
+    });
+    const demo = mountGridDemo<Line>(target, {
+      grid: view,
+      label: 'Order aggregates',
+      height: 320,
+      selection: 'none',
+      editable: [],
+      renderCell: (host, line, columnId) => {
+        const { el } = cellOf(host);
+        const column = numberColumns.find((item) => item.id === columnId);
+        if (!column) {
+          el.setAttribute('role', 'rowheader');
+          el.removeAttribute('aria-label');
+          host.style.paddingInlineStart = `${line.depth * 16}px`;
+          host.textContent = line.name;
+          return;
+        }
+        const result = line.values[column.id];
+        host.textContent = result === undefined ? '—' : format.format(result);
+        el.setAttribute(
+          'aria-label',
+          `${column.label}, ${chosen[column.id] as string}, ${result === undefined ? 'empty' : host.textContent}`,
+        );
+      },
+      decorateHeader: (cell, columnId) => {
+        const aggregate = chosen[columnId] as string | undefined;
+        if (aggregate)
+          cell.setAttribute('aria-description', `Aggregate: ${aggregate}`);
       },
     });
-    const body = table.createTBody();
-    const format = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
-    function render(
-      groups: readonly GridRowGroup<(typeof rows)[number]>[],
-      parent: GridGroupPath,
-    ) {
-      for (const group of groups) {
-        const path = [...parent, group.key];
-        const row = body.insertRow();
-        const name = doc.createElement('th');
-        name.scope = 'row';
-        name.textContent = String(group.key);
-        name.style.paddingInlineStart = `${parent.length * 16}px`;
-        row.append(name);
-        for (const column of numbers) {
-          const result = api.getGroupAggregate(path, column.id);
-          const cell = row.insertCell();
-          cell.textContent = result === undefined ? '—' : format.format(result);
-          cell.setAttribute(
-            'aria-label',
-            `${column.label}, ${column.aggregate}, ${result === undefined ? 'empty' : cell.textContent}`,
-          );
-        }
-        if (group.children) render(group.children, path);
-      }
-    }
-    render(api.getGroupedRows(), []);
-    api.dispose();
-    target.append(table);
+    const update = () => {
+      view.setRows(compute());
+      demo.refresh();
+    };
+    demo.select(
+      'Group by',
+      [
+        ['both', 'Region then Country'],
+        ['region', 'Region'],
+        ['country', 'Country'],
+      ],
+      (value) => {
+        levels = value;
+        update();
+      },
+      'both',
+    );
+    for (const { id, label, initial } of numberColumns)
+      demo.select(
+        `${label} aggregator`,
+        operations.map((value) => [value, value] as const),
+        (value) => {
+          chosen[id] = value as (typeof operations)[number];
+          update();
+        },
+        initial,
+      );
   },
 } satisfies Example;

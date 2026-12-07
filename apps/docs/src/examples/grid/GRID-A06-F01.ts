@@ -1,5 +1,6 @@
 import { ariaRowCount, createRowVirtualizer } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
 const source = `const virtualizer = createRowVirtualizer({
   rowCount: 100_000,
@@ -11,8 +12,7 @@ spacer.style.height = virtualizer.getTotalHeight() + 'px';
 scroller.addEventListener('scroll', () => virtualizer.setScrollTop(scroller.scrollTop));
 const { start, end } = virtualizer.getRenderedRowRange();`;
 
-const VIEWPORT = 320;
-const COLUMNS = 8;
+const ROW_HEIGHT = 34;
 const UNVIRTUALIZED_CAP = 5000;
 
 export default {
@@ -58,99 +58,66 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const select = (label: string, values: readonly number[]) => {
-      const el = doc.createElement('select');
-      for (const value of values)
-        el.add(new Option(String(value), String(value)));
-      const wrap = doc.createElement('label');
-      wrap.append(label + ' ', el);
-      return { el, wrap };
-    };
-    const counts = select('Row count', [100, 10000, 100000, 1000000]);
-    counts.el.value = '100000';
-    const heights = select('Row height', [24, 32, 48]);
-    heights.el.value = '32';
-    const toggle = doc.createElement('input');
-    toggle.type = 'checkbox';
-    toggle.checked = true;
-    const toggleLabel = doc.createElement('label');
-    toggleLabel.append(toggle, ' Virtualization');
-    const warning = doc.createElement('p');
+    let rowCount = 100000;
+    let on = true;
+    const demo = mountGridDemo(target, {
+      grid: createPeopleGrid(rowCount),
+      label: 'Tickets',
+      selection: 'single',
+      editable: [],
+    });
+    const scroller = demo.view.gridElement;
+    const warning = demo.output('Virtualization warning', '', 'Warning');
     warning.setAttribute('role', 'alert');
-    const readout = doc.createElement('output');
-    readout.setAttribute('role', 'status');
-    readout.setAttribute('aria-label', 'Row readout');
-    const scroller = doc.createElement('div');
-    scroller.setAttribute('role', 'grid');
-    scroller.setAttribute('aria-label', 'Tickets');
-    scroller.tabIndex = 0;
-    scroller.style.cssText = `height:${VIEWPORT}px;overflow:auto;position:relative;border:1px solid #8886`;
-    const spacer = doc.createElement('div');
-    spacer.style.position = 'relative';
-    scroller.append(spacer);
+    const readout = demo.output('Row readout', '', 'Virtualizer');
 
     const virtualizer = createRowVirtualizer({
-      rowCount: 100000,
-      rowHeight: 32,
-      viewportHeight: VIEWPORT,
+      rowCount,
+      rowHeight: ROW_HEIGHT,
+      viewportHeight: scroller.clientHeight || 400,
     });
     const render = () => {
-      const rowCount = Number(counts.el.value);
-      const rowHeight = Number(heights.el.value);
       const { start, end } = virtualizer.getRenderedRowRange();
-      spacer.style.height = `${virtualizer.getTotalHeight()}px`;
       scroller.setAttribute(
         'aria-rowcount',
-        String(ariaRowCount(rowCount, 'exact', 0)),
+        String(ariaRowCount(rowCount, 'exact', 1)),
       );
-      const rows: HTMLElement[] = [];
-      for (let index = start; index < end; index++) {
-        const row = doc.createElement('div');
-        row.setAttribute('role', 'row');
-        row.setAttribute('aria-rowindex', String(index + 1));
-        row.style.cssText = `position:absolute;left:0;right:0;display:flex;top:${index * rowHeight}px;height:${rowHeight}px`;
-        for (let c = 0; c < COLUMNS; c++) {
-          const cell = doc.createElement('span');
-          cell.setAttribute('role', 'gridcell');
-          cell.style.flex = '1';
-          cell.textContent =
-            c === 0 ? `Ticket ${index + 1}` : `C${c + 1}-${index + 1}`;
-          row.append(cell);
-        }
-        rows.push(row);
-      }
-      spacer.replaceChildren(...rows);
-      readout.value = `Total rows: ${rowCount}, rendered: ${rows.length}, first ${end > start ? start : 'none'}, last ${end > start ? end - 1 : 'none'}`;
+      readout.value = `Total rows: ${rowCount}, rendered: ${end - start}, first ${end > start ? start : 'none'}, last ${end > start ? end - 1 : 'none'}`;
     };
     virtualizer.onRenderedRangeChange(render);
-    const apply = () => {
-      let rowCount = Number(counts.el.value);
-      const on = toggle.checked;
-      const capped = !on && rowCount > UNVIRTUALIZED_CAP;
-      if (capped) rowCount = UNVIRTUALIZED_CAP;
-      warning.textContent = capped
-        ? `Virtualization is off: rendering is capped at ${UNVIRTUALIZED_CAP} rows.`
-        : '';
-      virtualizer.setRowCount(rowCount);
-      virtualizer.setRowHeight(Number(heights.el.value));
-      virtualizer.setRowVirtualization(on);
-      render();
-    };
-    counts.el.addEventListener('change', apply);
-    heights.el.addEventListener('change', apply);
-    toggle.addEventListener('change', apply);
     scroller.addEventListener('scroll', () =>
       virtualizer.setScrollTop(scroller.scrollTop),
     );
-    target.append(
-      counts.wrap,
-      heights.wrap,
-      toggleLabel,
-      warning,
-      readout,
-      scroller,
+    const apply = (count: number) => {
+      const capped = !on && count > UNVIRTUALIZED_CAP;
+      rowCount = capped ? UNVIRTUALIZED_CAP : count;
+      warning.value = capped
+        ? `Virtualization is off: rendering is capped at ${UNVIRTUALIZED_CAP} rows.`
+        : '';
+      virtualizer.setViewportHeight(scroller.clientHeight || 400);
+      virtualizer.setRowCount(rowCount);
+      virtualizer.setRowVirtualization(on);
+      demo.setGrid(createPeopleGrid(rowCount));
+      render();
+    };
+    let chosen = rowCount;
+    demo.select(
+      'Row count',
+      [
+        ['100', '100'],
+        ['10000', '10000'],
+        ['100000', '100000'],
+      ],
+      (value) => {
+        chosen = Number(value);
+        apply(chosen);
+      },
+      '100000',
     );
-    apply();
+    demo.toggle('Virtualization', true, (checked) => {
+      on = checked;
+      apply(chosen);
+    });
+    apply(chosen);
   },
 } satisfies Example;

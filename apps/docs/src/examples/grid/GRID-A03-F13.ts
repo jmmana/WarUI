@@ -1,9 +1,12 @@
 import type { Example } from '../../lib/examples.js';
 import {
+  createCellEditing,
   createGrid,
   createValueSetters,
+  type GridApi,
   type SetValueRejection,
 } from '@warlockcode/warui-core';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Person {
   id: string;
@@ -11,29 +14,6 @@ interface Person {
   lastName: string;
   salary: number;
 }
-
-const make = <K extends keyof HTMLElementTagNameMap>(
-  doc: Document,
-  tag: K,
-  text = '',
-  label?: string,
-) => {
-  const el = doc.createElement(tag);
-  if (text) el.textContent = text;
-  if (label) el.setAttribute('aria-label', label);
-  return el;
-};
-const status = (doc: Document, label: string) => {
-  const p = make(doc, 'p', '', label);
-  p.setAttribute('role', 'status');
-  return p;
-};
-const btn = (doc: Document, label: string, run: () => void) => {
-  const b = make(doc, 'button', label);
-  b.type = 'button';
-  b.addEventListener('click', run);
-  return b;
-};
 
 const source = `const setters = createValueSetters(grid, {
   columns: [
@@ -50,14 +30,7 @@ export default {
     'A valueParser converts input and a valueSetter writes it back, returning whether a change occurred.',
   expectedBehavior:
     'Editing Full name updates firstName and lastName. Entering 1,200 in salary parses to 1200. A rejecting setter reverts the cell and fires no change event.',
-  controls: [
-    {
-      name: 'reject',
-      label: 'Setter rejects changes',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Property',
@@ -88,9 +61,8 @@ export default {
     vue: source,
     blazor: '// JavaScript interop module\n' + source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
-    const reject = () => values['reject'] === true;
+  render(target) {
+    let reject = false;
     const rows: Person[] = [
       { id: 'p1', firstName: 'Ada', lastName: 'Lovelace', salary: 1000 },
       { id: 'p2', firstName: 'Alan', lastName: 'Turing', salary: 1100 },
@@ -100,22 +72,36 @@ export default {
       development: false,
       rows,
       columns: [
-        { id: 'fullName', field: 'firstName' },
-        { id: 'salary', field: 'salary' },
+        {
+          id: 'fullName',
+          header: 'Full name',
+          // Marks the column editable; the value setter below does the write.
+          field: 'fullName' as keyof Person & string,
+          width: 200,
+          valueGetter: (r) => `${r.firstName} ${r.lastName}`,
+        },
+        { id: 'salary', field: 'salary', header: 'Salary', width: 120 },
+        {
+          id: 'firstName',
+          field: 'firstName',
+          header: 'First name',
+          width: 140,
+        },
+        { id: 'lastName', field: 'lastName', header: 'Last name', width: 160 },
       ],
       getRowId: (r) => r.id,
+      defaultColDef: { sortable: true },
     });
-    const log = status(doc, 'Change log');
-    const live = status(doc, 'Rejected edit');
-    live.setAttribute('aria-live', 'polite');
     const events: string[] = [];
+    let log: HTMLOutputElement | undefined;
+    let live: HTMLOutputElement | undefined;
     const setters = createValueSetters(grid, {
       columns: [
         {
           id: 'fullName',
           valueParser: ({ newValue }) => String(newValue).trim(),
           valueSetter: ({ newValue, data }) => {
-            if (reject()) return false;
+            if (reject) return false;
             const [first = '', ...last] = String(newValue).split(' ');
             data.firstName = first;
             data.lastName = last.join(' ');
@@ -133,52 +119,45 @@ export default {
         events.push(
           `${e.rowId}.${e.colId}: ${String(e.oldValue)} -> ${String(e.newValue)}`,
         );
-        log.textContent = events.join(' | ');
+        if (log) log.value = events.join(' | ');
       },
       onRejected: (e: { reason: SetValueRejection; message: string }) => {
-        live.textContent = e.message;
+        if (live) live.value = e.message;
       },
     });
-    const table = make(doc, 'table', '', 'People');
-    const body = make(doc, 'tbody');
-    table.append(body);
-    const render = () => {
-      body.replaceChildren(
-        ...grid.getState().rows.map((row) => {
-          const tr = make(doc, 'tr');
-          const cell = (col: string, value: string, label: string) => {
-            const td = make(doc, 'td');
-            const input = make(doc, 'input', '', `${label} ${row.id}`);
-            input.value = value;
-            input.addEventListener('change', () => {
-              live.textContent = '';
-              setters.setDataValue(row.id, col, input.value, 'edit');
-              render();
-              body
-                .querySelector<HTMLInputElement>(
-                  `[aria-label="${label} ${row.id}"]`,
-                )
-                ?.focus();
-            });
-            td.append(input);
-            return td;
-          };
-          const debug = (text: string, label: string) => {
-            const td = make(doc, 'td', text);
-            td.setAttribute('aria-label', `${label} ${row.id}`);
-            return td;
-          };
-          tr.append(
-            cell('fullName', `${row.firstName} ${row.lastName}`, 'Full name'),
-            cell('salary', String(row.salary), 'Salary'),
-            debug(row.firstName, 'First name'),
-            debug(row.lastName, 'Last name'),
-          );
-          return tr;
-        }),
-      );
-    };
-    target.append(table, log, live);
-    render();
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'People',
+      height: 240,
+      selection: 'none',
+      editable: ['fullName', 'salary'],
+      createEditing: (g: GridApi<Person>) => {
+        const inner = createCellEditing(g, {
+          columns: [
+            { id: 'fullName', editable: true },
+            { id: 'salary', editable: true },
+          ],
+        });
+        return {
+          ...inner,
+          stopEditing(cancel = false) {
+            const state = inner.getEditingCell();
+            if (cancel || !state) return inner.stopEditing(cancel);
+            if (live) live.value = '';
+            const text = state.value;
+            inner.stopEditing(true);
+            setters.setDataValue(state.rowId, state.columnId, text, 'edit');
+            demo.refresh();
+            return true;
+          },
+        };
+      },
+    });
+    log = demo.output('Change log', '', 'Change log');
+    live = demo.output('Rejected edit', '', 'Rejected edit');
+    live.setAttribute('aria-live', 'polite');
+    demo.toggle('Setter rejects changes', false, (on) => {
+      reject = on;
+    });
   },
 } satisfies Example;

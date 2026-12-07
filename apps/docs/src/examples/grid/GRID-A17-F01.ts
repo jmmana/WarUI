@@ -1,5 +1,7 @@
-import { createTreeData } from '@warlockcode/warui-core';
+import { createGrid, createTreeData } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+import { markTreeRow, treeToggle } from './_demo/cells.js';
 
 const source = `const tree = createTreeData({
   rowData,
@@ -31,28 +33,7 @@ export default {
     'Browse a nested chart of accounts as an expandable tree without reshaping it.',
   expectedBehavior:
     'Matching the children field renders the hierarchy. Turning tree data off lists root records only.',
-  controls: [
-    {
-      name: 'childrenField',
-      label: 'Children field',
-      type: 'select',
-      default: 'children',
-      options: [
-        { label: 'children', value: 'children' },
-        { label: 'items', value: 'items' },
-        { label: 'subRows', value: 'subRows' },
-      ],
-    },
-    { name: 'treeData', label: 'Tree data', type: 'checkbox', default: true },
-    {
-      name: 'depth',
-      label: 'Dataset depth',
-      type: 'number',
-      min: 1,
-      max: 5,
-      default: 3,
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Method', name: 'createTreeData' },
     { kind: 'Property', name: 'childrenField', type: 'string' },
@@ -65,57 +46,102 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+
+  render(target) {
     const doc = target.ownerDocument;
-    const depth = Math.min(5, Math.max(1, Number(values.depth) || 3));
-    const field = String(values.childrenField);
-    const tree = createTreeData<Account>({
-      rowData: generate(depth, field),
-      treeData: values.treeData === true,
-      treeDataMode: 'nested',
-      childrenField: field,
-      getRowId: (row) => row.id,
-    });
-    const grid = doc.createElement('div');
-    const paint = () => {
-      grid.setAttribute('role', tree.getRole());
-      grid.setAttribute('aria-label', 'Chart of accounts');
-      const header = doc.createElement('div');
-      header.setAttribute('role', 'row');
-      const head = doc.createElement('div');
-      head.setAttribute('role', 'columnheader');
-      head.textContent = 'Account';
-      header.append(head);
-      const rows = tree.getRows().map((row) => {
-        const line = doc.createElement('div');
-        line.setAttribute('role', 'row');
-        if (tree.getRole() === 'treegrid') {
-          line.setAttribute('aria-level', String(row.level));
-          if (row.hasChildren)
-            line.setAttribute('aria-expanded', String(row.expanded));
-        }
-        const cell = doc.createElement('div');
-        cell.setAttribute('role', 'gridcell');
-        cell.style.paddingInlineStart = `${(row.level - 1) * 16}px`;
-        if (row.hasChildren) {
-          const button = doc.createElement('button');
-          button.type = 'button';
-          button.setAttribute(
-            'aria-label',
-            `${row.expanded ? 'Collapse' : 'Expand'} ${row.data.name}`,
-          );
-          button.textContent = row.expanded ? '\u25BE' : '\u25B8';
-          button.addEventListener('click', () => tree.toggle(row.id));
-          cell.append(button, ' ');
-        }
-        cell.append(row.data.name);
-        line.append(cell);
-        return line;
-      });
-      grid.replaceChildren(header, ...rows);
+    type Line = {
+      id: string;
+      name: string;
+      level: number;
+      hasChildren: boolean;
+      expanded: boolean;
     };
+    let depth = 3;
+    let field = 'children';
+    let treeData = true;
+    const build = () =>
+      createTreeData<Account>({
+        rowData: generate(depth, field),
+        treeData,
+        treeDataMode: 'nested',
+        childrenField: field,
+        getRowId: (row) => row.id,
+      });
+    let tree = build();
+    const lines = (): Line[] =>
+      tree.getRows().map((row) => ({
+        id: row.id,
+        name: row.data.name,
+        level: row.level,
+        hasChildren: row.hasChildren,
+        expanded: row.expanded,
+      }));
+    const view = createGrid<Line>({
+      batching: 'sync',
+      rows: lines(),
+      getRowId: (row) => row.id,
+      columns: [{ id: 'name', field: 'name', header: 'Account', width: 320 }],
+    });
+    const demo = mountGridDemo<Line>(target, {
+      grid: view,
+      label: 'Chart of accounts',
+      selection: 'none',
+      editable: [],
+      renderCell: (host, line) => {
+        const nested = tree.getRole() === 'treegrid';
+        markTreeRow(host, {
+          'aria-level': nested ? line.level : undefined,
+          'aria-expanded':
+            nested && line.hasChildren ? line.expanded : undefined,
+        });
+        host.style.paddingInlineStart = `${(line.level - 1) * 16}px`;
+        if (line.hasChildren)
+          host.append(
+            treeToggle(
+              doc,
+              `${line.expanded ? 'Collapse' : 'Expand'} ${line.name}`,
+              line.expanded,
+              () => tree.toggle(line.id),
+            ),
+            ' ',
+          );
+        host.append(line.name);
+      },
+    });
+    const paint = () => {
+      demo.view.gridElement.setAttribute('role', tree.getRole());
+      view.setRows(lines());
+    };
+    const reload = () => {
+      tree = build();
+      tree.onChange(paint);
+      paint();
+    };
+    demo.select(
+      'Children field',
+      [
+        ['children', 'children'],
+        ['items', 'items'],
+        ['subRows', 'subRows'],
+      ],
+      (value) => {
+        field = value;
+        reload();
+      },
+    );
+    demo.toggle('Tree data', true, (on) => {
+      treeData = on;
+      reload();
+    });
+    demo.input(
+      'Dataset depth',
+      { type: 'number', min: '1', max: '5', value: '3' },
+      (value) => {
+        depth = Math.min(5, Math.max(1, Number(value) || 3));
+        reload();
+      },
+    );
     tree.onChange(paint);
     paint();
-    target.append(grid);
   },
 } satisfies Example;

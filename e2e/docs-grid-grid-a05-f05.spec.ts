@@ -7,12 +7,12 @@ test('pages by offset, validates the limit and pages by cursor with a tiebreaker
 }) => {
   await page.goto('/components/grid/GRID-A05-F05/');
   const status = page.getByRole('status', { name: 'Pager status' });
-  const ast = page.getByRole('region', { name: 'Page AST' });
+  const ast = page.locator('pre[aria-label="Page AST"]');
   await expect(status).toHaveText('Page loaded, rows 1 to 25');
   await page.getByRole('button', { name: 'Next page' }).click();
   await expect(status).toHaveText('Page loaded, rows 26 to 50');
-  const first = page.getByRole('table', { name: 'Audit log' });
-  const before = await first.getByRole('cell').first().textContent();
+  const first = page.getByRole('grid', { name: 'Audit log' });
+  const before = await first.getByRole('gridcell').first().textContent();
   await page.getByRole('button', { name: 'Insert row now' }).click();
   await expect(status).toHaveText('Page loaded, rows 1 to 25');
   expect(before).not.toBeNull();

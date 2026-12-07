@@ -6,8 +6,11 @@ test('shows an accessible tooltip for an invalid cell and dismisses it with Esca
   page,
 }) => {
   await page.goto('/components/grid/GRID-A15-F03/');
-  const bad = page.getByLabel('Price for Product 2');
-  const good = page.getByLabel('Price for Product 1');
+  const grid = page.getByRole('grid', { name: 'Orders' });
+  const priceCell = (index: number) =>
+    grid.locator(`[role=row][data-row="${index}"] [role=gridcell]`).nth(1);
+  const bad = priceCell(1);
+  const good = priceCell(0);
   await expect(bad).toHaveAttribute('aria-invalid', 'true');
   await expect(good).toHaveAttribute('aria-invalid', 'false');
   await expect(good).not.toHaveAttribute('aria-describedby', /.+/);
@@ -30,8 +33,10 @@ test('supports showErrorOn always and a custom template', async ({ page }) => {
     'Fix this price',
   );
   await page.getByLabel('Indicator style').selectOption('icon');
-  await expect(page.getByLabel('Price for Product 4')).toHaveAttribute(
-    'aria-invalid',
-    'true',
-  );
+  await expect(
+    page
+      .getByRole('grid', { name: 'Orders' })
+      .locator('[role=row][data-row="3"] [role=gridcell]')
+      .nth(1),
+  ).toHaveAttribute('aria-invalid', 'true');
 });

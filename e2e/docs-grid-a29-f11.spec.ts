@@ -6,22 +6,24 @@ test('pastes plain text, rejects oversized data and guards copied formulas', asy
   page,
 }) => {
   await page.goto('/components/grid/GRID-A29-F11/');
-  const table = page.getByRole('table', { name: 'People' });
+  const table = page.getByRole('grid', { name: 'People' });
+  await page.getByRole('button', { name: 'Copy first column' }).click();
+  await expect(page.getByLabel('Copied text')).toContainText("'=1+1");
   await page
     .getByRole('button', { name: 'Paste payload at first cell' })
     .click();
-  await expect(page.getByRole('status')).toContainText(
-    'Pasted 2 rows by 2 columns',
-  );
+  await expect(
+    page.getByRole('status', { name: 'Clipboard result' }),
+  ).toContainText('Pasted 2 rows by 2 columns');
   await expect(table).toContainText('Ada');
   await page.getByLabel('Payload').selectOption('huge');
   await page
     .getByRole('button', { name: 'Paste payload at first cell' })
     .click();
   await expect(
-    page.getByRole('list', { name: 'Rejected paste log' }),
+    page.getByRole('log', { name: 'Rejected paste log' }),
   ).toContainText('too-many-cells');
-  await expect(table).toContainText('=1+1');
+  await expect(table).toContainText('Ada');
   await page.getByLabel('Payload').selectOption('markup');
   await page.getByLabel('Paste format').selectOption('html-sanitized');
   await page
