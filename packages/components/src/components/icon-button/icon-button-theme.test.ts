@@ -125,7 +125,7 @@ test('state attribute mirrors selected, disabled and empty', async () => {
 
 test('tooltip and empty slots replace defaults', async () => {
   const el = new WarIconButton();
-  el.setAttribute('label', 'Like');
+  el.setAttribute('aria-hidden', 'true');
   const tip = document.createElement('span');
   tip.slot = 'tooltip';
   tip.textContent = 'Custom';

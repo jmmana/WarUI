@@ -17,6 +17,16 @@ type NativeElement = HTMLElement & {
   activeIcon?: string;
   toggle?: boolean;
   label?: string;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  badgeFormat?:
+    'decimal' | 'compact' | 'percent' | 'currency' | 'unit' | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
+  lineHeight?: number | undefined;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
   palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
   fontScale?: number | undefined;
@@ -95,6 +105,15 @@ export interface WarIconButtonProps extends Omit<
   | 'activeIcon'
   | 'toggle'
   | 'label'
+  | 'locale'
+  | 'numberingSystem'
+  | 'badgeFormat'
+  | 'currency'
+  | 'unit'
+  | 'bidi'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'lineHeight'
   | 'theme'
   | 'palette'
   | 'fontScale'
@@ -158,6 +177,7 @@ export interface WarIconButtonProps extends Omit<
   | 'onIconButtonClick'
   | 'onIconButtonToggle'
   | 'onIconButtonError'
+  | 'onIconButtonLocalechange'
 > {
   icon?: string;
   iconSet?: string;
@@ -166,6 +186,16 @@ export interface WarIconButtonProps extends Omit<
   activeIcon?: string;
   toggle?: boolean;
   label?: string;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  badgeFormat?:
+    'decimal' | 'compact' | 'percent' | 'currency' | 'unit' | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
+  lineHeight?: number | undefined;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
   palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
   fontScale?: number | undefined;
@@ -238,6 +268,9 @@ export interface WarIconButtonProps extends Omit<
   onIconButtonError?: (
     event: CustomEvent<{ reason: string; icon: string }>,
   ) => void;
+  onIconButtonLocalechange?: (
+    event: CustomEvent<{ locale: string; dir: string }>,
+  ) => void;
 }
 
 export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
@@ -250,6 +283,15 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
       activeIcon,
       toggle,
       label,
+      locale,
+      numberingSystem,
+      badgeFormat,
+      currency,
+      unit,
+      bidi,
+      pseudoLocale,
+      writingMode,
+      lineHeight,
       theme,
       palette,
       fontScale,
@@ -313,6 +355,7 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
       onIconButtonClick,
       onIconButtonToggle,
       onIconButtonError,
+      onIconButtonLocalechange,
       ...attributes
     },
     ref,
@@ -330,6 +373,15 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
       if (activeIcon !== undefined) node.activeIcon = activeIcon;
       if (toggle !== undefined) node.toggle = toggle;
       if (label !== undefined) node.label = label;
+      if (locale !== undefined) node.locale = locale;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (badgeFormat !== undefined) node.badgeFormat = badgeFormat;
+      if (currency !== undefined) node.currency = currency;
+      if (unit !== undefined) node.unit = unit;
+      if (bidi !== undefined) node.bidi = bidi;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (lineHeight !== undefined) node.lineHeight = lineHeight;
       if (theme !== undefined) node.theme = theme;
       if (palette !== undefined) node.palette = palette;
       if (fontScale !== undefined) node.fontScale = fontScale;
@@ -406,6 +458,15 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
         );
       };
       node.addEventListener('war-icon-button-error', handleonIconButtonError);
+      const handleonIconButtonLocalechange = (event: Event) => {
+        onIconButtonLocalechange?.(
+          event as CustomEvent<{ locale: string; dir: string }>,
+        );
+      };
+      node.addEventListener(
+        'war-icon-button-localechange',
+        handleonIconButtonLocalechange,
+      );
       return () => {
         node.removeEventListener(
           'war-icon-button-click',
@@ -418,6 +479,10 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
         node.removeEventListener(
           'war-icon-button-error',
           handleonIconButtonError,
+        );
+        node.removeEventListener(
+          'war-icon-button-localechange',
+          handleonIconButtonLocalechange,
         );
       };
     });

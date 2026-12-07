@@ -59,3 +59,23 @@ export {
   type WarIconButtonStateName,
   type WarIconButtonTheme,
 } from './icon-button-theme.js';
+export {
+  abbreviateIconButtonLabel,
+  formatIconButtonDate,
+  formatIconButtonMessage,
+  formatIconButtonNumber,
+  iconButtonFirstDay,
+  iconButtonLocaleDirection,
+  iconButtonLocaleTag,
+  iconButtonMessages,
+  iconButtonPluralCategory,
+  isolateBidi,
+  parseIconButtonNumber,
+  pseudoLocalize as pseudoLocalizeIconButton,
+  setIconButtonMessages,
+  sortIconButtonLabels,
+  truncateMiddle as truncateIconButtonMiddle,
+  validateIconButtonMessage,
+  type WarIconButtonDateOptions,
+  type WarIconButtonNumberOptions,
+} from './icon-button-i18n.js';
