@@ -1,4 +1,5 @@
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import { html as staticHtml, literal } from 'lit/static-html.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { devWarn, isDevMode, WarUITestMode } from '../../base/dev-warn.js';
@@ -53,6 +54,11 @@ import {
   type WarButtonPressEvent,
   type WarButtonVetoEvent,
 } from './button-press.js';
+import {
+  buttonRel,
+  isButtonRouteActive,
+  shouldRouteButtonClick,
+} from './button-link.js';
 import {
   BUTTON_CONTENT_ALIGNS,
   BUTTON_DENSITIES,
@@ -109,7 +115,7 @@ const LEGACY_VARIANTS = ['primary', 'secondary', 'tertiary', 'danger'] as const;
 const ALL_VARIANTS = [...VISUAL_VARIANTS, ...LEGACY_VARIANTS] as const;
 const CONTRAST_MODES = ['auto', 'enforce', 'off'] as const;
 const LINK_UNDERLINES = ['always', 'hover', 'none'] as const;
-const ELEMENT_TAGS = ['button', 'a'] as const;
+const ELEMENT_TAGS = ['button', 'a', 'div', 'span'] as const;
 const BUTTON_THEMES = ['auto', 'light', 'dark', 'high-contrast'] as const;
 const COLOR_SCHEMES = ['light', 'dark', 'system'] as const;
 const FORCED_STATES = ['rest', 'hover', 'active', 'focus', 'disabled'] as const;
@@ -609,6 +615,36 @@ export class WarButton extends WarElement {
     onActivateVetoed: { attribute: false },
     onConfirmDisarm: { attribute: false },
     onSettled: { attribute: false },
+    asChild: { type: Boolean, attribute: 'as-child', reflect: true },
+    newTabIndicator: {
+      type: Boolean,
+      attribute: 'new-tab-indicator',
+      reflect: true,
+    },
+    formNoValidate: {
+      type: Boolean,
+      attribute: 'formnovalidate',
+      reflect: true,
+    },
+    pendingOnSubmit: {
+      type: Boolean,
+      attribute: 'pending-on-submit',
+      reflect: true,
+    },
+    hrefLang: { attribute: 'hreflang' },
+    ping: { attribute: 'ping' },
+    referrerPolicy: { attribute: 'referrerpolicy' },
+    external: { attribute: 'external' },
+    newTabText: { attribute: 'new-tab-text' },
+    currentHref: { attribute: 'current-href' },
+    activeMatch: { attribute: 'active-match' },
+    ariaCurrentValue: { attribute: 'current-value' },
+    formAction: { attribute: 'formaction' },
+    formMethod: { attribute: 'formmethod' },
+    formEnctype: { attribute: 'formenctype' },
+    formTarget: { attribute: 'formtarget' },
+    navigate: { attribute: false },
+    controlRef: { attribute: false },
     disabledByForm: { state: true },
     hasStartSlot: { state: true },
     hasEndSlot: { state: true },
@@ -662,7 +698,7 @@ export class WarButton extends WarElement {
   declare gradientTo: string | undefined;
   declare gradientAngle: number;
   declare underline: 'always' | 'hover' | 'none';
-  declare as: 'button' | 'a' | undefined;
+  declare as: 'button' | 'a' | 'div' | 'span' | undefined;
   declare focusableWhenDisabled: boolean;
   declare intentIcon: boolean;
   declare startIcon: string | undefined;
@@ -851,6 +887,32 @@ export class WarButton extends WarElement {
   private submitted = false;
   private guardedForm?: HTMLFormElement;
   private lastOutcome = false;
+  private submitting = false;
+
+  /** Applies button behaviour to the single light DOM child. */
+  declare asChild: boolean;
+  declare hrefLang: string | undefined;
+  declare ping: string | undefined;
+  declare referrerPolicy: string;
+  declare external: 'auto' | 'true' | 'false' | undefined;
+  declare newTabIndicator: boolean;
+  declare newTabText: string;
+  declare currentHref: string | undefined;
+  declare activeMatch: 'exact' | 'prefix';
+  declare ariaCurrentValue: 'page' | 'step' | 'location' | 'true';
+  declare formAction: string | undefined;
+  declare formMethod: 'get' | 'post' | 'dialog' | undefined;
+  declare formEnctype: string | undefined;
+  declare formTarget: string | undefined;
+  declare formNoValidate: boolean;
+  declare pendingOnSubmit: boolean;
+  /** Client-side router hook used for plain primary clicks on links. */
+  declare navigate: ((href: string) => void) | undefined;
+  /** Receives the rendered element: a callback or `{ current }` object. */
+  declare controlRef:
+    | ((element: HTMLElement | null) => void)
+    | { current: HTMLElement | null }
+    | undefined;
 
   declare tone: WarTone | undefined;
   declare appearance: WarAppearance | undefined;
@@ -982,6 +1044,17 @@ export class WarButton extends WarElement {
       this.addEventListener(type, (event) => {
         if (this.propagation === 'stop') event.stopPropagation();
       });
+    this.asChild = false;
+    this.newTabIndicator = false;
+    this.newTabText = 'opens in a new tab';
+    this.activeMatch = 'exact';
+    this.ariaCurrentValue = 'page';
+    this.formNoValidate = false;
+    this.pendingOnSubmit = false;
+    this.addEventListener('click', (event) => {
+      if (this.asChild && event.target === this.firstElementChild)
+        this.handleClick(event);
+    });
     this.disabledByForm = false;
     this.hasStartSlot = false;
     this.hasEndSlot = false;
@@ -1051,7 +1124,78 @@ export class WarButton extends WarElement {
   }
 
   override click(): void {
-    this.renderRoot.querySelector<HTMLElement>('[part=base]')?.click();
+    this.control?.click();
+  }
+
+  /** The element that carries the button semantics. */
+  get control(): HTMLElement | null {
+    const child = this.asChild ? this.firstElementChild : null;
+    return (
+      (child as HTMLElement | null) ??
+      this.renderRoot.querySelector<HTMLElement>('[part=base]')
+    );
+  }
+
+  private assignControlRef(element: HTMLElement | null): void {
+    if (typeof this.controlRef === 'function') this.controlRef(element);
+    else if (this.controlRef) this.controlRef.current = element;
+  }
+
+  private syncChild(): void {
+    const child = this.asChild ? this.firstElementChild : null;
+    if (!child) return;
+    child.classList.add(...this.classList);
+    if (!child.matches('a[href],button')) {
+      child.setAttribute('role', child.getAttribute('role') ?? 'button');
+      child.setAttribute('tabindex', child.getAttribute('tabindex') ?? '0');
+    }
+    child.toggleAttribute('data-war-button', true);
+    if (this.blocked) child.setAttribute('aria-disabled', 'true');
+    else child.removeAttribute('aria-disabled');
+  }
+
+  private checkMisuse(): void {
+    const rules: [boolean, string, string, string][] = [
+      [
+        this.download !== undefined && !this.href,
+        'download-without-href',
+        'download',
+        'download requires href; a <button> is rendered instead.',
+      ],
+      [
+        Boolean(this.href) && this.type !== 'button',
+        'link-with-type',
+        'type',
+        'type has no effect on a link.',
+      ],
+      [
+        this.target !== undefined && !this.href,
+        'target-without-href',
+        'target',
+        'target requires href.',
+      ],
+      [
+        Boolean(this.href) && Boolean(this.formAction || this.formMethod),
+        'form-override-on-link',
+        'formAction',
+        'form overrides have no effect on a link.',
+      ],
+      [
+        this.asChild && this.children.length !== 1,
+        'as-child-single-element',
+        'asChild',
+        'as-child expects exactly one element child.',
+      ],
+    ];
+    for (const [broken, code, prop, text] of rules)
+      if (broken)
+        this.emitDevWarningOnce(code, {
+          code,
+          prop,
+          value: '',
+          suggestion: prop,
+          message: `${text} (${code}) https://ui.warlockcode.com/components/button#${code}`,
+        });
   }
 
   override connectedCallback(): void {
@@ -1090,6 +1234,7 @@ export class WarButton extends WarElement {
     this.activation = undefined;
     this.pending = false;
     this.press_.dispose();
+    this.assignControlRef(null);
     this.watchForm(undefined);
     clearTimeout(this.announceTimer);
     this.announceTimer = undefined;
@@ -1830,7 +1975,7 @@ export class WarButton extends WarElement {
     }
 
     this.watchForm(
-      this.submitGuard && this.type === 'submit'
+      (this.submitGuard || this.pendingOnSubmit) && this.type === 'submit'
         ? (this.form ?? undefined)
         : undefined,
     );
@@ -1843,6 +1988,9 @@ export class WarButton extends WarElement {
     if (this.press_.asking)
       this.renderRoot.querySelector<HTMLElement>('[data-cancel]')?.focus();
     this.checkContentRules();
+    this.checkMisuse();
+    this.syncChild();
+    this.assignControlRef(this.control);
     const baseEl = this.renderRoot.querySelector<HTMLElement>('[part=base]');
     if (this.size === undefined) {
       const reflectedSize = baseEl?.dataset.size ?? 'md';
@@ -2311,10 +2459,12 @@ export class WarButton extends WarElement {
 
   private readonly onGuardedSubmit = (): void => {
     this.submitted = true;
+    if (this.pendingOnSubmit && this.submitting) this.setState('loading');
   };
 
   private readonly onGuardedReset = (): void => {
     this.submitted = false;
+    if (this.pendingOnSubmit) this.setState('idle');
   };
 
   private watchForm(form: HTMLFormElement | undefined): void {
@@ -2377,7 +2527,10 @@ export class WarButton extends WarElement {
       this.emit('selected-change', { selected: next, originalEvent: event });
     }
     this.press_.schedule(() => this.runActivation(event));
-    if (this.href !== undefined || this.as === 'a') return;
+    if (this.href || this.as === 'a') {
+      this.routeLink(event);
+      return;
+    }
     const form = this.form;
     if (!form) return;
     if (this.type === 'reset') form.reset();
@@ -2388,12 +2541,30 @@ export class WarButton extends WarElement {
     submitter.type = 'submit';
     submitter.name = this.name;
     submitter.value = this.value;
+    for (const [name, value] of [
+      ['formaction', this.formAction],
+      ['formmethod', this.formMethod],
+      ['formenctype', this.formEnctype],
+      ['formtarget', this.formTarget],
+    ] as const)
+      if (value) submitter.setAttribute(name, value);
+    submitter.formNoValidate = this.formNoValidate;
     form.append(submitter);
+    this.submitting = true;
     try {
       form.requestSubmit(submitter);
     } finally {
+      this.submitting = false;
       submitter.remove();
     }
+  }
+
+  private routeLink(event: MouseEvent): void {
+    const { href, target, download, navigate } = this;
+    if (!href || !navigate) return;
+    if (!shouldRouteButtonClick(event, target, download)) return;
+    event.preventDefault();
+    navigate(href);
   }
 
   private closeConfirm(confirmed: boolean): void {
@@ -2424,6 +2595,10 @@ export class WarButton extends WarElement {
   }
 
   override render() {
+    if (this.asChild)
+      return html`<slot
+        @slotchange=${() => this.requestUpdate()}
+      ></slot>`;
     const mode = this.loadingMode;
     const replaced = mode === 'replace' && (this.loadingText ?? '') !== '';
     const rawText = this.slottedLabelText || this.textContent?.trim() || '';
@@ -2443,8 +2618,13 @@ export class WarButton extends WarElement {
       (mode === 'hide' ? rawText : '') ||
       (this.imageSrc && !rawText ? this.imageAlt : '') ||
       '';
+    const newTab = this.newTabIndicator && this.target === '_blank';
     const label = explicitName
-      ? [explicitName, ...spokenExtras].join(', ')
+      ? [
+          explicitName,
+          ...spokenExtras,
+          ...(newTab ? [this.newTabText] : []),
+        ].join(', ')
       : undefined;
     const locked = this.lockedWidth;
     const variant = this.resolvedVariant;
@@ -2948,6 +3128,13 @@ export class WarButton extends WarElement {
           })}
         ></span>`
       : nothing;
+    const newTabNode = newTab
+      ? html`<span part="new-tab" aria-hidden="true">↗</span>${
+            explicitName
+              ? nothing
+              : html`<span class="sr-only">${this.newTabText}</span>`
+          }`
+      : nothing;
     const contents = this.renderContent
       ? this.renderContent({
           label: fullLabelText,
@@ -3001,7 +3188,23 @@ export class WarButton extends WarElement {
       : nothing;
 
     const renderAsLink =
-      this.as === 'a' || (this.as !== 'button' && this.href !== undefined);
+      this.as === 'a' || (this.as === undefined && Boolean(this.href));
+    const href =
+      this.hardDisabled || this.isSoftDisabled
+        ? undefined
+        : this.href || undefined;
+    const active = isButtonRouteActive(
+      this.href,
+      this.currentHref,
+      this.activeMatch,
+    );
+    const native = this.as !== 'div' && this.as !== 'span';
+    const tag =
+      this.as === 'div'
+        ? literal`div`
+        : this.as === 'span'
+          ? literal`span`
+          : literal`button`;
 
     const sizeAttr = typeof baseSize === 'string' ? baseSize : 'md';
     const customSizeFlag = typeof baseSize !== 'string';
@@ -3055,17 +3258,30 @@ export class WarButton extends WarElement {
               ? this.forcedState
               : undefined,
           )}
-          href=${ifDefined(this.hardDisabled ? undefined : this.href)}
+          href=${ifDefined(href)}
+          hreflang=${ifDefined(this.hrefLang)}
+          ping=${ifDefined(this.ping)}
+          referrerpolicy=${ifDefined(this.referrerPolicy || undefined)}
+          aria-current=${ifDefined(active ? this.ariaCurrentValue : undefined)}
+          ?data-active=${active}
           target=${ifDefined(this.target)}
           rel=${ifDefined(
-            this.rel ?? (this.target === '_blank' ? 'noopener' : undefined),
+            buttonRel(
+              this.rel,
+              this.target,
+              this.href,
+              this.external,
+              this.ownerDocument.baseURI,
+            ),
           )}
           download=${ifDefined(this.download)}
-          role=${ifDefined(
-            this.hardDisabled || this.href === undefined ? 'link' : undefined,
-          )}
+          role=${ifDefined(href === undefined ? 'link' : undefined)}
           tabindex=${ifDefined(
-            this.hardDisabled ? -1 : this.href === undefined ? 0 : undefined,
+            this.hardDisabled && !this.focusableWhenDisabled
+              ? -1
+              : href === undefined
+                ? 0
+                : undefined,
           )}
           aria-busy=${String(this.busy)}
           data-state=${snapshot.state}
@@ -3109,19 +3325,27 @@ export class WarButton extends WarElement {
           @mouseleave=${this.handleTooltipClose}
           @focusin=${this.handleTooltipOpen}
           @focusout=${this.handleTooltipClose}
-          >${contents}${hold}</a
+          >${contents}${hold}${newTabNode}</a
         >${tooltipNode}${reasonNode}${confirmNode}`;
     }
 
-    return html`${
-        responsiveStyleBlock
-          ? html`<style>
-              ${responsiveStyleBlock}
-            </style>`
-          : nothing
-      }<button
+    return staticHtml`${
+      responsiveStyleBlock
+        ? html`<style>
+            ${responsiveStyleBlock}
+          </style>`
+        : nothing
+    }<${tag}
         part="base"
-        type="button"
+        type=${ifDefined(native ? 'button' : undefined)}
+        role=${ifDefined(native ? undefined : 'button')}
+        tabindex=${ifDefined(
+          native
+            ? undefined
+            : this.hardDisabled && !this.focusableWhenDisabled
+              ? -1
+              : 0,
+        )}
         data-variant=${variant}
         data-intent=${intent}
         data-size=${sizeAttr}
@@ -3162,7 +3386,7 @@ export class WarButton extends WarElement {
             ? this.forcedState
             : undefined,
         )}
-        ?disabled=${this.hardDisabled}
+        ?disabled=${native && this.hardDisabled}
         aria-busy=${String(this.busy)}
         data-state=${snapshot.state}
         ?data-loading=${this.busy}
@@ -3214,7 +3438,7 @@ export class WarButton extends WarElement {
         @focusin=${this.handleTooltipOpen}
         @focusout=${this.handleTooltipClose}
       >
-        ${contents}${hold}</button
+        ${contents}${hold}${newTabNode}</${tag}
       >${tooltipNode}${reasonNode}${confirmNode}`;
   }
 }
