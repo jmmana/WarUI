@@ -57,6 +57,19 @@ type NativeElement = HTMLElement & {
   duration?: number;
   tooltip?: string;
   helpText?: string;
+  legend?: string;
+  master?: boolean;
+  dependsOn?: string;
+  exclusive?: boolean;
+  presets?: { [name: string]: { [member: string]: boolean } } | undefined;
+  filter?: string;
+  showModified?: boolean;
+  modifiedLabel?: string;
+  locked?: boolean;
+  lockReason?: string;
+  schedule?: string;
+  autoOff?: number;
+  autosave?: string;
   keymap?: string;
   enterToggles?: boolean;
   draggable?: boolean;
@@ -149,6 +162,23 @@ export const WarSwitch = defineComponent({
     duration: Number,
     tooltip: String,
     helpText: String,
+    legend: String,
+    master: { type: Boolean, default: undefined },
+    dependsOn: String,
+    exclusive: { type: Boolean, default: undefined },
+    presets: {
+      type: null as unknown as PropType<
+        { [name: string]: { [member: string]: boolean } } | undefined
+      >,
+    },
+    filter: String,
+    showModified: { type: Boolean, default: undefined },
+    modifiedLabel: String,
+    locked: { type: Boolean, default: undefined },
+    lockReason: String,
+    schedule: String,
+    autoOff: Number,
+    autosave: String,
     keymap: String,
     enterToggles: { type: Boolean, default: undefined },
     draggable: { type: Boolean, default: undefined },
@@ -260,6 +290,21 @@ export const WarSwitch = defineComponent({
         if (props.duration !== undefined) node.duration = props.duration;
         if (props.tooltip !== undefined) node.tooltip = props.tooltip;
         if (props.helpText !== undefined) node.helpText = props.helpText;
+        if (props.legend !== undefined) node.legend = props.legend;
+        if (props.master !== undefined) node.master = props.master;
+        if (props.dependsOn !== undefined) node.dependsOn = props.dependsOn;
+        if (props.exclusive !== undefined) node.exclusive = props.exclusive;
+        if (props.presets !== undefined) node.presets = props.presets;
+        if (props.filter !== undefined) node.filter = props.filter;
+        if (props.showModified !== undefined)
+          node.showModified = props.showModified;
+        if (props.modifiedLabel !== undefined)
+          node.modifiedLabel = props.modifiedLabel;
+        if (props.locked !== undefined) node.locked = props.locked;
+        if (props.lockReason !== undefined) node.lockReason = props.lockReason;
+        if (props.schedule !== undefined) node.schedule = props.schedule;
+        if (props.autoOff !== undefined) node.autoOff = props.autoOff;
+        if (props.autosave !== undefined) node.autosave = props.autosave;
         if (props.keymap !== undefined) node.keymap = props.keymap;
         if (props.enterToggles !== undefined)
           node.enterToggles = props.enterToggles;

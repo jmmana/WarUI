@@ -25,6 +25,8 @@ export type {
   WarSwitchStep,
 } from './switch-state.js';
 
+let bulk = false;
+
 export type WarSwitchCause = 'pointer' | 'keyboard' | 'programmatic' | 'reset';
 export interface WarSwitchChangeDetail {
   checked: boolean;
@@ -153,6 +155,19 @@ export class WarSwitch extends WarElement {
     duration: { type: Number },
     tooltip: {},
     helpText: { attribute: 'help-text' },
+    legend: {},
+    master: { type: Boolean, reflect: true },
+    dependsOn: { attribute: 'depends-on' },
+    exclusive: { type: Boolean, reflect: true },
+    presets: { attribute: false },
+    filter: {},
+    showModified: { type: Boolean, attribute: 'show-modified' },
+    modifiedLabel: { attribute: 'modified-label' },
+    locked: { type: Boolean, reflect: true },
+    lockReason: { attribute: 'lock-reason' },
+    schedule: {},
+    autoOff: { type: Number, attribute: 'auto-off' },
+    autosave: {},
     keymap: {},
     enterToggles: { type: Boolean, attribute: 'enter-toggles' },
     draggable: { type: Boolean },
@@ -303,6 +318,13 @@ export class WarSwitch extends WarElement {
       [part='description'],
       [part='help'] {
         display: block;
+        font-size: var(--war-font-size-sm);
+      }
+      :host([data-filtered-out]) {
+        display: none;
+      }
+      [part='modified'],
+      [part='lock'] {
         font-size: var(--war-font-size-sm);
       }
       :host([hidden]) {
@@ -460,6 +482,21 @@ export class WarSwitch extends WarElement {
   declare duration: number;
   declare tooltip: string;
   declare helpText: string;
+  declare legend: string;
+  declare master: boolean;
+  declare dependsOn: string;
+  declare exclusive: boolean;
+  declare presets:
+    | { [name: string]: { [member: string]: boolean } }
+    | undefined;
+  declare filter: string;
+  declare showModified: boolean;
+  declare modifiedLabel: string;
+  declare locked: boolean;
+  declare lockReason: string;
+  declare schedule: string;
+  declare autoOff: number;
+  declare autosave: string;
   declare keymap: string;
   declare enterToggles: boolean;
   declare draggable: boolean;
@@ -494,6 +531,8 @@ export class WarSwitch extends WarElement {
   #changed = false;
   #touched = false;
   #busy = false;
+  #scheduleTimer: ReturnType<typeof setTimeout> | undefined;
+  #autoOffTimer: ReturnType<typeof setTimeout> | undefined;
   #last = 0;
   #lockedUntil = 0;
   #suppressClick = false;
@@ -542,6 +581,19 @@ export class WarSwitch extends WarElement {
     this.duration = 120;
     this.tooltip = '';
     this.helpText = '';
+    this.legend = '';
+    this.master = false;
+    this.dependsOn = '';
+    this.exclusive = false;
+    this.presets = undefined;
+    this.filter = '';
+    this.showModified = false;
+    this.modifiedLabel = 'Modified';
+    this.locked = false;
+    this.lockReason = '';
+    this.schedule = '';
+    this.autoOff = 0;
+    this.autosave = '';
     this.keymap = 'space,enter';
     this.enterToggles = true;
     this.draggable = false;
@@ -602,7 +654,7 @@ export class WarSwitch extends WarElement {
     return this.internals?.willValidate ?? false;
   }
   get effectivelyDisabled(): boolean {
-    return this.disabled || this.formDisabled;
+    return this.disabled || this.formDisabled || this.dependencyOff();
   }
   /** Values of the checked switches that share this switch's `group`, in document order. */
   get groupValues(): string[] {
@@ -642,6 +694,105 @@ export class WarSwitch extends WarElement {
   }
 
   // ---- programmatic API ---------------------------------------------------------
+
+  private differsFromDefault(): boolean {
+    const base = this.#baseline;
+    return (
+      !!base &&
+      (base.checked !== this.checked || base.indeterminate !== this.indeterminate)
+    );
+  }
+
+  private dependencyOff(): boolean {
+    if (!this.dependsOn) return false;
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const target = root.getElementById?.(this.dependsOn);
+    return target instanceof WarSwitch && target.state !== 'on';
+  }
+
+  /** Switches that can be bulk-changed: not locked, disabled or read-only. */
+  private editable(): WarSwitch[] {
+    const list = this.group ? this.members() : [this];
+    return list.filter((m) => !m.locked && !m.disabled && !m.readOnly);
+  }
+
+  private bulkSet(targets: WarSwitch[], value: (m: WarSwitch) => boolean): void {
+    bulk = true;
+    try {
+      for (const m of targets) m.setChecked(value(m));
+    } finally {
+      bulk = false;
+    }
+    this.syncMaster();
+  }
+
+  /** Turns every editable switch of the group on. */
+  selectAll(): void {
+    this.bulkSet(this.editable().filter((m) => !m.master), () => true);
+  }
+  /** Turns every editable switch of the group off. */
+  clearAll(): void {
+    this.bulkSet(this.editable().filter((m) => !m.master), () => false);
+  }
+  /** Applies `{ [name]: boolean }` to the group members with that `name`. */
+  apply(values: { [name: string]: boolean }): void {
+    this.bulkSet(
+      this.editable().filter((m) => m.name in values),
+      (m) => values[m.name] === true,
+    );
+  }
+  /** Applies one of the `presets` by name; returns whether it exists. */
+  applyPreset(name: string): boolean {
+    const preset = this.presets?.[name];
+    if (!preset) return false;
+    this.apply(preset);
+    return true;
+  }
+
+  private syncMaster(): void {
+    const members = this.group ? this.members() : [];
+    const master = members.find((m) => m.master);
+    if (!master) return;
+    const others = members.filter((m) => !m.master);
+    const on = others.filter((m) => m.checked).length;
+    master.checked = others.length > 0 && on === others.length;
+    master.indeterminate = on > 0 && on < others.length;
+  }
+
+  /** Group, dependency, exclusivity, autosave and auto-off rules after a state was applied. */
+  private afterApply(): void {
+    const root = this.getRootNode() as ParentNode;
+    if (this.id && typeof root.querySelectorAll === 'function')
+      for (const node of root.querySelectorAll(this.localName))
+        if (node instanceof WarSwitch && node.dependsOn === this.id) {
+          if (this.state !== 'on') node.checked = false;
+          node.requestUpdate();
+        }
+    if (this.autosave) {
+      try {
+        localStorage.setItem(this.autosave, String(this.checked));
+      } catch {
+        /* storage may be unavailable */
+      }
+    }
+    clearTimeout(this.#autoOffTimer);
+    if (this.checked && this.autoOff > 0)
+      this.#autoOffTimer = setTimeout(() => this.setChecked(false), this.autoOff);
+    if (bulk || !this.group) return;
+    if (this.master) {
+      this.bulkSet(
+        this.editable().filter((m) => !m.master),
+        () => this.checked,
+      );
+      return;
+    }
+    if (this.exclusive && this.checked)
+      this.bulkSet(
+        this.members().filter((m) => m !== this && m.exclusive && m.checked),
+        () => false,
+      );
+    else this.syncMaster();
+  }
 
   /** Flips the switch (or advances the cycle) from code; fires `war-change` with cause `programmatic`. */
   toggle(): boolean {
@@ -771,6 +922,7 @@ export class WarSwitch extends WarElement {
         values: this.groupValues,
         cause,
       });
+    this.afterApply();
     return true;
   }
 
@@ -854,6 +1006,7 @@ export class WarSwitch extends WarElement {
     if (
       this.effectivelyDisabled ||
       this.readOnly ||
+      this.locked ||
       this.loading ||
       this.pending ||
       this.#busy
@@ -919,12 +1072,22 @@ export class WarSwitch extends WarElement {
     super.connectedCallback();
     this.addEventListener('invalid', this.onInvalid);
     document.addEventListener('keydown', this.onShortcut);
+    if (this.autosave) {
+      try {
+        const saved = localStorage.getItem(this.autosave);
+        if (saved === 'true' || saved === 'false') this.checked = saved === 'true';
+      } catch {
+        /* storage may be unavailable */
+      }
+    }
   }
 
   override disconnectedCallback(): void {
     this.removeEventListener('invalid', this.onInvalid);
     document.removeEventListener('keydown', this.onShortcut);
     clearTimeout(this.#holdTimer);
+    clearTimeout(this.#scheduleTimer);
+    clearTimeout(this.#autoOffTimer);
     super.disconnectedCallback();
   }
 
@@ -967,6 +1130,20 @@ export class WarSwitch extends WarElement {
     if (changed.has('color') || changed.has('duration')) {
       this.style.setProperty('--war-switch-track-on', this.color || '');
       this.style.setProperty('--war-switch-duration', String(this.duration));
+    }
+    if (changed.has('filter') && this.filter !== undefined) {
+      const query = this.filter.trim().toLowerCase();
+      for (const m of this.group ? this.members() : [this])
+        m.toggleAttribute(
+          'data-filtered-out',
+          query !== '' && !(m.textContent ?? '').toLowerCase().includes(query),
+        );
+    }
+    if (changed.has('schedule')) {
+      clearTimeout(this.#scheduleTimer);
+      const at = Date.parse(this.schedule);
+      if (this.schedule && Number.isFinite(at) && at > Date.now())
+        this.#scheduleTimer = setTimeout(() => this.setChecked(true), at - Date.now());
     }
     if (changed.has('touchTarget'))
       this.style.setProperty(
@@ -1156,6 +1333,7 @@ export class WarSwitch extends WarElement {
       this.group && this.groupLabel ? 'group' : '',
       this.description ? 'description' : '',
       this.helpText ? 'help' : '',
+      this.locked && this.lockReason ? 'lock' : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -1182,6 +1360,7 @@ export class WarSwitch extends WarElement {
           this.toggleAttribute('data-hover', false);
           this.onPointerend(e);
         }}
+        aria-disabled=${this.locked ? 'true' : nothing}
         aria-busy=${this.hasAttribute('data-pending') || this.loading ? 'true' : nothing}
         title=${this.tooltip || nothing}
         @blur=${this.onBlur}
@@ -1224,6 +1403,12 @@ export class WarSwitch extends WarElement {
       </button>
       ${this.description
         ? html`<span id="description" part="description">${this.description}</span>`
+        : nothing}
+      ${this.locked
+        ? html`<span id="lock" part="lock">🔒 ${this.lockReason}</span>`
+        : nothing}
+      ${this.showModified && this.differsFromDefault()
+        ? html`<span part="modified" title=${this.modifiedLabel}>● ${this.modifiedLabel}</span>`
         : nothing}
       ${this.helpText
         ? html`<span id="help" part="help">${this.helpText}</span>`
