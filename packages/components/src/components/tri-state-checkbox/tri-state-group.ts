@@ -263,3 +263,24 @@ export class WarTriStateGroup extends EventTarget {
     );
   }
 }
+
+/** Applies a map of states to checkboxes by `name` or `id`; returns how many changed. */
+export function applyCheckboxStates(
+  items: readonly {
+    name?: string;
+    id?: string;
+    setState(state: 'unchecked' | 'indeterminate' | 'checked'): void;
+    getState(): 'unchecked' | 'indeterminate' | 'checked';
+  }[],
+  nextStateMap: Record<string, 'unchecked' | 'indeterminate' | 'checked'>,
+): number {
+  let changed = 0;
+  for (const item of items) {
+    const next = nextStateMap[item.name || item.id || ''];
+    if (next && item.getState() !== next) {
+      item.setState(next);
+      changed += 1;
+    }
+  }
+  return changed;
+}

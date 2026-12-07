@@ -71,6 +71,10 @@ export class WarTriStateCheckbox extends WarElement {
       type: Boolean,
       attribute: 'show-required-indicator',
     },
+    animated: { type: Boolean },
+    transitionDuration: { type: Number, attribute: 'transition-duration' },
+    showStateBadge: { type: Boolean, attribute: 'show-state-badge' },
+    trackHistory: { type: Boolean, attribute: 'track-history' },
     errorShown: { state: true },
   };
 
@@ -106,6 +110,19 @@ export class WarTriStateCheckbox extends WarElement {
       block-size: 1em;
       font-weight: bold;
     }
+    button:not(:disabled):not([aria-readonly='true']):hover [part='indicator'] {
+      background: color-mix(in srgb, currentColor 10%, transparent);
+    }
+    button:not(:disabled):not([aria-readonly='true']):active [part='indicator'] {
+      transform: scale(0.92);
+    }
+    [part='badge'] {
+      margin-inline-start: 0.5em;
+      padding: 0 0.4em;
+      border: 1px solid currentColor;
+      border-radius: 1em;
+      font-size: 0.75em;
+    }
     button:disabled {
       color: GrayText;
     }
@@ -135,6 +152,17 @@ export class WarTriStateCheckbox extends WarElement {
   declare description: string;
   declare showRequiredIndicator: boolean;
   declare errorShown: boolean;
+  declare animated: boolean;
+  declare transitionDuration: number;
+  declare showStateBadge: boolean;
+  declare trackHistory: boolean;
+  private history: {
+    from: WarTriState;
+    to: WarTriState;
+    at: number;
+    source: string;
+  }[] = [];
+  private recorded: WarTriState | undefined;
 
   private readonly localize = new LocalizeController(this);
   private readonly internals = this.attachInternals?.();
@@ -170,6 +198,10 @@ export class WarTriStateCheckbox extends WarElement {
     this.description = '';
     this.showRequiredIndicator = false;
     this.errorShown = false;
+    this.animated = true;
+    this.transitionDuration = 150;
+    this.showStateBadge = false;
+    this.trackHistory = false;
     this.customMessage = '';
   }
 
@@ -200,6 +232,25 @@ export class WarTriStateCheckbox extends WarElement {
     const result = this.validator(this.getState());
     if (result === true || result == null || result === '') return '';
     return typeof result === 'string' ? result : 'Invalid value';
+  }
+  /** Recorded transitions while `trackHistory` is on. */
+  getStateHistory(): readonly {
+    from: WarTriState;
+    to: WarTriState;
+    at: number;
+    source: string;
+  }[] {
+    return [...this.history];
+  }
+  clearStateHistory(): void {
+    this.history = [];
+    this.requestUpdate();
+  }
+  override focus(options?: FocusOptions): void {
+    this.shadowRoot?.querySelector<HTMLElement>('[part=control]')?.focus(options);
+  }
+  override blur(): void {
+    this.shadowRoot?.querySelector<HTMLElement>('[part=control]')?.blur();
   }
   checkValidity(): boolean {
     const valid = this.validity.valid;
@@ -357,6 +408,7 @@ export class WarTriStateCheckbox extends WarElement {
   protected override willUpdate(): void {
     if (this.initialized) return;
     this.active = this.getState();
+    this.recorded = this.active;
     this.initialized = true;
   }
 
@@ -395,7 +447,11 @@ export class WarTriStateCheckbox extends WarElement {
     };
   }
 
-  private updateIndicator(): void {
+  private updateIndicator(source = 'change'): void {
+    const now = this.getState();
+    if (this.trackHistory && this.recorded && this.recorded !== now)
+      this.history.push({ from: this.recorded, to: now, at: Date.now(), source });
+    this.recorded = now;
     this.internals?.setFormValue?.(this.formValue());
     if (this.validationTiming === 'onChange' && this.validity.valueMissing)
       this.errorShown = true;
@@ -477,7 +533,7 @@ export class WarTriStateCheckbox extends WarElement {
       aria-required=${String(this.required)}
       aria-describedby=${this.description || this.showError() ? 'desc' : nothing}
       ?disabled=${this.disabled || this.formDisabled}
-      @click=${(event: MouseEvent) => this.step(1, event.detail ? 'pointer' : 'keyboard')}
+      @click=${(event: MouseEvent) => this.step(event.shiftKey ? -1 : 1, event.detail ? 'pointer' : 'keyboard')}
       @keydown=${(event: KeyboardEvent) => {
         if (event.key === 'Enter') event.preventDefault();
       }}
@@ -488,8 +544,10 @@ export class WarTriStateCheckbox extends WarElement {
       }}
     >
       <span part="indicator" aria-hidden="true"
+        style=${`transition: all ${this.animated ? this.transitionDuration : 0}ms`}
         >${state === 'checked' ? '✓' : state === 'indeterminate' ? '−' : ''}</span
       >
+      ${this.showStateBadge ? html`<span part="badge">${state}</span>` : nothing}
       <span part="label">${label}${this.required && this.showRequiredIndicator ? html`<span part="required" aria-hidden="true"> *</span>` : nothing}</span>
     </button>${this.description || (this.showError() && !this.validity.valid)
       ? html`<div id="desc" part="description">${this.showError() && !this.validity.valid ? this.validationMessage : this.description}</div>`

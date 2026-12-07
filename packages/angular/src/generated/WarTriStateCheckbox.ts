@@ -36,6 +36,10 @@ type NativeElement = HTMLElement & {
   description?: string;
   showRequiredIndicator?: boolean;
   errorShown?: boolean;
+  animated?: boolean;
+  transitionDuration?: number;
+  showStateBadge?: boolean;
+  trackHistory?: boolean;
   state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
   indeterminate?: boolean;
   value?: string;
@@ -88,6 +92,10 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
   readonly description = input<string>();
   readonly showRequiredIndicator = input<boolean>();
   readonly errorShown = input<boolean>();
+  readonly animated = input<boolean>();
+  readonly transitionDuration = input<number>();
+  readonly showStateBadge = input<boolean>();
+  readonly trackHistory = input<boolean>();
   readonly state = input<
     'unchecked' | 'indeterminate' | 'checked' | undefined
   >();
@@ -174,6 +182,15 @@ export class WarTriStateCheckbox implements ControlValueAccessor {
         control.showRequiredIndicator = showRequiredIndicator;
       const errorShown = this.errorShown();
       if (errorShown !== undefined) control.errorShown = errorShown;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const transitionDuration = this.transitionDuration();
+      if (transitionDuration !== undefined)
+        control.transitionDuration = transitionDuration;
+      const showStateBadge = this.showStateBadge();
+      if (showStateBadge !== undefined) control.showStateBadge = showStateBadge;
+      const trackHistory = this.trackHistory();
+      if (trackHistory !== undefined) control.trackHistory = trackHistory;
       const state = this.state();
       if (state !== undefined) control.state = state;
       const indeterminate = this.indeterminate();
