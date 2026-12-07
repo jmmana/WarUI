@@ -33,6 +33,21 @@ public partial class WarCountdown : IAsyncDisposable
     [Parameter] public JsonElement? Now { get; set; }
     [Parameter] public bool? Autostart { get; set; }
     [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Format { get; set; }
+    [Parameter] public string? Units { get; set; }
+    [Parameter] public bool? HideEmpty { get; set; }
+    [Parameter] public bool? Labels { get; set; }
+    [Parameter] public string? LabelStyle { get; set; }
+    [Parameter] public string? Separator { get; set; }
+    [Parameter] public JsonElement? Fraction { get; set; }
+    [Parameter] public string? Template { get; set; }
+    [Parameter] public string? DigitAnimation { get; set; }
+    [Parameter] public string? Progress { get; set; }
+    [Parameter] public string? Layout { get; set; }
+    [Parameter] public string? FinishedText { get; set; }
+    [Parameter] public JsonElement? WarningAt { get; set; }
+    [Parameter] public JsonElement? DangerAt { get; set; }
+    [Parameter] public bool? Compact { get; set; }
     [Parameter] public JsonElement? WorkCalendar { get; set; }
     [Parameter] public JsonElement? Targets { get; set; }
     [Parameter] public EventCallback<WarCountdownTickDetail> OnTick { get; set; }
@@ -49,6 +64,18 @@ public partial class WarCountdown : IAsyncDisposable
         ["repeat"] = Repeat,
         ["autostart"] = Autostart,
         ["label"] = Label,
+        ["format"] = Format,
+        ["units"] = Units,
+        ["hide-empty"] = HideEmpty,
+        ["labels"] = Labels,
+        ["label-style"] = LabelStyle,
+        ["separator"] = Separator,
+        ["template"] = Template,
+        ["digit-animation"] = DigitAnimation,
+        ["progress"] = Progress,
+        ["layout"] = Layout,
+        ["finished-text"] = FinishedText,
+        ["compact"] = Compact,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -82,6 +109,21 @@ public partial class WarCountdown : IAsyncDisposable
             ["now"] = Now,
             ["autostart"] = Autostart,
             ["label"] = Label,
+            ["format"] = Format,
+            ["units"] = Units,
+            ["hideEmpty"] = HideEmpty,
+            ["labels"] = Labels,
+            ["labelStyle"] = LabelStyle,
+            ["separator"] = Separator,
+            ["fraction"] = Fraction,
+            ["template"] = Template,
+            ["digitAnimation"] = DigitAnimation,
+            ["progress"] = Progress,
+            ["layout"] = Layout,
+            ["finishedText"] = FinishedText,
+            ["warningAt"] = WarningAt,
+            ["dangerAt"] = DangerAt,
+            ["compact"] = Compact,
             ["workCalendar"] = WorkCalendar,
             ["targets"] = Targets,
         });

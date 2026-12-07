@@ -1,10 +1,27 @@
-import { css, html, type CSSResultGroup, type PropertyValues } from 'lit';
+import {
+  css,
+  html,
+  nothing,
+  type CSSResultGroup,
+  type PropertyValues,
+} from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { keyed } from 'lit/directives/keyed.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { enumOr } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  breakdown,
+  pad,
+  parseFraction,
+  parseUnits,
+  renderTemplate,
+  templateNeeds,
+  trimEmpty,
+  unitLabel,
+} from './countdown-display.js';
 import {
   REPEAT_RULES,
   crossedThreshold,
@@ -97,6 +114,21 @@ export class WarCountdown extends WarElement {
     label: {},
     workCalendar: { attribute: false },
     targets: { attribute: false },
+    format: { reflect: true },
+    units: {},
+    hideEmpty: { type: Boolean, attribute: 'hide-empty' },
+    labels: { type: Boolean },
+    labelStyle: { attribute: 'label-style' },
+    separator: {},
+    fraction: {},
+    template: {},
+    digitAnimation: { attribute: 'digit-animation', reflect: true },
+    progress: { reflect: true },
+    layout: { reflect: true },
+    finishedText: { attribute: 'finished-text' },
+    warningAt: { attribute: 'warning-at' },
+    dangerAt: { attribute: 'danger-at' },
+    compact: { type: Boolean, reflect: true },
     announcement: { state: true },
   };
 
@@ -110,6 +142,107 @@ export class WarCountdown extends WarElement {
         color: var(--war-countdown-foreground, inherit);
         font-size: var(--war-countdown-font-size, inherit);
         font-variant-numeric: tabular-nums;
+      }
+      [part='unit'] {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      :host(:not([layout='cards'])) [part='unit'] {
+        flex-direction: row;
+        gap: 0.2em;
+      }
+      [part='separator'] {
+        padding-inline: 0.1em;
+      }
+      [part='unit-label'] {
+        font-size: 0.6em;
+        opacity: 0.75;
+      }
+      [data-layout='cards'] [part='value'] {
+        display: inline-flex;
+        gap: var(--war-space-xs);
+      }
+      [data-layout='cards'] [part='unit'] {
+        min-inline-size: 3.5ch;
+        padding: var(--war-space-xs);
+        border: var(--war-border-width) solid currentColor;
+        border-radius: var(--war-radius-md);
+      }
+      [part='base'][data-urgency='warning'] {
+        color: var(--war-color-warning);
+      }
+      [part='base'][data-urgency='danger'] {
+        color: var(--war-color-danger);
+      }
+      [part='base'][data-state='finished'] [part='finished'] {
+        font-weight: 600;
+      }
+      :host([compact]) {
+        display: inline;
+        font-size: inherit;
+      }
+      :host([compact]) [part='base'] {
+        display: inline;
+      }
+      [part='progress'][data-kind='bar'] {
+        display: block;
+        block-size: 0.25em;
+        margin-block-start: 0.25em;
+        border-radius: 999px;
+        background: var(--war-color-surface-variant, currentColor);
+        overflow: hidden;
+      }
+      [part='progress-fill'] {
+        display: block;
+        block-size: 100%;
+        background: currentColor;
+        transition: inline-size var(--war-countdown-animation-duration, 200ms)
+          linear;
+      }
+      [part='progress'][data-kind='ring'] {
+        inline-size: 2.5em;
+        block-size: 2.5em;
+        transform: rotate(-90deg);
+      }
+      [part='progress'] circle {
+        fill: none;
+        stroke-width: 3;
+      }
+      [part='progress'] .track {
+        stroke: var(--war-color-surface-variant, currentColor);
+        opacity: 0.4;
+      }
+      [part='progress'] .fill {
+        stroke: currentColor;
+      }
+      .digit {
+        display: inline-block;
+      }
+      .anim.roll .digit {
+        animation: war-countdown-roll
+          var(--war-countdown-animation-duration, 200ms) ease-out;
+      }
+      .anim.flip .digit {
+        animation: war-countdown-flip
+          var(--war-countdown-animation-duration, 200ms) ease-out;
+      }
+      @keyframes war-countdown-roll {
+        from {
+          transform: translateY(-60%);
+          opacity: 0;
+        }
+      }
+      @keyframes war-countdown-flip {
+        from {
+          transform: rotateX(90deg);
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .digit {
+          animation: none !important;
+        }
       }
       [part='announcement'] {
         position: absolute;
@@ -135,6 +268,22 @@ export class WarCountdown extends WarElement {
   declare now: number | Date | (() => number) | undefined;
   declare autostart: boolean;
   declare label: string | undefined;
+  declare format: 'clock' | 'units' | 'text';
+  declare units: string | undefined;
+  declare hideEmpty: boolean;
+  declare labels: boolean;
+  declare labelStyle: 'short' | 'long' | 'narrow';
+  declare separator: string;
+  declare fraction: number | string;
+  declare template: string | undefined;
+  declare digitAnimation: 'none' | 'flip' | 'roll';
+  declare progress: 'none' | 'ring' | 'bar';
+  declare layout: 'inline' | 'cards';
+  declare finishedText: string | undefined;
+  declare warningAt: number | string | undefined;
+  declare dangerAt: number | string | undefined;
+  declare compact: boolean;
+  private peakMs = 0;
   declare workCalendar:
     | {
         days?: readonly number[];
@@ -164,6 +313,16 @@ export class WarCountdown extends WarElement {
     this.announceAt = '';
     this.interval = DEFAULT_INTERVAL;
     this.autostart = false;
+    this.format = 'clock';
+    this.hideEmpty = false;
+    this.labels = false;
+    this.labelStyle = 'short';
+    this.separator = ':';
+    this.fraction = 0;
+    this.digitAnimation = 'none';
+    this.progress = 'none';
+    this.layout = 'inline';
+    this.compact = false;
     this.announcement = '';
   }
 
@@ -269,7 +428,12 @@ export class WarCountdown extends WarElement {
   protected override render() {
     const direction = this.way();
     const ms = direction === 'up' ? this.elapsedMs : this.remainingMs;
-    const text = formatParts(splitTime(ms, direction));
+    const finished = this.current === 'finished' && direction === 'down';
+    const hasFinished = !!this.finishedText || this.hasFinishedSlot();
+    const urgency = this.urgency();
+    const total = this.totalMs();
+    const share =
+      direction === 'down' && total > 0 ? Math.min(ms / total, 1) : 0;
     return html`<div
         part="base"
         role="timer"
@@ -277,8 +441,17 @@ export class WarCountdown extends WarElement {
         aria-atomic="true"
         aria-label=${ifDefined(this.label || undefined)}
         data-state=${this.current}
+        data-urgency=${ifDefined(urgency)}
+        data-layout=${this.layout === 'cards' ? 'cards' : 'inline'}
       >
-        <span part="value">${text}</span>
+        ${
+          finished && hasFinished
+            ? html`<span part="finished"
+                ><slot name="finished">${this.finishedText}</slot></span
+              >`
+            : this.renderValue(ms, direction)
+        }
+        ${this.renderProgress(share)}
       </div>
       <span
         part="announcement"
@@ -289,15 +462,168 @@ export class WarCountdown extends WarElement {
       >`;
   }
 
+  private hasFinishedSlot(): boolean {
+    return !!this.querySelector(':scope > [slot="finished"]');
+  }
+
+  private urgency(): 'danger' | 'warning' | undefined {
+    if (this.current !== 'running' || this.way() !== 'down') return undefined;
+    const danger = parseSpan(this.dangerAt);
+    const warning = parseSpan(this.warningAt);
+    if (danger !== undefined && this.remainingMs <= danger) return 'danger';
+    if (warning !== undefined && this.remainingMs <= warning) return 'warning';
+    return undefined;
+  }
+
+  private totalMs(): number {
+    const span = parseSpan(this.duration);
+    return this.usesStart() && span !== undefined ? span : this.peakMs;
+  }
+
+  private renderProgress(share: number) {
+    const mode = enumOr(this.progress, ['ring', 'bar'] as const, undefined);
+    if (!mode) return nothing;
+    const percent = Math.round(share * 1000) / 10;
+    return mode === 'bar'
+      ? html`<span part="progress" data-kind="bar" aria-hidden="true"
+          ><span part="progress-fill" style="inline-size:${percent}%"></span
+        ></span>`
+      : html`<svg
+          part="progress"
+          data-kind="ring"
+          viewBox="0 0 36 36"
+          aria-hidden="true"
+        >
+          <circle
+            class="track"
+            cx="18"
+            cy="18"
+            r="16"
+            pathLength="100"
+          ></circle>
+          <circle
+            class="fill"
+            cx="18"
+            cy="18"
+            r="16"
+            pathLength="100"
+            stroke-dasharray="${percent} 100"
+          ></circle>
+        </svg>`;
+  }
+
+  private renderValue(ms: number, direction: WarCountdownDirection) {
+    const template = (this.template ?? '').trim();
+    const mode = enumOr(
+      this.format,
+      ['clock', 'units', 'text'] as const,
+      'clock',
+    );
+    const locale = this.i18n.locale;
+    if (template) {
+      const need = templateNeeds(template);
+      const result = breakdown(ms, direction, need.units, need.fraction);
+      return html`<span part="value"
+        >${renderTemplate(template, result)}</span
+      >`;
+    }
+    const fraction = parseFraction(this.fraction);
+    if (mode === 'text') {
+      const parts = splitTime(
+        direction === 'down' ? Math.ceil(ms / 1000) * 1000 : ms,
+        direction,
+      );
+      const time = spokenDuration(parts, locale);
+      return html`<span part="value"
+        >${this.i18n.message(
+          direction === 'down'
+            ? 'countdownTextRemaining'
+            : 'countdownTextElapsed',
+          { time },
+        )}</span
+      >`;
+    }
+    const plain =
+      mode === 'clock' &&
+      !this.compact &&
+      !this.labels &&
+      !this.hideEmpty &&
+      fraction === 0 &&
+      this.digitAnimation === 'none' &&
+      this.layout !== 'cards' &&
+      this.units === undefined &&
+      this.separator === ':';
+    if (plain)
+      return html`<span part="value"
+        >${formatParts(splitTime(ms, direction))}</span
+      >`;
+    const units = parseUnits(
+      this.units ?? (mode === 'clock' ? 'h,m,s' : undefined),
+    );
+    const withDays =
+      mode === 'clock' && this.units === undefined && ms >= 86_400_000
+        ? parseUnits('d,h,m,s')
+        : units;
+    let cells = breakdown(ms, direction, withDays, fraction);
+    const visible =
+      this.hideEmpty || this.compact ? trimEmpty(cells.cells) : cells.cells;
+    cells = { ...cells, cells: visible };
+    const style = enumOr(
+      this.labelStyle,
+      ['short', 'long', 'narrow'] as const,
+      'short',
+    );
+    const cards = this.layout === 'cards';
+    const sep = this.separator.slice(0, 3);
+    const animate = enumOr(
+      this.digitAnimation,
+      ['flip', 'roll'] as const,
+      undefined,
+    );
+    const reduced = this.ownerDocument.defaultView?.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    )?.matches;
+    return html`<span part="value" data-compact=${this.compact ? '' : nothing}
+      >${visible.map((cell, index) => {
+        const text = pad(cell.value, cell.unit, !this.compact || index > 0);
+        const digits = html`<span
+          part="digits"
+          class=${animate && !reduced ? `anim ${animate}` : ''}
+          >${animate ? keyed(text, html`<span class="digit">${text}</span>`) : text}</span
+        >`;
+        return html`${index > 0 && !cards ? html`<span part="separator" aria-hidden="true">${sep}</span>` : nothing}<span
+            part="unit"
+            data-unit=${cell.unit}
+            >${digits}${
+              this.labels || cards
+                ? html`<span part="unit-label"
+                    >${unitLabel(locale, cell.unit, style, cell.value)}</span
+                  >`
+                : nothing
+            }</span
+          >`;
+      })}${
+        cells.fraction
+          ? html`<span part="fraction"
+              ><span aria-hidden="true">.</span>${cells.fraction}</span
+            >`
+          : nothing
+      }</span
+    >`;
+  }
+
   private way(): WarCountdownDirection {
     return enumOr(this.countDirection, DIRECTIONS, 'down');
   }
 
   private intervalMs(): number {
     const value = parseSpan(this.interval);
-    return value !== undefined && value >= 10
-      ? Math.min(value, 3_600_000)
-      : DEFAULT_INTERVAL;
+    const base =
+      value !== undefined && value >= 10
+        ? Math.min(value, 3_600_000)
+        : DEFAULT_INTERVAL;
+    const cap = [base, 100, 50, 33][parseFraction(this.fraction)] ?? base;
+    return Math.min(base, cap);
   }
 
   /** Real or injected clock; a number or Date means the host drives time. */
@@ -353,6 +679,7 @@ export class WarCountdown extends WarElement {
     this.pausedAt = undefined;
     this.lastSeconds = undefined;
     this.activeIndex = -1;
+    this.peakMs = 0;
   }
 
   /** The instant the schedule is anchored to, before pauses and `add()`. */
@@ -428,6 +755,7 @@ export class WarCountdown extends WarElement {
       if (this.pausedAt !== undefined) next = 'paused';
       else next = remaining <= 0 ? 'finished' : 'running';
     }
+    if (next === 'idle' || remaining > this.peakMs) this.peakMs = remaining;
     this.remainingMs = remaining;
     this.elapsedMs = elapsed;
     this.nextState = next;

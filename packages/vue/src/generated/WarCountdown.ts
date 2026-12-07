@@ -20,6 +20,21 @@ type NativeElement = HTMLElement & {
   now?: number | Date | (() => number) | undefined;
   autostart?: boolean;
   label?: string | undefined;
+  format?: 'clock' | 'units' | 'text';
+  units?: string | undefined;
+  hideEmpty?: boolean;
+  labels?: boolean;
+  labelStyle?: 'short' | 'long' | 'narrow';
+  separator?: string;
+  fraction?: number | string;
+  template?: string | undefined;
+  digitAnimation?: 'none' | 'flip' | 'roll';
+  progress?: 'none' | 'ring' | 'bar';
+  layout?: 'inline' | 'cards';
+  finishedText?: string | undefined;
+  warningAt?: number | string | undefined;
+  dangerAt?: number | string | undefined;
+  compact?: boolean;
   workCalendar?:
     | {
         days?: readonly number[];
@@ -60,6 +75,29 @@ export const WarCountdown = defineComponent({
     },
     autostart: { type: Boolean, default: undefined },
     label: { type: null as unknown as PropType<string | undefined> },
+    format: { type: null as unknown as PropType<'clock' | 'units' | 'text'> },
+    units: { type: null as unknown as PropType<string | undefined> },
+    hideEmpty: { type: Boolean, default: undefined },
+    labels: { type: Boolean, default: undefined },
+    labelStyle: {
+      type: null as unknown as PropType<'short' | 'long' | 'narrow'>,
+    },
+    separator: String,
+    fraction: { type: null as unknown as PropType<number | string> },
+    template: { type: null as unknown as PropType<string | undefined> },
+    digitAnimation: {
+      type: null as unknown as PropType<'none' | 'flip' | 'roll'>,
+    },
+    progress: { type: null as unknown as PropType<'none' | 'ring' | 'bar'> },
+    layout: { type: null as unknown as PropType<'inline' | 'cards'> },
+    finishedText: { type: null as unknown as PropType<string | undefined> },
+    warningAt: {
+      type: null as unknown as PropType<number | string | undefined>,
+    },
+    dangerAt: {
+      type: null as unknown as PropType<number | string | undefined>,
+    },
+    compact: { type: Boolean, default: undefined },
     workCalendar: {
       type: null as unknown as PropType<
         | {
@@ -108,6 +146,23 @@ export const WarCountdown = defineComponent({
         if (props.now !== undefined) node.now = props.now;
         if (props.autostart !== undefined) node.autostart = props.autostart;
         if (props.label !== undefined) node.label = props.label;
+        if (props.format !== undefined) node.format = props.format;
+        if (props.units !== undefined) node.units = props.units;
+        if (props.hideEmpty !== undefined) node.hideEmpty = props.hideEmpty;
+        if (props.labels !== undefined) node.labels = props.labels;
+        if (props.labelStyle !== undefined) node.labelStyle = props.labelStyle;
+        if (props.separator !== undefined) node.separator = props.separator;
+        if (props.fraction !== undefined) node.fraction = props.fraction;
+        if (props.template !== undefined) node.template = props.template;
+        if (props.digitAnimation !== undefined)
+          node.digitAnimation = props.digitAnimation;
+        if (props.progress !== undefined) node.progress = props.progress;
+        if (props.layout !== undefined) node.layout = props.layout;
+        if (props.finishedText !== undefined)
+          node.finishedText = props.finishedText;
+        if (props.warningAt !== undefined) node.warningAt = props.warningAt;
+        if (props.dangerAt !== undefined) node.dangerAt = props.dangerAt;
+        if (props.compact !== undefined) node.compact = props.compact;
         if (props.workCalendar !== undefined)
           node.workCalendar = props.workCalendar;
         if (props.targets !== undefined) node.targets = props.targets;
