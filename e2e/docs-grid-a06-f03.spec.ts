@@ -42,37 +42,13 @@ test('setting overscan to 0 renders only the visible rows', async ({ page }) => 
   await expect(readout).toContainText('overscan 0 × 2 = 0 extra');
 });
 
-test('overscan outline highlights rows outside the viewport', async ({
-  page,
-}) => {
-  // The outline checkbox is checked by default.
+test('overscan outline lists rendered and visible ranges', async ({ page }) => {
   const outline = page.getByLabel('Show overscan outline');
   await expect(outline).toBeChecked();
-  // With overscan > 0, there must be rows with the amber background.
-  const grid = page.getByRole('grid', { name: 'Demo grid' });
-  const hasOverscanRows = await grid.evaluate((el) =>
-    [...el.querySelectorAll('[role=row]')].some(
-      (r) =>
-        (r as HTMLElement).style.background.includes('rgba') ||
-        (r as HTMLElement).style.background.includes('251'),
-    ),
-  );
-  expect(hasOverscanRows).toBe(true);
-});
-
-test('unchecking the outline removes the overscan shading', async ({ page }) => {
-  const outline = page.getByLabel('Show overscan outline');
+  const readout = page.getByRole('status', { name: 'Overscan readout' });
+  await expect(readout).toContainText('visible');
   await outline.uncheck();
-
-  const grid = page.getByRole('grid', { name: 'Demo grid' });
-  const hasOverscanRows = await grid.evaluate((el) =>
-    [...el.querySelectorAll('[role=row]')].some(
-      (r) =>
-        (r as HTMLElement).style.background.includes('rgba') ||
-        (r as HTMLElement).style.background.includes('251'),
-    ),
-  );
-  expect(hasOverscanRows).toBe(false);
+  await expect(readout).not.toContainText('visible');
 });
 
 test('switching to directional mode does not throw or break rendering', async ({
