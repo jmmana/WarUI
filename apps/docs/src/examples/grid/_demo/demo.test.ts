@@ -220,4 +220,29 @@ describe('WarGrid demo helper', () => {
     expect(cell?.classList.contains('pinned-left')).toBe(true);
     demo.destroy();
   });
+
+  it('keeps typing focus in a header control across redraws', async () => {
+    const target = document.createElement('div');
+    document.body.append(target);
+    const filter = document.createElement('input');
+    filter.type = 'search';
+    const demo = mountGridDemo(target, {
+      headerExtras: (columnId) => (columnId === 'name' ? filter : undefined),
+    });
+    await flush();
+    const head = target.querySelector('[role=columnheader].has-extras');
+    expect(head?.contains(filter)).toBe(true);
+    filter.focus();
+    filter.value = 'ada';
+    filter.setSelectionRange(1, 2);
+    demo.refresh();
+    await flush();
+    expect(document.activeElement).toBe(filter);
+    expect(filter.value).toBe('ada');
+    // Clicking the control must not sort the column.
+    const column = demo.grid.getSortModel();
+    filter.click();
+    expect(demo.grid.getSortModel()).toEqual(column);
+    demo.destroy();
+  });
 });

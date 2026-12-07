@@ -396,6 +396,7 @@ export function mountGridView<TRow extends object>(
     const sortModel =
       grid && !disposedGrid ? safe(() => grid?.getSortModel() ?? [], []) : [];
     head.style.inlineSize = `${totalWidth()}px`;
+    const focusedBefore = doc.activeElement;
     head.replaceChildren(
       ...columns.map((column, index) => {
         const cell = doc.createElement('div');
@@ -451,11 +452,25 @@ export function mountGridView<TRow extends object>(
         handle.setAttribute('aria-hidden', 'true');
         handle.dataset.resize = String(index);
         cell.append(handle);
+        const extra = options.headerExtras?.(column.id, index);
+        if (extra) {
+          const wrap = doc.createElement('div');
+          wrap.className = 'wgd-extras';
+          wrap.append(extra);
+          cell.classList.add('has-extras');
+          cell.append(wrap);
+        }
         pinCell(cell, index);
         options.decorateHeader?.(cell, column.id, index);
         return cell;
       }),
     );
+    if (
+      focusedBefore instanceof HTMLElement &&
+      focusedBefore !== doc.activeElement &&
+      head.contains(focusedBefore)
+    )
+      focusedBefore.focus({ preventScroll: true });
   };
 
   const fillCell = (
@@ -612,6 +627,11 @@ export function mountGridView<TRow extends object>(
     if (destroyed) return;
     // The header is rebuilt on every redraw: remember focus so a header sort keeps the keyboard in the grid.
     const hadFocus = gridEl.contains(doc.activeElement) && !editor;
+    const inExtras =
+      doc.activeElement instanceof HTMLElement &&
+      doc.activeElement.closest('.wgd-extras')
+        ? doc.activeElement
+        : undefined;
     read();
     gridEl.setAttribute('aria-rowcount', String(rows.length + 1));
     gridEl.setAttribute('aria-colcount', String(columns.length));
@@ -619,7 +639,10 @@ export function mountGridView<TRow extends object>(
     measure();
     renderRows(true);
     showOverlay();
-    if (hadFocus && !gridEl.contains(doc.activeElement)) focusActive();
+    if (inExtras?.isConnected) {
+      if (doc.activeElement !== inExtras)
+        inExtras.focus({ preventScroll: true });
+    } else if (hadFocus && !gridEl.contains(doc.activeElement)) focusActive();
     notifyActive();
   };
 
@@ -891,7 +914,8 @@ export function mountGridView<TRow extends object>(
   };
 
   gridEl.addEventListener('click', (event) => {
-    if ((event.target as Element | null)?.closest('[data-resize]')) return;
+    if ((event.target as Element | null)?.closest('[data-resize], .wgd-extras'))
+      return;
     const hit = cellFromEvent(event);
     if (!hit || editor?.input === event.target) return;
     setActive(hit.row, hit.col);
@@ -921,6 +945,7 @@ export function mountGridView<TRow extends object>(
   });
   gridEl.addEventListener('keydown', (event) => {
     if (editor || !columns.length) return;
+    if ((event.target as Element | null)?.closest('.wgd-extras')) return;
     const hit = cellFromEvent(event);
     if (hit && (hit.row !== active.row || hit.col !== active.col)) {
       active = { row: hit.row, col: hit.col };
