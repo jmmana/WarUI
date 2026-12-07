@@ -1,6 +1,6 @@
-import { checkQueryLimits } from '@warlockcode/warui-core';
+import { checkQueryLimits, createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const result = checkQueryLimits(filter, {
   limits: { maxDepth: 8, maxNodes: 100 },
@@ -24,38 +24,7 @@ export default {
     'Build filter trees and watch depth and node meters against limits.',
   expectedBehavior:
     'Meters fill as the tree grows. A tree over a limit is blocked on the client when enforcement is on, and validation reports LIMIT_EXCEEDED either way.',
-  controls: [
-    {
-      name: 'maxDepth',
-      label: 'Max depth',
-      type: 'number',
-      default: 8,
-      min: 0,
-      max: 50,
-    },
-    {
-      name: 'maxNodes',
-      label: 'Max nodes',
-      type: 'number',
-      default: 100,
-      min: 0,
-      max: 20000,
-    },
-    {
-      name: 'count',
-      label: 'Nodes to generate',
-      type: 'number',
-      default: 20,
-      min: 1,
-      max: 20000,
-    },
-    {
-      name: 'enforce',
-      label: 'Enforce on client',
-      type: 'checkbox',
-      default: true,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Function',
@@ -82,17 +51,52 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(host, values) {
+  render(host) {
     const doc = host.ownerDocument;
-    const limits = {
-      maxDepth: Number(values.maxDepth),
-      maxNodes: Number(values.maxNodes),
-    };
+    interface Line {
+      path: string;
+      kind: string;
+    }
+    const limits = { maxDepth: 8, maxNodes: 100 };
+    let count = 20;
+    let enforce = true;
     const probe = { maxDepth: unlimited, maxNodes: unlimited };
     let tree: unknown = { type: 'and', children: [] };
-    const status = doc.createElement('p');
+    const grid = createGrid<Line>({
+      batching: 'sync',
+      rows: [],
+      columns: [
+        { id: 'path', field: 'path', header: 'Node path', width: 260 },
+        { id: 'kind', field: 'kind', header: 'Kind' },
+      ],
+      getRowId: (row) => row.path,
+    });
+    const demo = mountGridDemo(host, {
+      grid,
+      label: 'Filter tree nodes',
+      height: 260,
+      selection: 'none',
+      editable: [],
+      hideStatus: true,
+    });
+    const number = (label: string, value: number, apply: (n: number) => void) => {
+      const input = demo.input(label, { type: 'number', min: '0', max: '20000' }, () => undefined);
+      input.value = String(value);
+      input.addEventListener('change', () => {
+        apply(Number(input.value));
+        refresh(status.value);
+      });
+    };
+    number('Max depth', limits.maxDepth, (n) => (limits.maxDepth = n));
+    number('Max nodes', limits.maxNodes, (n) => (limits.maxNodes = n));
+    number('Nodes to generate', count, (n) => (count = n));
+    demo.toggle('Enforce on client', true, (on) => {
+      enforce = on;
+    });
+    const status = demo.output('Limit status', '', 'Limits');
     status.setAttribute('role', 'status');
     const meters = doc.createElement('div');
+    demo.box('Budgets').append(meters);
     const meter = (label: string, now: number, max: number) => {
       const el = doc.createElement('div');
       el.setAttribute('role', 'meter');
@@ -104,41 +108,48 @@ export default {
       el.textContent = `${label}: ${now} of ${max}`;
       return el;
     };
+    const flatten = (node: unknown, path: string, out: Line[]) => {
+      if (out.length >= 2000 || typeof node !== 'object' || node === null) return;
+      const item = node as { type?: string; children?: unknown[]; child?: unknown };
+      out.push({ path, kind: item.type ?? 'condition' });
+      item.children?.forEach((child, i) => flatten(child, `${path}/${i}`, out));
+      if (item.child) flatten(item.child, `${path}/0`, out);
+    };
     const refresh = (message: string) => {
       const { stats } = checkQueryLimits(tree, { limits: probe });
       meters.replaceChildren(
         meter('Depth', stats.depth, limits.maxDepth),
         meter('Nodes', stats.nodes, limits.maxNodes),
       );
-      status.textContent = message;
+      status.value = message;
+      const rows: Line[] = [];
+      flatten(tree, '', rows);
+      grid.setRows(rows.map((r) => ({ ...r, path: r.path || '(root)' })));
+      demo.refresh();
     };
     const propose = (candidate: unknown) => {
       const result = checkQueryLimits(candidate, { limits });
       const issue = result.issues[0];
-      if (issue && values.enforce) {
-        status.textContent = `Blocked: ${issue.message}`;
+      if (issue && enforce) {
+        status.value = `Blocked: ${issue.message}`;
         return;
       }
       tree = candidate;
       refresh(issue ? `Server validation: ${issue.message}` : 'Within limits');
     };
-    const add = action(doc, 'Add condition', () => {
+    demo.button('Add condition', () => {
       const children = (tree as { children?: unknown[] }).children ?? [];
       propose({
         type: 'and',
         children: [...children, { field: 'name', op: 'eq', value: 'x' }],
       });
     });
-    const generate = action(doc, 'Generate random tree', () =>
-      propose(build(0, Number(values.count))),
-    );
-    const deep = action(doc, 'Generate deep not chain', () => {
+    demo.button('Generate random tree', () => propose(build(0, count)));
+    demo.button('Generate deep not chain', () => {
       let node: unknown = { field: 'name', op: 'eq', value: 'x' };
-      for (let i = 1; i < Number(values.count); i++)
-        node = { type: 'not', child: node };
+      for (let i = 1; i < count; i++) node = { type: 'not', child: node };
       propose(node);
     });
     refresh('Within limits');
-    host.append(add, generate, deep, meters, status);
   },
 } satisfies Example;

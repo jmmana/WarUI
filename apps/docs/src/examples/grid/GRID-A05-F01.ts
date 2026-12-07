@@ -1,6 +1,6 @@
 import { createGrid, type WarQueryAst } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Product {
   id: number;
@@ -64,8 +64,7 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const grid = createGrid<Product>({
+        const grid = createGrid<Product>({
       batching: 'sync',
       rows: Array.from({ length: 200 }, (_, i) => ({
         id: i + 1,
@@ -77,84 +76,61 @@ export default {
       })),
       columns: columnIds.map((id) => ({ id, field: id })),
       getRowId: (row) => row.id,
+      defaultColDef: { sortable: true },
       pipeline: { pageSize: LIMIT },
     });
 
-    const filterInput = doc.createElement('input');
-    filterInput.type = 'text';
-    const filterLabel = doc.createElement('label');
-    filterLabel.append('Filter name ', filterInput);
-    const format = doc.createElement('select');
-    format.add(new Option('compact', 'compact'));
-    format.add(new Option('pretty', 'pretty'));
-    const formatLabel = doc.createElement('label');
-    formatLabel.append('JSON format ', format);
-    const notes = doc.createElement('input');
-    notes.type = 'checkbox';
-    const notesLabel = doc.createElement('label');
-    notesLabel.append(notes, ' Show node type annotations');
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Products');
-    const pageLabel = doc.createElement('span');
-    const region = doc.createElement('div');
-    region.setAttribute('role', 'region');
-    region.setAttribute('aria-label', 'Query AST');
-    region.setAttribute('aria-live', 'polite');
-    region.tabIndex = 0;
-    const pre = doc.createElement('pre');
-    region.append(pre);
-    const live = doc.createElement('p');
-    live.setAttribute('role', 'status');
-    live.setAttribute('aria-label', 'Query announcements');
-
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Products',
+      selection: 'none',
+      editable: [],
+      height: 360,
+    });
+    const filterInput = demo.input(
+      'Filter name',
+      { type: 'text' },
+      (text) => {
+        grid.patchQuery({
+          filter: text ? { columnId: 'name', text } : null,
+          page: { index: 0, size: LIMIT },
+        });
+      },
+    );
+    const format = demo.select(
+      'JSON format',
+      [
+        ['compact', 'compact'],
+        ['pretty', 'pretty'],
+      ],
+      () => renderPanel(),
+    );
+    const notes = demo.toggle('Show node type annotations', false, () =>
+      renderPanel(),
+    );
+    const goTo = (index: number) =>
+      grid.patchQuery({ page: { index: Math.max(0, index), size: LIMIT } });
     let ast = grid.getQueryAst();
+    demo.button('Reset query', () => grid.setQueryAst(empty));
+    demo.button('Previous page', () =>
+      goTo(ast.page.offset / ast.page.limit - 1),
+    );
+    const pageLabel = demo.stat('Page', '1');
+    demo.button('Next page', () => {
+      const index = ast.page.offset / ast.page.limit + 1;
+      if (index * LIMIT < grid.getRowCount()) goTo(index);
+    });
+    const region = demo.code('Query AST');
+    region.setAttribute('role', 'region');
+    region.setAttribute('aria-live', 'polite');
+    const live = demo.output('Query announcements', '', 'Announcements');
+
     const renderPanel = () => {
       let text = JSON.stringify(ast, null, format.value === 'pretty' ? 2 : 0);
       if (notes.checked)
         text +=
           '\n// nodes: sort = SortNode[], filter = FilterNode | null, page = OffsetPage';
-      pre.textContent = text;
-    };
-    const renderTable = () => {
-      const head = doc.createElement('tr');
-      for (const id of columnIds) {
-        const th = doc.createElement('th');
-        const sort = ast.sort.find((s) => s.columnId === id);
-        th.setAttribute(
-          'aria-sort',
-          sort
-            ? sort.direction === 'asc'
-              ? 'ascending'
-              : 'descending'
-            : 'none',
-        );
-        const button = action(doc, id, () => {
-          const current = grid.getQueryAst().sort[0];
-          const next =
-            current?.columnId !== id
-              ? 'asc'
-              : current.direction === 'asc'
-                ? 'desc'
-                : undefined;
-          grid.setSort(next ? [{ columnId: id, direction: next }] : []);
-        });
-        button.setAttribute('aria-label', `Sort by ${id}`);
-        th.append(button);
-        head.append(th);
-      }
-      const body = grid.getVisibleRows().map((row) => {
-        const tr = doc.createElement('tr');
-        for (const id of columnIds) {
-          const td = doc.createElement('td');
-          td.textContent = String(row[id]);
-          tr.append(td);
-        }
-        return tr;
-      });
-      table.replaceChildren(head, ...body);
-      pageLabel.textContent = ` Page ${ast.page.offset / ast.page.limit + 1} `;
-      const text = ast.filter?.text ?? '';
-      if (filterInput.value !== text) filterInput.value = text;
+      region.textContent = text;
     };
     let last = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -164,45 +140,17 @@ export default {
       timer = setTimeout(() => {
         timer = undefined;
         last = Date.now();
-        live.textContent = 'Query updated';
+        live.value = 'Query updated';
       }, wait);
     };
     grid.on('queryChange', (event) => {
       ast = event.ast;
       renderPanel();
-      renderTable();
+      pageLabel.set(String(ast.page.offset / ast.page.limit + 1));
+      const text = ast.filter?.text ?? '';
+      if (filterInput.value !== text) filterInput.value = text;
       announce();
     });
-    const goTo = (index: number) =>
-      grid.patchQuery({ page: { index: Math.max(0, index), size: LIMIT } });
-    filterInput.addEventListener('input', () => {
-      grid.patchQuery({
-        filter: filterInput.value
-          ? { columnId: 'name', text: filterInput.value }
-          : null,
-        page: { index: 0, size: LIMIT },
-      });
-    });
-    format.addEventListener('change', renderPanel);
-    notes.addEventListener('change', renderPanel);
-    target.append(
-      filterLabel,
-      formatLabel,
-      notesLabel,
-      action(doc, 'Reset query', () => grid.setQueryAst(empty)),
-      table,
-      action(doc, 'Previous page', () =>
-        goTo(ast.page.offset / ast.page.limit - 1),
-      ),
-      pageLabel,
-      action(doc, 'Next page', () => {
-        const index = ast.page.offset / ast.page.limit + 1;
-        if (index * LIMIT < grid.getRowCount()) goTo(index);
-      }),
-      region,
-      live,
-    );
     renderPanel();
-    renderTable();
   },
 } satisfies Example;

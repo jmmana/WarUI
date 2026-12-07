@@ -1,10 +1,12 @@
 import {
+  createGrid,
   coerceValue,
   datetimeTz,
   decimal,
   type CoerceResult,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const result = coerceValue(decimal, '1,000.50', { locale: 'en-US' });
 // { ok: true, value: '1000.50' }
@@ -20,26 +22,7 @@ export default {
     'Coerce typed input to canonical decimal, datetime and enum values.',
   expectedBehavior:
     "Typing '1,000.50' with a US locale coerces to decimal '1000.50'. A local datetime is stored with an explicit offset. Strict mode rejects implicit conversions with TYPE_MISMATCH.",
-  controls: [
-    {
-      name: 'zone',
-      label: 'User timezone',
-      type: 'select',
-      default: 'UTC',
-      options: [
-        { label: 'UTC', value: 'UTC' },
-        { label: 'New York', value: 'America/New_York' },
-        { label: 'Madrid', value: 'Europe/Madrid' },
-      ],
-    },
-    {
-      name: 'value',
-      label: 'Value input',
-      type: 'text',
-      default: '1,000.50',
-    },
-    { name: 'strict', label: 'Strict mode', type: 'checkbox', default: false },
-  ],
+  controls: [],
   api: [
     { kind: 'Function', name: 'coerceValue', description: 'Coerces input.' },
     { kind: 'Constant', name: 'decimal', description: 'Decimal field spec.' },
@@ -61,37 +44,83 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const strict = values.strict === true;
-    const zone = String(values.zone);
-    const options = { locale: 'en-US', strict, zone };
+    interface Line {
+      field: string;
+      input: string;
+      result: string;
+    }
+    const grid = createGrid<Line>({
+      batching: 'sync',
+      rows: [],
+      columns: [
+        { id: 'field', field: 'field', header: 'Field' },
+        { id: 'input', field: 'input', header: 'Input' },
+        { id: 'result', field: 'result', header: 'Canonical value', width: 260 },
+      ],
+      defaultColDef: { sortable: true },
+      getRowId: (row) => row.field,
+    });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Coerced values',
+      height: 200,
+      selection: 'none',
+      editable: [],
+      hideStatus: true,
+    });
+    let zone = 'UTC';
+    let strict = false;
+    let raw = '1,000.50';
+    const zoneSelect = demo.select(
+      'User timezone',
+      [
+        ['UTC', 'UTC'],
+        ['America/New_York', 'New York'],
+        ['Europe/Madrid', 'Madrid'],
+      ],
+      (value) => {
+        zone = value;
+        update();
+      },
+      'UTC',
+    );
+    void zoneSelect;
+    demo.input('Value input', { type: 'text' }, (value) => {
+      raw = value;
+      update();
+    }).value = raw;
+    demo.toggle('Strict mode', false, (on) => {
+      strict = on;
+      update();
+    });
     const hint = doc.createElement('p');
     hint.id = 'coercion-hint';
     hint.textContent = 'US format: thousands with commas, decimal point.';
-    const amount = doc.createElement('p');
-    amount.setAttribute('role', 'status');
-    amount.setAttribute('aria-label', 'Amount preview');
+    demo.box('Hint').append(hint);
+    const amount = demo.output('Amount preview', '', 'Previews');
     amount.setAttribute('aria-describedby', 'coercion-hint');
-    amount.textContent = text(
-      coerceValue(decimal, String(values.value), options),
-    );
-    const when = doc.createElement('p');
-    when.setAttribute('role', 'status');
-    when.setAttribute('aria-label', 'Datetime preview');
-    when.textContent = text(
-      coerceValue(datetimeTz, '2024-03-10T02:30', options),
-    );
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Status preview');
-    status.textContent = text(
-      coerceValue(
-        { fieldType: 'enum', enumValues: ['pending', 'settled'] },
-        'pending',
-        options,
-      ),
-    );
-    target.append(hint, amount, when, status);
+    const when = demo.output('Datetime preview', '', 'Previews');
+    const status = demo.output('Status preview', '', 'Previews');
+    function update() {
+      const options = { locale: 'en-US', strict, zone };
+      amount.value = text(coerceValue(decimal, raw, options));
+      when.value = text(coerceValue(datetimeTz, '2024-03-10T02:30', options));
+      status.value = text(
+        coerceValue(
+          { fieldType: 'enum', enumValues: ['pending', 'settled'] },
+          'pending',
+          options,
+        ),
+      );
+      grid.setRows([
+        { field: 'amount (decimal)', input: raw, result: amount.value },
+        { field: 'when (datetimeTz)', input: '2024-03-10T02:30', result: when.value },
+        { field: 'status (enum)', input: 'pending', result: status.value },
+      ]);
+      demo.refresh();
+    }
+    update();
   },
 } satisfies Example;

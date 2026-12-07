@@ -6,10 +6,10 @@ test('shows the query AST updating with grid interactions', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A05-F01/');
-  const panel = page.getByRole('region', { name: 'Query AST' });
+  const panel = page.getByLabel('Query AST');
   await expect(panel).toContainText('"sort":[]');
   await expect(panel).toContainText('"limit":25');
-  await page.getByRole('button', { name: 'Sort by price' }).click();
+  await page.getByRole('columnheader', { name: 'price' }).click();
   await expect(panel).toContainText('"columnId":"price"');
   await page.getByRole('button', { name: 'Next page' }).click();
   await expect(panel).toContainText('"offset":25');

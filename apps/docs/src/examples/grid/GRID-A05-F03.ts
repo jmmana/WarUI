@@ -7,7 +7,9 @@ import {
   type FilterLeaf,
   type FilterOp,
 } from '@warlockcode/warui-core';
+import { createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Product {
   name: string;
@@ -91,32 +93,48 @@ export default {
   },
   render(target) {
     const doc = target.ownerDocument;
-    const fieldSelect = doc.createElement('select');
-    fieldSelect.setAttribute('aria-label', 'Field');
-    for (const id of ids) fieldSelect.add(new Option(labels[id], id));
+    const grid = createGrid<Product>({
+      batching: 'sync',
+      rows: products,
+      columns: ids.map((id) => ({ id, field: id, header: labels[id] })),
+      defaultColDef: { sortable: true },
+      getRowId: (row) => row.name,
+    });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Products',
+      height: 300,
+      selection: 'none',
+      editable: [],
+      hideStatus: true,
+    });
+    const fieldSelect = demo.select(
+      'Field',
+      ids.map((id) => [id, labels[id]] as const),
+      () => {
+        error.textContent = '';
+        buildOps();
+      },
+    );
     const opSelect = doc.createElement('select');
+    demo.toolbar.append(opSelect);
     const editors = doc.createElement('span');
-    const apply = doc.createElement('button');
-    apply.type = 'button';
-    apply.textContent = 'Apply filter';
-    const raw = doc.createElement('input');
-    raw.type = 'checkbox';
-    const rawLabel = doc.createElement('label');
-    rawLabel.append(raw, ' Show raw leaf node');
+    editors.className = 'wgd-field';
+    demo.toolbar.append(editors);
+    const apply = demo.button('Apply filter', () => applyFilter());
+    const raw = demo.toggle('Show raw leaf node', false, (on) => {
+      if (pre.parentElement) pre.parentElement.hidden = !on;
+    });
     const error = doc.createElement('p');
     error.id = 'a05f03-error';
     error.setAttribute('role', 'alert');
-    const status = doc.createElement('output');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Filter result');
-    const region = doc.createElement('div');
-    region.setAttribute('role', 'region');
-    region.setAttribute('aria-label', 'Raw leaf node');
-    region.hidden = true;
-    const pre = doc.createElement('pre');
-    region.append(pre);
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Products');
+    demo.box('Validation').append(error);
+    const status = demo.output('Filter result', '', 'Result');
+    const pre = demo.code('Raw leaf node');
+    pre.setAttribute('role', 'region');
+    if (pre.parentElement) pre.parentElement.hidden = true;
+    void apply;
+    void raw;
 
     let inputs: (HTMLInputElement | HTMLSelectElement)[] = [];
     const current = () => fieldSelect.value as FieldId;
@@ -172,28 +190,12 @@ export default {
             ),
           )
         : products;
-      const head = doc.createElement('tr');
-      for (const id of ids) {
-        const th = doc.createElement('th');
-        th.textContent = labels[id];
-        head.append(th);
-      }
-      table.replaceChildren(
-        head,
-        ...rows.map((p) => {
-          const tr = doc.createElement('tr');
-          for (const id of ids) {
-            const td = doc.createElement('td');
-            td.textContent = String(p[id]);
-            tr.append(td);
-          }
-          return tr;
-        }),
-      );
+      grid.setRows(rows);
+      demo.refresh();
       status.value = `${rows.length} of ${products.length} rows`;
       pre.textContent = leaf ? JSON.stringify(leaf, null, 2) : '';
     };
-    apply.addEventListener('click', () => {
+    const applyFilter = () => {
       const arity = operatorArity[op()];
       const values = inputs.map((i) => i.value);
       const value =
@@ -228,29 +230,11 @@ export default {
       }
       error.textContent = '';
       render(result.leaf);
-    });
-    fieldSelect.addEventListener('change', () => {
-      error.textContent = '';
-      buildOps();
-    });
+    };
     opSelect.addEventListener('change', () => {
       error.textContent = '';
       buildEditors();
     });
-    raw.addEventListener('change', () => {
-      region.hidden = !raw.checked;
-    });
-    target.append(
-      fieldSelect,
-      opSelect,
-      editors,
-      apply,
-      rawLabel,
-      error,
-      status,
-      table,
-      region,
-    );
     buildOps();
     render(undefined);
   },

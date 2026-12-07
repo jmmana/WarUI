@@ -1,9 +1,11 @@
 import {
+  createGrid,
   createOperatorPolicy,
   type FilterFieldSpec,
   type FilterOp,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const policy = createOperatorPolicy({
   fields,
@@ -60,32 +62,49 @@ export default {
   },
   render(target) {
     const doc = target.ownerDocument;
-    const contains = doc.createElement('input');
-    contains.type = 'checkbox';
-    contains.checked = true;
-    const containsLabel = doc.createElement('label');
-    containsLabel.append(contains, ' Allow contains on text type');
-
-    const fieldSelect = doc.createElement('select');
-    for (const name of Object.keys(fields))
-      fieldSelect.add(new Option(name, name));
-    const fieldLabel = doc.createElement('label');
-    fieldLabel.append('Field ', fieldSelect);
-
+    const rows = [
+      { subject: 'Printer jam', notes: 'Tray 2', priority: 'high', created: '2024-03-01' },
+      { subject: 'Password reset', notes: 'Locked out', priority: 'low', created: '2024-03-02' },
+      { subject: 'VPN down', notes: 'Remote site', priority: 'high', created: '2024-03-04' },
+    ];
+    const grid = createGrid<(typeof rows)[number]>({
+      batching: 'sync',
+      rows,
+      columns: Object.keys(fields).map((id) => ({
+        id,
+        field: id as keyof (typeof rows)[number],
+      })),
+      defaultColDef: { sortable: true },
+      getRowId: (row) => row.subject,
+    });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Tickets',
+      height: 200,
+      selection: 'none',
+      editable: [],
+      hideStatus: true,
+    });
+    const contains = demo.toggle('Allow contains on text type', true, () => {
+      policy = build();
+      paint();
+    });
+    const fieldSelect = demo.select(
+      'Field',
+      Object.keys(fields).map((name) => [name, name] as const),
+      () => paint(),
+    );
     const menu = doc.createElement('ul');
     menu.setAttribute('role', 'listbox');
     menu.setAttribute('aria-label', 'Allowed operators');
+    demo.box('Operators').append(menu);
 
     const ast = doc.createElement('textarea');
     ast.value = '{"field":"notes","op":"contains","value":"x"}';
     const astLabel = doc.createElement('label');
     astLabel.append('AST to validate ', ast);
-    const validate = doc.createElement('button');
-    validate.type = 'button';
-    validate.textContent = 'Validate';
-    const result = doc.createElement('p');
-    result.setAttribute('role', 'status');
-    result.setAttribute('aria-label', 'Validation result');
+    demo.box('AST').append(astLabel);
+    const result = demo.output('Validation result', '', 'Validation');
 
     const build = () => {
       const stringOps: FilterOp[] = contains.checked
@@ -108,25 +127,19 @@ export default {
         }),
       );
     };
-    contains.addEventListener('change', () => {
-      policy = build();
-      paint();
-    });
-    fieldSelect.addEventListener('change', paint);
-    validate.addEventListener('click', () => {
+    demo.button('Validate', () => {
       let parsed: unknown;
       try {
         parsed = JSON.parse(ast.value);
       } catch {
-        result.textContent = 'Invalid JSON';
+        result.value = 'Invalid JSON';
         return;
       }
       const r = policy.validateOperators(parsed);
-      result.textContent = r.valid
+      result.value = r.valid
         ? 'Valid'
         : r.errors.map((e) => `${e.code} at ${e.path}`).join('; ');
     });
-    target.append(containsLabel, fieldLabel, menu, astLabel, validate, result);
     paint();
   },
 } satisfies Example;
