@@ -1,0 +1,36 @@
+/* WarUI docs layout v2 (epic #3169). Every rule is scoped under body.v2 so layout v1 pages are untouched.
+   Sizes come from custom properties set on <html> by src/lib/layout.ts. */
+
+/* A01 shell: one centered box shared by header, content and footer */
+.v2 .wrap { max-inline-size: var(--v2-max, 90rem); padding-inline: max(var(--v2-gutter, 16px), env(safe-area-inset-left, 0px)) max(var(--v2-gutter, 16px), env(safe-area-inset-right, 0px)); }
+.v2 .topbar .wrap { min-block-size: var(--v2-header, 56px); padding-block: 6px; gap: 16px; }
+.v2 .topbar { box-shadow: 0 1px 0 var(--p-line); }
+.v2 .docs { grid-template-columns: var(--v2-nav, 15rem) minmax(0, 1fr) var(--v2-rail, 12rem); gap: var(--v2-gap, 1.5rem); padding-block: 20px 40px; }
+.v2 .docs.no-rail { grid-template-columns: var(--v2-nav, 15rem) minmax(0, 1fr); }
+.v2 .sidenav { inset-block-start: calc(var(--v2-header, 56px) + 16px); max-block-size: calc(100dvh - var(--v2-header, 56px) - 32px); overscroll-behavior: contain; }
+.v2 .rail { inset-block-start: calc(var(--v2-header, 56px) + 16px); }
+.v2 .docs main { max-inline-size: 100%; }
+.v2 .feature section { margin-block-start: 24px; }
+/* Bounded outputs: a long JSON dump must not make the page thousands of pixels tall (A05-F05). */
+.v2 .stage .demo pre { max-block-size: 24rem; }
+.v2 :where(h1, h2, h3, [id]) { scroll-margin-block-start: calc(var(--v2-header, 56px) + 16px); }
+.v2 .site-foot .wrap { max-inline-size: var(--v2-max, 90rem); }
+
+@media (max-width: 1279px) {
+  .v2 .docs { grid-template-columns: var(--v2-nav, 15rem) minmax(0, 1fr); }
+  .v2 .rail { position: static; grid-column: 2; grid-row: 2; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+}
+@media (max-width: 1023px) {
+  .v2 .docs, .v2 .docs.no-rail { grid-template-columns: minmax(0, 1fr); }
+  .v2 main { order: -2; }
+  .v2 .rail { order: -1; grid-column: auto; grid-row: auto; }
+  .v2 .sidenav { position: static; max-block-size: none; overflow: visible; }
+}
+@media (max-width: 719px) {
+  .v2 .mainnav { display: none; }
+  .v2 .topbar .wrap { gap: 8px; }
+}
+@media print {
+  .v2 .topbar, .v2 .sidenav, .v2 .rail, .v2 .site-foot, .v2 .skip { display: none; }
+  .v2 .docs { display: block; }
+}

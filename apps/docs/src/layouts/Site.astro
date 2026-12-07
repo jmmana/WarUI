@@ -1,22 +1,27 @@
 ---
 import '@warlockcode/warui-themes/tokens.css';
 import '../styles/portal.css';
+import '../styles/v2.css';
 import { href } from '../lib/portal.js';
+import { LAYOUT, layoutStyle } from '../lib/layout.js';
 
 interface Props {
   title: string;
   description?: string;
   current?: 'home' | 'components' | 'grid';
+  /** Layout v2 shell (epic #3169); v1 pages keep the original header. */
+  v2?: boolean;
 }
 const {
   title,
   description = 'WarUI: free, open-source components for data-heavy applications in React, Angular, Vue, Blazor and JavaScript.',
   current,
+  v2 = false,
 } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
+const canonical = new URL(Astro.url.pathname, v2 ? LAYOUT.canonicalOrigin : (Astro.site ?? Astro.url)).href;
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" style={v2 ? layoutStyle : undefined} data-layout={v2 ? 'v2' : 'v1'}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -29,7 +34,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
     <meta name="theme-color" content="#0b1020" />
     <link rel="icon" href={`data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28"><rect width="28" height="28" rx="7" fill="#0b1020"/><path d="M6 9l3.2 11L14 11.5 18.8 20 22 9" fill="none" stroke="#a78bfa" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')}`} />
   </head>
-  <body>
+  <body class:list={{ v2 }}>
     <a class="skip" href="#main">Skip to main content</a>
     <header class="topbar">
       <div class="wrap">

@@ -17,8 +17,10 @@ interface Props {
   component?: string;
   /** Current feature id, highlighted in the navigation. */
   current?: string;
+  /** Layout v2 shell (epic #3169). */
+  v2?: boolean;
 }
-const { title, description, component, current } = Astro.props;
+const { title, description, component, current, v2 = false } = Astro.props;
 const hasRail = Astro.slots.has('rail');
 const currentArea = current ? specs.find((spec) => spec.id === current)?.area : undefined;
 const groups = component
@@ -27,7 +29,7 @@ const groups = component
 const label = (slug: string) =>
   slug === 'fixture' ? 'Test fixtures' : (componentBySlug.get(slug)?.name ?? slug);
 ---
-<Site title={title} description={description} current={component === 'grid' ? 'grid' : 'components'}>
+<Site v2={v2} title={title} description={description} current={component === 'grid' ? 'grid' : 'components'}>
   <div class="wrap">
     <div class:list={['docs', { 'no-rail': !hasRail }]}>
       <nav class="sidenav" aria-label="Components and examples">

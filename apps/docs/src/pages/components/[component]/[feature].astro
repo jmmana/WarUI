@@ -1,6 +1,7 @@
 ---
 import Docs from '../../../layouts/Docs.astro';
 import { apiRows } from '../../../lib/api.js';
+import { usesLayoutV2 } from '../../../lib/layout.js';
 import { examples, frameworks, type Framework } from '../../../lib/examples.js';
 import {
   STATUS_LABEL,
@@ -32,6 +33,7 @@ export function getStaticPaths() {
 
 const { example, spec } = Astro.props as { example?: Example; spec?: Spec };
 const { component } = Astro.params as { component: string };
+const v2 = usesLayoutV2(component);
 const id = example?.featureId ?? spec?.id ?? '';
 const title = example?.title ?? spec?.title ?? id;
 const shipped = Boolean(example);
@@ -48,7 +50,7 @@ const index = sequence.findIndex((item) => item.id === id);
 const prev = index > 0 ? sequence[index - 1] : undefined;
 const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : undefined;
 ---
-<Docs title={title} component={component} current={id} description={example?.description ?? spec?.summary}>
+<Docs v2={v2} title={title} component={component} current={id} description={example?.description ?? spec?.summary}>
   <article class="feature">
     <nav class="crumbs" aria-label="Breadcrumb">
       <a href={href('/components/')}>Components</a><span aria-hidden="true">/</span>
