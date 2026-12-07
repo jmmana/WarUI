@@ -76,3 +76,4 @@ export {
   type WarTooltipSummary,
 } from './tooltip-reliability.js';
 export type { TooltipFeatures } from './tooltip-features.js';
+export { registerTooltipAs, warTestUtils } from './tooltip-registry.js';
