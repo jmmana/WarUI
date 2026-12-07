@@ -110,6 +110,13 @@ type NativeElement = HTMLElement & {
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  adapter?: 'boolean' | 'number' | 'yesno' | 'onoff';
+  customAdapter?:
+    | {
+        toModel(data: unknown): boolean;
+        fromModel(checked: boolean): unknown;
+      }
+    | undefined;
   messages?: { [key: string]: string } | undefined;
   numberFormat?: Intl.NumberFormatOptions | undefined;
   count?: number | undefined;
@@ -270,6 +277,14 @@ export class WarSwitch implements ControlValueAccessor {
   readonly size = input<'sm' | 'md' | 'lg'>();
   readonly tone = input<
     'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
+  >();
+  readonly adapter = input<'boolean' | 'number' | 'yesno' | 'onoff'>();
+  readonly customAdapter = input<
+    | {
+        toModel(data: unknown): boolean;
+        fromModel(checked: boolean): unknown;
+      }
+    | undefined
   >();
   readonly messages = input<{ [key: string]: string } | undefined>();
   readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
@@ -515,6 +530,10 @@ export class WarSwitch implements ControlValueAccessor {
       if (size !== undefined) control.size = size;
       const tone = this.tone();
       if (tone !== undefined) control.tone = tone;
+      const adapter = this.adapter();
+      if (adapter !== undefined) control.adapter = adapter;
+      const customAdapter = this.customAdapter();
+      if (customAdapter !== undefined) control.customAdapter = customAdapter;
       const messages = this.messages();
       if (messages !== undefined) control.messages = messages;
       const numberFormat = this.numberFormat();

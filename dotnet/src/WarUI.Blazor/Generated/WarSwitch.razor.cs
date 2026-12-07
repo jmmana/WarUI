@@ -109,6 +109,8 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public double? TouchTarget { get; set; }
     [Parameter] public string? Size { get; set; }
     [Parameter] public string? Tone { get; set; }
+    [Parameter] public string? Adapter { get; set; }
+    [Parameter] public JsonElement? CustomAdapter { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
     [Parameter] public JsonElement? NumberFormat { get; set; }
     [Parameter] public JsonElement? Count { get; set; }
@@ -229,6 +231,7 @@ public partial class WarSwitch : IAsyncDisposable
         ["touch-target"] = TouchTarget,
         ["size"] = Size,
         ["tone"] = Tone,
+        ["adapter"] = Adapter,
         ["calendar"] = Calendar,
         ["numbering-system"] = NumberingSystem,
         ["bidi"] = Bidi,
@@ -357,6 +360,8 @@ public partial class WarSwitch : IAsyncDisposable
             ["touchTarget"] = TouchTarget,
             ["size"] = Size,
             ["tone"] = Tone,
+            ["adapter"] = Adapter,
+            ["customAdapter"] = CustomAdapter,
             ["messages"] = Messages,
             ["numberFormat"] = NumberFormat,
             ["count"] = Count,

@@ -105,6 +105,13 @@ type NativeElement = HTMLElement & {
   touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  adapter?: 'boolean' | 'number' | 'yesno' | 'onoff';
+  customAdapter?:
+    | {
+        toModel(data: unknown): boolean;
+        fromModel(checked: boolean): unknown;
+      }
+    | undefined;
   messages?: { [key: string]: string } | undefined;
   numberFormat?: Intl.NumberFormatOptions | undefined;
   count?: number | undefined;
@@ -274,6 +281,20 @@ export const WarSwitch = defineComponent({
     tone: {
       type: null as unknown as PropType<
         'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
+      >,
+    },
+    adapter: {
+      type: null as unknown as PropType<
+        'boolean' | 'number' | 'yesno' | 'onoff'
+      >,
+    },
+    customAdapter: {
+      type: null as unknown as PropType<
+        | {
+            toModel(data: unknown): boolean;
+            fromModel(checked: boolean): unknown;
+          }
+        | undefined
       >,
     },
     messages: {
@@ -477,6 +498,9 @@ export const WarSwitch = defineComponent({
           node.touchTarget = props.touchTarget;
         if (props.size !== undefined) node.size = props.size;
         if (props.tone !== undefined) node.tone = props.tone;
+        if (props.adapter !== undefined) node.adapter = props.adapter;
+        if (props.customAdapter !== undefined)
+          node.customAdapter = props.customAdapter;
         if (props.messages !== undefined) node.messages = props.messages;
         if (props.numberFormat !== undefined)
           node.numberFormat = props.numberFormat;

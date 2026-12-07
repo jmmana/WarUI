@@ -24,6 +24,7 @@ import {
   type SwitchModel,
   type WarSwitchState,
 } from './switch-state.js';
+import { warSwitchAdapters, type WarSwitchAdapter } from './switch-adapters.js';
 import { pluralMessage, pseudoText, safeNumber } from './switch-format.js';
 
 export type {
@@ -104,6 +105,7 @@ const isUser = (cause: WarSwitchCause) =>
  * @attr {string} brand - Brand colour as a hex string; builds a contrast-checked theme.
  * @attr {string} palette - Name of a colour palette for the on state.
  * @attr {number} font-scale - Multiplies the text size.
+ * @attr {'boolean'|'number'|'yesno'|'onoff'} adapter - Data shape used by `toData()` and `fromData()`.
  * @attr {number} count - A number shown next to the label, formatted for the locale.
  * @attr {string} numbering-system - Digit system such as `arab` or `thai`.
  * @attr {string} calendar - Calendar of dates such as `islamic` or `buddhist`.
@@ -236,6 +238,8 @@ export class WarSwitch extends WarElement {
     sound: { type: Boolean },
     shortcut: {},
     touchTarget: { type: Number, attribute: 'touch-target' },
+    adapter: {},
+    customAdapter: { attribute: false },
     messages: { attribute: false },
     numberFormat: { attribute: false },
     count: { type: Number },
@@ -699,6 +703,14 @@ export class WarSwitch extends WarElement {
   declare size: 'sm' | 'md' | 'lg';
   declare tone:
     'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  declare adapter: 'boolean' | 'number' | 'yesno' | 'onoff';
+  /** A custom adapter; wins over `adapter`. */
+  declare customAdapter:
+    | {
+        toModel(data: unknown): boolean;
+        fromModel(checked: boolean): unknown;
+      }
+    | undefined;
   /** Per-instance message overrides; missing keys use the catalog. */
   declare messages: { [key: string]: string } | undefined;
   declare numberFormat: Intl.NumberFormatOptions | undefined;
@@ -869,6 +881,8 @@ export class WarSwitch extends WarElement {
     this.sound = false;
     this.shortcut = '';
     this.touchTarget = 0;
+    this.adapter = 'boolean';
+    this.customAdapter = undefined;
     this.messages = undefined;
     this.numberFormat = undefined;
     this.count = undefined;
@@ -1400,6 +1414,26 @@ export class WarSwitch extends WarElement {
     this.error = String(message);
   }
 
+  // ---- data adapters -----------------------------------------------------------
+
+  private get activeAdapter(): WarSwitchAdapter {
+    return (
+      this.customAdapter ??
+      warSwitchAdapters[this.adapter] ??
+      warSwitchAdapters.boolean
+    );
+  }
+
+  /** The state in the shape of the adapter. */
+  toData(): unknown {
+    return this.activeAdapter.fromModel(this.checked);
+  }
+
+  /** Sets the state from application data; fires `war-change` as programmatic. */
+  fromData(data: unknown): boolean {
+    return this.setChecked(this.activeAdapter.toModel(data));
+  }
+
   // ---- internationalization ----------------------------------------------------
 
   private get activeLocale(): string {
@@ -1911,15 +1945,7 @@ export class WarSwitch extends WarElement {
     window.addEventListener('online', this.onOnline);
     this.#scheme = window.matchMedia?.('(prefers-color-scheme: dark)');
     this.#scheme?.addEventListener?.('change', this.onScheme);
-    if (this.progressive) {
-      const fallback = this.querySelector<HTMLInputElement>('input[type="checkbox"][data-fallback]');
-      if (fallback) {
-        this.checked = fallback.checked;
-        if (!this.name) this.name = fallback.name;
-        if (fallback.disabled) this.disabled = true;
-        fallback.remove();
-      }
-    }
+    this.adoptFallback();
     this.restore();
     if (this.autosave) {
       try {
@@ -1944,6 +1970,19 @@ export class WarSwitch extends WarElement {
     super.disconnectedCallback();
   }
 
+  /** Takes over a server-rendered native checkbox when `progressive`. */
+  private adoptFallback(): void {
+    if (!this.progressive) return;
+    const fallback = this.querySelector<HTMLInputElement>(
+      'input[type="checkbox"][data-fallback]',
+    );
+    if (!fallback) return;
+    this.checked = fallback.checked;
+    if (!this.name) this.name = fallback.name;
+    if (fallback.disabled) this.disabled = true;
+    fallback.remove();
+  }
+
   private readonly onInvalid = (): void => {
     if (this.validateOn !== 'manual') this.shown = true;
   };
@@ -1953,6 +1992,7 @@ export class WarSwitch extends WarElement {
     if (changed.has('pattern')) this.applyPattern();
     if (changed.has('lazyParts')) this.partsShown = !this.lazyParts;
     if (!this.#baseline) {
+      this.adoptFallback();
       this.#baseline = {
         checked: this.defaultChecked ?? this.checked,
         indeterminate: this.indeterminate,
