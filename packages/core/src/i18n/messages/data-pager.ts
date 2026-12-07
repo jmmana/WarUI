@@ -1,0 +1,31 @@
+export const en = {
+  pagerFirst: 'First page',
+  pagerLast: 'Last page',
+  pagerGoToPage: 'Go to page {page}',
+  pagerMorePages: 'Skip pages, go to page {page}',
+  pagerJumpLabel: 'Go to page',
+  pagerJumpGo: 'Go',
+  pagerJumpInvalid: 'Enter a page from {min} to {max}',
+  pagerSelectLabel: 'Page',
+  pagerFilterPages: 'Filter pages',
+  pagerLoadMore: 'Load more',
+  pagerLoadMoreRemaining: 'Load more ({count} remaining)',
+  pagerSummary: '{first}-{last} of {total}',
+  pagerCompactPage: '{page} / {count}',
+};
+
+export const es = {
+  pagerFirst: 'Primera página',
+  pagerLast: 'Última página',
+  pagerGoToPage: 'Ir a la página {page}',
+  pagerMorePages: 'Saltar páginas, ir a la página {page}',
+  pagerJumpLabel: 'Ir a la página',
+  pagerJumpGo: 'Ir',
+  pagerJumpInvalid: 'Escribe una página de {min} a {max}',
+  pagerSelectLabel: 'Página',
+  pagerFilterPages: 'Filtrar páginas',
+  pagerLoadMore: 'Cargar más',
+  pagerLoadMoreRemaining: 'Cargar más ({count} restantes)',
+  pagerSummary: '{first}-{last} de {total}',
+  pagerCompactPage: '{page} / {count}',
+};

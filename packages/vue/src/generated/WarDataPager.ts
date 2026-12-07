@@ -25,6 +25,17 @@ type NativeElement = HTMLElement & {
   pageBase?: 0 | 1;
   label?: string;
   items?: readonly unknown[] | undefined;
+  showEdges?: boolean;
+  numbered?: boolean;
+  siblingCount?: number;
+  boundaryCount?: number;
+  jumper?: boolean;
+  variant?: 'default' | 'select' | 'simple' | 'loadMore' | 'infinite';
+  compact?: boolean;
+  compactBelow?: number;
+  appearance?: 'outlined' | 'ghost' | 'segmented';
+  layout?: string;
+  shortcuts?: string | undefined;
 };
 
 export const WarDataPager = defineComponent({
@@ -50,6 +61,23 @@ export const WarDataPager = defineComponent({
     items: {
       type: null as unknown as PropType<readonly unknown[] | undefined>,
     },
+    showEdges: { type: Boolean, default: undefined },
+    numbered: { type: Boolean, default: undefined },
+    siblingCount: Number,
+    boundaryCount: Number,
+    jumper: { type: Boolean, default: undefined },
+    variant: {
+      type: null as unknown as PropType<
+        'default' | 'select' | 'simple' | 'loadMore' | 'infinite'
+      >,
+    },
+    compact: { type: Boolean, default: undefined },
+    compactBelow: Number,
+    appearance: {
+      type: null as unknown as PropType<'outlined' | 'ghost' | 'segmented'>,
+    },
+    layout: String,
+    shortcuts: { type: null as unknown as PropType<string | undefined> },
   },
   emits: {
     'page-change': (
@@ -111,6 +139,20 @@ export const WarDataPager = defineComponent({
         if (props.pageBase !== undefined) node.pageBase = props.pageBase;
         if (props.label !== undefined) node.label = props.label;
         if (props.items !== undefined) node.items = props.items;
+        if (props.showEdges !== undefined) node.showEdges = props.showEdges;
+        if (props.numbered !== undefined) node.numbered = props.numbered;
+        if (props.siblingCount !== undefined)
+          node.siblingCount = props.siblingCount;
+        if (props.boundaryCount !== undefined)
+          node.boundaryCount = props.boundaryCount;
+        if (props.jumper !== undefined) node.jumper = props.jumper;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.compact !== undefined) node.compact = props.compact;
+        if (props.compactBelow !== undefined)
+          node.compactBelow = props.compactBelow;
+        if (props.appearance !== undefined) node.appearance = props.appearance;
+        if (props.layout !== undefined) node.layout = props.layout;
+        if (props.shortcuts !== undefined) node.shortcuts = props.shortcuts;
       },
       { flush: 'post' },
     );

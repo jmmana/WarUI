@@ -3,6 +3,8 @@ import { WarDataPager, type WarPageChange } from './war-data-pager.js';
 import {
   pageCountOf,
   pageKeepingItem,
+  pageTokens,
+  parseShortcuts,
   parseSizes,
   sizeOptions,
   totalOf,
@@ -525,4 +527,150 @@ test('DATAP-A01 helpers: totals, counts and size lists', () => {
   expect(pageCountOf(1, 10)).toBe(1);
   expect(parseSizes(' 5 , all, 5, nope ')).toEqual([5, 0]);
   expect(sizeOptions([], 7)).toEqual([7, 10, 25, 50, 0]);
+});
+
+// A02
+const parts = (el: WarDataPager, part: string) => [
+  ...root(el).querySelectorAll<HTMLButtonElement>(`button[part~="${part}"]`),
+];
+
+test('DATAP-A02-F01 edge buttons are disabled at the ends and navigate', async () => {
+  const el = await make({ total: '95', 'show-edges': '' });
+  expect(button(el, 'first').disabled).toBe(true);
+  button(el, 'last').click();
+  expect(el.state.page).toBe(10);
+  expect(button(el, 'last').disabled).toBe(false);
+  await el.updateComplete;
+  expect(button(el, 'last').disabled).toBe(true);
+  button(el, 'first').click();
+  expect(el.state.page).toBe(1);
+});
+
+test('DATAP-A02-F02 numbered buttons mark the current page', async () => {
+  const el = await make({ total: '50', numbered: '' });
+  expect(parts(el, 'page').length).toBe(5);
+  expect(parts(el, 'current')[0]!.textContent.trim()).toBe('1');
+  parts(el, 'page')[2]!.click();
+  expect(el.state.page).toBe(3);
+});
+
+test('DATAP-A02-F02 pageTokens handles tiny and zero counts', () => {
+  expect(pageTokens(0, 0, 1, 1)).toEqual([]);
+  expect(pageTokens(0, 1, 1, 1)).toEqual([0]);
+  expect(pageTokens(1, 3, 1, 1)).toEqual([0, 1, 2]);
+});
+
+test('DATAP-A02-F03 ellipsis hides distant pages and jumps a block', async () => {
+  expect(pageTokens(10, 30, 1, 1)).toEqual([
+    0,
+    'start-gap',
+    9,
+    10,
+    11,
+    'end-gap',
+    29,
+  ]);
+  expect(pageTokens(0, 30, 1, 1)).toEqual([0, 1, 2, 3, 4, 'end-gap', 29]);
+  const el = await make({ total: '300', page: '15', numbered: '' });
+  parts(el, 'gap')[1]!.click();
+  expect(el.state.page).toBe(18);
+  const none = await make({
+    total: '300',
+    numbered: '',
+    'boundary-count': '0',
+  });
+  expect(parts(none, 'page').length).toBeGreaterThan(0);
+});
+
+test('DATAP-A02-F04 jumper confirms with Enter and rejects invalid input', async () => {
+  const el = await make({ total: '95', jumper: '' });
+  const input = root(el).querySelector<HTMLInputElement>('input')!;
+  input.value = '7';
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  expect(el.state.page).toBe(7);
+  input.value = '99';
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  await el.updateComplete;
+  expect(el.state.page).toBe(7);
+  expect(input.getAttribute('aria-invalid')).toBe('true');
+});
+
+test('DATAP-A02-F05 select variant goes to the chosen page and filters long lists', async () => {
+  const el = await make({ total: '95', variant: 'select' });
+  const select = root(el).querySelector<HTMLSelectElement>(
+    'select[part="page-select"]',
+  )!;
+  select.value = '4';
+  select.dispatchEvent(new Event('change'));
+  expect(el.state.page).toBe(4);
+  const long = await make({ total: '1000', variant: 'select' });
+  expect(root(long).querySelector('input[part="filter"]')).not.toBeNull();
+});
+
+test('DATAP-A02-F06 compact shows only the current page text', async () => {
+  const el = await make({ total: '95', numbered: '', compact: '' });
+  expect(parts(el, 'page').length).toBe(0);
+  expect(root(el).querySelector('[part="status"]')).not.toBeNull();
+});
+
+test('DATAP-A02-F07 simple variant pages by cursor without totals', async () => {
+  const el = await make({ variant: 'simple', 'has-next': '' });
+  expect(button(el, 'next').disabled).toBe(false);
+  button(el, 'next').click();
+  expect(el.state.page).toBe(2);
+});
+
+test('DATAP-A02-F08 load more advances once while loading', async () => {
+  const el = await make({ total: '25', variant: 'loadMore', server: '' });
+  const more = () => button(el, 'load-more');
+  expect(more().textContent).toContain('25 remaining'.replace('25', '15'));
+  more().click();
+  await el.updateComplete;
+  expect(el.state.page).toBe(2);
+  more().click();
+  expect(el.state.page).toBe(2);
+  expect(more().disabled).toBe(true);
+});
+
+test('DATAP-A02-F09 infinite variant renders a sentinel and a manual button', async () => {
+  const el = await make({ total: '30', variant: 'infinite' });
+  expect(root(el).querySelector('.sentinel')).not.toBeNull();
+  button(el, 'load-more').click();
+  expect(el.state.page).toBe(2);
+});
+
+test('DATAP-A02-F10 appearance is exposed as data', async () => {
+  const el = await make({ total: '95', appearance: 'segmented' });
+  expect(root(el).querySelector('nav')!.dataset.appearance).toBe('segmented');
+});
+
+test('DATAP-A02-F11 layout orders summary, nav and size', async () => {
+  const el = await make({ total: '95', layout: 'summary nav size' });
+  const order = [...root(el).querySelector('nav')!.children].map(
+    (c) => c.getAttribute('part') ?? c.tagName,
+  );
+  expect(order.slice(0, 3)).toEqual(['summary', 'nav', 'size']);
+  expect(root(el).querySelector('[part="summary"]')!.textContent).toBe(
+    '1-10 of 95',
+  );
+});
+
+test('DATAP-A02-F12 shortcuts page the data and ignore typing fields', async () => {
+  expect(parseShortcuts('ctrl+End:last,bad:nothing')).toHaveLength(1);
+  const el = await make({ total: '95', shortcuts: '' });
+  window.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true }),
+  );
+  expect(el.state.page).toBe(2);
+  const input = document.createElement('input');
+  document.body.append(input);
+  input.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'ArrowRight',
+      altKey: true,
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  expect(el.state.page).toBe(2);
 });

@@ -27,6 +27,17 @@ type NativeElement = HTMLElement & {
   pageBase?: 0 | 1;
   label?: string;
   items?: readonly unknown[] | undefined;
+  showEdges?: boolean;
+  numbered?: boolean;
+  siblingCount?: number;
+  boundaryCount?: number;
+  jumper?: boolean;
+  variant?: 'default' | 'select' | 'simple' | 'loadMore' | 'infinite';
+  compact?: boolean;
+  compactBelow?: number;
+  appearance?: 'outlined' | 'ghost' | 'segmented';
+  layout?: string;
+  shortcuts?: string | undefined;
 };
 
 @Component({
@@ -62,6 +73,19 @@ export class WarDataPager {
   readonly pageBase = input<0 | 1>();
   readonly label = input<string>();
   readonly items = input<readonly unknown[] | undefined>();
+  readonly showEdges = input<boolean>();
+  readonly numbered = input<boolean>();
+  readonly siblingCount = input<number>();
+  readonly boundaryCount = input<number>();
+  readonly jumper = input<boolean>();
+  readonly variant = input<
+    'default' | 'select' | 'simple' | 'loadMore' | 'infinite'
+  >();
+  readonly compact = input<boolean>();
+  readonly compactBelow = input<number>();
+  readonly appearance = input<'outlined' | 'ghost' | 'segmented'>();
+  readonly layout = input<string>();
+  readonly shortcuts = input<string | undefined>();
   readonly pageChange =
     output<
       CustomEvent<{
@@ -139,6 +163,28 @@ export class WarDataPager {
       if (label !== undefined) control.label = label;
       const items = this.items();
       if (items !== undefined) control.items = items;
+      const showEdges = this.showEdges();
+      if (showEdges !== undefined) control.showEdges = showEdges;
+      const numbered = this.numbered();
+      if (numbered !== undefined) control.numbered = numbered;
+      const siblingCount = this.siblingCount();
+      if (siblingCount !== undefined) control.siblingCount = siblingCount;
+      const boundaryCount = this.boundaryCount();
+      if (boundaryCount !== undefined) control.boundaryCount = boundaryCount;
+      const jumper = this.jumper();
+      if (jumper !== undefined) control.jumper = jumper;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const compact = this.compact();
+      if (compact !== undefined) control.compact = compact;
+      const compactBelow = this.compactBelow();
+      if (compactBelow !== undefined) control.compactBelow = compactBelow;
+      const appearance = this.appearance();
+      if (appearance !== undefined) control.appearance = appearance;
+      const layout = this.layout();
+      if (layout !== undefined) control.layout = layout;
+      const shortcuts = this.shortcuts();
+      if (shortcuts !== undefined) control.shortcuts = shortcuts;
     });
   }
 

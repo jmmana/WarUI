@@ -26,6 +26,17 @@ type NativeElement = HTMLElement & {
   pageBase?: 0 | 1;
   label?: string;
   items?: readonly unknown[] | undefined;
+  showEdges?: boolean;
+  numbered?: boolean;
+  siblingCount?: number;
+  boundaryCount?: number;
+  jumper?: boolean;
+  variant?: 'default' | 'select' | 'simple' | 'loadMore' | 'infinite';
+  compact?: boolean;
+  compactBelow?: number;
+  appearance?: 'outlined' | 'ghost' | 'segmented';
+  layout?: string;
+  shortcuts?: string | undefined;
 };
 
 export interface WarDataPagerProps extends Omit<
@@ -47,6 +58,17 @@ export interface WarDataPagerProps extends Omit<
   | 'pageBase'
   | 'label'
   | 'items'
+  | 'showEdges'
+  | 'numbered'
+  | 'siblingCount'
+  | 'boundaryCount'
+  | 'jumper'
+  | 'variant'
+  | 'compact'
+  | 'compactBelow'
+  | 'appearance'
+  | 'layout'
+  | 'shortcuts'
   | 'onPageChange'
   | 'onPageChanged'
   | 'onPageCorrect'
@@ -68,6 +90,17 @@ export interface WarDataPagerProps extends Omit<
   pageBase?: 0 | 1;
   label?: string;
   items?: readonly unknown[] | undefined;
+  showEdges?: boolean;
+  numbered?: boolean;
+  siblingCount?: number;
+  boundaryCount?: number;
+  jumper?: boolean;
+  variant?: 'default' | 'select' | 'simple' | 'loadMore' | 'infinite';
+  compact?: boolean;
+  compactBelow?: number;
+  appearance?: 'outlined' | 'ghost' | 'segmented';
+  layout?: string;
+  shortcuts?: string | undefined;
   onPageChange?: (
     event: CustomEvent<{
       page: number;
@@ -123,6 +156,17 @@ export const WarDataPager = forwardRef<HTMLElement, WarDataPagerProps>(
       pageBase,
       label,
       items,
+      showEdges,
+      numbered,
+      siblingCount,
+      boundaryCount,
+      jumper,
+      variant,
+      compact,
+      compactBelow,
+      appearance,
+      layout,
+      shortcuts,
       onPageChange,
       onPageChanged,
       onPageCorrect,
@@ -153,6 +197,17 @@ export const WarDataPager = forwardRef<HTMLElement, WarDataPagerProps>(
       if (pageBase !== undefined) node.pageBase = pageBase;
       if (label !== undefined) node.label = label;
       if (items !== undefined) node.items = items;
+      if (showEdges !== undefined) node.showEdges = showEdges;
+      if (numbered !== undefined) node.numbered = numbered;
+      if (siblingCount !== undefined) node.siblingCount = siblingCount;
+      if (boundaryCount !== undefined) node.boundaryCount = boundaryCount;
+      if (jumper !== undefined) node.jumper = jumper;
+      if (variant !== undefined) node.variant = variant;
+      if (compact !== undefined) node.compact = compact;
+      if (compactBelow !== undefined) node.compactBelow = compactBelow;
+      if (appearance !== undefined) node.appearance = appearance;
+      if (layout !== undefined) node.layout = layout;
+      if (shortcuts !== undefined) node.shortcuts = shortcuts;
       const handleonPageChange = (event: Event) => {
         onPageChange?.(
           event as CustomEvent<{
