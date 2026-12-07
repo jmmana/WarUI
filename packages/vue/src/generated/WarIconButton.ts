@@ -16,6 +16,9 @@ type NativeElement = HTMLElement & {
   activeIcon?: string;
   toggle?: boolean;
   label?: string;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
+  fontScale?: number | undefined;
   showLabel?: boolean;
   labelPosition?: 'end' | 'start' | 'top' | 'bottom';
   labelMinWidthPx?: number | undefined;
@@ -93,6 +96,17 @@ export const WarIconButton = defineComponent({
     activeIcon: String,
     toggle: { type: Boolean, default: undefined },
     label: String,
+    theme: {
+      type: null as unknown as PropType<
+        'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+      >,
+    },
+    palette: {
+      type: null as unknown as PropType<
+        'default' | 'sequential' | 'diverging' | 'categorical' | undefined
+      >,
+    },
+    fontScale: { type: null as unknown as PropType<number | undefined> },
     showLabel: { type: Boolean, default: undefined },
     labelPosition: {
       type: null as unknown as PropType<'end' | 'start' | 'top' | 'bottom'>,
@@ -203,6 +217,9 @@ export const WarIconButton = defineComponent({
         if (props.activeIcon !== undefined) node.activeIcon = props.activeIcon;
         if (props.toggle !== undefined) node.toggle = props.toggle;
         if (props.label !== undefined) node.label = props.label;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
         if (props.showLabel !== undefined) node.showLabel = props.showLabel;
         if (props.labelPosition !== undefined)
           node.labelPosition = props.labelPosition;
@@ -297,7 +314,23 @@ export const WarIconButton = defineComponent({
             emit('icon-button-error', event);
           },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['tooltip']
+            ? h(
+                'span',
+                { slot: 'tooltip', style: 'display: contents' },
+                slots['tooltip']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
+              )
+            : null,
+        ],
       );
   },
 });

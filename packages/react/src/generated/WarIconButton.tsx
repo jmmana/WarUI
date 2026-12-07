@@ -17,6 +17,9 @@ type NativeElement = HTMLElement & {
   activeIcon?: string;
   toggle?: boolean;
   label?: string;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
+  fontScale?: number | undefined;
   showLabel?: boolean;
   labelPosition?: 'end' | 'start' | 'top' | 'bottom';
   labelMinWidthPx?: number | undefined;
@@ -92,6 +95,9 @@ export interface WarIconButtonProps extends Omit<
   | 'activeIcon'
   | 'toggle'
   | 'label'
+  | 'theme'
+  | 'palette'
+  | 'fontScale'
   | 'showLabel'
   | 'labelPosition'
   | 'labelMinWidthPx'
@@ -160,6 +166,9 @@ export interface WarIconButtonProps extends Omit<
   activeIcon?: string;
   toggle?: boolean;
   label?: string;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
+  fontScale?: number | undefined;
   showLabel?: boolean;
   labelPosition?: 'end' | 'start' | 'top' | 'bottom';
   labelMinWidthPx?: number | undefined;
@@ -241,6 +250,9 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
       activeIcon,
       toggle,
       label,
+      theme,
+      palette,
+      fontScale,
       showLabel,
       labelPosition,
       labelMinWidthPx,
@@ -318,6 +330,9 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
       if (activeIcon !== undefined) node.activeIcon = activeIcon;
       if (toggle !== undefined) node.toggle = toggle;
       if (label !== undefined) node.label = label;
+      if (theme !== undefined) node.theme = theme;
+      if (palette !== undefined) node.palette = palette;
+      if (fontScale !== undefined) node.fontScale = fontScale;
       if (showLabel !== undefined) node.showLabel = showLabel;
       if (labelPosition !== undefined) node.labelPosition = labelPosition;
       if (labelMinWidthPx !== undefined) node.labelMinWidthPx = labelMinWidthPx;

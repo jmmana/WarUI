@@ -41,3 +41,21 @@ export {
   type WarIconButtonKey,
   type WarIconButtonVerbosity,
 } from './icon-button-a11y.js';
+export {
+  WAR_ICON_BUTTON_PALETTES,
+  WAR_ICON_BUTTON_PARTS,
+  WAR_ICON_BUTTON_STATES,
+  WAR_ICON_BUTTON_THEMES,
+  WAR_ICON_BUTTON_TOKENS,
+  applyScopedTheme as applyIconButtonTheme,
+  colorScale as iconButtonColorScale,
+  contrastRatio as iconButtonContrastRatio,
+  createTheme as createIconButtonTheme,
+  exportTokens as exportIconButtonTokens,
+  iconButtonStateNames,
+  parseBrandColor as parseIconButtonColor,
+  styleNonce as iconButtonStyleNonce,
+  type WarIconButtonContrastResult,
+  type WarIconButtonStateName,
+  type WarIconButtonTheme,
+} from './icon-button-theme.js';

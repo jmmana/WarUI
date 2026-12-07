@@ -27,6 +27,9 @@ public partial class WarIconButton : IAsyncDisposable
     [Parameter] public string? ActiveIcon { get; set; }
     [Parameter] public bool? Toggle { get; set; }
     [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public JsonElement? FontScale { get; set; }
     [Parameter] public bool? ShowLabel { get; set; }
     [Parameter] public string? LabelPosition { get; set; }
     [Parameter] public JsonElement? LabelMinWidthPx { get; set; }
@@ -88,6 +91,8 @@ public partial class WarIconButton : IAsyncDisposable
     [Parameter] public EventCallback<WarIconButtonIconButtonToggleDetail> OnIconButtonToggle { get; set; }
     [Parameter] public EventCallback<WarIconButtonIconButtonErrorDetail> OnIconButtonError { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? TooltipContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -101,6 +106,8 @@ public partial class WarIconButton : IAsyncDisposable
         ["active-icon"] = ActiveIcon,
         ["toggle"] = Toggle,
         ["label"] = Label,
+        ["theme"] = Theme,
+        ["palette"] = Palette,
         ["show-label"] = ShowLabel,
         ["label-position"] = LabelPosition,
         ["icon-size"] = IconSize,
@@ -171,6 +178,9 @@ public partial class WarIconButton : IAsyncDisposable
             ["activeIcon"] = ActiveIcon,
             ["toggle"] = Toggle,
             ["label"] = Label,
+            ["theme"] = Theme,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
             ["showLabel"] = ShowLabel,
             ["labelPosition"] = LabelPosition,
             ["labelMinWidthPx"] = LabelMinWidthPx,
