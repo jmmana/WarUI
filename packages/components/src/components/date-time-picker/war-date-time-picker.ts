@@ -56,6 +56,7 @@ import {
   OverlayController,
   type OverlayOptions,
 } from '../../controllers/overlay/overlay-controller.js';
+import { LocalizeController } from '../../controllers/localize-controller.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 
@@ -224,6 +225,28 @@ export class WarDateTimePicker extends WarElement {
     commitMode: { attribute: 'commit-mode' },
     weekNumbering: { attribute: 'week-numbering' },
     showWeekNumbers: { type: Boolean, attribute: 'show-week-numbers' },
+    today: { attribute: false },
+    showTodayIndicator: { type: Boolean, attribute: 'show-today-indicator' },
+    todayLabel: { attribute: 'today-label' },
+    showAdjacentDays: { type: Boolean, attribute: 'show-adjacent-days' },
+    selectAdjacentDays: { type: Boolean, attribute: 'select-adjacent-days' },
+    navigateOnAdjacentSelect: {
+      type: Boolean,
+      attribute: 'navigate-on-adjacent-select',
+    },
+    firstDayOfWeek: { type: Number, attribute: 'first-day-of-week' },
+    weekInfoProvider: { attribute: false },
+    weekdayFormat: { attribute: 'weekday-format' },
+    weekdayFormatter: { attribute: false },
+    showWeekdayHeader: { type: Boolean, attribute: 'show-weekday-header' },
+    fixedWeeks: { type: Boolean, attribute: 'fixed-weeks' },
+    weekNumberMode: { attribute: 'week-number-mode' },
+    weekNumberHeaderLabel: { attribute: 'week-number-header-label' },
+    weekNumberFn: { attribute: false },
+    selectWeekOnWeekNumberClick: {
+      type: Boolean,
+      attribute: 'select-week-on-week-number-click',
+    },
     weekStartsOn: { type: Number, attribute: 'week-starts-on' },
     minimalDaysInFirstWeek: {
       type: Number,
@@ -486,6 +509,46 @@ export class WarDateTimePicker extends WarElement {
         color: var(--war-color-on-disabled);
         cursor: default;
       }
+      .row[data-hidden-header] {
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        position: absolute;
+      }
+      .cell[data-today] {
+        font-weight: var(--war-font-weight-semibold);
+      }
+      .cell.placeholder {
+        pointer-events: none;
+      }
+      button.week-number {
+        border: 0;
+        background: transparent;
+        font: inherit;
+        cursor: pointer;
+      }
+      @media (hover: hover) {
+        .cell:hover:not(:disabled):not([data-selected]) {
+          background: var(
+            --war-color-surface-hover,
+            color-mix(in srgb, currentColor 10%, transparent)
+          );
+        }
+      }
+      .cell:focus-visible {
+        outline: 2px solid var(--war-color-focus-ring, currentColor);
+        outline-offset: 1px;
+      }
+      @media (forced-colors: active) {
+        .cell[data-selected] {
+          forced-color-adjust: none;
+          background: Highlight;
+          color: HighlightText;
+        }
+        .cell[data-today] {
+          outline: 2px solid CanvasText;
+        }
+      }
       .week-number {
         color: var(--war-color-on-disabled);
         font-size: var(--war-font-size-sm);
@@ -586,6 +649,27 @@ export class WarDateTimePicker extends WarElement {
   declare commitMode: 'immediate' | 'confirm';
   declare weekNumbering: WeekNumbering;
   declare showWeekNumbers: boolean;
+  declare today: Date | number | null | undefined;
+  declare showTodayIndicator: boolean;
+  declare todayLabel: string | undefined;
+  declare showAdjacentDays: boolean;
+  declare selectAdjacentDays: boolean;
+  declare navigateOnAdjacentSelect: boolean;
+  declare firstDayOfWeek: number | undefined;
+  declare weekInfoProvider:
+    | ((
+        locale: string,
+      ) => { firstDay: number; minimalDays?: number } | undefined)
+    | undefined;
+  declare weekdayFormat: 'narrow' | 'short' | 'long';
+  declare weekdayFormatter:
+    ((weekday: number, locale: string | undefined) => string) | undefined;
+  declare showWeekdayHeader: boolean;
+  declare fixedWeeks: boolean;
+  declare weekNumberMode: 'iso' | 'locale' | undefined;
+  declare weekNumberHeaderLabel: string | undefined;
+  declare weekNumberFn: ((dates: Date[]) => number | string) | undefined;
+  declare selectWeekOnWeekNumberClick: boolean;
   declare weekStartsOn: number | undefined;
   declare minimalDaysInFirstWeek: number | undefined;
   declare fiscalYearStartMonth: number;
@@ -697,6 +781,14 @@ export class WarDateTimePicker extends WarElement {
     this.commitMode = 'immediate';
     this.weekNumbering = 'iso';
     this.showWeekNumbers = false;
+    this.showTodayIndicator = true;
+    this.showAdjacentDays = true;
+    this.selectAdjacentDays = true;
+    this.navigateOnAdjacentSelect = true;
+    this.weekdayFormat = 'short';
+    this.showWeekdayHeader = true;
+    this.fixedWeeks = true;
+    this.selectWeekOnWeekNumberClick = false;
     this.fiscalYearStartMonth = 1;
     this.yearsPerPage = 12;
     this.secondStep = 1;
@@ -1014,10 +1106,27 @@ export class WarDateTimePicker extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.syncMedia();
+    this.scheduleRollover();
+  }
+
+  private readonly i18n = new LocalizeController(this);
+
+  private rolloverTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Re-renders when the local date changes so the today state follows midnight. */
+  private scheduleRollover(): void {
+    clearTimeout(this.rolloverTimer);
+    const wait =
+      86_400_000 - (((this.nowWall() % 86_400_000) + 86_400_000) % 86_400_000);
+    this.rolloverTimer = setTimeout(() => {
+      this.requestUpdate();
+      this.scheduleRollover();
+    }, wait + 50);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    clearTimeout(this.rolloverTimer);
     this.mediaQuery?.removeEventListener('change', this.onMedia);
     this.mediaQuery = undefined;
     this.mediaKey = '';
@@ -1234,7 +1343,137 @@ export class WarDateTimePicker extends WarElement {
       custom.weekStartsOn = this.weekStartsOn;
     if (this.minimalDaysInFirstWeek !== undefined)
       custom.minimalDaysInFirstWeek = this.minimalDaysInFirstWeek;
-    return weekSystem(this.weekNumbering, custom);
+    const first = this.resolvedFirstDay();
+    if (first !== undefined) custom.weekStartsOn = first;
+    const system = weekSystem(this.weekNumbering, custom);
+    return this.firstDayOfWeekValid
+      ? { ...system, weekStartsOn: this.firstDayOfWeek as number }
+      : system;
+  }
+
+  private get firstDayOfWeekValid(): boolean {
+    const v = this.firstDayOfWeek;
+    if (v === undefined || v === null) return false;
+    if (Number.isInteger(v) && v >= 0 && v <= 6) return true;
+    this.warnOnce(
+      'firstDayOfWeek',
+      `war-date-time-picker: firstDayOfWeek must be an integer 0-6, got ${String(v)}; the locale default is used`,
+    );
+    return false;
+  }
+
+  /** Locale week data: provider, then Intl weekInfo, then a static table (0 = Sunday). */
+  private localeWeek(): { firstDay: number; minimalDays: number } | undefined {
+    const locale = this.locale;
+    if (!locale) return undefined;
+    const provided = this.weekInfoProvider?.(locale);
+    if (provided)
+      return {
+        firstDay: provided.firstDay % 7,
+        minimalDays: provided.minimalDays ?? 1,
+      };
+    try {
+      const l = new Intl.Locale(locale) as Intl.Locale & {
+        getWeekInfo?: () => { firstDay: number; minimalDays: number };
+        weekInfo?: { firstDay: number; minimalDays: number };
+      };
+      const info = l.getWeekInfo?.() ?? l.weekInfo;
+      if (info)
+        return { firstDay: info.firstDay % 7, minimalDays: info.minimalDays };
+    } catch {
+      // fall through to the static table
+    }
+    const region = locale.split('-')[1]?.toUpperCase();
+    const saturday = [
+      'AE',
+      'AF',
+      'BH',
+      'DZ',
+      'EG',
+      'IQ',
+      'IR',
+      'JO',
+      'KW',
+      'LY',
+      'OM',
+      'QA',
+      'SD',
+      'SY',
+    ];
+    const sunday = [
+      'US',
+      'CA',
+      'MX',
+      'BR',
+      'JP',
+      'IL',
+      'IN',
+      'AU',
+      'ZA',
+      'KR',
+      'PH',
+      'TW',
+    ];
+    if (region && saturday.includes(region))
+      return { firstDay: 6, minimalDays: 1 };
+    if (region && sunday.includes(region))
+      return { firstDay: 0, minimalDays: 1 };
+    return undefined;
+  }
+
+  private resolvedFirstDay(): number | undefined {
+    if (this.firstDayOfWeekValid) return this.firstDayOfWeek;
+    if (this.weekStartsOn !== undefined) return this.weekStartsOn;
+    return this.weekNumbering === 'custom'
+      ? this.localeWeek()?.firstDay
+      : undefined;
+  }
+
+  /** Wall time of the day that carries the today state. */
+  private todayWall(): number {
+    const t = this.today;
+    if (t instanceof Date && !Number.isNaN(t.getTime()))
+      return startOfDay(
+        this.model ? this.model.toWall(t.getTime()) : t.getTime(),
+      );
+    if (typeof t === 'number' && Number.isFinite(t))
+      return startOfDay(this.model ? this.model.toWall(t) : t);
+    return startOfDay(this.nowWall());
+  }
+
+  /** Moves the panel to a month without changing the selection. */
+  goToMonth(year: number, month: number): boolean {
+    if (!Number.isInteger(year) || !Number.isInteger(month)) return false;
+    if (month < 1 || month > 12) return false;
+    const p = wallParts(this.cursor);
+    this.cursor = addUnits(
+      this.cursor,
+      (year - p.year) * 12 + (month - p.month),
+      'month',
+    );
+    this.pendingFocus = false;
+    this.emit('view-change', {
+      view: this.view,
+      previousView: this.view,
+      reason: 'goToMonth',
+      year,
+      month,
+    });
+    this.requestUpdate();
+    return true;
+  }
+
+  /** Shows the month of today and focuses its cell; the selection is unchanged. */
+  goToToday(): void {
+    if (this.view !== 'day') this.changeView('day', 'goToToday');
+    this.cursor = this.todayWall();
+    this.pendingFocus = true;
+    this.requestUpdate();
+  }
+
+  /** Date of the cell that holds the roving focus. */
+  get focusedDate(): Date {
+    return new Date(this.cursor);
   }
 
   private get formatOptions(): FormatOptions {
@@ -2227,7 +2466,26 @@ export class WarDateTimePicker extends WarElement {
   private pickCell(view: ViewName, wall: number): void {
     const views = resolveViews(this.mode, this.viewConfig());
     const ladder = viewLadder(this.mode);
+    const before = this.cursor;
     this.cursor = wall;
+    if (view === 'day' && views.minView === 'day') {
+      const a = wallParts(before);
+      const b = wallParts(wall);
+      if (a.year !== b.year || a.month !== b.month) {
+        if (this.navigateOnAdjacentSelect) {
+          queueMicrotask(() => {
+            this.pendingFocus = true;
+            this.emit('view-change', {
+              view: 'day',
+              previousView: 'day',
+              reason: 'adjacent-select',
+              year: b.year,
+              month: b.month,
+            });
+          });
+        } else this.cursor = before;
+      }
+    }
     if (view !== views.minView) {
       const finer = ladder[ladder.indexOf(view) - 1];
       if (finer) this.changeView(finer, 'drill-down');
@@ -2397,9 +2655,20 @@ export class WarDateTimePicker extends WarElement {
     );
     void unit;
     const selected = this.cellSelected(view, wall);
-    const today = this.sameUnit(view, wall, this.nowWall());
+    const today =
+      view === 'day'
+        ? startOfDay(wall) === this.todayWall()
+        : this.sameUnit(view, wall, this.nowWall());
     const focusable = this.sameUnit(view, wall, this.cursor);
-    const disabled = this.locked || this.blocked(bounds.start, bounds.end);
+    const disabled =
+      this.locked ||
+      this.blocked(bounds.start, bounds.end) ||
+      (view === 'day' && outside && !this.selectAdjacentDays);
+    const dayLabel =
+      view === 'day'
+        ? formatTokens(wall, 'EEEE, MMMM d, yyyy', this.formatOptions)
+        : label;
+    const todayName = this.todayLabel ?? this.i18n.message('dtpToday');
     return html`<button
       type="button"
       role="gridcell"
@@ -2407,17 +2676,20 @@ export class WarDateTimePicker extends WarElement {
       class="cell"
       ?data-outside=${outside}
       ?data-selected=${selected}
-      ?data-today=${today}
+      ?data-today=${today && this.showTodayIndicator}
+      ?data-outside-month=${view === 'day' && outside}
       aria-selected=${selected ? 'true' : 'false'}
       aria-current=${ifDefined(today ? 'date' : undefined)}
-      aria-label=${
-        view === 'day'
-          ? formatTokens(wall, 'EEEE, MMMM d, yyyy', this.formatOptions)
-          : label
-      }
+      aria-label=${today ? `${dayLabel}, ${todayName}` : dayLabel}
       tabindex=${focusable ? '0' : '-1'}
       ?disabled=${disabled}
-      @click=${() => {
+      @mouseenter=${(event: MouseEvent) => {
+        if (view === 'day')
+          this.emit('day-hover', { date: new Date(wall), wall, event });
+      }}
+      @click=${(event: MouseEvent) => {
+        if (view === 'day')
+          this.emit('day-click', { date: new Date(wall), wall, event });
         this.pickCell(view, wall);
       }}
     >
@@ -2425,46 +2697,144 @@ export class WarDateTimePicker extends WarElement {
     </button>`;
   }
 
+  /** Week-number system for the number column, independent of the grid start. */
+  private numberSystem() {
+    const grid = this.system();
+    if (this.weekNumberMode === 'iso') return weekSystem('iso');
+    if (this.weekNumberMode === 'locale')
+      return {
+        weekStartsOn: grid.weekStartsOn,
+        minimalDaysInFirstWeek:
+          this.minimalDaysInFirstWeek ?? this.localeWeek()?.minimalDays ?? 1,
+      };
+    return grid;
+  }
+
+  private weekLabel(week: { wall: number }[]): {
+    text: string;
+    week: number;
+    weekYear: number;
+  } {
+    const system = this.numberSystem();
+    const grid = this.system();
+    let anchor = week[0]?.wall ?? 0;
+    if (this.weekNumberMode === 'iso') {
+      if (grid.weekStartsOn !== 1)
+        this.warnOnce(
+          'isoWeekStart',
+          'war-date-time-picker: ISO week numbers use the Thursday of each row when the week does not start on Monday',
+        );
+      anchor = week[(4 - grid.weekStartsOn + 7) % 7]?.wall ?? anchor;
+    }
+    const n = weekNumber(anchor, system);
+    const custom = this.weekNumberFn?.(week.map((c) => new Date(c.wall)));
+    return { text: String(custom ?? n.week), ...n };
+  }
+
+  private onWeekNumber(
+    week: { wall: number }[],
+    n: { week: number; weekYear: number },
+  ) {
+    const dates: Date[] = [];
+    const disabledDates: Date[] = [];
+    for (const c of week) {
+      const bounds = periodBounds('date', c.wall, this.periodOptions);
+      (this.blocked(bounds.start, bounds.end) ? disabledDates : dates).push(
+        new Date(c.wall),
+      );
+    }
+    this.emit('week-number-click', {
+      weekNumber: n.week,
+      weekYear: n.weekYear,
+      dates,
+      disabledDates,
+    });
+    if (this.selectWeekOnWeekNumberClick && this.mode === 'week' && week[0])
+      this.pickCell('day', week[0].wall);
+  }
+
   private renderDays() {
     const p = wallParts(this.cursor);
     const system = this.system();
     const grid = monthGrid(p.year, p.month, {
       weekStartsOn: system.weekStartsOn,
-      fixedWeeks: true,
+      fixedWeeks: this.fixedWeeks,
     });
-    const names = weekdayNames(this.locale, 'short');
-    const order = Array.from(
-      { length: 7 },
-      (_, i) => names[(system.weekStartsOn + i) % 7] ?? '',
-    );
+    const width = ['narrow', 'short', 'long'].includes(this.weekdayFormat)
+      ? this.weekdayFormat
+      : 'short';
+    const names = weekdayNames(this.locale, width);
+    const full = weekdayNames(this.locale, 'long');
+    const order = Array.from({ length: 7 }, (_, i) => {
+      const d = (system.weekStartsOn + i) % 7;
+      return {
+        label: this.weekdayFormatter?.(d, this.locale) ?? names[d] ?? '',
+        full: full[d] ?? '',
+      };
+    });
+    const interactive = this.selectWeekOnWeekNumberClick;
+    const weekHeader =
+      this.weekNumberHeaderLabel ?? this.i18n.message('dtpWeekShort');
     return html`<div
       role="grid"
       aria-label=${this.periodTitle()}
       @keydown=${this.onGridKey}
     >
-      <div role="row" class="row head">
+      <div
+        role="row"
+        class="row head"
+        ?data-hidden-header=${!this.showWeekdayHeader}
+      >
         ${
           this.showWeekNumbers
-            ? html`<span role="columnheader" class="week-number">Wk</span>`
+            ? html`<span role="columnheader" class="week-number"
+                >${weekHeader}</span
+              >`
             : nothing
         }
-        ${order.map((n) => html`<span role="columnheader">${n}</span>`)}
+        ${order.map(
+          (n) =>
+            html`<span role="columnheader" abbr=${n.full} aria-label=${n.full}
+              ><span aria-hidden="true">${n.label}</span></span
+            >`,
+        )}
       </div>
-      ${grid.map(
-        (week) =>
-          html`<div role="row" class="row">
-            ${
-              this.showWeekNumbers
-                ? html`<span
+      ${grid.map((week) => {
+        const n = this.showWeekNumbers ? this.weekLabel(week) : undefined;
+        return html`<div role="row" class="row">
+          ${
+            n
+              ? interactive
+                ? html`<button
+                    type="button"
                     class="week-number"
-                    aria-label="Week ${weekNumber(week[0]?.wall ?? 0, system).week}"
-                    >${weekNumber(week[0]?.wall ?? 0, system).week}</span
+                    data-week-number
+                    aria-label=${this.i18n.message('dtpWeek', { value: n.text })}
+                    @click=${() => {
+                      this.onWeekNumber(week, n);
+                    }}
+                  >
+                    ${n.text}
+                  </button>`
+                : html`<span
+                    class="week-number"
+                    data-week-number
+                    aria-label=${this.i18n.message('dtpWeek', { value: n.text })}
+                    >${n.text}</span
                   >`
-                : nothing
-            }
-            ${week.map((c) => this.cell('day', c.wall, String(c.day), c.outside))}
-          </div>`,
-      )}
+              : nothing
+          }
+          ${week.map((c) =>
+            c.outside && !this.showAdjacentDays
+              ? html`<span
+                  role="gridcell"
+                  class="cell placeholder"
+                  aria-hidden="true"
+                ></span>`
+              : this.cell('day', c.wall, String(c.day), c.outside),
+          )}
+        </div>`;
+      })}
     </div>`;
   }
 
