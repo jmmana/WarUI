@@ -34,6 +34,17 @@ public partial class WarDataPager : IAsyncDisposable
     [Parameter] public JsonElement? PageBase { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public JsonElement? Items { get; set; }
+    [Parameter] public bool? ShowEdges { get; set; }
+    [Parameter] public bool? Numbered { get; set; }
+    [Parameter] public double? SiblingCount { get; set; }
+    [Parameter] public double? BoundaryCount { get; set; }
+    [Parameter] public bool? Jumper { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public bool? Compact { get; set; }
+    [Parameter] public double? CompactBelow { get; set; }
+    [Parameter] public string? Appearance { get; set; }
+    [Parameter] public string? Layout { get; set; }
+    [Parameter] public string? Shortcuts { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageChanged { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageCorrect { get; set; }
@@ -53,6 +64,17 @@ public partial class WarDataPager : IAsyncDisposable
         ["reset-key"] = ResetKey,
         ["clamp"] = Clamp,
         ["label"] = Label,
+        ["show-edges"] = ShowEdges,
+        ["numbered"] = Numbered,
+        ["sibling-count"] = SiblingCount,
+        ["boundary-count"] = BoundaryCount,
+        ["jumper"] = Jumper,
+        ["variant"] = Variant,
+        ["compact"] = Compact,
+        ["compact-below"] = CompactBelow,
+        ["appearance"] = Appearance,
+        ["layout"] = Layout,
+        ["shortcuts"] = Shortcuts,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -89,6 +111,17 @@ public partial class WarDataPager : IAsyncDisposable
             ["pageBase"] = PageBase,
             ["label"] = Label,
             ["items"] = Items,
+            ["showEdges"] = ShowEdges,
+            ["numbered"] = Numbered,
+            ["siblingCount"] = SiblingCount,
+            ["boundaryCount"] = BoundaryCount,
+            ["jumper"] = Jumper,
+            ["variant"] = Variant,
+            ["compact"] = Compact,
+            ["compactBelow"] = CompactBelow,
+            ["appearance"] = Appearance,
+            ["layout"] = Layout,
+            ["shortcuts"] = Shortcuts,
         });
     }
 

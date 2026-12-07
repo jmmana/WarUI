@@ -5,7 +5,10 @@ import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   DEFAULT_PAGE_SIZE,
   DEFAULT_PAGE_SIZES,
+  gapTarget,
   pageCountOf,
+  pageTokens,
+  parseShortcuts,
   pageKeepingItem,
   parseSizes,
   sizeOptions,
@@ -97,6 +100,17 @@ const sizesConverter = {
  * @attr {string} reset-key - Signature of the active filters and sort; a change triggers the reset rule.
  * @attr {boolean} clamp - Move to the last valid page when data shrinks (default true; "false" disables).
  * @attr {number} page-base - 0 or 1: first page and first item index (default 1).
+ * @attr {boolean} show-edges - Show first and last page buttons.
+ * @attr {boolean} numbered - Show numbered page buttons with ellipses.
+ * @attr {number} sibling-count - Numbered pages shown each side of the current one (default 1).
+ * @attr {number} boundary-count - Numbered pages always shown at each end (default 1).
+ * @attr {boolean} jumper - Show an input to type a page number.
+ * @attr {string} variant - "default", "select", "simple", "loadMore" or "infinite".
+ * @attr {boolean} compact - Show only arrows and the current page.
+ * @attr {number} compact-below - Width in px under which compact mode applies.
+ * @attr {string} appearance - "outlined", "ghost" or "segmented".
+ * @attr {string} layout - Order of "nav", "size" and "summary" (default "nav size").
+ * @attr {string} shortcuts - Keyboard shortcuts, for example "alt+ArrowLeft:previous"; empty uses the defaults.
  * @attr {string} label - Accessible name of the navigation landmark (default: localized "Pagination").
  *
  * @fires {CustomEvent<{ page: number; pageSize: number; previousPage: number; previousPageSize: number; cursor: string | undefined; reason: 'first' | 'previous' | 'next' | 'last' | 'goto' | 'size' | 'reset'; source: 'ui' | 'api' | 'data'; requestId: number }>} war-page-change - A change is requested; cancelable. In controlled mode the host applies it.
@@ -109,6 +123,13 @@ const sizesConverter = {
  * @csspart status - The page text.
  * @csspart current - The current page marker (aria-current="page").
  * @csspart size - The page size label and select.
+ * @csspart first - The first page button (show-edges).
+ * @csspart last - The last page button (show-edges).
+ * @csspart page - A numbered page button.
+ * @csspart gap - The ellipsis button that jumps a block of pages.
+ * @csspart jumper - The jump-to-page group.
+ * @csspart summary - The range summary text (layout token summary).
+ * @csspart load-more - The load more button.
  *
  * @cssprop --war-data-pager-gap - Space between controls.
  */
@@ -134,6 +155,17 @@ export class WarDataPager extends WarElement {
     pageBase: { type: Number, attribute: 'page-base', reflect: true },
     label: { reflect: true },
     items: { attribute: false },
+    showEdges: { type: Boolean, attribute: 'show-edges', reflect: true },
+    numbered: { type: Boolean, reflect: true },
+    siblingCount: { type: Number, attribute: 'sibling-count' },
+    boundaryCount: { type: Number, attribute: 'boundary-count' },
+    jumper: { type: Boolean, reflect: true },
+    variant: { reflect: true },
+    compact: { type: Boolean, reflect: true },
+    compactBelow: { type: Number, attribute: 'compact-below' },
+    appearance: { reflect: true },
+    layout: { reflect: true },
+    shortcuts: { reflect: true },
   };
 
   declare page: number;
@@ -154,6 +186,17 @@ export class WarDataPager extends WarElement {
   declare label: string;
   /** Local data to slice (client-side paging). Set it already filtered and sorted. */
   declare items: readonly unknown[] | undefined;
+  declare showEdges: boolean;
+  declare numbered: boolean;
+  declare siblingCount: number;
+  declare boundaryCount: number;
+  declare jumper: boolean;
+  declare variant: 'default' | 'select' | 'simple' | 'loadMore' | 'infinite';
+  declare compact: boolean;
+  declare compactBelow: number;
+  declare appearance: 'outlined' | 'ghost' | 'segmented';
+  declare layout: string;
+  declare shortcuts: string | undefined;
 
   private readonly i18n = new LocalizeController(this);
   private requests = 0;
@@ -183,6 +226,112 @@ export class WarDataPager extends WarElement {
     this.pageBase = 1;
     this.label = '';
     this.items = undefined;
+    this.showEdges = false;
+    this.numbered = false;
+    this.siblingCount = 1;
+    this.boundaryCount = 1;
+    this.jumper = false;
+    this.variant = 'default';
+    this.compact = false;
+    this.compactBelow = 0;
+    this.appearance = 'outlined';
+    this.layout = 'nav size';
+    this.shortcuts = undefined;
+  }
+
+  private narrow = false;
+  private resizer: ResizeObserver | undefined;
+  private sentinel: IntersectionObserver | undefined;
+  private jumpInvalid = false;
+  private filter = '';
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    window.addEventListener('keydown', this.onKey);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizer = new ResizeObserver(() => {
+        const narrow =
+          wholeOr(this.compactBelow, 0) > 0 &&
+          this.clientWidth < wholeOr(this.compactBelow, 0);
+        if (narrow !== this.narrow) {
+          this.narrow = narrow;
+          this.requestUpdate();
+        }
+      });
+      this.resizer.observe(this);
+    }
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.removeEventListener('keydown', this.onKey);
+    this.resizer?.disconnect();
+    this.sentinel?.disconnect();
+    this.sentinel = undefined;
+  }
+
+  private readonly onKey = (event: KeyboardEvent): void => {
+    if (this.shortcuts === undefined || event.defaultPrevented) return;
+    const path = event.composedPath();
+    const target = path[0] as HTMLElement | undefined;
+    if (
+      target?.isContentEditable ||
+      ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '')
+    )
+      return;
+    const hit = parseShortcuts(this.shortcuts).find(
+      (k) =>
+        k.key.toLowerCase() === event.key.toLowerCase() &&
+        k.alt === event.altKey &&
+        k.ctrl === event.ctrlKey &&
+        k.shift === event.shiftKey &&
+        k.meta === event.metaKey,
+    );
+    if (!hit) return;
+    event.preventDefault();
+    this[hit.action]();
+  };
+
+  private get isCompact(): boolean {
+    return this.compact || this.narrow;
+  }
+
+  private loadMore(): void {
+    if (this.loading || !this.state.hasNext) return;
+    this.change('next', this.index + 1, this.size, 'ui');
+  }
+
+  private jump(input: HTMLInputElement): void {
+    const state = this.state;
+    const max = state.pageCount ?? 0;
+    const value = Number(input.value);
+    const ok =
+      input.value.trim() !== '' &&
+      Number.isInteger(value) &&
+      value >= state.pageBase &&
+      value <= max - 1 + state.pageBase;
+    this.jumpInvalid = !ok;
+    if (ok) {
+      this.change('goto', value - this.base, this.size, 'ui');
+      input.value = '';
+    }
+    this.requestUpdate();
+  }
+
+  protected override updated(): void {
+    this.sentinel?.disconnect();
+    this.sentinel = undefined;
+    const mark = this.renderRoot.querySelector('.sentinel');
+    if (
+      this.variant === 'infinite' &&
+      mark &&
+      typeof IntersectionObserver !== 'undefined'
+    ) {
+      this.sentinel = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) this.loadMore();
+      });
+      this.sentinel.observe(mark);
+    }
   }
 
   // --- model ---------------------------------------------------------------
@@ -437,46 +586,253 @@ export class WarDataPager extends WarElement {
     (event.target as HTMLSelectElement).value = String(this.size);
   }
 
+  private button(
+    part: string,
+    label: string,
+    glyph: string,
+    disabled: boolean,
+    action: () => void,
+  ) {
+    return html`<button
+      type="button"
+      part=${part}
+      aria-label=${label}
+      ?disabled=${disabled}
+      @click=${action}
+    >
+      <span aria-hidden="true">${glyph}</span>
+    </button>`;
+  }
+
+  private renderNav(state: WarPagerState, empty: boolean) {
+    const i18n = this.i18n;
+    const ui = (reason: WarPageReason, to: number) => () =>
+      this.change(reason, to, this.size, 'ui');
+    const count = state.pageCount;
+    const edges = this.showEdges && count !== undefined;
+    const prev = this.button(
+      'previous',
+      i18n.message('pagerPrevious'),
+      '\u2039',
+      !state.hasPrevious,
+      ui('previous', this.index - 1),
+    );
+    const next = this.button(
+      'next',
+      i18n.message('pagerNext'),
+      '\u203a',
+      !state.hasNext,
+      ui('next', this.index + 1),
+    );
+    const first = edges
+      ? this.button(
+          'first',
+          i18n.message('pagerFirst'),
+          '\u00ab',
+          !state.hasPrevious,
+          ui('first', 0),
+        )
+      : '';
+    const last = edges
+      ? this.button(
+          'last',
+          i18n.message('pagerLast'),
+          '\u00bb',
+          !state.hasNext,
+          ui('last', Math.max(0, (count ?? 1) - 1)),
+        )
+      : '';
+    if (this.variant === 'simple') {
+      return html`<span part="nav" class="group"
+        >${prev}<span part="status"
+          >${i18n.message('pagerPageOnly', { page: state.page })}</span
+        >${next}</span
+      >`;
+    }
+    if (this.variant === 'select' && count !== undefined && count > 0) {
+      const needle = this.filter.trim();
+      const pages = Array.from({ length: count }, (_, i) => i + this.base);
+      const shown = pages.filter(
+        (n) => !needle || String(n).includes(needle) || n === state.page,
+      );
+      return html`<span part="nav" class="group"
+        >${prev}${
+          count > 50
+            ? html`<input
+                type="search"
+                part="filter"
+                aria-label=${i18n.message('pagerFilterPages')}
+                .value=${this.filter}
+                @input=${(e: Event) => {
+                  this.filter = (e.target as HTMLInputElement).value;
+                  this.requestUpdate();
+                }}
+              />`
+            : ''
+        }<select
+          part="page-select"
+          aria-label=${i18n.message('pagerSelectLabel')}
+          @change=${(e: Event) => {
+            const sel = e.target as HTMLSelectElement;
+            this.change('goto', Number(sel.value) - this.base, this.size, 'ui');
+            sel.value = String(this.state.page);
+          }}
+        >
+          ${shown.map(
+            (n) =>
+              html`<option value=${n} ?selected=${n === state.page}>
+                ${n}
+              </option>`,
+          )}</select
+        >${next}</span
+      >`;
+    }
+    if (this.variant === 'loadMore' || this.variant === 'infinite') {
+      const loaded =
+        this.size === 0
+          ? (state.total ?? 0)
+          : Math.min(state.total ?? Infinity, (this.index + 1) * this.size);
+      const remaining =
+        state.total === undefined
+          ? undefined
+          : Math.max(0, state.total - loaded);
+      const label =
+        remaining === undefined
+          ? i18n.message('pagerLoadMore')
+          : i18n.message('pagerLoadMoreRemaining', { count: remaining });
+      return html`<span part="nav" class="group"
+        ><button
+          type="button"
+          part="load-more"
+          ?disabled=${!state.hasNext || this.loading}
+          aria-busy=${this.loading ? 'true' : 'false'}
+          @click=${() => this.loadMore()}
+        >
+          ${this.loading ? i18n.message('loading') : label}</button
+        >${
+          this.variant === 'infinite'
+            ? html`<span class="sentinel" aria-hidden="true"></span>`
+            : ''
+        }</span
+      >`;
+    }
+    let middle;
+    if (this.isCompact) {
+      middle = html`<span part="status"
+        ><span part="current" aria-current="page">${state.page}</span
+        >${count === undefined ? '' : html` / ${count}`}</span
+      >`;
+    } else if (this.numbered && count !== undefined && count > 0) {
+      const sib = wholeOr(this.siblingCount, 1);
+      const bnd = wholeOr(this.boundaryCount, 1);
+      middle = html`<span part="pages" class="pages"
+        >${pageTokens(this.index, count, sib, bnd).map((t) =>
+          typeof t === 'string'
+            ? html`<button
+                type="button"
+                part="gap"
+                aria-label=${i18n.message('pagerMorePages', {
+                  page: gapTarget(t, this.index, count, sib) + this.base,
+                })}
+                @click=${ui('goto', gapTarget(t, this.index, count, sib))}
+              >
+                <span aria-hidden="true">&hellip;</span>
+              </button>`
+            : html`<button
+                type="button"
+                part=${t === this.index ? 'page current' : 'page'}
+                aria-current=${t === this.index ? 'page' : 'false'}
+                aria-label=${i18n.message('pagerGoToPage', {
+                  page: t + this.base,
+                })}
+                @click=${ui('goto', t)}
+              >
+                ${t + this.base}
+              </button>`,
+        )}</span
+      >`;
+    } else {
+      middle = html`<span part="status">
+        ${
+          empty
+            ? i18n.message('pagerEmpty')
+            : html`<span part="current" aria-current="page">${state.page}</span
+                >${count === undefined ? '' : html` / ${count}`}`
+        }
+      </span>`;
+    }
+    return html`<span part="nav" class="group"
+      >${first}${prev}${middle}${next}${last}</span
+    >`;
+  }
+
+  private renderJumper(state: WarPagerState) {
+    const max = (state.pageCount ?? 1) - 1 + state.pageBase;
+    const i18n = this.i18n;
+    return html`<span part="jumper" class="group"
+      ><label
+        >${i18n.message('pagerJumpLabel')}
+        <input
+          type="number"
+          part="jump-input"
+          min=${state.pageBase}
+          max=${max}
+          aria-invalid=${this.jumpInvalid ? 'true' : 'false'}
+          @keydown=${(e: KeyboardEvent) => {
+            if (e.key === 'Enter') this.jump(e.target as HTMLInputElement);
+          }}
+        /> </label
+      ><button
+        type="button"
+        part="jump-go"
+        @click=${(e: Event) =>
+          this.jump(
+            (e.target as HTMLElement)
+              .closest('[part~="jumper"]')!
+              .querySelector('input')!,
+          )}
+      >
+        ${i18n.message('pagerJumpGo')}
+      </button>
+      ${
+        this.jumpInvalid
+          ? html`<span part="jump-error" role="alert"
+              >${i18n.message('pagerJumpInvalid', {
+                min: state.pageBase,
+                max,
+              })}</span
+            >`
+          : ''
+      }</span
+    >`;
+  }
+
   protected override render() {
     const state = this.state;
     const options = sizeOptions(this.pageSizes, state.pageSize);
     const empty = state.pageCount === 0;
-    return html`<nav
-      part="base"
-      aria-label=${this.label.trim() || this.i18n.message('pagerLabel')}
-      aria-busy=${this.loading ? 'true' : 'false'}
-    >
-      <button
-        type="button"
-        part="previous"
-        aria-label=${this.i18n.message('pagerPrevious')}
-        ?disabled=${!state.hasPrevious}
-        @click=${() => this.change('previous', this.index - 1, this.size, 'ui')}
-      >
-        <span aria-hidden="true">&lsaquo;</span>
-      </button>
-      <span part="status">
-        ${
-          empty
-            ? this.i18n.message('pagerEmpty')
-            : html`<span part="current" aria-current="page">${state.page}</span
-                >${
-                  state.pageCount === undefined
-                    ? ''
-                    : html` / ${state.pageCount}`
-                }`
-        }
-      </span>
-      <button
-        type="button"
-        part="next"
-        aria-label=${this.i18n.message('pagerNext')}
-        ?disabled=${!state.hasNext}
-        @click=${() => this.change('next', this.index + 1, this.size, 'ui')}
-      >
-        <span aria-hidden="true">&rsaquo;</span>
-      </button>
-      <label part="size">
+    const known = ['nav', 'size', 'summary'];
+    const tokens = (this.layout || 'nav size')
+      .split(/\s+/)
+      .filter((t) => known.includes(t));
+    const section = (token: string) => {
+      if (token === 'nav')
+        return html`${this.renderNav(state, empty)}${
+          this.jumper && state.pageCount !== undefined
+            ? this.renderJumper(state)
+            : ''
+        }`;
+      if (token === 'summary')
+        return state.range && state.total
+          ? html`<span part="summary"
+              >${this.i18n.message('pagerSummary', {
+                first: state.range.first,
+                last: state.range.last,
+                total: state.total,
+              })}</span
+            >`
+          : '';
+      return html`<label part="size">
         ${this.i18n.message('pagerRowsPerPage')}
         <select @change=${(event: Event) => this.onSize(event)}>
           ${options.map(
@@ -486,7 +842,15 @@ export class WarDataPager extends WarElement {
               </option>`,
           )}
         </select>
-      </label>
+      </label>`;
+    };
+    return html`<nav
+      part="base"
+      aria-label=${this.label.trim() || this.i18n.message('pagerLabel')}
+      aria-busy=${this.loading ? 'true' : 'false'}
+      data-appearance=${this.appearance}
+    >
+      ${tokens.map(section)}
       <span role="status" aria-live="polite" class="live"
         >${this.announcement}</span
       >
@@ -518,6 +882,35 @@ export class WarDataPager extends WarElement {
       button:disabled {
         color: var(--war-color-on-disabled);
         cursor: not-allowed;
+      }
+      .group,
+      .pages {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-data-pager-gap, var(--war-space-sm, 0.5rem));
+      }
+      [data-appearance='ghost'] button {
+        border-color: transparent;
+        background: transparent;
+      }
+      [data-appearance='segmented'] .group,
+      [data-appearance='segmented'] .pages {
+        gap: 0;
+      }
+      [data-appearance='segmented'] button {
+        border-radius: 0;
+        margin-inline-start: calc(var(--war-border-width, 1px) * -1);
+      }
+      button[aria-current='page'] {
+        background: var(--war-color-primary);
+        color: var(--war-color-on-primary);
+      }
+      [aria-invalid='true'] {
+        border-color: var(--war-color-danger);
+      }
+      .sentinel {
+        inline-size: 1px;
+        block-size: 1px;
       }
       [aria-current='page'] {
         font-weight: var(--war-font-weight-semibold);

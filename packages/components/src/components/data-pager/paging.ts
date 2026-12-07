@@ -65,3 +65,94 @@ export function sizeOptions(
   const finite = list.filter((size) => size > 0).sort((a, b) => a - b);
   return list.includes(0) ? [...finite, 0] : finite;
 }
+
+export type PageToken = number | 'start-gap' | 'end-gap';
+
+/**
+ * Zero-based page indexes to render as numbered buttons, with a gap marker
+ * where pages are hidden. A gap that would hide a single page shows that page.
+ */
+export function pageTokens(
+  index: number,
+  count: number,
+  siblings: number,
+  boundary: number,
+): PageToken[] {
+  if (count <= 0) return [];
+  const range = (from: number, to: number) =>
+    Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+  if (count <= boundary * 2 + siblings * 2 + 3) return range(0, count - 1);
+  const startPages = range(0, Math.min(boundary, count) - 1);
+  const endPages = range(Math.max(count - boundary, boundary), count - 1);
+  const first = Math.max(
+    Math.min(index - siblings, count - boundary - siblings * 2 - 2),
+    boundary + 1,
+  );
+  const last = Math.min(
+    Math.max(index + siblings, boundary + siblings * 2 + 1),
+    endPages.length > 0 ? endPages[0]! - 2 : count - 2,
+  );
+  const tokens: PageToken[] = [...startPages];
+  if (first > boundary + 1) tokens.push('start-gap');
+  else if (boundary + 1 < count - boundary) tokens.push(boundary);
+  tokens.push(...range(first, last));
+  if (last < count - boundary - 2) tokens.push('end-gap');
+  else if (count - boundary - 1 > boundary) tokens.push(count - boundary - 1);
+  tokens.push(...endPages);
+  return tokens.filter(
+    (t, i) => typeof t === 'string' || tokens.indexOf(t) === i,
+  );
+}
+
+/** Page a gap marker jumps to: one block of `2 * siblings + 1` pages. */
+export function gapTarget(
+  gap: 'start-gap' | 'end-gap',
+  index: number,
+  count: number,
+  siblings: number,
+): number {
+  const block = siblings * 2 + 1;
+  return Math.max(
+    0,
+    Math.min(count - 1, gap === 'start-gap' ? index - block : index + block),
+  );
+}
+
+export interface Shortcut {
+  key: string;
+  alt: boolean;
+  ctrl: boolean;
+  shift: boolean;
+  meta: boolean;
+  action: 'first' | 'previous' | 'next' | 'last';
+}
+
+export const DEFAULT_SHORTCUTS =
+  'alt+ArrowLeft:previous,alt+ArrowRight:next,alt+Home:first,alt+End:last';
+
+/** Parses "alt+ArrowLeft:previous, ctrl+End:last"; unknown actions are dropped. */
+export function parseShortcuts(value: unknown): Shortcut[] {
+  const text =
+    typeof value !== 'string' || value === '' || value === 'true'
+      ? DEFAULT_SHORTCUTS
+      : value;
+  const out: Shortcut[] = [];
+  for (const entry of text.split(',')) {
+    const [combo, action] = entry.split(':').map((s) => s.trim());
+    if (!combo || !['first', 'previous', 'next', 'last'].includes(action ?? ''))
+      continue;
+    const parts = combo.split('+').map((s) => s.trim());
+    const key = parts.pop() ?? '';
+    const mods = parts.map((s) => s.toLowerCase());
+    if (!key) continue;
+    out.push({
+      key,
+      alt: mods.includes('alt'),
+      ctrl: mods.includes('ctrl'),
+      shift: mods.includes('shift'),
+      meta: mods.includes('meta'),
+      action: action as Shortcut['action'],
+    });
+  }
+  return out;
+}
