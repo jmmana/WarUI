@@ -65,6 +65,9 @@ export function mountRemoteDemo<TRow extends object>(
   let base = 0;
   let current = grid;
   let stubs: TRow[] = [];
+  // Positions without data in the last read. Reading them again would disturb the
+  // engine's least-recently-used block order.
+  const loading = new Set<number>();
   let detach: (() => void)[] = [];
   let timer = 0;
 
@@ -96,8 +99,12 @@ export function mountRemoteDemo<TRow extends object>(
       stubs = stubs.concat(extra);
     }
     const rows: TRow[] = [];
-    for (let i = 0; i < length; i++)
-      rows.push(current.getRemoteRow(base + i) ?? (stubs[i] as TRow));
+    loading.clear();
+    for (let i = 0; i < length; i++) {
+      const row = current.getRemoteRow(base + i);
+      if (row === undefined) loading.add(i);
+      rows.push(row ?? (stubs[i] as TRow));
+    }
     return rows;
   };
 
@@ -132,13 +139,42 @@ export function mountRemoteDemo<TRow extends object>(
         top,
         top + visible - 1,
         buffer,
-        known ?? (total > 0 ? total : undefined),
+        known,
       );
       if (endIndex > startIndex) current.requestWindow(startIndex, endIndex);
     }
   };
+  // The view only holds a window of rows: report the dataset's own row count
+  // and mark the rows that are still loading.
+  const describe = () => {
+    const el = frame();
+    const total = current.getTotalCount();
+    const count = String(
+      current.getCountKind() === 'exact' && total !== undefined
+        ? total + 1
+        : -1,
+    );
+    if (el.getAttribute('aria-rowcount') !== count)
+      el.setAttribute('aria-rowcount', count);
+    for (const row of el.querySelectorAll<HTMLElement>('[data-row]')) {
+      const index = Number(row.dataset['row']);
+      const busy = loading.has(index);
+      if (busy !== row.hasAttribute('aria-busy')) {
+        if (busy) row.setAttribute('aria-busy', 'true');
+        else row.removeAttribute('aria-busy');
+      }
+    }
+  };
+  new MutationObserver(describe).observe(frame(), {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ['aria-rowcount', 'data-row'],
+  });
   const refresh = () => {
     demo.refresh();
+    describe();
   };
   const slide = () => {
     const total = totalOf();

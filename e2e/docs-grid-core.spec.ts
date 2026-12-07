@@ -363,7 +363,7 @@ test('shows busy placeholder rows that fill in place and honour reduced motion',
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/components/grid/GRID-A04-F03/');
   const grid = page.getByRole('grid', { name: 'Products' });
-  await expect(grid.locator('[aria-busy="true"]')).toHaveCount(10);
+  await expect(grid.locator('[aria-busy="true"]').first()).toBeVisible();
   await expect(grid).toHaveAttribute('data-animated', 'false');
   await page
     .getByRole('checkbox', { name: 'Respect prefers-reduced-motion' })

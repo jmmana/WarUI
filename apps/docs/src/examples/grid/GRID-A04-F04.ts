@@ -216,7 +216,11 @@ export default {
         Math.max(0, grid.getScrollableRowCount() - remote.visibleCount()),
       ),
     );
-    demo.button('Jump to index 1,000', () => remote.scrollTo(1000));
+    demo.button('Jump to index 1,000', () => {
+      // The feed is shorter than the target: ask the engine for it directly.
+      grid.requestWindow(1000, 1000 + remote.visibleCount());
+      remote.scrollTo(1000);
+    });
     update();
     remote.load();
   },

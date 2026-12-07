@@ -118,7 +118,7 @@ export default {
         respect &&
         typeof matchMedia === 'function' &&
         matchMedia('(prefers-reduced-motion: reduce)').matches;
-      demo.root.dataset['animated'] = String(!reduced);
+      demo.view.gridElement.dataset['animated'] = String(!reduced);
     };
     const styles = ['skeleton', 'text', 'none'] as const;
     demo.select(

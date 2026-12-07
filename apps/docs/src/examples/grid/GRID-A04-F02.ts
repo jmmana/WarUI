@@ -125,6 +125,7 @@ export default {
       label: 'Audit log',
       hideStatus: true,
       buffer: 10,
+      height: 370,
     });
     const { demo } = remote;
     const aria = demo.stat('aria-rowcount');

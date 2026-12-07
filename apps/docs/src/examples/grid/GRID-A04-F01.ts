@@ -104,6 +104,7 @@ export default {
       label: 'Orders',
       hideStatus: true,
       buffer: 10,
+      height: 370,
     });
     const { demo } = remote;
     const log = demo.log('Request log', 'Requests');
