@@ -961,6 +961,29 @@ export class WarStack extends WarElement {
     return items;
   }
 
+  private focusTargets(): HTMLElement[] {
+    return Array.from(this.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+      (item) =>
+        !item.matches(':disabled') &&
+        !item.closest('[hidden],[data-war-empty],[inert]') &&
+        item.closest('war-stack') === this,
+    );
+  }
+
+  /** Moves focus to the first focusable item in DOM order; returns false when there is none. */
+  focusFirst(): boolean {
+    const target = this.focusTargets()[0];
+    target?.focus();
+    return target !== undefined;
+  }
+
+  /** Moves focus to the last focusable item in DOM order; returns false when there is none. */
+  focusLast(): boolean {
+    const target = this.focusTargets().at(-1);
+    target?.focus();
+    return target !== undefined;
+  }
+
   /** Number of items in the stack; children with `hidden`, `display: none` or no content take no space and are not counted. */
   getItemCount(): number {
     return this.visibleItems().length;
