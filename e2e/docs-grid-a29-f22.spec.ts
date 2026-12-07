@@ -8,7 +8,9 @@ test('a risky option adds a finding and announces the count', async ({
   await page.goto('/components/grid/GRID-A29-F22/');
   await page.getByLabel('Formula guard off').check();
   await page.getByRole('button', { name: 'Run check' }).click();
-  await expect(page.getByRole('status', { name: 'Check result' })).toContainText('1 finding');
+  await expect(
+    page.getByRole('status', { name: 'Check result' }),
+  ).toContainText('1 finding');
   const list = page.getByRole('list', { name: 'Security findings' });
   await expect(list).toContainText('high');
   await expect(list).toContainText('WG-SEC-003');
@@ -24,10 +26,14 @@ test('strict without overrides has no findings, with an override it warns', asyn
   await page.getByLabel('Formula guard off').check();
   await page.getByRole('combobox', { name: /^Preset/u }).selectOption('strict');
   await page.getByRole('button', { name: 'Run check' }).click();
-  await expect(page.getByRole('status', { name: 'Check result' })).toContainText('0 findings');
+  await expect(
+    page.getByRole('status', { name: 'Check result' }),
+  ).toContainText('0 findings');
   await page.getByLabel('Explicit override').check();
   await page.getByRole('button', { name: 'Run check' }).click();
-  await expect(page.getByRole('status', { name: 'Check result' })).toContainText('1 finding');
+  await expect(
+    page.getByRole('status', { name: 'Check result' }),
+  ).toContainText('1 finding');
   await expect(page.getByText('Weakened:')).toBeVisible();
   await expect(
     page.getByRole('list', { name: 'Security findings' }),

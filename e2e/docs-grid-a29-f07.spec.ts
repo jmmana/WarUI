@@ -19,7 +19,7 @@ test('renders validated destinations and leaves blocked URLs without hrefs', asy
       .getByText(/JaVaScRiPt.*protocol/u),
   ).toBeVisible();
   await page.getByLabel('Allowed hosts').fill('example.org');
-  await expect(
-    grid.locator('a[href^="https://docs.example.org"]'),
-  ).toHaveCount(0);
+  await expect(grid.locator('a[href^="https://docs.example.org"]')).toHaveCount(
+    0,
+  );
 });

@@ -64,7 +64,7 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-        const grid = createGrid<Product>({
+    const grid = createGrid<Product>({
       batching: 'sync',
       rows: Array.from({ length: 200 }, (_, i) => ({
         id: i + 1,
@@ -87,16 +87,12 @@ export default {
       editable: [],
       height: 360,
     });
-    const filterInput = demo.input(
-      'Filter name',
-      { type: 'text' },
-      (text) => {
-        grid.patchQuery({
-          filter: text ? { columnId: 'name', text } : null,
-          page: { index: 0, size: LIMIT },
-        });
-      },
-    );
+    const filterInput = demo.input('Filter name', { type: 'text' }, (text) => {
+      grid.patchQuery({
+        filter: text ? { columnId: 'name', text } : null,
+        page: { index: 0, size: LIMIT },
+      });
+    });
     const format = demo.select(
       'JSON format',
       [

@@ -27,8 +27,26 @@ interface Transaction {
   note: string;
 }
 
-const customers = ['Ada Lovelace', '山田 太郎', 'مريم أحمد', 'Zoë Ñúñez', '李小龙', 'يوسف علي', 'François Dubois', '佐藤 花子', 'فاطمة الزهراء', 'Łukasz Nowak'];
-const cities: [string, string][] = [['Lisboa', 'Portugal'], ['東京', '日本'], ['القاهرة', 'مصر'], ['Kraków', 'Polska'], ['上海', '中国'], ['São Paulo', 'Brasil']];
+const customers = [
+  'Ada Lovelace',
+  '山田 太郎',
+  'مريم أحمد',
+  'Zoë Ñúñez',
+  '李小龙',
+  'يوسف علي',
+  'François Dubois',
+  '佐藤 花子',
+  'فاطمة الزهراء',
+  'Łukasz Nowak',
+];
+const cities: [string, string][] = [
+  ['Lisboa', 'Portugal'],
+  ['東京', '日本'],
+  ['القاهرة', 'مصر'],
+  ['Kraków', 'Polska'],
+  ['上海', '中国'],
+  ['São Paulo', 'Brasil'],
+];
 const products = ['Laptop', 'Monitor', 'Keyboard', 'Dock', 'Headset'];
 const statuses = ['Paid', 'Pending', 'Refunded'];
 
@@ -48,7 +66,10 @@ const rows: Transaction[] = Array.from({ length: 300 }, (_, index) => {
     amount: Math.round(quantity * price * 100) / 100,
     date: new Date(Date.UTC(2024, index % 12, 1 + (index % 28))),
     status: statuses[index % statuses.length]!,
-    note: index % 25 === 0 ? 'Audit sample: verify the invoice and the delivery note before closing the period.' : '',
+    note:
+      index % 25 === 0
+        ? 'Audit sample: verify the invoice and the delivery note before closing the period.'
+        : '',
   };
 });
 
@@ -58,7 +79,8 @@ function loadFonts(): Promise<PdfFontSource[]> {
   fonts ??= Promise.all(
     ['latin', 'arabic', 'cjk'].map(async (name) => {
       const response = await fetch(`${base}/fonts/warui-demo-${name}.ttf`);
-      if (!response.ok) throw new Error(`Font download failed (${response.status}).`);
+      if (!response.ok)
+        throw new Error(`Font download failed (${response.status}).`);
       return { data: await response.arrayBuffer() };
     }),
   );
@@ -75,17 +97,43 @@ export default {
   controls: [],
   api: [
     { kind: 'Property', name: "exportOptions.format = 'pdf'" },
-    { kind: 'Property', name: 'pdf.pageSize', type: "'A4' | 'A3' | 'Letter' | 'Legal' | [width, height]" },
-    { kind: 'Property', name: 'pdf.orientation', type: "'portrait' | 'landscape'" },
-    { kind: 'Property', name: 'pdf.margins', type: 'number | { top, right, bottom, left }' },
+    {
+      kind: 'Property',
+      name: 'pdf.pageSize',
+      type: "'A4' | 'A3' | 'Letter' | 'Legal' | [width, height]",
+    },
+    {
+      kind: 'Property',
+      name: 'pdf.orientation',
+      type: "'portrait' | 'landscape'",
+    },
+    {
+      kind: 'Property',
+      name: 'pdf.margins',
+      type: 'number | { top, right, bottom, left }',
+    },
     { kind: 'Property', name: 'pdf.repeatHeader', type: 'boolean' },
     { kind: 'Property', name: 'pdf.title', type: 'string' },
     { kind: 'Property', name: 'pdf.footer', type: 'string' },
-    { kind: 'Property', name: 'pdf.fitMode', type: "'fitWidth' | 'splitColumns' | 'clip'" },
-    { kind: 'Property', name: 'pdf.font', type: 'PdfFontSource | PdfFontSource[]' },
+    {
+      kind: 'Property',
+      name: 'pdf.fitMode',
+      type: "'fitWidth' | 'splitColumns' | 'clip'",
+    },
+    {
+      kind: 'Property',
+      name: 'pdf.font',
+      type: 'PdfFontSource | PdfFontSource[]',
+    },
     { kind: 'Property', name: 'pdf.tagged', type: 'boolean (default true)' },
   ],
-  sources: { html: source, react: source, angular: source, vue: source, blazor: source },
+  sources: {
+    html: source,
+    react: source,
+    angular: source,
+    vue: source,
+    blazor: source,
+  },
   render(target) {
     const doc = target.ownerDocument;
     const grid = createGrid({
@@ -100,15 +148,34 @@ export default {
         { id: 'country', field: 'country', header: 'Country' },
         { id: 'region', field: 'region', header: 'Region' },
         { id: 'product', field: 'product', header: 'Product' },
-        { id: 'quantity', field: 'quantity', header: 'Qty', exportType: 'number' },
-        { id: 'price', field: 'price', header: 'Unit price', exportType: 'number' },
-        { id: 'amount', field: 'amount', header: 'Amount', exportType: 'number' },
+        {
+          id: 'quantity',
+          field: 'quantity',
+          header: 'Qty',
+          exportType: 'number',
+        },
+        {
+          id: 'price',
+          field: 'price',
+          header: 'Unit price',
+          exportType: 'number',
+        },
+        {
+          id: 'amount',
+          field: 'amount',
+          header: 'Amount',
+          exportType: 'number',
+        },
         { id: 'date', field: 'date', header: 'Date', exportType: 'date' },
         { id: 'status', field: 'status', header: 'Status' },
         { id: 'note', field: 'note', header: 'Note' },
       ],
     });
-    const demo = mountGridDemo(target, { grid, label: 'Transactions', editable: [] });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Transactions',
+      editable: [],
+    });
     const log = demo.code('PDF result');
     log.setAttribute('role', 'log');
     log.setAttribute('aria-label', 'PDF export log');
@@ -120,12 +187,42 @@ export default {
       title: 'Filtered transactions',
       pageNumbers: true,
     };
-    demo.select('Page size', [['A4', 'A4'], ['Letter', 'Letter'], ['Legal', 'Legal']], (value) => { state.pageSize = value; }, 'A4');
-    demo.toggle('Landscape', false, (on) => { state.landscape = on; });
-    demo.select('Fit mode', [['fitWidth', 'Fit to width'], ['splitColumns', 'Split columns across pages'], ['clip', 'Clip']], (value) => { state.fitMode = value; }, 'fitWidth');
-    demo.toggle('Repeat header', true, (on) => { state.repeatHeader = on; });
-    demo.input('Title', {}, (value) => { state.title = value; }).value = state.title;
-    demo.toggle('Page numbers', true, (on) => { state.pageNumbers = on; });
+    demo.select(
+      'Page size',
+      [
+        ['A4', 'A4'],
+        ['Letter', 'Letter'],
+        ['Legal', 'Legal'],
+      ],
+      (value) => {
+        state.pageSize = value;
+      },
+      'A4',
+    );
+    demo.toggle('Landscape', false, (on) => {
+      state.landscape = on;
+    });
+    demo.select(
+      'Fit mode',
+      [
+        ['fitWidth', 'Fit to width'],
+        ['splitColumns', 'Split columns across pages'],
+        ['clip', 'Clip'],
+      ],
+      (value) => {
+        state.fitMode = value;
+      },
+      'fitWidth',
+    );
+    demo.toggle('Repeat header', true, (on) => {
+      state.repeatHeader = on;
+    });
+    demo.input('Title', {}, (value) => {
+      state.title = value;
+    }).value = state.title;
+    demo.toggle('Page numbers', true, (on) => {
+      state.pageNumbers = on;
+    });
     let link: HTMLAnchorElement | undefined;
     const run = (output: 'blob' | 'download') => {
       log.textContent = 'Creating PDF…';
@@ -151,7 +248,9 @@ export default {
           }),
         )
         .then(async (result) => {
-          const text = new TextDecoder('latin1').decode(await result.blob!.arrayBuffer());
+          const text = new TextDecoder('latin1').decode(
+            await result.blob!.arrayBuffer(),
+          );
           const pages = text.match(/\/Type \/Page /gu)?.length ?? 0;
           log.textContent = `${describe(result)} pages=${pages} tagged=${text.includes('/StructTreeRoot')}`;
           if (output === 'blob') {

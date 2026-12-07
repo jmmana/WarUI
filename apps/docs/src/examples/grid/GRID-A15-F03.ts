@@ -106,8 +106,7 @@ export default {
         validationIndicator: style,
         showErrorOn: showOn,
         ...(custom && {
-          errorTemplate: (errors) =>
-            `Fix this price (${errors[0]?.key ?? ''})`,
+          errorTemplate: (errors) => `Fix this price (${errors[0]?.key ?? ''})`,
         }),
       });
       off = indicators.onChange(() => current?.refresh());
@@ -124,7 +123,9 @@ export default {
         editable: ['price'],
         createEditing: (g) =>
           validatedEditing(
-            createCellEditing(g, { columns: [{ id: 'price', editable: true }] }),
+            createCellEditing(g, {
+              columns: [{ id: 'price', editable: true }],
+            }),
             () => validation,
             { parse: (_column, text) => Number(text) },
           ),
@@ -145,10 +146,12 @@ export default {
           const owner = cell.parentElement;
           cell.textContent = String(value);
           owner?.setAttribute('aria-invalid', String(s.invalid));
-          if (s.describedBy) owner?.setAttribute('aria-describedby', s.describedBy);
+          if (s.describedBy)
+            owner?.setAttribute('aria-describedby', s.describedBy);
           else owner?.removeAttribute('aria-describedby');
           if (owner) {
-            owner.onpointerenter = () => indicators.setHoveredCell(rowId, 'price');
+            owner.onpointerenter = () =>
+              indicators.setHoveredCell(rowId, 'price');
             owner.onpointerleave = () => indicators.setHoveredCell(undefined);
           }
           if (s.icon) {
@@ -178,7 +181,8 @@ export default {
     );
     current = demo;
     demo.view.gridElement.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && indicators.dismiss()) event.preventDefault();
+      if (event.key === 'Escape' && indicators.dismiss())
+        event.preventDefault();
     });
     demo.view.gridElement.addEventListener('focusout', (event) => {
       const next = event.relatedTarget;

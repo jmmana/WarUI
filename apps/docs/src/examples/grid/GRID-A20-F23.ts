@@ -7,12 +7,7 @@ import {
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountGridDemo } from './_demo/index.js';
-import {
-  describe,
-  logPanel,
-  sales,
-  type Sale,
-} from '../../lib/export-demo.js';
+import { describe, logPanel, sales, type Sale } from '../../lib/export-demo.js';
 
 const source = `registerExportAdapter(createMarkdownExportAdapter());
 const result = await grid.runExport({ format: 'markdown', output: 'string' });`;
@@ -26,12 +21,34 @@ export default {
     'After registering, Markdown appears in the menu and the Format select and exports a Markdown table. Unregistering removes it.',
   controls: [],
   api: [
-    { kind: 'Function', name: 'registerExportAdapter', type: '(adapter, { replace? }) => void' },
-    { kind: 'Function', name: 'unregisterExportAdapter', type: '(id) => boolean' },
-    { kind: 'Function', name: 'getExportAdapters', type: '() => readonly ExportAdapter[]' },
-    { kind: 'Property', name: 'adapter.capabilities', type: '{ groupedHeaders, totals, formulas, streaming, sanitizeFormulas }' },
+    {
+      kind: 'Function',
+      name: 'registerExportAdapter',
+      type: '(adapter, { replace? }) => void',
+    },
+    {
+      kind: 'Function',
+      name: 'unregisterExportAdapter',
+      type: '(id) => boolean',
+    },
+    {
+      kind: 'Function',
+      name: 'getExportAdapters',
+      type: '() => readonly ExportAdapter[]',
+    },
+    {
+      kind: 'Property',
+      name: 'adapter.capabilities',
+      type: '{ groupedHeaders, totals, formulas, streaming, sanitizeFormulas }',
+    },
   ],
-  sources: { html: source, react: source, angular: source, vue: source, blazor: source },
+  sources: {
+    html: source,
+    react: source,
+    angular: source,
+    vue: source,
+    blazor: source,
+  },
   render(target) {
     const doc = target.ownerDocument;
     const log = logPanel(doc, 'Export log');
@@ -43,8 +60,18 @@ export default {
       columns: [
         { id: 'region', field: 'region', header: 'Region' },
         { id: 'product', field: 'product', header: 'Product' },
-        { id: 'amount', field: 'amount', header: 'Amount', exportType: 'number' },
-        { id: 'margin', field: 'margin', header: 'Margin', exportType: 'number' },
+        {
+          id: 'amount',
+          field: 'amount',
+          header: 'Amount',
+          exportType: 'number',
+        },
+        {
+          id: 'margin',
+          field: 'margin',
+          header: 'Margin',
+          exportType: 'number',
+        },
       ],
     });
     const demo = mountGridDemo<Sale>(target, {
@@ -57,7 +84,9 @@ export default {
         registerExportAdapter(createMarkdownExportAdapter(), { replace: true });
       else unregisterExportAdapter('markdown');
       refresh();
-      log.textContent = `Registered formats: ${getExportAdapters().map(({ id }) => id).join(', ')}`;
+      log.textContent = `Registered formats: ${getExportAdapters()
+        .map(({ id }) => id)
+        .join(', ')}`;
     });
     const select = demo.select('Format', [], () => undefined);
     select.setAttribute('aria-label', 'Format');

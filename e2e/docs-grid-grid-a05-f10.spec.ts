@@ -14,6 +14,8 @@ test('lists every issue or only the first and selects an issue range', async ({
   await page.getByLabel('Validation mode').selectOption('collect-all');
   await expect(table.getByRole('row')).toHaveCount(5);
   await table.getByRole('row', { name: /\/page\/offset/ }).click();
-  await expect(page.getByRole('status', { name: 'Validation status' })).toContainText('multiple of limit');
+  await expect(
+    page.getByRole('status', { name: 'Validation status' }),
+  ).toContainText('multiple of limit');
   await expect(page.getByLabel('AST (JSON)')).toBeFocused();
 });

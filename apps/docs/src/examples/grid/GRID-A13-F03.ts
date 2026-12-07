@@ -70,7 +70,9 @@ export default {
 
     const result = (
       grid: ReturnType<typeof build>,
-    ): ReturnType<ReturnType<typeof createReferenceResolver>['resolveReference']> => {
+    ): ReturnType<
+      ReturnType<typeof createReferenceResolver>['resolveReference']
+    > => {
       const resolver = createReferenceResolver(grid, {
         formulas: { referenceMode },
       });
@@ -120,7 +122,9 @@ export default {
       selection: 'none',
       editable: [],
       cellClass: (row, columnId) =>
-        hit.has(`${(row.id as number) - 1}:${columnId}`) ? 'is-crash' : undefined,
+        hit.has(`${(row.id as number) - 1}:${columnId}`)
+          ? 'is-crash'
+          : undefined,
     });
     const status = demo.output('Reference result', '', 'Resolution');
 

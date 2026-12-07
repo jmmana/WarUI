@@ -34,7 +34,9 @@ test('increasing row overscan adds more rendered rows', async ({ page }) => {
   expect(afterCount).toBeGreaterThan(beforeCount);
 });
 
-test('setting overscan to 0 renders only the visible rows', async ({ page }) => {
+test('setting overscan to 0 renders only the visible rows', async ({
+  page,
+}) => {
   const slider = page.getByLabel('Row overscan');
   await slider.fill('0');
 
@@ -62,12 +64,16 @@ test('switching to directional mode does not throw or break rendering', async ({
   ).toContainText('Rows rendered:');
 });
 
-test('scrolling in directional mode keeps the grid stable', async ({ page }) => {
+test('scrolling in directional mode keeps the grid stable', async ({
+  page,
+}) => {
   const modeSelect = page.getByLabel('Overscan mode');
   await modeSelect.selectOption('directional');
 
   const grid = page.getByRole('grid', { name: 'Demo grid' });
-  await grid.evaluate((el) => { el.scrollTop = 1000; });
+  await grid.evaluate((el) => {
+    el.scrollTop = 1000;
+  });
   await expect(
     page.getByRole('status', { name: 'Overscan readout' }),
   ).toContainText('Rows rendered:');

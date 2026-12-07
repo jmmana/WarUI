@@ -79,8 +79,16 @@ export default {
       editable: [],
       hideStatus: true,
     });
-    const number = (label: string, value: number, apply: (n: number) => void) => {
-      const input = demo.input(label, { type: 'number', min: '0', max: '20000' }, () => undefined);
+    const number = (
+      label: string,
+      value: number,
+      apply: (n: number) => void,
+    ) => {
+      const input = demo.input(
+        label,
+        { type: 'number', min: '0', max: '20000' },
+        () => undefined,
+      );
       input.value = String(value);
       input.addEventListener('change', () => {
         apply(Number(input.value));
@@ -109,8 +117,13 @@ export default {
       return el;
     };
     const flatten = (node: unknown, path: string, out: Line[]) => {
-      if (out.length >= 2000 || typeof node !== 'object' || node === null) return;
-      const item = node as { type?: string; children?: unknown[]; child?: unknown };
+      if (out.length >= 2000 || typeof node !== 'object' || node === null)
+        return;
+      const item = node as {
+        type?: string;
+        children?: unknown[];
+        child?: unknown;
+      };
       out.push({ path, kind: item.type ?? 'condition' });
       item.children?.forEach((child, i) => flatten(child, `${path}/${i}`, out));
       if (item.child) flatten(item.child, `${path}/0`, out);

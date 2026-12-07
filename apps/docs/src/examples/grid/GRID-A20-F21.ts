@@ -32,15 +32,33 @@ export default {
     'The sample lists Cover, Q1, Q2 and the hidden Lookup sheet. Q2 with headers on row 3 previews four rows with Date order dates and cached tax totals.',
   controls: [],
   api: [
-    { kind: 'Method', name: 'parseXlsxImport', type: '(bytes, options) => XlsxImportTable' },
-    { kind: 'Method', name: 'listXlsxSheets', type: '(bytes) => XlsxSheetInfo[]' },
+    {
+      kind: 'Method',
+      name: 'parseXlsxImport',
+      type: '(bytes, options) => XlsxImportTable',
+    },
+    {
+      kind: 'Method',
+      name: 'listXlsxSheets',
+      type: '(bytes) => XlsxSheetInfo[]',
+    },
     { kind: 'Property', name: 'importOptions.sheet', type: 'string | number' },
     { kind: 'Property', name: 'importOptions.headerRow', type: 'number' },
     { kind: 'Property', name: 'importOptions.range', type: 'string' },
-    { kind: 'Property', name: 'importOptions.readFormulas', type: "'cachedValue' | 'formulaText'" },
+    {
+      kind: 'Property',
+      name: 'importOptions.readFormulas',
+      type: "'cachedValue' | 'formulaText'",
+    },
     { kind: 'Property', name: 'importOptions.fillMerged', type: 'boolean' },
   ],
-  sources: { html: source, react: source, angular: source, vue: source, blazor: source },
+  sources: {
+    html: source,
+    react: source,
+    angular: source,
+    vue: source,
+    blazor: source,
+  },
   render(target) {
     const doc = target.ownerDocument;
     let bytes: Uint8Array | undefined;
@@ -88,7 +106,8 @@ export default {
     fileLabel.textContent = 'Workbook file (.xlsx) ';
     const file = doc.createElement('input');
     file.type = 'file';
-    file.accept = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    file.accept =
+      '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     fileLabel.append(file);
     demo.box('Source').append(fileLabel);
     const status = demo.output('Workbook status', '', 'Result');
@@ -98,7 +117,8 @@ export default {
 
     const fail = (cause: unknown) => {
       status.value = '';
-      error.textContent = cause instanceof Error ? cause.message : 'Import failed.';
+      error.textContent =
+        cause instanceof Error ? cause.message : 'Import failed.';
     };
     const preview = () => {
       error.textContent = '';
@@ -134,11 +154,14 @@ export default {
         for (const sheet of sheets) {
           const option = doc.createElement('option');
           option.value = sheet.name;
-          option.textContent = sheet.hidden ? `${sheet.name} (hidden)` : sheet.name;
+          option.textContent = sheet.hidden
+            ? `${sheet.name} (hidden)`
+            : sheet.name;
           sheetSelect.append(option);
         }
         if (!sheets.some(({ name: sheetName }) => sheetName === chosenSheet))
-          chosenSheet = sheets.find(({ hidden }) => !hidden)?.name ?? sheets[0]?.name ?? '';
+          chosenSheet =
+            sheets.find(({ hidden }) => !hidden)?.name ?? sheets[0]?.name ?? '';
         sheetSelect.value = chosenSheet;
       } catch (cause) {
         bytes = undefined;
@@ -152,7 +175,8 @@ export default {
     const loadSample = async () => {
       const base = import.meta.env.BASE_URL.replace(/\/$/u, '');
       const response = await fetch(`${base}/samples/grid-a20-f21-sales.xlsx`);
-      if (!response.ok) throw new Error(`Sample download failed (${response.status}).`);
+      if (!response.ok)
+        throw new Error(`Sample download failed (${response.status}).`);
       return new Uint8Array(await response.arrayBuffer());
     };
     const useSample = () => {
@@ -166,10 +190,14 @@ export default {
     };
 
     demo.button('Use the sample workbook', useSample);
-    demo.input('Header row', { type: 'number', value: '3', min: '0', max: '1048576' }, (value) => {
-      headerRow = Number(value);
-      preview();
-    });
+    demo.input(
+      'Header row',
+      { type: 'number', value: '3', min: '0', max: '1048576' },
+      (value) => {
+        headerRow = Number(value);
+        preview();
+      },
+    );
     demo.input('Range (optional, e.g. A3:E7)', {}, (value) => {
       range = value;
       preview();

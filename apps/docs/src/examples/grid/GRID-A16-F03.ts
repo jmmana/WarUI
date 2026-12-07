@@ -102,7 +102,9 @@ export default {
       batching: 'sync',
       getRowId: (row) => row.id,
       rows: [],
-      columns: [{ id: 'label', field: 'label', header: 'Ticket groups', width: 420 }],
+      columns: [
+        { id: 'label', field: 'label', header: 'Ticket groups', width: 420 },
+      ],
     });
     const demo = mountGridDemo<Line>(target, {
       grid: display,

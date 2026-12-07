@@ -132,7 +132,12 @@ export default {
     const apply = () => {
       sensitive = createSensitiveColumns({
         columns: [
-          { id: 'ssn', sensitive: true, label: 'national ID', revealMode: mode },
+          {
+            id: 'ssn',
+            sensitive: true,
+            label: 'national ID',
+            revealMode: mode,
+          },
           {
             id: 'email',
             sensitive: true,

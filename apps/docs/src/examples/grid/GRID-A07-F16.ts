@@ -122,7 +122,12 @@ export default {
     let output: HTMLOutputElement | undefined;
     const mounted = new Map<
       string,
-      { host: HTMLElement; row: User; nodes: Node[]; handle: ReturnType<typeof cells.mount> }
+      {
+        host: HTMLElement;
+        row: User;
+        nodes: Node[];
+        handle: ReturnType<typeof cells.mount>;
+      }
     >();
     const demo = mountGridDemo<User>(target, {
       grid,
@@ -148,7 +153,11 @@ export default {
         return true;
       },
     });
-    output = demo.output('Render count', `Renders: ${cells.getRenderCount()}`, 'Renders');
+    output = demo.output(
+      'Render count',
+      `Renders: ${cells.getRenderCount()}`,
+      'Renders',
+    );
     demo.button("Update Ada's status", () => {
       rows = rows.map((r) => (r.id === 1 ? { ...r, status: 'away' } : r));
       grid.setRows(rows);

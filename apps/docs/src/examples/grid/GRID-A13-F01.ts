@@ -146,6 +146,8 @@ export default {
     prefixInput.value = prefix;
     const formula = demo.input('New Total formula for row 1', {}, () => {});
     formula.value = `${prefix}B1+C1`;
-    demo.button('Commit formula', () => formulas.commit('1', 'total', formula.value));
+    demo.button('Commit formula', () =>
+      formulas.commit('1', 'total', formula.value),
+    );
   },
 } satisfies Example;

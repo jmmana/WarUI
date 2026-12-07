@@ -63,9 +63,24 @@ export default {
   render(target) {
     const doc = target.ownerDocument;
     const rows = [
-      { subject: 'Printer jam', notes: 'Tray 2', priority: 'high', created: '2024-03-01' },
-      { subject: 'Password reset', notes: 'Locked out', priority: 'low', created: '2024-03-02' },
-      { subject: 'VPN down', notes: 'Remote site', priority: 'high', created: '2024-03-04' },
+      {
+        subject: 'Printer jam',
+        notes: 'Tray 2',
+        priority: 'high',
+        created: '2024-03-01',
+      },
+      {
+        subject: 'Password reset',
+        notes: 'Locked out',
+        priority: 'low',
+        created: '2024-03-02',
+      },
+      {
+        subject: 'VPN down',
+        notes: 'Remote site',
+        priority: 'high',
+        created: '2024-03-04',
+      },
     ];
     const grid = createGrid<(typeof rows)[number]>({
       batching: 'sync',

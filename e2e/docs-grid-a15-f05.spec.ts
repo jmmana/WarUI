@@ -23,15 +23,9 @@ test('marks both date cells and the row header for a cross-field error', async (
   await expect(status).toHaveText('2 invalid rows');
   await expect(start).toHaveAttribute('aria-invalid', 'true');
   await expect(end).toHaveAttribute('aria-invalid', 'true');
-  await expect(cell(0, 0)).toHaveAttribute(
-    'aria-invalid',
-    'true',
-  );
+  await expect(cell(0, 0)).toHaveAttribute('aria-invalid', 'true');
   await edit(0, 1, '2023-01-01');
   await expect(status).toHaveText('1 invalid rows');
   await expect(end).toHaveAttribute('aria-invalid', 'false');
-  await expect(cell(1, 3)).toHaveAttribute(
-    'aria-invalid',
-    'true',
-  );
+  await expect(cell(1, 3)).toHaveAttribute('aria-invalid', 'true');
 });

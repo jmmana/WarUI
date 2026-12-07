@@ -149,8 +149,7 @@ export default {
       return grid;
     };
     const summary = () => {
-      if (status)
-        status.value = `${rows.getInvalidRowCount()} invalid rows`;
+      if (status) status.value = `${rows.getInvalidRowCount()} invalid rows`;
     };
 
     const demo: ReturnType<typeof mountGridDemo<Project>> =

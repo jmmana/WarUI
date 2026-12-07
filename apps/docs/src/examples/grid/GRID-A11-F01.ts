@@ -125,7 +125,9 @@ export default {
         return true;
       },
     });
-    demo.root.querySelector('[role=grid]')?.setAttribute('aria-multiselectable', 'false');
+    demo.root
+      .querySelector('[role=grid]')
+      ?.setAttribute('aria-multiselectable', 'false');
     demo.select(
       'Selection mode',
       [

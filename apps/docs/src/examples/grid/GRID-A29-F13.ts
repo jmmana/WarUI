@@ -41,7 +41,10 @@ const orders: readonly Order[] = [
 const presets = [
   { label: 'price * qty', value: 'price * qty' },
   { label: 'IF(stock < 5, "low", "ok")', value: 'IF(stock < 5, "low", "ok")' },
-  { label: 'ROUND(price * qty * 1.16, 2)', value: 'ROUND(price * qty * 1.16, 2)' },
+  {
+    label: 'ROUND(price * qty * 1.16, 2)',
+    value: 'ROUND(price * qty * 1.16, 2)',
+  },
   { label: 'Division by zero', value: 'price / stock' },
   {
     label: 'Escape: constructor.constructor("x")()',
@@ -135,7 +138,9 @@ function renderTree(doc: Document, ast: GridExpressionAst): HTMLElement {
     else if (event.key === 'ArrowRight') {
       if (expanded === 'false') current.setAttribute('aria-expanded', 'true');
       else if (expanded === 'true')
-        focus(current.querySelector<HTMLElement>('[role="treeitem"]') ?? undefined);
+        focus(
+          current.querySelector<HTMLElement>('[role="treeitem"]') ?? undefined,
+        );
     } else if (event.key === 'ArrowLeft') {
       if (expanded === 'true') current.setAttribute('aria-expanded', 'false');
       else
@@ -168,7 +173,8 @@ export default {
       kind: 'Property',
       name: 'expressionEngine.allowedFunctions',
       type: 'string[]',
-      description: 'Functions expressions may call. Defaults to every built-in.',
+      description:
+        'Functions expressions may call. Defaults to every built-in.',
     },
     {
       kind: 'Property',
@@ -186,19 +192,22 @@ export default {
       kind: 'Property',
       name: 'expressionEngine.maxSteps',
       type: 'number',
-      description: 'Interpreter steps per evaluation; over budget the cell shows #STEPS!.',
+      description:
+        'Interpreter steps per evaluation; over budget the cell shows #STEPS!.',
     },
     {
       kind: 'Event',
       name: 'onExpressionError',
       type: '(error: GridExpressionColumnError) => void',
-      description: 'Parse, cycle and step-limit errors with code, message and position.',
+      description:
+        'Parse, cycle and step-limit errors with code, message and position.',
     },
     {
       kind: 'Method',
       name: 'parseExpression',
       type: '(text, { fields, ...engine }) => GridExpressionParseResult',
-      description: 'Parses against declared fields and returns the AST or a positioned error.',
+      description:
+        'Parses against declared fields and returns the AST or a positioned error.',
     },
   ],
   sources: {
@@ -302,9 +311,7 @@ export default {
       if (problem) {
         const { error: e } = problem;
         const limit = e.limit ? ` Limit hit: ${e.limit}.` : '';
-        showError(
-          `${e.message} (line ${e.line}, column ${e.column}).${limit}`,
-        );
+        showError(`${e.message} (line ${e.line}, column ${e.column}).${limit}`);
         input.setSelectionRange(e.start, Math.max(e.end, e.start + 1));
       }
       if (settings.ast && !problem) {

@@ -91,7 +91,9 @@ export default {
     });
     demo.select(
       'Inspect comment',
-      comments.map((_, index) => [String(index), `Comment ${index + 1}`] as const),
+      comments.map(
+        (_, index) => [String(index), `Comment ${index + 1}`] as const,
+      ),
       (value) => {
         selected = Number(value);
         demo.refresh();

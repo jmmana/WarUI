@@ -9,8 +9,7 @@ import { describe, expect, it } from 'vitest';
  * `pending` lists the examples not converted yet. It only shrinks: when you
  * convert one, delete it from the list (the last test enforces that).
  */
-const pending: readonly string[] = [
-];
+const pending: readonly string[] = [];
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const files = readdirSync(dir).filter((name) => /^GRID-.*\.ts$/.test(name));

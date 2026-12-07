@@ -38,8 +38,5 @@ test('supports showErrorOn always and a custom template', async ({ page }) => {
       .getByRole('grid', { name: 'Orders' })
       .locator('[role=row][data-row="3"] [role=gridcell]')
       .nth(1),
-  ).toHaveAttribute(
-    'aria-invalid',
-    'true',
-  );
+  ).toHaveAttribute('aria-invalid', 'true');
 });

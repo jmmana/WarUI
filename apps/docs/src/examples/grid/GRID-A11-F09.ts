@@ -116,7 +116,11 @@ export default {
         }
       },
     });
-    const focusedOut = demo.output('Focused cell', 'Focused cell: none', 'Focus model');
+    const focusedOut = demo.output(
+      'Focused cell',
+      'Focused cell: none',
+      'Focus model',
+    );
     const modelOut = demo.output('Focus model state', '', 'Focus model');
     ready = true;
 

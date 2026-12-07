@@ -167,7 +167,11 @@ export default {
     const limit = demo.input('Limit', { type: 'number' }, () => undefined);
     limit.value = '25';
     limit.addEventListener('change', () => reset());
-    const sim = demo.toggle('Simulate inserts every 2s', false, () => undefined);
+    const sim = demo.toggle(
+      'Simulate inserts every 2s',
+      false,
+      () => undefined,
+    );
     const tie = demo.select(
       'Tiebreaker field',
       ['id', 'eventId'].map((v) => [v, v] as const),

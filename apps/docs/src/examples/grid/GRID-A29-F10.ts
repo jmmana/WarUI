@@ -35,7 +35,12 @@ export default {
     let numeric = true;
     let allow = false;
     const makeRows = (): Entry[] => [
-      { id: '0', note: '=1+1', amount: numeric ? -42 : '-42', phone: '+12025550123' },
+      {
+        id: '0',
+        note: '=1+1',
+        amount: numeric ? -42 : '-42',
+        phone: '+12025550123',
+      },
       { id: '1', note: '  ＝2', amount: numeric ? 5 : '5', phone: '555-0110' },
     ];
     const build = () =>
@@ -63,7 +68,8 @@ export default {
     const preview = demo.code('Spreadsheet export preview');
     const warning = doc.createElement('p');
     warning.setAttribute('role', 'alert');
-    warning.textContent = 'Formula protection is off. Only export trusted data.';
+    warning.textContent =
+      'Formula protection is off. Only export trusted data.';
     warning.hidden = true;
     demo.box('Export').append(warning);
 

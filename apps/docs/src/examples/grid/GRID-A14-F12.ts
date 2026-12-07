@@ -175,13 +175,11 @@ export default {
           return iso === undefined ? v : next.toStored(iso);
         };
         demo.grid.setRows(
-          demo.grid
-            .getState()
-            .rows.map((r) => ({
-              ...r,
-              start: convert(r.start),
-              due: convert(r.due),
-            })),
+          demo.grid.getState().rows.map((r) => ({
+            ...r,
+            start: convert(r.start),
+            due: convert(r.due),
+          })),
         );
         editor = next;
         demo.refresh();

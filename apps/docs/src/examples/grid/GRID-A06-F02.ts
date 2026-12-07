@@ -80,7 +80,8 @@ export default {
     {
       kind: 'Option',
       name: 'columns[].width',
-      description: 'Column width in CSS pixels. Defaults to defaultColumnWidth (100).',
+      description:
+        'Column width in CSS pixels. Defaults to defaultColumnWidth (100).',
     },
     {
       kind: 'Method',

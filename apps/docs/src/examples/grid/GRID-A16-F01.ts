@@ -95,7 +95,9 @@ export default {
             position: index + 1,
             size: groups.length,
           })),
-          columns: [{ id: 'group', field: 'group', header: 'Group', width: 260 }],
+          columns: [
+            { id: 'group', field: 'group', header: 'Group', width: 260 },
+          ],
         });
         api.dispose();
         return display;

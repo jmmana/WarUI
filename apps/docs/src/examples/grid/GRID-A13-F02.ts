@@ -148,11 +148,15 @@ export default {
 
     const input = demo.input('Formula', {}, () => update());
     input.value = '=SUM(A1:A3)*2+IF(B1>0,1,-1)';
-    demo.input('Maximum AST depth', { type: 'number', min: '1', max: '200' }, (text) => {
-      depth = Math.min(200, Math.max(1, Math.floor(Number(text)) || 32));
-      engine = createFormulaEngine({ formulas: { maxAstDepth: depth } });
-      update();
-    }).value = String(depth);
+    demo.input(
+      'Maximum AST depth',
+      { type: 'number', min: '1', max: '200' },
+      (text) => {
+        depth = Math.min(200, Math.max(1, Math.floor(Number(text)) || 32));
+        engine = createFormulaEngine({ formulas: { maxAstDepth: depth } });
+        update();
+      },
+    ).value = String(depth);
     demo.toggle('Show token stream', false, (on) => {
       tokensBox.style.display = on ? '' : 'none';
     });

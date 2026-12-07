@@ -7,11 +7,9 @@ test('shows leaf-weighted parent averages and switches aggregators', async ({
 }) => {
   await page.goto('/components/grid/GRID-A16-F08/');
   const aggregates = page.getByRole('grid', { name: 'Order aggregates' });
-  const north = aggregates
-    .getByRole('row')
-    .filter({
-      has: page.getByRole('rowheader', { name: 'North', exact: true }),
-    });
+  const north = aggregates.getByRole('row').filter({
+    has: page.getByRole('rowheader', { name: 'North', exact: true }),
+  });
   await expect(
     north.getByRole('gridcell', { name: 'Revenue, sum, 460' }),
   ).toBeVisible();

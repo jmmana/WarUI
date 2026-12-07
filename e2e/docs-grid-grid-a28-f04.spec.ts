@@ -2,9 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.use({ baseURL: 'http://127.0.0.1:4321' });
 
-test('runs the standard suite and fills the results grid', async ({
-  page,
-}) => {
+test('runs the standard suite and fills the results grid', async ({ page }) => {
   test.setTimeout(90000);
   await page.goto('/components/grid/GRID-A28-F04/');
   await expect(

@@ -60,7 +60,8 @@ export default {
       selection: 'none',
       editable: [],
       hideStatus: true,
-      cellClass: (_row, columnId) => engine.getCellClass(addresses[columnId] ?? ''),
+      cellClass: (_row, columnId) =>
+        engine.getCellClass(addresses[columnId] ?? ''),
       renderCell(cell, _row, columnId) {
         const address = addresses[columnId] ?? '';
         const aria = engine.getCellAria(address);

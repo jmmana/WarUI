@@ -57,7 +57,12 @@ export default {
       columns: [
         { id: 'field', field: 'field', header: 'Field' },
         { id: 'input', field: 'input', header: 'Input' },
-        { id: 'result', field: 'result', header: 'Canonical value', width: 260 },
+        {
+          id: 'result',
+          field: 'result',
+          header: 'Canonical value',
+          width: 260,
+        },
       ],
       defaultColDef: { sortable: true },
       getRowId: (row) => row.field,
@@ -116,7 +121,11 @@ export default {
       );
       grid.setRows([
         { field: 'amount (decimal)', input: raw, result: amount.value },
-        { field: 'when (datetimeTz)', input: '2024-03-10T02:30', result: when.value },
+        {
+          field: 'when (datetimeTz)',
+          input: '2024-03-10T02:30',
+          result: when.value,
+        },
         { field: 'status (enum)', input: 'pending', result: status.value },
       ]);
       demo.refresh();

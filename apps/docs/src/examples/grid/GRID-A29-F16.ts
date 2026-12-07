@@ -266,7 +266,9 @@ export default {
     function showRows() {
       const needle = filterText.toLowerCase();
       grid.setRows(
-        patients.filter((patient) => patient.name.toLowerCase().includes(needle)),
+        patients.filter((patient) =>
+          patient.name.toLowerCase().includes(needle),
+        ),
       );
       demo.refresh();
     }

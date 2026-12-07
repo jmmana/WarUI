@@ -155,7 +155,11 @@ export default {
       },
       'last',
     );
-    const max = demo.input('Maximum sort keys', { type: 'number', min: '1', max: '5' }, () => undefined);
+    const max = demo.input(
+      'Maximum sort keys',
+      { type: 'number', min: '1', max: '5' },
+      () => undefined,
+    );
     max.value = '3';
     max.addEventListener('change', () => {
       limit = Math.min(5, Math.max(1, Math.trunc(Number(max.value)) || 1));
