@@ -46,6 +46,12 @@ export function isThenable(value: unknown): value is PromiseLike<unknown> {
 }
 
 export const buttonStateStyles = css`
+  :host([data-resolved-scheme='light']) {
+    color-scheme: light;
+  }
+  :host([data-resolved-scheme='dark']) {
+    color-scheme: dark;
+  }
   [part='base'][data-hovered]:not([aria-disabled='true'])::before {
     opacity: var(--war-button-hover-opacity, 0.08);
   }

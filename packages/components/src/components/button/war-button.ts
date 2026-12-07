@@ -116,7 +116,13 @@ const ALL_VARIANTS = [...VISUAL_VARIANTS, ...LEGACY_VARIANTS] as const;
 const CONTRAST_MODES = ['auto', 'enforce', 'off'] as const;
 const LINK_UNDERLINES = ['always', 'hover', 'none'] as const;
 const ELEMENT_TAGS = ['button', 'a', 'div', 'span'] as const;
-const BUTTON_THEMES = ['auto', 'light', 'dark', 'high-contrast'] as const;
+const BUTTON_THEMES = [
+  'auto',
+  'system',
+  'light',
+  'dark',
+  'high-contrast',
+] as const;
 const COLOR_SCHEMES = ['light', 'dark', 'system'] as const;
 const FORCED_STATES = ['rest', 'hover', 'active', 'focus', 'disabled'] as const;
 
@@ -645,6 +651,12 @@ export class WarButton extends WarElement {
     formTarget: { attribute: 'formtarget' },
     navigate: { attribute: false },
     controlRef: { attribute: false },
+    a11yWarnings: {
+      attribute: 'a11y-warnings',
+      converter: (value: string | null) => value !== 'false',
+    },
+    popupId: { attribute: 'controls' },
+    onThemeChange: { attribute: false },
     disabledByForm: { state: true },
     hasStartSlot: { state: true },
     hasEndSlot: { state: true },
@@ -702,7 +714,8 @@ export class WarButton extends WarElement {
   declare focusableWhenDisabled: boolean;
   declare intentIcon: boolean;
   declare startIcon: string | undefined;
-  declare theme: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  declare theme:
+    'auto' | 'system' | 'light' | 'dark' | 'high-contrast' | undefined;
   declare colorScheme: 'light' | 'dark' | 'system' | undefined;
   declare forcedColors: boolean;
   declare forcedState:
@@ -914,6 +927,17 @@ export class WarButton extends WarElement {
     | { current: HTMLElement | null }
     | undefined;
 
+  /** Set to false to silence accessible-name warnings. */
+  declare a11yWarnings: boolean;
+  /** Id of the popup this menu button opens. */
+  declare popupId: string | undefined;
+  declare onThemeChange?: (theme: {
+    mode: 'auto' | 'system' | 'light' | 'dark' | 'high-contrast';
+    resolved: 'light' | 'dark' | 'high-contrast';
+  }) => void;
+  private popup?: HTMLElement;
+  private lastTheme = '';
+
   declare tone: WarTone | undefined;
   declare appearance: WarAppearance | undefined;
   declare fullWidth: boolean | WarButtonBreakpointMap<boolean> | undefined;
@@ -1055,6 +1079,7 @@ export class WarButton extends WarElement {
       if (this.asChild && event.target === this.firstElementChild)
         this.handleClick(event);
     });
+    this.a11yWarnings = true;
     this.disabledByForm = false;
     this.hasStartSlot = false;
     this.hasEndSlot = false;
@@ -1234,6 +1259,8 @@ export class WarButton extends WarElement {
     this.activation = undefined;
     this.pending = false;
     this.press_.dispose();
+    this.popup?.removeEventListener('keydown', this.onPopupKeydown);
+    this.popup = undefined;
     this.assignControlRef(null);
     this.watchForm(undefined);
     clearTimeout(this.announceTimer);
@@ -1354,6 +1381,7 @@ export class WarButton extends WarElement {
   }
 
   private get effectiveDark(): boolean {
+    if (this.theme === 'system') return this.prefersDarkScheme;
     if (this.theme === 'dark') return true;
     if (this.theme === 'light' || this.theme === 'high-contrast') return false;
     if (this.colorScheme === 'dark') return true;
@@ -1365,7 +1393,9 @@ export class WarButton extends WarElement {
   }
 
   private syncHostTheme(): void {
-    const theme = enumOr(this.theme, BUTTON_THEMES, 'auto');
+    const mode = enumOr(this.theme, BUTTON_THEMES, 'auto');
+    const theme =
+      mode === 'system' ? (this.prefersDarkScheme ? 'dark' : 'light') : mode;
     const scheme = enumOr(this.colorScheme, COLOR_SCHEMES, 'system');
     let explicit: 'light' | 'dark' | 'high-contrast' | undefined;
     if (theme !== 'auto') {
@@ -1390,6 +1420,14 @@ export class WarButton extends WarElement {
     if (this.getAttribute('data-resolved-scheme') !== resolvedScheme) {
       this.setAttribute('data-resolved-scheme', resolvedScheme);
     }
+
+    const resolved =
+      explicit === 'high-contrast' ? explicit : (resolvedScheme as 'dark');
+    if (this.lastTheme && this.lastTheme !== `${mode}:${resolved}`) {
+      this.onThemeChange?.({ mode, resolved });
+      this.emit('theme-change', { mode, resolved });
+    }
+    this.lastTheme = `${mode}:${resolved}`;
 
     if (this.prefersReducedMotion || WarUITestMode.instantTransitions) {
       this.setAttribute('data-reduced-motion', '');
@@ -1485,7 +1523,11 @@ export class WarButton extends WarElement {
         this.loading = Boolean(changed.get('loading'));
       else if (this.loading) this.clearFeedback();
     }
-    if (changed.has('loading') || changed.has('pending')) this.syncSpinner();
+    if (
+      changed.has('loading') ||
+      (changed as Map<PropertyKey, unknown>).has('pending')
+    )
+      this.syncSpinner();
     if (changed.has('avatarSrc')) this.avatarFailed = false;
     if (changed.has('iconClass')) this.syncClassIcon();
     if (
@@ -1496,7 +1538,7 @@ export class WarButton extends WarElement {
       this.scheduleAnnouncement();
     if (
       changed.has('loading') ||
-      changed.has('pending') ||
+      (changed as Map<PropertyKey, unknown>).has('pending') ||
       changed.has('preserveWidth')
     ) {
       if (!this.busy || !this.preserveWidth) this.lockedWidth = undefined;
@@ -1990,6 +2032,21 @@ export class WarButton extends WarElement {
     this.checkContentRules();
     this.checkMisuse();
     this.syncChild();
+    this.syncPopup();
+    if (
+      changed.has('label') &&
+      changed.has('pressed') &&
+      changed.get('label') &&
+      changed.get('pressed') !== undefined
+    )
+      this.emitDevWarningOnce('toggle-label-change', {
+        code: 'toggle-label-change',
+        prop: 'label',
+        value: this.label,
+        suggestion: 'keep one label',
+        message:
+          'a toggle button label must not change with its state; aria-pressed conveys it.',
+      });
     this.assignControlRef(this.control);
     const baseEl = this.renderRoot.querySelector<HTMLElement>('[part=base]');
     if (this.size === undefined) {
@@ -2104,7 +2161,7 @@ export class WarButton extends WarElement {
         suggestion: prop,
         message,
       });
-    if (this.iconOnly && !named)
+    if (this.iconOnly && !named && this.a11yWarnings)
       warn(
         'icon-only-missing-name',
         'aria-label',
@@ -2379,6 +2436,13 @@ export class WarButton extends WarElement {
       }
       return;
     }
+    if (this.popupId && !this.blocked) {
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        void this.openPopup(event.key === 'ArrowDown' ? 'first' : 'last');
+        return;
+      }
+    }
     if (event.key !== 'Enter' && event.key !== ' ') return;
     const link = (event.currentTarget as Element).matches('a[href]');
     if (link && event.key === 'Enter') {
@@ -2391,7 +2455,8 @@ export class WarButton extends WarElement {
     if (!this.press_.start('keyboard', event)) return;
     if (event.key === 'Enter' && this.holdToConfirmMs <= 0) {
       this.press_.end(true, event);
-      this.click();
+      if (this.popupId && !this.expanded) void this.openPopup('first');
+      else this.click();
     }
   };
 
@@ -2400,7 +2465,8 @@ export class WarButton extends WarElement {
     event.preventDefault();
     if (!this.press_.pressing) return;
     this.press_.end(true, event);
-    this.click();
+    if (this.popupId && !this.expanded) void this.openPopup('first');
+    else this.click();
   };
 
   private readonly handlePointerDown = (event: PointerEvent): void => {
@@ -2559,6 +2625,41 @@ export class WarButton extends WarElement {
     }
   }
 
+  private syncPopup(): void {
+    const popup =
+      this.popupId && this.expanded
+        ? (this.ownerDocument.getElementById(this.popupId) ?? undefined)
+        : undefined;
+    const control = this.control;
+    if (popup) control?.setAttribute('aria-controls', popup.id);
+    else control?.removeAttribute('aria-controls');
+    if (control && 'ariaControlsElements' in control)
+      control.ariaControlsElements = popup ? [popup] : null;
+    if (popup === this.popup) return;
+    this.popup?.removeEventListener('keydown', this.onPopupKeydown);
+    popup?.addEventListener('keydown', this.onPopupKeydown);
+    this.popup = popup;
+  }
+
+  private readonly onPopupKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' && event.key !== 'Tab') return;
+    // Focus returns to the button first, so Tab continues from it.
+    this.control?.focus();
+    this.click();
+  };
+
+  private async openPopup(edge: 'first' | 'last'): Promise<void> {
+    if (!this.expanded) this.click();
+    // The owner renders the popup in response to the click.
+    await new Promise((done) => setTimeout(done));
+    const items = this.ownerDocument
+      .getElementById(this.popupId ?? '')
+      ?.querySelectorAll<HTMLElement>(
+        '[role^=menuitem],[role=option],button,a[href]',
+      );
+    items?.[edge === 'first' ? 0 : items.length - 1]?.focus();
+  }
+
   private routeLink(event: MouseEvent): void {
     const { href, target, download, navigate } = this;
     if (!href || !navigate) return;
@@ -2596,9 +2697,7 @@ export class WarButton extends WarElement {
 
   override render() {
     if (this.asChild)
-      return html`<slot
-        @slotchange=${() => this.requestUpdate()}
-      ></slot>`;
+      return html`<slot @slotchange=${() => this.requestUpdate()}></slot>`;
     const mode = this.loadingMode;
     const replaced = mode === 'replace' && (this.loadingText ?? '') !== '';
     const rawText = this.slottedLabelText || this.textContent?.trim() || '';
