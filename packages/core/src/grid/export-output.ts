@@ -80,6 +80,7 @@ export const exportMimeTypes: Readonly<Record<string, string>> = {
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   pdf: 'application/pdf',
   print: 'text/html;charset=utf-8',
+  html: 'text/html;charset=utf-8',
 };
 
 export interface ExportProduced {
@@ -106,6 +107,27 @@ export interface ExportRunHost {
   readonly events: ReturnType<typeof createGridEvents>;
   /** Override for tests and non-DOM hosts. */
   readonly download?: (blob: Blob, fileName: string) => boolean;
+  /** Override for tests: opens a preview tab; returns false when it was blocked. */
+  readonly openTab?: (blob: Blob, fileName: string) => boolean;
+}
+
+/** Formats a browser can display; others fall back to a download. */
+export const previewableFormats: ReadonlySet<string> = new Set(['pdf', 'html', 'print', 'json']);
+
+/** Opens the blob in a new tab and releases it once the tab loaded (or after a minute). */
+export function openBlobInTab(blob: Blob): boolean {
+  if (typeof window === 'undefined' || typeof URL === 'undefined') return false;
+  const url = URL.createObjectURL(blob);
+  const tab = window.open(url, '_blank');
+  const release = () => URL.revokeObjectURL(url);
+  if (!tab) {
+    release();
+    return false;
+  }
+  tab.opener = null;
+  tab.addEventListener('load', release, { once: true });
+  setTimeout(release, 60_000);
+  return true;
 }
 
 const chunkSize = 65_536;
@@ -257,6 +279,18 @@ export async function runExport(
       result = { ...base, warnings };
     } else if (output === 'blob') {
       result = { ...base, blob: build(), warnings };
+    } else if (output === 'tab') {
+      const blob = build();
+      let shown = false;
+      if (previewableFormats.has(format)) {
+        shown = (host.openTab ?? openBlobInTab)(blob, produced.fileName);
+        if (!shown) warnings.push({ code: 'popup-blocked' });
+      } else warnings.push({ code: 'preview-unsupported' });
+      if (!shown) {
+        const downloaded = (host.download ?? downloadBlob)(blob, produced.fileName);
+        if (!downloaded) warnings.push({ code: 'download-unavailable' });
+      }
+      result = { ...base, blob, warnings };
     } else {
       const blob = build();
       const downloaded = (host.download ?? downloadBlob)(blob, produced.fileName);

@@ -43,7 +43,7 @@ export interface CsvDialect {
   readonly decimalSeparator?: '.' | ',';
 }
 
-export type GridExportOutput = 'download' | 'blob' | 'string' | 'callback';
+export type GridExportOutput = 'download' | 'blob' | 'string' | 'callback' | 'tab';
 
 export interface GridExportOptions
   extends GridFormulaOptions, ExportLocaleOptions, ExportRowOptions {
