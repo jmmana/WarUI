@@ -37,6 +37,19 @@ type NativeElement = HTMLElement & {
   appearance?: 'outlined' | 'ghost' | 'segmented';
   layout?: string;
   shortcuts?: string | undefined;
+  summary?: boolean;
+  totalLabel?: string | undefined;
+  pageLabel?: 'text' | 'compact' | undefined;
+  busyIndicator?: boolean;
+  loadingDisables?: boolean;
+  error?: string | undefined;
+  emptyContent?: boolean;
+  progress?: boolean;
+  announce?: string | undefined;
+  selectedCount?: number;
+  updatedAt?: string | number | undefined;
+  maxRecommended?: number;
+  filteredTotal?: number | undefined;
 };
 
 export interface WarDataPagerProps extends Omit<
@@ -69,6 +82,23 @@ export interface WarDataPagerProps extends Omit<
   | 'appearance'
   | 'layout'
   | 'shortcuts'
+  | 'summary'
+  | 'totalLabel'
+  | 'pageLabel'
+  | 'busyIndicator'
+  | 'loadingDisables'
+  | 'error'
+  | 'emptyContent'
+  | 'progress'
+  | 'announce'
+  | 'selectedCount'
+  | 'updatedAt'
+  | 'maxRecommended'
+  | 'filteredTotal'
+  | 'onPageError'
+  | 'onPageRetry'
+  | 'onPageRefresh'
+  | 'onSelectionClear'
   | 'onPageChange'
   | 'onPageChanged'
   | 'onPageCorrect'
@@ -101,6 +131,25 @@ export interface WarDataPagerProps extends Omit<
   appearance?: 'outlined' | 'ghost' | 'segmented';
   layout?: string;
   shortcuts?: string | undefined;
+  summary?: boolean;
+  totalLabel?: string | undefined;
+  pageLabel?: 'text' | 'compact' | undefined;
+  busyIndicator?: boolean;
+  loadingDisables?: boolean;
+  error?: string | undefined;
+  emptyContent?: boolean;
+  progress?: boolean;
+  announce?: string | undefined;
+  selectedCount?: number;
+  updatedAt?: string | number | undefined;
+  maxRecommended?: number;
+  filteredTotal?: number | undefined;
+  onPageError?: (
+    event: CustomEvent<{ requestId: number; page: number; message: string }>,
+  ) => void;
+  onPageRetry?: (event: CustomEvent<{ page: number }>) => void;
+  onPageRefresh?: (event: CustomEvent<Record<string, never>>) => void;
+  onSelectionClear?: (event: CustomEvent<Record<string, never>>) => void;
   onPageChange?: (
     event: CustomEvent<{
       page: number;
@@ -167,6 +216,23 @@ export const WarDataPager = forwardRef<HTMLElement, WarDataPagerProps>(
       appearance,
       layout,
       shortcuts,
+      summary,
+      totalLabel,
+      pageLabel,
+      busyIndicator,
+      loadingDisables,
+      error,
+      emptyContent,
+      progress,
+      announce,
+      selectedCount,
+      updatedAt,
+      maxRecommended,
+      filteredTotal,
+      onPageError,
+      onPageRetry,
+      onPageRefresh,
+      onSelectionClear,
       onPageChange,
       onPageChanged,
       onPageCorrect,
@@ -208,6 +274,41 @@ export const WarDataPager = forwardRef<HTMLElement, WarDataPagerProps>(
       if (appearance !== undefined) node.appearance = appearance;
       if (layout !== undefined) node.layout = layout;
       if (shortcuts !== undefined) node.shortcuts = shortcuts;
+      if (summary !== undefined) node.summary = summary;
+      if (totalLabel !== undefined) node.totalLabel = totalLabel;
+      if (pageLabel !== undefined) node.pageLabel = pageLabel;
+      if (busyIndicator !== undefined) node.busyIndicator = busyIndicator;
+      if (loadingDisables !== undefined) node.loadingDisables = loadingDisables;
+      if (error !== undefined) node.error = error;
+      if (emptyContent !== undefined) node.emptyContent = emptyContent;
+      if (progress !== undefined) node.progress = progress;
+      if (announce !== undefined) node.announce = announce;
+      if (selectedCount !== undefined) node.selectedCount = selectedCount;
+      if (updatedAt !== undefined) node.updatedAt = updatedAt;
+      if (maxRecommended !== undefined) node.maxRecommended = maxRecommended;
+      if (filteredTotal !== undefined) node.filteredTotal = filteredTotal;
+      const handleonPageError = (event: Event) => {
+        onPageError?.(
+          event as CustomEvent<{
+            requestId: number;
+            page: number;
+            message: string;
+          }>,
+        );
+      };
+      node.addEventListener('war-page-error', handleonPageError);
+      const handleonPageRetry = (event: Event) => {
+        onPageRetry?.(event as CustomEvent<{ page: number }>);
+      };
+      node.addEventListener('war-page-retry', handleonPageRetry);
+      const handleonPageRefresh = (event: Event) => {
+        onPageRefresh?.(event as CustomEvent<Record<string, never>>);
+      };
+      node.addEventListener('war-page-refresh', handleonPageRefresh);
+      const handleonSelectionClear = (event: Event) => {
+        onSelectionClear?.(event as CustomEvent<Record<string, never>>);
+      };
+      node.addEventListener('war-selection-clear', handleonSelectionClear);
       const handleonPageChange = (event: Event) => {
         onPageChange?.(
           event as CustomEvent<{
@@ -263,6 +364,10 @@ export const WarDataPager = forwardRef<HTMLElement, WarDataPagerProps>(
       };
       node.addEventListener('war-page-correct', handleonPageCorrect);
       return () => {
+        node.removeEventListener('war-page-error', handleonPageError);
+        node.removeEventListener('war-page-retry', handleonPageRetry);
+        node.removeEventListener('war-page-refresh', handleonPageRefresh);
+        node.removeEventListener('war-selection-clear', handleonSelectionClear);
         node.removeEventListener('war-page-change', handleonPageChange);
         node.removeEventListener('war-page-changed', handleonPageChanged);
         node.removeEventListener('war-page-correct', handleonPageCorrect);

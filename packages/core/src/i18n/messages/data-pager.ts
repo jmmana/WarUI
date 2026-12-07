@@ -12,6 +12,17 @@ export const en = {
   pagerLoadMoreRemaining: 'Load more ({count} remaining)',
   pagerSummary: '{first}-{last} of {total}',
   pagerCompactPage: '{page} / {count}',
+  pagerError: 'Could not load this page',
+  pagerRetry: 'Retry',
+  pagerTotalUnknown: 'Total unknown',
+  pagerFiltered: '{filtered} of {total} results',
+  pagerProgress: 'Position in the data',
+  pagerSelected: '{count} selected',
+  pagerClearSelection: 'Clear selection',
+  pagerUpdated: 'Updated {time}',
+  pagerRefresh: 'Refresh',
+  pagerLargeSize:
+    'Showing {size} per page may be slow; {max} or fewer is recommended',
 };
 
 export const es = {
@@ -28,4 +39,15 @@ export const es = {
   pagerLoadMoreRemaining: 'Cargar más ({count} restantes)',
   pagerSummary: '{first}-{last} de {total}',
   pagerCompactPage: '{page} / {count}',
+  pagerError: 'No se pudo cargar esta página',
+  pagerRetry: 'Reintentar',
+  pagerTotalUnknown: 'Total desconocido',
+  pagerFiltered: '{filtered} de {total} resultados',
+  pagerProgress: 'Posición en los datos',
+  pagerSelected: '{count} seleccionados',
+  pagerClearSelection: 'Borrar selección',
+  pagerUpdated: 'Actualizado {time}',
+  pagerRefresh: 'Actualizar',
+  pagerLargeSize:
+    'Mostrar {size} por página puede ser lento; se recomiendan {max} o menos',
 };

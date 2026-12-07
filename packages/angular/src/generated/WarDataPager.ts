@@ -38,6 +38,19 @@ type NativeElement = HTMLElement & {
   appearance?: 'outlined' | 'ghost' | 'segmented';
   layout?: string;
   shortcuts?: string | undefined;
+  summary?: boolean;
+  totalLabel?: string | undefined;
+  pageLabel?: 'text' | 'compact' | undefined;
+  busyIndicator?: boolean;
+  loadingDisables?: boolean;
+  error?: string | undefined;
+  emptyContent?: boolean;
+  progress?: boolean;
+  announce?: string | undefined;
+  selectedCount?: number;
+  updatedAt?: string | number | undefined;
+  maxRecommended?: number;
+  filteredTotal?: number | undefined;
 };
 
 @Component({
@@ -48,6 +61,10 @@ type NativeElement = HTMLElement & {
   template: `
     <war-data-pager
       #control
+      (war-page-error)="handleonPageError($event)"
+      (war-page-retry)="handleonPageRetry($event)"
+      (war-page-refresh)="handleonPageRefresh($event)"
+      (war-selection-clear)="handleonSelectionClear($event)"
       (war-page-change)="handleonPageChange($event)"
       (war-page-changed)="handleonPageChanged($event)"
       (war-page-correct)="handleonPageCorrect($event)"
@@ -86,6 +103,24 @@ export class WarDataPager {
   readonly appearance = input<'outlined' | 'ghost' | 'segmented'>();
   readonly layout = input<string>();
   readonly shortcuts = input<string | undefined>();
+  readonly summary = input<boolean>();
+  readonly totalLabel = input<string | undefined>();
+  readonly pageLabel = input<'text' | 'compact' | undefined>();
+  readonly busyIndicator = input<boolean>();
+  readonly loadingDisables = input<boolean>();
+  readonly error = input<string | undefined>();
+  readonly emptyContent = input<boolean>();
+  readonly progress = input<boolean>();
+  readonly announce = input<string | undefined>();
+  readonly selectedCount = input<number>();
+  readonly updatedAt = input<string | number | undefined>();
+  readonly maxRecommended = input<number>();
+  readonly filteredTotal = input<number | undefined>();
+  readonly pageError =
+    output<CustomEvent<{ requestId: number; page: number; message: string }>>();
+  readonly pageRetry = output<CustomEvent<{ page: number }>>();
+  readonly pageRefresh = output<CustomEvent<Record<string, never>>>();
+  readonly selectionClear = output<CustomEvent<Record<string, never>>>();
   readonly pageChange =
     output<
       CustomEvent<{
@@ -185,7 +220,62 @@ export class WarDataPager {
       if (layout !== undefined) control.layout = layout;
       const shortcuts = this.shortcuts();
       if (shortcuts !== undefined) control.shortcuts = shortcuts;
+      const summary = this.summary();
+      if (summary !== undefined) control.summary = summary;
+      const totalLabel = this.totalLabel();
+      if (totalLabel !== undefined) control.totalLabel = totalLabel;
+      const pageLabel = this.pageLabel();
+      if (pageLabel !== undefined) control.pageLabel = pageLabel;
+      const busyIndicator = this.busyIndicator();
+      if (busyIndicator !== undefined) control.busyIndicator = busyIndicator;
+      const loadingDisables = this.loadingDisables();
+      if (loadingDisables !== undefined)
+        control.loadingDisables = loadingDisables;
+      const error = this.error();
+      if (error !== undefined) control.error = error;
+      const emptyContent = this.emptyContent();
+      if (emptyContent !== undefined) control.emptyContent = emptyContent;
+      const progress = this.progress();
+      if (progress !== undefined) control.progress = progress;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const selectedCount = this.selectedCount();
+      if (selectedCount !== undefined) control.selectedCount = selectedCount;
+      const updatedAt = this.updatedAt();
+      if (updatedAt !== undefined) control.updatedAt = updatedAt;
+      const maxRecommended = this.maxRecommended();
+      if (maxRecommended !== undefined) control.maxRecommended = maxRecommended;
+      const filteredTotal = this.filteredTotal();
+      if (filteredTotal !== undefined) control.filteredTotal = filteredTotal;
     });
+  }
+
+  protected handleonPageError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      requestId: number;
+      page: number;
+      message: string;
+    }>;
+
+    this.pageError.emit(customEvent);
+  }
+
+  protected handleonPageRetry(event: Event): void {
+    const customEvent = event as CustomEvent<{ page: number }>;
+
+    this.pageRetry.emit(customEvent);
+  }
+
+  protected handleonPageRefresh(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, never>>;
+
+    this.pageRefresh.emit(customEvent);
+  }
+
+  protected handleonSelectionClear(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, never>>;
+
+    this.selectionClear.emit(customEvent);
   }
 
   protected handleonPageChange(event: Event): void {

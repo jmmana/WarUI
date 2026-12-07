@@ -111,6 +111,23 @@ const sizesConverter = {
  * @attr {string} appearance - "outlined", "ghost" or "segmented".
  * @attr {string} layout - Order of "nav", "size" and "summary" (default "nav size").
  * @attr {string} shortcuts - Keyboard shortcuts, for example "alt+ArrowLeft:previous"; empty uses the defaults.
+ * @attr {boolean} summary - Show the range summary text, such as "11-20 of 243".
+ * @attr {string} total-label - Show the total with this unit, for example "rows".
+ * @attr {string} page-label - "text" for Page 3 of 25, "compact" for 3 / 25.
+ * @attr {boolean} busy-indicator - Reserve space for the loading spinner so width does not jump.
+ * @attr {boolean} loading-disables - Disable the buttons while loading.
+ * @attr {string} error - Failure message; shows it with a Retry button.
+ * @attr {boolean} empty-content - When empty, hide the controls and show the "empty" slot.
+ * @attr {boolean} progress - Show a position bar that jumps on change.
+ * @attr {string} announce - Announcement template with {page}, {count}, {first}, {last}, {total}.
+ * @attr {number} selected-count - Items selected across pages, from the host.
+ * @attr {string} updated-at - ISO date or milliseconds when the data was loaded.
+ * @attr {number} max-recommended - Page size above which a warning shows.
+ * @attr {number} filtered-total - Filtered result count, shown against the total.
+ * @fires {CustomEvent<{ requestId: number; page: number; message: string }>} war-page-error - A server request failed.
+ * @fires {CustomEvent<{ page: number }>} war-page-retry - Retry was pressed.
+ * @fires {CustomEvent<Record<string, never>>} war-page-refresh - Refresh was pressed.
+ * @fires {CustomEvent<Record<string, never>>} war-selection-clear - Clear selection was pressed.
  * @attr {string} label - Accessible name of the navigation landmark (default: localized "Pagination").
  *
  * @fires {CustomEvent<{ page: number; pageSize: number; previousPage: number; previousPageSize: number; cursor: string | undefined; reason: 'first' | 'previous' | 'next' | 'last' | 'goto' | 'size' | 'reset'; source: 'ui' | 'api' | 'data'; requestId: number }>} war-page-change - A change is requested; cancelable. In controlled mode the host applies it.
@@ -129,6 +146,18 @@ const sizesConverter = {
  * @csspart gap - The ellipsis button that jumps a block of pages.
  * @csspart jumper - The jump-to-page group.
  * @csspart summary - The range summary text (layout token summary).
+ * @csspart total - The total count text (total-label).
+ * @csspart page-label - The "Page x of y" text (page-label).
+ * @csspart filtered - The filtered against full count (filtered-total).
+ * @csspart spinner - The loading indicator.
+ * @csspart progress - The position bar.
+ * @csspart selected - The selected-across-pages text.
+ * @csspart clear-selection - The clear selection button.
+ * @csspart updated - The last updated text.
+ * @csspart refresh - The refresh button.
+ * @csspart hint - The large page size warning.
+ * @csspart error - The error message.
+ * @csspart retry - The retry button.
  * @csspart load-more - The load more button.
  *
  * @cssprop --war-data-pager-gap - Space between controls.
@@ -166,6 +195,19 @@ export class WarDataPager extends WarElement {
     appearance: { reflect: true },
     layout: { reflect: true },
     shortcuts: { reflect: true },
+    summary: { type: Boolean, reflect: true },
+    totalLabel: { attribute: 'total-label' },
+    pageLabel: { attribute: 'page-label', reflect: true },
+    busyIndicator: { type: Boolean, attribute: 'busy-indicator' },
+    loadingDisables: { type: Boolean, attribute: 'loading-disables' },
+    error: { reflect: true },
+    emptyContent: { type: Boolean, attribute: 'empty-content' },
+    progress: { type: Boolean, reflect: true },
+    announce: {},
+    selectedCount: { type: Number, attribute: 'selected-count' },
+    updatedAt: { attribute: 'updated-at' },
+    maxRecommended: { type: Number, attribute: 'max-recommended' },
+    filteredTotal: { type: Number, attribute: 'filtered-total' },
   };
 
   declare page: number;
@@ -197,6 +239,20 @@ export class WarDataPager extends WarElement {
   declare appearance: 'outlined' | 'ghost' | 'segmented';
   declare layout: string;
   declare shortcuts: string | undefined;
+  declare summary: boolean;
+  declare totalLabel: string | undefined;
+  declare pageLabel: 'text' | 'compact' | undefined;
+  declare busyIndicator: boolean;
+  declare loadingDisables: boolean;
+  declare error: string | undefined;
+  declare emptyContent: boolean;
+  declare progress: boolean;
+  declare announce: string | undefined;
+  declare selectedCount: number;
+  declare updatedAt: string | number | undefined;
+  declare maxRecommended: number;
+  declare filteredTotal: number | undefined;
+  private failed: { page: number; pageSize: number } | undefined;
 
   private readonly i18n = new LocalizeController(this);
   private requests = 0;
@@ -237,6 +293,19 @@ export class WarDataPager extends WarElement {
     this.appearance = 'outlined';
     this.layout = 'nav size';
     this.shortcuts = undefined;
+    this.summary = false;
+    this.totalLabel = undefined;
+    this.pageLabel = undefined;
+    this.busyIndicator = false;
+    this.loadingDisables = false;
+    this.error = undefined;
+    this.emptyContent = false;
+    this.progress = false;
+    this.announce = undefined;
+    this.selectedCount = 0;
+    this.updatedAt = undefined;
+    this.maxRecommended = 0;
+    this.filteredTotal = undefined;
   }
 
   private narrow = false;
@@ -345,7 +414,9 @@ export class WarDataPager extends WarElement {
   }
 
   private get knownTotal(): number | undefined {
-    return this.items ? this.items.length : totalOf(this.total);
+    if (this.items) return this.items.length;
+    const filtered = totalOf(this.filteredTotal);
+    return filtered ?? totalOf(this.total);
   }
 
   /** Zero-based page as the host set it, before clamping. */
@@ -463,10 +534,17 @@ export class WarDataPager extends WarElement {
   }
 
   /** Server mode: the request failed. Returns to the last confirmed page; stale failures return false. */
-  fail(requestId: number): boolean {
+  fail(requestId: number, message = ''): boolean {
     if (this.pending !== requestId) return false;
     this.pending = undefined;
     this.loading = false;
+    this.failed = { page: this.index + this.base, pageSize: this.size };
+    this.error = message || this.i18n.message('pagerError');
+    this.emit('page-error', {
+      requestId,
+      page: this.failed.page,
+      message: this.error,
+    });
     const back = this.confirmed;
     if (back && !this.controlled) {
       this.emit('page-correct', {
@@ -569,7 +647,23 @@ export class WarDataPager extends WarElement {
     this.announced = text;
   }
 
+  private num(value: number): string {
+    return new Intl.NumberFormat(this.i18n.locale).format(value);
+  }
+
   private pageText(state: WarPagerState): string {
+    if (this.announce && state.pageCount !== 0)
+      return this.announce.replace(/\{(\w+)\}/g, (_, key: string) => {
+        const values: Record<string, number | undefined> = {
+          page: state.page,
+          count: state.pageCount,
+          total: state.total,
+          first: state.range?.first,
+          last: state.range?.last,
+        };
+        const v = values[key];
+        return v === undefined ? '' : this.num(v);
+      });
     if (state.pageCount === 0) return this.i18n.message('pagerEmpty');
     return state.pageCount === undefined
       ? this.i18n.message('pagerPageOnly', { page: state.page })
@@ -597,7 +691,7 @@ export class WarDataPager extends WarElement {
       type="button"
       part=${part}
       aria-label=${label}
-      ?disabled=${disabled}
+      ?disabled=${disabled || (this.loading && this.loadingDisables)}
       @click=${action}
     >
       <span aria-hidden="true">${glyph}</span>
@@ -807,6 +901,148 @@ export class WarDataPager extends WarElement {
     >`;
   }
 
+  private updatedText(): string {
+    const date = new Date(
+      /^\d+$/.test(String(this.updatedAt))
+        ? Number(this.updatedAt)
+        : String(this.updatedAt),
+    );
+    return Number.isNaN(date.getTime())
+      ? ''
+      : new Intl.DateTimeFormat(this.i18n.locale, {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }).format(date);
+  }
+
+  private renderExtras(state: WarPagerState) {
+    const i18n = this.i18n;
+    const bits = [];
+    if (this.totalLabel !== undefined)
+      bits.push(
+        html`<span part="total"
+          >${
+            state.total === undefined
+              ? i18n.message('pagerTotalUnknown')
+              : `${this.num(state.total)} ${this.totalLabel}`.trim()
+          }</span
+        >`,
+      );
+    if (this.pageLabel && state.pageCount) {
+      bits.push(
+        html`<span part="page-label"
+          >${
+            this.pageLabel === 'compact'
+              ? i18n.message('pagerCompactPage', {
+                  page: state.page,
+                  count: state.pageCount,
+                })
+              : i18n.message('pagerPage', {
+                  page: state.page,
+                  count: state.pageCount,
+                })
+          }</span
+        >`,
+      );
+    }
+    const full = totalOf(this.total);
+    if (this.filteredTotal !== undefined && full !== undefined)
+      bits.push(
+        html`<span part="filtered"
+          >${i18n.message('pagerFiltered', {
+            filtered: this.num(this.filteredTotal),
+            total: this.num(full),
+          })}</span
+        >`,
+      );
+    if (this.busyIndicator || this.loading)
+      bits.push(
+        html`<span
+          part="spinner"
+          class="spinner"
+          aria-hidden="true"
+          ?data-idle=${!this.loading}
+        ></span>`,
+      );
+    if (this.progress && state.pageCount)
+      bits.push(
+        html`<input
+          type="range"
+          part="progress"
+          aria-label=${i18n.message('pagerProgress')}
+          min=${state.pageBase}
+          max=${state.pageCount - 1 + state.pageBase}
+          .value=${String(state.page)}
+          @change=${(e: Event) =>
+            this.change(
+              'goto',
+              Number((e.target as HTMLInputElement).value) - this.base,
+              this.size,
+              'ui',
+            )}
+        />`,
+      );
+    if (this.selectedCount > 0)
+      bits.push(
+        html`<span part="selected"
+          >${i18n.message('pagerSelected', {
+            count: this.num(this.selectedCount),
+          })}
+          <button
+            type="button"
+            part="clear-selection"
+            @click=${() => this.emit('selection-clear', {})}
+          >
+            ${i18n.message('pagerClearSelection')}
+          </button></span
+        >`,
+      );
+    if (this.updatedAt !== undefined && this.updatedText())
+      bits.push(
+        html`<span part="updated"
+          >${i18n.message('pagerUpdated', { time: this.updatedText() })}
+          <button
+            type="button"
+            part="refresh"
+            @click=${() => this.emit('page-refresh', {})}
+          >
+            ${i18n.message('pagerRefresh')}
+          </button></span
+        >`,
+      );
+    if (
+      wholeOr(this.maxRecommended, 0) > 0 &&
+      (this.size > this.maxRecommended ||
+        (this.size === 0 && (state.total ?? 0) > this.maxRecommended))
+    )
+      bits.push(
+        html`<span part="hint" role="note"
+          >${i18n.message('pagerLargeSize', {
+            size: this.size === 0 ? i18n.message('pagerAll') : this.size,
+            max: this.maxRecommended,
+          })}</span
+        >`,
+      );
+    if (this.error)
+      bits.push(
+        html`<span part="error" role="alert"
+          >${this.error}
+          <button type="button" part="retry" @click=${() => this.retry()}>
+            ${i18n.message('pagerRetry')}
+          </button></span
+        >`,
+      );
+    return bits;
+  }
+
+  private retry(): void {
+    const target = this.failed;
+    this.error = undefined;
+    this.emit('page-retry', { page: target?.page ?? this.state.page });
+    if (target)
+      this.change('goto', target.page - this.base, target.pageSize, 'ui');
+  }
+
   protected override render() {
     const state = this.state;
     const options = sizeOptions(this.pageSizes, state.pageSize);
@@ -815,6 +1051,19 @@ export class WarDataPager extends WarElement {
     const tokens = (this.layout || 'nav size')
       .split(/\s+/)
       .filter((t) => known.includes(t));
+    if (this.summary && !tokens.includes('summary')) tokens.unshift('summary');
+    if (empty && this.emptyContent)
+      return html`<nav
+        part="base"
+        aria-label=${this.label.trim() || this.i18n.message('pagerLabel')}
+      >
+        <slot name="empty"
+          ><span part="status">${this.i18n.message('pagerEmpty')}</span></slot
+        >
+        <span role="status" aria-live="polite" class="live"
+          >${this.announcement}</span
+        >
+      </nav>`;
     const section = (token: string) => {
       if (token === 'nav')
         return html`${this.renderNav(state, empty)}${
@@ -826,9 +1075,9 @@ export class WarDataPager extends WarElement {
         return state.range && state.total
           ? html`<span part="summary"
               >${this.i18n.message('pagerSummary', {
-                first: state.range.first,
-                last: state.range.last,
-                total: state.total,
+                first: this.num(state.range.first),
+                last: this.num(state.range.last),
+                total: this.num(state.total),
               })}</span
             >`
           : '';
@@ -850,7 +1099,7 @@ export class WarDataPager extends WarElement {
       aria-busy=${this.loading ? 'true' : 'false'}
       data-appearance=${this.appearance}
     >
-      ${tokens.map(section)}
+      ${tokens.map(section)}${this.renderExtras(state)}
       <span role="status" aria-live="polite" class="live"
         >${this.announcement}</span
       >
@@ -907,6 +1156,30 @@ export class WarDataPager extends WarElement {
       }
       [aria-invalid='true'] {
         border-color: var(--war-color-danger);
+      }
+      .spinner {
+        inline-size: 1em;
+        block-size: 1em;
+        border: 2px solid currentColor;
+        border-inline-end-color: transparent;
+        border-radius: 50%;
+        animation: war-pager-spin 0.8s linear infinite;
+      }
+      .spinner[data-idle] {
+        visibility: hidden;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .spinner {
+          animation-duration: 3s;
+        }
+      }
+      @keyframes war-pager-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      [part='error'] {
+        color: var(--war-color-danger);
       }
       .sentinel {
         inline-size: 1px;
