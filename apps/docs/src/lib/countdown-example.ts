@@ -15,3 +15,17 @@ export { check, choice };
 export const countdownSource = source;
 export const countdownExample = example;
 export const countdown = create;
+
+const list = defineElementExample({
+  tag: 'war-countdown-list',
+  names: {
+    html: 'war-countdown-list',
+    react: 'WarCountdownList',
+    angular: 'war-countdown-list-angular',
+    vue: 'WarCountdownList',
+    blazor: 'WarCountdownList',
+  },
+});
+export const countdownListExample = list.example;
+export const countdownListSource = list.source;
+export const countdownList = list.create;

@@ -35,6 +35,13 @@ type NativeElement = HTMLElement & {
   warningAt?: number | string | undefined;
   dangerAt?: number | string | undefined;
   compact?: boolean;
+  hideWhenFinished?: boolean;
+  earlyAccess?: number | string | undefined;
+  resetOnActivity?: boolean;
+  page?: boolean;
+  progressFrom?: string | number | Date | undefined;
+  showPercent?: boolean;
+  printText?: string | undefined;
   milestones?: string | number[];
   reminders?: string | number[];
   cueAt?: string | number[];
@@ -110,6 +117,17 @@ export const WarCountdown = defineComponent({
       type: null as unknown as PropType<number | string | undefined>,
     },
     compact: { type: Boolean, default: undefined },
+    hideWhenFinished: { type: Boolean, default: undefined },
+    earlyAccess: {
+      type: null as unknown as PropType<number | string | undefined>,
+    },
+    resetOnActivity: { type: Boolean, default: undefined },
+    page: { type: Boolean, default: undefined },
+    progressFrom: {
+      type: null as unknown as PropType<string | number | Date | undefined>,
+    },
+    showPercent: { type: Boolean, default: undefined },
+    printText: { type: null as unknown as PropType<string | undefined> },
     milestones: { type: null as unknown as PropType<string | number[]> },
     reminders: { type: null as unknown as PropType<string | number[]> },
     cueAt: { type: null as unknown as PropType<string | number[]> },
@@ -193,6 +211,18 @@ export const WarCountdown = defineComponent({
         if (props.warningAt !== undefined) node.warningAt = props.warningAt;
         if (props.dangerAt !== undefined) node.dangerAt = props.dangerAt;
         if (props.compact !== undefined) node.compact = props.compact;
+        if (props.hideWhenFinished !== undefined)
+          node.hideWhenFinished = props.hideWhenFinished;
+        if (props.earlyAccess !== undefined)
+          node.earlyAccess = props.earlyAccess;
+        if (props.resetOnActivity !== undefined)
+          node.resetOnActivity = props.resetOnActivity;
+        if (props.page !== undefined) node.page = props.page;
+        if (props.progressFrom !== undefined)
+          node.progressFrom = props.progressFrom;
+        if (props.showPercent !== undefined)
+          node.showPercent = props.showPercent;
+        if (props.printText !== undefined) node.printText = props.printText;
         if (props.milestones !== undefined) node.milestones = props.milestones;
         if (props.reminders !== undefined) node.reminders = props.reminders;
         if (props.cueAt !== undefined) node.cueAt = props.cueAt;

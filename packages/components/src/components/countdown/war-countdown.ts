@@ -136,6 +136,13 @@ export class WarCountdown extends WarElement {
     warningAt: { attribute: 'warning-at' },
     dangerAt: { attribute: 'danger-at' },
     compact: { type: Boolean, reflect: true },
+    hideWhenFinished: { type: Boolean, attribute: 'hide-when-finished' },
+    earlyAccess: { attribute: 'early-access' },
+    resetOnActivity: { type: Boolean, attribute: 'reset-on-activity' },
+    page: { type: Boolean, reflect: true },
+    progressFrom: { attribute: 'progress-from' },
+    showPercent: { type: Boolean, attribute: 'show-percent' },
+    printText: { attribute: 'print-text' },
     milestones: {},
     reminders: {},
     cueAt: { attribute: 'cue-at' },
@@ -161,6 +168,32 @@ export class WarCountdown extends WarElement {
         color: var(--war-countdown-foreground, inherit);
         font-size: var(--war-countdown-font-size, inherit);
         font-variant-numeric: tabular-nums;
+      }
+      [part='print-text'] {
+        display: none;
+      }
+      @media print {
+        [part='print-text'] {
+          display: inline;
+        }
+        [part='base'][data-print-text] [part='value'] {
+          display: none;
+        }
+      }
+      :host([page]) {
+        display: grid;
+        place-items: center;
+        min-block-size: 100dvh;
+        inline-size: 100%;
+        font-size: var(--war-countdown-page-font-size, 3rem);
+        text-align: center;
+      }
+      :host([hidden]) {
+        display: none;
+      }
+      [part='percent'] {
+        font-size: 0.8em;
+        margin-inline-end: 0.4em;
       }
       [part='unit'] {
         display: inline-flex;
@@ -302,6 +335,15 @@ export class WarCountdown extends WarElement {
   declare warningAt: number | string | undefined;
   declare dangerAt: number | string | undefined;
   declare compact: boolean;
+  declare hideWhenFinished: boolean;
+  declare earlyAccess: number | string | undefined;
+  declare resetOnActivity: boolean;
+  declare page: boolean;
+  declare progressFrom: string | number | Date | undefined;
+  declare showPercent: boolean;
+  declare printText: string | undefined;
+  private phase: 'waiting' | 'early' | 'live' | undefined;
+  private lastActivity = 0;
   declare milestones: string | number[];
   declare reminders: string | number[];
   declare cueAt: string | number[];
@@ -359,6 +401,10 @@ export class WarCountdown extends WarElement {
     this.progress = 'none';
     this.layout = 'inline';
     this.compact = false;
+    this.hideWhenFinished = false;
+    this.resetOnActivity = false;
+    this.page = false;
+    this.showPercent = false;
     this.milestones = '';
     this.reminders = '';
     this.cueAt = '';
@@ -405,6 +451,20 @@ export class WarCountdown extends WarElement {
     this.disposables.add(() => {
       doc.removeEventListener('visibilitychange', onVisible);
       this.stopTimer();
+    });
+    const onActivity = (): void => {
+      if (!this.resetOnActivity || this.current !== 'running') return;
+      const now = Date.now();
+      if (now - this.lastActivity < 1000) return;
+      this.lastActivity = now;
+      const warn = parseSpan(this.warningAt) ?? 0;
+      if (this.remainingMs > warn) this.restart();
+    };
+    for (const name of ['pointerdown', 'keydown', 'scroll'])
+      doc.addEventListener(name, onActivity, { passive: true });
+    this.disposables.add(() => {
+      for (const name of ['pointerdown', 'keydown', 'scroll'])
+        doc.removeEventListener(name, onActivity);
     });
     this.openSync();
     this.restore();
@@ -605,6 +665,7 @@ export class WarCountdown extends WarElement {
     if (this.current !== 'running') return;
     this.pausedAt = this.clockNow();
     this.refresh();
+    this.emit('pause', { at: Date.now(), remaining: this.remainingMs });
   }
 
   /** Continues after `pause()`: the deadline moves by the paused time. */
@@ -613,6 +674,7 @@ export class WarCountdown extends WarElement {
     this.shift += this.clockNow() - this.pausedAt;
     this.pausedAt = undefined;
     this.refresh();
+    this.emit('resume', { at: Date.now(), remaining: this.remainingMs });
   }
 
   /** Returns to the start: a duration or stopwatch goes idle, a target restarts. */
@@ -624,6 +686,25 @@ export class WarCountdown extends WarElement {
     this.fired.clear();
     if (this.autostart && this.needsStart()) this.begin();
     this.refresh();
+    this.emit('reset', { at: Date.now() });
+  }
+
+  /** Resets and starts again, for resend timers and session extensions. */
+  restart(): void {
+    this.reset();
+    this.start();
+  }
+
+  /** Auction rule: adds `extendMs` when the time left is within `windowMs`. Returns true when it extended. */
+  extendIfWithin(windowMs: number, extendMs: number): boolean {
+    if (this.current !== 'running' || this.way() !== 'down') return false;
+    const within = parseSpan(windowMs);
+    const by = parseSpan(extendMs);
+    if (within === undefined || by === undefined || this.remainingMs > within)
+      return false;
+    if (!this.add(by)) return false;
+    this.emit('extend', { by, remaining: this.remainingMs });
+    return true;
   }
 
   /** Adds (or, when negative, removes) time. Returns false for an invalid amount. */
@@ -666,8 +747,10 @@ export class WarCountdown extends WarElement {
     const hasFinished = !!this.finishedText || this.hasFinishedSlot();
     const urgency = this.urgency();
     const total = this.totalMs();
-    const share =
+    const left =
       direction === 'down' && total > 0 ? Math.min(ms / total, 1) : 0;
+    const share =
+      this.progressFrom !== undefined && total > 0 ? 1 - left : left;
     return html`<div
         part="base"
         role="timer"
@@ -675,6 +758,7 @@ export class WarCountdown extends WarElement {
         aria-atomic="true"
         aria-label=${ifDefined(this.label || undefined)}
         data-state=${this.current}
+        data-print-text=${ifDefined(this.printText ? '' : undefined)}
         data-urgency=${ifDefined(urgency)}
         data-layout=${this.layout === 'cards' ? 'cards' : 'inline'}
       >
@@ -686,8 +770,20 @@ export class WarCountdown extends WarElement {
             : this.renderValue(ms, direction)
         }
         ${
+          this.printText
+            ? html`<span part="print-text">${this.printText}</span>`
+            : nothing
+        }
+        ${
           finished
             ? html`<span part="action"><slot name="action"></slot></span>`
+            : nothing
+        }
+        ${
+          this.page
+            ? html`<slot name="background"></slot>${
+                  finished ? html`<slot name="reveal"></slot>` : nothing
+                }`
             : nothing
         }
         ${this.renderProgress(share)}
@@ -715,6 +811,9 @@ export class WarCountdown extends WarElement {
   }
 
   private totalMs(): number {
+    const from = parseTarget(this.progressFrom, this.timeZone);
+    if (from !== undefined && this.activeInstant !== undefined)
+      return Math.max(this.activeInstant - from, 0);
     const span = parseSpan(this.duration);
     return this.usesStart() && span !== undefined ? span : this.peakMs;
   }
@@ -723,32 +822,37 @@ export class WarCountdown extends WarElement {
     const mode = enumOr(this.progress, ['ring', 'bar'] as const, undefined);
     if (!mode) return nothing;
     const percent = Math.round(share * 1000) / 10;
-    return mode === 'bar'
-      ? html`<span part="progress" data-kind="bar" aria-hidden="true"
-          ><span part="progress-fill" style="inline-size:${percent}%"></span
-        ></span>`
-      : html`<svg
-          part="progress"
-          data-kind="ring"
-          viewBox="0 0 36 36"
-          aria-hidden="true"
-        >
-          <circle
-            class="track"
-            cx="18"
-            cy="18"
-            r="16"
-            pathLength="100"
-          ></circle>
-          <circle
-            class="fill"
-            cx="18"
-            cy="18"
-            r="16"
-            pathLength="100"
-            stroke-dasharray="${percent} 100"
-          ></circle>
-        </svg>`;
+    const label = this.showPercent
+      ? html`<span part="percent">${Math.round(percent)}%</span>`
+      : nothing;
+    return html`${label}${
+      mode === 'bar'
+        ? html`<span part="progress" data-kind="bar" aria-hidden="true"
+            ><span part="progress-fill" style="inline-size:${percent}%"></span
+          ></span>`
+        : html`<svg
+            part="progress"
+            data-kind="ring"
+            viewBox="0 0 36 36"
+            aria-hidden="true"
+          >
+            <circle
+              class="track"
+              cx="18"
+              cy="18"
+              r="16"
+              pathLength="100"
+            ></circle>
+            <circle
+              class="fill"
+              cx="18"
+              cy="18"
+              r="16"
+              pathLength="100"
+              stroke-dasharray="${percent} 100"
+            ></circle>
+          </svg>`
+    }`;
   }
 
   private renderValue(ms: number, direction: WarCountdownDirection) {
@@ -910,6 +1014,7 @@ export class WarCountdown extends WarElement {
     this.shift = 0;
     this.pausedAt = undefined;
     this.lastSeconds = undefined;
+    this.emit('start', { at: Date.now() });
   }
 
   private clearRun(): void {
@@ -1003,6 +1108,26 @@ export class WarCountdown extends WarElement {
 
   private nextState: WarCountdownState = 'idle';
 
+  /** `waiting`, `early` (within `early-access` of the target) or `live` (finished). */
+  private updatePhase(direction: WarCountdownDirection): void {
+    if (direction !== 'down') return;
+    const early = parseSpan(this.earlyAccess);
+    const next =
+      this.current === 'finished'
+        ? 'live'
+        : early !== undefined &&
+            this.current === 'running' &&
+            this.remainingMs <= early
+          ? 'early'
+          : 'waiting';
+    if (next === this.phase) return;
+    const previous = this.phase;
+    this.phase = next;
+    this.setAttribute('data-phase', next);
+    if (previous !== undefined)
+      this.emit('phase-change', { phase: next, previous });
+  }
+
   /** Applies the evaluated state, emits events, announces thresholds and arms the timer. */
   private settle(): void {
     const previous = this.current;
@@ -1010,6 +1135,11 @@ export class WarCountdown extends WarElement {
     const direction = this.way();
     this.current = next;
     this.setAttribute('data-state', next);
+    this.toggleAttribute(
+      'hidden',
+      this.hideWhenFinished && next === 'finished',
+    );
+    this.updatePhase(direction);
     if (this.pendingTargetEvent) {
       this.pendingTargetEvent = false;
       this.emit<WarCountdownTargetDetail>('target-change', {
