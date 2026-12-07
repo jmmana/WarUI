@@ -114,6 +114,7 @@ export interface ComputedColumns<TRow extends object> {
 export declare function createComputedColumns<TRow extends object>(options: ComputedColumnsOptions<TRow>): ComputedColumns<TRow>;",
   "create-grid.d.ts": "import { type GridPrintOptions, type GridPrintResult } from './print-layout.js';
 import { type ImportBatchChange, type ImportCommitOptions, type ImportCommitSummary, type ImportUndoState } from './import-commit.js';
+import { type DroppedFeature, type DroppedReport, type DroppedReportOptions } from './dropped-features.js';
 import type { ImportCell, ImportTable } from './import-table.js';
 import { type InferTypesOptions, type TypeInference } from './type-inference.js';
 import { type FeatureApi, type GridFeature } from './features.js';
@@ -397,6 +398,12 @@ export interface GridApi<TRow extends object> {
     undoImport(): boolean;
     /** GRID-A20-F41: proposes a type for each imported column and emits \`typesInferred\`. */
     inferColumnTypes(data: ImportTable | readonly (readonly ImportCell[])[], options?: InferTypesOptions): TypeInference;
+    /**
+     * GRID-A20-F42: groups what an import or export could not carry over, logs it
+     * in development builds, emits \`featuresDropped\` and returns the report.
+     * With \`failOnDrop\` it throws \`DroppedFeaturesError\` (the event still fires).
+     */
+    reportDroppedFeatures(operation: 'import' | 'export', items: readonly DroppedFeature[], options?: DroppedReportOptions): DroppedReport;
     getImportUndoState(): ImportUndoState;
     validate(): Promise<ValidationSummary>;
     validateCell(rowId: string, columnId: string, value: unknown): Promise<CellValidationResult>;
@@ -850,6 +857,56 @@ export interface Diagnostics {
 export declare function createDiagnostics(options?: DiagnosticsOptions): Diagnostics;
 /** Serialises a report for local download. Never sent anywhere by the grid. */
 export declare function exportDiagnosticsJson(report: DiagnosticsReport): string;",
+  "dropped-features.d.ts": "/**
+ * GRID-A20-F42: what an import could not read or an export could not write.
+ * \`scanXlsxDropped\` lists the unsupported parts of a workbook (charts, pivot
+ * tables, macros, images, notes, conditional formatting...);
+ * \`droppedFromExportWarnings\` maps export warnings; \`buildDroppedReport\`
+ * groups, logs in development builds and can abort with \`failOnDrop\`.
+ */
+export interface DroppedFeature {
+    /** Kind of feature, for example \`chart\`, \`pivot table\`, \`macro\`. */
+    readonly feature: string;
+    /** Sheet, part or column where it was found. */
+    readonly location: string;
+    readonly reason: string;
+}
+export interface DroppedGroup {
+    readonly feature: string;
+    readonly count: number;
+    readonly locations: readonly string[];
+}
+export interface DroppedReport {
+    readonly operation: 'import' | 'export';
+    readonly items: readonly DroppedFeature[];
+    readonly groups: readonly DroppedGroup[];
+    readonly total: number;
+    /** "3 features were not carried over: 2 chart, 1 macro." or "Nothing was dropped." */
+    readonly summary: string;
+}
+export interface DroppedReportOptions {
+    /** Throw \`DroppedFeaturesError\` when anything was dropped. Default false. */
+    readonly failOnDrop?: boolean;
+    /** Console warnings; default: on in development builds. */
+    readonly warn?: boolean | ((message: string) => void);
+}
+export declare class DroppedFeaturesError extends Error {
+    readonly report: DroppedReport;
+    constructor(report: DroppedReport);
+}
+export declare function buildDroppedReport(operation: 'import' | 'export', items: readonly DroppedFeature[], options?: DroppedReportOptions): DroppedReport;
+/** Lists the parts of an .xlsx that the importer does not carry over. Never executes anything. */
+export declare function scanXlsxDropped(input: ArrayBuffer | Uint8Array, options?: {
+    readonly maxBytes?: number;
+}): DroppedFeature[];
+/** Maps export warnings (\`{ code, columnId? }\`) to dropped features. Unknown codes are kept as-is. */
+export declare function droppedFromExportWarnings(warnings: readonly {
+    readonly code: string;
+    readonly columnId?: string;
+}[]): DroppedFeature[];
+export interface DroppedFeaturesEvent extends DroppedReport {
+    readonly source: string;
+}",
   "events.d.ts": "import type { GridAfterPrintEvent, GridBeforePrintEvent } from './print-layout.js';
 import type { InvariantViolation } from './dev-diagnostics.js';
 import type { GridGroupExpansion } from './grouping.js';
@@ -858,6 +915,7 @@ import type { RowModelStage } from './pipeline.js';
 import type { ImportCommittedEvent } from './import-commit.js';
 import type { StreamImportProgress } from './streaming-import.js';
 import type { GridFileDropEvent } from './file-drop.js';
+import type { DroppedFeaturesEvent } from './dropped-features.js';
 import type { TypesInferredEvent } from './type-inference.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
@@ -915,6 +973,7 @@ export interface GridEventMap extends LifecycleEvents {
     importProgress: StreamImportProgress;
     fileDrop: GridFileDropEvent;
     typesInferred: TypesInferredEvent;
+    featuresDropped: DroppedFeaturesEvent;
     sortChanged: {
         readonly sort: readonly GridSort[];
     };
@@ -2226,6 +2285,50 @@ export interface GridLocale {
 }
 /** Locale selection and message lookup for built-in grid strings. */
 export declare function createGridLocale(options?: GridLocaleOptions): GridLocale;",
+  "ndjson.d.ts": "import type { ImportTable } from './import-table.js';
+import type { GridApi } from './create-grid.js';
+import type { ExportResult } from './export-output.js';
+import type { JsonExportOptions } from './json-export.js';
+/**
+ * GRID-A20-F47: newline-delimited JSON. One JSON object per line; blank lines
+ * are ignored, lines with extra fields add columns, invalid lines are
+ * reported with their 1-based line number.
+ */
+export interface NdjsonLineError {
+    readonly line: number;
+    readonly message: string;
+}
+export interface NdjsonImportOptions {
+    /** \`skip\` (default) reports and skips invalid lines; \`fail\` throws on the first. */
+    readonly onInvalid?: 'skip' | 'fail';
+    /** Called once per invalid line, as soon as it is found. */
+    readonly onError?: (error: NdjsonLineError) => void;
+    /** Aborts a long stream; \`importNdjson\` rejects with the signal's reason. */
+    readonly signal?: AbortSignal;
+}
+export interface NdjsonImportResult {
+    readonly table: ImportTable;
+    readonly errors: readonly NdjsonLineError[];
+    /** Non-empty lines read, valid or not. */
+    readonly lineCount: number;
+}
+export declare class NdjsonImportError extends Error {
+    readonly line: number;
+    readonly reason: string;
+    constructor(line: number, reason: string);
+}
+export type NdjsonSource = string | ArrayBuffer | Uint8Array | ReadableStream<string | Uint8Array> | AsyncIterable<string | Uint8Array>;
+export declare function importNdjson(source: NdjsonSource, options?: NdjsonImportOptions): Promise<NdjsonImportResult>;
+/** Synchronous variant for text already in memory. */
+export declare function parseNdjson(text: string, options?: NdjsonImportOptions): NdjsonImportResult;
+/**
+ * One JSON object per line with the export column settings (\`exportable\`,
+ * \`exportHeader\`, \`exportValueGetter\`). Goes through \`runExport\`, so lifecycle
+ * events and \`output\` targets apply; the default output is \`string\`.
+ */
+export declare function exportNdjson<TRow extends object>(grid: Pick<GridApi<TRow>, 'runExport'>, options?: Omit<JsonExportOptions, 'format'> & {
+    readonly output?: 'string' | 'blob' | 'download';
+}): Promise<ExportResult>;",
   "pdf-export.d.ts": "/**
  * GRID-A20-F13: zero-dependency PDF export. A deterministic layout model
  * paginates the normalized export model (F23) into pages with a title,

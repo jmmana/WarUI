@@ -10,6 +10,13 @@ import {
   type ImportCommitSummary,
   type ImportUndoState,
 } from './import-commit.js';
+import {
+  buildDroppedReport,
+  DroppedFeaturesError,
+  type DroppedFeature,
+  type DroppedReport,
+  type DroppedReportOptions,
+} from './dropped-features.js';
 import type { ImportCell, ImportTable } from './import-table.js';
 import {
   inferColumnTypes,
@@ -542,6 +549,16 @@ export interface GridApi<TRow extends object> {
     data: ImportTable | readonly (readonly ImportCell[])[],
     options?: InferTypesOptions,
   ): TypeInference;
+  /**
+   * GRID-A20-F42: groups what an import or export could not carry over, logs it
+   * in development builds, emits `featuresDropped` and returns the report.
+   * With `failOnDrop` it throws `DroppedFeaturesError` (the event still fires).
+   */
+  reportDroppedFeatures(
+    operation: 'import' | 'export',
+    items: readonly DroppedFeature[],
+    options?: DroppedReportOptions,
+  ): DroppedReport;
   getImportUndoState(): ImportUndoState;
   validate(): Promise<ValidationSummary>;
   validateCell(
@@ -2182,6 +2199,17 @@ function createGridCore<TRow extends object>(
       const inference = inferColumnTypes(data, inferOptions);
       events.emit('typesInferred', { ...inference, source: 'grid' });
       return inference;
+    },
+    reportDroppedFeatures(operation, items, reportOptions) {
+      active();
+      const report = buildDroppedReport(operation, items, {
+        ...reportOptions,
+        failOnDrop: false,
+      });
+      events.emit('featuresDropped', { ...report, source: 'grid' });
+      if (reportOptions?.failOnDrop && report.total)
+        throw new DroppedFeaturesError(report);
+      return report;
     },
     getImportUndoState: () => (active(), importer.undoState()),
     validate() {
