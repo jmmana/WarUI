@@ -6,6 +6,7 @@ import {
   type TextFilterOperator,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Person {
   id: number;
@@ -95,75 +96,21 @@ export default {
     let operator: TextFilterOperator = 'contains';
     let filters: ColumnFilters | undefined;
     let grid: ReturnType<typeof createGrid<Person>> | undefined;
+    let demo: ReturnType<typeof mountGridDemo<Person>> | undefined;
+    let extras = new Map<string, { el: HTMLElement; sync: () => void }>();
 
-    const restrict = doc.createElement('fieldset');
-    const legend = doc.createElement('legend');
-    legend.textContent = 'Available operators';
-    restrict.append(legend);
-    for (const op of textFilterOperators) {
-      const input = doc.createElement('input');
-      input.type = 'checkbox';
-      input.checked = true;
-      const label = doc.createElement('label');
-      label.append(input, ` ${op}`);
-      input.addEventListener('change', () => {
-        if (input.checked) allowed.add(op);
-        else allowed.delete(op);
-        build();
-      });
-      restrict.append(label);
-    }
-    const defaultSelect = doc.createElement('select');
-    for (const op of textFilterOperators) defaultSelect.add(new Option(op, op));
-    const defaultLabel = doc.createElement('label');
-    defaultLabel.append('Default operator ', defaultSelect);
-    defaultSelect.addEventListener('change', () => {
-      defaultOperator = defaultSelect.value as TextFilterOperator;
-      operator = defaultOperator;
-      build();
-    });
     const warning = doc.createElement('p');
     warning.setAttribute('role', 'alert');
-    const readout = doc.createElement('output');
-    readout.setAttribute('role', 'status');
-    readout.setAttribute('aria-label', 'Filter result');
-    const json = doc.createElement('pre');
-    json.setAttribute('aria-label', 'Filter model');
-    const table = doc.createElement('div');
-    table.setAttribute('role', 'grid');
-    table.setAttribute('aria-label', 'People');
-    const head = doc.createElement('div');
-    head.setAttribute('role', 'rowgroup');
-    const body = doc.createElement('div');
-    body.setAttribute('role', 'rowgroup');
-
-    const rowEl = (...cells: HTMLElement[]) => {
-      const row = doc.createElement('div');
-      row.setAttribute('role', 'row');
-      row.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr)';
-      row.append(...cells);
-      return row;
-    };
-    const cell = (role: string, text: string) => {
-      const el = doc.createElement('div');
-      el.setAttribute('role', role);
-      el.textContent = text;
-      el.style.cssText = 'padding:2px 6px;min-width:0';
-      return el;
-    };
+    let readout: HTMLOutputElement | undefined;
+    let json: HTMLPreElement | undefined;
 
     const operatorMenu = (current: ColumnFilters, columnId: string) => {
-      const cellData = current
-        .getFilterRow()
-        .find((c) => c.columnId === columnId);
       const wrap = doc.createElement('span');
       wrap.style.position = 'relative';
       const button = doc.createElement('button');
       button.type = 'button';
-      button.textContent = current.getFilterOperator(columnId);
       button.setAttribute('aria-haspopup', 'listbox');
       button.setAttribute('aria-expanded', 'false');
-      button.setAttribute('aria-label', cellData?.operatorLabel ?? '');
       const list = doc.createElement('ul');
       list.setAttribute('role', 'listbox');
       list.setAttribute(
@@ -173,7 +120,7 @@ export default {
       list.tabIndex = -1;
       list.hidden = true;
       list.style.cssText =
-        'position:absolute;z-index:2;margin:0;padding:2px;list-style:none;background:Canvas;border:1px solid #8886';
+        'position:absolute;inset-inline-end:0;z-index:5;margin:0;padding:4px;list-style:none;background:var(--wgd-bg);color:var(--wgd-fg);border:1px solid var(--wgd-strong-line);border-radius:6px;font-size:12px;white-space:nowrap';
       let activeIndex = 0;
       const options = current.getAvailableOperators(columnId);
       const items = options.map((op) => {
@@ -181,6 +128,7 @@ export default {
         li.setAttribute('role', 'option');
         li.textContent = op;
         li.id = `a10f02-${columnId}-${op}`;
+        li.style.cssText = 'padding:2px 8px;cursor:pointer';
         li.addEventListener('click', () => choose(op));
         return li;
       });
@@ -203,12 +151,8 @@ export default {
       const choose = (op: TextFilterOperator) => {
         operator = op;
         current.setFilterOperator(columnId, op);
-        renderHead();
-        renderBody();
-        const next = head.querySelector<HTMLButtonElement>(
-          'button[aria-haspopup]',
-        );
-        next?.focus();
+        close(true);
+        update();
       };
       const open = () => {
         activeIndex = Math.max(0, options.indexOf(operator));
@@ -238,61 +182,66 @@ export default {
         mark();
       });
       wrap.append(button, list);
-      return { wrap, open };
+      const sync = () => {
+        const cell = current
+          .getFilterRow()
+          .find((c) => c.columnId === columnId);
+        button.textContent = current.getFilterOperator(columnId);
+        button.setAttribute('aria-label', cell?.operatorLabel ?? '');
+      };
+      return { wrap, open, sync };
     };
 
-    const renderHead = () => {
-      const current = filters;
-      if (!current) return;
-      head.replaceChildren(
-        rowEl(...ids.map((id) => cell('columnheader', headers[id]))),
-      );
-      head.append(
-        rowEl(
-          ...current.getFilterRow().map((c) => {
-            const holder = cell('gridcell', '');
-            if (!c.filterable) return holder;
-            const input = doc.createElement('input');
-            input.type = 'search';
-            input.setAttribute('aria-label', c.label);
-            input.value = c.value;
-            input.style.minWidth = '0';
-            input.addEventListener('input', () => {
-              value = input.value;
-              current.setFilter(c.columnId, input.value);
-              renderBody();
-            });
-            holder.append(input);
-            if (c.columnId === 'email') {
-              const menu = operatorMenu(current, c.columnId);
-              input.addEventListener('keydown', (event) => {
-                if (event.altKey && event.key === 'ArrowDown') {
-                  event.preventDefault();
-                  menu.open();
-                }
-              });
-              holder.append(menu.wrap);
-            }
-            return holder;
-          }),
-        ),
-      );
+    const makeExtra = (current: ColumnFilters, columnId: string) => {
+      const holder = doc.createElement('span');
+      holder.style.cssText =
+        'display:flex;gap:4px;align-items:center;flex:1;min-inline-size:0';
+      const input = doc.createElement('input');
+      input.type = 'search';
+      input.addEventListener('input', () => {
+        value = input.value;
+        current.setFilter(columnId, input.value);
+        update();
+      });
+      holder.append(input);
+      let menu: ReturnType<typeof operatorMenu> | undefined;
+      if (columnId === 'email') {
+        menu = operatorMenu(current, columnId);
+        input.addEventListener('keydown', (event) => {
+          if (event.altKey && event.key === 'ArrowDown') {
+            event.preventDefault();
+            menu?.open();
+          }
+        });
+        holder.append(menu.wrap);
+      }
+      return {
+        el: holder,
+        sync: () => {
+          const cell = current
+            .getFilterRow()
+            .find((c) => c.columnId === columnId);
+          if (cell) {
+            input.setAttribute('aria-label', cell.label);
+            if (input.value !== cell.value) input.value = cell.value;
+          }
+          menu?.sync();
+        },
+      };
     };
-    const renderBody = () => {
+
+    function update() {
       if (!filters || !grid) return;
-      const rows = grid.getVisibleRows();
-      body.replaceChildren(
-        ...rows.map((p) =>
-          rowEl(...ids.map((id) => cell('gridcell', String(p[id])))),
-        ),
-      );
-      readout.value = `${filters.getDisplayedRowCount()} of ${people.length} rows`;
-      json.textContent = JSON.stringify(
-        filters.getFilterModel('email') ?? null,
-        null,
-        2,
-      );
-    };
+      readout &&
+        (readout.value = `${filters.getDisplayedRowCount()} of ${people.length} rows`);
+      if (json)
+        json.textContent = JSON.stringify(
+          filters.getFilterModel('email') ?? null,
+          null,
+          2,
+        );
+      demo?.refresh();
+    }
     function build() {
       grid?.dispose();
       warning.textContent = '';
@@ -300,7 +249,12 @@ export default {
       grid = createGrid<Person>({
         batching: 'sync',
         rows: people,
-        columns: ids.map((id) => ({ id, field: id })),
+        columns: ids.map((id) => ({
+          id,
+          field: id,
+          header: headers[id],
+          width: 260,
+        })),
         getRowId: (row) => row.id,
       });
       const fallback = operators.includes(defaultOperator)
@@ -329,11 +283,53 @@ export default {
         : (available[0] ?? 'contains');
       filters.setFilterOperator('email', operator);
       filters.setFilter('email', value);
-      renderHead();
-      renderBody();
+      extras = new Map();
+      if (demo) demo.setGrid(grid);
+      update();
     }
-    table.append(head, body);
-    target.append(restrict, defaultLabel, warning, readout, table, json);
+
+    const initial = createGrid<Person>({
+      batching: 'sync',
+      rows: people,
+      columns: ids.map((id) => ({ id, field: id, header: headers[id] })),
+      getRowId: (row) => row.id,
+    });
+    demo = mountGridDemo(target, {
+      grid: initial,
+      label: 'People',
+      selection: 'none',
+      editable: [],
+      height: 300,
+      headerExtras: (columnId) => {
+        if (!filters) return undefined;
+        let extra = extras.get(columnId);
+        if (!extra) {
+          extra = makeExtra(filters, columnId);
+          extras.set(columnId, extra);
+        }
+        extra.sync();
+        return extra.el;
+      },
+    });
+    for (const op of textFilterOperators)
+      demo.toggle(op, true, (on) => {
+        if (on) allowed.add(op);
+        else allowed.delete(op);
+        build();
+      });
+    demo.select(
+      'Default operator',
+      textFilterOperators.map((op) => [op, op] as const),
+      (v) => {
+        defaultOperator = v as TextFilterOperator;
+        operator = defaultOperator;
+        build();
+      },
+    );
+    demo.panel.append(warning);
+    readout = demo.output('Filter result', '', 'Filter result');
+    json = demo.code('Email filter model');
+    json.setAttribute('aria-label', 'Filter model');
     build();
   },
 } satisfies Example;
