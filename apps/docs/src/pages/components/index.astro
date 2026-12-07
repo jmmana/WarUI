@@ -1,71 +1,87 @@
 ---
-import Docs from '../../layouts/Docs.astro';
-import {
-  STATUS_LABEL,
-  componentPath,
-  componentStatus,
-  components,
-  examplesByComponent,
-  families,
-  gridTotals,
-  slugOf,
-} from '../../lib/portal.js';
+import Site from '../../layouts/Site.astro';
+import { catalogTotals, familyOrder, progress } from '../../lib/progress.js';
+import { STATUS_LABEL, examplesByComponent, href, slugOf } from '../../lib/portal.js';
 
-const note = (name: string) => {
-  if (name === 'WarGrid') return `${gridTotals.shipped} of ${gridTotals.total} features shipped`;
-  const count = examplesByComponent.get(slugOf(name))?.length ?? 0;
-  return count ? `${count} live example${count === 1 ? '' : 's'}` : 'Specified in the backlog';
+const pathOf = (item: (typeof progress)[number]): string => {
+  const slug = item.folder && examplesByComponent.has(item.folder) ? item.folder : slugOf(item.name);
+  return href(`/components/${slug}/`);
 };
+const t = catalogTotals;
+const counts = { all: t.components, available: t.available, progress: t.inProgress, planned: t.planned };
 ---
-<Docs title="Components" description="Every WarUI component, grouped by family, with its real shipping status.">
-  <div class="page-head">
-    <div>
-      <p class="eyebrow">Catalog</p>
+<Site v2 title="Components" current="components" description="Every WarUI component with its number and real progress.">
+  <main id="main" tabindex="-1" class="catalog">
+    <div class="cat-head">
       <h1>Components</h1>
-      <p>{components.length} components in {families.length} families. Status comes from shipped live examples: <strong>Available</strong> components are ready to use, <strong>In progress</strong> ones already have working features, and <strong>Planned</strong> ones are specified but have no code yet.</p>
+      <p class="cat-total">
+        <strong>{t.components}</strong> components · <strong>{t.available}</strong> available · <strong>{t.inProgress}</strong> in progress · <strong>{t.planned}</strong> planned ·{' '}
+        <strong>{t.featuresDone}</strong> of <strong>{t.featuresPlanned}</strong> features developed ({t.pct.toFixed(1)}%)
+      </p>
+      <div class="cat-bar total" role="img" aria-label={`${t.featuresDone} of ${t.featuresPlanned} features developed`}><i style={`width:${t.pct}%`}></i></div>
     </div>
-  </div>
-  <div class="chips" role="group" aria-label="Filter components by status">
-    {['all', 'available', 'progress', 'planned'].map((status) => (
-      <button type="button" class="chip" data-filter={status} aria-pressed={status === 'all' ? 'true' : 'false'}>
-        {status === 'all' ? 'All' : STATUS_LABEL[status as 'available']}
-      </button>
-    ))}
-  </div>
-  {families.map((family) => (
-    <section class="family" id={family.id.toLowerCase()} aria-labelledby={`h-${family.id}`}>
-      <h2 id={`h-${family.id}`}>{family.name} <small>{family.id} · {family.count}</small></h2>
-      <div class="cards">
-        {components.filter((component) => component.family === family.id).map((component) => {
-          const status = componentStatus(component.name);
-          return (
-            <a class:list={['card', status, { flagship: component.name === 'WarGrid' }]} data-status={status}
-              href={componentPath(slugOf(component.name))}>
-              <span class="top"><span class="name">{component.name}</span><span class={`pill s-${status}`}>{STATUS_LABEL[status]}</span></span>
-              {component.name === 'WarGrid' && (
-                <span class="meter" aria-hidden="true"><i style={`width:${(gridTotals.shipped / gridTotals.total) * 100}%`}></i></span>
-              )}
-              <span class="note">{note(component.name)}</span>
-            </a>
-          );
-        })}
+    <div class="cat-tools">
+      <label class="cat-search">
+        <span>Search by name or number</span>
+        <input type="search" data-cat-search placeholder="WarGrid, 001, c001" autocomplete="off" />
+      </label>
+      <div class="cat-chips" role="group" aria-label="Filter components by status">
+        {(['all', 'available', 'progress', 'planned'] as const).map((status) => (
+          <button type="button" class="chip" data-filter={status} aria-pressed={status === 'all' ? 'true' : 'false'}>
+            {status === 'all' ? 'All' : STATUS_LABEL[status]} <span class="n">{counts[status]}</span>
+          </button>
+        ))}
       </div>
-    </section>
-  ))}
-</Docs>
+    </div>
+    <p class="sr-only" role="status" aria-live="polite" data-cat-status></p>
+    {familyOrder.map((family, index) => (
+      <section class="cat-family" aria-labelledby={`fam-${index}`}>
+        <h2 id={`fam-${index}`}>{family} <small>{progress.filter((item) => item.family === family).length}</small></h2>
+        <div class="cat-cards">
+          {progress.filter((item) => item.family === family).map((item) => (
+            <a class={`cat-card s-${item.status}`} data-status={item.status}
+              data-search={`${item.name} ${item.number ?? ''} c${item.number ?? ''}`.toLowerCase()} href={pathOf(item)}>
+              <span class="cat-top">
+                {item.number && <span class="cat-no">{item.number}</span>}
+                <span class="cat-name">{item.name}</span>
+              </span>
+              <span class="cat-mid">
+                <span class={`pill s-${item.status}`}>{STATUS_LABEL[item.status]}</span>
+                <span class="cat-count">{item.done} / {item.planned} features</span>
+              </span>
+              <span class="cat-bar" aria-hidden="true"><i style={`width:${item.pct}%`}></i></span>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+  </main>
+</Site>
 
 <script>
   const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+  const search = document.querySelector<HTMLInputElement>('[data-cat-search]');
+  const status = document.querySelector<HTMLElement>('[data-cat-status]');
+  let filter = 'all';
+  function apply(): void {
+    const query = (search?.value ?? '').trim().toLowerCase();
+    let shown = 0;
+    for (const card of document.querySelectorAll<HTMLElement>('.cat-card')) {
+      const match = (filter === 'all' || card.dataset.status === filter) && (!query || (card.dataset.search ?? '').includes(query));
+      card.hidden = !match;
+      if (match) shown += 1;
+    }
+    for (const section of document.querySelectorAll<HTMLElement>('.cat-family')) {
+      section.hidden = ![...section.querySelectorAll<HTMLElement>('.cat-card')].some((card) => !card.hidden);
+    }
+    if (status) status.textContent = `${shown} component${shown === 1 ? '' : 's'} shown.`;
+  }
   for (const chip of chips) {
     chip.addEventListener('click', () => {
-      const filter = chip.dataset.filter;
+      filter = chip.dataset.filter ?? 'all';
       for (const other of chips) other.setAttribute('aria-pressed', String(other === chip));
-      for (const card of document.querySelectorAll<HTMLElement>('.card[data-status]')) {
-        card.hidden = filter !== 'all' && card.dataset.status !== filter;
-      }
-      for (const section of document.querySelectorAll<HTMLElement>('section.family')) {
-        section.hidden = ![...section.querySelectorAll<HTMLElement>('.card')].some((card) => !card.hidden);
-      }
+      apply();
     });
   }
+  search?.addEventListener('input', apply);
 </script>

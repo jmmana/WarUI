@@ -1,5 +1,8 @@
 ---
 import Docs from '../../../layouts/Docs.astro';
+import { featureNumber } from '../../../lib/numbering.js';
+import { featureHref } from '../../../lib/feature-urls.js';
+import { progressByName } from '../../../lib/progress.js';
 import {
   STATUS_LABEL,
   areaStats,
@@ -29,9 +32,12 @@ const family = families.find((item) => item.id === entry?.family);
 const status = entry ? componentStatus(entry.name) : 'progress';
 const list = examplesByComponent.get(slug) ?? [];
 const isGrid = slug === 'grid';
-const pct = ((gridTotals.shipped / gridTotals.total) * 100).toFixed(1);
+const wg = progressByName.get('WarGrid');
+const gridDone = wg?.done ?? 0;
+const gridPlanned = wg?.planned ?? gridTotals.total;
+const pct = ((gridDone / gridPlanned) * 100).toFixed(1);
 ---
-<Docs title={name} component={slug} description={isGrid ? `WarGrid: ${gridTotals.total} features across 31 capability areas.` : undefined}>
+<Docs v2 title={name} component={slug} description={isGrid ? `WarGrid: ${gridTotals.total} features across 31 capability areas.` : undefined}>
   <nav class="crumbs" aria-label="Breadcrumb"><a href={href('/components/')}>Components</a><span aria-hidden="true">/</span>{family && <><a href={href(`/components/#${family.id.toLowerCase()}`)}>{family.name}</a><span aria-hidden="true">/</span></>}<span>{name}</span></nav>
   <div class="page-head">
     <div>
@@ -44,10 +50,10 @@ const pct = ((gridTotals.shipped / gridTotals.total) * 100).toFixed(1);
     </div>
     {isGrid && (
       <div class="progress-card">
-        <span class="eyebrow">Shipped</span><br />
+        <span class="eyebrow">Developed</span><br />
         <b>{pct}%</b>
-        <div class="meter" role="img" aria-label={`${gridTotals.shipped} of ${gridTotals.total} features shipped`}><i style={`width:${pct}%`}></i></div>
-        <small>{gridTotals.shipped} shipped · {gridTotals.total - gridTotals.shipped} planned · {gridTotals.total} total</small>
+        <div class="meter" role="img" aria-label={`${gridDone} of ${gridPlanned} features developed`}><i style={`width:${pct}%`}></i></div>
+        <small>{gridDone} developed · {gridPlanned - gridDone} planned · {gridPlanned} total</small>
       </div>
     )}
   </div>
@@ -61,7 +67,7 @@ const pct = ((gridTotals.shipped / gridTotals.total) * 100).toFixed(1);
           return (
             <details class="area" open={index === 0}>
               <summary>
-                <span class="tag">{area.code}</span>
+                
                 <span class="t">{area.title}</span>
                 <span class="meter" aria-hidden="true"><i style={`width:${(stats.done / Math.max(stats.total, 1)) * 100}%`}></i></span>
                 <span class="n">{stats.done}/{stats.total}</span>
@@ -70,9 +76,9 @@ const pct = ((gridTotals.shipped / gridTotals.total) * 100).toFixed(1);
                 {specs.filter((spec) => spec.area === area.code).map((spec) => {
                   const state = featureStatus(spec.id);
                   return (
-                    <li><a class={state} href={featurePath('grid', spec.id)}>
+                    <li><a class={state} href={featureHref('grid', spec.id)}>
                       <span class:list={['dot', state]} aria-hidden="true"></span>
-                      <span class="fid">{spec.id}</span><span>{spec.title}</span><span class="tag">{spec.priority}</span>
+                      <span class="fid">{featureNumber(spec.id, 'WarGrid')?.featureNo}</span><span>{spec.title}</span><span class="tag">{spec.priority}</span>
                       <span class="sr-only">{STATUS_LABEL[state]}</span>
                     </a></li>
                   );
