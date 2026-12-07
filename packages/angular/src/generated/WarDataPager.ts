@@ -21,7 +21,7 @@ type NativeElement = HTMLElement & {
   loading?: boolean;
   controlled?: boolean;
   keepPosition?: 'first-item' | 'start';
-  resetOn?: 'change' | 'never';
+  resetOn?: 'change' | 'never' | 'filter' | 'sort';
   resetKey?: string | undefined;
   clamp?: boolean;
   pageBase?: 0 | 1;
@@ -51,6 +51,18 @@ type NativeElement = HTMLElement & {
   updatedAt?: string | number | undefined;
   maxRecommended?: number;
   filteredTotal?: number | undefined;
+  forId?: string | undefined;
+  syncUrl?: boolean;
+  group?: string | undefined;
+  sortKey?: string | undefined;
+  filterKey?: string | undefined;
+  cache?: number;
+  cacheTtl?: number;
+  prefetch?: boolean;
+  virtual?: boolean;
+  exportOptions?: string | undefined;
+  persistKey?: string | undefined;
+  config?: Record<string, unknown> | undefined;
 };
 
 @Component({
@@ -65,6 +77,14 @@ type NativeElement = HTMLElement & {
       (war-page-retry)="handleonPageRetry($event)"
       (war-page-refresh)="handleonPageRefresh($event)"
       (war-selection-clear)="handleonSelectionClear($event)"
+      (war-pagechange)="handleonPagechange($event)"
+      (war-sizechange)="handleonSizechange($event)"
+      (war-interaction)="handleonInteraction($event)"
+      (war-export)="handleonExport($event)"
+      (war-page-prefetch)="handleonPagePrefetch($event)"
+      (war-page-prefetch-cancel)="handleonPagePrefetchCancel($event)"
+      (war-page-rows)="handleonPageRows($event)"
+      (war-config-error)="handleonConfigError($event)"
       (war-page-change)="handleonPageChange($event)"
       (war-page-changed)="handleonPageChanged($event)"
       (war-page-correct)="handleonPageCorrect($event)"
@@ -84,7 +104,7 @@ export class WarDataPager {
   readonly loading = input<boolean>();
   readonly controlled = input<boolean>();
   readonly keepPosition = input<'first-item' | 'start'>();
-  readonly resetOn = input<'change' | 'never'>();
+  readonly resetOn = input<'change' | 'never' | 'filter' | 'sort'>();
   readonly resetKey = input<string | undefined>();
   readonly clamp = input<boolean>();
   readonly pageBase = input<0 | 1>();
@@ -116,11 +136,78 @@ export class WarDataPager {
   readonly updatedAt = input<string | number | undefined>();
   readonly maxRecommended = input<number>();
   readonly filteredTotal = input<number | undefined>();
+  readonly forId = input<string | undefined>();
+  readonly syncUrl = input<boolean>();
+  readonly group = input<string | undefined>();
+  readonly sortKey = input<string | undefined>();
+  readonly filterKey = input<string | undefined>();
+  readonly cache = input<number>();
+  readonly cacheTtl = input<number>();
+  readonly prefetch = input<boolean>();
+  readonly virtual = input<boolean>();
+  readonly exportOptions = input<string | undefined>();
+  readonly persistKey = input<string | undefined>();
+  readonly config = input<Record<string, unknown> | undefined>();
   readonly pageError =
     output<CustomEvent<{ requestId: number; page: number; message: string }>>();
   readonly pageRetry = output<CustomEvent<{ page: number }>>();
   readonly pageRefresh = output<CustomEvent<Record<string, never>>>();
   readonly selectionClear = output<CustomEvent<Record<string, never>>>();
+  readonly pagechange =
+    output<
+      CustomEvent<{
+        page: number;
+        pageSize: number;
+        previousPage: number;
+        previousPageSize: number;
+        reason: string;
+        source: string;
+        total: number | undefined;
+        range: { first: number; last: number; count: number } | undefined;
+      }>
+    >();
+  readonly sizechange =
+    output<
+      CustomEvent<{
+        page: number;
+        pageSize: number;
+        previousPage: number;
+        previousPageSize: number;
+        reason: string;
+        source: string;
+        total: number | undefined;
+        range: { first: number; last: number; count: number } | undefined;
+      }>
+    >();
+  readonly interaction =
+    output<
+      CustomEvent<{
+        kind: string;
+        control: string;
+        page: number;
+        pageSize: number;
+      }>
+    >();
+  readonly export =
+    output<
+      CustomEvent<{
+        scope: 'page' | 'all';
+        page: number;
+        pageSize: number;
+        total: number | undefined;
+      }>
+    >();
+  readonly pagePrefetch =
+    output<
+      CustomEvent<{
+        page: number;
+        pageSize: number;
+        cursor: string | undefined;
+      }>
+    >();
+  readonly pagePrefetchCancel = output<CustomEvent<Record<string, never>>>();
+  readonly pageRows = output<CustomEvent<{ rows: number }>>();
+  readonly configError = output<CustomEvent<{ keys: string[] }>>();
   readonly pageChange =
     output<
       CustomEvent<{
@@ -247,6 +334,30 @@ export class WarDataPager {
       if (maxRecommended !== undefined) control.maxRecommended = maxRecommended;
       const filteredTotal = this.filteredTotal();
       if (filteredTotal !== undefined) control.filteredTotal = filteredTotal;
+      const forId = this.forId();
+      if (forId !== undefined) control.forId = forId;
+      const syncUrl = this.syncUrl();
+      if (syncUrl !== undefined) control.syncUrl = syncUrl;
+      const group = this.group();
+      if (group !== undefined) control.group = group;
+      const sortKey = this.sortKey();
+      if (sortKey !== undefined) control.sortKey = sortKey;
+      const filterKey = this.filterKey();
+      if (filterKey !== undefined) control.filterKey = filterKey;
+      const cache = this.cache();
+      if (cache !== undefined) control.cache = cache;
+      const cacheTtl = this.cacheTtl();
+      if (cacheTtl !== undefined) control.cacheTtl = cacheTtl;
+      const prefetch = this.prefetch();
+      if (prefetch !== undefined) control.prefetch = prefetch;
+      const virtual = this.virtual();
+      if (virtual !== undefined) control.virtual = virtual;
+      const exportOptions = this.exportOptions();
+      if (exportOptions !== undefined) control.exportOptions = exportOptions;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const config = this.config();
+      if (config !== undefined) control.config = config;
     });
   }
 
@@ -276,6 +387,86 @@ export class WarDataPager {
     const customEvent = event as CustomEvent<Record<string, never>>;
 
     this.selectionClear.emit(customEvent);
+  }
+
+  protected handleonPagechange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      page: number;
+      pageSize: number;
+      previousPage: number;
+      previousPageSize: number;
+      reason: string;
+      source: string;
+      total: number | undefined;
+      range: { first: number; last: number; count: number } | undefined;
+    }>;
+
+    this.pagechange.emit(customEvent);
+  }
+
+  protected handleonSizechange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      page: number;
+      pageSize: number;
+      previousPage: number;
+      previousPageSize: number;
+      reason: string;
+      source: string;
+      total: number | undefined;
+      range: { first: number; last: number; count: number } | undefined;
+    }>;
+
+    this.sizechange.emit(customEvent);
+  }
+
+  protected handleonInteraction(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      kind: string;
+      control: string;
+      page: number;
+      pageSize: number;
+    }>;
+
+    this.interaction.emit(customEvent);
+  }
+
+  protected handleonExport(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      scope: 'page' | 'all';
+      page: number;
+      pageSize: number;
+      total: number | undefined;
+    }>;
+
+    this.export.emit(customEvent);
+  }
+
+  protected handleonPagePrefetch(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      page: number;
+      pageSize: number;
+      cursor: string | undefined;
+    }>;
+
+    this.pagePrefetch.emit(customEvent);
+  }
+
+  protected handleonPagePrefetchCancel(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, never>>;
+
+    this.pagePrefetchCancel.emit(customEvent);
+  }
+
+  protected handleonPageRows(event: Event): void {
+    const customEvent = event as CustomEvent<{ rows: number }>;
+
+    this.pageRows.emit(customEvent);
+  }
+
+  protected handleonConfigError(event: Event): void {
+    const customEvent = event as CustomEvent<{ keys: string[] }>;
+
+    this.configError.emit(customEvent);
   }
 
   protected handleonPageChange(event: Event): void {

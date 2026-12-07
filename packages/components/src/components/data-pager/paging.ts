@@ -156,3 +156,77 @@ export function parseShortcuts(value: unknown): Shortcut[] {
   }
   return out;
 }
+
+/** Small cache of loaded pages with a size limit and expiry. */
+export class PageCache<T = unknown> {
+  private readonly entries = new Map<string, { value: T; at: number }>();
+  constructor(
+    public limit = 0,
+    public ttl = 0,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  get size(): number {
+    return this.entries.size;
+  }
+
+  get(key: string): T | undefined {
+    const hit = this.entries.get(key);
+    if (!hit) return undefined;
+    if (this.ttl > 0 && this.now() - hit.at > this.ttl) {
+      this.entries.delete(key);
+      return undefined;
+    }
+    this.entries.delete(key);
+    this.entries.set(key, hit);
+    return hit.value;
+  }
+
+  set(key: string, value: T): void {
+    if (this.limit <= 0) return;
+    this.entries.delete(key);
+    this.entries.set(key, { value, at: this.now() });
+    while (this.entries.size > this.limit)
+      this.entries.delete(this.entries.keys().next().value as string);
+  }
+
+  clear(): void {
+    this.entries.clear();
+  }
+}
+
+/** Rows of a page to render in a virtual list; indexes are page-relative, end exclusive. */
+export function visibleRows(
+  rows: number,
+  scrollTop: number,
+  rowHeight: number,
+  viewport: number,
+  overscan = 2,
+): { start: number; end: number } {
+  if (rows <= 0 || !(rowHeight > 0) || !(viewport > 0))
+    return { start: 0, end: Math.max(0, rows) };
+  const top = Math.max(0, scrollTop);
+  const start = Math.max(0, Math.floor(top / rowHeight) - overscan);
+  const end = Math.min(
+    rows,
+    Math.ceil((top + viewport) / rowHeight) + overscan,
+  );
+  return { start: Math.min(start, end), end };
+}
+
+/** Option keys accepted by the `config` property of WarDataPager. */
+export const CONFIG_KEYS = [
+  'pageSizes',
+  'pageSize',
+  'label',
+  'layout',
+  'variant',
+  'appearance',
+  'showEdges',
+  'numbered',
+  'jumper',
+  'compact',
+  'siblingCount',
+  'boundaryCount',
+  'summary',
+] as const;

@@ -19,7 +19,7 @@ type NativeElement = HTMLElement & {
   loading?: boolean;
   controlled?: boolean;
   keepPosition?: 'first-item' | 'start';
-  resetOn?: 'change' | 'never';
+  resetOn?: 'change' | 'never' | 'filter' | 'sort';
   resetKey?: string | undefined;
   clamp?: boolean;
   pageBase?: 0 | 1;
@@ -49,6 +49,18 @@ type NativeElement = HTMLElement & {
   updatedAt?: string | number | undefined;
   maxRecommended?: number;
   filteredTotal?: number | undefined;
+  forId?: string | undefined;
+  syncUrl?: boolean;
+  group?: string | undefined;
+  sortKey?: string | undefined;
+  filterKey?: string | undefined;
+  cache?: number;
+  cacheTtl?: number;
+  prefetch?: boolean;
+  virtual?: boolean;
+  exportOptions?: string | undefined;
+  persistKey?: string | undefined;
+  config?: Record<string, unknown> | undefined;
 };
 
 export const WarDataPager = defineComponent({
@@ -66,7 +78,9 @@ export const WarDataPager = defineComponent({
     loading: { type: Boolean, default: undefined },
     controlled: { type: Boolean, default: undefined },
     keepPosition: { type: null as unknown as PropType<'first-item' | 'start'> },
-    resetOn: { type: null as unknown as PropType<'change' | 'never'> },
+    resetOn: {
+      type: null as unknown as PropType<'change' | 'never' | 'filter' | 'sort'>,
+    },
     resetKey: { type: null as unknown as PropType<string | undefined> },
     clamp: { type: Boolean, default: undefined },
     pageBase: { type: null as unknown as PropType<0 | 1> },
@@ -108,6 +122,20 @@ export const WarDataPager = defineComponent({
     },
     maxRecommended: Number,
     filteredTotal: { type: null as unknown as PropType<number | undefined> },
+    forId: { type: null as unknown as PropType<string | undefined> },
+    syncUrl: { type: Boolean, default: undefined },
+    group: { type: null as unknown as PropType<string | undefined> },
+    sortKey: { type: null as unknown as PropType<string | undefined> },
+    filterKey: { type: null as unknown as PropType<string | undefined> },
+    cache: Number,
+    cacheTtl: Number,
+    prefetch: { type: Boolean, default: undefined },
+    virtual: { type: Boolean, default: undefined },
+    exportOptions: { type: null as unknown as PropType<string | undefined> },
+    persistKey: { type: null as unknown as PropType<string | undefined> },
+    config: {
+      type: null as unknown as PropType<Record<string, unknown> | undefined>,
+    },
   },
   emits: {
     'page-error': (
@@ -118,6 +146,59 @@ export const WarDataPager = defineComponent({
     'page-refresh': (event: CustomEvent<Record<string, never>>) =>
       event instanceof CustomEvent,
     'selection-clear': (event: CustomEvent<Record<string, never>>) =>
+      event instanceof CustomEvent,
+    pagechange: (
+      event: CustomEvent<{
+        page: number;
+        pageSize: number;
+        previousPage: number;
+        previousPageSize: number;
+        reason: string;
+        source: string;
+        total: number | undefined;
+        range: { first: number; last: number; count: number } | undefined;
+      }>,
+    ) => event instanceof CustomEvent,
+    sizechange: (
+      event: CustomEvent<{
+        page: number;
+        pageSize: number;
+        previousPage: number;
+        previousPageSize: number;
+        reason: string;
+        source: string;
+        total: number | undefined;
+        range: { first: number; last: number; count: number } | undefined;
+      }>,
+    ) => event instanceof CustomEvent,
+    interaction: (
+      event: CustomEvent<{
+        kind: string;
+        control: string;
+        page: number;
+        pageSize: number;
+      }>,
+    ) => event instanceof CustomEvent,
+    export: (
+      event: CustomEvent<{
+        scope: 'page' | 'all';
+        page: number;
+        pageSize: number;
+        total: number | undefined;
+      }>,
+    ) => event instanceof CustomEvent,
+    'page-prefetch': (
+      event: CustomEvent<{
+        page: number;
+        pageSize: number;
+        cursor: string | undefined;
+      }>,
+    ) => event instanceof CustomEvent,
+    'page-prefetch-cancel': (event: CustomEvent<Record<string, never>>) =>
+      event instanceof CustomEvent,
+    'page-rows': (event: CustomEvent<{ rows: number }>) =>
+      event instanceof CustomEvent,
+    'config-error': (event: CustomEvent<{ keys: string[] }>) =>
       event instanceof CustomEvent,
     'page-change': (
       event: CustomEvent<{
@@ -211,6 +292,19 @@ export const WarDataPager = defineComponent({
           node.maxRecommended = props.maxRecommended;
         if (props.filteredTotal !== undefined)
           node.filteredTotal = props.filteredTotal;
+        if (props.forId !== undefined) node.forId = props.forId;
+        if (props.syncUrl !== undefined) node.syncUrl = props.syncUrl;
+        if (props.group !== undefined) node.group = props.group;
+        if (props.sortKey !== undefined) node.sortKey = props.sortKey;
+        if (props.filterKey !== undefined) node.filterKey = props.filterKey;
+        if (props.cache !== undefined) node.cache = props.cache;
+        if (props.cacheTtl !== undefined) node.cacheTtl = props.cacheTtl;
+        if (props.prefetch !== undefined) node.prefetch = props.prefetch;
+        if (props.virtual !== undefined) node.virtual = props.virtual;
+        if (props.exportOptions !== undefined)
+          node.exportOptions = props.exportOptions;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.config !== undefined) node.config = props.config;
       },
       { flush: 'post' },
     );
@@ -242,6 +336,74 @@ export const WarDataPager = defineComponent({
             event: CustomEvent<Record<string, never>>,
           ) => {
             emit('selection-clear', event);
+          },
+          'on:war-pagechange': (
+            event: CustomEvent<{
+              page: number;
+              pageSize: number;
+              previousPage: number;
+              previousPageSize: number;
+              reason: string;
+              source: string;
+              total: number | undefined;
+              range: { first: number; last: number; count: number } | undefined;
+            }>,
+          ) => {
+            emit('pagechange', event);
+          },
+          'on:war-sizechange': (
+            event: CustomEvent<{
+              page: number;
+              pageSize: number;
+              previousPage: number;
+              previousPageSize: number;
+              reason: string;
+              source: string;
+              total: number | undefined;
+              range: { first: number; last: number; count: number } | undefined;
+            }>,
+          ) => {
+            emit('sizechange', event);
+          },
+          'on:war-interaction': (
+            event: CustomEvent<{
+              kind: string;
+              control: string;
+              page: number;
+              pageSize: number;
+            }>,
+          ) => {
+            emit('interaction', event);
+          },
+          'on:war-export': (
+            event: CustomEvent<{
+              scope: 'page' | 'all';
+              page: number;
+              pageSize: number;
+              total: number | undefined;
+            }>,
+          ) => {
+            emit('export', event);
+          },
+          'on:war-page-prefetch': (
+            event: CustomEvent<{
+              page: number;
+              pageSize: number;
+              cursor: string | undefined;
+            }>,
+          ) => {
+            emit('page-prefetch', event);
+          },
+          'on:war-page-prefetch-cancel': (
+            event: CustomEvent<Record<string, never>>,
+          ) => {
+            emit('page-prefetch-cancel', event);
+          },
+          'on:war-page-rows': (event: CustomEvent<{ rows: number }>) => {
+            emit('page-rows', event);
+          },
+          'on:war-config-error': (event: CustomEvent<{ keys: string[] }>) => {
+            emit('config-error', event);
           },
           'on:war-page-change': (
             event: CustomEvent<{

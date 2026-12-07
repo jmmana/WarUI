@@ -23,6 +23,8 @@ export const en = {
   pagerRefresh: 'Refresh',
   pagerLargeSize:
     'Showing {size} per page may be slow; {max} or fewer is recommended',
+  pagerExportPage: 'Export this page',
+  pagerExportAll: 'Export all',
 };
 
 export const es = {
@@ -50,4 +52,6 @@ export const es = {
   pagerRefresh: 'Actualizar',
   pagerLargeSize:
     'Mostrar {size} por página puede ser lento; se recomiendan {max} o menos',
+  pagerExportPage: 'Exportar esta página',
+  pagerExportAll: 'Exportar todo',
 };
