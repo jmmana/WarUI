@@ -8,6 +8,7 @@ export { WarGrid } from './war-grid.js';
 
 export { WarCollapse } from './generated/WarCollapse.js';
 export { WarModal } from './generated/WarModal.js';
+export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './war-spinner.js';
 export {
   WAR_UI_CONFIG_KEY,
