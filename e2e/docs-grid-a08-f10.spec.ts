@@ -10,7 +10,7 @@ test('pinned columns stay fixed while the centre scrolls', async ({ page }) => {
   const before = (await symbol.boundingBox())!.x;
   const actionsBefore = (await actions.boundingBox())!.x;
   await grid.evaluate((el) => {
-    el.parentElement!.scrollLeft = 1500;
+    el.scrollLeft = 1500;
   });
   await expect
     .poll(
@@ -32,9 +32,9 @@ test('rows stay aligned across pinned and centre cells while scrolling verticall
   await page.getByLabel('Rows').fill('60');
   const grid = page.getByRole('grid', { name: 'Positions' });
   await grid.evaluate((el) => {
-    el.parentElement!.scrollTop = 400;
+    el.scrollTop = 400;
   });
-  const row = grid.getByRole('row').nth(20);
+  const row = grid.getByRole('row').nth(5);
   const tops = await row
     .getByRole('gridcell')
     .evaluateAll((cells) =>
