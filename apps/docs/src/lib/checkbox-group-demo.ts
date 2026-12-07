@@ -1,4 +1,4 @@
-import type { Example } from './examples.js';
+import type { Example, Framework } from './examples.js';
 import { defineElementExample } from './element-example.js';
 import type { WarCheckboxGroup } from '@warlockcode/warui';
 
@@ -26,6 +26,8 @@ export interface CheckboxGroupDemo {
   title: string;
   description: string;
   api: string;
+  /** Framework code shown instead of the default element markup. */
+  sources?: Partial<Record<Framework, string>>;
   setup(context: CheckboxGroupDemoContext): void | Promise<void>;
 }
 
@@ -91,6 +93,7 @@ export function checkboxGroupArea(
         render: (target) => mountDemo(demo, target),
       },
       (frame) =>
+        demo.sources?.[frame] ??
         source(frame, '', [['aria-label', 'Notification preferences']]),
     );
   };

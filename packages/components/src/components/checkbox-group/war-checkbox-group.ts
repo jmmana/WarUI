@@ -217,6 +217,7 @@ export class WarCheckboxGroup extends WarElement {
     pseudoLocale: { type: Boolean, attribute: 'pseudo-locale', reflect: true },
     writing: { type: String, reflect: true },
     clock: { attribute: false },
+    adapter: { attribute: false },
     renderOption: { attribute: false },
   };
 
@@ -748,6 +749,7 @@ export class WarCheckboxGroup extends WarElement {
   declare pseudoLocale: boolean;
   declare writing: 'horizontal' | 'vertical';
   declare clock: () => number;
+  declare adapter?: (data: unknown) => readonly unknown[];
   declare renderOption?: (option: unknown) => string;
 
   private readonly localize = new LocalizeController(this);
@@ -772,6 +774,7 @@ export class WarCheckboxGroup extends WarElement {
   private renderedOptionIndex = 0;
   private normalizeCache?: {
     options: readonly unknown[];
+    adapter?: (data: unknown) => readonly unknown[];
     fields: WarCheckboxGroupFields;
     normalized: WarCheckboxGroupOption[];
   };
@@ -872,6 +875,10 @@ export class WarCheckboxGroup extends WarElement {
           )
         : [...defaults];
     }
+  }
+
+  protected override firstUpdated(): void {
+    this.readMarkupData();
   }
 
   protected override updated(changed: PropertyValues<this>): void {
@@ -1187,6 +1194,7 @@ export class WarCheckboxGroup extends WarElement {
         'war-checkbox-group-change',
         this.handleLinkedChange as EventListener,
       );
+    this.readMarkupData();
     this.restorePersistedValue();
   }
 
@@ -1301,6 +1309,21 @@ export class WarCheckboxGroup extends WarElement {
     this.selectionTouched = false;
     this.error = '';
     this.reset();
+  }
+
+  /** Reads `<script type="application/json">` children for build-free pages. */
+  private readMarkupData(): void {
+    if (this.optionItems.length) return;
+    const script = this.querySelector(
+      ':scope > script[type="application/json"]',
+    );
+    if (!script) return;
+    try {
+      const data: unknown = JSON.parse(script.textContent ?? '');
+      if (Array.isArray(data)) this.options = data;
+    } catch (error) {
+      this.emit('checkbox-group-load-error', { error });
+    }
   }
 
   private restorePersistedValue(): void {
@@ -1432,17 +1455,33 @@ export class WarCheckboxGroup extends WarElement {
     }
   }
 
+  private adapt(
+    adapter: (data: unknown) => readonly unknown[],
+    source: readonly unknown[],
+  ): readonly unknown[] {
+    try {
+      const rows = adapter(source);
+      return Array.isArray(rows) ? (rows as readonly unknown[]) : [];
+    } catch (error) {
+      this.emit('checkbox-group-load-error', { error });
+      return [];
+    }
+  }
+
   private mappedOptions(): WarCheckboxGroupOption[] {
     const source = this.optionItems;
+    const adapter = this.adapter;
     const fieldsMap =
       this.fields && typeof this.fields === 'object' ? this.fields : {};
     if (
       this.normalizeCache?.options === source &&
-      this.normalizeCache.fields === fieldsMap
+      this.normalizeCache.fields === fieldsMap &&
+      this.normalizeCache.adapter === adapter
     )
       return this.normalizeCache.normalized;
     const fields = { ...DEFAULT_FIELDS, ...fieldsMap };
-    const normalized = source.flatMap((raw) => {
+    const rows = adapter ? this.adapt(adapter, source) : source;
+    const normalized = rows.flatMap((raw) => {
       if (raw === null || typeof raw !== 'object') {
         return [{ value: raw, label: displayValue(raw) }];
       }
@@ -1484,7 +1523,12 @@ export class WarCheckboxGroup extends WarElement {
         },
       ];
     });
-    this.normalizeCache = { options: source, fields: fieldsMap, normalized };
+    this.normalizeCache = {
+      options: source,
+      adapter,
+      fields: fieldsMap,
+      normalized,
+    };
     return normalized;
   }
 
@@ -2008,7 +2052,7 @@ export class WarCheckboxGroup extends WarElement {
           data-indicator=${this.indicator}
           dir=${this.textDirection}
         >
-          ${hasOptions ? (options.length ? this.renderOptionTemplates(renderedOptions) : html`<div part="empty"><slot name="empty">${this.text('checkboxGroupEmpty')}</slot></div>`) : html`<slot></slot>`}
+          ${hasOptions ? (options.length ? this.renderOptionTemplates(renderedOptions) : html`<div part="empty"><slot name="empty">${this.text('checkboxGroupEmpty')}</slot></div>`) : html`<slot @slotchange=${() => this.readMarkupData()}></slot>`}
         </div>
         ${
           remainingCount

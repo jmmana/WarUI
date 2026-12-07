@@ -17,3 +17,13 @@ export {
   middleTruncateCheckboxLabel,
   pseudoCheckboxGroupText,
 } from './checkbox-group-locale.js';
+export {
+  bindCheckboxGroup,
+  createCheckboxGroupAdapter,
+  createCheckboxGroupDriver,
+  onCheckboxGroup,
+  registerCheckboxGroupAs,
+  renderCheckboxGroupStatic,
+  type CheckboxGroupStore,
+  type WarCheckboxGroupEventMap,
+} from './checkbox-group-integration.js';
