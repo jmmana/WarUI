@@ -17,6 +17,7 @@ import {
   googleCalendarUrl,
   icsDataUrl,
 } from './countdown-actions.js';
+import { joinParts, mergeBurst } from './countdown-a11y.js';
 import {
   breakdown,
   pad,
@@ -136,6 +137,15 @@ export class WarCountdown extends WarElement {
     warningAt: { attribute: 'warning-at' },
     dangerAt: { attribute: 'danger-at' },
     compact: { type: Boolean, reflect: true },
+    description: { reflect: true },
+    textAlt: { attribute: 'text-alt', reflect: true },
+    verbosity: { reflect: true },
+    motion: { reflect: true },
+    keys: { type: Boolean, reflect: true },
+    keyStep: { attribute: 'key-step' },
+    hint: { reflect: true },
+    focusFallback: { attribute: 'focus-fallback' },
+    hintOpen: { state: true },
     hideWhenFinished: { type: Boolean, attribute: 'hide-when-finished' },
     earlyAccess: { attribute: 'early-access' },
     resetOnActivity: { type: Boolean, attribute: 'reset-on-activity' },
@@ -168,6 +178,80 @@ export class WarCountdown extends WarElement {
         color: var(--war-countdown-foreground, inherit);
         font-size: var(--war-countdown-font-size, inherit);
         font-variant-numeric: tabular-nums;
+      }
+      :host(:focus-visible) {
+        outline: var(--war-focus-ring-width, 2px) solid
+          var(--war-color-focus-ring, currentColor);
+        outline-offset: 2px;
+      }
+      .sr {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      [part='hint'] {
+        display: block;
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border-radius: var(--war-radius-sm);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-sm);
+      }
+      [part='hint'][hidden] {
+        display: none;
+      }
+      [part='text-alt']:not(.sr) {
+        display: block;
+        font-size: var(--war-font-size-sm);
+      }
+      [part='urgency-mark'] {
+        margin-inline-start: 0.25em;
+        font-weight: 700;
+      }
+      [part='unit'] {
+        flex-wrap: wrap;
+      }
+      :host([motion='reduce']) *,
+      :host([motion='reduce']) *::before {
+        animation: none !important;
+        transition: none !important;
+      }
+      @media (pointer: coarse) {
+        [part='action'] ::slotted(button),
+        [part='action'] ::slotted(a) {
+          min-inline-size: 2.75rem;
+          min-block-size: 2.75rem;
+        }
+      }
+      @media (forced-colors: active) {
+        [part='base'] {
+          color: CanvasText;
+        }
+        [part='base'][data-urgency] {
+          border: 2px solid CanvasText;
+          text-decoration: underline;
+        }
+        [part='base'][data-urgency='danger'] {
+          border-style: double;
+        }
+        [data-layout='cards'] [part='unit'] {
+          border-color: CanvasText;
+        }
+        [part='progress'] {
+          border: 1px solid CanvasText;
+        }
+        [part='hint'] {
+          border: 1px solid CanvasText;
+          background: Canvas;
+          color: CanvasText;
+        }
+        :host(:focus-visible) {
+          outline: 3px solid Highlight;
+          outline-offset: 3px;
+        }
       }
       [part='print-text'] {
         display: none;
@@ -335,6 +419,19 @@ export class WarCountdown extends WarElement {
   declare warningAt: number | string | undefined;
   declare dangerAt: number | string | undefined;
   declare compact: boolean;
+  declare description: string | undefined;
+  declare textAlt: 'visible' | 'sr' | undefined;
+  declare verbosity: 'off' | 'brief' | 'verbose';
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare keys: boolean;
+  declare keyStep: number | string | undefined;
+  declare hint: string | undefined;
+  declare focusFallback: string | undefined;
+  declare private hintOpen: boolean;
+  private burst: string[] = [];
+  private changeLog: string[] = [];
+  private hadFocus = false;
+  private burstTimer: ReturnType<typeof setTimeout> | undefined;
   declare hideWhenFinished: boolean;
   declare earlyAccess: number | string | undefined;
   declare resetOnActivity: boolean;
@@ -401,6 +498,10 @@ export class WarCountdown extends WarElement {
     this.progress = 'none';
     this.layout = 'inline';
     this.compact = false;
+    this.verbosity = 'brief';
+    this.motion = 'auto';
+    this.keys = false;
+    this.hintOpen = false;
     this.hideWhenFinished = false;
     this.resetOnActivity = false;
     this.page = false;
@@ -465,6 +566,65 @@ export class WarCountdown extends WarElement {
     this.disposables.add(() => {
       for (const name of ['pointerdown', 'keydown', 'scroll'])
         doc.removeEventListener(name, onActivity);
+    });
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && this.hintOpen) {
+        this.hintOpen = false;
+        return;
+      }
+      if (!this.keys || event.altKey || event.ctrlKey || event.metaKey) return;
+      const k = event.key.toLowerCase();
+      if (k === ' ' || k === 'enter') {
+        event.preventDefault();
+        if (this.current === 'running') this.pause();
+        else this.start();
+      } else if (k === 'r') {
+        event.preventDefault();
+        this.reset();
+      } else if (k === 'i' || k === '?') {
+        event.preventDefault();
+        this.announceNow();
+      } else if ((k === '+' || k === '-') && this.keyStep !== undefined) {
+        const step = parseSpan(this.keyStep);
+        if (step !== undefined) {
+          event.preventDefault();
+          this.add(k === '+' ? step : -step);
+        }
+      }
+    };
+    const open = (): void => {
+      this.hintOpen = true;
+    };
+    const close = (): void => {
+      this.hintOpen = false;
+    };
+    const focusIn = (): void => {
+      this.hadFocus = true;
+      open();
+    };
+    const focusOut = (): void => {
+      this.hadFocus = false;
+      close();
+    };
+    this.addEventListener('keydown', onKey);
+    this.addEventListener('mouseenter', open);
+    this.addEventListener('mouseleave', close);
+    this.addEventListener('focusin', focusIn);
+    this.addEventListener('focusout', focusOut);
+    this.disposables.add(() => {
+      this.removeEventListener('keydown', onKey);
+      this.removeEventListener('mouseenter', open);
+      this.removeEventListener('mouseleave', close);
+      this.removeEventListener('focusin', focusIn);
+      this.removeEventListener('focusout', focusOut);
+      clearTimeout(this.burstTimer);
+      if (this.hadFocus && this.focusFallback) {
+        try {
+          doc.querySelector<HTMLElement>(this.focusFallback)?.focus();
+        } catch {
+          /* invalid selector: leave focus alone */
+        }
+      }
     });
     this.openSync();
     this.restore();
@@ -720,6 +880,14 @@ export class WarCountdown extends WarElement {
     return true;
   }
 
+  protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('keys')) {
+      if (this.keys) this.setAttribute('tabindex', '0');
+      else if (this.getAttribute('tabindex') === '0')
+        this.removeAttribute('tabindex');
+    }
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
     const keys = [...changed.keys()].filter((key) => key !== 'announcement');
     if (this.hasUpdated && !keys.length) return;
@@ -757,6 +925,7 @@ export class WarCountdown extends WarElement {
         aria-live="off"
         aria-atomic="true"
         aria-label=${ifDefined(this.label || undefined)}
+        aria-describedby=${ifDefined(this.description || this.hint ? [this.description ? 'desc' : '', this.hint ? 'hint' : ''].filter(Boolean).join(' ') : undefined)}
         data-state=${this.current}
         data-print-text=${ifDefined(this.printText ? '' : undefined)}
         data-urgency=${ifDefined(urgency)}
@@ -787,7 +956,39 @@ export class WarCountdown extends WarElement {
             : nothing
         }
         ${this.renderProgress(share)}
+        ${
+          urgency
+            ? html`<span part="urgency-mark" aria-hidden="true"
+                >${urgency === 'danger' ? '!!' : '!'}</span
+              >`
+            : nothing
+        }
       </div>
+      ${
+        this.description
+          ? html`<span id="desc" class="sr">${this.description}</span>`
+          : nothing
+      }
+      ${
+        this.hint
+          ? html`<span
+              id="hint"
+              part="hint"
+              role="tooltip"
+              ?hidden=${!this.hintOpen}
+              >${this.hint}</span
+            >`
+          : nothing
+      }
+      ${
+        this.textAlt
+          ? html`<span
+              part="text-alt"
+              class=${this.textAlt === 'sr' ? 'sr' : ''}
+              >${this.describe()}</span
+            >`
+          : nothing
+      }
       <span
         part="announcement"
         role="status"
@@ -923,9 +1124,12 @@ export class WarCountdown extends WarElement {
       ['flip', 'roll'] as const,
       undefined,
     );
-    const reduced = this.ownerDocument.defaultView?.matchMedia?.(
-      '(prefers-reduced-motion: reduce)',
-    )?.matches;
+    const reduced =
+      this.motion === 'reduce' ||
+      (this.motion !== 'full' &&
+        this.ownerDocument.defaultView?.matchMedia?.(
+          '(prefers-reduced-motion: reduce)',
+        )?.matches);
     return html`<span part="value" data-compact=${this.compact ? '' : nothing}
       >${visible.map((cell, index) => {
         const text = pad(cell.value, cell.unit, !this.compact || index > 0);
@@ -936,6 +1140,14 @@ export class WarCountdown extends WarElement {
         >`;
         return html`${index > 0 && !cards ? html`<span part="separator" aria-hidden="true">${sep}</span>` : nothing}<span
             part="unit"
+            role="group"
+            aria-label=${`${this.t('countdownSegment', {
+              value: cell.value,
+              unit: unitLabel(locale, cell.unit, 'long', cell.value),
+            })}, ${this.t('countdownPosition', {
+              position: index + 1,
+              size: visible.length,
+            })}`}
             data-unit=${cell.unit}
             >${digits}${
               this.labels || cards
@@ -1148,6 +1360,11 @@ export class WarCountdown extends WarElement {
       });
     }
     if (next !== previous) {
+      const word = this.t(
+        `countdownState${next[0]!.toUpperCase()}${next.slice(1)}`,
+      );
+      this.note(word);
+      if (this.verbosity === 'verbose') this.say(word);
       this.emit<WarCountdownStateDetail>('state-change', {
         state: next,
         previous,
@@ -1167,6 +1384,70 @@ export class WarCountdown extends WarElement {
     this.announce(direction, previous);
     this.publish();
     this.arm();
+  }
+
+  private t(key: string, values?: Record<string, string | number>): string {
+    return this.i18n.message(key, values);
+  }
+
+  /** Queues a polite message; a burst within 150 ms is spoken once. Never when verbosity is off. */
+  private say(text: string): void {
+    if (this.verbosity === 'off' || !text) return;
+    this.burst.push(text);
+    clearTimeout(this.burstTimer);
+    this.burstTimer = setTimeout(() => {
+      this.announcement = mergeBurst(this.burst);
+      this.burst = [];
+    }, 150);
+  }
+
+  /** The countdown as readable text: name, time in words, state and description. */
+  describe(): string {
+    const direction = this.way();
+    const ms = direction === 'up' ? this.elapsedMs : this.remainingMs;
+    const time = spokenDuration(splitTime(ms, direction), this.i18n.locale);
+    return joinParts([
+      this.label,
+      this.current === 'finished'
+        ? this.t('countdownFinished')
+        : this.t(
+            direction === 'up' ? 'countdownElapsed' : 'countdownRemaining',
+            { time },
+          ),
+      this.t(
+        `countdownState${this.current[0]!.toUpperCase()}${this.current.slice(1)}`,
+      ),
+      this.description,
+    ]);
+  }
+
+  /** Speaks the time now, on demand (also the `I` key). */
+  announceNow(): string {
+    const text = this.describe();
+    this.announcement = '';
+    queueMicrotask(() => {
+      this.announcement = text;
+    });
+    return text;
+  }
+
+  /** What changed since the last request, in words; clears the record and fires `war-change-summary`. */
+  describeChanges(): string {
+    const label = this.label ?? '';
+    const summary = this.changeLog.length
+      ? this.t('countdownChanges', {
+          label,
+          changes: this.changeLog.join(', '),
+        })
+      : this.t('countdownNoChanges', { label });
+    this.changeLog = [];
+    this.emit('change-summary', { summary });
+    return summary;
+  }
+
+  private note(text: string): void {
+    this.changeLog.push(text);
+    if (this.changeLog.length > 20) this.changeLog.shift();
   }
 
   private announce(

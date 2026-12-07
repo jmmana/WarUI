@@ -48,6 +48,14 @@ public partial class WarCountdown : IAsyncDisposable
     [Parameter] public JsonElement? WarningAt { get; set; }
     [Parameter] public JsonElement? DangerAt { get; set; }
     [Parameter] public bool? Compact { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? TextAlt { get; set; }
+    [Parameter] public string? Verbosity { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? Keys { get; set; }
+    [Parameter] public JsonElement? KeyStep { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? FocusFallback { get; set; }
     [Parameter] public bool? HideWhenFinished { get; set; }
     [Parameter] public JsonElement? EarlyAccess { get; set; }
     [Parameter] public bool? ResetOnActivity { get; set; }
@@ -95,6 +103,13 @@ public partial class WarCountdown : IAsyncDisposable
         ["layout"] = Layout,
         ["finished-text"] = FinishedText,
         ["compact"] = Compact,
+        ["description"] = Description,
+        ["text-alt"] = TextAlt,
+        ["verbosity"] = Verbosity,
+        ["motion"] = Motion,
+        ["keys"] = Keys,
+        ["hint"] = Hint,
+        ["focus-fallback"] = FocusFallback,
         ["hide-when-finished"] = HideWhenFinished,
         ["reset-on-activity"] = ResetOnActivity,
         ["page"] = Page,
@@ -155,6 +170,14 @@ public partial class WarCountdown : IAsyncDisposable
             ["warningAt"] = WarningAt,
             ["dangerAt"] = DangerAt,
             ["compact"] = Compact,
+            ["description"] = Description,
+            ["textAlt"] = TextAlt,
+            ["verbosity"] = Verbosity,
+            ["motion"] = Motion,
+            ["keys"] = Keys,
+            ["keyStep"] = KeyStep,
+            ["hint"] = Hint,
+            ["focusFallback"] = FocusFallback,
             ["hideWhenFinished"] = HideWhenFinished,
             ["earlyAccess"] = EarlyAccess,
             ["resetOnActivity"] = ResetOnActivity,

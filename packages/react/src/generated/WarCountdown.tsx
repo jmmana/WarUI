@@ -36,6 +36,14 @@ type NativeElement = HTMLElement & {
   warningAt?: number | string | undefined;
   dangerAt?: number | string | undefined;
   compact?: boolean;
+  description?: string | undefined;
+  textAlt?: 'visible' | 'sr' | undefined;
+  verbosity?: 'off' | 'brief' | 'verbose';
+  motion?: 'auto' | 'reduce' | 'full';
+  keys?: boolean;
+  keyStep?: number | string | undefined;
+  hint?: string | undefined;
+  focusFallback?: string | undefined;
   hideWhenFinished?: boolean;
   earlyAccess?: number | string | undefined;
   resetOnActivity?: boolean;
@@ -94,6 +102,14 @@ export interface WarCountdownProps extends Omit<
   | 'warningAt'
   | 'dangerAt'
   | 'compact'
+  | 'description'
+  | 'textAlt'
+  | 'verbosity'
+  | 'motion'
+  | 'keys'
+  | 'keyStep'
+  | 'hint'
+  | 'focusFallback'
   | 'hideWhenFinished'
   | 'earlyAccess'
   | 'resetOnActivity'
@@ -148,6 +164,14 @@ export interface WarCountdownProps extends Omit<
   warningAt?: number | string | undefined;
   dangerAt?: number | string | undefined;
   compact?: boolean;
+  description?: string | undefined;
+  textAlt?: 'visible' | 'sr' | undefined;
+  verbosity?: 'off' | 'brief' | 'verbose';
+  motion?: 'auto' | 'reduce' | 'full';
+  keys?: boolean;
+  keyStep?: number | string | undefined;
+  hint?: string | undefined;
+  focusFallback?: string | undefined;
   hideWhenFinished?: boolean;
   earlyAccess?: number | string | undefined;
   resetOnActivity?: boolean;
@@ -218,6 +242,14 @@ export const WarCountdown = forwardRef<HTMLElement, WarCountdownProps>(
       warningAt,
       dangerAt,
       compact,
+      description,
+      textAlt,
+      verbosity,
+      motion,
+      keys,
+      keyStep,
+      hint,
+      focusFallback,
       hideWhenFinished,
       earlyAccess,
       resetOnActivity,
@@ -281,6 +313,14 @@ export const WarCountdown = forwardRef<HTMLElement, WarCountdownProps>(
       if (warningAt !== undefined) node.warningAt = warningAt;
       if (dangerAt !== undefined) node.dangerAt = dangerAt;
       if (compact !== undefined) node.compact = compact;
+      if (description !== undefined) node.description = description;
+      if (textAlt !== undefined) node.textAlt = textAlt;
+      if (verbosity !== undefined) node.verbosity = verbosity;
+      if (motion !== undefined) node.motion = motion;
+      if (keys !== undefined) node.keys = keys;
+      if (keyStep !== undefined) node.keyStep = keyStep;
+      if (hint !== undefined) node.hint = hint;
+      if (focusFallback !== undefined) node.focusFallback = focusFallback;
       if (hideWhenFinished !== undefined)
         node.hideWhenFinished = hideWhenFinished;
       if (earlyAccess !== undefined) node.earlyAccess = earlyAccess;
