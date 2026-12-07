@@ -10,10 +10,48 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type {
+  WarButtonContrastWarning,
+  WarButtonDevWarning,
+} from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
-  variant?: 'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost' | 'link';
+  variant?:
+    | 'solid'
+    | 'tonal'
+    | 'outlined'
+    | 'ghost'
+    | 'link'
+    | 'elevated'
+    | 'gradient'
+    | 'primary'
+    | 'secondary'
+    | 'tertiary'
+    | 'danger'
+    | undefined;
+  intent?: string | undefined;
+  customColor?: string | undefined;
+  labelColor?: string | undefined;
+  contrastMode?: 'auto' | 'enforce' | 'off';
+  inverse?: boolean | undefined;
+  dashed?: boolean;
+  block?: boolean;
+  cta?: boolean;
+  attention?: boolean;
+  elevation?: number;
+  gradientFrom?: string | undefined;
+  gradientTo?: string | undefined;
+  gradientAngle?: number;
+  underline?: 'always' | 'hover' | 'none';
+  as?: 'button' | 'a' | undefined;
+  focusableWhenDisabled?: boolean;
+  intentIcon?: boolean;
+  startIcon?: string | undefined;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast' | undefined;
+  colorScheme?: 'light' | 'dark' | 'system' | undefined;
+  forcedColors?: boolean;
+  forcedState?: 'rest' | 'hover' | 'active' | 'focus' | 'disabled' | undefined;
   size?: 'sm' | 'md' | 'lg';
   tone?:
     | 'primary'
@@ -42,6 +80,9 @@ type NativeElement = HTMLElement & {
   value?: string;
   pressed?: boolean | undefined;
   description?: string | undefined;
+  onPressedChange?: (pressed: boolean) => void | undefined;
+  onContrastWarning?: (warning: WarButtonContrastWarning) => void | undefined;
+  onDevWarning?: (warning: WarButtonDevWarning) => void | undefined;
 };
 
 @Component({
@@ -59,6 +100,9 @@ type NativeElement = HTMLElement & {
     <war-button
       #control
       (war-click)="handleonClick($event)"
+      (war-button-pressed-change)="handleonButtonPressedChange($event)"
+      (war-button-contrast-warning)="handleonButtonContrastWarning($event)"
+      (war-button-dev-warning)="handleonButtonDevWarning($event)"
       (focusout)="onTouched()"
     >
       <ng-content></ng-content>
@@ -69,7 +113,44 @@ type NativeElement = HTMLElement & {
 })
 export class WarButton implements ControlValueAccessor {
   readonly variant = input<
-    'primary' | 'secondary' | 'tertiary' | 'danger' | 'ghost' | 'link'
+    | 'solid'
+    | 'tonal'
+    | 'outlined'
+    | 'ghost'
+    | 'link'
+    | 'elevated'
+    | 'gradient'
+    | 'primary'
+    | 'secondary'
+    | 'tertiary'
+    | 'danger'
+    | undefined
+  >();
+  readonly intent = input<string | undefined>();
+  readonly customColor = input<string | undefined>();
+  readonly labelColor = input<string | undefined>();
+  readonly contrastMode = input<'auto' | 'enforce' | 'off'>();
+  readonly inverse = input<boolean | undefined>();
+  readonly dashed = input<boolean>();
+  readonly block = input<boolean>();
+  readonly cta = input<boolean>();
+  readonly attention = input<boolean>();
+  readonly elevation = input<number>();
+  readonly gradientFrom = input<string | undefined>();
+  readonly gradientTo = input<string | undefined>();
+  readonly gradientAngle = input<number>();
+  readonly underline = input<'always' | 'hover' | 'none'>();
+  readonly as = input<'button' | 'a' | undefined>();
+  readonly focusableWhenDisabled = input<boolean>();
+  readonly intentIcon = input<boolean>();
+  readonly startIcon = input<string | undefined>();
+  readonly theme = input<
+    'auto' | 'light' | 'dark' | 'high-contrast' | undefined
+  >();
+  readonly colorScheme = input<'light' | 'dark' | 'system' | undefined>();
+  readonly forcedColors = input<boolean>();
+  readonly forcedState = input<
+    'rest' | 'hover' | 'active' | 'focus' | 'disabled' | undefined
   >();
   readonly size = input<'sm' | 'md' | 'lg'>();
   readonly tone = input<
@@ -100,7 +181,34 @@ export class WarButton implements ControlValueAccessor {
   readonly value = input<string>();
   readonly pressed = input<boolean | undefined>();
   readonly description = input<string | undefined>();
+  readonly onPressedChange = input<(pressed: boolean) => void | undefined>();
+  readonly onContrastWarning =
+    input<(warning: WarButtonContrastWarning) => void | undefined>();
+  readonly onDevWarning =
+    input<(warning: WarButtonDevWarning) => void | undefined>();
   readonly click = output<CustomEvent<{ type: string }>>();
+  readonly buttonPressedChange = output<CustomEvent<{ pressed: boolean }>>();
+  readonly buttonContrastWarning =
+    output<
+      CustomEvent<{
+        ratio: number;
+        required: number;
+        foreground: string;
+        background: string;
+        variant: string;
+        intent: string;
+      }>
+    >();
+  readonly buttonDevWarning =
+    output<
+      CustomEvent<{
+        code: string;
+        message: string;
+        prop: string;
+        value: string;
+        suggestion: string;
+      }>
+    >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -110,6 +218,51 @@ export class WarButton implements ControlValueAccessor {
       if (!control) return;
       const variant = this.variant();
       if (variant !== undefined) control.variant = variant;
+      const intent = this.intent();
+      if (intent !== undefined) control.intent = intent;
+      const customColor = this.customColor();
+      if (customColor !== undefined) control.customColor = customColor;
+      const labelColor = this.labelColor();
+      if (labelColor !== undefined) control.labelColor = labelColor;
+      const contrastMode = this.contrastMode();
+      if (contrastMode !== undefined) control.contrastMode = contrastMode;
+      const inverse = this.inverse();
+      if (inverse !== undefined) control.inverse = inverse;
+      const dashed = this.dashed();
+      if (dashed !== undefined) control.dashed = dashed;
+      const block = this.block();
+      if (block !== undefined) control.block = block;
+      const cta = this.cta();
+      if (cta !== undefined) control.cta = cta;
+      const attention = this.attention();
+      if (attention !== undefined) control.attention = attention;
+      const elevation = this.elevation();
+      if (elevation !== undefined) control.elevation = elevation;
+      const gradientFrom = this.gradientFrom();
+      if (gradientFrom !== undefined) control.gradientFrom = gradientFrom;
+      const gradientTo = this.gradientTo();
+      if (gradientTo !== undefined) control.gradientTo = gradientTo;
+      const gradientAngle = this.gradientAngle();
+      if (gradientAngle !== undefined) control.gradientAngle = gradientAngle;
+      const underline = this.underline();
+      if (underline !== undefined) control.underline = underline;
+      const as = this.as();
+      if (as !== undefined) control.as = as;
+      const focusableWhenDisabled = this.focusableWhenDisabled();
+      if (focusableWhenDisabled !== undefined)
+        control.focusableWhenDisabled = focusableWhenDisabled;
+      const intentIcon = this.intentIcon();
+      if (intentIcon !== undefined) control.intentIcon = intentIcon;
+      const startIcon = this.startIcon();
+      if (startIcon !== undefined) control.startIcon = startIcon;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const colorScheme = this.colorScheme();
+      if (colorScheme !== undefined) control.colorScheme = colorScheme;
+      const forcedColors = this.forcedColors();
+      if (forcedColors !== undefined) control.forcedColors = forcedColors;
+      const forcedState = this.forcedState();
+      if (forcedState !== undefined) control.forcedState = forcedState;
       const size = this.size();
       if (size !== undefined) control.size = size;
       const tone = this.tone();
@@ -153,6 +306,14 @@ export class WarButton implements ControlValueAccessor {
       if (pressed !== undefined) control.pressed = pressed;
       const description = this.description();
       if (description !== undefined) control.description = description;
+      const onPressedChange = this.onPressedChange();
+      if (onPressedChange !== undefined)
+        control.onPressedChange = onPressedChange;
+      const onContrastWarning = this.onContrastWarning();
+      if (onContrastWarning !== undefined)
+        control.onContrastWarning = onContrastWarning;
+      const onDevWarning = this.onDevWarning();
+      if (onDevWarning !== undefined) control.onDevWarning = onDevWarning;
     });
   }
 
@@ -180,5 +341,36 @@ export class WarButton implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ type: string }>;
 
     this.click.emit(customEvent);
+  }
+
+  protected handleonButtonPressedChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ pressed: boolean }>;
+
+    this.buttonPressedChange.emit(customEvent);
+  }
+
+  protected handleonButtonContrastWarning(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      ratio: number;
+      required: number;
+      foreground: string;
+      background: string;
+      variant: string;
+      intent: string;
+    }>;
+
+    this.buttonContrastWarning.emit(customEvent);
+  }
+
+  protected handleonButtonDevWarning(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      code: string;
+      message: string;
+      prop: string;
+      value: string;
+      suggestion: string;
+    }>;
+
+    this.buttonDevWarning.emit(customEvent);
   }
 }
