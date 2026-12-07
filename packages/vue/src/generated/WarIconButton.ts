@@ -16,6 +16,16 @@ type NativeElement = HTMLElement & {
   activeIcon?: string;
   toggle?: boolean;
   label?: string;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  badgeFormat?:
+    'decimal' | 'compact' | 'percent' | 'currency' | 'unit' | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
+  lineHeight?: number | undefined;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
   palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
   fontScale?: number | undefined;
@@ -96,6 +106,27 @@ export const WarIconButton = defineComponent({
     activeIcon: String,
     toggle: { type: Boolean, default: undefined },
     label: String,
+    locale: { type: null as unknown as PropType<string | undefined> },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    badgeFormat: {
+      type: null as unknown as PropType<
+        'decimal' | 'compact' | 'percent' | 'currency' | 'unit' | undefined
+      >,
+    },
+    currency: { type: null as unknown as PropType<string | undefined> },
+    unit: { type: null as unknown as PropType<string | undefined> },
+    bidi: {
+      type: null as unknown as PropType<
+        'isolate' | 'plaintext' | 'none' | undefined
+      >,
+    },
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: {
+      type: null as unknown as PropType<
+        'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined
+      >,
+    },
+    lineHeight: { type: null as unknown as PropType<number | undefined> },
     theme: {
       type: null as unknown as PropType<
         'light' | 'dark' | 'auto' | 'high-contrast' | undefined
@@ -203,6 +234,9 @@ export const WarIconButton = defineComponent({
     'icon-button-error': (
       event: CustomEvent<{ reason: string; icon: string }>,
     ) => event instanceof CustomEvent,
+    'icon-button-localechange': (
+      event: CustomEvent<{ locale: string; dir: string }>,
+    ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -217,6 +251,19 @@ export const WarIconButton = defineComponent({
         if (props.activeIcon !== undefined) node.activeIcon = props.activeIcon;
         if (props.toggle !== undefined) node.toggle = props.toggle;
         if (props.label !== undefined) node.label = props.label;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.badgeFormat !== undefined)
+          node.badgeFormat = props.badgeFormat;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
         if (props.theme !== undefined) node.theme = props.theme;
         if (props.palette !== undefined) node.palette = props.palette;
         if (props.fontScale !== undefined) node.fontScale = props.fontScale;
@@ -312,6 +359,11 @@ export const WarIconButton = defineComponent({
             event: CustomEvent<{ reason: string; icon: string }>,
           ) => {
             emit('icon-button-error', event);
+          },
+          'on:war-icon-button-localechange': (
+            event: CustomEvent<{ locale: string; dir: string }>,
+          ) => {
+            emit('icon-button-localechange', event);
           },
         },
         [

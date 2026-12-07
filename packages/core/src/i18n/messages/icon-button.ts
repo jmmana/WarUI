@@ -1,4 +1,9 @@
 export const en = {
+  iconButtonBadgeCount: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: '# notification', other: '# notifications' },
+  },
   iconButtonMore: 'More actions',
   iconButtonStatePressed: 'pressed',
   iconButtonStateNotPressed: 'not pressed',
@@ -9,9 +14,14 @@ export const en = {
   iconButtonFailed: 'Failed',
   iconButtonChanges: '{label}: {changes}',
   iconButtonNoChanges: '{label}: no changes',
-};
+} as const;
 
 export const es = {
+  iconButtonBadgeCount: {
+    type: 'plural',
+    argument: 'count',
+    variants: { one: '# notificación', other: '# notificaciones' },
+  },
   iconButtonMore: 'Más acciones',
   iconButtonStatePressed: 'activado',
   iconButtonStateNotPressed: 'desactivado',
@@ -22,4 +32,4 @@ export const es = {
   iconButtonFailed: 'Falló',
   iconButtonChanges: '{label}: {changes}',
   iconButtonNoChanges: '{label}: sin cambios',
-};
+} as const;
