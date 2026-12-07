@@ -1,5 +1,6 @@
-import { createGrid } from '@warlockcode/warui-core';
+import { createGrid, type GridApi } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const columns = [
   { id: 'region', field: 'region' },
@@ -25,26 +26,7 @@ export default {
   description: 'Show collapsed groups and their order counts.',
   expectedBehavior:
     'Select a column to regroup the orders. Choose None to restore order rows in source order.',
-  controls: [
-    {
-      name: 'group',
-      label: 'Group by',
-      type: 'select',
-      default: 'region',
-      options: [
-        { value: 'region', label: 'Region' },
-        { value: 'product', label: 'Product' },
-        { value: 'status', label: 'Status' },
-        { value: '', label: 'None' },
-      ],
-    },
-    {
-      name: 'counts',
-      label: 'Show child count',
-      type: 'checkbox',
-      default: true,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Property',
@@ -79,55 +61,105 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
-    const grid = doc.createElement('div');
-    const api = createGrid({
-      rows,
-      columns,
-      getRowId: (row) => row.id,
-      grouping: {
-        groupBy: values.group ? [String(values.group)] : [],
-        showChildCount: Boolean(values.counts),
+  render(target) {
+    let groupBy = 'region';
+    let counts = true;
+    let grouped = false;
+
+    const columnsDef = [
+      { id: 'order', field: 'order', header: 'Order', width: 120 },
+      { id: 'region', field: 'region', header: 'Region', width: 140 },
+      { id: 'product', field: 'product', header: 'Product', width: 140 },
+      { id: 'status', field: 'status', header: 'Status', width: 140 },
+    ];
+    const build = (): GridApi<Record<string, unknown>> => {
+      const api = createGrid({
+        rows,
+        columns,
+        getRowId: (row) => row.id,
+        grouping: {
+          groupBy: groupBy ? [groupBy] : [],
+          showChildCount: counts,
+        },
+      });
+      grouped = api.getGroupBy().length > 0;
+      if (grouped) {
+        const groups = api.getGroupedRows();
+        const showCount = api.getGroupingOptions().showChildCount;
+        const display = createGrid<Record<string, unknown>>({
+          batching: 'sync',
+          getRowId: (row) => String(row.id),
+          rows: groups.map(({ key, childCount }, index) => ({
+            id: String(key),
+            group: showCount ? `${String(key)} (${childCount})` : String(key),
+            position: index + 1,
+            size: groups.length,
+          })),
+          columns: [{ id: 'group', field: 'group', header: 'Group', width: 260 }],
+        });
+        api.dispose();
+        return display;
+      }
+      const flat = api.getVisibleRows();
+      api.dispose();
+      return createGrid<Record<string, unknown>>({
+        batching: 'sync',
+        getRowId: (row) => String(row.id),
+        defaultColDef: { sortable: true },
+        rows: flat.map((row) => ({ ...row, order: `Order ${row.id}` })),
+        columns: columnsDef,
+      });
+    };
+
+    const demo = mountGridDemo<Record<string, unknown>>(target, {
+      grid: build(),
+      label: 'Orders',
+      selection: 'single',
+      editable: [],
+      emptyText: 'No orders',
+      renderCell(cell, row) {
+        const line = cell.closest('[role=row]');
+        if (!line) return false;
+        if (grouped) {
+          line.setAttribute('aria-level', '1');
+          line.setAttribute('aria-expanded', 'false');
+          line.setAttribute('aria-setsize', String(row.size));
+          line.setAttribute('aria-posinset', String(row.position));
+        } else
+          for (const name of [
+            'aria-level',
+            'aria-expanded',
+            'aria-setsize',
+            'aria-posinset',
+          ])
+            line.removeAttribute(name);
+        return false;
       },
     });
-    const grouped = api.getGroupBy().length > 0;
-    grid.setAttribute('role', grouped ? 'treegrid' : 'grid');
-    grid.setAttribute('aria-label', 'Orders');
-    grid.tabIndex = 0;
-    function addRow(
-      label: string,
-      attributes: Readonly<Record<string, string>> = {},
-    ) {
-      const row = doc.createElement('div');
-      row.setAttribute('role', 'row');
-      for (const [key, value] of Object.entries(attributes))
-        row.setAttribute(key, value);
-      const cell = doc.createElement('div');
-      cell.setAttribute('role', 'gridcell');
-      cell.textContent = label;
-      row.append(cell);
-      grid.append(row);
-    }
-    if (grouped) {
-      const groups = api.getGroupedRows();
-      const showCount = api.getGroupingOptions().showChildCount;
-      groups.forEach(({ key, childCount }, index) =>
-        addRow(showCount ? `${String(key)} (${childCount})` : String(key), {
-          'aria-level': '1',
-          'aria-expanded': 'false',
-          'aria-setsize': String(groups.length),
-          'aria-posinset': String(index + 1),
-        }),
-      );
-    } else {
-      for (const row of api.getVisibleRows())
-        addRow(
-          `Order ${row.id} · ${row.region} · ${row.product} · ${row.status}`,
-        );
-    }
-    if (!grid.childElementCount) grid.append(doc.createTextNode('No orders'));
-    api.dispose();
-    target.append(grid);
+    const update = () => {
+      const old = demo.grid;
+      demo.setGrid(build());
+      old.dispose();
+      demo.view.gridElement.setAttribute('role', grouped ? 'treegrid' : 'grid');
+    };
+    demo.select(
+      'Group by',
+      [
+        ['region', 'Region'],
+        ['product', 'Product'],
+        ['status', 'Status'],
+        ['', 'None'],
+      ],
+      (value) => {
+        groupBy = value;
+        update();
+      },
+      groupBy,
+    );
+    demo.toggle('Show child count', counts, (on) => {
+      counts = on;
+      update();
+    });
+    update();
   },
 } satisfies Example;
