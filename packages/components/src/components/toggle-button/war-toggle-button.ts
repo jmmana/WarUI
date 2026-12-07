@@ -229,7 +229,7 @@ export class WarToggleButton extends WarElement {
         border-radius: 999px;
         text-align: center;
         font-size: 0.8em;
-        background: var(--war-color-surface-variant, rgb(0 0 0 / 20%));
+        background: var(--war-color-surface-variant, color-mix(in srgb, currentColor 20%, transparent));
         color: inherit;
       }
       [part='badge'][data-variant='accent'] {
