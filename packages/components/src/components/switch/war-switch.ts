@@ -136,6 +136,23 @@ export class WarSwitch extends WarElement {
     confirmHandler: { attribute: false },
     size: { reflect: true },
     tone: { reflect: true },
+    density: { reflect: true },
+    onLabel: { attribute: 'on-label' },
+    offLabel: { attribute: 'off-label' },
+    onIcon: { attribute: 'on-icon' },
+    offIcon: { attribute: 'off-icon' },
+    labelPosition: { attribute: 'label-position', reflect: true },
+    description: {},
+    color: {},
+    shape: { reflect: true },
+    thumbTemplate: { attribute: false },
+    loading: { type: Boolean, reflect: true },
+    variant: { reflect: true },
+    options: {},
+    animation: { reflect: true },
+    duration: { type: Number },
+    tooltip: {},
+    helpText: { attribute: 'help-text' },
     keymap: {},
     enterToggles: { type: Boolean, attribute: 'enter-toggles' },
     draggable: { type: Boolean },
@@ -191,6 +208,103 @@ export class WarSwitch extends WarElement {
       :host([size='lg']) {
         --war-switch-height: 1.875rem;
       }
+      :host([density='compact']) {
+        --war-switch-height: 1.125rem;
+      }
+      :host([density='spacious']) {
+        --war-switch-height: 2.25rem;
+      }
+      :host([shape='square']) [part='track'],
+      :host([shape='square']) [part='thumb'] {
+        border-radius: 0;
+      }
+      :host([shape='rounded']) [part='track'] {
+        border-radius: 6px;
+      }
+      :host([shape='rounded']) [part='thumb'] {
+        border-radius: 4px;
+      }
+      :host([animation='none']) {
+        --war-switch-duration: 0;
+      }
+      :host([animation='fade']) [part='thumb'] {
+        transition: opacity calc(var(--war-switch-duration, 120) * 1ms);
+      }
+      :host([label-position='start']) [part='base'] {
+        flex-direction: row-reverse;
+      }
+      :host([label-position='top']) [part='base'] {
+        flex-direction: column-reverse;
+        align-items: flex-start;
+      }
+      :host([label-position='bottom']) [part='base'] {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      [part='track-label'] {
+        position: absolute;
+        inset-block: 0;
+        display: flex;
+        align-items: center;
+        padding-inline: 0.35em;
+        font-size: calc(var(--war-switch-height) * 0.45);
+        pointer-events: none;
+      }
+      [part='track-label'].on {
+        inset-inline-start: 0;
+      }
+      [part='track-label'].off {
+        inset-inline-end: 0;
+      }
+      [part='track'].labelled {
+        inline-size: calc(var(--war-switch-height) * 2.8);
+      }
+      [part='spinner'] {
+        inline-size: 1em;
+        block-size: 1em;
+        border: 2px solid currentColor;
+        border-inline-end-color: transparent;
+        border-radius: 50%;
+        animation: war-switch-spin 700ms linear infinite;
+      }
+      @keyframes war-switch-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        [part='spinner'] {
+          animation-duration: 2s;
+        }
+      }
+      :host([variant='row']) {
+        display: block;
+      }
+      :host([variant='row']) [part='base'] {
+        inline-size: 100%;
+        justify-content: space-between;
+        flex-direction: row-reverse;
+        padding: var(--war-space-sm);
+        border-bottom: var(--war-border-width) solid var(--war-color-border);
+      }
+      [part='segments'] {
+        display: inline-flex;
+        border: var(--war-border-width) solid var(--war-color-border);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      [part='segment'] {
+        padding: 0.25em 0.75em;
+      }
+      [part='segment'][data-active] {
+        background: var(--war-switch-track-on, var(--war-switch-fill));
+        color: var(--war-switch-text);
+      }
+      [part='description'],
+      [part='help'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
+      }
       :host([hidden]) {
         display: none;
       }
@@ -213,7 +327,7 @@ export class WarSwitch extends WarElement {
         border: var(--war-border-width) solid var(--war-color-border);
         border-radius: 999px;
         background: var(--war-switch-track-off, var(--war-color-surface));
-        transition: background 120ms;
+        transition: background calc(var(--war-switch-duration, 120) * 1ms);
       }
       [part='thumb'] {
         position: absolute;
@@ -222,7 +336,12 @@ export class WarSwitch extends WarElement {
         aspect-ratio: 1;
         border-radius: 50%;
         background: var(--war-switch-thumb, var(--war-color-border));
-        transition: inset-inline-start 120ms;
+        transition: inset-inline-start calc(var(--war-switch-duration, 120) * 1ms);
+        display: grid;
+        place-items: center;
+        font-size: calc(var(--war-switch-height) * 0.6);
+        line-height: 1;
+        overflow: hidden;
       }
       [aria-checked='true'] [part='track'] {
         background: var(--war-switch-track-on, var(--war-switch-fill));
@@ -323,6 +442,24 @@ export class WarSwitch extends WarElement {
       }) => boolean | Promise<boolean>)
     | undefined;
   /** Comma list of toggle keys: `space`, `enter`, `arrows`. */
+  declare density: 'compact' | 'comfortable' | 'spacious';
+  declare onLabel: string;
+  declare offLabel: string;
+  declare onIcon: string;
+  declare offIcon: string;
+  declare labelPosition: 'start' | 'end' | 'top' | 'bottom';
+  declare description: string;
+  declare color: string;
+  declare shape: 'pill' | 'square' | 'rounded';
+  declare thumbTemplate: ((state: string) => string) | undefined;
+  declare loading: boolean;
+  declare variant: 'switch' | 'row' | 'segmented';
+  /** Two comma-separated option labels for the segmented variant (off, on). */
+  declare options: string;
+  declare animation: 'none' | 'slide' | 'fade';
+  declare duration: number;
+  declare tooltip: string;
+  declare helpText: string;
   declare keymap: string;
   declare enterToggles: boolean;
   declare draggable: boolean;
@@ -388,6 +525,23 @@ export class WarSwitch extends WarElement {
     this.confirmMessage = '';
     this.size = 'md';
     this.tone = 'primary';
+    this.density = 'comfortable';
+    this.onLabel = '';
+    this.offLabel = '';
+    this.onIcon = '';
+    this.offIcon = '';
+    this.labelPosition = 'end';
+    this.description = '';
+    this.color = '';
+    this.shape = 'pill';
+    this.thumbTemplate = undefined;
+    this.loading = false;
+    this.variant = 'switch';
+    this.options = '';
+    this.animation = 'slide';
+    this.duration = 120;
+    this.tooltip = '';
+    this.helpText = '';
     this.keymap = 'space,enter';
     this.enterToggles = true;
     this.draggable = false;
@@ -697,7 +851,13 @@ export class WarSwitch extends WarElement {
     cause: WarSwitchCause,
     forced?: SwitchModel,
   ): Promise<void> {
-    if (this.effectivelyDisabled || this.readOnly || this.pending || this.#busy)
+    if (
+      this.effectivelyDisabled ||
+      this.readOnly ||
+      this.loading ||
+      this.pending ||
+      this.#busy
+    )
       return;
     const next = forced ?? this.next();
     if (
@@ -804,6 +964,10 @@ export class WarSwitch extends WarElement {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.dataset.state = this.state;
+    if (changed.has('color') || changed.has('duration')) {
+      this.style.setProperty('--war-switch-track-on', this.color || '');
+      this.style.setProperty('--war-switch-duration', String(this.duration));
+    }
     if (changed.has('touchTarget'))
       this.style.setProperty(
         '--war-switch-touch-target',
@@ -990,6 +1154,8 @@ export class WarSwitch extends WarElement {
       this.reason ? 'reason' : '',
       message ? 'error' : '',
       this.group && this.groupLabel ? 'group' : '',
+      this.description ? 'description' : '',
+      this.helpText ? 'help' : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -1016,12 +1182,52 @@ export class WarSwitch extends WarElement {
           this.toggleAttribute('data-hover', false);
           this.onPointerend(e);
         }}
-        aria-busy=${this.hasAttribute('data-pending') ? 'true' : nothing}
+        aria-busy=${this.hasAttribute('data-pending') || this.loading ? 'true' : nothing}
+        title=${this.tooltip || nothing}
         @blur=${this.onBlur}
       >
-        <span part="track" aria-hidden="true"><span part="thumb"></span></span>
+        ${
+          this.variant === 'segmented'
+            ? html`<span part="segments" aria-hidden="true"
+                >${(this.options || 'Off,On')
+                  .split(',')
+                  .slice(0, 2)
+                  .map(
+                    (text, index) =>
+                      html`<span
+                        part="segment"
+                        ?data-active=${(index === 1) === this.checked}
+                        >${text.trim()}</span
+                      >`,
+                  )}</span
+              >`
+            : html`<span
+                part="track"
+                class=${this.onLabel || this.offLabel ? 'labelled' : ''}
+                aria-hidden="true"
+                >${this.onLabel
+                  ? html`<span part="track-label" class="on">${this.onLabel}</span>`
+                  : nothing}${this.offLabel
+                  ? html`<span part="track-label" class="off">${this.offLabel}</span>`
+                  : nothing}<span part="thumb"
+                  >${this.loading
+                    ? html`<span part="spinner"></span>`
+                    : this.thumbTemplate
+                      ? this.thumbTemplate(this.state)
+                      : this.checked
+                        ? this.onIcon
+                        : this.offIcon}</span
+                ></span
+              >`
+        }
         <span part="label"><slot></slot></span>
       </button>
+      ${this.description
+        ? html`<span id="description" part="description">${this.description}</span>`
+        : nothing}
+      ${this.helpText
+        ? html`<span id="help" part="help">${this.helpText}</span>`
+        : nothing}
       ${
         this.reason
           ? html`<span

@@ -42,6 +42,23 @@ public partial class WarSwitch : IAsyncDisposable
     [Parameter] public string? ConfirmChange { get; set; }
     [Parameter] public string? ConfirmMessage { get; set; }
     [Parameter] public JsonElement? ConfirmHandler { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? OnLabel { get; set; }
+    [Parameter] public string? OffLabel { get; set; }
+    [Parameter] public string? OnIcon { get; set; }
+    [Parameter] public string? OffIcon { get; set; }
+    [Parameter] public string? LabelPosition { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? Color { get; set; }
+    [Parameter] public string? Shape { get; set; }
+    [Parameter] public JsonElement? ThumbTemplate { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Options { get; set; }
+    [Parameter] public string? Animation { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public string? HelpText { get; set; }
     [Parameter] public string? Keymap { get; set; }
     [Parameter] public bool? EnterToggles { get; set; }
     [Parameter] public bool? Draggable { get; set; }
@@ -88,6 +105,22 @@ public partial class WarSwitch : IAsyncDisposable
         ["group-label"] = GroupLabel,
         ["confirm-change"] = ConfirmChange,
         ["confirm-message"] = ConfirmMessage,
+        ["density"] = Density,
+        ["on-label"] = OnLabel,
+        ["off-label"] = OffLabel,
+        ["on-icon"] = OnIcon,
+        ["off-icon"] = OffIcon,
+        ["label-position"] = LabelPosition,
+        ["description"] = Description,
+        ["color"] = Color,
+        ["shape"] = Shape,
+        ["loading"] = Loading,
+        ["variant"] = Variant,
+        ["options"] = Options,
+        ["animation"] = Animation,
+        ["duration"] = Duration,
+        ["tooltip"] = Tooltip,
+        ["help-text"] = HelpText,
         ["keymap"] = Keymap,
         ["enter-toggles"] = EnterToggles,
         ["draggable"] = Draggable,
@@ -147,6 +180,23 @@ public partial class WarSwitch : IAsyncDisposable
             ["confirmChange"] = ConfirmChange,
             ["confirmMessage"] = ConfirmMessage,
             ["confirmHandler"] = ConfirmHandler,
+            ["density"] = Density,
+            ["onLabel"] = OnLabel,
+            ["offLabel"] = OffLabel,
+            ["onIcon"] = OnIcon,
+            ["offIcon"] = OffIcon,
+            ["labelPosition"] = LabelPosition,
+            ["description"] = Description,
+            ["color"] = Color,
+            ["shape"] = Shape,
+            ["thumbTemplate"] = ThumbTemplate,
+            ["loading"] = Loading,
+            ["variant"] = Variant,
+            ["options"] = Options,
+            ["animation"] = Animation,
+            ["duration"] = Duration,
+            ["tooltip"] = Tooltip,
+            ["helpText"] = HelpText,
             ["keymap"] = Keymap,
             ["enterToggles"] = EnterToggles,
             ["draggable"] = Draggable,
