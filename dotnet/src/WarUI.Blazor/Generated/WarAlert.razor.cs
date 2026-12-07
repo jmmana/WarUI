@@ -40,6 +40,27 @@ public partial class WarAlert : IAsyncDisposable
     [Parameter] public bool? Collapsed { get; set; }
     [Parameter] public bool? Dismissible { get; set; }
     [Parameter] public bool? Open { get; set; }
+    [Parameter] public string? Heading { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? Media { get; set; }
+    [Parameter] public string? MediaAlt { get; set; }
+    [Parameter] public string? MediaPosition { get; set; }
+    [Parameter] public bool? Closable { get; set; }
+    [Parameter] public bool? CloseButton { get; set; }
+    [Parameter] public bool? SingleLine { get; set; }
+    [Parameter] public bool? Compact { get; set; }
+    [Parameter] public double? MaxLines { get; set; }
+    [Parameter] public bool? Expandable { get; set; }
+    [Parameter] public bool? Expanded { get; set; }
+    [Parameter] public string? ShowMoreLabel { get; set; }
+    [Parameter] public string? ShowLessLabel { get; set; }
+    [Parameter] public string? Timestamp { get; set; }
+    [Parameter] public string? Meta { get; set; }
+    [Parameter] public bool? Code { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? Priority { get; set; }
+    [Parameter] public bool? DetailsOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDismiss { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? IconContent { get; set; }
@@ -69,6 +90,26 @@ public partial class WarAlert : IAsyncDisposable
         ["collapsed"] = Collapsed,
         ["dismissible"] = Dismissible,
         ["open"] = Open,
+        ["heading"] = Heading,
+        ["description"] = Description,
+        ["media"] = Media,
+        ["media-alt"] = MediaAlt,
+        ["media-position"] = MediaPosition,
+        ["closable"] = Closable,
+        ["close-button"] = CloseButton,
+        ["single-line"] = SingleLine,
+        ["compact"] = Compact,
+        ["max-lines"] = MaxLines,
+        ["expandable"] = Expandable,
+        ["expanded"] = Expanded,
+        ["show-more-label"] = ShowMoreLabel,
+        ["show-less-label"] = ShowLessLabel,
+        ["timestamp"] = Timestamp,
+        ["meta"] = Meta,
+        ["code"] = Code,
+        ["loading"] = Loading,
+        ["priority"] = Priority,
+        ["detailsOpen"] = DetailsOpen,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -109,6 +150,27 @@ public partial class WarAlert : IAsyncDisposable
             ["collapsed"] = Collapsed,
             ["dismissible"] = Dismissible,
             ["open"] = Open,
+            ["heading"] = Heading,
+            ["description"] = Description,
+            ["media"] = Media,
+            ["mediaAlt"] = MediaAlt,
+            ["mediaPosition"] = MediaPosition,
+            ["closable"] = Closable,
+            ["closeButton"] = CloseButton,
+            ["singleLine"] = SingleLine,
+            ["compact"] = Compact,
+            ["maxLines"] = MaxLines,
+            ["expandable"] = Expandable,
+            ["expanded"] = Expanded,
+            ["showMoreLabel"] = ShowMoreLabel,
+            ["showLessLabel"] = ShowLessLabel,
+            ["timestamp"] = Timestamp,
+            ["meta"] = Meta,
+            ["code"] = Code,
+            ["loading"] = Loading,
+            ["messages"] = Messages,
+            ["priority"] = Priority,
+            ["detailsOpen"] = DetailsOpen,
         });
     }
 

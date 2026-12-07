@@ -31,6 +31,27 @@ type NativeElement = HTMLElement & {
   collapsed?: boolean;
   dismissible?: boolean;
   open?: boolean;
+  heading?: string;
+  description?: string;
+  media?: string;
+  mediaAlt?: string;
+  mediaPosition?: 'start' | 'end' | 'top' | 'bottom';
+  closable?: boolean;
+  closeButton?: boolean;
+  singleLine?: boolean;
+  compact?: boolean;
+  maxLines?: number;
+  expandable?: boolean;
+  expanded?: boolean;
+  showMoreLabel?: string;
+  showLessLabel?: string;
+  timestamp?: string;
+  meta?: string;
+  code?: boolean;
+  loading?: boolean;
+  messages?: string[] | undefined;
+  priority?: 'all' | 'primary' | 'auto';
+  detailsOpen?: boolean;
 };
 
 export const WarAlert = defineComponent({
@@ -80,6 +101,29 @@ export const WarAlert = defineComponent({
     collapsed: { type: Boolean, default: undefined },
     dismissible: { type: Boolean, default: undefined },
     open: { type: Boolean, default: undefined },
+    heading: String,
+    description: String,
+    media: String,
+    mediaAlt: String,
+    mediaPosition: {
+      type: null as unknown as PropType<'start' | 'end' | 'top' | 'bottom'>,
+    },
+    closable: { type: Boolean, default: undefined },
+    closeButton: { type: Boolean, default: undefined },
+    singleLine: { type: Boolean, default: undefined },
+    compact: { type: Boolean, default: undefined },
+    maxLines: Number,
+    expandable: { type: Boolean, default: undefined },
+    expanded: { type: Boolean, default: undefined },
+    showMoreLabel: String,
+    showLessLabel: String,
+    timestamp: String,
+    meta: String,
+    code: { type: Boolean, default: undefined },
+    loading: { type: Boolean, default: undefined },
+    messages: { type: null as unknown as PropType<string[] | undefined> },
+    priority: { type: null as unknown as PropType<'all' | 'primary' | 'auto'> },
+    detailsOpen: { type: Boolean, default: undefined },
   },
   emits: {
     dismiss: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -119,6 +163,33 @@ export const WarAlert = defineComponent({
         if (props.dismissible !== undefined)
           node.dismissible = props.dismissible;
         if (props.open !== undefined) node.open = props.open;
+        if (props.heading !== undefined) node.heading = props.heading;
+        if (props.description !== undefined)
+          node.description = props.description;
+        if (props.media !== undefined) node.media = props.media;
+        if (props.mediaAlt !== undefined) node.mediaAlt = props.mediaAlt;
+        if (props.mediaPosition !== undefined)
+          node.mediaPosition = props.mediaPosition;
+        if (props.closable !== undefined) node.closable = props.closable;
+        if (props.closeButton !== undefined)
+          node.closeButton = props.closeButton;
+        if (props.singleLine !== undefined) node.singleLine = props.singleLine;
+        if (props.compact !== undefined) node.compact = props.compact;
+        if (props.maxLines !== undefined) node.maxLines = props.maxLines;
+        if (props.expandable !== undefined) node.expandable = props.expandable;
+        if (props.expanded !== undefined) node.expanded = props.expanded;
+        if (props.showMoreLabel !== undefined)
+          node.showMoreLabel = props.showMoreLabel;
+        if (props.showLessLabel !== undefined)
+          node.showLessLabel = props.showLessLabel;
+        if (props.timestamp !== undefined) node.timestamp = props.timestamp;
+        if (props.meta !== undefined) node.meta = props.meta;
+        if (props.code !== undefined) node.code = props.code;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.priority !== undefined) node.priority = props.priority;
+        if (props.detailsOpen !== undefined)
+          node.detailsOpen = props.detailsOpen;
       },
       { flush: 'post' },
     );
