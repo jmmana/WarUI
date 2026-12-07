@@ -40,6 +40,13 @@ import {
   renderButtonSvgSprite,
 } from './button-content.js';
 import {
+  buttonStateStyles,
+  isThenable,
+  resolveButtonState,
+  type WarButtonActivateEvent,
+  type WarButtonStateSnapshot,
+} from './button-state.js';
+import {
   BUTTON_CONTENT_ALIGNS,
   BUTTON_DENSITIES,
   BUTTON_HIT_AREA_POINTERS,
@@ -540,6 +547,28 @@ export class WarButton extends WarElement {
     announcePoliteness: { attribute: 'announce-politeness' },
     renderContent: { attribute: false },
     avatarFailed: { state: true },
+    toggleable: { type: Boolean, reflect: true },
+    selected: { type: Boolean },
+    controlled: { type: Boolean },
+    readOnly: { type: Boolean, attribute: 'readonly', reflect: true },
+    disabledReason: { attribute: 'disabled-reason' },
+    spinnerPlacement: { attribute: 'spinner-placement' },
+    spinnerDelay: { type: Number, attribute: 'spinner-delay' },
+    spinnerMinDuration: { type: Number, attribute: 'spinner-min-duration' },
+    autoLoading: {
+      attribute: 'auto-loading',
+      converter: (value: string | null) => value !== 'false',
+    },
+    pendingPolicy: { attribute: 'pending-policy' },
+    successText: { attribute: 'success-text' },
+    errorText: { attribute: 'error-text' },
+    feedbackDuration: { type: Number, attribute: 'feedback-duration' },
+    onActivate: { attribute: false },
+    pending: { state: true },
+    feedback: { state: true },
+    feedbackText: { state: true },
+    spinnerShown: { state: true },
+    isPressing: { state: true },
     disabledByForm: { state: true },
     hasStartSlot: { state: true },
     hasEndSlot: { state: true },
@@ -558,6 +587,7 @@ export class WarButton extends WarElement {
     toneStyles('button'),
     buttonStyles,
     buttonContentStyles,
+    buttonStateStyles,
   ];
 
   declare variant:
@@ -709,6 +739,35 @@ export class WarButton extends WarElement {
   private classIcon?: HTMLElement;
   private announceTimer?: ReturnType<typeof setTimeout>;
 
+  declare toggleable: boolean;
+  /** Toggle state; kept in sync with `pressed`. */
+  declare selected: boolean | undefined;
+  /** When set, activation requests a change and the owner updates `selected`. */
+  declare controlled: boolean;
+  declare readOnly: boolean;
+  declare disabledReason: string | undefined;
+  declare spinnerPlacement: 'start' | 'end' | 'center' | 'replace' | undefined;
+  declare spinnerDelay: number;
+  declare spinnerMinDuration: number;
+  declare autoLoading: boolean;
+  declare pendingPolicy: 'ignore' | 'restart' | 'allow';
+  declare successText: string | undefined;
+  declare errorText: string | ((error: unknown) => string) | undefined;
+  /** Milliseconds before success or error resets; `0` persists. */
+  declare feedbackDuration: number;
+  /** Activation handler; returning a promise shows the loading state. */
+  declare onActivate: ((event: WarButtonActivateEvent) => unknown) | undefined;
+  declare private pending: boolean;
+  declare private feedback: 'success' | 'error' | undefined;
+  declare private feedbackText: string;
+  declare private spinnerShown: boolean;
+  declare private isPressing: boolean;
+  private spinnerTimer?: ReturnType<typeof setTimeout>;
+  private spinnerSince = 0;
+  private feedbackTimer?: ReturnType<typeof setTimeout>;
+  private activation?: AbortController;
+  private lastPointerType: WarButtonActivateEvent['pointerType'] = 'virtual';
+
   declare tone: WarTone | undefined;
   declare appearance: WarAppearance | undefined;
   declare fullWidth: boolean | WarButtonBreakpointMap<boolean> | undefined;
@@ -800,6 +859,18 @@ export class WarButton extends WarElement {
     this.announceThrottleMs = 1000;
     this.announcePoliteness = 'polite';
     this.avatarFailed = false;
+    this.toggleable = false;
+    this.controlled = false;
+    this.readOnly = false;
+    this.spinnerDelay = 0;
+    this.spinnerMinDuration = 0;
+    this.autoLoading = true;
+    this.pendingPolicy = 'ignore';
+    this.feedbackDuration = 2000;
+    this.pending = false;
+    this.feedbackText = '';
+    this.spinnerShown = false;
+    this.isPressing = false;
     this.disabledByForm = false;
     this.hasStartSlot = false;
     this.hasEndSlot = false;
@@ -903,6 +974,11 @@ export class WarButton extends WarElement {
     this.darkMediaQuery = undefined;
     this.motionMediaQuery?.removeEventListener?.('change', this.onMotionMedia);
     this.motionMediaQuery = undefined;
+    this.clearTimers();
+    this.activation?.abort();
+    this.activation = undefined;
+    this.pending = false;
+    this.isPressing = false;
     clearTimeout(this.announceTimer);
     this.announceTimer = undefined;
     super.disconnectedCallback();
@@ -1111,7 +1187,7 @@ export class WarButton extends WarElement {
   }
 
   private get loadingMode(): 'keep' | 'hide' | 'replace' {
-    return this.loading
+    return this.busy
       ? enumOr(this.labelWhileLoading, LOADING_LABELS, 'keep')
       : 'keep';
   }
@@ -1142,6 +1218,17 @@ export class WarButton extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('toggleable') && this.toggleable)
+      this.pressed ??= this.selected ?? false;
+    if (changed.has('selected') && this.selected !== undefined)
+      this.pressed = this.selected;
+    if (changed.has('loading') && (this.hasUpdated || this.loading)) {
+      const to = this.loading ? 'loading' : 'idle';
+      if (!this.announceState(to, 'prop'))
+        this.loading = Boolean(changed.get('loading'));
+      else if (this.loading) this.clearFeedback();
+    }
+    if (changed.has('loading') || changed.has('pending')) this.syncSpinner();
     if (changed.has('avatarSrc')) this.avatarFailed = false;
     if (changed.has('iconClass')) this.syncClassIcon();
     if (
@@ -1150,8 +1237,12 @@ export class WarButton extends WarElement {
       (changed.has('badge') || changed.has('dot') || changed.has('dotLabel'))
     )
       this.scheduleAnnouncement();
-    if (changed.has('loading') || changed.has('preserveWidth')) {
-      if (!this.loading || !this.preserveWidth) this.lockedWidth = undefined;
+    if (
+      changed.has('loading') ||
+      changed.has('pending') ||
+      changed.has('preserveWidth')
+    ) {
+      if (!this.busy || !this.preserveWidth) this.lockedWidth = undefined;
       else if (this.lockedWidth === undefined && this.hasUpdated) {
         const width = this.renderRoot
           .querySelector('[part=base]')
@@ -1784,12 +1875,157 @@ export class WarButton extends WarElement {
     return this.softDisabled || this.focusableWhenDisabled;
   }
 
+  private get busy(): boolean {
+    return this.loading || this.pending;
+  }
+
   private get blocked(): boolean {
     return (
       this.hardDisabled ||
       this.isSoftDisabled ||
       this.loading ||
+      (this.pending && this.pendingPolicy === 'ignore') ||
       this.forcedState === 'disabled'
+    );
+  }
+
+  /** Serialisable snapshot of the current interaction state. */
+  getState(): WarButtonStateSnapshot {
+    const flags = {
+      disabled: this.hardDisabled,
+      softDisabled: this.isSoftDisabled,
+      loading: this.busy,
+      feedback: this.feedback,
+      readOnly: this.readOnly,
+      selected: this.pressed === true,
+    };
+    return {
+      ...flags,
+      state: resolveButtonState(flags),
+      spinnerVisible: this.spinnerShown,
+    };
+  }
+
+  /** Moves to a state programmatically; returns false when vetoed. */
+  setState(state: 'idle' | 'loading' | 'success' | 'error'): boolean {
+    if (state === 'success' || state === 'error')
+      return this.showFeedback(state, 'api', undefined);
+    if (!this.announceState(state, 'api')) return false;
+    this.clearFeedback();
+    this.pending = state === 'loading';
+    if (state === 'idle') this.loading = false;
+    return true;
+  }
+
+  /** Cancels timers and pending work and returns to idle. */
+  reset(): void {
+    this.activation?.abort();
+    this.activation = undefined;
+    this.clearTimers();
+    this.pending = false;
+    this.loading = false;
+    this.spinnerShown = false;
+    this.clearFeedback();
+  }
+
+  private announceState(
+    to: string,
+    source: 'user' | 'promise' | 'timer' | 'api' | 'prop',
+  ): boolean {
+    const detail = { from: this.getState().state, to, source };
+    if (!this.emit('before-state-change', detail, { cancelable: true }))
+      return false;
+    queueMicrotask(() => this.emit('state-change', detail));
+    return true;
+  }
+
+  private clearFeedback(): void {
+    clearTimeout(this.feedbackTimer);
+    this.feedback = undefined;
+    this.feedbackText = '';
+  }
+
+  private clearTimers(): void {
+    clearTimeout(this.spinnerTimer);
+    clearTimeout(this.feedbackTimer);
+    this.spinnerTimer = undefined;
+  }
+
+  private showFeedback(
+    state: 'success' | 'error',
+    source: 'promise' | 'api',
+    error: unknown,
+  ): boolean {
+    if (!this.announceState(state, source)) return false;
+    clearTimeout(this.feedbackTimer);
+    this.pending = false;
+    this.loading = false;
+    this.feedback = state;
+    const text =
+      state === 'success'
+        ? this.successText
+        : typeof this.errorText === 'function'
+          ? this.errorText(error)
+          : this.errorText;
+    this.feedbackText = text ?? '';
+    if (text)
+      buttonLiveRegion(
+        this.ownerDocument,
+        state === 'error' ? 'assertive' : 'polite',
+      ).textContent = text;
+    if (this.feedbackDuration > 0)
+      this.feedbackTimer = setTimeout(() => {
+        if (this.announceState('idle', 'timer')) this.clearFeedback();
+      }, this.feedbackDuration);
+    return true;
+  }
+
+  private syncSpinner(): void {
+    clearTimeout(this.spinnerTimer);
+    this.spinnerTimer = undefined;
+    const show = () => {
+      this.spinnerShown = true;
+      this.spinnerSince = Date.now();
+      buttonLiveRegion(this.ownerDocument, 'polite').textContent =
+        this.loadingText || 'Loading';
+    };
+    if (this.busy) {
+      if (this.spinnerShown) return;
+      if (this.spinnerDelay > 0)
+        this.spinnerTimer = setTimeout(show, this.spinnerDelay);
+      else show();
+      return;
+    }
+    if (!this.spinnerShown) return;
+    const rest = this.spinnerMinDuration - (Date.now() - this.spinnerSince);
+    if (rest > 0)
+      this.spinnerTimer = setTimeout(() => (this.spinnerShown = false), rest);
+    else this.spinnerShown = false;
+  }
+
+  private runActivation(nativeEvent: Event | undefined): void {
+    if (this.pendingPolicy === 'restart') this.activation?.abort();
+    const controller = new AbortController();
+    this.activation = controller;
+    const result = this.onActivate?.({
+      pointerType: this.lastPointerType,
+      signal: controller.signal,
+      nativeEvent,
+    });
+    this.lastPointerType = 'virtual';
+    if (!isThenable(result) || !this.autoLoading) return;
+    if (!this.announceState('loading', 'promise')) return;
+    this.clearFeedback();
+    this.pending = true;
+    result.then(
+      () => {
+        if (controller.signal.aborted || this.activation !== controller) return;
+        this.showFeedback('success', 'promise', undefined);
+      },
+      (error: unknown) => {
+        if (controller.signal.aborted || this.activation !== controller) return;
+        this.showFeedback('error', 'promise', error);
+      },
     );
   }
 
@@ -1841,11 +2077,10 @@ export class WarButton extends WarElement {
   };
 
   private readonly handleTooltipOpen = (): void => {
-    if (
-      this.truncateTooltip &&
-      this.isLabelTruncated &&
-      !this.tooltipDismissed
-    ) {
+    const hasText =
+      (this.truncateTooltip && this.isLabelTruncated) ||
+      (this.isSoftDisabled && Boolean(this.disabledReason));
+    if (hasText && !this.tooltipDismissed) {
       this.tooltipOpen = true;
     }
   };
@@ -1856,28 +2091,52 @@ export class WarButton extends WarElement {
   };
 
   private readonly handleButtonKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && this.tooltipOpen) {
-      this.tooltipOpen = false;
-      this.tooltipDismissed = true;
-      event.stopPropagation();
-    }
-  };
-
-  private readonly handleLinkKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && this.tooltipOpen) {
-      this.tooltipOpen = false;
-      this.tooltipDismissed = true;
-      event.stopPropagation();
+    if (event.key === 'Escape') {
+      this.isPressing = false;
+      if (this.tooltipOpen) {
+        this.tooltipOpen = false;
+        this.tooltipDismissed = true;
+        event.stopPropagation();
+      }
       return;
     }
-    if (this.href === undefined && event.key === 'Enter' && !this.blocked) {
-      event.preventDefault();
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const link = (event.currentTarget as Element).matches('a[href]');
+    if (link && event.key === 'Enter') {
+      this.lastPointerType = 'keyboard';
+      return;
+    }
+    event.preventDefault();
+    if (this.blocked || event.isComposing) return;
+    if (event.key === ' ') this.isPressing = true;
+    else if (!event.repeat) {
+      this.lastPointerType = 'keyboard';
       this.click();
     }
   };
 
+  private readonly handleKeyup = (event: KeyboardEvent): void => {
+    if (event.key !== ' ') return;
+    event.preventDefault();
+    if (!this.isPressing) return;
+    this.isPressing = false;
+    this.lastPointerType = 'keyboard';
+    this.click();
+  };
+
+  private readonly handlePointerDown = (event: PointerEvent): void => {
+    if (this.blocked) return;
+    this.isPressing = true;
+    const type = event.pointerType;
+    this.lastPointerType = type === 'touch' || type === 'pen' ? type : 'mouse';
+  };
+
+  private readonly handlePressEnd = (): void => {
+    this.isPressing = false;
+  };
+
   private readonly handleClick = (event: MouseEvent): void => {
-    if (this.blocked) {
+    if (this.blocked || this.readOnly) {
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
@@ -1892,10 +2151,13 @@ export class WarButton extends WarElement {
       !this.closest('war-button-group')
     ) {
       const next = !this.pressed;
-      this.pressed = next;
+      if (!this.controlled) this.pressed = next;
+      if (this.toggleable && !this.controlled) this.selected = next;
       this.onPressedChange?.(next);
       this.emit('button-pressed-change', { pressed: next });
+      this.emit('selected-change', { selected: next, originalEvent: event });
     }
+    this.runActivation(event);
     if (this.href !== undefined || this.as === 'a') return;
     const form = this.form;
     if (!form) return;
@@ -2286,7 +2548,9 @@ export class WarButton extends WarElement {
 
     const stateIcon =
       this.iconStates?.[
-        this.loading ? 'loading' : this.pressed ? 'pressed' : 'default'
+        this.busy
+          ? 'loading'
+          : (this.feedback ?? (this.pressed ? 'pressed' : 'default'))
       ] ??
       (this.pressed ? this.iconPressed : undefined) ??
       this.iconStates?.['default'];
@@ -2338,17 +2602,28 @@ export class WarButton extends WarElement {
           ),
         )
       : undefined;
+    const snapshot = this.getState();
+    const reason =
+      this.isSoftDisabled && this.disabledReason
+        ? this.disabledReason
+        : undefined;
     const activeLabelBody = replaced
       ? this.loadingText
-      : html`<slot name="label"
-          ><slot @slotchange=${this.onDefaultSlotChange}></slot
-        ></slot>`;
+      : this.feedbackText
+        ? this.feedbackText
+        : html`<slot name="label"
+            ><slot @slotchange=${this.onDefaultSlotChange}></slot
+          ></slot>`;
     const labelHidden = mode === 'hide' || baseShape === 'circle';
     const hasTooltip =
       this.truncateTooltip && this.isLabelTruncated && fullLabelText !== '';
 
     const defaultContents = html`
-      ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}
+      ${
+        this.spinnerShown
+          ? html`<span part="spinner" aria-hidden="true"></span>`
+          : nothing
+      }
       <span part="start"
         ><slot name="start" @slotchange=${this.onStartSlotChange}
           >${startGraphic}</slot
@@ -2439,12 +2714,21 @@ export class WarButton extends WarElement {
       ? this.renderContent({
           label: fullLabelText,
           pressed: this.pressed,
-          loading: this.loading,
+          loading: this.busy,
           disabled: this.hardDisabled,
           badge: this.badge,
         })
       : defaultContents;
 
+    const reasonNode = reason
+      ? html`<span
+          part="tooltip"
+          id=${`${this.tooltipId}-reason`}
+          role="tooltip"
+          ?hidden=${!this.tooltipOpen}
+          >${reason}</span
+        >`
+      : nothing;
     const tooltipNode = hasTooltip
       ? html`<span
           part="tooltip"
@@ -2522,7 +2806,19 @@ export class WarButton extends WarElement {
           tabindex=${ifDefined(
             this.hardDisabled ? -1 : this.href === undefined ? 0 : undefined,
           )}
-          aria-busy=${String(this.loading)}
+          aria-busy=${String(this.busy)}
+          data-state=${snapshot.state}
+          ?data-loading=${this.busy}
+          ?data-spinner-visible=${this.spinnerShown}
+          data-spinner-placement=${this.spinnerPlacement ?? 'start'}
+          ?data-selected=${this.pressed === true}
+          ?data-readonly=${this.readOnly}
+          ?data-pressed=${this.isPressing}
+          @keyup=${this.handleKeyup}
+          @pointerdown=${this.handlePointerDown}
+          @pointerup=${this.handlePressEnd}
+          @pointercancel=${this.handlePressEnd}
+          @blur=${this.handlePressEnd}
           aria-disabled=${String(this.blocked)}
           aria-describedby=${ifDefined(
             [
@@ -2530,6 +2826,7 @@ export class WarButton extends WarElement {
               below && this.describeDescription && this.description
                 ? `${this.tooltipId}-desc`
                 : '',
+              reason ? `${this.tooltipId}-reason` : '',
             ]
               .filter(Boolean)
               .join(' ') || undefined,
@@ -2543,13 +2840,13 @@ export class WarButton extends WarElement {
           style=${styleMap(customStyles)}
           ?data-locked=${locked !== undefined}
           @click=${this.handleClick}
-          @keydown=${this.handleLinkKeydown}
+          @keydown=${this.handleButtonKeydown}
           @mouseenter=${this.handleTooltipOpen}
           @mouseleave=${this.handleTooltipClose}
           @focusin=${this.handleTooltipOpen}
           @focusout=${this.handleTooltipClose}
           >${contents}</a
-        >${tooltipNode}`;
+        >${tooltipNode}${reasonNode}`;
     }
 
     return html`${
@@ -2602,7 +2899,19 @@ export class WarButton extends WarElement {
             : undefined,
         )}
         ?disabled=${this.hardDisabled}
-        aria-busy=${String(this.loading)}
+        aria-busy=${String(this.busy)}
+        data-state=${snapshot.state}
+        ?data-loading=${this.busy}
+        ?data-spinner-visible=${this.spinnerShown}
+        data-spinner-placement=${this.spinnerPlacement ?? 'start'}
+        ?data-selected=${this.pressed === true}
+        ?data-readonly=${this.readOnly}
+        ?data-pressed=${this.isPressing}
+        @keyup=${this.handleKeyup}
+        @pointerdown=${this.handlePointerDown}
+        @pointerup=${this.handlePressEnd}
+        @pointercancel=${this.handlePressEnd}
+        @blur=${this.handlePressEnd}
         aria-disabled=${String(this.blocked)}
         aria-pressed=${ifDefined(
           this.pressed === undefined ? undefined : String(this.pressed),
@@ -2618,6 +2927,7 @@ export class WarButton extends WarElement {
             below && this.describeDescription && this.description
               ? `${this.tooltipId}-desc`
               : '',
+            reason ? `${this.tooltipId}-reason` : '',
           ]
             .filter(Boolean)
             .join(' ') || undefined,
@@ -2638,7 +2948,7 @@ export class WarButton extends WarElement {
         @focusout=${this.handleTooltipClose}
       >
         ${contents}</button
-      >${tooltipNode}`;
+      >${tooltipNode}${reasonNode}`;
   }
 }
 
