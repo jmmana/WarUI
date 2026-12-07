@@ -25,8 +25,6 @@ const pending: readonly string[] = [
   'GRID-A04-F07',
   'GRID-A04-F14',
   'GRID-A04-F16',
-  'GRID-A11-F01',
-  'GRID-A11-F09',
   'GRID-A12-F01',
   'GRID-A12-F02',
   'GRID-A12-F08',

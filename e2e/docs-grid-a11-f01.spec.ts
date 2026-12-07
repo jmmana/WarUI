@@ -7,7 +7,7 @@ test('selects one row by click, deselects on demand and ignores buttons', async 
 }) => {
   await page.goto('/components/grid/GRID-A11-F01/');
   const grid = page.getByRole('grid', { name: 'Tickets' });
-  const detail = page.getByRole('region', { name: 'Ticket detail' });
+  const detail = page.getByRole('status', { name: 'Ticket detail' });
   const selected = grid.getByRole('row', { selected: true });
   await expect(grid).toHaveAttribute('aria-multiselectable', 'false');
   await expect(detail).toHaveText('Nothing selected');
