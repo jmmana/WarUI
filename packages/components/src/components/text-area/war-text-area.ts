@@ -91,6 +91,24 @@ import {
   type WarTextAreaSnippetPlaceholder,
   type WarTextAreaSpeakingState,
 } from './text-area-editing-helpers.js';
+import {
+  buildSyntaxHighlightSegments,
+  collectSyntaxHighlightSpans,
+  computeGutterLines,
+  matchesSendKey,
+  normalizeDensity,
+  normalizeScrollbar,
+  normalizeSize,
+  normalizeToolbarPosition,
+  normalizeVariant,
+  resolveSendOnEnter,
+  resolveToolbarItems,
+  type WarTextAreaAttachment,
+  type WarTextAreaGutterLine,
+  type WarTextAreaHighlightInput,
+  type WarTextAreaSyntaxSegment,
+  type WarTextAreaToolbarItem,
+} from './text-area-presentation-helpers.js';
 
 export interface WarTextAreaInputDetail {
   value: string;
@@ -204,6 +222,36 @@ export interface WarTextAreaSpeakDetail {
   state: WarTextAreaSpeakingState;
 }
 
+export interface WarTextAreaClearDetail {
+  previousValue: string;
+}
+
+export interface WarTextAreaCopyDetail {
+  value: string;
+  success: boolean;
+  error?: string;
+}
+
+export interface WarTextAreaFullscreenDetail {
+  open: boolean;
+}
+
+export interface WarTextAreaToolbarActionDetail {
+  id: string;
+  item: WarTextAreaToolbarItem;
+  position: 'header' | 'footer';
+}
+
+export interface WarTextAreaSendDetail {
+  value: string;
+  attachments: readonly WarTextAreaAttachment[];
+  trigger: 'enter' | 'shortcut' | 'button' | 'method';
+}
+
+export interface WarTextAreaAttachmentsChangeDetail {
+  attachments: readonly WarTextAreaAttachment[];
+}
+
 export interface WarTextAreaStrings {
   textAreaField?: string;
   textAreaResizeHandle?: string;
@@ -291,6 +339,24 @@ export interface WarTextAreaStrings {
   textAreaSpeakStop?: string;
   textAreaSpeakSpeaking?: string;
   textAreaSpeakError?: string;
+  textAreaClearButton?: string;
+  textAreaCleared?: string;
+  textAreaCopyButton?: string;
+  textAreaCopied?: string;
+  textAreaCopyFailed?: string;
+  textAreaFullscreenEnter?: string;
+  textAreaFullscreenExit?: string;
+  textAreaFullscreenDialog?: string;
+  textAreaToolbarLabel?: string;
+  textAreaToolbarHeaderLabel?: string;
+  textAreaToolbarFooterLabel?: string;
+  textAreaSendButton?: string;
+  textAreaAttachButton?: string;
+  textAreaRemoveAttachment?: string;
+  textAreaChatHintEnter?: string;
+  textAreaChatHintModEnter?: string;
+  textAreaChatSent?: string;
+  textAreaAttachmentsLabel?: string;
 }
 
 interface ValidationSnapshot {
@@ -402,6 +468,31 @@ let nextId = 0;
  * @attr {string} typography-locale - Optional locale override for smart quote characters.
  * @attr {boolean} dictation - Enables voice dictation control when supported by the browser.
  * @attr {boolean} read-aloud - Enables read-aloud control when supported by the browser.
+ * @attr {'sm' | 'md' | 'lg'} size - Field size preset (`sm`, `md`, `lg`).
+ * @attr {'comfortable' | 'compact'} density - Vertical and control spacing density.
+ * @attr {'outlined' | 'filled' | 'underline' | 'borderless'} variant - Visual surface and border style.
+ * @attr {string} toolbar - Data-driven toolbar items or configuration (`header`, `footer`, `both`, or JSON).
+ * @attr {'header' | 'footer' | 'both'} toolbar-position - Toolbar placement above, below, or on both edges.
+ * @attr {boolean} clearable - Shows a clear button when text is non-empty and editable.
+ * @attr {boolean} copy-button - Shows a copy button with clipboard feedback when text is non-empty.
+ * @attr {'auto' | 'styled' | 'native' | 'hidden'} scrollbar - Scrollbar styling and overflow cue behavior.
+ * @attr {boolean} fullscreen - Enables the expand-to-fullscreen editor button.
+ * @attr {boolean} fullscreen-open - Opens or closes the fullscreen modal editor.
+ * @attr {boolean} line-numbers - Shows synchronized decorative line numbers in a gutter.
+ * @attr {string} highlight - Syntax highlighting preset (`query`, `mentions`, `markdown`) or JSON rules.
+ * @attr {string} send-on-enter - Enter behavior (`enter`, `mod-enter`, `ctrl-enter`, `meta-enter`, `shift-enter`, `none`).
+ * @attr {boolean} clear-on-send - Clears draft and attachments after an uncanceled `war-text-area-send`.
+ * @slot prefix - Leading icon, text, or control placed before the textarea.
+ * @slot suffix - Trailing icon, text, or action button placed after the textarea.
+ * @slot header - Optional custom content rendered in the header toolbar area.
+ * @slot footer - Optional custom content rendered in the footer toolbar area.
+ * @slot actions - Optional corner action buttons (e.g., send or attach).
+ * @fires war-text-area-clear - Fired when `clear()` clears the text. Detail: `{ previousValue }`.
+ * @fires war-text-area-copy - Fired after a copy attempt. Detail: `{ value, success, error }`.
+ * @fires war-text-area-fullscreen - Fired when fullscreen editor opens or closes. Detail: `{ open }`.
+ * @fires war-text-area-toolbar-action - Fired when a data toolbar item is activated. Detail: `{ id, item, position }`.
+ * @fires war-text-area-send - Cancelable event fired when sending in chat mode or via `send()`. Detail: `{ value, attachments, trigger }`.
+ * @fires war-text-area-attachments-change - Fired when chat attachments change. Detail: `{ attachments }`.
  * @fires war-text-area-input - Fired on every text edit. Detail: `{ value, previousValue, programmatic, source }`.
  * @fires war-text-area-change - Fired on commit, programmatic `setValue()`, or `reset()`. Detail: `{ value, previousValue, programmatic, source }`.
  * @fires war-text-area-focus - Fired when the textarea receives focus. Detail: `{ value }`.
@@ -463,6 +554,23 @@ let nextId = 0;
  * @csspart busy - Busy indicator during async validation.
  * @csspart counter - Character, word, line, and reading-time counters.
  * @csspart reason - Disabled or read-only reason text.
+ * @csspart field-row - Flex row wrapping prefix slot, gutter, textarea, suffix slot, and corner actions.
+ * @csspart gutter - Decorative synchronized line-number and marker gutter.
+ * @csspart gutter-line - Individual logical line row inside the gutter.
+ * @csspart actions - Corner action buttons container (clear, copy, fullscreen, send, attach).
+ * @csspart clear-button - Clear text button.
+ * @csspart copy-button - Copy text button.
+ * @csspart fullscreen-button - Expand to fullscreen editor button.
+ * @csspart fullscreen-close - Close button inside the fullscreen dialog.
+ * @csspart send-button - Chat send button.
+ * @csspart attach-button - Chat attachment picker button.
+ * @csspart attachments - List of pending chat attachments.
+ * @csspart attachment-chip - Individual attachment chip.
+ * @csspart scroll-fade-top - Top scroll overflow visual cue.
+ * @csspart scroll-fade-bottom - Bottom scroll overflow visual cue.
+ * @csspart footer-toolbar - Toolbar rendered below the editor.
+ * @csspart toolbar-item - Data-driven toolbar button item.
+ * @csspart chat-hint - Documented keyboard hint in chat pattern mode.
  */
 export class WarTextArea extends WarElement {
   static formAssociated = true;
@@ -630,6 +738,86 @@ export class WarTextArea extends WarElement {
     typographyLocale: { type: String, attribute: 'typography-locale' },
     dictation: { type: Boolean, reflect: true },
     readAloud: { type: Boolean, attribute: 'read-aloud', reflect: true },
+    size: { type: String, reflect: true },
+    density: { type: String, reflect: true },
+    variant: { type: String, reflect: true },
+    toolbar: {
+      converter: {
+        fromAttribute(value: string | null) {
+          if (value === null) return undefined;
+          const trimmed = value.trim();
+          if (trimmed === '' || trimmed === 'true') return true;
+          if (trimmed === 'false') return false;
+          if (
+            trimmed === 'header' ||
+            trimmed === 'footer' ||
+            trimmed === 'both'
+          ) {
+            return trimmed;
+          }
+          if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+            try {
+              return JSON.parse(trimmed) as unknown;
+            } catch {
+              return undefined;
+            }
+          }
+          return true;
+        },
+      },
+    },
+    toolbarPosition: {
+      type: String,
+      attribute: 'toolbar-position',
+      reflect: true,
+    },
+    clearable: { type: Boolean, reflect: true },
+    copyButton: { type: Boolean, attribute: 'copy-button', reflect: true },
+    scrollbar: { type: String, reflect: true },
+    fullscreen: { type: Boolean, reflect: true },
+    fullscreenOpen: {
+      type: Boolean,
+      attribute: 'fullscreen-open',
+      reflect: true,
+    },
+    lineNumbers: { type: Boolean, attribute: 'line-numbers', reflect: true },
+    gutterMarkers: { attribute: false },
+    highlight: {
+      converter: {
+        fromAttribute(value: string | null) {
+          if (value === null) return undefined;
+          const trimmed = value.trim();
+          if (trimmed === '' || trimmed === 'true') return true;
+          if (trimmed === 'false') return false;
+          if (trimmed.startsWith('[')) {
+            try {
+              return JSON.parse(trimmed) as unknown;
+            } catch {
+              return trimmed;
+            }
+          }
+          return trimmed;
+        },
+      },
+    },
+    sendOnEnter: {
+      attribute: 'send-on-enter',
+      converter: {
+        fromAttribute(value: string | null) {
+          if (value === null) return 'none';
+          const trimmed = value.trim().toLowerCase();
+          if (trimmed === '' || trimmed === 'true' || trimmed === 'enter') {
+            return 'enter';
+          }
+          if (trimmed === 'false' || trimmed === 'none' || trimmed === 'off') {
+            return 'none';
+          }
+          return trimmed;
+        },
+      },
+    },
+    attachments: { attribute: false },
+    clearOnSend: { type: Boolean, attribute: 'clear-on-send' },
     focused: { state: true },
     manualHeight: { state: true },
     manualWidth: { state: true },
@@ -655,6 +843,12 @@ export class WarTextArea extends WarElement {
     speakingState: { state: true },
     speechStatusMessage: { state: true },
     activePlaceholderIndex: { state: true },
+    copyState: { state: true },
+    hasPrefixSlot: { state: true },
+    hasSuffixSlot: { state: true },
+    hasActionsSlot: { state: true },
+    hasHeaderSlot: { state: true },
+    hasFooterSlot: { state: true },
   };
 
   static override styles = [
@@ -666,16 +860,94 @@ export class WarTextArea extends WarElement {
         max-inline-size: 100%;
       }
 
-      :host([hidden]) {
+      :host([hidden]),
+      [hidden] {
         display: none;
       }
 
       .base {
         display: flex;
         flex-direction: column;
-        gap: var(--war-space-xs, 0.25rem);
+        gap: var(--_field-gap, var(--war-space-xs, 0.25rem));
         inline-size: 100%;
         max-inline-size: 100%;
+        --_pad-y: var(
+          --war-textarea-padding-y,
+          var(--war-text-area-padding-y, var(--war-space-sm, 0.5rem))
+        );
+        --_pad-x: var(
+          --war-textarea-padding-x,
+          var(--war-text-area-padding-x, var(--war-space-sm, 0.75rem))
+        );
+        --_control-min: var(--war-textarea-control-min-size, 24px);
+        --_floating-offset: 0px;
+      }
+
+      .base.size-sm {
+        --_pad-y: var(
+          --war-textarea-padding-y-sm,
+          var(--war-space-xs, 0.25rem)
+        );
+        --_pad-x: var(
+          --war-textarea-padding-x-sm,
+          var(--war-space-xs, 0.5rem)
+        );
+        --_field-gap: var(--war-space-2xs, 0.125rem);
+      }
+
+      .base.size-lg {
+        --_pad-y: var(
+          --war-textarea-padding-y-lg,
+          var(--war-space-md, 0.75rem)
+        );
+        --_pad-x: var(
+          --war-textarea-padding-x-lg,
+          var(--war-space-md, 1rem)
+        );
+        --_field-gap: var(--war-space-sm, 0.5rem);
+      }
+
+      .base.density-compact {
+        --_pad-y: var(
+          --war-textarea-padding-y-compact,
+          var(--war-space-2xs, 0.25rem)
+        );
+        --_pad-x: var(
+          --war-textarea-padding-x-compact,
+          var(--war-space-xs, 0.5rem)
+        );
+        --_field-gap: var(--war-space-2xs, 0.125rem);
+      }
+
+      .base.is-fullscreen {
+        position: fixed;
+        inset: 0;
+        z-index: var(--war-z-modal, 1000);
+        justify-content: center;
+        align-items: stretch;
+        padding: var(--war-space-md, 1rem);
+        background: var(
+          --war-color-backdrop,
+          color-mix(in srgb, var(--war-color-on-surface) 45%, transparent)
+        );
+        overflow-y: auto;
+      }
+
+      .base.is-fullscreen .container {
+        flex: 1 1 auto;
+        min-block-size: 0;
+        max-block-size: 100%;
+        box-shadow: var(--war-shadow-lg, none);
+      }
+
+      .base.is-fullscreen .field-row {
+        flex: 1 1 auto;
+        min-block-size: 0;
+      }
+
+      .base.is-fullscreen .textarea {
+        block-size: 100%;
+        min-block-size: 12rem;
       }
 
       .base.fixed-width {
@@ -685,7 +957,10 @@ export class WarTextArea extends WarElement {
 
       .label {
         display: inline-block;
-        color: var(--war-text-area-label-color, var(--war-color-on-surface));
+        color: var(
+          --war-textarea-label-color,
+          var(--war-text-area-label-color, var(--war-color-on-surface))
+        );
         font-size: var(--war-font-size-sm, 0.875rem);
         font-weight: var(--war-font-weight-medium, 500);
         line-height: var(--war-line-height-tight, 1.25);
@@ -702,24 +977,107 @@ export class WarTextArea extends WarElement {
         flex-direction: column;
         inline-size: 100%;
         max-inline-size: 100%;
-        border: var(--war-border-width, 1px) solid
-          var(--war-text-area-border-color, var(--war-color-border));
-        border-radius: var(--war-text-area-radius, var(--war-radius-md, 0.375rem));
-        background: var(--war-text-area-bg, var(--war-color-surface));
+        border: var(--war-textarea-border-width, var(--war-border-width, 1px))
+          solid
+          var(
+            --war-textarea-border-color,
+            var(--war-text-area-border-color, var(--war-color-border))
+          );
+        border-radius: var(
+          --war-textarea-radius,
+          var(--war-text-area-radius, var(--war-radius-md, 0.375rem))
+        );
+        background: var(
+          --war-textarea-bg,
+          var(--war-text-area-bg, var(--war-color-surface))
+        );
         transition:
           border-color var(--war-duration-fast, 150ms) ease,
-          background-color var(--war-duration-fast, 150ms) ease;
+          background-color var(--war-duration-fast, 150ms) ease,
+          box-shadow var(--war-duration-fast, 150ms) ease;
+      }
+
+      .container.variant-filled {
+        border-color: transparent;
+        border-block-end-color: var(
+          --war-textarea-border-color,
+          var(--war-text-area-border-color, var(--war-color-border))
+        );
+        background: var(
+          --war-textarea-filled-bg,
+          var(--war-color-surface-subtle, var(--war-color-surface))
+        );
+      }
+
+      .container.variant-underline {
+        border-width: 0;
+        border-block-end-width: var(--war-textarea-underline-width, 1px);
+        border-block-end-style: solid;
+        border-block-end-color: var(
+          --war-textarea-border-color,
+          var(--war-text-area-border-color, var(--war-color-border))
+        );
+        border-radius: 0;
+        background: transparent;
+      }
+
+      .container.variant-borderless {
+        border-color: transparent;
+        background: transparent;
+      }
+
+      .container:hover:not(.disabled):not(.focused):not(.state-error) {
+        border-color: var(
+          --war-textarea-hover-border-color,
+          var(
+            --war-text-area-hover-border-color,
+            var(--war-color-on-surface-muted, GrayText)
+          )
+        );
+      }
+
+      .container.variant-underline:hover:not(.disabled):not(.focused):not(.state-error) {
+        border-block-end-color: var(
+          --war-textarea-hover-border-color,
+          var(--war-color-on-surface-muted, GrayText)
+        );
       }
 
       .container.focused {
         border-color: var(
-          --war-text-area-focus-border-color,
-          var(--war-color-primary, Highlight)
+          --war-textarea-focus-border-color,
+          var(
+            --war-text-area-focus-border-color,
+            var(--war-color-primary, Highlight)
+          )
         );
+        outline: var(--war-textarea-focus-ring-width, 2px) solid
+          var(
+            --war-textarea-focus-ring-color,
+            var(
+              --war-text-area-focus-ring-color,
+              var(--war-color-focus-ring, var(--war-color-primary, Highlight))
+            )
+          );
+        outline-offset: var(--war-textarea-focus-ring-offset, 1px);
+      }
+
+      .container.variant-underline.focused {
+        border-block-end-width: 2px;
       }
 
       .container.state-error {
-        border-color: var(--war-color-danger);
+        border-color: var(
+          --war-textarea-error-border-color,
+          var(--war-color-danger)
+        );
+        box-shadow: inset 0 0 0 1px
+          var(--war-textarea-error-border-color, var(--war-color-danger));
+      }
+
+      .container.variant-underline.state-error {
+        box-shadow: none;
+        border-block-end-width: 2px;
       }
 
       .container.state-warning {
@@ -732,12 +1090,18 @@ export class WarTextArea extends WarElement {
 
       .container.disabled {
         background: var(
-          --war-text-area-disabled-bg,
-          var(--war-color-surface-disabled, var(--war-color-surface-subtle))
+          --war-textarea-disabled-bg,
+          var(
+            --war-text-area-disabled-bg,
+            var(--war-color-surface-disabled, var(--war-color-surface-subtle))
+          )
         );
         border-color: var(
-          --war-text-area-disabled-border-color,
-          var(--war-color-border-subtle, var(--war-color-border))
+          --war-textarea-disabled-border-color,
+          var(
+            --war-text-area-disabled-border-color,
+            var(--war-color-border-subtle, var(--war-color-border))
+          )
         );
         opacity: var(--war-opacity-disabled, 0.6);
         cursor: not-allowed;
@@ -745,28 +1109,36 @@ export class WarTextArea extends WarElement {
 
       .container.readonly {
         background: var(
-          --war-text-area-readonly-bg,
-          var(--war-color-surface-subtle, var(--war-color-surface))
+          --war-textarea-readonly-bg,
+          var(
+            --war-text-area-readonly-bg,
+            var(--war-color-surface-subtle, var(--war-color-surface))
+          )
         );
         border-style: dashed;
       }
 
       .container.placement-inside .label {
         padding-block: var(--war-space-xs, 0.25rem) 0;
-        padding-inline: var(--war-space-sm, 0.75rem);
+        padding-inline: var(--_pad-x);
       }
 
       .container.placement-floating {
-        padding-block-start: var(--war-space-md, 1rem);
+        --_floating-offset: var(--war-textarea-floating-offset, 1.25rem);
       }
 
       .container.placement-floating .label {
         position: absolute;
-        inset-block-start: var(--war-space-sm, 0.75rem);
-        inset-inline-start: var(--war-space-sm, 0.75rem);
+        inset-block-start: calc(var(--_pad-y) + 0.5rem);
+        inset-inline-start: var(--_pad-x);
+        z-index: 2;
+        max-inline-size: calc(100% - var(--_pad-x) * 2);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         pointer-events: none;
         transform-origin: top left;
-        font-size: var(--war-font-size-md, 1rem);
+        font-size: var(--_font-size, var(--war-font-size-md, 1rem));
         color: var(--war-color-on-surface-muted, GrayText);
       }
 
@@ -774,11 +1146,15 @@ export class WarTextArea extends WarElement {
         transform-origin: top right;
       }
 
-      .container.placement-floating.floated .label {
-        transform: translateY(-0.55rem) scale(0.82);
+      .container.placement-floating.floated .label,
+      .container.placement-floating:has(.textarea:autofill) .label {
+        transform: translateY(calc(-1 * var(--_pad-y) - 0.15rem)) scale(0.82);
         color: var(
-          --war-text-area-floating-label-color,
-          var(--war-color-primary, Highlight)
+          --war-textarea-floating-label-color,
+          var(
+            --war-text-area-floating-label-color,
+            var(--war-color-primary, Highlight)
+          )
         );
       }
 
@@ -786,10 +1162,190 @@ export class WarTextArea extends WarElement {
         color: transparent;
       }
 
+      .field-row {
+        position: relative;
+        display: flex;
+        align-items: stretch;
+        inline-size: 100%;
+        min-inline-size: 0;
+      }
+
+      .adornment {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--war-space-xs, 0.25rem);
+        flex: 0 0 auto;
+        max-inline-size: 100%;
+        padding-block: var(--_pad-y);
+        color: var(--war-color-on-surface-muted, GrayText);
+      }
+
+      .adornment-prefix {
+        align-self: var(--war-textarea-prefix-align, flex-start);
+        padding-inline-start: var(--_pad-x);
+      }
+
+      .adornment-suffix {
+        align-self: var(--war-textarea-suffix-align, flex-end);
+        padding-inline-end: var(--_pad-x);
+      }
+
+      .corner-actions {
+        display: inline-flex;
+        align-items: flex-start;
+        gap: var(--war-space-2xs, 0.125rem);
+        flex: 0 0 auto;
+        padding-block: var(--war-space-xs, 0.25rem);
+        padding-inline-end: var(--war-space-xs, 0.375rem);
+      }
+
+      .corner-actions.is-chat {
+        align-items: flex-end;
+      }
+
+      .action-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--war-space-2xs, 0.125rem);
+        min-inline-size: var(--_control-min, 24px);
+        min-block-size: var(--_control-min, 24px);
+        padding-block: var(--war-space-2xs, 0.125rem);
+        padding-inline: var(--war-space-xs, 0.375rem);
+        border: var(--war-border-width, 1px) solid transparent;
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: transparent;
+        color: var(--war-color-on-surface-muted, GrayText);
+        font: inherit;
+        font-size: var(--war-font-size-xs, 0.75rem);
+        line-height: 1;
+        cursor: pointer;
+      }
+
+      .action-btn:hover:not(:disabled) {
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+        color: var(--war-color-on-surface);
+        border-color: var(--war-color-border-subtle, var(--war-color-border));
+      }
+
+      .action-btn:focus-visible {
+        outline: 2px solid var(--war-color-primary, Highlight);
+        outline-offset: 1px;
+      }
+
+      .action-btn:disabled {
+        opacity: var(--war-opacity-disabled, 0.5);
+        cursor: not-allowed;
+      }
+
+      .action-btn.is-primary {
+        background: var(--war-color-primary, Highlight);
+        color: var(--war-color-on-primary, Canvas);
+        border-color: var(--war-color-primary, Highlight);
+      }
+
+      .action-btn.is-primary:hover:not(:disabled) {
+        background: var(--war-color-primary-hover, var(--war-color-primary, Highlight));
+        color: var(--war-color-on-primary, Canvas);
+      }
+
+      .action-btn.is-copied {
+        color: var(--war-color-success);
+        border-color: var(--war-color-success);
+      }
+
+      .gutter {
+        flex: 0 0 auto;
+        min-inline-size: 2.25rem;
+        padding-block: calc(var(--_pad-y) + var(--_floating-offset, 0px))
+          var(--_pad-y);
+        padding-inline: var(--war-space-xs, 0.375rem);
+        border-inline-end: var(--war-border-width, 1px) solid
+          var(--war-color-border-subtle, var(--war-color-border));
+        background: var(
+          --war-textarea-gutter-bg,
+          var(--war-color-surface-subtle, var(--war-color-surface))
+        );
+        color: var(
+          --war-textarea-gutter-color,
+          var(--war-color-on-surface-muted, GrayText)
+        );
+        font-family: var(--_font-family);
+        font-size: var(--_font-size);
+        line-height: var(--_line-height);
+        text-align: end;
+        overflow: hidden;
+        user-select: none;
+        pointer-events: none;
+      }
+
+      .gutter-line {
+        display: flex;
+        align-items: flex-start;
+        justify-content: flex-end;
+        gap: var(--war-space-2xs, 0.125rem);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .gutter-marker {
+        font-weight: var(--war-font-weight-semibold, 600);
+      }
+
+      .gutter-marker.tone-error {
+        color: var(--war-color-danger);
+      }
+
+      .gutter-marker.tone-warning {
+        color: var(--war-color-warning);
+      }
+
+      .gutter-marker.tone-success {
+        color: var(--war-color-success);
+      }
+
+      .gutter-marker.tone-info {
+        color: var(--war-color-primary);
+      }
+
       .textarea-wrapper {
         position: relative;
         display: block;
+        flex: 1 1 8rem;
+        min-inline-size: 0;
         inline-size: 100%;
+      }
+
+      .scroll-fade {
+        position: absolute;
+        inset-inline: 0;
+        block-size: var(--war-textarea-scroll-fade-size, 0.75rem);
+        z-index: 2;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity var(--war-duration-fast, 150ms) ease;
+      }
+
+      .scroll-fade-top {
+        inset-block-start: 0;
+        background: linear-gradient(
+          to bottom,
+          var(--war-textarea-scroll-fade-color, var(--war-color-surface)),
+          transparent
+        );
+      }
+
+      .scroll-fade-bottom {
+        inset-block-end: 0;
+        background: linear-gradient(
+          to top,
+          var(--war-textarea-scroll-fade-color, var(--war-color-surface)),
+          transparent
+        );
+      }
+
+      .textarea-wrapper.can-scroll-top .scroll-fade-top,
+      .textarea-wrapper.can-scroll-bottom .scroll-fade-bottom {
+        opacity: 1;
       }
 
       .backdrop {
@@ -798,16 +1354,26 @@ export class WarTextArea extends WarElement {
         z-index: 0;
         pointer-events: none;
         overflow: hidden;
-        padding-block: var(--war-text-area-padding-y, var(--war-space-sm, 0.5rem));
-        padding-inline: var(--war-text-area-padding-x, var(--war-space-sm, 0.75rem));
+        padding-block: calc(var(--_pad-y) + var(--_floating-offset, 0px))
+          var(--_pad-y);
+        padding-inline: var(--_pad-x);
         font-family: var(--_font-family);
         font-size: var(--_font-size);
         line-height: var(--_line-height);
+        letter-spacing: inherit;
+        tab-size: inherit;
         text-align: start;
         color: transparent;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
         word-break: break-word;
+      }
+
+      .backdrop.is-syntax {
+        color: var(
+          --war-textarea-color,
+          var(--war-text-area-color, var(--war-color-on-surface))
+        );
       }
 
       .backdrop.wrap-off {
@@ -842,6 +1408,61 @@ export class WarTextArea extends WarElement {
         border-block-end: 2px solid var(--war-color-warning);
       }
 
+      .backdrop mark.hl-syntax {
+        background: transparent;
+        color: inherit;
+        border-radius: 0;
+      }
+
+      .backdrop mark.hl-syntax-keyword {
+        color: var(--war-color-primary);
+        font-weight: var(--war-font-weight-semibold, 600);
+      }
+
+      .backdrop mark.hl-syntax-mention {
+        color: var(--war-color-primary);
+        background: var(--war-color-primary-container);
+      }
+
+      .backdrop mark.hl-syntax-hashtag {
+        color: var(--war-color-accent, var(--war-color-primary));
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+      }
+
+      .backdrop mark.hl-syntax-string {
+        color: var(--war-color-success);
+      }
+
+      .backdrop mark.hl-syntax-number {
+        color: var(--war-color-warning);
+      }
+
+      .backdrop mark.hl-syntax-operator,
+      .backdrop mark.hl-syntax-url {
+        color: var(--war-color-info, var(--war-color-primary));
+      }
+
+      .backdrop mark.hl-syntax-comment {
+        color: var(--war-color-on-surface-muted, GrayText);
+      }
+
+      .backdrop mark.hl-syntax-accent {
+        color: var(--war-color-primary);
+      }
+
+      .backdrop mark.hl-deco-underline {
+        border-block-end: 1px solid currentColor;
+      }
+
+      .backdrop mark.hl-deco-dashed {
+        border-block-end: 1px dashed currentColor;
+      }
+
+      .backdrop mark.hl-deco-pill {
+        border-radius: var(--war-radius-sm, 0.25rem);
+        outline: 1px solid currentColor;
+      }
+
       .container.drag-over {
         border-style: dashed;
         border-color: var(--war-color-primary, Highlight);
@@ -866,10 +1487,55 @@ export class WarTextArea extends WarElement {
         );
       }
 
-      .tool-btn {
+      .toolbar.toolbar-footer {
+        border-block-end: 0;
+        border-block-start: var(--war-border-width, 1px) solid
+          var(--war-color-border-subtle, var(--war-color-border));
+      }
+
+      .toolbar-divider {
+        inline-size: 1px;
+        block-size: 1rem;
+        margin-inline: var(--war-space-2xs, 0.125rem);
+        background: var(--war-color-border-subtle, var(--war-color-border));
+      }
+
+      .toolbar-label {
+        font-size: var(--war-font-size-xs, 0.75rem);
+        color: var(--war-color-on-surface-muted, GrayText);
+        padding-inline: var(--war-space-2xs, 0.125rem);
+      }
+
+      .attachments-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--war-space-xs, 0.25rem);
+        padding-block: var(--war-space-xs, 0.25rem);
+        padding-inline: var(--_pad-x);
+        border-block-start: var(--war-border-width, 1px) solid
+          var(--war-color-border-subtle, var(--war-color-border));
+      }
+
+      .attachment-chip {
         display: inline-flex;
         align-items: center;
         gap: var(--war-space-2xs, 0.125rem);
+        padding-block: var(--war-space-2xs, 0.125rem);
+        padding-inline: var(--war-space-xs, 0.375rem);
+        border: var(--war-border-width, 1px) solid var(--war-color-border);
+        border-radius: var(--war-radius-sm, 0.25rem);
+        background: var(--war-color-surface-subtle, var(--war-color-surface));
+        color: var(--war-color-on-surface);
+        font-size: var(--war-font-size-xs, 0.75rem);
+      }
+
+      .tool-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--war-space-2xs, 0.125rem);
+        min-inline-size: var(--_control-min, 24px);
+        min-block-size: var(--_control-min, 24px);
         padding-block: var(--war-space-2xs, 0.125rem);
         padding-inline: var(--war-space-xs, 0.375rem);
         border: var(--war-border-width, 1px) solid transparent;
@@ -1062,22 +1728,78 @@ export class WarTextArea extends WarElement {
         display: block;
         inline-size: 100%;
         max-inline-size: 100%;
-        padding-block: var(--war-text-area-padding-y, var(--war-space-sm, 0.5rem));
-        padding-inline: var(--war-text-area-padding-x, var(--war-space-sm, 0.75rem));
+        padding-block: calc(var(--_pad-y) + var(--_floating-offset, 0px))
+          var(--_pad-y);
+        padding-inline: var(--_pad-x);
         border: 0;
         border-radius: inherit;
         background: transparent;
-        color: var(--war-text-area-color, var(--war-color-on-surface));
+        color: var(
+          --war-textarea-color,
+          var(--war-text-area-color, var(--war-color-on-surface))
+        );
         font-family: var(--_font-family);
         font-size: var(--_font-size);
         line-height: var(--_line-height);
+        letter-spacing: inherit;
+        tab-size: inherit;
         min-block-size: calc(
           var(--_min-rows, 3) * 1em * var(--_line-height-factor, 1.5) +
-            var(--war-text-area-padding-y, var(--war-space-sm, 0.5rem)) * 2
+            var(--_pad-y) * 2 + var(--_floating-offset, 0px)
         );
         text-align: start;
         outline: none;
         transition: height var(--war-duration-fast, 120ms) ease;
+      }
+
+      .textarea.has-syntax-highlight {
+        color: transparent;
+        caret-color: var(
+          --war-textarea-color,
+          var(--war-text-area-color, var(--war-color-on-surface))
+        );
+      }
+
+      .textarea.scrollbar-hidden {
+        scrollbar-width: none;
+      }
+
+      .textarea.scrollbar-hidden::-webkit-scrollbar {
+        display: none;
+      }
+
+      @media (pointer: fine) {
+        .textarea.scrollbar-styled {
+          scrollbar-width: thin;
+          scrollbar-color: var(
+              --war-textarea-scrollbar-thumb,
+              var(--war-color-border)
+            )
+            var(--war-textarea-scrollbar-track, transparent);
+        }
+
+        .textarea.scrollbar-styled::-webkit-scrollbar {
+          inline-size: var(--war-textarea-scrollbar-size, 0.5rem);
+          block-size: var(--war-textarea-scrollbar-size, 0.5rem);
+        }
+
+        .textarea.scrollbar-styled::-webkit-scrollbar-track {
+          background: var(--war-textarea-scrollbar-track, transparent);
+        }
+
+        .textarea.scrollbar-styled::-webkit-scrollbar-thumb {
+          background: var(
+            --war-textarea-scrollbar-thumb,
+            var(--war-color-border)
+          );
+          border-radius: var(--war-radius-full, 9999px);
+        }
+      }
+
+      @media (pointer: coarse) {
+        .base {
+          --_control-min: var(--war-textarea-touch-min-size, 44px);
+        }
       }
 
       .textarea.fixed-cols {
@@ -1255,11 +1977,69 @@ export class WarTextArea extends WarElement {
       @media (prefers-reduced-motion: reduce) {
         .label,
         .container,
-        .textarea {
+        .textarea,
+        .scroll-fade {
           transition: none;
         }
         .busy-spinner {
           animation: none;
+        }
+      }
+
+      @media (forced-colors: active) {
+        .container,
+        .container.variant-filled,
+        .container.variant-borderless {
+          border: 1px solid CanvasText;
+          background: Canvas;
+          color: CanvasText;
+        }
+
+        .container.variant-underline {
+          border: 0;
+          border-block-end: 2px solid CanvasText;
+        }
+
+        .container.focused {
+          outline: 2px solid Highlight;
+          border-color: Highlight;
+        }
+
+        .container.state-error {
+          border-color: LinkText;
+        }
+
+        .action-btn,
+        .tool-btn {
+          border-color: ButtonText;
+          color: ButtonText;
+        }
+      }
+
+      @media print {
+        .base.is-fullscreen {
+          position: static;
+          padding: 0;
+          background: transparent;
+        }
+        .toolbar,
+        .corner-actions,
+        .resize-handle,
+        .scroll-fade {
+          display: none;
+        }
+        .container {
+          border: 1px solid CanvasText;
+          box-shadow: none;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .base.is-fullscreen {
+          padding: 0;
+        }
+        .base.is-fullscreen .container {
+          border-radius: 0;
         }
       }
     `,
@@ -1464,6 +2244,159 @@ export class WarTextArea extends WarElement {
   declare typographyLocale: string;
   declare dictation: boolean;
   declare readAloud: boolean;
+  declare size: 'sm' | 'md' | 'lg';
+  declare density: 'comfortable' | 'compact';
+  declare variant: 'outlined' | 'filled' | 'underline' | 'borderless';
+  declare toolbar:
+    | readonly {
+        id: string;
+        label: string;
+        icon?: string;
+        text?: string;
+        kind?: 'button' | 'toggle' | 'divider' | 'label';
+        pressed?: boolean;
+        disabled?: boolean;
+        shortcut?: string;
+        action?:
+          | 'bold'
+          | 'italic'
+          | 'code'
+          | 'link'
+          | 'clear'
+          | 'copy'
+          | 'fullscreen'
+          | 'undo'
+          | 'redo'
+          | 'find'
+          | 'custom';
+        onClick?: (area: unknown) => void;
+      }[]
+    | {
+        position?: 'header' | 'footer' | 'both';
+        items?: readonly {
+          id: string;
+          label: string;
+          icon?: string;
+          text?: string;
+          kind?: 'button' | 'toggle' | 'divider' | 'label';
+          pressed?: boolean;
+          disabled?: boolean;
+          shortcut?: string;
+          action?:
+            | 'bold'
+            | 'italic'
+            | 'code'
+            | 'link'
+            | 'clear'
+            | 'copy'
+            | 'fullscreen'
+            | 'undo'
+            | 'redo'
+            | 'find'
+            | 'custom';
+          onClick?: (area: unknown) => void;
+        }[];
+        footerItems?: readonly {
+          id: string;
+          label: string;
+          icon?: string;
+          text?: string;
+          kind?: 'button' | 'toggle' | 'divider' | 'label';
+          pressed?: boolean;
+          disabled?: boolean;
+          shortcut?: string;
+          action?:
+            | 'bold'
+            | 'italic'
+            | 'code'
+            | 'link'
+            | 'clear'
+            | 'copy'
+            | 'fullscreen'
+            | 'undo'
+            | 'redo'
+            | 'find'
+            | 'custom';
+          onClick?: (area: unknown) => void;
+        }[];
+      }
+    | boolean
+    | 'header'
+    | 'footer'
+    | 'both'
+    | undefined;
+  declare toolbarPosition: 'header' | 'footer' | 'both';
+  declare clearable: boolean;
+  declare copyButton: boolean;
+  declare scrollbar: 'auto' | 'styled' | 'native' | 'hidden';
+  declare fullscreen: boolean;
+  declare fullscreenOpen: boolean;
+  declare lineNumbers: boolean;
+  declare gutterMarkers:
+    | Readonly<
+        Record<
+          number,
+          {
+            label?: string;
+            tone?: 'info' | 'warning' | 'error' | 'success';
+            symbol?: string;
+          }
+        >
+      >
+    | undefined;
+  declare highlight:
+    | readonly {
+        id?: string;
+        pattern: string | RegExp;
+        token?:
+          | 'keyword'
+          | 'mention'
+          | 'hashtag'
+          | 'string'
+          | 'number'
+          | 'operator'
+          | 'comment'
+          | 'url'
+          | 'accent';
+        label?: string;
+        decoration?: 'underline' | 'dashed' | 'pill' | 'none';
+      }[]
+    | ((text: string) => readonly {
+        start: number;
+        end: number;
+        token?:
+          | 'keyword'
+          | 'mention'
+          | 'hashtag'
+          | 'string'
+          | 'number'
+          | 'operator'
+          | 'comment'
+          | 'url'
+          | 'accent';
+        label?: string;
+        decoration?: 'underline' | 'dashed' | 'pill' | 'none';
+      }[])
+    | boolean
+    | string
+    | undefined;
+  declare sendOnEnter:
+    | boolean
+    | 'enter'
+    | 'mod-enter'
+    | 'ctrl-enter'
+    | 'meta-enter'
+    | 'shift-enter'
+    | 'none'
+    | undefined;
+  declare attachments: readonly {
+    id: string;
+    name: string;
+    size: number;
+    type?: string;
+    file?: File;
+  }[];
+  declare clearOnSend: boolean;
 
   private declare focused: boolean;
   private declare manualHeight: number | undefined;
@@ -1497,6 +2430,12 @@ export class WarTextArea extends WarElement {
   private declare speakingState: WarTextAreaSpeakingState;
   private declare speechStatusMessage: string;
   private declare activePlaceholderIndex: number;
+  private declare copyState: 'idle' | 'copied' | 'error';
+  private declare hasPrefixSlot: boolean;
+  private declare hasSuffixSlot: boolean;
+  private declare hasActionsSlot: boolean;
+  private declare hasHeaderSlot: boolean;
+  private declare hasFooterSlot: boolean;
 
   private readonly textareaId = `war-text-area-${++nextId}`;
   private readonly reasonId = `${this.textareaId}-reason`;
@@ -1508,6 +2447,7 @@ export class WarTextArea extends WarElement {
   private readonly busyId = `${this.textareaId}-busy`;
   private readonly counterId = `${this.textareaId}-counter`;
   private readonly mentionListId = `${this.textareaId}-mentions`;
+  private readonly chatHintId = `${this.textareaId}-chat-hint`;
   private readonly internals: ElementInternals | undefined;
   private readonly live: LiveRegionController;
   private committedValue = '';
@@ -1544,6 +2484,20 @@ export class WarTextArea extends WarElement {
   private asyncTimer: ReturnType<typeof setTimeout> | undefined;
   private asyncController: AbortController | undefined;
   private asyncRequestId = 0;
+  private copyResetTimer: ReturnType<typeof setTimeout> | undefined;
+  private fullscreenReturnTarget: 'button' | 'textarea' | null = null;
+  private rowsExplicitlySet = false;
+  private autoGrowExplicitlySet = false;
+  private maxRowsExplicitlySet = false;
+  private syntaxCache:
+    | {
+        text: string;
+        highlight: WarTextAreaHighlightInput;
+        active: boolean;
+        spans: ReturnType<typeof collectSyntaxHighlightSpans>['spans'];
+      }
+    | undefined;
+  private gutterMirror: HTMLElement | undefined;
   private lastLimitState: 'ok' | 'near' | 'at' | 'over' = 'ok';
   private lastAnnouncedError = '';
   private lastAnnouncedWarning = '';
@@ -1647,6 +2601,22 @@ export class WarTextArea extends WarElement {
     this.typographyLocale = '';
     this.dictation = false;
     this.readAloud = false;
+    this.size = 'md';
+    this.density = 'comfortable';
+    this.variant = 'outlined';
+    this.toolbar = undefined;
+    this.toolbarPosition = 'header';
+    this.clearable = false;
+    this.copyButton = false;
+    this.scrollbar = 'auto';
+    this.fullscreen = false;
+    this.fullscreenOpen = false;
+    this.lineNumbers = false;
+    this.gutterMarkers = undefined;
+    this.highlight = undefined;
+    this.sendOnEnter = undefined;
+    this.attachments = [];
+    this.clearOnSend = true;
     this.focused = false;
     this.manualHeight = undefined;
     this.manualWidth = undefined;
@@ -1672,6 +2642,12 @@ export class WarTextArea extends WarElement {
     this.speakingState = 'idle';
     this.speechStatusMessage = '';
     this.activePlaceholderIndex = -1;
+    this.copyState = 'idle';
+    this.hasPrefixSlot = false;
+    this.hasSuffixSlot = false;
+    this.hasActionsSlot = false;
+    this.hasHeaderSlot = false;
+    this.hasFooterSlot = false;
     this.internals =
       typeof this.attachInternals === 'function'
         ? this.attachInternals()
@@ -1719,9 +2695,29 @@ export class WarTextArea extends WarElement {
     return [...this.recentEmojis];
   }
 
-  /** Returns documented quick formatting shortcuts. */
+  /** Returns documented quick formatting and interaction shortcuts. */
   getShortcutReference(): readonly WarTextAreaShortcutDoc[] {
-    return getFormattingShortcutDocs();
+    const docs = [...getFormattingShortcutDocs()];
+    const sendMode = resolveSendOnEnter(
+      this.sendOnEnter,
+      this.pattern === 'chat',
+    );
+    if (sendMode !== 'none') {
+      docs.push({
+        keys:
+          sendMode === 'enter'
+            ? 'Enter (Shift+Enter for new line)'
+            : sendMode === 'shift-enter'
+              ? 'Shift+Enter'
+              : sendMode === 'ctrl-enter'
+                ? 'Ctrl+Enter'
+                : sendMode === 'meta-enter'
+                  ? 'Cmd+Enter'
+                  : 'Ctrl/Cmd+Enter',
+        action: this.t('textAreaSendButton'),
+      });
+    }
+    return docs;
   }
 
   /** Current dictation state (`idle`, `listening`, or `error`). */
@@ -1740,6 +2736,29 @@ export class WarTextArea extends WarElement {
 
   private get backdropElement(): HTMLElement | null {
     return this.shadowRoot?.querySelector('[part="backdrop"]') ?? null;
+  }
+
+  private get gutterElement(): HTMLElement | null {
+    return this.shadowRoot?.querySelector('[part="gutter"]') ?? null;
+  }
+
+  private resolveEffectiveBoxConfig(): {
+    autoGrow: boolean;
+    rows: number;
+    maxRows: number | undefined;
+    isChat: boolean;
+    sendMode: ReturnType<typeof resolveSendOnEnter>;
+  } {
+    const isChat = this.pattern === 'chat';
+    const autoGrow = this.autoGrow || (isChat && !this.autoGrowExplicitlySet);
+    const rows =
+      isChat && !this.rowsExplicitlySet ? 1 : this.rows;
+    const maxRows =
+      isChat && !this.maxRowsExplicitlySet && this.maxRows === undefined
+        ? 6
+        : this.maxRows;
+    const sendMode = resolveSendOnEnter(this.sendOnEnter, isChat);
+    return { autoGrow, rows, maxRows, isChat, sendMode };
   }
 
   private activeLocale(): string {
@@ -1781,6 +2800,9 @@ export class WarTextArea extends WarElement {
     if (name === 'autocorrect') this.autocorrectSet = newValue !== null;
     if (name === 'autocapitalize') this.autocapitalizeSet = newValue !== null;
     if (name === 'autocomplete') this.autocompleteSet = newValue !== null;
+    if (name === 'rows') this.rowsExplicitlySet = newValue !== null;
+    if (name === 'auto-grow') this.autoGrowExplicitlySet = newValue !== null;
+    if (name === 'max-rows') this.maxRowsExplicitlySet = newValue !== null;
     super.attributeChangedCallback(name, oldValue, newValue);
   }
 
@@ -1811,7 +2833,9 @@ export class WarTextArea extends WarElement {
 
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => {
-        if (this.autoGrow) this.syncAutoGrow();
+        if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
+        this.syncScrollCues();
+        this.syncGutterHeights();
       });
       this.resizeObserver.observe(this);
       this.disposables.add(() => {
@@ -1823,13 +2847,22 @@ export class WarTextArea extends WarElement {
     const fonts = this.ownerDocument.fonts as FontFaceSet | undefined;
     if (fonts) {
       void fonts.ready.then(() => {
-        if (this.isConnected && this.autoGrow) this.syncAutoGrow();
+        if (!this.isConnected) return;
+        if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
+        this.syncScrollCues();
+        this.syncGutterHeights();
       });
     }
   }
 
   override disconnectedCallback(): void {
     this.cancelAsyncValidation();
+    if (this.copyResetTimer !== undefined) {
+      clearTimeout(this.copyResetTimer);
+      this.copyResetTimer = undefined;
+    }
+    this.gutterMirror?.remove();
+    this.gutterMirror = undefined;
     this.stopDictation();
     this.stopSpeaking();
     super.disconnectedCallback();
@@ -1846,7 +2879,9 @@ export class WarTextArea extends WarElement {
         );
       }
     }
-    if (this.autoGrow) this.syncAutoGrow();
+    if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
+    this.syncScrollCues();
+    this.syncGutterHeights();
     this.syncFormValidity(this.computeValidationState());
     if (this.pendingFocus && !this.disabled) {
       const opts = this.pendingFocus;
@@ -1874,6 +2909,9 @@ export class WarTextArea extends WarElement {
       if (changed.has('autocorrect')) this.autocorrectSet = true;
       if (changed.has('autocapitalize')) this.autocapitalizeSet = true;
       if (changed.has('autocomplete')) this.autocompleteSet = true;
+      if (changed.has('rows')) this.rowsExplicitlySet = true;
+      if (changed.has('autoGrow')) this.autoGrowExplicitlySet = true;
+      if (changed.has('maxRows')) this.maxRowsExplicitlySet = true;
     }
     if (changed.has('codeMode') || changed.has('fontFamily')) {
       const isCode =
@@ -1945,23 +2983,43 @@ export class WarTextArea extends WarElement {
     this.savedSelection = undefined;
     this.syncBackdropScroll();
 
+    const box = this.resolveEffectiveBoxConfig();
     if (
       changed.has('value') ||
       changed.has('autoGrow') ||
+      changed.has('pattern') ||
       changed.has('rows') ||
       changed.has('minRows') ||
       changed.has('maxRows') ||
       changed.has('fontFamily') ||
       changed.has('fontSize') ||
       changed.has('lineHeight') ||
+      changed.has('size') ||
+      changed.has('density') ||
       changed.has('cols')
     ) {
-      if (this.autoGrow) {
+      if (box.autoGrow) {
         this.syncAutoGrow();
-      } else if (changed.has('autoGrow') && textarea) {
+      } else if ((changed.has('autoGrow') || changed.has('pattern')) && textarea) {
         textarea.style.height = '';
         textarea.style.overflowY = '';
       }
+    }
+
+    this.syncScrollCues();
+    if (
+      this.lineNumbers &&
+      (changed.has('value') ||
+        changed.has('lineNumbers') ||
+        changed.has('wrap') ||
+        changed.has('fontFamily') ||
+        changed.has('fontSize') ||
+        changed.has('lineHeight') ||
+        changed.has('size') ||
+        changed.has('density') ||
+        changed.has('fullscreenOpen'))
+    ) {
+      this.syncGutterHeights();
     }
 
     const validation = this.computeValidationState();
@@ -2037,7 +3095,7 @@ export class WarTextArea extends WarElement {
     if (textarea) textarea.value = next;
     this.syncFormValue();
     this.syncHostFlags();
-    if (this.autoGrow) this.syncAutoGrow();
+    if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
 
     this.emit<WarTextAreaResetDetail>('text-area-reset', {
       value: next,
@@ -2096,7 +3154,7 @@ export class WarTextArea extends WarElement {
     if (textarea) textarea.value = valid;
     this.syncFormValue();
     this.syncHostFlags();
-    if (this.autoGrow) this.syncAutoGrow();
+    if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
     if (this.asyncValidator) this.scheduleAsyncValidation(valid);
 
     this.emit<WarTextAreaInputDetail>(
@@ -2563,6 +3621,216 @@ export class WarTextArea extends WarElement {
     return this.startDictation();
   }
 
+  /** Clears the current text value when editable and non-empty. */
+  clear(): boolean {
+    if (this.disabled || this.readOnly || this.value.length === 0) return false;
+    const previousValue = this.value;
+    this.commitEditedValue('', 0, 0, 'clear', { groupKind: 'discrete' });
+    this.emit<WarTextAreaClearDetail>('text-area-clear', { previousValue });
+    this.live.announce(this.t('textAreaCleared'));
+    this.focusTextarea(undefined, false);
+    return true;
+  }
+
+  /** Copies the current text value to the clipboard and shows feedback. */
+  async copy(): Promise<boolean> {
+    if (this.disabled || this.value.length === 0) return false;
+    const text = this.value;
+    let copied = false;
+    let errMsg: string | undefined;
+
+    try {
+      const clipboard = this.ownerDocument.defaultView?.navigator?.clipboard;
+      if (clipboard && typeof clipboard.writeText === 'function') {
+        await clipboard.writeText(text);
+        copied = true;
+      } else if (typeof this.ownerDocument.execCommand === 'function') {
+        const ta = this.textareaElement;
+        if (ta) {
+          const prevStart = ta.selectionStart;
+          const prevEnd = ta.selectionEnd;
+          ta.focus();
+          ta.select();
+          copied = this.ownerDocument.execCommand('copy');
+          this.applySelectionToElement(prevStart, prevEnd);
+        }
+      }
+    } catch (err) {
+      errMsg = err instanceof Error ? err.message : String(err);
+      copied = false;
+    }
+
+    if (this.copyResetTimer !== undefined) {
+      clearTimeout(this.copyResetTimer);
+    }
+    this.copyState = copied ? 'copied' : 'error';
+    this.copyResetTimer = setTimeout(() => {
+      this.copyResetTimer = undefined;
+      this.copyState = 'idle';
+    }, 2000);
+
+    this.live.announce(
+      this.t(copied ? 'textAreaCopied' : 'textAreaCopyFailed'),
+    );
+    this.emit<WarTextAreaCopyDetail>('text-area-copy', {
+      value: text,
+      success: copied,
+      ...(errMsg ? { error: errMsg } : {}),
+    });
+    return copied;
+  }
+
+  /** Opens the expanded fullscreen focus editor dialog. */
+  openFullscreen(): void {
+    if (this.disabled || this.fullscreenOpen) return;
+    const active = this.shadowRoot?.activeElement;
+    const fsBtn = this.shadowRoot?.querySelector('[part="fullscreen-button"]');
+    this.fullscreenReturnTarget =
+      active && fsBtn && active === fsBtn ? 'button' : 'textarea';
+    this.fullscreenOpen = true;
+    this.emit<WarTextAreaFullscreenDetail>('text-area-fullscreen', {
+      open: true,
+    });
+    void this.updateComplete.then(() => {
+      if (this.isConnected && this.fullscreenOpen) {
+        this.focusTextarea(undefined, false);
+        this.syncGutterHeights();
+      }
+    });
+  }
+
+  /** Closes the expanded fullscreen editor dialog and restores focus. */
+  closeFullscreen(): void {
+    if (!this.fullscreenOpen) return;
+    const returnTarget = this.fullscreenReturnTarget;
+    this.fullscreenReturnTarget = null;
+    this.fullscreenOpen = false;
+    this.emit<WarTextAreaFullscreenDetail>('text-area-fullscreen', {
+      open: false,
+    });
+    void this.updateComplete.then(() => {
+      if (!this.isConnected) return;
+      if (returnTarget === 'button') {
+        const fsBtn = this.shadowRoot?.querySelector<HTMLButtonElement>(
+          '[part="fullscreen-button"]',
+        );
+        if (fsBtn) {
+          fsBtn.focus();
+          return;
+        }
+      }
+      this.focusTextarea(undefined, false);
+    });
+  }
+
+  /** Toggles fullscreen editor mode and returns the new open state. */
+  toggleFullscreen(): boolean {
+    if (this.fullscreenOpen) {
+      this.closeFullscreen();
+      return false;
+    }
+    this.openFullscreen();
+    return this.fullscreenOpen;
+  }
+
+  /** Appends chat attachments and emits `war-text-area-attachments-change`. */
+  addAttachments(
+    files:
+      | FileList
+      | readonly {
+          id?: string;
+          name: string;
+          size: number;
+          type?: string;
+          file?: File;
+        }[],
+  ): void {
+    const list = Array.from(files as Iterable<File | WarTextAreaAttachment>);
+    if (list.length === 0) return;
+    const added: WarTextAreaAttachment[] = list.map((item, idx) => {
+      if (typeof File !== 'undefined' && item instanceof File) {
+        return {
+          id: `att-${Date.now()}-${idx}-${item.name}`,
+          name: item.name,
+          size: item.size,
+          type: item.type,
+          file: item,
+        };
+      }
+      const obj = item as {
+        id?: string;
+        name: string;
+        size: number;
+        type?: string;
+        file?: File;
+      };
+      return {
+        id: obj.id ?? `att-${Date.now()}-${idx}-${obj.name}`,
+        name: obj.name,
+        size: obj.size,
+        type: obj.type,
+        file: obj.file,
+      };
+    });
+    this.attachments = [...this.attachments, ...added];
+    this.emit<WarTextAreaAttachmentsChangeDetail>(
+      'text-area-attachments-change',
+      { attachments: [...this.attachments] },
+    );
+  }
+
+  /** Removes a pending chat attachment by ID. */
+  removeAttachment(id: string): void {
+    const next = this.attachments.filter((item) => item.id !== id);
+    if (next.length === this.attachments.length) return;
+    this.attachments = next;
+    this.emit<WarTextAreaAttachmentsChangeDetail>(
+      'text-area-attachments-change',
+      { attachments: [...this.attachments] },
+    );
+  }
+
+  /** Clears all pending chat attachments. */
+  clearAttachments(): void {
+    if (this.attachments.length === 0) return;
+    this.attachments = [];
+    this.emit<WarTextAreaAttachmentsChangeDetail>(
+      'text-area-attachments-change',
+      { attachments: [] },
+    );
+  }
+
+  /** Emits a chat send event and clears the draft when `clearOnSend` is enabled. */
+  send(
+    trigger: 'enter' | 'shortcut' | 'button' | 'method' = 'method',
+  ): boolean {
+    if (this.disabled || this.readOnly) return false;
+    const trimmed = this.value.trim();
+    if (!trimmed && this.attachments.length === 0) return false;
+
+    const currentAttachments = [...this.attachments];
+    const allowed = this.emit<WarTextAreaSendDetail>(
+      'text-area-send',
+      {
+        value: this.value,
+        attachments: currentAttachments,
+        trigger,
+      },
+      { cancelable: true },
+    );
+
+    if (!allowed) return false;
+    this.live.announce(this.t('textAreaChatSent'));
+    if (this.clearOnSend && !this.controlled) {
+      this.commitEditedValue('', 0, 0, 'clear', { groupKind: 'discrete' });
+      this.committedValue = '';
+      if (this.attachments.length > 0) {
+        this.clearAttachments();
+      }
+    }
+    return true;
+  }
+
   private focusTextarea(
     options: FocusOptions | undefined,
     announce: boolean,
@@ -2759,6 +4027,7 @@ export class WarTextArea extends WarElement {
 
     if (
       this.pattern &&
+      this.pattern !== 'chat' &&
       this.value.length > 0 &&
       !testPatternAttribute(this.value, this.pattern)
     ) {
@@ -3084,18 +4353,131 @@ export class WarTextArea extends WarElement {
 
   private syncBackdropScroll(): void {
     const textarea = this.textareaElement;
+    if (!textarea) return;
     const backdrop = this.backdropElement;
-    if (!textarea || !backdrop) return;
-    backdrop.scrollTop = textarea.scrollTop;
-    backdrop.scrollLeft = textarea.scrollLeft;
+    if (backdrop) {
+      backdrop.scrollTop = textarea.scrollTop;
+      backdrop.scrollLeft = textarea.scrollLeft;
+    }
+    const gutter = this.gutterElement;
+    if (gutter) {
+      gutter.scrollTop = textarea.scrollTop;
+    }
+  }
+
+  private syncScrollCues(): void {
+    const textarea = this.textareaElement;
+    const wrapper = this.shadowRoot?.querySelector<HTMLElement>(
+      '[part="textarea-wrapper"]',
+    );
+    if (!textarea || !wrapper) return;
+    const mode = normalizeScrollbar(this.scrollbar);
+    if (mode === 'native' || mode === 'hidden') {
+      wrapper.classList.remove('can-scroll-top', 'can-scroll-bottom');
+      return;
+    }
+    const maxScroll = textarea.scrollHeight - textarea.clientHeight;
+    const canTop = textarea.scrollTop > 1;
+    const canBottom = maxScroll > 1 && textarea.scrollTop < maxScroll - 1;
+    wrapper.classList.toggle('can-scroll-top', canTop);
+    wrapper.classList.toggle('can-scroll-bottom', canBottom);
+  }
+
+  private syncGutterHeights(): void {
+    if (!this.lineNumbers) return;
+    const textarea = this.textareaElement;
+    const gutter = this.gutterElement;
+    if (!textarea || !gutter) return;
+    const rows = Array.from(
+      gutter.querySelectorAll<HTMLElement>('.gutter-line'),
+    );
+    if (rows.length === 0) return;
+
+    const wrapMode = normalizeWrap(this.wrap);
+    if (wrapMode === 'off' || textarea.clientWidth <= 0) {
+      for (const row of rows) row.style.blockSize = '';
+      return;
+    }
+
+    const view = this.ownerDocument.defaultView;
+    const computed = view ? view.getComputedStyle(textarea) : undefined;
+    const padLeft = computed ? Number.parseFloat(computed.paddingLeft) || 0 : 0;
+    const padRight = computed ? Number.parseFloat(computed.paddingRight) || 0 : 0;
+    const innerWidth = textarea.clientWidth - padLeft - padRight;
+    if (innerWidth <= 0) {
+      for (const row of rows) row.style.blockSize = '';
+      return;
+    }
+
+    if (!this.gutterMirror) {
+      const mirror = this.ownerDocument.createElement('div');
+      mirror.setAttribute('aria-hidden', 'true');
+      mirror.style.position = 'fixed';
+      mirror.style.insetBlockStart = '-9999px';
+      mirror.style.insetInlineStart = '-9999px';
+      mirror.style.visibility = 'hidden';
+      mirror.style.pointerEvents = 'none';
+      mirror.style.whiteSpace = 'pre-wrap';
+      mirror.style.overflowWrap = 'anywhere';
+      mirror.style.wordBreak = 'break-word';
+      mirror.style.boxSizing = 'content-box';
+      this.shadowRoot?.append(mirror);
+      this.gutterMirror = mirror;
+    }
+
+    const mirror = this.gutterMirror;
+    mirror.style.inlineSize = `${innerWidth}px`;
+    mirror.style.fontFamily = computed?.fontFamily || resolveFontFamily(this.fontFamily);
+    mirror.style.fontSize = computed?.fontSize || resolveFontSize(this.fontSize || this.size);
+    mirror.style.lineHeight = computed?.lineHeight || resolveLineHeight(this.lineHeight);
+
+    const lines = this.value ? this.value.split(/\r\n|\r|\n/) : [''];
+    mirror.textContent = '';
+    const probes: HTMLElement[] = [];
+    for (const line of lines) {
+      const div = this.ownerDocument.createElement('div');
+      div.textContent = line || '\u200b';
+      mirror.append(div);
+      probes.push(div);
+    }
+
+    for (let i = 0; i < rows.length; i += 1) {
+      const h = probes[i]?.getBoundingClientRect().height ?? 0;
+      rows[i]!.style.blockSize = h > 0 ? `${h}px` : '';
+    }
+  }
+
+  private getSyntaxHighlightData(): {
+    active: boolean;
+    spans: ReturnType<typeof collectSyntaxHighlightSpans>['spans'];
+  } {
+    if (
+      this.syntaxCache &&
+      this.syntaxCache.text === this.value &&
+      this.syntaxCache.highlight === this.highlight
+    ) {
+      return {
+        active: this.syntaxCache.active,
+        spans: this.syntaxCache.spans,
+      };
+    }
+    const result = collectSyntaxHighlightSpans(this.value, this.highlight);
+    this.syntaxCache = {
+      text: this.value,
+      highlight: this.highlight,
+      active: result.active,
+      spans: result.spans,
+    };
+    return result;
   }
 
   private syncAutoGrow(): void {
     const textarea = this.textareaElement;
-    if (!textarea || !this.autoGrow) return;
+    const box = this.resolveEffectiveBoxConfig();
+    if (!textarea || !box.autoGrow) return;
 
-    const visibleRows = resolveVisibleRows(this.rows, this.minRows);
-    const maxRows = resolveMaxRows(visibleRows, this.maxRows);
+    const visibleRows = resolveVisibleRows(box.rows, this.minRows);
+    const maxRows = resolveMaxRows(visibleRows, box.maxRows);
 
     const view = this.ownerDocument.defaultView;
     const computed = view ? view.getComputedStyle(textarea) : undefined;
@@ -3164,6 +4546,7 @@ export class WarTextArea extends WarElement {
 
   private handleTextareaScroll = (): void => {
     this.syncBackdropScroll();
+    this.syncScrollCues();
   };
 
   private getActiveSelectionRange(): { start: number; end: number } {
@@ -3348,7 +4731,7 @@ export class WarTextArea extends WarElement {
     this.selectionEnd = e;
     this.syncFormValue();
     this.syncHostFlags();
-    if (this.autoGrow) this.syncAutoGrow();
+    if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
     if (this.asyncValidator) this.scheduleAsyncValidation(entry.value);
 
     this.emit<WarTextAreaInputDetail>(
@@ -3484,7 +4867,7 @@ export class WarTextArea extends WarElement {
           this.applySelectionToElement(cs, ce);
         }
       }
-      if (this.autoGrow) this.syncAutoGrow();
+      if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
       return { applied: this.value === proposed, value: this.value, caretStart, caretEnd };
     }
 
@@ -3509,7 +4892,7 @@ export class WarTextArea extends WarElement {
     this.applySelectionToElement(caretStart, caretEnd);
     this.syncFormValue();
     this.syncHostFlags();
-    if (this.autoGrow) this.syncAutoGrow();
+    if (this.resolveEffectiveBoxConfig().autoGrow) this.syncAutoGrow();
     if (this.asyncValidator) this.scheduleAsyncValidation(proposed);
     if (this.findOpen && this.findQuery) {
       this.refreshFindMatches(false);
@@ -3960,7 +5343,7 @@ export class WarTextArea extends WarElement {
   }
 
   private handleTextareaKeyDown = (event: KeyboardEvent): void => {
-    if (this.isComposing || event.isComposing) return;
+    if (this.isComposing || event.isComposing || event.keyCode === 229) return;
     const textarea = event.target as HTMLTextAreaElement;
     const mod = event.ctrlKey || event.metaKey;
 
@@ -4112,6 +5495,14 @@ export class WarTextArea extends WarElement {
           return;
         }
       }
+    }
+
+    // 5b. Chat / sendOnEnter submission
+    const box = this.resolveEffectiveBoxConfig();
+    if (matchesSendKey(event, box.sendMode)) {
+      event.preventDefault();
+      this.send(box.sendMode === 'enter' ? 'enter' : 'shortcut');
+      return;
     }
 
     // 6. Tab behavior (`focus` vs `indent`) with Escape to leave
@@ -4682,15 +6073,242 @@ export class WarTextArea extends WarElement {
     </div>`;
   }
 
-  private renderToolbar() {
+  private slotHasLightChild(name: string): boolean {
+    for (const child of Array.from(this.children)) {
+      if (child.getAttribute('slot') === name) return true;
+    }
+    return false;
+  }
+
+  private handleSlotChange = (
+    slotName: 'prefix' | 'suffix' | 'actions' | 'header' | 'footer',
+    event: Event,
+  ): void => {
+    const slot = event.target as HTMLSlotElement;
+    const hasContent = slot
+      .assignedNodes({ flatten: true })
+      .some(
+        (node) =>
+          node.nodeType === Node.ELEMENT_NODE ||
+          (node.nodeType === Node.TEXT_NODE &&
+            Boolean(node.textContent?.trim())),
+      );
+    if (slotName === 'prefix') this.hasPrefixSlot = hasContent;
+    else if (slotName === 'suffix') this.hasSuffixSlot = hasContent;
+    else if (slotName === 'actions') this.hasActionsSlot = hasContent;
+    else if (slotName === 'header') this.hasHeaderSlot = hasContent;
+    else this.hasFooterSlot = hasContent;
+  };
+
+  private handleFullscreenDialogKeyDown = (event: KeyboardEvent): void => {
+    if (!this.fullscreenOpen) return;
+    if (event.key === 'Escape') {
+      if (
+        this.findOpen ||
+        this.emojiPickerOpen ||
+        this.snippetsMenuOpen ||
+        this.mentionOpen
+      ) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      this.closeFullscreen();
+      return;
+    }
+    if (event.key === 'Tab') {
+      const container = this.shadowRoot?.querySelector<HTMLElement>(
+        '[part="container"]',
+      );
+      if (!container) return;
+      const focusables = Array.from(
+        container.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.offsetParent !== null || el === this.textareaElement);
+      if (focusables.length < 2) return;
+      const active = this.shadowRoot?.activeElement as HTMLElement | null;
+      const first = focusables[0]!;
+      const last = focusables.at(-1)!;
+      if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  };
+
+  private handleChatAttachChange = (event: Event): void => {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.addAttachments(input.files);
+    }
+    input.value = '';
+  };
+
+  private handleToolbarItemClick(
+    item: WarTextAreaToolbarItem,
+    position: 'header' | 'footer',
+  ): void {
+    if (this.disabled || item.disabled) return;
+    const ta = this.textareaElement;
+    const ro = this.readOnly;
+    switch (item.action) {
+      case 'bold':
+        if (!ro && ta) {
+          const wrapped = applyWrapShortcut(
+            this.value,
+            ta.selectionStart,
+            ta.selectionEnd,
+            '**',
+            '**',
+          );
+          this.commitEditedValue(
+            wrapped.text,
+            wrapped.selectionStart,
+            wrapped.selectionEnd,
+            'shortcut',
+            { groupKind: 'discrete' },
+          );
+          this.focusTextarea(undefined, false);
+        }
+        break;
+      case 'italic':
+        if (!ro && ta) {
+          const wrapped = applyWrapShortcut(
+            this.value,
+            ta.selectionStart,
+            ta.selectionEnd,
+            '*',
+            '*',
+          );
+          this.commitEditedValue(
+            wrapped.text,
+            wrapped.selectionStart,
+            wrapped.selectionEnd,
+            'shortcut',
+            { groupKind: 'discrete' },
+          );
+          this.focusTextarea(undefined, false);
+        }
+        break;
+      case 'code':
+        if (!ro && ta) {
+          const wrapped = applyWrapShortcut(
+            this.value,
+            ta.selectionStart,
+            ta.selectionEnd,
+            '`',
+            '`',
+          );
+          this.commitEditedValue(
+            wrapped.text,
+            wrapped.selectionStart,
+            wrapped.selectionEnd,
+            'shortcut',
+            { groupKind: 'discrete' },
+          );
+          this.focusTextarea(undefined, false);
+        }
+        break;
+      case 'link':
+        if (!ro && ta) {
+          const s = ta.selectionStart;
+          const e = ta.selectionEnd;
+          const selected = this.value.slice(s, e) || 'link';
+          const nextText = `${this.value.slice(0, s)}[${selected}](url)${this.value.slice(e)}`;
+          const urlStart = s + selected.length + 3;
+          this.commitEditedValue(nextText, urlStart, urlStart + 3, 'shortcut', {
+            groupKind: 'discrete',
+          });
+          this.focusTextarea(undefined, false);
+        }
+        break;
+      case 'clear':
+        this.clear();
+        break;
+      case 'copy':
+        void this.copy();
+        break;
+      case 'fullscreen':
+        this.toggleFullscreen();
+        break;
+      case 'undo':
+        this.undo();
+        break;
+      case 'redo':
+        this.redo();
+        break;
+      case 'find':
+        if (this.findOpen) this.closeFind();
+        else this.openFind(true);
+        break;
+      default:
+        break;
+    }
+
+    if (typeof item.onClick === 'function') {
+      item.onClick(this);
+    }
+
+    this.emit<WarTextAreaToolbarActionDetail>('text-area-toolbar-action', {
+      id: item.id,
+      item,
+      position,
+    });
+  }
+
+  private renderDataToolbarItems(
+    items: readonly WarTextAreaToolbarItem[],
+    position: 'header' | 'footer',
+  ) {
+    return items.map((item) => {
+      if (item.kind === 'divider') {
+        return html`<span class="toolbar-divider" role="separator"></span>`;
+      }
+      if (item.kind === 'label') {
+        return html`<span class="toolbar-label">${item.text ?? item.label}</span>`;
+      }
+      const isReadOnlyBlocked =
+        this.readOnly &&
+        item.action !== 'copy' &&
+        item.action !== 'fullscreen' &&
+        item.action !== 'find' &&
+        item.action !== 'custom' &&
+        item.action !== undefined;
+      return html`<button
+        type="button"
+        part="toolbar-item"
+        class="tool-btn"
+        aria-label=${item.label}
+        title=${item.shortcut ? `${item.label} (${item.shortcut})` : item.label}
+        aria-pressed=${item.kind === 'toggle'
+          ? item.pressed
+            ? 'true'
+            : 'false'
+          : nothing}
+        ?disabled=${this.disabled || Boolean(item.disabled) || isReadOnlyBlocked}
+        @mousedown=${(e: MouseEvent) => e.preventDefault()}
+        @click=${() => this.handleToolbarItemClick(item, position)}
+      >
+        ${item.icon ? html`<span aria-hidden="true">${item.icon}</span>` : nothing}
+        ${item.text ?? item.label}
+      </button>`;
+    });
+  }
+
+  private renderToolbar(position: 'header' | 'footer') {
     const canDictate =
       this.dictation && Boolean(this.getSpeechRecognitionCtor());
     const canSpeak =
       this.readAloud &&
       Boolean(this.getSpeechSynthesis() && this.getSpeechSynthesisUtteranceCtor());
-    const hasFileButton = Boolean(this.acceptFiles.trim());
+    const isChat = this.pattern === 'chat';
+    const hasFileButton = !isChat && Boolean(this.acceptFiles.trim());
     const hasSnippets = Array.isArray(this.snippets) && this.snippets.length > 0;
-    const hasAny =
+    const hasBuiltinTools =
       this.historyControls ||
       this.emojiPicker ||
       hasSnippets ||
@@ -4698,150 +6316,395 @@ export class WarTextArea extends WarElement {
       hasFileButton ||
       canDictate ||
       canSpeak;
-    if (!hasAny) return nothing;
+
+    const resolvedPos = normalizeToolbarPosition(this.toolbarPosition);
+    const { headerItems, footerItems } = resolveToolbarItems(
+      this.toolbar,
+      resolvedPos,
+    );
+    const dataItems = position === 'header' ? headerItems : footerItems;
+    const includeBuiltins =
+      hasBuiltinTools &&
+      ((position === 'header' &&
+        (resolvedPos === 'header' || resolvedPos === 'both')) ||
+        (position === 'footer' && resolvedPos === 'footer'));
+    const hasSlotContent =
+      position === 'header'
+        ? this.hasHeaderSlot || this.slotHasLightChild('header')
+        : this.hasFooterSlot || this.slotHasLightChild('footer');
+
+    const slotEl =
+      position === 'header'
+        ? html`<slot
+            name="header"
+            @slotchange=${(e: Event) => this.handleSlotChange('header', e)}
+          ></slot>`
+        : html`<slot
+            name="footer"
+            @slotchange=${(e: Event) => this.handleSlotChange('footer', e)}
+          ></slot>`;
+
+    if (!includeBuiltins && dataItems.length === 0 && !hasSlotContent) {
+      return html`<div hidden>${slotEl}</div>`;
+    }
 
     const roOrDis = this.disabled || this.readOnly;
 
-    return html`<div part="toolbar" class="toolbar">
-      ${this.historyControls
-        ? html`<button
-              type="button"
-              part="undo-button"
-              class="tool-btn"
-              aria-label=${this.t('textAreaUndo')}
-              ?disabled=${roOrDis || !this.canUndo}
-              @mousedown=${(e: MouseEvent) => e.preventDefault()}
-              @click=${() => this.undo()}
-            >
-              ↶ ${this.t('textAreaUndo')}
-            </button>
-            <button
-              type="button"
-              part="redo-button"
-              class="tool-btn"
-              aria-label=${this.t('textAreaRedo')}
-              ?disabled=${roOrDis || !this.canRedo}
-              @mousedown=${(e: MouseEvent) => e.preventDefault()}
-              @click=${() => this.redo()}
-            >
-              ↷ ${this.t('textAreaRedo')}
-            </button>`
+    return html`<div
+      part=${position === 'header' ? 'toolbar' : 'footer-toolbar'}
+      class=${position === 'header' ? 'toolbar' : 'toolbar toolbar-footer'}
+      role="toolbar"
+      aria-label=${position === 'header'
+        ? this.t('textAreaToolbarHeaderLabel')
+        : this.t('textAreaToolbarFooterLabel')}
+    >
+      ${includeBuiltins
+        ? html`
+            ${this.historyControls
+              ? html`<button
+                    type="button"
+                    part="undo-button"
+                    class="tool-btn"
+                    aria-label=${this.t('textAreaUndo')}
+                    ?disabled=${roOrDis || !this.canUndo}
+                    @mousedown=${(e: MouseEvent) => e.preventDefault()}
+                    @click=${() => this.undo()}
+                  >
+                    ↶ ${this.t('textAreaUndo')}
+                  </button>
+                  <button
+                    type="button"
+                    part="redo-button"
+                    class="tool-btn"
+                    aria-label=${this.t('textAreaRedo')}
+                    ?disabled=${roOrDis || !this.canRedo}
+                    @mousedown=${(e: MouseEvent) => e.preventDefault()}
+                    @click=${() => this.redo()}
+                  >
+                    ↷ ${this.t('textAreaRedo')}
+                  </button>`
+              : nothing}
+            ${this.emojiPicker
+              ? html`<button
+                  type="button"
+                  part="emoji-button"
+                  class="tool-btn"
+                  aria-label=${this.t('textAreaEmojiButton')}
+                  aria-expanded=${this.emojiPickerOpen ? 'true' : 'false'}
+                  aria-haspopup="dialog"
+                  ?disabled=${roOrDis}
+                  @mousedown=${(e: MouseEvent) => e.preventDefault()}
+                  @click=${() => {
+                    this.emojiPickerOpen = !this.emojiPickerOpen;
+                    this.snippetsMenuOpen = false;
+                  }}
+                >
+                  😀
+                </button>`
+              : nothing}
+            ${hasSnippets
+              ? html`<button
+                  type="button"
+                  part="snippets-button"
+                  class="tool-btn"
+                  aria-label=${this.t('textAreaSnippetsButton')}
+                  aria-expanded=${this.snippetsMenuOpen ? 'true' : 'false'}
+                  aria-haspopup="menu"
+                  ?disabled=${roOrDis}
+                  @mousedown=${(e: MouseEvent) => e.preventDefault()}
+                  @click=${() => {
+                    this.snippetsMenuOpen = !this.snippetsMenuOpen;
+                    this.emojiPickerOpen = false;
+                  }}
+                >
+                  ${this.t('textAreaSnippetsButton')}
+                </button>`
+              : nothing}
+            ${this.findEnabled
+              ? html`<button
+                  type="button"
+                  part="find-button"
+                  class="tool-btn"
+                  aria-label=${this.t('textAreaFindButton')}
+                  aria-expanded=${this.findOpen ? 'true' : 'false'}
+                  ?disabled=${this.disabled}
+                  @click=${() => {
+                    if (this.findOpen) this.closeFind();
+                    else this.openFind(true);
+                  }}
+                >
+                  ${this.t('textAreaFindButton')}
+                </button>`
+              : nothing}
+            ${hasFileButton
+              ? html`<button
+                    type="button"
+                    part="file-button"
+                    class="tool-btn"
+                    aria-label=${this.t('textAreaDropFileButton')}
+                    ?disabled=${roOrDis}
+                    @click=${() => {
+                      const input =
+                        this.shadowRoot?.querySelector<HTMLInputElement>(
+                          'input.hidden-file-input',
+                        );
+                      input?.click();
+                    }}
+                  >
+                    ${this.t('textAreaDropFileButton')}
+                  </button>
+                  <input
+                    type="file"
+                    class="hidden-file-input"
+                    accept=${this.acceptFiles}
+                    tabindex="-1"
+                    aria-hidden="true"
+                    ?disabled=${roOrDis}
+                    @change=${this.handleFileInputChange}
+                  />`
+              : nothing}
+            ${canDictate
+              ? html`<button
+                  type="button"
+                  part="dictation-button"
+                  class="tool-btn"
+                  aria-label=${this.dictationState === 'listening'
+                    ? this.t('textAreaDictationStop')
+                    : this.t('textAreaDictationStart')}
+                  aria-pressed=${this.dictationState === 'listening'
+                    ? 'true'
+                    : 'false'}
+                  ?disabled=${roOrDis}
+                  @click=${() => this.toggleDictation()}
+                >
+                  ${this.dictationState === 'listening'
+                    ? this.t('textAreaDictationStop')
+                    : this.t('textAreaDictationStart')}
+                </button>`
+              : nothing}
+            ${canSpeak
+              ? html`<button
+                  type="button"
+                  part="speak-button"
+                  class="tool-btn"
+                  aria-label=${this.speakingState === 'speaking'
+                    ? this.t('textAreaSpeakStop')
+                    : this.t('textAreaSpeakStart')}
+                  aria-pressed=${this.speakingState === 'speaking'
+                    ? 'true'
+                    : 'false'}
+                  ?disabled=${this.disabled}
+                  @click=${() => {
+                    if (this.speakingState === 'speaking') this.stopSpeaking();
+                    else this.speak();
+                  }}
+                >
+                  ${this.speakingState === 'speaking'
+                    ? this.t('textAreaSpeakStop')
+                    : this.t('textAreaSpeakStart')}
+                </button>`
+              : nothing}
+          `
         : nothing}
-      ${this.emojiPicker
+      ${this.renderDataToolbarItems(dataItems, position)}
+      ${slotEl}
+    </div>`;
+  }
+
+  private renderGutter() {
+    if (!this.lineNumbers) return nothing;
+    const lines: WarTextAreaGutterLine[] = computeGutterLines(
+      this.value,
+      this.gutterMarkers,
+    );
+    return html`<div part="gutter" class="gutter" aria-hidden="true">
+      ${lines.map(
+        (line) => html`<div part="gutter-line" class="gutter-line">
+          ${line.marker
+            ? html`<span
+                class=${`gutter-marker tone-${line.marker.tone ?? 'info'}`}
+                title=${line.marker.label ?? nothing}
+                >${line.marker.symbol ?? '●'}</span
+              >`
+            : nothing}
+          <span>${line.lineNumber}</span>
+        </div>`,
+      )}
+    </div>`;
+  }
+
+  private renderCornerActions(isChat: boolean) {
+    const showClear =
+      this.clearable &&
+      this.value.length > 0 &&
+      !this.disabled &&
+      !this.readOnly;
+    const showCopy =
+      this.copyButton && this.value.length > 0 && !this.disabled;
+    const showFullscreenEnter = this.fullscreen && !this.fullscreenOpen;
+    const showFullscreenClose = this.fullscreenOpen;
+    const showAttach = isChat && !this.disabled && !this.readOnly;
+    const showSend = isChat;
+
+    const actionsSlotEl = html`<slot
+      name="actions"
+      @slotchange=${(e: Event) => this.handleSlotChange('actions', e)}
+    ></slot>`;
+
+    const hasActionsContent =
+      this.hasActionsSlot || this.slotHasLightChild('actions');
+
+    if (
+      !showClear &&
+      !showCopy &&
+      !this.fullscreen &&
+      !showFullscreenClose &&
+      !showAttach &&
+      !showSend &&
+      !hasActionsContent
+    ) {
+      return html`<div hidden>${actionsSlotEl}</div>`;
+    }
+
+    const canSend =
+      !this.disabled &&
+      !this.readOnly &&
+      (this.value.trim().length > 0 || this.attachments.length > 0);
+
+    return html`<div
+      part="actions"
+      class=${`corner-actions ${isChat ? 'is-chat' : ''}`}
+    >
+      ${actionsSlotEl}
+      ${showClear
         ? html`<button
             type="button"
-            part="emoji-button"
-            class="tool-btn"
-            aria-label=${this.t('textAreaEmojiButton')}
-            aria-expanded=${this.emojiPickerOpen ? 'true' : 'false'}
-            aria-haspopup="dialog"
-            ?disabled=${roOrDis}
+            part="clear-button"
+            class="action-btn"
+            aria-label=${this.t('textAreaClearButton')}
+            title=${this.t('textAreaClearButton')}
             @mousedown=${(e: MouseEvent) => e.preventDefault()}
-            @click=${() => {
-              this.emojiPickerOpen = !this.emojiPickerOpen;
-              this.snippetsMenuOpen = false;
-            }}
+            @click=${() => this.clear()}
           >
-            😀
+            ✕
           </button>`
         : nothing}
-      ${hasSnippets
+      ${showCopy
         ? html`<button
             type="button"
-            part="snippets-button"
-            class="tool-btn"
-            aria-label=${this.t('textAreaSnippetsButton')}
-            aria-expanded=${this.snippetsMenuOpen ? 'true' : 'false'}
-            aria-haspopup="menu"
-            ?disabled=${roOrDis}
-            @mousedown=${(e: MouseEvent) => e.preventDefault()}
-            @click=${() => {
-              this.snippetsMenuOpen = !this.snippetsMenuOpen;
-              this.emojiPickerOpen = false;
-            }}
+            part="copy-button"
+            class=${`action-btn ${this.copyState === 'copied' ? 'is-copied' : ''}`}
+            aria-label=${this.copyState === 'copied'
+              ? this.t('textAreaCopied')
+              : this.t('textAreaCopyButton')}
+            title=${this.copyState === 'copied'
+              ? this.t('textAreaCopied')
+              : this.t('textAreaCopyButton')}
+            @click=${() => void this.copy()}
           >
-            ${this.t('textAreaSnippetsButton')}
+            ${this.copyState === 'copied'
+              ? `✓ ${this.t('textAreaCopied')}`
+              : this.t('textAreaCopyButton')}
           </button>`
         : nothing}
-      ${this.findEnabled
+      ${this.fullscreen
         ? html`<button
             type="button"
-            part="find-button"
-            class="tool-btn"
-            aria-label=${this.t('textAreaFindButton')}
-            aria-expanded=${this.findOpen ? 'true' : 'false'}
+            part="fullscreen-button"
+            class="action-btn"
+            aria-label=${this.t('textAreaFullscreenEnter')}
+            title=${this.t('textAreaFullscreenEnter')}
+            ?hidden=${!showFullscreenEnter}
             ?disabled=${this.disabled}
-            @click=${() => {
-              if (this.findOpen) this.closeFind();
-              else this.openFind(true);
-            }}
+            @click=${() => this.openFullscreen()}
           >
-            ${this.t('textAreaFindButton')}
+            ⤢
           </button>`
         : nothing}
-      ${hasFileButton
+      ${showFullscreenClose
+        ? html`<button
+            type="button"
+            part="fullscreen-close"
+            class="action-btn"
+            aria-label=${this.t('textAreaFullscreenExit')}
+            title=${this.t('textAreaFullscreenExit')}
+            @click=${() => this.closeFullscreen()}
+          >
+            ✕ ${this.t('textAreaFullscreenExit')}
+          </button>`
+        : nothing}
+      ${showAttach
         ? html`<button
               type="button"
-              part="file-button"
-              class="tool-btn"
-              aria-label=${this.t('textAreaDropFileButton')}
-              ?disabled=${roOrDis}
+              part="attach-button"
+              class="action-btn"
+              aria-label=${this.t('textAreaAttachButton')}
+              title=${this.t('textAreaAttachButton')}
               @click=${() => {
-                const input = this.shadowRoot?.querySelector<HTMLInputElement>(
-                  'input.hidden-file-input',
-                );
+                const input =
+                  this.shadowRoot?.querySelector<HTMLInputElement>(
+                    'input.chat-file-input',
+                  );
                 input?.click();
               }}
             >
-              ${this.t('textAreaDropFileButton')}
+              📎
             </button>
             <input
               type="file"
-              class="hidden-file-input"
-              accept=${this.acceptFiles}
+              class="hidden-file-input chat-file-input"
+              multiple
+              accept=${this.acceptFiles || nothing}
               tabindex="-1"
               aria-hidden="true"
-              ?disabled=${roOrDis}
-              @change=${this.handleFileInputChange}
+              @change=${this.handleChatAttachChange}
             />`
         : nothing}
-      ${canDictate
+      ${showSend
         ? html`<button
             type="button"
-            part="dictation-button"
-            class="tool-btn"
-            aria-label=${this.dictationState === 'listening'
-              ? this.t('textAreaDictationStop')
-              : this.t('textAreaDictationStart')}
-            aria-pressed=${this.dictationState === 'listening' ? 'true' : 'false'}
-            ?disabled=${roOrDis}
-            @click=${() => this.toggleDictation()}
+            part="send-button"
+            class="action-btn is-primary"
+            aria-label=${this.t('textAreaSendButton')}
+            ?disabled=${!canSend}
+            @click=${() => this.send('button')}
           >
-            ${this.dictationState === 'listening'
-              ? this.t('textAreaDictationStop')
-              : this.t('textAreaDictationStart')}
+            ${this.t('textAreaSendButton')}
           </button>`
         : nothing}
-      ${canSpeak
-        ? html`<button
-            type="button"
-            part="speak-button"
-            class="tool-btn"
-            aria-label=${this.speakingState === 'speaking'
-              ? this.t('textAreaSpeakStop')
-              : this.t('textAreaSpeakStart')}
-            aria-pressed=${this.speakingState === 'speaking' ? 'true' : 'false'}
-            ?disabled=${this.disabled}
-            @click=${() => {
-              if (this.speakingState === 'speaking') this.stopSpeaking();
-              else this.speak();
-            }}
-          >
-            ${this.speakingState === 'speaking'
-              ? this.t('textAreaSpeakStop')
-              : this.t('textAreaSpeakStart')}
-          </button>`
-        : nothing}
+    </div>`;
+  }
+
+  private renderAttachments() {
+    if (this.attachments.length === 0) return nothing;
+    return html`<div
+      part="attachments"
+      class="attachments-bar"
+      role="list"
+      aria-label=${this.t('textAreaAttachmentsLabel')}
+    >
+      ${this.attachments.map(
+        (att) => html`<span
+          part="attachment-chip"
+          class="attachment-chip"
+          role="listitem"
+        >
+          <span>${att.name}</span>
+          <span class="option-meta">(${formatByteSize(att.size)})</span>
+          ${!this.disabled && !this.readOnly
+            ? html`<button
+                type="button"
+                class="action-btn"
+                aria-label=${this.t('textAreaRemoveAttachment', {
+                  name: att.name,
+                })}
+                @click=${() => this.removeAttachment(att.id)}
+              >
+                ×
+              </button>`
+            : nothing}
+        </span>`,
+      )}
     </div>`;
   }
 
@@ -5141,10 +7004,15 @@ export class WarTextArea extends WarElement {
   }
 
   override render() {
-    const visibleRows = resolveVisibleRows(this.rows, this.minRows);
+    const box = this.resolveEffectiveBoxConfig();
+    const visibleRows = resolveVisibleRows(box.rows, this.minRows);
     const cols = normalizeCols(this.cols);
     const resizeMode = normalizeResize(this.resize);
     const wrapMode = normalizeWrap(this.wrap);
+    const sizeMode = normalizeSize(this.size);
+    const densityMode = normalizeDensity(this.density);
+    const variantMode = normalizeVariant(this.variant);
+    const scrollbarMode = normalizeScrollbar(this.scrollbar);
     const placement = resolveLabelPlacement(
       this.labelPlacement,
       this.floatingLabel,
@@ -5199,6 +7067,15 @@ export class WarTextArea extends WarElement {
           )
         : '';
 
+    const chatHintText =
+      box.sendMode !== 'none'
+        ? this.t(
+            box.sendMode === 'enter'
+              ? 'textAreaChatHintEnter'
+              : 'textAreaChatHintModEnter',
+          )
+        : '';
+
     const validation = this.computeValidationState();
     const hasVisibleError = validation.visibleErrors.length > 0;
     const hasWarning = validation.warnings.length > 0;
@@ -5211,6 +7088,7 @@ export class WarTextArea extends WarElement {
       Boolean(successText) ||
       Boolean(hintText) ||
       Boolean(tabHintText) ||
+      Boolean(chatHintText) ||
       this.validating;
 
     const containerStateClass = hasVisibleError
@@ -5222,7 +7100,7 @@ export class WarTextArea extends WarElement {
           : '';
 
     const fontFamilyCss = resolveFontFamily(this.fontFamily);
-    const fontSizeCss = resolveFontSize(this.fontSize);
+    const fontSizeCss = resolveFontSize(this.fontSize || sizeMode);
     const lineHeightCss = resolveLineHeight(this.lineHeight);
     const numericLineHeight = Number.parseFloat(this.lineHeight);
     const lineHeightFactor =
@@ -5280,6 +7158,7 @@ export class WarTextArea extends WarElement {
       successText ? this.successId : '',
       hintText ? this.hintId : '',
       tabHintText ? this.tabHintId : '',
+      chatHintText ? this.chatHintId : '',
       this.validating ? this.busyId : '',
       hasCounter ? this.counterId : '',
     ]
@@ -5290,6 +7169,12 @@ export class WarTextArea extends WarElement {
       validation.highlights.length > 0
         ? buildHighlightSegments(this.value, validation.highlights)
         : [];
+    const syntaxData = this.getSyntaxHighlightData();
+    const showSyntaxOverlay =
+      syntaxData.active && highlightSegments.length === 0 && this.value.length > 0;
+    const syntaxSegments: WarTextAreaSyntaxSegment[] = showSyntaxOverlay
+      ? buildSyntaxHighlightSegments(this.value, syntaxData.spans)
+      : [];
 
     const hasMentionFeature =
       normalizeMentionTriggers(this.triggers, this.mentions.length > 0)
@@ -5299,16 +7184,43 @@ export class WarTextArea extends WarElement {
         ? `${this.mentionListId}-opt-${this.mentionActiveIndex}`
         : undefined;
 
+    const enterKeyHint =
+      box.sendMode === 'enter'
+        ? 'send'
+        : box.isChat
+          ? 'enter'
+          : nothing;
+
     return html`
       <div
         part="base"
-        class=${cols !== undefined ? 'base fixed-width' : 'base'}
+        class=${[
+          'base',
+          `size-${sizeMode}`,
+          `density-${densityMode}`,
+          cols !== undefined ? 'fixed-width' : '',
+          this.fullscreenOpen ? 'is-fullscreen' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        role=${this.fullscreenOpen ? 'dialog' : nothing}
+        aria-modal=${this.fullscreenOpen ? 'true' : nothing}
+        aria-label=${this.fullscreenOpen
+          ? this.label || this.t('textAreaFullscreenDialog')
+          : nothing}
+        @keydown=${this.fullscreenOpen ? this.handleFullscreenDialogKeyDown : nothing}
+        @click=${(e: MouseEvent) => {
+          if (this.fullscreenOpen && e.target === e.currentTarget) {
+            this.closeFullscreen();
+          }
+        }}
       >
         ${placement === 'above' ? labelTemplate : nothing}
         <div
           part="container"
           class=${[
             'container',
+            `variant-${variantMode}`,
             `placement-${placement}`,
             isFloated ? 'floated' : '',
             this.focused ? 'focused' : '',
@@ -5325,8 +7237,8 @@ export class WarTextArea extends WarElement {
           @dragleave=${this.handleDragLeave}
           @drop=${this.handleDrop}
         >
-          ${placement !== 'above' ? labelTemplate : nothing}
-          ${this.renderToolbar()}
+          ${placement === 'inside' ? labelTemplate : nothing}
+          ${this.renderToolbar('header')}
           ${this.renderFindBar()}
           ${this.speechStatusMessage
             ? html`<p
@@ -5340,77 +7252,138 @@ export class WarTextArea extends WarElement {
                 ${this.speechStatusMessage}
               </p>`
             : nothing}
-          <div part="textarea-wrapper" class="textarea-wrapper">
-            ${highlightSegments.length > 0
-              ? html`<div
-                  part="backdrop"
-                  class=${`backdrop ${wrapMode === 'off' ? 'wrap-off' : ''}`}
-                  style=${backdropStyles}
-                  aria-hidden="true"
-                >
-                  ${highlightSegments.map((seg) =>
-                    seg.kind
-                      ? html`<mark class=${`hl-${seg.kind}`}>${seg.text}</mark>`
-                      : seg.text,
-                  )}${this.value.endsWith('\n') ? '\u200b' : ''}
-                </div>`
-              : nothing}
-            <textarea
-              part="textarea"
-              id=${this.textareaId}
-              class=${[
-                'textarea',
-                cols !== undefined ? 'fixed-cols' : '',
-                wrapMode === 'off' ? 'wrap-off' : 'wrap-on',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              style=${textareaStyles}
-              name=${this.name || nothing}
-              rows=${visibleRows}
-              cols=${cols ?? nothing}
-              wrap=${wrapMode}
-              placeholder=${this.placeholder || nothing}
-              spellcheck=${effectiveSpellcheck ? 'true' : 'false'}
-              .spellcheck=${effectiveSpellcheck}
-              autocorrect=${effectiveAutocorrect ? 'on' : 'off'}
-              .autocorrect=${effectiveAutocorrect}
-              autocapitalize=${effectiveAutocapitalize}
-              autocomplete=${effectiveAutocomplete || nothing}
-              role=${hasMentionFeature ? 'combobox' : nothing}
-              aria-autocomplete=${hasMentionFeature ? 'list' : nothing}
-              aria-expanded=${hasMentionFeature
-                ? this.mentionOpen
-                  ? 'true'
-                  : 'false'
+          <div part="field-row" class="field-row">
+            <div
+              class="adornment adornment-prefix"
+              ?hidden=${!(this.hasPrefixSlot || this.slotHasLightChild('prefix'))}
+            >
+              <slot
+                name="prefix"
+                @slotchange=${(e: Event) => this.handleSlotChange('prefix', e)}
+              ></slot>
+            </div>
+            ${this.renderGutter()}
+            <div part="textarea-wrapper" class="textarea-wrapper">
+              ${placement === 'floating' ? labelTemplate : nothing}
+              ${scrollbarMode !== 'native' && scrollbarMode !== 'hidden'
+                ? html`<div
+                      part="scroll-fade-top"
+                      class="scroll-fade scroll-fade-top"
+                      aria-hidden="true"
+                    ></div>
+                    <div
+                      part="scroll-fade-bottom"
+                      class="scroll-fade scroll-fade-bottom"
+                      aria-hidden="true"
+                    ></div>`
                 : nothing}
-              aria-controls=${hasMentionFeature ? this.mentionListId : nothing}
-              aria-activedescendant=${activeDescendantId ?? nothing}
-              ?disabled=${this.disabled}
-              ?readonly=${this.readOnly}
-              ?required=${this.required}
-              aria-label=${computedAriaLabel}
-              aria-labelledby=${this.ariaLabelledby || nothing}
-              aria-describedby=${describedByIds || nothing}
-              aria-invalid=${hasVisibleError ? 'true' : nothing}
-              aria-busy=${this.validating ? 'true' : nothing}
-              aria-readonly=${this.readOnly ? 'true' : nothing}
-              aria-multiline="true"
-              .value=${this.value}
-              @input=${this.handleInput}
-              @change=${this.handleChange}
-              @focus=${this.handleFocus}
-              @blur=${this.handleBlur}
-              @keydown=${this.handleTextareaKeyDown}
-              @paste=${this.handlePaste}
-              @scroll=${this.handleTextareaScroll}
-              @select=${this.handleSelectionActivity}
-              @keyup=${this.handleSelectionActivity}
-              @mouseup=${this.handleSelectionActivity}
-              @compositionstart=${this.handleCompositionStart}
-              @compositionend=${this.handleCompositionEnd}
-            ></textarea>
+              ${highlightSegments.length > 0
+                ? html`<div
+                    part="backdrop"
+                    class=${`backdrop ${wrapMode === 'off' ? 'wrap-off' : ''}`}
+                    style=${backdropStyles}
+                    aria-hidden="true"
+                  >
+                    ${highlightSegments.map((seg) =>
+                      seg.kind
+                        ? html`<mark class=${`hl-${seg.kind}`}>${seg.text}</mark>`
+                        : seg.text,
+                    )}${this.value.endsWith('\n') ? '\u200b' : ''}
+                  </div>`
+                : showSyntaxOverlay
+                  ? html`<div
+                      part="backdrop"
+                      class=${`backdrop is-syntax ${wrapMode === 'off' ? 'wrap-off' : ''}`}
+                      style=${backdropStyles}
+                      aria-hidden="true"
+                    >
+                      ${syntaxSegments.map((seg) =>
+                        seg.token
+                          ? html`<mark
+                              class=${`hl-syntax hl-syntax-${seg.token} hl-deco-${seg.decoration ?? 'underline'}`}
+                              data-token=${seg.token}
+                              >${seg.text}</mark
+                            >`
+                          : seg.text,
+                      )}${this.value.endsWith('\n') ? '\u200b' : ''}
+                    </div>`
+                  : nothing}
+              <textarea
+                part="textarea"
+                id=${this.textareaId}
+                class=${[
+                  'textarea',
+                  cols !== undefined ? 'fixed-cols' : '',
+                  wrapMode === 'off' ? 'wrap-off' : 'wrap-on',
+                  scrollbarMode === 'styled' || scrollbarMode === 'auto'
+                    ? 'scrollbar-styled'
+                    : scrollbarMode === 'hidden'
+                      ? 'scrollbar-hidden'
+                      : '',
+                  showSyntaxOverlay ? 'has-syntax-highlight' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                style=${textareaStyles}
+                name=${this.name || nothing}
+                rows=${visibleRows}
+                cols=${cols ?? nothing}
+                wrap=${wrapMode}
+                enterkeyhint=${enterKeyHint}
+                placeholder=${this.placeholder || nothing}
+                spellcheck=${effectiveSpellcheck ? 'true' : 'false'}
+                .spellcheck=${effectiveSpellcheck}
+                autocorrect=${effectiveAutocorrect ? 'on' : 'off'}
+                .autocorrect=${effectiveAutocorrect}
+                autocapitalize=${effectiveAutocapitalize}
+                autocomplete=${effectiveAutocomplete || nothing}
+                role=${hasMentionFeature ? 'combobox' : nothing}
+                aria-autocomplete=${hasMentionFeature ? 'list' : nothing}
+                aria-expanded=${hasMentionFeature
+                  ? this.mentionOpen
+                    ? 'true'
+                    : 'false'
+                  : nothing}
+                aria-controls=${hasMentionFeature ? this.mentionListId : nothing}
+                aria-activedescendant=${activeDescendantId ?? nothing}
+                ?disabled=${this.disabled}
+                ?readonly=${this.readOnly}
+                ?required=${this.required}
+                aria-label=${computedAriaLabel}
+                aria-labelledby=${this.ariaLabelledby || nothing}
+                aria-describedby=${describedByIds || nothing}
+                aria-invalid=${hasVisibleError ? 'true' : nothing}
+                aria-busy=${this.validating ? 'true' : nothing}
+                aria-readonly=${this.readOnly ? 'true' : nothing}
+                aria-multiline="true"
+                .value=${this.value}
+                @input=${this.handleInput}
+                @change=${this.handleChange}
+                @focus=${this.handleFocus}
+                @blur=${this.handleBlur}
+                @keydown=${this.handleTextareaKeyDown}
+                @paste=${this.handlePaste}
+                @scroll=${this.handleTextareaScroll}
+                @select=${this.handleSelectionActivity}
+                @keyup=${this.handleSelectionActivity}
+                @mouseup=${this.handleSelectionActivity}
+                @compositionstart=${this.handleCompositionStart}
+                @compositionend=${this.handleCompositionEnd}
+              ></textarea>
+            </div>
+            <div
+              class="adornment adornment-suffix"
+              ?hidden=${!(this.hasSuffixSlot || this.slotHasLightChild('suffix'))}
+            >
+              <slot
+                name="suffix"
+                @slotchange=${(e: Event) => this.handleSlotChange('suffix', e)}
+              ></slot>
+            </div>
+            ${this.renderCornerActions(box.isChat)}
           </div>
+          ${this.renderAttachments()}
+          ${this.renderToolbar('footer')}
           ${this.renderMentionList()}
           ${this.renderEmojiPicker()}
           ${this.renderSnippetsMenu()}
@@ -5493,6 +7466,15 @@ export class WarTextArea extends WarElement {
                           class="message message-hint"
                         >
                           ${tabHintText}
+                        </p>`
+                      : nothing}
+                    ${chatHintText
+                      ? html`<p
+                          part="chat-hint"
+                          id=${this.chatHintId}
+                          class="message message-hint"
+                        >
+                          ${chatHintText}
                         </p>`
                       : nothing}
                   </div>`

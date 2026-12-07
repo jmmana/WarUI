@@ -104,6 +104,28 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public string? TypographyLocale { get; set; }
     [Parameter] public bool? Dictation { get; set; }
     [Parameter] public bool? ReadAloud { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public JsonElement? Toolbar { get; set; }
+    [Parameter] public string? ToolbarPosition { get; set; }
+    [Parameter] public bool? Clearable { get; set; }
+    [Parameter] public bool? CopyButton { get; set; }
+    [Parameter] public string? Scrollbar { get; set; }
+    [Parameter] public bool? Fullscreen { get; set; }
+    [Parameter] public bool? FullscreenOpen { get; set; }
+    [Parameter] public bool? LineNumbers { get; set; }
+    [Parameter] public JsonElement? GutterMarkers { get; set; }
+    [Parameter] public JsonElement? Highlight { get; set; }
+    [Parameter] public JsonElement? SendOnEnter { get; set; }
+    [Parameter] public JsonElement? Attachments { get; set; }
+    [Parameter] public bool? ClearOnSend { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaClear { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaCopy { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaFullscreen { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaToolbarAction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaSend { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTextAreaAttachmentsChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaFocus { get; set; }
@@ -123,7 +145,11 @@ public partial class WarTextArea : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnTextAreaDrop { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaDictation { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTextAreaSpeak { get; set; }
-
+    [Parameter] public RenderFragment? PrefixContent { get; set; }
+    [Parameter] public RenderFragment? SuffixContent { get; set; }
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+    [Parameter] public RenderFragment? ActionsContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -194,6 +220,17 @@ public partial class WarTextArea : IAsyncDisposable
         ["typography-locale"] = TypographyLocale,
         ["dictation"] = Dictation,
         ["read-aloud"] = ReadAloud,
+        ["size"] = Size,
+        ["density"] = Density,
+        ["variant"] = Variant,
+        ["toolbar-position"] = ToolbarPosition,
+        ["clearable"] = Clearable,
+        ["copy-button"] = CopyButton,
+        ["scrollbar"] = Scrollbar,
+        ["fullscreen"] = Fullscreen,
+        ["fullscreen-open"] = FullscreenOpen,
+        ["line-numbers"] = LineNumbers,
+        ["clear-on-send"] = ClearOnSend,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -204,6 +241,12 @@ public partial class WarTextArea : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-text-area-clear"] = nameof(ReceiveOnTextAreaClear),
+                ["war-text-area-copy"] = nameof(ReceiveOnTextAreaCopy),
+                ["war-text-area-fullscreen"] = nameof(ReceiveOnTextAreaFullscreen),
+                ["war-text-area-toolbar-action"] = nameof(ReceiveOnTextAreaToolbarAction),
+                ["war-text-area-send"] = nameof(ReceiveOnTextAreaSend),
+                ["war-text-area-attachments-change"] = nameof(ReceiveOnTextAreaAttachmentsChange),
                 ["war-text-area-input"] = nameof(ReceiveOnTextAreaInput),
                 ["war-text-area-change"] = nameof(ReceiveOnTextAreaChange),
                 ["war-text-area-focus"] = nameof(ReceiveOnTextAreaFocus),
@@ -316,7 +359,59 @@ public partial class WarTextArea : IAsyncDisposable
             ["typographyLocale"] = TypographyLocale,
             ["dictation"] = Dictation,
             ["readAloud"] = ReadAloud,
+            ["size"] = Size,
+            ["density"] = Density,
+            ["variant"] = Variant,
+            ["toolbar"] = Toolbar,
+            ["toolbarPosition"] = ToolbarPosition,
+            ["clearable"] = Clearable,
+            ["copyButton"] = CopyButton,
+            ["scrollbar"] = Scrollbar,
+            ["fullscreen"] = Fullscreen,
+            ["fullscreenOpen"] = FullscreenOpen,
+            ["lineNumbers"] = LineNumbers,
+            ["gutterMarkers"] = GutterMarkers,
+            ["highlight"] = Highlight,
+            ["sendOnEnter"] = SendOnEnter,
+            ["attachments"] = Attachments,
+            ["clearOnSend"] = ClearOnSend,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaClear(JsonElement detail)
+    {
+        await OnTextAreaClear.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaCopy(JsonElement detail)
+    {
+        await OnTextAreaCopy.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaFullscreen(JsonElement detail)
+    {
+        await OnTextAreaFullscreen.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaToolbarAction(JsonElement detail)
+    {
+        await OnTextAreaToolbarAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaSend(JsonElement detail)
+    {
+        await OnTextAreaSend.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTextAreaAttachmentsChange(JsonElement detail)
+    {
+        await OnTextAreaAttachmentsChange.InvokeAsync(detail);
     }
 
     [JSInvokable]
