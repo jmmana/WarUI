@@ -38,6 +38,7 @@ export {
   type GridViewOptions,
 } from './view.js';
 export { ensureDemoStyles } from './styles.js';
+export { renderValidatedCell, validatedEditing } from './validation.js';
 
 export interface GridDemoOptions<TRow extends object> extends Omit<
   GridViewOptions<TRow>,
