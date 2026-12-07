@@ -40,7 +40,7 @@ const label = (slug: string) =>
   slug === 'fixture' ? 'Test fixtures' : (componentBySlug.get(slug)?.name ?? slug);
 ---
 <Site v2={v2} canonicalPath={canonicalPath} navToggle={v2} title={title} description={description} current={component === 'grid' ? 'grid' : 'components'}>
-  <div class="wrap">
+  <div class:list={['wrap', { wide: v2 }]}>
     <div class:list={['docs', { 'no-rail': !hasRail }]}>
       {v2 && <div class="nav-backdrop" data-nav-backdrop></div>}
       <nav class="sidenav" id="sidenav" aria-label="Components and examples">

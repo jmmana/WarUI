@@ -12,7 +12,7 @@ test('shows the parsed host and confirms external modifier-clicks without leakin
   await expect(link).toHaveAttribute('rel', /noopener/u);
   await expect(link).toHaveAttribute('rel', /noreferrer/u);
   await page.getByLabel('Link target').selectOption('_self');
-  await link.click({ modifiers: ['Control'] });
+  await link.click({ modifiers: ['Shift'] });
   const dialog = page.getByRole('dialog', {
     name: 'Confirm external navigation',
   });

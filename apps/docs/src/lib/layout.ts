@@ -3,14 +3,16 @@
  * Everything the owner may want to change lives here; CSS reads it through custom properties set on <html>.
  */
 export const LAYOUT = {
-  /** Maximum width of the centered shell (header, content and footer share it). */
-  maxWidth: '90rem',
+  /** Maximum width of the shell. 'none' = full-bleed like ui-grid (owner decision 2026-12-07); set e.g. '120rem' to cap it again. */
+  maxWidth: 'none',
   /** Fluid side gutter. */
-  gutter: 'clamp(16px, 3vw, 40px)',
-  navWidth: '15rem',
-  railWidth: '12rem',
-  /** Gap between nav, main and rail. At 1440 px: 1360 - 240 - 192 - 2 x 24 = 880 px of main column. */
+  gutter: 'clamp(12px, 1.5vw, 24px)',
+  navWidth: '20rem',
+  railWidth: '13rem',
+  /** Gap between main and rail. */
   columnGap: '1.5rem',
+  /** The right rail (On this page, Scenario) is shown beside the content from this viewport width up. */
+  railMinWidth: '1600px',
   headerHeight: '56px',
   /** Canonical origin used in <link rel="canonical"> on v2 pages. */
   canonicalOrigin: 'https://warui.warlockcode.com',
