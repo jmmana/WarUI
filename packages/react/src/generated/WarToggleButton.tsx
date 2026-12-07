@@ -45,6 +45,10 @@ type NativeElement = HTMLElement & {
   transitionDuration?: number;
   ignoreModifiers?: boolean;
   density?: 'compact' | 'spacious' | undefined;
+  labelledBy?: string | undefined;
+  describedBy?: string | undefined;
+  announceChanges?: boolean;
+  respectReducedMotion?: boolean;
   pressed?: boolean;
   value?: string;
 };
@@ -80,6 +84,10 @@ export interface WarToggleButtonProps extends Omit<
   | 'transitionDuration'
   | 'ignoreModifiers'
   | 'density'
+  | 'labelledBy'
+  | 'describedBy'
+  | 'announceChanges'
+  | 'respectReducedMotion'
   | 'pressed'
   | 'value'
   | 'onInput'
@@ -121,6 +129,10 @@ export interface WarToggleButtonProps extends Omit<
   transitionDuration?: number;
   ignoreModifiers?: boolean;
   density?: 'compact' | 'spacious' | undefined;
+  labelledBy?: string | undefined;
+  describedBy?: string | undefined;
+  announceChanges?: boolean;
+  respectReducedMotion?: boolean;
   pressed?: boolean;
   value?: string;
   onInput?: (
@@ -173,6 +185,10 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       transitionDuration,
       ignoreModifiers,
       density,
+      labelledBy,
+      describedBy,
+      announceChanges,
+      respectReducedMotion,
       pressed,
       value,
       onInput,
@@ -218,6 +234,11 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
         node.transitionDuration = transitionDuration;
       if (ignoreModifiers !== undefined) node.ignoreModifiers = ignoreModifiers;
       if (density !== undefined) node.density = density;
+      if (labelledBy !== undefined) node.labelledBy = labelledBy;
+      if (describedBy !== undefined) node.describedBy = describedBy;
+      if (announceChanges !== undefined) node.announceChanges = announceChanges;
+      if (respectReducedMotion !== undefined)
+        node.respectReducedMotion = respectReducedMotion;
       if (pressed !== undefined) node.pressed = pressed;
       if (value !== undefined) node.value = value;
       const handleonInput = (event: Event) => {

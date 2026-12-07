@@ -6,7 +6,10 @@ import {
   type PropertyValues,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
+import { LocalizeController } from '../../controllers/localize-controller.js';
+import { textOfIds } from './toggle-button-a11y.js';
 import { WarElement } from '../../base/war-element.js';
 import {
   WAR_APPEARANCES,
@@ -125,6 +128,24 @@ export class WarToggleButton extends WarElement {
     transitionDuration: { type: Number, attribute: 'transition-duration' },
     ignoreModifiers: { type: Boolean, attribute: 'ignore-modifiers' },
     density: { reflect: true },
+    labelledBy: { attribute: 'labelled-by' },
+    describedBy: { attribute: 'described-by' },
+    announceChanges: {
+      attribute: 'announce-changes',
+      converter: {
+        fromAttribute: (v: string | null) => v !== 'false',
+        toAttribute: (v: unknown) => (v ? null : 'false'),
+      },
+    },
+    respectReducedMotion: {
+      attribute: 'respect-reduced-motion',
+      reflect: true,
+      converter: {
+        fromAttribute: (v: string | null) => v !== 'false',
+        toAttribute: (v: unknown) => (v ? null : 'false'),
+      },
+    },
+    liveText: { state: true },
     pressedLabel: { attribute: 'pressed-label' },
     unpressedLabel: { attribute: 'unpressed-label' },
     icon: { reflect: true },
@@ -319,8 +340,56 @@ export class WarToggleButton extends WarElement {
         align-self: center;
       }
       @media (prefers-reduced-motion: reduce) {
-        [part='base'] {
+        :host(:not([respect-reduced-motion='false'])) [part='base'] {
           transition: none;
+        }
+      }
+      [part='base']:focus-visible {
+        outline: var(--war-focus-ring-width, 2px) solid
+          var(--war-color-focus-ring, currentColor);
+        outline-offset: 2px;
+      }
+      [part='base']:focus:not(:focus-visible) {
+        outline: none;
+      }
+      .sr {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      @media (pointer: coarse) {
+        [part='base'] {
+          min-inline-size: 2.75rem;
+          min-block-size: 2.75rem;
+        }
+      }
+      @media (forced-colors: active) {
+        [part='base'] {
+          border: 2px solid ButtonText;
+          background: ButtonFace;
+          color: ButtonText;
+          forced-color-adjust: none;
+        }
+        [part='base']:hover:not([aria-disabled='true']) {
+          border-color: Highlight;
+        }
+        [part='base'][aria-pressed='true'] {
+          background: Highlight;
+          color: HighlightText;
+          border-style: double;
+          border-width: 4px;
+        }
+        [part='base'][aria-disabled='true'] {
+          color: GrayText;
+          border-color: GrayText;
+          border-style: dashed;
+        }
+        [part='base']:focus-visible {
+          outline: 3px solid Highlight;
+          outline-offset: 3px;
         }
       }
       [part='indicator'][data-kind='dot']::before {
@@ -375,6 +444,14 @@ export class WarToggleButton extends WarElement {
   declare transitionDuration: number;
   declare ignoreModifiers: boolean;
   declare density: 'compact' | 'spacious' | undefined;
+  declare labelledBy: string | undefined;
+  declare describedBy: string | undefined;
+  declare announceChanges: boolean;
+  declare respectReducedMotion: boolean;
+  declare private liveText: string;
+  private readonly i18n = new LocalizeController(this);
+  private announced: boolean | undefined;
+  private warned = false;
   private pointerType: string | undefined;
   private refocus = false;
   declare private disabledByForm: boolean;
@@ -400,6 +477,9 @@ export class WarToggleButton extends WarElement {
     this.loading = false;
     this.wrapLabel = false;
     this.animated = true;
+    this.announceChanges = true;
+    this.respectReducedMotion = true;
+    this.liveText = '';
     this.transitionDuration = 150;
     this.ignoreModifiers = false;
     this.name = '';
@@ -588,7 +668,11 @@ export class WarToggleButton extends WarElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     const focused = this.renderRoot.querySelector('[part=base]');
-    this.refocus = !!focused && this.shadowRoot?.activeElement === focused;
+    try {
+      this.refocus = !!focused && this.shadowRoot?.activeElement === focused;
+    } catch {
+      this.refocus = false;
+    }
     if (!this.initialized) {
       this.initialized = true;
       if (!this.controlled) this.write(this.defaultPressed);
@@ -610,10 +694,46 @@ export class WarToggleButton extends WarElement {
 
   protected override updated(): void {
     this.syncForm();
+    this.announceState();
+    this.warnUnlabelled();
     const base = this.renderRoot.querySelector<HTMLElement>('[part=base]');
     if (this.refocus && base && this.shadowRoot?.activeElement !== base)
       base.focus({ preventScroll: true });
     this.refocus = false;
+  }
+
+  /** Speaks the new state politely: the custom pressed/unpressed label, or "pressed" / "not pressed". */
+  private announceState(): void {
+    const now = this.pressedState;
+    if (this.announced === undefined) {
+      this.announced = now;
+      return;
+    }
+    if (now === this.announced) return;
+    this.announced = now;
+    if (!this.announceChanges) return;
+    this.liveText =
+      (now ? this.pressedLabel : this.unpressedLabel)?.trim() ||
+      this.i18n.message(now ? 'toggleButtonPressed' : 'toggleButtonNotPressed');
+  }
+
+  /** Development warning for a toggle that has no accessible name at all. */
+  private warnUnlabelled(): void {
+    if (this.warned) return;
+    const named =
+      this.label.trim() ||
+      this.slotText ||
+      this.pressedLabel ||
+      this.unpressedLabel ||
+      this.labelledBy ||
+      this.getAttribute('aria-label') ||
+      this.getAttribute('aria-labelledby');
+    if (named) return;
+    this.warned = true;
+    devWarn(
+      'war-toggle-button',
+      'has no visible text, label, aria-label or labelled-by: screen readers cannot name it.',
+    );
   }
 
   private readonly handlePointerDown = (event: PointerEvent): void => {
@@ -710,43 +830,51 @@ export class WarToggleButton extends WarElement {
     const variant = ['accent', 'subtle'].includes(String(this.badgeVariant))
       ? String(this.badgeVariant)
       : 'default';
+    const describedText = textOfIds(this, this.describedBy);
     const hasVisible = !!(this.pressedLabel || this.unpressedLabel);
     return html`<button
-      part="base"
-      type="button"
-      ?disabled=${this.hardDisabled}
-      aria-pressed=${String(on)}
-      aria-busy=${ifDefined(this.loading ? 'true' : undefined)}
-      aria-disabled=${ifDefined(this.hardDisabled ? 'true' : undefined)}
-      aria-readonly=${ifDefined(this.readOnly ? 'true' : undefined)}
-      aria-label=${ifDefined((hasVisible ? text : this.label.trim() || text) || undefined)}
-      aria-keyshortcuts=${ifDefined(this.shortcut || undefined)}
-      title=${ifDefined(this.tooltip || (this.shortcut ? `${text} (${this.shortcut})` : undefined))}
-      @click=${this.handleClick}
-      @keydown=${this.handleKeydown}
-      @pointerdown=${this.handlePointerDown}
-      data-pressed=${String(on)}
-      style=${`--_td:${this.animated ? Math.max(0, Number(this.transitionDuration) || 0) : 0}ms`}
-      @blur=${this.handleBlur}
-    >
-      ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}
-      ${kind && on ? html`<span part="indicator" data-kind=${kind} aria-hidden="true"></span>` : nothing}
-      <span part="start"
-        ><slot name="start"></slot><slot name="prefix"></slot
-      ></span>
-      ${glyph ? html`<span part="icon" aria-hidden="true">${glyph}</span>` : nothing}
-      <span part="label"
-        >${hasVisible ? text : nothing}<slot
-          ?hidden=${hasVisible}
-          @slotchange=${this.onSlot}
-        ></slot
-      ></span>
-      ${badge ? html`<span part="badge" data-variant=${variant}>${badge}</span>` : nothing}
-      ${this.shortcut ? html`<span part="shortcut" aria-hidden="true">${this.shortcut}</span>` : nothing}
-      <span part="end"
-        ><slot name="end"></slot><slot name="suffix"></slot
-      ></span>
-    </button>`;
+        part="base"
+        type="button"
+        ?disabled=${this.hardDisabled}
+        aria-pressed=${String(on)}
+        aria-busy=${ifDefined(this.loading ? 'true' : undefined)}
+        aria-disabled=${ifDefined(this.hardDisabled ? 'true' : undefined)}
+        aria-readonly=${ifDefined(this.readOnly ? 'true' : undefined)}
+        aria-label=${ifDefined(textOfIds(this, this.labelledBy) || this.getAttribute('aria-label') || (hasVisible ? text : this.label.trim() || text) || undefined)}
+        aria-describedby=${ifDefined(describedText ? 'desc' : undefined)}
+        aria-keyshortcuts=${ifDefined(this.shortcut || undefined)}
+        title=${ifDefined(this.tooltip || (this.shortcut ? `${text} (${this.shortcut})` : undefined))}
+        @click=${this.handleClick}
+        @keydown=${this.handleKeydown}
+        @pointerdown=${this.handlePointerDown}
+        data-pressed=${String(on)}
+        style=${`--_td:${this.animated ? Math.max(0, Number(this.transitionDuration) || 0) : 0}ms`}
+        @blur=${this.handleBlur}
+      >
+        ${this.loading ? html`<span part="spinner" aria-hidden="true"></span>` : nothing}
+        ${kind && on ? html`<span part="indicator" data-kind=${kind} aria-hidden="true"></span>` : nothing}
+        <span part="start"
+          ><slot name="start"></slot><slot name="prefix"></slot
+        ></span>
+        ${glyph ? html`<span part="icon" aria-hidden="true">${glyph}</span>` : nothing}
+        <span part="label"
+          >${hasVisible ? text : nothing}<slot
+            ?hidden=${hasVisible}
+            @slotchange=${this.onSlot}
+          ></slot
+        ></span>
+        ${badge ? html`<span part="badge" data-variant=${variant}>${badge}</span>` : nothing}
+        ${this.shortcut ? html`<span part="shortcut" aria-hidden="true">${this.shortcut}</span>` : nothing}
+        <span part="end"
+          ><slot name="end"></slot><slot name="suffix"></slot
+        ></span></button
+      >${describedText ? html`<span id="desc" class="sr">${describedText}</span>` : nothing}<span
+        part="live"
+        class="sr"
+        role="status"
+        aria-live="polite"
+        >${this.liveText}</span
+      >`;
   }
 }
 
