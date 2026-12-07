@@ -52,7 +52,7 @@ type NativeElement = HTMLElement & {
   shape?: 'pill' | 'square' | 'rounded';
   thumbTemplate?: ((state: string) => string) | undefined;
   loading?: boolean;
-  variant?: 'switch' | 'row' | 'segmented';
+  variant?: 'switch' | 'row' | 'segmented' | 'cell';
   options?: string;
   animation?: 'none' | 'slide' | 'fade';
   duration?: number;
@@ -71,6 +71,11 @@ type NativeElement = HTMLElement & {
   schedule?: string;
   autoOff?: number;
   autosave?: string;
+  submitAs?: 'mapped' | 'boolean' | 'onoff';
+  pattern?: '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device';
+  conflict?: 'server' | 'local' | 'ask';
+  trackHistory?: boolean;
+  testing?: boolean;
   keymap?: string;
   enterToggles?: boolean;
   draggable?: boolean;
@@ -147,6 +152,11 @@ export interface WarSwitchProps extends Omit<
   | 'schedule'
   | 'autoOff'
   | 'autosave'
+  | 'submitAs'
+  | 'pattern'
+  | 'conflict'
+  | 'trackHistory'
+  | 'testing'
   | 'keymap'
   | 'enterToggles'
   | 'draggable'
@@ -209,7 +219,7 @@ export interface WarSwitchProps extends Omit<
   shape?: 'pill' | 'square' | 'rounded';
   thumbTemplate?: ((state: string) => string) | undefined;
   loading?: boolean;
-  variant?: 'switch' | 'row' | 'segmented';
+  variant?: 'switch' | 'row' | 'segmented' | 'cell';
   options?: string;
   animation?: 'none' | 'slide' | 'fade';
   duration?: number;
@@ -228,6 +238,11 @@ export interface WarSwitchProps extends Omit<
   schedule?: string;
   autoOff?: number;
   autosave?: string;
+  submitAs?: 'mapped' | 'boolean' | 'onoff';
+  pattern?: '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device';
+  conflict?: 'server' | 'local' | 'ask';
+  trackHistory?: boolean;
+  testing?: boolean;
   keymap?: string;
   enterToggles?: boolean;
   draggable?: boolean;
@@ -330,6 +345,11 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       schedule,
       autoOff,
       autosave,
+      submitAs,
+      pattern,
+      conflict,
+      trackHistory,
+      testing,
       keymap,
       enterToggles,
       draggable,
@@ -414,6 +434,11 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       if (schedule !== undefined) node.schedule = schedule;
       if (autoOff !== undefined) node.autoOff = autoOff;
       if (autosave !== undefined) node.autosave = autosave;
+      if (submitAs !== undefined) node.submitAs = submitAs;
+      if (pattern !== undefined) node.pattern = pattern;
+      if (conflict !== undefined) node.conflict = conflict;
+      if (trackHistory !== undefined) node.trackHistory = trackHistory;
+      if (testing !== undefined) node.testing = testing;
       if (keymap !== undefined) node.keymap = keymap;
       if (enterToggles !== undefined) node.enterToggles = enterToggles;
       if (draggable !== undefined) node.draggable = draggable;

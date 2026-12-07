@@ -51,7 +51,7 @@ type NativeElement = HTMLElement & {
   shape?: 'pill' | 'square' | 'rounded';
   thumbTemplate?: ((state: string) => string) | undefined;
   loading?: boolean;
-  variant?: 'switch' | 'row' | 'segmented';
+  variant?: 'switch' | 'row' | 'segmented' | 'cell';
   options?: string;
   animation?: 'none' | 'slide' | 'fade';
   duration?: number;
@@ -70,6 +70,11 @@ type NativeElement = HTMLElement & {
   schedule?: string;
   autoOff?: number;
   autosave?: string;
+  submitAs?: 'mapped' | 'boolean' | 'onoff';
+  pattern?: '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device';
+  conflict?: 'server' | 'local' | 'ask';
+  trackHistory?: boolean;
+  testing?: boolean;
   keymap?: string;
   enterToggles?: boolean;
   draggable?: boolean;
@@ -155,7 +160,9 @@ export const WarSwitch = defineComponent({
     },
     loading: { type: Boolean, default: undefined },
     variant: {
-      type: null as unknown as PropType<'switch' | 'row' | 'segmented'>,
+      type: null as unknown as PropType<
+        'switch' | 'row' | 'segmented' | 'cell'
+      >,
     },
     options: String,
     animation: { type: null as unknown as PropType<'none' | 'slide' | 'fade'> },
@@ -179,6 +186,17 @@ export const WarSwitch = defineComponent({
     schedule: String,
     autoOff: Number,
     autosave: String,
+    submitAs: {
+      type: null as unknown as PropType<'mapped' | 'boolean' | 'onoff'>,
+    },
+    pattern: {
+      type: null as unknown as PropType<
+        '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device'
+      >,
+    },
+    conflict: { type: null as unknown as PropType<'server' | 'local' | 'ask'> },
+    trackHistory: { type: Boolean, default: undefined },
+    testing: { type: Boolean, default: undefined },
     keymap: String,
     enterToggles: { type: Boolean, default: undefined },
     draggable: { type: Boolean, default: undefined },
@@ -305,6 +323,12 @@ export const WarSwitch = defineComponent({
         if (props.schedule !== undefined) node.schedule = props.schedule;
         if (props.autoOff !== undefined) node.autoOff = props.autoOff;
         if (props.autosave !== undefined) node.autosave = props.autosave;
+        if (props.submitAs !== undefined) node.submitAs = props.submitAs;
+        if (props.pattern !== undefined) node.pattern = props.pattern;
+        if (props.conflict !== undefined) node.conflict = props.conflict;
+        if (props.trackHistory !== undefined)
+          node.trackHistory = props.trackHistory;
+        if (props.testing !== undefined) node.testing = props.testing;
         if (props.keymap !== undefined) node.keymap = props.keymap;
         if (props.enterToggles !== undefined)
           node.enterToggles = props.enterToggles;

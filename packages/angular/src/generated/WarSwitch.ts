@@ -56,7 +56,7 @@ type NativeElement = HTMLElement & {
   shape?: 'pill' | 'square' | 'rounded';
   thumbTemplate?: ((state: string) => string) | undefined;
   loading?: boolean;
-  variant?: 'switch' | 'row' | 'segmented';
+  variant?: 'switch' | 'row' | 'segmented' | 'cell';
   options?: string;
   animation?: 'none' | 'slide' | 'fade';
   duration?: number;
@@ -75,6 +75,11 @@ type NativeElement = HTMLElement & {
   schedule?: string;
   autoOff?: number;
   autosave?: string;
+  submitAs?: 'mapped' | 'boolean' | 'onoff';
+  pattern?: '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device';
+  conflict?: 'server' | 'local' | 'ask';
+  trackHistory?: boolean;
+  testing?: boolean;
   keymap?: string;
   enterToggles?: boolean;
   draggable?: boolean;
@@ -161,7 +166,7 @@ export class WarSwitch implements ControlValueAccessor {
   readonly shape = input<'pill' | 'square' | 'rounded'>();
   readonly thumbTemplate = input<((state: string) => string) | undefined>();
   readonly loading = input<boolean>();
-  readonly variant = input<'switch' | 'row' | 'segmented'>();
+  readonly variant = input<'switch' | 'row' | 'segmented' | 'cell'>();
   readonly options = input<string>();
   readonly animation = input<'none' | 'slide' | 'fade'>();
   readonly duration = input<number>();
@@ -182,6 +187,13 @@ export class WarSwitch implements ControlValueAccessor {
   readonly schedule = input<string>();
   readonly autoOff = input<number>();
   readonly autosave = input<string>();
+  readonly submitAs = input<'mapped' | 'boolean' | 'onoff'>();
+  readonly pattern = input<
+    '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device'
+  >();
+  readonly conflict = input<'server' | 'local' | 'ask'>();
+  readonly trackHistory = input<boolean>();
+  readonly testing = input<boolean>();
   readonly keymap = input<string>();
   readonly enterToggles = input<boolean>();
   readonly draggable = input<boolean>();
@@ -347,6 +359,16 @@ export class WarSwitch implements ControlValueAccessor {
       if (autoOff !== undefined) control.autoOff = autoOff;
       const autosave = this.autosave();
       if (autosave !== undefined) control.autosave = autosave;
+      const submitAs = this.submitAs();
+      if (submitAs !== undefined) control.submitAs = submitAs;
+      const pattern = this.pattern();
+      if (pattern !== undefined) control.pattern = pattern;
+      const conflict = this.conflict();
+      if (conflict !== undefined) control.conflict = conflict;
+      const trackHistory = this.trackHistory();
+      if (trackHistory !== undefined) control.trackHistory = trackHistory;
+      const testing = this.testing();
+      if (testing !== undefined) control.testing = testing;
       const keymap = this.keymap();
       if (keymap !== undefined) control.keymap = keymap;
       const enterToggles = this.enterToggles();

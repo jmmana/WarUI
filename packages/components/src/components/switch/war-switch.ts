@@ -168,6 +168,11 @@ export class WarSwitch extends WarElement {
     schedule: {},
     autoOff: { type: Number, attribute: 'auto-off' },
     autosave: {},
+    submitAs: { attribute: 'submit-as' },
+    pattern: { reflect: true },
+    conflict: {},
+    trackHistory: { type: Boolean, attribute: 'track-history' },
+    testing: { type: Boolean, reflect: true },
     keymap: {},
     enterToggles: { type: Boolean, attribute: 'enter-toggles' },
     draggable: { type: Boolean },
@@ -291,6 +296,18 @@ export class WarSwitch extends WarElement {
         [part='spinner'] {
           animation-duration: 2s;
         }
+      }
+      :host([variant='cell']) {
+        display: inline-flex;
+        justify-content: center;
+        inline-size: 100%;
+      }
+      :host([variant='cell']) [part='label'] {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
       }
       :host([variant='row']) {
         display: block;
@@ -479,7 +496,7 @@ export class WarSwitch extends WarElement {
   declare shape: 'pill' | 'square' | 'rounded';
   declare thumbTemplate: ((state: string) => string) | undefined;
   declare loading: boolean;
-  declare variant: 'switch' | 'row' | 'segmented';
+  declare variant: 'switch' | 'row' | 'segmented' | 'cell';
   /** Two comma-separated option labels for the segmented variant (off, on). */
   declare options: string;
   declare animation: 'none' | 'slide' | 'fade';
@@ -501,6 +518,11 @@ export class WarSwitch extends WarElement {
   declare schedule: string;
   declare autoOff: number;
   declare autosave: string;
+  declare submitAs: 'mapped' | 'boolean' | 'onoff';
+  declare pattern: '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device';
+  declare conflict: 'server' | 'local' | 'ask';
+  declare trackHistory: boolean;
+  declare testing: boolean;
   declare keymap: string;
   declare enterToggles: boolean;
   declare draggable: boolean;
@@ -535,6 +557,9 @@ export class WarSwitch extends WarElement {
   #changed = false;
   #touched = false;
   #busy = false;
+  #log: { at: number; from: WarSwitchState; to: WarSwitchState; cause: string }[] = [];
+  #stats = { changes: 0, pointer: 0, keyboard: 0, programmatic: 0, reset: 0, lastChangeAt: 0 };
+  #remote: boolean | undefined;
   #scheduleTimer: ReturnType<typeof setTimeout> | undefined;
   #autoOffTimer: ReturnType<typeof setTimeout> | undefined;
   #last = 0;
@@ -598,6 +623,11 @@ export class WarSwitch extends WarElement {
     this.schedule = '';
     this.autoOff = 0;
     this.autosave = '';
+    this.submitAs = 'mapped';
+    this.pattern = '';
+    this.conflict = 'server';
+    this.trackHistory = false;
+    this.testing = false;
     this.keymap = 'space,enter';
     this.enterToggles = true;
     this.draggable = false;
@@ -699,6 +729,38 @@ export class WarSwitch extends WarElement {
 
   // ---- programmatic API ---------------------------------------------------------
 
+  private recordChange(from: WarSwitchState, cause: WarSwitchCause): void {
+    const to = this.state;
+    if (this.trackHistory)
+      this.#log.push({ at: Date.now(), from, to, cause });
+    this.#stats.changes += 1;
+    this.#stats.lastChangeAt = Date.now();
+    if (cause === 'pointer') this.#stats.pointer += 1;
+    else if (cause === 'keyboard') this.#stats.keyboard += 1;
+    else if (cause === 'reset') this.#stats.reset += 1;
+    else this.#stats.programmatic += 1;
+    this.emit('interaction', { cause, from, to, stats: { ...this.#stats } });
+  }
+
+  private applyPattern(): void {
+    const presets: { [key: string]: { on?: string; off?: string; unset?: string; tri?: boolean } } = {
+      theme: { on: 'dark', off: 'light', unset: 'system', tri: true },
+      consent: { on: 'granted', off: 'denied' },
+      flags: { on: 'enabled', off: 'disabled' },
+      permissions: { on: 'allow', off: 'deny' },
+      device: { on: 'connected', off: 'disconnected' },
+    };
+    const preset = presets[this.pattern];
+    if (!preset) return;
+    if (this.onValue === undefined) this.onValue = preset.on;
+    if (this.offValue === undefined) this.offValue = preset.off;
+    if (preset.tri && this.unsetValue === undefined) {
+      this.unsetValue = preset.unset;
+      this.triState = true;
+      if (!this.cycle) this.cycle = 'off on unset';
+    }
+  }
+
   private differsFromDefault(): boolean {
     const base = this.#baseline;
     return (
@@ -728,6 +790,85 @@ export class WarSwitch extends WarElement {
       bulk = false;
     }
     this.syncMaster();
+  }
+
+  /** Applies a server value; `conflict` decides what happens when the user already changed it. */
+  applyRemote(checked: boolean): 'applied' | 'kept' | 'pending' {
+    const local = this.dirty && this.checked !== checked;
+    if (!local || this.conflict === 'server') {
+      this.setChecked(checked);
+      return 'applied';
+    }
+    this.emit('conflict', { local: this.checked, remote: checked });
+    if (this.conflict === 'ask') {
+      this.#remote = checked;
+      this.toggleAttribute('data-conflict', true);
+      return 'pending';
+    }
+    return 'kept';
+  }
+
+  /** Settles a pending conflict by taking the server value or keeping the local one. */
+  resolveConflict(useRemote: boolean): void {
+    const remote = this.#remote;
+    this.#remote = undefined;
+    this.toggleAttribute('data-conflict', false);
+    if (useRemote && remote !== undefined) this.setChecked(remote);
+  }
+
+  /** Recorded state changes while `trackHistory` is on. */
+  get history(): readonly { at: number; from: WarSwitchState; to: WarSwitchState; cause: string }[] {
+    return [...this.#log];
+  }
+
+  /** Reverts the most recent recorded change. Returns whether something was undone. */
+  undo(): boolean {
+    const last = this.#log.pop();
+    if (!last) return false;
+    const untrack = this.trackHistory;
+    this.trackHistory = false;
+    this.setChecked(last.from === 'mixed' ? 'mixed' : last.from === 'on');
+    this.trackHistory = untrack;
+    return true;
+  }
+
+  /** Sets every editable switch of the group; without a value it inverts the majority. */
+  bulkToggle(value?: boolean): void {
+    const targets = this.editable().filter((m) => !m.master);
+    const next = value ?? targets.filter((m) => m.checked).length * 2 < targets.length;
+    this.bulkSet(targets, () => next);
+  }
+
+  /** Local counters of interactions; nothing is sent anywhere. */
+  getStats(): { changes: number; pointer: number; keyboard: number; programmatic: number; reset: number; lastChangeAt: number } {
+    return { ...this.#stats };
+  }
+
+  /** A plain snapshot of everything a test needs to assert on. */
+  getState(): {
+    state: WarSwitchState;
+    checked: boolean;
+    indeterminate: boolean;
+    value: string;
+    disabled: boolean;
+    readOnly: boolean;
+    locked: boolean;
+    loading: boolean;
+    dirty: boolean;
+    valid: boolean;
+  } {
+    return {
+      state: this.state,
+      checked: this.checked,
+      indeterminate: this.indeterminate,
+      value: serializeValue(this.mapped(this.state)) ?? '',
+      disabled: this.effectivelyDisabled,
+      readOnly: this.readOnly,
+      locked: this.locked,
+      loading: this.loading,
+      dirty: this.dirty,
+      valid: !this.missing && !this.error && !this.invalid,
+    };
   }
 
   /** Turns every editable switch of the group on. */
@@ -926,6 +1067,7 @@ export class WarSwitch extends WarElement {
         values: this.groupValues,
         cause,
       });
+    this.recordChange(detail.previousState, cause);
     this.afterApply();
     return true;
   }
@@ -1101,6 +1243,7 @@ export class WarSwitch extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    if (changed.has('pattern')) this.applyPattern();
     if (!this.#baseline) {
       this.#baseline = {
         checked: this.defaultChecked ?? this.checked,
@@ -1131,6 +1274,10 @@ export class WarSwitch extends WarElement {
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     this.dataset.state = this.state;
+    if (this.testing) {
+      this.setAttribute('data-testid', this.getAttribute('data-testid') ?? (this.name || 'war-switch'));
+      this.animation = 'none';
+    }
     if (changed.has('color') || changed.has('duration')) {
       this.style.setProperty('--war-switch-track-on', this.color || '');
       this.style.setProperty('--war-switch-duration', String(this.duration));
@@ -1197,7 +1344,13 @@ export class WarSwitch extends WarElement {
   private syncForm(): void {
     const text = this.effectivelyDisabled
       ? null
-      : serializeValue(this.mapped(this.state));
+      : this.submitAs === 'boolean'
+        ? String(this.checked)
+        : this.submitAs === 'onoff'
+          ? this.checked
+            ? 'on'
+            : 'off'
+          : serializeValue(this.mapped(this.state));
     this.internals?.setFormValue(text, this.state);
     const anchor = this.button ?? undefined;
     if (this.error)
