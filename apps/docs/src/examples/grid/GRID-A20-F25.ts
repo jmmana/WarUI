@@ -135,28 +135,28 @@ export default {
       name: 'useWorker',
       type: 'boolean',
       description:
-        'Encode chunks in the worker made by createExportWorker (grid option) or createWorker.',
+        'Encode chunks in a worker.',
     },
     {
       kind: 'Option',
       name: 'fileHandle',
       type: 'FileHandleLike',
       description:
-        'Writes to a file from showSaveFilePicker(); without one, chunks are assembled into a Blob (warning stream-blob-assembly).',
+        'Write to a picked file handle, else to a Blob.',
     },
     {
       kind: 'Option',
       name: 'dataSource',
       type: 'ExportDataSource',
       description:
-        'fetchRows(request) pages rows for export; openSnapshot and closeSnapshot give consistent reads.',
+        'Pages rows from a server for export.',
     },
     {
       kind: 'Option',
       name: 'retry',
       type: 'StreamRetryPolicy',
       description:
-        'Retries a failed page; with partialOnError the file keeps the rows written so far.',
+        'Retries a failed page.',
     },
     {
       kind: 'Event',
@@ -169,7 +169,7 @@ export default {
       name: 'importStream',
       type: 'Promise<StreamImportResult>',
       description:
-        'Batch-wise CSV or JSON Lines import; options.stream, batchSize, useWorker, onInvalid. Emits importProgress.',
+        'Batch-wise CSV or JSON Lines import.',
     },
   ],
   sources: {
