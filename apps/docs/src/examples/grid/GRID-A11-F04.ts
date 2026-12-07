@@ -1,8 +1,10 @@
 import {
   createCheckboxSelection,
+  createGrid,
   isInteractiveTarget,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const selection = createCheckboxSelection({
   checkboxSelection: true,
@@ -12,7 +14,13 @@ const source = `const selection = createCheckboxSelection({
 });
 selection.toggleCheckbox('1', { shiftKey: false });`;
 
-const articles = Array.from({ length: 8 }, (_, i) => ({
+interface Article {
+  key: string;
+  title: string;
+  author: string;
+  summary: string;
+}
+const articles: Article[] = Array.from({ length: 500 }, (_, i) => ({
   key: String(i + 1),
   title: `Article ${i + 1}`,
   author: `Author ${i + 1}`,
@@ -66,94 +74,61 @@ export default {
     blazor: source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Selection');
-    const scroller = doc.createElement('div');
-    scroller.style.cssText = 'width:360px;overflow:auto;border:1px solid gray';
-    const grid = doc.createElement('div');
-    grid.setAttribute('role', 'grid');
-    grid.setAttribute('aria-label', 'Articles');
-    grid.setAttribute('aria-multiselectable', 'true');
-    grid.style.minWidth = '640px';
-    scroller.append(grid);
-
     const selection = createCheckboxSelection({
       checkboxSelection: values.checkboxSelection === true,
       selectOnRowClick: values.selectOnRowClick === true,
       checkboxColumnPinned: values.pinned === true,
       getRowKeys: () => articles.map((a) => a.key),
-      getRowLabel: (key) =>
-        articles.find((a) => a.key === key)?.title ?? key,
-      onSelectionChange: () => paint(),
+      getRowLabel: (key) => articles.find((a) => a.key === key)?.title ?? key,
+      onSelectionChange: () => update(),
       ...(values.custom === true && {
         renderSelectionCell: ({ checked, document: d }) => {
           const box = d.createElement('span');
-          box.textContent = checked ? '\u2611' : '\u2610';
+          box.textContent = checked ? '☑' : '☐';
           return box;
         },
       }),
     });
-
-    const cell = (role: string, text: string, pinned = false) => {
-      const node = doc.createElement('div');
-      node.setAttribute('role', role);
-      node.textContent = text;
-      node.style.cssText = 'padding:4px 8px;flex:none';
-      if (pinned)
-        node.style.cssText +=
-          ';position:sticky;left:0;background:Canvas;z-index:1';
-      return node;
-    };
-    const widths = [160, 120, 360];
-    const paint = () => {
-      const column = selection.getColumn();
-      const rows: HTMLElement[] = [];
-      const header = doc.createElement('div');
-      header.setAttribute('role', 'row');
-      header.style.display = 'flex';
-      if (column) {
-        const h = cell('columnheader', '', column.pinned);
-        h.setAttribute('aria-label', column.header);
-        h.style.width = `${column.width}px`;
-        header.append(h);
-      }
-      ['Title', 'Author', 'Summary'].forEach((t, i) => {
-        const h = cell('columnheader', t);
-        h.style.width = `${widths[i]}px`;
-        header.append(h);
-      });
-      rows.push(header);
-      for (const article of articles) {
-        const row = doc.createElement('div');
-        row.setAttribute('role', 'row');
-        row.setAttribute(
-          'aria-selected',
-          String(selection.isSelected(article.key)),
-        );
-        row.style.display = 'flex';
-        if (column) {
-          const c = cell('gridcell', '', column.pinned);
-          c.style.width = `${column.width}px`;
-          selection.renderCell(c, article.key);
-          row.append(c);
-        }
-        [article.title, article.author, article.summary].forEach((t, i) => {
-          const c = cell('gridcell', t);
-          c.style.width = `${widths[i]}px`;
-          row.append(c);
-        });
-        row.addEventListener('click', (event) => {
-          if (isInteractiveTarget(event.target, row)) return;
-          selection.rowClick(article.key, event);
-        });
-        rows.push(row);
-      }
-      grid.replaceChildren(...rows);
-      status.textContent = `${selection.getSelectedCount()} selected`;
-    };
-    paint();
-    target.append(status, scroller);
+    const select = selection.getColumn();
+    const grid = createGrid<Article>({
+      batching: 'sync',
+      rows: articles,
+      columns: [
+        ...(select
+          ? [{ id: '__select', header: select.header, width: select.width }]
+          : []),
+        { id: 'title', field: 'title', header: 'Title', width: 160 },
+        { id: 'author', field: 'author', header: 'Author', width: 120 },
+        { id: 'summary', field: 'summary', header: 'Summary', width: 420 },
+      ],
+      getRowId: (a) => a.key,
+    });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Articles',
+      selection: 'multiple',
+      editable: [],
+      rowId: (a) => a.key,
+      isRowSelected: (key) => selection.isSelected(key),
+      pinned: () => (select?.pinned ? { __select: 'left' } : {}),
+      decorateHeader: (cell, columnId) => {
+        if (columnId !== '__select' || !select) return;
+        cell.setAttribute('aria-label', select.header);
+        cell.querySelector('.wgd-label')?.replaceChildren();
+      },
+      renderCell: (cell, row, columnId) => {
+        if (columnId !== '__select') return false;
+        selection.renderCell(cell, row.key);
+      },
+      onRowActivate: (key, _row, event) => {
+        if (isInteractiveTarget(event.target, demo.view.gridElement)) return;
+        selection.rowClick(key, event as MouseEvent);
+      },
+    });
+    const status = demo.output('Selection', '0 selected', 'Selected');
+    function update() {
+      status.value = `${selection.getSelectedCount()} selected`;
+      demo.refresh();
+    }
   },
 } satisfies Example;
