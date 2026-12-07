@@ -21,6 +21,21 @@ type NativeElement = HTMLElement & {
   now?: number | Date | (() => number) | undefined;
   autostart?: boolean;
   label?: string | undefined;
+  format?: 'clock' | 'units' | 'text';
+  units?: string | undefined;
+  hideEmpty?: boolean;
+  labels?: boolean;
+  labelStyle?: 'short' | 'long' | 'narrow';
+  separator?: string;
+  fraction?: number | string;
+  template?: string | undefined;
+  digitAnimation?: 'none' | 'flip' | 'roll';
+  progress?: 'none' | 'ring' | 'bar';
+  layout?: 'inline' | 'cards';
+  finishedText?: string | undefined;
+  warningAt?: number | string | undefined;
+  dangerAt?: number | string | undefined;
+  compact?: boolean;
   workCalendar?:
     | {
         days?: readonly number[];
@@ -45,6 +60,21 @@ export interface WarCountdownProps extends Omit<
   | 'now'
   | 'autostart'
   | 'label'
+  | 'format'
+  | 'units'
+  | 'hideEmpty'
+  | 'labels'
+  | 'labelStyle'
+  | 'separator'
+  | 'fraction'
+  | 'template'
+  | 'digitAnimation'
+  | 'progress'
+  | 'layout'
+  | 'finishedText'
+  | 'warningAt'
+  | 'dangerAt'
+  | 'compact'
   | 'workCalendar'
   | 'targets'
   | 'onTick'
@@ -65,6 +95,21 @@ export interface WarCountdownProps extends Omit<
   now?: number | Date | (() => number) | undefined;
   autostart?: boolean;
   label?: string | undefined;
+  format?: 'clock' | 'units' | 'text';
+  units?: string | undefined;
+  hideEmpty?: boolean;
+  labels?: boolean;
+  labelStyle?: 'short' | 'long' | 'narrow';
+  separator?: string;
+  fraction?: number | string;
+  template?: string | undefined;
+  digitAnimation?: 'none' | 'flip' | 'roll';
+  progress?: 'none' | 'ring' | 'bar';
+  layout?: 'inline' | 'cards';
+  finishedText?: string | undefined;
+  warningAt?: number | string | undefined;
+  dangerAt?: number | string | undefined;
+  compact?: boolean;
   workCalendar?:
     | {
         days?: readonly number[];
@@ -101,6 +146,21 @@ export const WarCountdown = forwardRef<HTMLElement, WarCountdownProps>(
       now,
       autostart,
       label,
+      format,
+      units,
+      hideEmpty,
+      labels,
+      labelStyle,
+      separator,
+      fraction,
+      template,
+      digitAnimation,
+      progress,
+      layout,
+      finishedText,
+      warningAt,
+      dangerAt,
+      compact,
       workCalendar,
       targets,
       onTick,
@@ -130,6 +190,21 @@ export const WarCountdown = forwardRef<HTMLElement, WarCountdownProps>(
       if (now !== undefined) node.now = now;
       if (autostart !== undefined) node.autostart = autostart;
       if (label !== undefined) node.label = label;
+      if (format !== undefined) node.format = format;
+      if (units !== undefined) node.units = units;
+      if (hideEmpty !== undefined) node.hideEmpty = hideEmpty;
+      if (labels !== undefined) node.labels = labels;
+      if (labelStyle !== undefined) node.labelStyle = labelStyle;
+      if (separator !== undefined) node.separator = separator;
+      if (fraction !== undefined) node.fraction = fraction;
+      if (template !== undefined) node.template = template;
+      if (digitAnimation !== undefined) node.digitAnimation = digitAnimation;
+      if (progress !== undefined) node.progress = progress;
+      if (layout !== undefined) node.layout = layout;
+      if (finishedText !== undefined) node.finishedText = finishedText;
+      if (warningAt !== undefined) node.warningAt = warningAt;
+      if (dangerAt !== undefined) node.dangerAt = dangerAt;
+      if (compact !== undefined) node.compact = compact;
       if (workCalendar !== undefined) node.workCalendar = workCalendar;
       if (targets !== undefined) node.targets = targets;
       const handleonTick = (event: Event) => {
