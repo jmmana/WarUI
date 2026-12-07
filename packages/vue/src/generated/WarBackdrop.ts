@@ -38,6 +38,9 @@ type NativeElement = HTMLElement & {
   closeButton?: string;
   closeLabel?: string;
   modal?: boolean;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  size?: 'sm' | 'md' | 'lg';
   label?: string | undefined;
   description?: string | undefined;
   textAlt?: 'visible' | 'sr' | undefined;
@@ -125,6 +128,15 @@ export const WarBackdrop = defineComponent({
     closeButton: String,
     closeLabel: String,
     modal: { type: Boolean, default: undefined },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
     label: { type: null as unknown as PropType<string | undefined> },
     description: { type: null as unknown as PropType<string | undefined> },
     textAlt: {
@@ -256,6 +268,9 @@ export const WarBackdrop = defineComponent({
           node.closeButton = props.closeButton;
         if (props.closeLabel !== undefined) node.closeLabel = props.closeLabel;
         if (props.modal !== undefined) node.modal = props.modal;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.size !== undefined) node.size = props.size;
         if (props.label !== undefined) node.label = props.label;
         if (props.description !== undefined)
           node.description = props.description;

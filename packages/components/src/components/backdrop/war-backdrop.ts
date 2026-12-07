@@ -7,6 +7,10 @@ import { enumOr } from '../../base/variants.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { SWIPE_KEYS, joinParts, mergeBurst } from './backdrop-a11y.js';
 import {
+  WAR_BACKDROP_THEMES,
+  resolveBackdropTheme,
+} from './backdrop-theming.js';
+import {
   applyInert,
   findFocusTarget,
   watchRoutes,
@@ -144,6 +148,9 @@ export class WarBackdrop extends WarElement {
     closeButton: { attribute: 'close-button' },
     closeLabel: { attribute: 'close-label' },
     modal: { type: Boolean, reflect: true },
+    theme: { reflect: true },
+    density: { reflect: true },
+    size: { reflect: true },
     label: { reflect: true },
     description: { reflect: true },
     textAlt: { attribute: 'text-alt', reflect: true },
@@ -344,7 +351,11 @@ export class WarBackdrop extends WarElement {
         display: grid;
         place-content: center;
         justify-items: center;
-        gap: var(--war-space-sm);
+        gap: var(--war-backdrop-gap, var(--_gap, var(--war-space-sm)));
+        font-family: var(--war-backdrop-font-family, inherit);
+        font-size: var(--war-backdrop-font-size, var(--_font, inherit));
+        font-weight: var(--war-backdrop-font-weight, inherit);
+        font-variant-numeric: var(--war-backdrop-number-variant, tabular-nums);
         color: var(--war-backdrop-foreground, var(--war-color-surface));
         pointer-events: none;
         text-align: center;
@@ -373,11 +384,40 @@ export class WarBackdrop extends WarElement {
         font-size: 0.85em;
         opacity: 0.8;
       }
+      :host([density='compact']) {
+        --_gap: var(--war-space-xs);
+        --_pad: var(--war-space-sm);
+      }
+      :host([density='spacious']) {
+        --_gap: var(--war-space-md);
+        --_pad: var(--war-space-lg);
+      }
+      :host([size='sm']) {
+        --_font: var(--war-font-size-sm);
+      }
+      :host([size='lg']) {
+        --_font: var(--war-font-size-lg);
+      }
+      :host([data-war-theme='high-contrast']) [part='dim'] {
+        background-image: repeating-linear-gradient(
+          45deg,
+          var(--war-backdrop-foreground, CanvasText) 0 1px,
+          transparent 1px var(--war-backdrop-pattern-size, 8px)
+        );
+      }
+      :host([data-war-theme='high-contrast']) button,
+      :host([data-war-theme='high-contrast']) [part='tour'] {
+        border: 2px solid var(--war-backdrop-foreground, CanvasText);
+      }
+      :host([data-war-theme='high-contrast']) button:focus-visible {
+        outline-width: 3px;
+        outline-offset: 3px;
+      }
       [part='progress'] {
         position: relative;
         display: block;
         inline-size: min(16rem, 80%);
-        block-size: 0.5rem;
+        block-size: var(--war-backdrop-progress-size, 0.5rem);
         border-radius: 999px;
         background: var(--war-backdrop-track, var(--war-color-surface-variant));
         overflow: hidden;
@@ -452,10 +492,15 @@ export class WarBackdrop extends WarElement {
         inline-size: min(22rem, 90%);
         display: grid;
         gap: var(--war-space-xs);
-        padding: var(--war-space-md);
-        background: var(--war-color-surface);
-        color: var(--war-color-on-surface);
-        border-radius: var(--war-radius-md);
+        padding: var(--war-backdrop-padding, var(--_pad, var(--war-space-md)));
+        background: var(
+          --war-backdrop-card-background,
+          var(--war-color-surface)
+        );
+        color: var(--war-backdrop-card-foreground, var(--war-color-on-surface));
+        border-radius: var(--war-backdrop-radius, var(--war-radius-md));
+        box-shadow: var(--war-backdrop-shadow, none);
+        font-family: var(--war-backdrop-font-family, inherit);
         pointer-events: auto;
       }
       [part='tour-actions'] {
@@ -689,6 +734,12 @@ export class WarBackdrop extends WarElement {
   declare closeButton: string;
   declare closeLabel: string;
   declare modal: boolean;
+  declare theme: 'auto' | 'light' | 'dark' | 'high-contrast';
+  declare density: 'compact' | 'comfortable' | 'spacious';
+  declare size: 'sm' | 'md' | 'lg';
+  #themeSetByPortal = false;
+  #hovered = false;
+  #focused = false;
   declare label: string | undefined;
   declare description: string | undefined;
   declare textAlt: 'visible' | 'sr' | undefined;
@@ -794,6 +845,9 @@ export class WarBackdrop extends WarElement {
     this.closeButton = '';
     this.closeLabel = 'Close';
     this.modal = false;
+    this.theme = 'auto';
+    this.density = 'comfortable';
+    this.size = 'md';
     this.verbosity = 'brief';
     this.motion = 'auto';
     this.trapFocus = false;
@@ -879,6 +933,10 @@ export class WarBackdrop extends WarElement {
     super.connectedCallback();
     if (this.#moving) return;
     this.addEventListener('keydown', this.#onLayerKey);
+    this.addEventListener('mouseenter', this.#onHover);
+    this.addEventListener('mouseleave', this.#onHover);
+    this.addEventListener('focusin', this.#onFocusState);
+    this.addEventListener('focusout', this.#onFocusState);
     this.ownerDocument.addEventListener('keydown', this.#onKey);
     this.ownerDocument.addEventListener(
       'war-backdrop-register',
@@ -897,6 +955,10 @@ export class WarBackdrop extends WarElement {
       return;
     }
     this.removeEventListener('keydown', this.#onLayerKey);
+    this.removeEventListener('mouseenter', this.#onHover);
+    this.removeEventListener('mouseleave', this.#onHover);
+    this.removeEventListener('focusin', this.#onFocusState);
+    this.removeEventListener('focusout', this.#onFocusState);
     this.ownerDocument.removeEventListener('keydown', this.#onKey);
     this.ownerDocument.removeEventListener(
       'war-backdrop-register',
@@ -929,6 +991,20 @@ export class WarBackdrop extends WarElement {
   protected override updated(changed: PropertyValues): void {
     this.setAttribute('data-state', this.phase);
     this.setAttribute('data-scope', this.scope);
+    this.toggleAttribute('data-loading', this.loading);
+    this.toggleAttribute('data-failed', this.failed);
+    this.toggleAttribute('data-succeeded', this.succeeded);
+    this.toggleAttribute('data-modal', this.modal);
+    this.toggleAttribute('data-hovered', this.#hovered);
+    this.toggleAttribute('data-focused', this.#focused);
+    this.toggleAttribute(
+      'data-empty',
+      !this.querySelector(':scope > *') && !(this.textContent ?? '').trim(),
+    );
+    const theme = enumOr(this.theme, WAR_BACKDROP_THEMES, 'auto');
+    if (theme !== 'auto') this.setAttribute('data-war-theme', theme);
+    else if (!this.#themeSetByPortal && this.getAttribute('data-war-theme'))
+      this.removeAttribute('data-war-theme');
     const active = this.visible;
     if (active) this.#holdContainer();
     else this.#releaseContainer();
@@ -1089,10 +1165,25 @@ export class WarBackdrop extends WarElement {
     else this.#timer = setTimeout(finish, ms);
   }
 
+  readonly #onHover = (event: Event): void => {
+    this.#hovered = event.type === 'mouseenter';
+    this.toggleAttribute('data-hovered', this.#hovered);
+  };
+
+  readonly #onFocusState = (event: Event): void => {
+    this.#focused = event.type === 'focusin';
+    this.toggleAttribute('data-focused', this.#focused);
+  };
+
   /** Moves the host to the body so no ancestor stacking context can cover it. */
   #moveToBody(): void {
     const body = this.ownerDocument.body;
     if (this.parentElement === body || this.#marker) return;
+    const inherited = resolveBackdropTheme(this.parentElement);
+    if (inherited && !this.getAttribute('data-war-theme')) {
+      this.setAttribute('data-war-theme', inherited);
+      this.#themeSetByPortal = true;
+    }
     this.#marker = this.ownerDocument.createComment('war-backdrop');
     this.#moving = true;
     try {
@@ -1107,6 +1198,10 @@ export class WarBackdrop extends WarElement {
     const marker = this.#marker;
     if (!marker) return;
     this.#marker = undefined;
+    if (this.#themeSetByPortal) {
+      this.#themeSetByPortal = false;
+      this.removeAttribute('data-war-theme');
+    }
     this.#moving = true;
     try {
       if (marker.parentNode) marker.replaceWith(this);
@@ -1948,7 +2043,7 @@ export class WarBackdrop extends WarElement {
                 (_, i) =>
                   html`<span
                     class="line"
-                    style="inline-size:${100 - (i % 3) * 20}%"
+                    style=${styleMap({ 'inline-size': `${100 - (i % 3) * 20}%` })}
                   ></span>`,
               )}
             </div>`
@@ -1956,9 +2051,12 @@ export class WarBackdrop extends WarElement {
       }
       ${
         this.succeeded
-          ? html`<span part="success" aria-hidden="true">&#10003;</span>`
+          ? html`<slot name="success"
+              ><span part="success" aria-hidden="true">&#10003;</span></slot
+            >`
           : this.failed
-            ? html`<span part="error">${this.errorMessage}</span
+            ? html`<slot name="error"
+                  ><span part="error">${this.errorMessage}</span></slot
                 ><button
                   part="retry"
                   type="button"
@@ -1967,12 +2065,16 @@ export class WarBackdrop extends WarElement {
                   ${this.retryLabel}
                 </button>`
             : this.loading
-              ? html`<span part="spinner" aria-hidden="true"></span>`
+              ? html`<slot name="spinner"
+                  ><span part="spinner" aria-hidden="true"></span
+                ></slot>`
               : nothing
       }
       ${
         this.message && !this.failed && !this.succeeded
-          ? html`<span part="message">${this.message}</span>`
+          ? html`<slot name="message"
+              ><span part="message">${this.message}</span></slot
+            >`
           : nothing
       }
       ${
@@ -1990,7 +2092,7 @@ export class WarBackdrop extends WarElement {
               aria-valuenow=${progress}
               ><span
                 part="progress-fill"
-                style="inline-size:${progress}%"
+                style=${styleMap({ 'inline-size': `${progress}%` })}
               ></span
               ><span class="value">${Math.round(progress)}%</span></span
             >`
