@@ -1,4 +1,5 @@
 import type { FilterAstNode } from './filter-ast-guard.js';
+import { unsupportedByTranslator, type OperatorRegistry } from './custom-operators.js';
 import { sha256Hex } from './query-canonical.js';
 import { TranslationError, columnOf, validateForTranslation, type ColumnMap, type TranslatorInput } from './translator-core.js';
 
@@ -11,6 +12,7 @@ export interface GraphQLOptions {
   readonly operationName?: string;
   /** Root query field. Developer-chosen identifier. */
   readonly rootField: string;
+  readonly operators?: OperatorRegistry;
   /** Relay cursor paging. Maps to first/after or last/before. */
   readonly relayConnection?: { readonly first?: number; readonly after?: string; readonly last?: number; readonly before?: string };
   /** Pure function from the validated query to variables. Output is checked to be plain JSON with allowed keys. */
@@ -50,7 +52,15 @@ export function toGraphQL(input: TranslatorInput, options: GraphQLOptions): Grap
     n.type === 'group'
       ? { op: n.op, children: n.children.map(mapFilter) }
       : { field: name(n.field), operator: n.operator, ...(n.value !== undefined && { value: n.value as Json }) };
-  const filter: Json = input.request.filterModel ? mapFilter(input.request.filterModel) : null;
+  const customNodes: Json[] = (input.custom ?? []).map((c) => {
+    if (!options.operators) throw unsupportedByTranslator(c.operator, 'graphql');
+    options.operators.validate(c);
+    const hook = options.operators.get(c.operator)?.translators.graphql;
+    if (!hook) throw unsupportedByTranslator(c.operator, 'graphql');
+    return hook({ path: name(c.field) }, c.args) as Json;
+  });
+  const base: Json = input.request.filterModel ? mapFilter(input.request.filterModel) : null;
+  const filter: Json = customNodes.length ? { op: 'and', children: [...(base ? [base] : []), ...customNodes] } : base;
   const orderBy: Json = input.request.sortModel.map((s) => ({ field: name(s.field), direction: s.direction.toUpperCase() }));
   const limit = input.request.endRow - input.request.startRow;
   const offset = input.request.startRow;

@@ -1,4 +1,5 @@
 import type { FilterAstNode, FilterAstLiteral } from './filter-ast-guard.js';
+import { unsupportedByTranslator, type OperatorRegistry } from './custom-operators.js';
 import {
   TranslationError, columnOf, likeEscape, validateForTranslation,
   type ColumnMap, type TranslatorInput,
@@ -14,6 +15,7 @@ export interface SqlOptions {
   readonly tableSource: string;
   readonly includePaging?: boolean;
   readonly includeGroup?: boolean;
+  readonly operators?: OperatorRegistry;
 }
 
 export interface SqlResult {
@@ -96,7 +98,15 @@ export function toSql(input: TranslatorInput, options: SqlOptions): SqlResult {
     ? [...groupCols.map((g) => `${g.expr} AS ${g.alias}`), ...aggSql].join(', ')
     : Object.keys(columnMap).map((f) => `${col(f)} AS ${quote(d, f)}`).join(', ');
   let text = `SELECT ${select} FROM ${quote(d, tableSource)}`;
-  const where = input.request.filterModel ? cond(input.request.filterModel) : '';
+  const baseWhere = input.request.filterModel ? cond(input.request.filterModel) : '';
+  const customParts = (input.custom ?? []).map((c) => {
+    if (!options.operators) throw unsupportedByTranslator(c.operator, 'sql');
+    options.operators.validate(c);
+    const hook = options.operators.get(c.operator)?.translators.sql;
+    if (!hook) throw unsupportedByTranslator(c.operator, 'sql');
+    return hook({ bind: (v) => bind(v), column: col(c.field) }, c.args);
+  });
+  const where = [baseWhere, ...customParts].filter(Boolean).join(' AND ');
   if (where) text += ` WHERE ${where}`;
   if (grouped && groupCols.length) text += ` GROUP BY ${groupCols.map((g) => g.expr).join(', ')}`;
 

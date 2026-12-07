@@ -1,4 +1,5 @@
 import type { FilterAstLiteral, FilterAstNode } from './filter-ast-guard.js';
+import { unsupportedByTranslator, type OperatorRegistry } from './custom-operators.js';
 import { TranslationError, columnOf, validateForTranslation, type ColumnMap, type ColumnType, type TranslatorInput } from './translator-core.js';
 
 export const odataVersion = '4.01' as const;
@@ -9,6 +10,8 @@ export interface ODataOptions {
   readonly applySupport?: boolean;
   /** When false, 'in' becomes an or-chain of eq. Default true. */
   readonly supportsIn?: boolean;
+  readonly operators?: OperatorRegistry;
+  readonly projection?: ODataProjection;
 }
 
 export interface ODataResult {
@@ -75,7 +78,14 @@ export function toOData(input: TranslatorInput, options: ODataOptions): ODataRes
   };
 
   const opts: Record<string, string> = {};
-  const filter = input.request.filterModel ? cond(input.request.filterModel) : '';
+  const customParts = (input.custom ?? []).map((c) => {
+    if (!options.operators) throw unsupportedByTranslator(c.operator, 'odata');
+    options.operators.validate(c);
+    const hook = options.operators.get(c.operator)?.translators.odata;
+    if (!hook) throw unsupportedByTranslator(c.operator, 'odata');
+    return hook({ path: path(c.field), literal: (v, t) => odataLiteral(v, t ?? (typeof v === 'number' ? 'number' : 'string')) }, c.args);
+  });
+  const filter = [input.request.filterModel ? cond(input.request.filterModel) : '', ...customParts].filter(Boolean).join(' and ');
   const grouping = (input.groupBy?.length ?? 0) > 0 || (input.aggregates?.length ?? 0) > 0;
   if (grouping) {
     if (!options.applySupport) throw new TranslationError('UNSUPPORTED_FEATURE', 'grouping requires $apply support');
@@ -94,9 +104,46 @@ export function toOData(input: TranslatorInput, options: ODataOptions): ODataRes
   } else if (filter) opts.$filter = filter;
   if (input.request.sortModel.length)
     opts.$orderby = input.request.sortModel.map((s) => `${path(s.field)} ${s.direction}`).join(',');
+  if (options.projection) Object.assign(opts, projectionToOData(options.projection));
   opts.$top = String(input.request.endRow - input.request.startRow);
   opts.$skip = String(input.request.startRow);
   const params: Record<string, string> = {};
   for (const [k, v] of Object.entries(opts)) params[k] = encodeURIComponent(v);
   return { options: opts, params, query: Object.entries(params).map(([k, v]) => `${encodeURIComponent(k)}=${v}`).join('&') };
+}
+
+export interface ODataProjection {
+  /** Fields of the root entity, mapped through the caller's allowlist. */
+  readonly selectFields: readonly string[];
+  /** Always selected so stable row keys survive projection. */
+  readonly keyFields?: readonly string[];
+  /** Relation paths like 'customer' or 'customer/address' with the fields to select on each. */
+  readonly expandRelations?: readonly { readonly path: string; readonly select: readonly string[] }[];
+  readonly allowedRelations: readonly string[];
+  readonly allowedFields: readonly string[];
+  /** Default 2. */
+  readonly maxExpandDepth?: number;
+}
+
+const segment = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** Maps supported relation paths to $select and $expand. A forbidden path is rejected, with its path, before any request is built. */
+export function projectionToOData(p: ODataProjection): Record<string, string> {
+  const max = p.maxExpandDepth ?? 2;
+  const allowed = new Set(p.allowedFields);
+  const select = [...new Set([...(p.keyFields ?? []), ...p.selectFields])];
+  for (const f of select)
+    if (!allowed.has(f) || !segment.test(f)) throw new TranslationError('FORBIDDEN_FIELD', `field not available: ${f}`);
+  const out: Record<string, string> = { $select: select.join(',') };
+  const expands: string[] = [];
+  for (const rel of p.expandRelations ?? []) {
+    const parts = rel.path.split('/');
+    if (parts.length > max) throw new TranslationError('FORBIDDEN_RELATION', `relation path too deep: ${rel.path}`);
+    if (!parts.every((x) => segment.test(x)) || !p.allowedRelations.includes(rel.path))
+      throw new TranslationError('FORBIDDEN_RELATION', `relation not allowed: ${rel.path}`);
+    for (const f of rel.select) if (!segment.test(f)) throw new TranslationError('FORBIDDEN_FIELD', `field not available: ${rel.path}/${f}`);
+    expands.push(parts.length === 1 ? `${rel.path}($select=${rel.select.join(',')})` : `${parts[0]}($expand=${parts.slice(1).join('/')}($select=${rel.select.join(',')}))`);
+  }
+  if (expands.length) out.$expand = expands.join(',');
+  return out;
 }
