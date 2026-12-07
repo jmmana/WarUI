@@ -36,3 +36,8 @@ export {
   toggleIconButton,
   type IconButtonState,
 } from './icon-button-testing.js';
+export {
+  WAR_ICON_BUTTON_KEYS,
+  type WarIconButtonKey,
+  type WarIconButtonVerbosity,
+} from './icon-button-a11y.js';

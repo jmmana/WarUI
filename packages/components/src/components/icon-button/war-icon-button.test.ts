@@ -831,7 +831,7 @@ test('A02 badge, progress, tooltip, background, indicator', async () => {
   const root = el.shadowRoot!;
   expect(root.querySelector('[part=badge]')?.textContent).toBe('3');
   expect(base(el).getAttribute('aria-label')).toBe('Like, 3');
-  expect(base(el).getAttribute('title')).toBe('Hint');
+  expect(root.querySelector('[part=tip]')?.textContent).toBe('Hint');
   expect(root.querySelector('[part=ring]')!.getAttribute('style')).toContain(
     '100',
   );

@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type { WarIconButtonVerbosity } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -75,6 +76,14 @@ type NativeElement = HTMLElement & {
   persistStorage?: 'local' | 'session' | undefined;
   responsive?: string | undefined;
   tabStop?: 'auto' | 'none' | undefined;
+  description?: string | undefined;
+  textAlt?: 'visible' | 'sr' | undefined;
+  verbosity?: WarIconButtonVerbosity;
+  focusFallback?: string | undefined;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTarget?: boolean;
+  itemPosition?: number | undefined;
+  itemCount?: number | undefined;
   action?: (() => unknown) | undefined;
 };
 
@@ -165,6 +174,14 @@ export class WarIconButton implements ControlValueAccessor {
   readonly persistStorage = input<'local' | 'session' | undefined>();
   readonly responsive = input<string | undefined>();
   readonly tabStop = input<'auto' | 'none' | undefined>();
+  readonly description = input<string | undefined>();
+  readonly textAlt = input<'visible' | 'sr' | undefined>();
+  readonly verbosity = input<WarIconButtonVerbosity>();
+  readonly focusFallback = input<string | undefined>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTarget = input<boolean>();
+  readonly itemPosition = input<number | undefined>();
+  readonly itemCount = input<number | undefined>();
   readonly action = input<(() => unknown) | undefined>();
   readonly iconButtonClick = output<CustomEvent<{ type: string }>>();
   readonly iconButtonToggle = output<CustomEvent<{ active: boolean }>>();
@@ -290,6 +307,22 @@ export class WarIconButton implements ControlValueAccessor {
       if (responsive !== undefined) control.responsive = responsive;
       const tabStop = this.tabStop();
       if (tabStop !== undefined) control.tabStop = tabStop;
+      const description = this.description();
+      if (description !== undefined) control.description = description;
+      const textAlt = this.textAlt();
+      if (textAlt !== undefined) control.textAlt = textAlt;
+      const verbosity = this.verbosity();
+      if (verbosity !== undefined) control.verbosity = verbosity;
+      const focusFallback = this.focusFallback();
+      if (focusFallback !== undefined) control.focusFallback = focusFallback;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTarget = this.touchTarget();
+      if (touchTarget !== undefined) control.touchTarget = touchTarget;
+      const itemPosition = this.itemPosition();
+      if (itemPosition !== undefined) control.itemPosition = itemPosition;
+      const itemCount = this.itemCount();
+      if (itemCount !== undefined) control.itemCount = itemCount;
       const action = this.action();
       if (action !== undefined) control.action = action;
     });
