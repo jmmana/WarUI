@@ -21,6 +21,20 @@ type NativeElement = HTMLElement & {
   disabled?: boolean;
   readOnly?: boolean;
   invalid?: boolean;
+  required?: boolean;
+  allowIndeterminateAsValid?: boolean;
+  submitWhenIndeterminate?: boolean;
+  submitWhenUnchecked?: boolean;
+  validator?:
+    | ((
+        state: 'unchecked' | 'indeterminate' | 'checked',
+      ) => boolean | string | null | undefined)
+    | undefined;
+  errorMessage?: string;
+  validationTiming?: 'onChange' | 'onBlur' | 'onSubmit';
+  description?: string;
+  showRequiredIndicator?: boolean;
+  errorShown?: boolean;
   state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
   indeterminate?: boolean;
   value?: string;
@@ -40,6 +54,16 @@ export interface WarTriStateCheckboxProps extends Omit<
   | 'disabled'
   | 'readOnly'
   | 'invalid'
+  | 'required'
+  | 'allowIndeterminateAsValid'
+  | 'submitWhenIndeterminate'
+  | 'submitWhenUnchecked'
+  | 'validator'
+  | 'errorMessage'
+  | 'validationTiming'
+  | 'description'
+  | 'showRequiredIndicator'
+  | 'errorShown'
   | 'state'
   | 'indeterminate'
   | 'value'
@@ -58,6 +82,20 @@ export interface WarTriStateCheckboxProps extends Omit<
   disabled?: boolean;
   readOnly?: boolean;
   invalid?: boolean;
+  required?: boolean;
+  allowIndeterminateAsValid?: boolean;
+  submitWhenIndeterminate?: boolean;
+  submitWhenUnchecked?: boolean;
+  validator?:
+    | ((
+        state: 'unchecked' | 'indeterminate' | 'checked',
+      ) => boolean | string | null | undefined)
+    | undefined;
+  errorMessage?: string;
+  validationTiming?: 'onChange' | 'onBlur' | 'onSubmit';
+  description?: string;
+  showRequiredIndicator?: boolean;
+  errorShown?: boolean;
   state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
   indeterminate?: boolean;
   value?: string;
@@ -100,6 +138,16 @@ export const WarTriStateCheckbox = forwardRef<
     disabled,
     readOnly,
     invalid,
+    required,
+    allowIndeterminateAsValid,
+    submitWhenIndeterminate,
+    submitWhenUnchecked,
+    validator,
+    errorMessage,
+    validationTiming,
+    description,
+    showRequiredIndicator,
+    errorShown,
     state,
     indeterminate,
     value,
@@ -130,6 +178,21 @@ export const WarTriStateCheckbox = forwardRef<
     if (disabled !== undefined) node.disabled = disabled;
     if (readOnly !== undefined) node.readOnly = readOnly;
     if (invalid !== undefined) node.invalid = invalid;
+    if (required !== undefined) node.required = required;
+    if (allowIndeterminateAsValid !== undefined)
+      node.allowIndeterminateAsValid = allowIndeterminateAsValid;
+    if (submitWhenIndeterminate !== undefined)
+      node.submitWhenIndeterminate = submitWhenIndeterminate;
+    if (submitWhenUnchecked !== undefined)
+      node.submitWhenUnchecked = submitWhenUnchecked;
+    if (validator !== undefined) node.validator = validator;
+    if (errorMessage !== undefined) node.errorMessage = errorMessage;
+    if (validationTiming !== undefined)
+      node.validationTiming = validationTiming;
+    if (description !== undefined) node.description = description;
+    if (showRequiredIndicator !== undefined)
+      node.showRequiredIndicator = showRequiredIndicator;
+    if (errorShown !== undefined) node.errorShown = errorShown;
     if (state !== undefined) node.state = state;
     if (indeterminate !== undefined) node.indeterminate = indeterminate;
     if (value !== undefined) node.value = value;
