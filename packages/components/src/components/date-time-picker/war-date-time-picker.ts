@@ -10,7 +10,6 @@ import {
   DateTimeModel,
   SegmentEditor,
   type SegmentKind,
-  type SegmentWrap,
   type TwoDigitYearOptions,
   addUnits,
   dayPeriods,
@@ -36,16 +35,10 @@ import {
   type FormatOptions,
   type ParsedParts,
   type PeriodOptions,
-  type PeriodValue,
   type PickerMode,
   type ViewName,
-  type WeekNumbering,
   type DateTimeChangeSource,
-  type ExternalUpdatePolicy,
   type InvalidReason,
-  type IsoFormat,
-  type IsoPrecision,
-  type OverlapPolicy,
   type Precision,
   type ValueType,
   type WarDateAdapter,
@@ -131,6 +124,8 @@ function isoParts(text: string): ParsedParts | undefined {
  * @attr {boolean} required - A value is required.
  * @attr {boolean} clearable - Show a clear button.
  * @attr {string} label - Accessible name.
+ * @attr {string} description - Helper text linked to the field with aria-describedby.
+ * @attr {boolean} invalid - Marks the field invalid, for application-side validation.
  * @attr {string} placeholder - Placeholder text.
  * @attr {boolean} dev-warnings - Log development warnings (default true).
  * @fires {CustomEvent<{value: unknown, previousValue: unknown, source: string}>} war-value-input - A parseable intermediate value.
@@ -143,6 +138,7 @@ function isoParts(text: string): ParsedParts | undefined {
  * @csspart base - Wrapper of the input and the clear button.
  * @csspart input - The text input.
  * @csspart clear - The clear button.
+ * @csspart description - The helper text.
  */
 export class WarDateTimePicker extends WarElement {
   static readonly formAssociated = true;
@@ -187,6 +183,8 @@ export class WarDateTimePicker extends WarElement {
     required: { type: Boolean, reflect: true },
     clearable: { type: Boolean },
     label: {},
+    description: {},
+    invalid: { type: Boolean, reflect: true },
     placeholder: {},
     devWarnings: { type: Boolean, attribute: 'dev-warnings' },
     now: { attribute: false },
@@ -357,6 +355,9 @@ export class WarDateTimePicker extends WarElement {
       :host([disabled]) [part='base'] {
         background: var(--war-color-disabled);
         color: var(--war-color-on-disabled);
+      }
+      [part='description'] {
+        font-size: 0.875em;
       }
       [part='base'][data-invalid] {
         border-color: var(--war-color-danger);
@@ -596,16 +597,33 @@ export class WarDateTimePicker extends WarElement {
 
   declare value: unknown;
   declare defaultValue: unknown;
-  declare valueType: ValueType | 'auto';
-  declare emitAs: ValueType | 'mirror' | undefined;
-  declare mode: DateTimeMode;
+  declare valueType:
+    'date' | 'iso' | 'epoch' | 'plain-date' | 'plain-time' | 'adapter' | 'auto';
+  declare emitAs:
+    | 'date'
+    | 'iso'
+    | 'epoch'
+    | 'plain-date'
+    | 'plain-time'
+    | 'adapter'
+    | 'mirror'
+    | undefined;
+  declare mode:
+    | 'date'
+    | 'time'
+    | 'datetime'
+    | 'month'
+    | 'quarter'
+    | 'year'
+    | 'decade'
+    | 'week';
   declare plainValues: boolean;
-  declare isoFormat: IsoFormat | undefined;
-  declare isoPrecision: IsoPrecision | undefined;
+  declare isoFormat: 'date' | 'local' | 'utc' | 'offset' | undefined;
+  declare isoPrecision: 'minute' | 'second' | 'millisecond' | undefined;
   declare epochUnit: 'ms' | 's' | undefined;
   declare timeZone: string | undefined;
-  declare overlap: OverlapPolicy | undefined;
-  declare precision: Precision | undefined;
+  declare overlap: 'earlier' | 'later' | undefined;
+  declare precision: 'day' | 'minute' | 'second' | 'millisecond' | undefined;
   declare precisionMode: 'truncate' | 'round' | undefined;
   declare minuteStep: number | undefined;
   declare min: unknown;
@@ -613,17 +631,18 @@ export class WarDateTimePicker extends WarElement {
   declare outOfRange: 'clamp' | 'reject' | undefined;
   declare commitOn: 'input' | 'explicit' | undefined;
   declare normalizeOnReceive: boolean;
-  declare adapter: WarDateAdapter | string | undefined;
+  declare adapter: object | string | undefined;
   declare parseValue: ((raw: unknown) => unknown) | undefined;
   declare serializeValue: ((value: unknown) => unknown) | undefined;
   declare referenceDate: Date | number | undefined;
   declare defaultTime: string | undefined;
   declare preserveTimeOnDateChange: boolean;
   declare isEqual: ((a: unknown, b: unknown) => boolean) | undefined;
-  declare equalityGranularity: Precision | undefined;
-  declare externalUpdatePolicy: ExternalUpdatePolicy | undefined;
+  declare equalityGranularity:
+    'day' | 'minute' | 'second' | 'millisecond' | undefined;
+  declare externalUpdatePolicy: 'overwrite' | 'defer' | 'ignore' | undefined;
   declare emptyValue: unknown;
-  declare submitFormat: SubmitFormat;
+  declare submitFormat: 'value' | 'iso' | 'date' | 'epoch';
   declare emptySubmit: 'omit' | 'empty';
   declare name: string;
   declare disabled: boolean;
@@ -631,6 +650,8 @@ export class WarDateTimePicker extends WarElement {
   declare required: boolean;
   declare clearable: boolean;
   declare label: string;
+  declare description: string;
+  declare invalid: boolean;
   declare placeholder: string;
   declare devWarnings: boolean;
   declare now: (() => number) | undefined;
@@ -639,22 +660,34 @@ export class WarDateTimePicker extends WarElement {
   declare locale: string | undefined;
   declare hourCycle: 'h12' | 'h23' | undefined;
   declare showSeconds: boolean;
-  declare periodValue: PeriodValue;
+  declare periodValue: 'start' | 'end' | 'range';
   declare display: 'popup' | 'inline';
   declare open: boolean;
   declare placement: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
   declare closeOnSelect: boolean;
-  declare startView: ViewName | undefined;
-  declare minView: ViewName | undefined;
-  declare maxView: ViewName | undefined;
-  declare variant: PickerVariant;
+  declare startView:
+    'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
+  declare minView: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
+  declare maxView: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
+  declare variant: 'auto' | 'desktop' | 'mobile';
   declare mobileBreakpoint: number;
   declare mobileQuery: string | undefined;
   declare useNativeOnMobile: boolean;
-  declare datetimeLayout: DatetimeLayout;
-  declare allowedModes: PickerMode[] | undefined;
+  declare datetimeLayout: 'tabs' | 'side-by-side' | 'stacked';
+  declare allowedModes:
+    | (
+        | 'date'
+        | 'time'
+        | 'datetime'
+        | 'month'
+        | 'quarter'
+        | 'year'
+        | 'decade'
+        | 'week'
+      )[]
+    | undefined;
   declare commitMode: 'immediate' | 'confirm';
-  declare weekNumbering: WeekNumbering;
+  declare weekNumbering: 'iso' | 'us' | 'locale' | 'custom';
   declare showWeekNumbers: boolean;
   declare viewDate: Date | number | undefined;
   declare monthFormat: 'short' | 'long';
@@ -707,8 +740,8 @@ export class WarDateTimePicker extends WarElement {
   declare autoAdvance: boolean;
   declare tabNavigatesSegments: boolean;
   declare separatorAdvances: boolean;
-  declare segmentWrap: SegmentWrap;
-  declare pageStep: Partial<Record<SegmentKind, number>> | undefined;
+  declare segmentWrap: 'wrap' | 'clamp' | 'roll';
+  declare pageStep: Partial<Record<string, number>> | undefined;
   declare snapTypedToStep: 'nearest' | 'floor' | 'none';
   declare clearAllShortcut: 'ctrl-backspace' | 'none';
   declare allowPartialOnBlur: boolean;
@@ -716,7 +749,19 @@ export class WarDateTimePicker extends WarElement {
   declare parse:
     | ((
         text: string,
-        context: { mode: PickerMode; format: string; locale?: string },
+        context: {
+          mode:
+            | 'date'
+            | 'time'
+            | 'datetime'
+            | 'month'
+            | 'quarter'
+            | 'year'
+            | 'decade'
+            | 'week';
+          format: string;
+          locale?: string;
+        },
       ) => Date | number | null | undefined)
     | undefined;
   declare twoDigitYear: 'pivot' | 'window' | 'reject';
@@ -778,6 +823,8 @@ export class WarDateTimePicker extends WarElement {
     this.required = false;
     this.clearable = false;
     this.label = '';
+    this.description = '';
+    this.invalid = false;
     this.placeholder = '';
     this.devWarnings = true;
     this.tick = 0;
@@ -1005,7 +1052,7 @@ export class WarDateTimePicker extends WarElement {
       outOfRange:
         this.outOfRange === ('invalid' as never) ? 'reject' : this.outOfRange,
       commitOn: this.commitTriggers ? 'explicit' : this.commitOn,
-      adapter: this.adapter,
+      adapter: this.adapter as WarDateAdapter | string | undefined,
       parseValue: this.parseValue,
       serializeValue: this.serializeValue,
       referenceDate: this.referenceDate,
@@ -1092,10 +1139,17 @@ export class WarDateTimePicker extends WarElement {
     if (event.target !== this) return;
     const reason = (event as CustomEvent<{ reason?: string }>).detail?.reason;
     if (this.open && reason !== undefined) {
+      if (reason === 'escape') this.focusTrigger();
       this.open = false;
       this.draft = undefined;
     }
   };
+
+  private focusTrigger(): void {
+    void this.updateComplete.then(() => {
+      this.renderRoot.querySelector<HTMLElement>('[part=trigger]')?.focus();
+    });
+  }
 
   private warnOnce(key: string, message: string): void {
     if (!this.devWarnings || this.warned.has(key)) return;
@@ -1293,6 +1347,7 @@ export class WarDateTimePicker extends WarElement {
     this.view = views.startView;
     this.cursor = this.selectedWall() ?? this.nowWall();
     this.tab = 'date';
+    this.cursor = this.clampWall(this.cursor);
   }
 
   protected override updated(): void {
@@ -1318,6 +1373,13 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private syncOverlays(): void {
+    // A selection that closes the panel must not drop focus on the document.
+    if (
+      !this.open &&
+      (this.popup.isOpen || this.sheet.isOpen) &&
+      this.shadowRoot?.activeElement?.closest('[part=popup], [part=sheet]')
+    )
+      this.focusTrigger();
     const wantPopup =
       this.open &&
       this.display === 'popup' &&
@@ -2414,6 +2476,18 @@ export class WarDateTimePicker extends WarElement {
     };
   }
 
+  /** Keeps a date inside min and max, so the grid's tab stop is never disabled. */
+  private clampWall(wall: number): number {
+    const model = this.model;
+    if (!model) return wall;
+    const { min, max } = model.limits;
+    if (min !== undefined && wall < startOfDay(model.toWall(min)))
+      return startOfDay(model.toWall(min));
+    if (max !== undefined && wall > startOfDay(model.toWall(max)))
+      return startOfDay(model.toWall(max));
+    return wall;
+  }
+
   private shiftCursor(amount: number): void {
     const unit = this.view === 'day' ? 'month' : 'year';
     const years =
@@ -2429,13 +2503,18 @@ export class WarDateTimePicker extends WarElement {
       this.view === 'day' ? amount : amount * years,
       unit,
     );
+    if (this.view === 'day') {
+      const month = periodBounds('month', this.cursor, this.periodOptions);
+      if (!this.blocked(month.start, month.end))
+        this.cursor = this.clampWall(this.cursor);
+    }
   }
 
   private readonly onGridKey = (event: KeyboardEvent): void => {
     const view = this.view;
     const move = (n: number, unit: 'day' | 'month' | 'year'): void => {
       event.preventDefault();
-      this.cursor = addUnits(this.cursor, n, unit);
+      this.cursor = this.clampWall(addUnits(this.cursor, n, unit));
       this.pendingFocus = true;
     };
     const step: Record<
@@ -2484,7 +2563,9 @@ export class WarDateTimePicker extends WarElement {
           this.cursor,
           this.periodOptions,
         ).start;
-        this.cursor = event.key === 'Home' ? start : start + 6 * 86_400_000;
+        this.cursor = this.clampWall(
+          event.key === 'Home' ? start : start + 6 * 86_400_000,
+        );
         this.pendingFocus = true;
         break;
       }
@@ -3229,7 +3310,12 @@ export class WarDateTimePicker extends WarElement {
 
   override render() {
     const model = this.model;
-    const invalid = model?.validity.badInput === true;
+    const validity = model?.validity;
+    const invalid =
+      this.invalid ||
+      validity?.badInput === true ||
+      validity?.rangeUnderflow === true ||
+      validity?.rangeOverflow === true;
     const popup = this.display === 'popup';
     const panelId = `${this.id || this.uid}-panel`;
     const desktop = this.resolvedVariant === 'desktop';
@@ -3240,8 +3326,15 @@ export class WarDateTimePicker extends WarElement {
     const hintId = `${this.id || this.uid}-hint`;
     const errorId = `${this.id || this.uid}-error`;
     const showError = invalid && this.errorMessage !== undefined;
+    const descriptionId = `${this.id || this.uid}-description`;
+    const selected = model?.displayMs ?? null;
+    const triggerName = this.ariaLabels?.trigger ?? 'Open calendar';
     const describedBy =
-      [this.showFormatHint ? hintId : '', showError ? errorId : '']
+      [
+        this.description ? descriptionId : '',
+        this.showFormatHint ? hintId : '',
+        showError ? errorId : '',
+      ]
         .filter((s) => s !== '')
         .join(' ') || undefined;
     const field = this.segmented
@@ -3321,12 +3414,13 @@ export class WarDateTimePicker extends WarElement {
             ? html`<button
                 part="trigger"
                 type="button"
-                aria-label=${this.ariaLabels?.trigger ?? 'Open calendar'}
+                aria-label=${selected === null ? triggerName : `${triggerName}, ${this.formatMs(selected)}`}
                 aria-haspopup="dialog"
                 aria-expanded=${this.open ? 'true' : 'false'}
                 aria-controls=${panelId}
                 ?disabled=${this.disabled || this.readonly}
                 @click=${() => {
+                  this.pendingFocus = !this.open;
                   this.toggle();
                 }}
               >
@@ -3336,6 +3430,13 @@ export class WarDateTimePicker extends WarElement {
         }
         ${this.hintPosition === 'inline-suffix' ? hint : nothing}
       </div>
+      ${
+        this.description
+          ? html`<div part="description" id=${descriptionId}>
+              ${this.description}
+            </div>`
+          : nothing
+      }
       ${this.hintPosition === 'below' ? hint : nothing} ${error} ${live}`;
     if (!popup)
       return html`<div
@@ -3350,7 +3451,7 @@ export class WarDateTimePicker extends WarElement {
         part="popup"
         id=${panelId}
         role="dialog"
-        aria-label=${ifDefined(this.label || undefined)}
+        aria-label=${this.label || 'Choose date'}
         hidden
       >
         ${this.open && desktop && !this.native ? this.renderPanel() : nothing}
@@ -3358,7 +3459,7 @@ export class WarDateTimePicker extends WarElement {
       <dialog
         part="sheet"
         data-presentation=${this.mobilePresentation}
-        aria-label=${ifDefined(this.label || undefined)}
+        aria-label=${this.label || 'Choose date'}
         hidden
       >
         ${this.open && !desktop && !this.native ? this.renderPanel() : nothing}
