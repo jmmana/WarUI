@@ -8,7 +8,7 @@ test('adds rows without resetting scroll or selection and rejects duplicates', a
   await page.goto('/components/grid/GRID-A03-F16/');
   const total = page.getByRole('status', { name: 'Row count' });
   const selection = page.getByRole('status', { name: 'Selection' });
-  const viewport = page.getByRole('region', { name: 'Orders' });
+  const viewport = page.getByRole('grid', { name: 'Orders' });
   await expect(total).toHaveText('Rows: 10000');
   await expect(selection).toHaveText('Selected: order-5000');
   const before = await viewport.evaluate((el) => el.scrollTop);

@@ -1,5 +1,6 @@
 import { createGrid, createMultiRowSelection } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const selection = createMultiRowSelection({
   getRowKeys: () => grid.getVisibleRows().map((row) => row.id),
@@ -57,20 +58,20 @@ export default {
     blazor: source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const grid = createGrid<Invoice>({
       batching: 'sync',
-      rows: Array.from({ length: 200 }, (_, i) => ({
+      rows: Array.from({ length: 500 }, (_, i) => ({
         id: `INV-${String(i + 1).padStart(4, '0')}`,
         customer: `Customer ${(i * 37) % 200}`,
         amount: ((i * 53) % 997) + 10,
       })),
       columns: [
-        { id: 'id', field: 'id' },
-        { id: 'customer', field: 'customer' },
-        { id: 'amount', field: 'amount' },
+        { id: 'id', field: 'id', header: 'Invoice', width: 150 },
+        { id: 'customer', field: 'customer', header: 'Customer', width: 200 },
+        { id: 'amount', field: 'amount', header: 'Amount', width: 140 },
       ],
       getRowId: (row) => row.id,
+      defaultColDef: { sortable: true },
     });
     if (values.sort !== 'none')
       grid.setSort([{ columnId: String(values.sort), direction: 'asc' }]);
@@ -79,70 +80,39 @@ export default {
       getRowKeys: () => grid.getVisibleRows().map((row) => row.id),
       onSelectionChange: () => paint(),
     });
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Selection');
-    const box = doc.createElement('div');
-    box.setAttribute('role', 'grid');
-    box.setAttribute('aria-label', 'Invoices');
-    box.setAttribute('aria-multiselectable', 'true');
-    box.style.cssText = 'max-height:300px;overflow:auto';
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Invoices',
+      selection: 'multiple',
+      editable: [],
+      isRowSelected: (id) => selection.isSelected(id),
+      rowClass: (row) =>
+        values.anchor && selection.getSelectionAnchor() === row.id
+          ? 'wgd-anchor'
+          : undefined,
+      onRowActivate: (id, _row, event) => {
+        const shift = event.shiftKey;
+        const ctrl = shift && !values.additive ? false : event.ctrlKey;
+        const meta = shift && !values.additive ? false : event.metaKey;
+        const changed = selection.click(id, {
+          shiftKey: shift,
+          ctrlKey: ctrl,
+          metaKey: meta,
+        });
+        if (!changed) paint();
+      },
+    });
+    const status = demo.output('Selection', '0 rows selected', 'Selected rows');
     function paint() {
-      const head = doc.createElement('div');
-      head.setAttribute('role', 'row');
-      for (const name of ['Invoice', 'Customer', 'Amount']) {
-        const cell = doc.createElement('span');
-        cell.setAttribute('role', 'columnheader');
-        cell.textContent = name;
-        cell.style.cssText = 'display:inline-block;width:8rem';
-        head.append(cell);
-      }
-      const anchor = selection.getSelectionAnchor();
-      const rows = grid.getVisibleRows().map((row) => {
-        const line = doc.createElement('div');
-        line.setAttribute('role', 'row');
-        line.dataset.key = row.id;
-        line.setAttribute(
-          'aria-selected',
-          String(selection.isSelected(row.id)),
-        );
-        line.style.cssText = selection.isSelected(row.id)
-          ? 'background:#cde'
-          : '';
-        if (values.anchor && anchor === row.id)
-          line.style.boxShadow = 'inset 3px 0 0 #36c';
-        for (const text of [row.id, row.customer, String(row.amount)]) {
-          const cell = doc.createElement('span');
-          cell.setAttribute('role', 'gridcell');
-          cell.textContent = text;
-          cell.style.cssText = 'display:inline-block;width:8rem';
-          line.append(cell);
-        }
-        return line;
-      });
-      box.replaceChildren(head, ...rows);
-      const n = selection.getSelectedCount();
-      status.textContent = `${n} rows selected`;
+      status.value = `${selection.getSelectedCount()} rows selected`;
+      demo.refresh();
     }
-    box.addEventListener('mousedown', (event) => {
+    demo.view.gridElement.addEventListener('mousedown', (event) => {
       if (event.shiftKey) event.preventDefault();
     });
-    box.addEventListener('click', (event) => {
-      const row = (event.target as Element).closest<HTMLElement>(
-        '[role=row][data-key]',
-      );
-      const key = row?.dataset.key;
-      if (!key) return;
-      const ctrl = event.shiftKey && !values.additive ? false : event.ctrlKey;
-      const meta = event.shiftKey && !values.additive ? false : event.metaKey;
-      const changed = selection.click(key, {
-        shiftKey: event.shiftKey,
-        ctrlKey: ctrl,
-        metaKey: meta,
-      });
-      if (!changed) paint();
+    demo.button('Clear selection', () => {
+      selection.clear();
+      paint();
     });
-    paint();
-    target.append(status, box);
   },
 } satisfies Example;

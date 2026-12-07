@@ -4,6 +4,7 @@ import {
   type PaginationPosition,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const grid = createGrid({ rows, columns });
 const pager = createPagination(grid, { pagination: true, paginationPageSize: 25 });
@@ -63,7 +64,6 @@ export default {
     blazor: source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const size = Math.max(1, Math.floor(Number(values.pageSize)) || 25);
     const grid = createGrid({
       batching: 'sync',
@@ -72,48 +72,30 @@ export default {
         subject: `Ticket ${i + 1}`,
       })),
       columns: [
-        { id: 'id', field: 'id' },
-        { id: 'subject', field: 'subject' },
+        { id: 'id', field: 'id', header: 'id', width: 120 },
+        { id: 'subject', field: 'subject', header: 'subject', width: 260 },
       ],
       getRowId: (row) => row.id,
+      defaultColDef: { sortable: true },
     });
     const pager = createPagination(grid, {
       pagination: values.pagination === true,
       paginationPageSize: size,
       paginationPosition: values.position as PaginationPosition,
     });
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Tickets');
-    const head = table.createTHead().insertRow();
-    for (const label of ['id', 'subject']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = label;
-      head.append(th);
-    }
-    const body = table.createTBody();
-    const scroller = doc.createElement('div');
-    scroller.style.cssText = 'max-block-size:20rem;overflow:auto';
-    scroller.append(table);
-    const navs: { nav: HTMLElement; update: () => void }[] = [];
-    const render = () => {
-      body.replaceChildren(
-        ...grid.getVisibleRows().map((row) => {
-          const tr = doc.createElement('tr');
-          for (const value of [row.id, row.subject]) {
-            const td = doc.createElement('td');
-            td.textContent = String(value);
-            tr.append(td);
-          }
-          return tr;
-        }),
-      );
-      for (const n of navs) n.update();
-    };
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Tickets',
+      selection: 'none',
+      editable: [],
+      height: 320,
+    });
+    const navs: (() => void)[] = [];
     const buildNav = () => {
-      const nav = doc.createElement('nav');
+      const nav = demo.root.ownerDocument.createElement('nav');
       nav.setAttribute('aria-label', 'Pagination');
-      const status = doc.createElement('span');
+      nav.className = 'wgd-toolbar';
+      const status = demo.root.ownerDocument.createElement('span');
       status.setAttribute('role', 'status');
       const defs = [
         ['First page', 'First', () => pager.first(), 'canFirst'],
@@ -122,34 +104,37 @@ export default {
         ['Last page', 'Last', () => pager.last(), 'canLast'],
       ] as const;
       const buttons = defs.map(([label, text, run, flag]) => {
-        const b = doc.createElement('button');
+        const b = demo.root.ownerDocument.createElement('button');
         b.type = 'button';
+        b.className = 'wgd-btn';
         b.textContent = text;
         b.setAttribute('aria-label', label);
         b.addEventListener('click', () => {
           if (pager.getPager()[flag]) {
             run();
-            render();
+            update();
           }
         });
         return { b, flag };
       });
       nav.append(...buttons.map(({ b }) => b), status);
-      const update = () => {
+      navs.push(() => {
         const state = pager.getPager();
         status.textContent = `${state.rangeLabel} · ${state.pageLabel}`;
         for (const { b, flag } of buttons)
           b.setAttribute('aria-disabled', String(!state[flag]));
-      };
-      navs.push({ nav, update });
+      });
       return nav;
+    };
+    const update = () => {
+      for (const n of navs) n();
+      demo.refresh();
     };
     const state = pager.getPager();
     const top = state.visible && state.position !== 'bottom';
     const bottom = state.visible && state.position !== 'top';
-    if (top) target.append(buildNav());
-    target.append(scroller);
-    if (bottom) target.append(buildNav());
-    render();
+    if (top) demo.toolbar.append(buildNav());
+    if (bottom) demo.panel.append(buildNav());
+    update();
   },
 } satisfies Example;

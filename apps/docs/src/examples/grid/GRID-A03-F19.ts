@@ -1,33 +1,11 @@
 import { createGrid, createRowTransactions } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Item {
   id: string;
   name: string;
 }
-
-const make = <K extends keyof HTMLElementTagNameMap>(
-  doc: Document,
-  tag: K,
-  text = '',
-  label?: string,
-) => {
-  const el = doc.createElement(tag);
-  if (text) el.textContent = text;
-  if (label) el.setAttribute('aria-label', label);
-  return el;
-};
-const status = (doc: Document, label: string) => {
-  const p = make(doc, 'p', '', label);
-  p.setAttribute('role', 'status');
-  return p;
-};
-const btn = (doc: Document, label: string, run: () => void) => {
-  const b = make(doc, 'button', label);
-  b.type = 'button';
-  b.addEventListener('click', run);
-  return b;
-};
 
 const source = `const tx = createRowTransactions(grid, {
   getRowId: (r) => r.id,
@@ -75,7 +53,6 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const grid = createGrid<Item>({
       batching: 'sync',
       development: false,
@@ -83,15 +60,25 @@ export default {
         id: `i${i + 1}`,
         name: `Item ${i + 1}`,
       })),
-      columns: [{ id: 'name', field: 'name' }],
+      columns: [
+        { id: 'id', field: 'id', header: 'Id', width: 120 },
+        { id: 'name', field: 'name', header: 'Name', width: 240 },
+      ],
       getRowId: (r) => r.id,
+      defaultColDef: { sortable: true },
     });
-    const count = status(doc, 'Row count');
-    const result = status(doc, 'Transaction result');
-    const announce = status(doc, 'Announcement');
-    announce.setAttribute('aria-live', 'polite');
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Items',
+      selection: 'none',
+      editable: [],
+      height: 260,
+    });
+    const count = demo.output('Row count', '', 'Counts');
+    const result = demo.output('Transaction result', '', 'Result');
+    const announce = demo.output('Announcement', '', 'Summary');
     let renders = 0;
-    const renderCount = status(doc, 'Render count');
+    const renderCount = demo.output('Render count', '', 'Renders');
     grid.subscribe(
       (s) => s.rows,
       () => {
@@ -101,16 +88,18 @@ export default {
     const tx = createRowTransactions(grid, {
       getRowId: (r) => r.id,
       onSummary: (s) => {
-        announce.textContent = s;
+        announce.value = s;
       },
       onTransactionApplied: (r) => {
-        result.textContent =
+        result.value =
           `added ${r.add.length}, updated ${r.update.length}, removed ${r.remove.length}, ` +
           `missing ${r.missing.length}, rejected ${r.rejected.length}`;
       },
     });
-    const editor = make(doc, 'textarea', '', 'Transaction JSON');
+    const editor = demo.root.ownerDocument.createElement('textarea');
     editor.rows = 6;
+    editor.setAttribute('aria-label', 'Transaction JSON');
+    editor.style.cssText = 'width:100%;font-family:monospace';
     editor.value = JSON.stringify(
       {
         remove: [{ id: 'i1' }, { id: 'ghost' }],
@@ -123,36 +112,31 @@ export default {
       null,
       2,
     );
+    demo.box('Transaction').append(editor);
     const show = () => {
-      count.textContent = `Rows: ${grid.getState().rows.length}`;
-      renderCount.textContent = `Renders: ${renders}`;
+      count.value = `Rows: ${grid.getState().rows.length}`;
+      renderCount.value = `Renders: ${renders}`;
+      demo.refresh();
     };
-    target.append(
-      editor,
-      btn(doc, 'Apply', () => {
-        announce.textContent = '';
-        try {
-          const parsed = JSON.parse(editor.value) as Parameters<
-            typeof tx.applyTransaction
-          >[0];
-          const input =
-            values['invalid'] === true
-              ? {
-                  ...parsed,
-                  add: [...(parsed.add ?? []), null as unknown as Item],
-                }
-              : parsed;
-          tx.applyTransaction(input);
-        } catch (error) {
-          result.textContent = `Invalid transaction: ${error instanceof Error ? error.message : 'error'}`;
-        }
-        show();
-      }),
-      count,
-      renderCount,
-      result,
-      announce,
-    );
+    demo.button('Apply', () => {
+      announce.value = '';
+      try {
+        const parsed = JSON.parse(editor.value) as Parameters<
+          typeof tx.applyTransaction
+        >[0];
+        const input =
+          values['invalid'] === true
+            ? {
+                ...parsed,
+                add: [...(parsed.add ?? []), null as unknown as Item],
+              }
+            : parsed;
+        tx.applyTransaction(input);
+      } catch (error) {
+        result.value = `Invalid transaction: ${error instanceof Error ? error.message : 'error'}`;
+      }
+      show();
+    });
     show();
   },
 } satisfies Example;
