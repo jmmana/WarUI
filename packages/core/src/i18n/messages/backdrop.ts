@@ -1,4 +1,14 @@
 export const en = {
+  backdropShown: 'Layer shown',
+  backdropHidden: 'Layer closed',
+  backdropState: '{state}',
+  backdropStateShown: 'shown',
+  backdropStateHidden: 'hidden',
+  backdropPosition: 'layer {position} of {size}',
+  backdropProgress: '{value} percent',
+  backdropStepOf: 'step {step} of {total}',
+  backdropChanges: '{label}: {changes}',
+  backdropNoChanges: '{label}: no changes',
   backdropTourNext: 'Next',
   backdropTourBack: 'Back',
   backdropTourDone: 'Done',
@@ -6,6 +16,16 @@ export const en = {
 };
 
 export const es = {
+  backdropShown: 'Capa mostrada',
+  backdropHidden: 'Capa cerrada',
+  backdropState: '{state}',
+  backdropStateShown: 'visible',
+  backdropStateHidden: 'oculta',
+  backdropPosition: 'capa {position} de {size}',
+  backdropProgress: '{value} por ciento',
+  backdropStepOf: 'paso {step} de {total}',
+  backdropChanges: '{label}: {changes}',
+  backdropNoChanges: '{label}: sin cambios',
   backdropTourNext: 'Siguiente',
   backdropTourBack: 'Atrás',
   backdropTourDone: 'Hecho',

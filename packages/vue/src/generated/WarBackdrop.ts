@@ -38,6 +38,14 @@ type NativeElement = HTMLElement & {
   closeButton?: string;
   closeLabel?: string;
   modal?: boolean;
+  label?: string | undefined;
+  description?: string | undefined;
+  textAlt?: 'visible' | 'sr' | undefined;
+  verbosity?: 'off' | 'brief' | 'verbose';
+  motion?: 'auto' | 'reduce' | 'full';
+  trapFocus?: boolean;
+  focusFallback?: string | undefined;
+  closeHint?: string | undefined;
   edge?: 'start' | 'end' | 'top' | 'bottom' | undefined;
   adaptiveDim?: number | undefined;
   adaptiveThreshold?: number;
@@ -117,6 +125,18 @@ export const WarBackdrop = defineComponent({
     closeButton: String,
     closeLabel: String,
     modal: { type: Boolean, default: undefined },
+    label: { type: null as unknown as PropType<string | undefined> },
+    description: { type: null as unknown as PropType<string | undefined> },
+    textAlt: {
+      type: null as unknown as PropType<'visible' | 'sr' | undefined>,
+    },
+    verbosity: {
+      type: null as unknown as PropType<'off' | 'brief' | 'verbose'>,
+    },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    trapFocus: { type: Boolean, default: undefined },
+    focusFallback: { type: null as unknown as PropType<string | undefined> },
+    closeHint: { type: null as unknown as PropType<string | undefined> },
     edge: {
       type: null as unknown as PropType<
         'start' | 'end' | 'top' | 'bottom' | undefined
@@ -236,6 +256,16 @@ export const WarBackdrop = defineComponent({
           node.closeButton = props.closeButton;
         if (props.closeLabel !== undefined) node.closeLabel = props.closeLabel;
         if (props.modal !== undefined) node.modal = props.modal;
+        if (props.label !== undefined) node.label = props.label;
+        if (props.description !== undefined)
+          node.description = props.description;
+        if (props.textAlt !== undefined) node.textAlt = props.textAlt;
+        if (props.verbosity !== undefined) node.verbosity = props.verbosity;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.trapFocus !== undefined) node.trapFocus = props.trapFocus;
+        if (props.focusFallback !== undefined)
+          node.focusFallback = props.focusFallback;
+        if (props.closeHint !== undefined) node.closeHint = props.closeHint;
         if (props.edge !== undefined) node.edge = props.edge;
         if (props.adaptiveDim !== undefined)
           node.adaptiveDim = props.adaptiveDim;

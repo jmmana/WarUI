@@ -48,6 +48,14 @@ public partial class WarBackdrop : IAsyncDisposable
     [Parameter] public string? CloseButton { get; set; }
     [Parameter] public string? CloseLabel { get; set; }
     [Parameter] public bool? Modal { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? TextAlt { get; set; }
+    [Parameter] public string? Verbosity { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TrapFocus { get; set; }
+    [Parameter] public string? FocusFallback { get; set; }
+    [Parameter] public string? CloseHint { get; set; }
     [Parameter] public string? Edge { get; set; }
     [Parameter] public JsonElement? AdaptiveDim { get; set; }
     [Parameter] public double? AdaptiveThreshold { get; set; }
@@ -118,6 +126,14 @@ public partial class WarBackdrop : IAsyncDisposable
         ["close-button"] = CloseButton,
         ["close-label"] = CloseLabel,
         ["modal"] = Modal,
+        ["label"] = Label,
+        ["description"] = Description,
+        ["text-alt"] = TextAlt,
+        ["verbosity"] = Verbosity,
+        ["motion"] = Motion,
+        ["trap-focus"] = TrapFocus,
+        ["focus-fallback"] = FocusFallback,
+        ["close-hint"] = CloseHint,
         ["edge"] = Edge,
         ["adaptive-threshold"] = AdaptiveThreshold,
         ["tour-step"] = TourStep,
@@ -195,6 +211,14 @@ public partial class WarBackdrop : IAsyncDisposable
             ["closeButton"] = CloseButton,
             ["closeLabel"] = CloseLabel,
             ["modal"] = Modal,
+            ["label"] = Label,
+            ["description"] = Description,
+            ["textAlt"] = TextAlt,
+            ["verbosity"] = Verbosity,
+            ["motion"] = Motion,
+            ["trapFocus"] = TrapFocus,
+            ["focusFallback"] = FocusFallback,
+            ["closeHint"] = CloseHint,
             ["edge"] = Edge,
             ["adaptiveDim"] = AdaptiveDim,
             ["adaptiveThreshold"] = AdaptiveThreshold,
