@@ -7,6 +7,7 @@ import type { GridGroupExpansion } from './grouping.js';
 import type { XlsxWarning } from './xlsx-export.js';
 import type { RowModelStage } from './pipeline.js';
 import type { ImportCommittedEvent } from './import-commit.js';
+import type { StreamImportProgress } from './streaming-import.js';
 import type { GridFileDropEvent } from './file-drop.js';
 import type { BatchInfo, FocusPosition, GridSort } from './state.js';
 import type { GridLifecyclePhase } from './lifecycle.js';
@@ -67,6 +68,8 @@ export interface GridEventMap extends LifecycleEvents {
   afterPrint: GridAfterPrintEvent;
   'batch:committed': BatchInfo;
   importCommitted: ImportCommittedEvent;
+  /** GRID-A20-F25: one per committed (or validated) batch of a streaming import. */
+  importProgress: StreamImportProgress;
   fileDrop: GridFileDropEvent;
   sortChanged: { readonly sort: readonly GridSort[] };
   filterChanged: { readonly active: boolean };

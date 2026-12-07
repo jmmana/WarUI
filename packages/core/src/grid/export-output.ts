@@ -49,6 +49,11 @@ export interface GridExportProgressEvent {
   readonly processedRows: number;
   readonly totalRows: number;
   readonly percent: number;
+  /** GRID-A20-F25 streaming exports: estimated time left, from the rate so far. */
+  readonly etaMs?: number;
+  /** GRID-A20-F25 streaming exports: bytes handed to the sink so far. */
+  readonly bytesWritten?: number;
+  readonly streaming?: boolean;
 }
 
 export interface GridExportCompleteEvent {

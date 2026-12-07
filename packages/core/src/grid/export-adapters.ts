@@ -225,6 +225,36 @@ builtin({
     ),
 });
 
+// GRID-A20-F25/F47: JSON Lines (NDJSON), one object per line. The grid writes
+// it natively (same row mapping as JSON) so buffered and streamed output match.
+builtin({
+  id: 'jsonl',
+  label: 'JSON Lines',
+  extension: 'jsonl',
+  mimeType: 'application/x-ndjson',
+  binary: false,
+  capabilities: { streaming: true },
+  begin: (): Collected => ({ rows: [] }),
+  writeRows: (state, rows) => {
+    (state as Collected).rows.push(...rows);
+  },
+  end: (state, context) =>
+    (state as Collected).rows
+      .filter(({ kind }) => kind === 'leaf')
+      .map(
+        (row) =>
+          `${JSON.stringify(
+            Object.fromEntries(
+              context.columns.map((column, index) => [
+                column.id,
+                jsonValue(row.values[index]),
+              ]),
+            ),
+          )}\n`,
+      )
+      .join(''),
+});
+
 builtin({
   id: 'xlsx',
   label: 'Excel (XLSX)',

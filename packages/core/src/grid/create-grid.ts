@@ -45,7 +45,22 @@ import {
   runAdapterExport,
   type ExportAdapter,
 } from './export-adapters.js';
-import { createJsonExport, type JsonExportOptions } from './json-export.js';
+import {
+  createJsonExport,
+  createJsonLinesExport,
+  type JsonExportOptions,
+} from './json-export.js';
+import type { StreamWorkerLike } from './stream-worker.js';
+import {
+  runStreamingExport,
+  type StreamExportOptions,
+} from './streaming-export.js';
+import {
+  streamImport,
+  type StreamImportInput,
+  type StreamImportOptions,
+  type StreamImportResult,
+} from './streaming-import.js';
 import {
   runExport,
   type ExportResult,
@@ -345,6 +360,8 @@ export interface GridOptions<TRow extends object> {
   /** `remote` loads rows by index window from `remoteSource`. Defaults to `local`. */
   readonly rowModel?: 'local' | 'remote';
   readonly remoteSource?: RemoteSource<TRow>;
+  /** GRID-A20-F25: creates the worker that streaming exports and imports use with `useWorker`. */
+  readonly createExportWorker?: () => StreamWorkerLike;
   /** How very large row counts map to scroll height. Defaults to 'scale'. */
   readonly maxVirtualHeightStrategy?: 'scale' | 'clamp';
   /** Fixed block size for aligned remote requests. Enables infinite-scroll blocks. */
@@ -554,6 +571,19 @@ export interface GridApi<TRow extends object> {
       | ExportStartOptions,
   ): Promise<ExportResult>;
   getRowCount(): number;
+  /**
+   * GRID-A20-F25: streams a CSV or JSON Lines file into the grid in batches.
+   * Each batch is validated, then committed with `commitImport` (one history
+   * entry per batch; `replace` applies to the first batch only). Progress is
+   * reported through `importProgress`.
+   */
+  importStream(
+    input: StreamImportInput,
+    options?: StreamImportOptions & {
+      readonly mode?: 'append' | 'replace' | 'upsert';
+      readonly keyField?: string;
+    },
+  ): Promise<StreamImportResult>;
   /** GRID-A20-F14: prints every scoped row in a separate non-virtualized table. Settles after `afterPrint`. */
   print(options?: GridPrintOptions): Promise<GridPrintResult>;
   getColumns(): readonly ColumnDef<TRow>[];
@@ -1124,6 +1154,11 @@ function createGridCore<TRow extends object>(
       : undefined;
   const nullsFor = (direction: 'asc' | 'desc'): 'first' | 'last' =>
     defaultNulls ?? (direction === 'asc' ? 'last' : 'first');
+  // GRID-A20-F25: streaming export/import read these grid options inside
+  // `runExport`/`importStream`, whose parameter is also named `options`.
+  const streamRemoteSource =
+    options.rowModel === 'remote' ? options.remoteSource : undefined;
+  const createExportWorker = options.createExportWorker;
   const remote =
     options.rowModel === 'remote' && options.remoteSource
       ? createRemote<TRow>(options.remoteSource, {
@@ -2080,6 +2115,42 @@ function createGridCore<TRow extends object>(
       active(),
       importer.commit(rows, importOptions)
     ),
+    importStream(input, streamOptions = {}) {
+      active();
+      const mode = streamOptions.mode ?? 'append';
+      const columns =
+        streamOptions.columns ??
+        active()
+          .columns.filter((column) => column.utility === undefined)
+          .map((column) => ({
+            id: column.id,
+            field: column.field ?? column.id,
+            ...(column.header !== undefined && { header: column.header }),
+          }));
+      return streamImport(
+        input,
+        {
+          columns,
+          createWorker: createExportWorker,
+          commit: (rows, info) => {
+            active();
+            importer.commit(rows as unknown as readonly TRow[], {
+              mode: mode === 'replace' && !info.first ? 'append' : mode,
+              ...(streamOptions.keyField !== undefined && {
+                keyField: streamOptions.keyField,
+              }),
+            });
+          },
+        },
+        {
+          ...streamOptions,
+          onProgress: (progress) => {
+            streamOptions.onProgress?.(progress);
+            events.emit('importProgress', progress);
+          },
+        },
+      );
+    },
     notifyFileDrop(file) {
       active();
       let prevented = false;
@@ -2289,6 +2360,22 @@ function createGridCore<TRow extends object>(
     }) as GridApi<TRow>['exportData'],
     runExport: (options) => {
       active();
+      if ((options as { readonly stream?: unknown }).stream === true)
+        return runStreamingExport<TRow>(
+          {
+            grid: api,
+            events,
+            gridLocale,
+            getRows: (scope) => getExportRows(scope),
+            remoteSource: streamRemoteSource,
+            createWorker: createExportWorker,
+            onError: (columnId, error) =>
+              events.emit('exportError', { columnId, error }),
+            onDuplicate: (columnIds) =>
+              events.emit('export:duplicate-columns', { columnIds }),
+          },
+          options as ExportStartOptions & StreamExportOptions<TRow>,
+        );
       return runExport(
         { events },
         {
@@ -2305,6 +2392,21 @@ function createGridCore<TRow extends object>(
               );
             if (!isBuiltinExportAdapter(adapter))
               return runAdapterForGrid(adapter, current, warn);
+            if (current.format === 'jsonl') {
+              const rows = getExportRows(current.scope);
+              const file = createJsonLinesExport(
+                api,
+                rows,
+                current as never,
+                (columnId, error) =>
+                  events.emit('exportError', { columnId, error }),
+                (columnId) => {
+                  events.emit('export:non-finite', { columnId });
+                  warn('non-finite', columnId);
+                },
+              );
+              return { ...file, rowCount: rows.length };
+            }
             const built = buildExport(
               { ...current, download: false } as never,
               warn,

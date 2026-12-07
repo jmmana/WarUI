@@ -129,20 +129,50 @@ function uniquenessKey(
   return value instanceof Date ? value.getTime() : value;
 }
 
-export async function validateImport(
+/** Values seen so far per `unique` column; share one across batches of a streaming import. */
+export type ImportUniqueState = Map<
+  string,
+  Set<string | number | boolean | undefined>
+>;
+
+export function createImportUniqueState(
   columns: readonly ValidatedImportColumn[],
-  options: ImportValidationOptions,
-) {
-  let imported;
-  if (options.format === 'csv' && options.file !== undefined)
-    imported = importCsv(columns, options as CsvImportOptions);
-  else {
-    const table = await parseImportTable(options as ImportSourceOptions);
-    imported = {
-      ...table,
-      ...importTable(columns, table, options, options.format ?? 'Import'),
-    };
-  }
+  existingRows?: readonly ImportRow[],
+): ImportUniqueState {
+  return new Map(
+    columns
+      .filter(({ unique }) => unique)
+      .map((column) => {
+        const field = column.field ?? column.id;
+        return [
+          column.id,
+          new Set(existingRows?.map((row) => uniquenessKey(row[field]))),
+        ] as const;
+      }),
+  );
+}
+
+/** Mapped source rows, as produced by `importTable` or `importCsv`. */
+export interface MappedImportRows {
+  readonly rows: readonly (readonly ImportCell[])[];
+  readonly mapping: readonly (string | null)[];
+  readonly sourceLines: readonly number[];
+}
+
+/**
+ * Coerces and validates mapped rows. Returns the typed rows and the issues of
+ * each row. Shared by `validateImport` and batch-wise streaming imports
+ * (GRID-A20-F25), which pass one `unique` state for the whole file.
+ */
+export async function validateImportedRows(
+  columns: readonly ValidatedImportColumn[],
+  imported: MappedImportRows,
+  options: ImportValidationCommon,
+  unique: ImportUniqueState = createImportUniqueState(
+    columns,
+    options.existingRows,
+  ),
+): Promise<{ rows: ImportRow[]; issues: ImportIssue[][] }> {
   const sourcePositions = new Map(
     imported.mapping.flatMap((id, index) =>
       id === null ? [] : [[id, index] as const],
@@ -150,19 +180,6 @@ export async function validateImport(
   );
   const rows: ImportRow[] = [];
   const issues: ImportIssue[][] = imported.rows.map(() => []);
-  const unique = new Map(
-    columns
-      .filter(({ unique }) => unique)
-      .map((column) => {
-        const field = column.field ?? column.id;
-        return [
-          column.id,
-          new Set(
-            options.existingRows?.map((row) => uniquenessKey(row[field])),
-          ),
-        ] as const;
-      }),
-  );
   const report = (index: number, column: string, message: string) => {
     issues[index]?.push({
       line: imported.sourceLines[index] ?? index + 1,
@@ -242,7 +259,28 @@ export async function validateImport(
       }
     }),
   );
+  return { rows, issues };
+}
 
+export async function validateImport(
+  columns: readonly ValidatedImportColumn[],
+  options: ImportValidationOptions,
+) {
+  let imported;
+  if (options.format === 'csv' && options.file !== undefined)
+    imported = importCsv(columns, options as CsvImportOptions);
+  else {
+    const table = await parseImportTable(options as ImportSourceOptions);
+    imported = {
+      ...table,
+      ...importTable(columns, table, options, options.format ?? 'Import'),
+    };
+  }
+  const { rows, issues } = await validateImportedRows(
+    columns,
+    imported,
+    options,
+  );
   const valid = rows.filter((_, index) => issues[index]?.length === 0);
   const importReport: ImportReport = {
     validCount: valid.length,
