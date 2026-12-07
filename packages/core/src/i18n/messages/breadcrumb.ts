@@ -13,6 +13,8 @@ export const en = {
   breadcrumbLoadError: 'Could not load items',
   breadcrumbSearch: 'Filter',
   breadcrumbNoResults: 'No matches',
+  breadcrumbStepLocked: 'Locked',
+  breadcrumbStepDone: 'Completed',
 };
 
 export const es = {
@@ -30,4 +32,6 @@ export const es = {
   breadcrumbLoadError: 'No se pudieron cargar los elementos',
   breadcrumbSearch: 'Filtrar',
   breadcrumbNoResults: 'Sin resultados',
+  breadcrumbStepLocked: 'Bloqueado',
+  breadcrumbStepDone: 'Completado',
 };

@@ -62,6 +62,9 @@ export function hierarchyTrail(
             ? String(id)
             : '',
       ...(typeof node.href === 'string' ? { href: node.href } : {}),
+      ...(typeof id === 'string' || typeof id === 'number'
+        ? { id: String(id) }
+        : {}),
     });
     id = node[parentField];
   }
