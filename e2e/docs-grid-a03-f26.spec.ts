@@ -12,8 +12,11 @@ test('streams updates, reports measured metrics and stays scrollable', async ({
   const panel = page.getByRole('group', { name: 'Metrics' });
   await expect(panel).toContainText(/batches [1-9]/, { timeout: 15_000 });
   await expect(panel).toHaveAttribute('aria-live', 'off');
-  const region = page.getByRole('region', { name: 'Streaming rows' });
-  await region.evaluate((el) => (el.scrollTop = 24 * 200));
+  const region = page.getByRole('grid', { name: 'Streaming rows' });
+  await region.evaluate((el) => {
+    const row = el.querySelector<HTMLElement>('[data-row]');
+    el.scrollTop = (row?.offsetHeight ?? 34) * 200;
+  });
   await expect(page.locator('[data-index="200"]')).toBeVisible();
 });
 

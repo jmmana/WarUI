@@ -7,7 +7,7 @@ test('both layouts show the same cells, edits and shape errors', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A03-F28/');
-  const cells = page.getByRole('table', { name: 'Matrix cells' });
+  const cells = page.getByRole('grid', { name: 'Matrix cells' });
   const status = page.getByRole('status', { name: 'Matrix status' });
   await expect(cells).toContainText('2.4');
   const before = await cells.innerText();

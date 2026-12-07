@@ -1,45 +1,10 @@
-import { createMatrixSource, validateMatrix } from '@warlockcode/warui-core';
+import {
+  createGrid,
+  createMatrixSource,
+  validateMatrix,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-
-const make = <K extends keyof HTMLElementTagNameMap>(
-  doc: Document,
-  tag: K,
-  text = '',
-  label?: string,
-) => {
-  const el = doc.createElement(tag);
-  if (text) el.textContent = text;
-  if (label) el.setAttribute('aria-label', label);
-  return el;
-};
-const btn = (doc: Document, label: string, run: () => void) => {
-  const b = make(doc, 'button', label);
-  b.type = 'button';
-  b.addEventListener('click', run);
-  return b;
-};
-const live = (doc: Document, label: string) => {
-  const p = make(doc, 'p', '', label);
-  p.setAttribute('role', 'status');
-  p.setAttribute('aria-live', 'polite');
-  return p;
-};
-const table = (
-  doc: Document,
-  label: string,
-  headers: string[],
-  rows: unknown[][],
-) => {
-  const t = make(doc, 'table', '', label);
-  const head = t.createTHead().insertRow();
-  for (const h of headers) head.append(make(doc, 'th', h));
-  const body = t.createTBody();
-  for (const r of rows) {
-    const tr = body.insertRow();
-    for (const v of r) tr.insertCell().textContent = String(v ?? '');
-  }
-  return t;
-};
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const result = createMatrixSource({
   data: measurements,            // never transposed
@@ -88,7 +53,6 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
     const rowMajor: unknown[][] = [
       [0, 1.5, 2.5],
       [1, 1.7, 2.4],
@@ -99,73 +63,62 @@ export default {
       [2.5, 2.4],
     ];
     let layout: 'rows' | 'columns' = 'rows';
-    const status = live(doc, 'Matrix status');
-    const area = make(doc, 'div');
-    const draw = () => {
+    const current = () => {
       const data = layout === 'rows' ? rowMajor : colMajor;
       const result = createMatrixSource({
         data,
         arrayLayout: layout,
         columnKeys: keys,
       });
-      area.textContent = '';
-      if (!result.ok) {
-        status.textContent = `Invalid: ${result.errors[0]?.message}`;
-        return;
-      }
-      const s = result.source;
-      area.append(
-        table(
-          doc,
-          'Matrix cells',
-          keys,
-          s.toRows().map((r) => keys.map((k) => r[k])),
-        ),
-        make(
-          doc,
-          'p',
-          `Layout: ${layout}; backing array: ${JSON.stringify(data)}`,
-          'Backing array',
-        ),
-      );
+      return result.ok ? result.source : undefined;
     };
-    const current = () => {
+    type Row = Record<string, unknown> & { id: string };
+    const rows = (): Row[] =>
+      (current()?.toRows() ?? []).map((r, i) => ({ ...r, id: String(i) }));
+    const grid = createGrid<Row>({
+      batching: 'sync',
+      getRowId: (r) => r.id,
+      rows: rows(),
+      columns: keys.map((k) => ({ id: k, field: k, header: k })),
+    });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Matrix cells',
+      height: 260,
+      selection: 'none',
+    });
+    const backing = demo.output('Backing array', '', 'Source');
+    const status = demo.output('Matrix status', '', 'Result');
+    const draw = () => {
       const data = layout === 'rows' ? rowMajor : colMajor;
-      const r = createMatrixSource({
-        data,
-        arrayLayout: layout,
-        columnKeys: keys,
-      });
-      return r.ok ? r.source : undefined;
+      grid.setRows(rows());
+      demo.refresh();
+      backing.value = `Layout: ${layout}; backing array: ${JSON.stringify(data)}`;
     };
-    target.append(
-      btn(doc, 'Use row arrays', () => {
-        layout = 'rows';
-        status.textContent = 'Showing row arrays';
-        draw();
-      }),
-      btn(doc, 'Use column arrays', () => {
-        layout = 'columns';
-        status.textContent = 'Showing column arrays';
-        draw();
-      }),
-      btn(doc, 'Edit cell row 2, column y', () => {
-        current()?.setCellValue(1, 2, 99);
-        status.textContent = 'Edited row 2, column y';
-        draw();
-      }),
-      btn(doc, 'Append observation', () => {
-        current()?.appendRow([2, 1.9, 2.2]);
-        status.textContent = 'Appended an observation';
-        draw();
-      }),
-      btn(doc, 'Check a ragged shape', () => {
-        const errors = validateMatrix([[1, 2, 3], [4]], keys);
-        status.textContent = `Invalid: ${errors[0]?.message}`;
-      }),
-      area,
-      status,
-    );
+    demo.button('Use row arrays', () => {
+      layout = 'rows';
+      status.value = 'Showing row arrays';
+      draw();
+    });
+    demo.button('Use column arrays', () => {
+      layout = 'columns';
+      status.value = 'Showing column arrays';
+      draw();
+    });
+    demo.button('Edit cell row 2, column y', () => {
+      current()?.setCellValue(1, 2, 99);
+      status.value = 'Edited row 2, column y';
+      draw();
+    });
+    demo.button('Append observation', () => {
+      current()?.appendRow([2, 1.9, 2.2]);
+      status.value = 'Appended an observation';
+      draw();
+    });
+    demo.button('Check a ragged shape', () => {
+      const errors = validateMatrix([[1, 2, 3], [4]], keys);
+      status.value = `Invalid: ${errors[0]?.message}`;
+    });
     draw();
   },
 } satisfies Example;

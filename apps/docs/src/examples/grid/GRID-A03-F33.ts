@@ -1,45 +1,6 @@
-import { createSparseCells } from '@warlockcode/warui-core';
+import { createGrid, createSparseCells } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-
-const make = <K extends keyof HTMLElementTagNameMap>(
-  doc: Document,
-  tag: K,
-  text = '',
-  label?: string,
-) => {
-  const el = doc.createElement(tag);
-  if (text) el.textContent = text;
-  if (label) el.setAttribute('aria-label', label);
-  return el;
-};
-const btn = (doc: Document, label: string, run: () => void) => {
-  const b = make(doc, 'button', label);
-  b.type = 'button';
-  b.addEventListener('click', run);
-  return b;
-};
-const live = (doc: Document, label: string) => {
-  const p = make(doc, 'p', '', label);
-  p.setAttribute('role', 'status');
-  p.setAttribute('aria-live', 'polite');
-  return p;
-};
-const table = (
-  doc: Document,
-  label: string,
-  headers: string[],
-  rows: unknown[][],
-) => {
-  const t = make(doc, 'table', '', label);
-  const head = t.createTHead().insertRow();
-  for (const h of headers) head.append(make(doc, 'th', h));
-  const body = t.createTBody();
-  for (const r of rows) {
-    const tr = body.insertRow();
-    for (const v of r) tr.insertCell().textContent = String(v ?? '');
-  }
-  return t;
-};
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const cells = createSparseCells({ rowCount: 100, columnCount: 8, emptyValue: '-' });
 cells.setCellData(2, 3, 'Standup');
@@ -76,82 +37,71 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
     const cells = createSparseCells<string>({
       rowCount: 4,
       columnCount: 4,
       emptyValue: '-',
     });
-    const num = (label: string, value: string) => {
-      const i = make(doc, 'input', '', label);
-      i.type = 'number';
-      i.value = value;
-      return i;
-    };
-    const row = num('Row', '1');
-    const col = num('Column', '1');
-    const val = make(doc, 'input', '', 'Value');
-    val.type = 'text';
-    val.value = 'Standup';
-    const err = make(doc, 'p', '', 'Write error');
+    type Row = Record<string, string> & { id: string };
+    const rows = (): Row[] =>
+      Array.from({ length: cells.rowCount }, (_, r) => {
+        const row = { id: String(r) } as Row;
+        for (let c = 0; c < cells.columnCount; c++)
+          row[`c${c}`] = String(cells.getCellData(r, c));
+        return row;
+      });
+    const build = () =>
+      createGrid<Row>({
+        batching: 'sync',
+        getRowId: (r) => r.id,
+        rows: rows(),
+        columns: Array.from({ length: cells.columnCount }, (_, c) => ({
+          id: `c${c}`,
+          field: `c${c}`,
+          header: `Column ${c + 1}`,
+        })),
+      });
+    const demo = mountGridDemo(target, {
+      grid: build(),
+      label: 'Sparse cells',
+      height: 260,
+      selection: 'none',
+    });
+    const field = (label: string, type: string, value: string) =>
+      demo.input(label, { type, value }, () => undefined);
+    const row = field('Row', 'number', '1');
+    const col = field('Column', 'number', '1');
+    const val = field('Value', 'text', 'Standup');
+    const info = demo.output('Stored cell count', '', 'Storage');
+    const err = demo.output('Write error', '', 'Errors');
     err.setAttribute('role', 'alert');
-    const info = make(doc, 'p', '', 'Stored cell count');
-    const area = make(doc, 'div');
     const draw = () => {
-      area.textContent = '';
-      area.append(
-        table(
-          doc,
-          'Sparse cells',
-          Array.from(
-            { length: cells.columnCount },
-            (_, c) => `Column ${c + 1}`,
-          ),
-          Array.from({ length: cells.rowCount }, (_, r) =>
-            Array.from({ length: cells.columnCount }, (_, c) =>
-              cells.getCellData(r, c),
-            ),
-          ),
-        ),
-      );
-      info.textContent = `Stored cells: ${cells.size} of ${cells.rowCount * cells.columnCount}`;
+      demo.setGrid(build());
+      info.value = `Stored cells: ${cells.size} of ${cells.rowCount * cells.columnCount}`;
     };
     const run = (fn: () => void) => {
-      err.textContent = '';
+      err.value = '';
       try {
         fn();
       } catch (e) {
-        err.textContent = e instanceof Error ? e.message : String(e);
+        err.value = e instanceof Error ? e.message : String(e);
       }
       draw();
     };
-    target.append(
-      make(doc, 'label', 'Row '),
-      row,
-      make(doc, 'label', ' Column '),
-      col,
-      make(doc, 'label', ' Value '),
-      val,
-      btn(doc, 'Write cell', () =>
-        run(() =>
-          cells.setCellData(
-            Number(row.value) - 1,
-            Number(col.value) - 1,
-            val.value,
-          ),
+    demo.button('Write cell', () =>
+      run(() =>
+        cells.setCellData(
+          Number(row.value) - 1,
+          Number(col.value) - 1,
+          val.value,
         ),
       ),
-      btn(doc, 'Clear cell', () =>
-        run(() =>
-          cells.clearCell(Number(row.value) - 1, Number(col.value) - 1),
-        ),
-      ),
-      btn(doc, 'Set dimensions to 6 by 6', () =>
-        run(() => void cells.resize(6, 6)),
-      ),
-      err,
-      area,
-      info,
+    );
+    demo.button('Clear cell', () =>
+      run(() => cells.clearCell(Number(row.value) - 1, Number(col.value) - 1)),
+    );
+    demo.button('Set dimensions to 6 by 6', () =>
+      run(() => void cells.resize(6, 6)),
     );
     draw();
   },
