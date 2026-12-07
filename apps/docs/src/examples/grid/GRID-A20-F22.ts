@@ -4,7 +4,7 @@ import {
   type ImportCommitOptions,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Item {
   sku: string;
@@ -46,35 +46,7 @@ export default {
     'Append, replace or upsert imported rows, review the diff summary, then undo.',
   expectedBehavior:
     'The summary shows inserted, updated, unchanged and deleted rows before commit. Undo import restores the exact prior state.',
-  controls: [
-    {
-      name: 'mode',
-      label: 'Mode',
-      type: 'select',
-      default: 'upsert',
-      options: [
-        { label: 'Append', value: 'append' },
-        { label: 'Replace', value: 'replace' },
-        { label: 'Upsert', value: 'upsert' },
-      ],
-    },
-    {
-      name: 'key',
-      label: 'Key column',
-      type: 'select',
-      default: 'sku',
-      options: [
-        { label: 'SKU', value: 'sku' },
-        { label: 'Product name', value: 'name' },
-      ],
-    },
-    {
-      name: 'mapped',
-      label: 'Update only mapped fields',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Method', name: 'previewImport' },
     { kind: 'Method', name: 'commitImport' },
@@ -89,91 +61,95 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
     const grid = createGrid<Item>({
       rows: existing(),
       columns: [
-        { id: 'sku', field: 'sku' },
-        { id: 'name', field: 'name' },
-        { id: 'price', field: 'price' },
+        { id: 'sku', field: 'sku', header: 'SKU', width: 140 },
+        { id: 'name', field: 'name', header: 'Product', width: 240 },
+        { id: 'price', field: 'price', header: 'Price', width: 120 },
       ],
       getRowId: (row) => row.sku,
+      defaultColDef: { sortable: true },
       history: {},
       batching: 'sync',
     });
-    const options: ImportCommitOptions = {
-      mode: values.mode as ImportCommitMode,
-      ...(values.mode === 'upsert' && { keyField: String(values.key) }),
-      ...(values.mapped === true && { upsertFields: ['price'] }),
-    };
+    const demo = mountGridDemo<Item>(target, {
+      grid,
+      label: 'Products',
+      rowId: (row) => row.sku,
+    });
+    let mode: ImportCommitMode = 'upsert';
+    let key = 'sku';
+    let mapped = false;
+    const options = (): ImportCommitOptions => ({
+      mode,
+      ...(mode === 'upsert' && { keyField: key }),
+      ...(mapped && { upsertFields: ['price'] }),
+    });
     const file = updateFile();
-    const summary = doc.createElement('p');
-    summary.setAttribute('role', 'status');
-    const result = doc.createElement('p');
-    result.setAttribute('role', 'status');
+    const summary = demo.output('Import preview', '', 'Import');
+    const result = demo.output('Import result', '', 'Import');
+    const count = demo.output('Row count', '', 'Import');
     const reason = doc.createElement('p');
     reason.id = `import-undo-reason-${Math.random().toString(36).slice(2)}`;
-    const count = doc.createElement('p');
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Products';
-    const head = table.createTHead().insertRow();
-    for (const label of ['SKU', 'Product', 'Price']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = label;
-      head.append(th);
-    }
-    const body = table.createTBody();
-    const wrap = doc.createElement('div');
-    wrap.style.maxHeight = '14rem';
-    wrap.style.overflow = 'auto';
-    wrap.tabIndex = 0;
-    wrap.setAttribute('role', 'region');
-    wrap.setAttribute('aria-label', 'Products table');
-    wrap.append(table);
+    demo.box('Import').append(reason);
 
     const describe = () => {
       try {
-        const s = grid.previewImport(file, options);
-        summary.textContent = `Preview: ${s.inserted} inserted, ${s.updated} updated, ${s.unchanged} unchanged, ${s.deleted} deleted`;
+        const s = grid.previewImport(file, options());
+        summary.value = `Preview: ${s.inserted} inserted, ${s.updated} updated, ${s.unchanged} unchanged, ${s.deleted} deleted`;
       } catch (error) {
-        summary.textContent = `Import blocked: ${(error as Error).message}`;
+        summary.value = `Import blocked: ${(error as Error).message}`;
       }
     };
-    const undo = action(doc, 'Undo import', () => {
-      if (grid.undoImport()) result.textContent = 'Import undone';
+    demo.select(
+      'Mode',
+      [
+        ['append', 'Append'],
+        ['replace', 'Replace'],
+        ['upsert', 'Upsert'],
+      ],
+      (value) => {
+        mode = value as ImportCommitMode;
+        describe();
+      },
+      mode,
+    );
+    demo.select(
+      'Key column',
+      [
+        ['sku', 'SKU'],
+        ['name', 'Product name'],
+      ],
+      (value) => {
+        key = value;
+        describe();
+      },
+    );
+    demo.toggle('Update only mapped fields', mapped, (on) => {
+      mapped = on;
+      describe();
+    });
+    demo.button(
+      'Commit import',
+      () => {
+        try {
+          grid.commitImport(file, options());
+        } catch (error) {
+          result.value = `Import blocked: ${(error as Error).message}`;
+        }
+        sync();
+      },
+      { primary: true },
+    );
+    const undo = demo.button('Undo import', () => {
+      if (grid.undoImport()) result.value = 'Import undone';
       sync();
     });
     undo.setAttribute('aria-describedby', reason.id);
-    const sync = () => {
-      const state = grid.getImportUndoState();
-      undo.disabled = !state.available;
-      reason.textContent = state.available
-        ? 'Undo restores the rows, their order and the selection from before the import.'
-        : (state.reason ?? '');
-      body.replaceChildren();
-      for (const row of grid.getState().rows) {
-        const tr = body.insertRow();
-        tr.insertCell().textContent = row.sku;
-        tr.insertCell().textContent = row.name;
-        tr.insertCell().textContent = String(row.price);
-      }
-      count.textContent = `${grid.getState().rows.length} rows`;
-      describe();
-    };
-    grid.on('importCommitted', (e) => {
-      result.textContent = `Committed: ${e.inserted} inserted, ${e.updated} updated, ${e.unchanged} unchanged, ${e.deleted} deleted`;
-    });
-    const commit = action(doc, 'Commit import', () => {
-      try {
-        grid.commitImport(file, options);
-      } catch (error) {
-        result.textContent = `Import blocked: ${(error as Error).message}`;
-      }
-      sync();
-    });
-    const edit = action(doc, 'Edit SKU-001', () => {
+    demo.button('Edit SKU-001', () => {
       grid.setRows(
         grid
           .getState()
@@ -181,8 +157,18 @@ export default {
       );
       sync();
     });
+    const sync = () => {
+      const state = grid.getImportUndoState();
+      undo.disabled = !state.available;
+      reason.textContent = state.available
+        ? 'Undo restores the rows, their order and the selection from before the import.'
+        : (state.reason ?? '');
+      count.value = `${grid.getState().rows.length} rows`;
+      describe();
+    };
+    grid.on('importCommitted', (e) => {
+      result.value = `Committed: ${e.inserted} inserted, ${e.updated} updated, ${e.unchanged} unchanged, ${e.deleted} deleted`;
+    });
     sync();
-    target.append(summary, result, commit, undo, edit, reason, count, wrap);
-    return () => grid.dispose();
   },
 } satisfies Example;

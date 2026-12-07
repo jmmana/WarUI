@@ -8,7 +8,7 @@ test('announces validation errors and applies the selected commit policy', async
 }) => {
   await page.goto('/components/grid/GRID-A20-F19/');
   await expect(page.getByText('2 valid, 2 invalid')).toBeVisible();
-  await expect(page.locator('td[aria-invalid="true"]')).toHaveCount(2);
+  await expect(page.locator('[role="gridcell"][aria-invalid="true"]')).toHaveCount(2);
   await page.getByRole('button', { name: 'Commit import' }).click();
   await expect(page.getByText('0 rows imported')).toBeVisible();
   await page.getByLabel('Invalid row policy').selectOption('skip');

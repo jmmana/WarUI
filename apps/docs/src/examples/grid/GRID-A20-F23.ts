@@ -6,7 +6,13 @@ import {
   unregisterExportAdapter,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { describe, logPanel, sales } from '../../lib/export-demo.js';
+import { mountGridDemo } from './_demo/index.js';
+import {
+  describe,
+  logPanel,
+  sales,
+  type Sale,
+} from '../../lib/export-demo.js';
 
 const source = `registerExportAdapter(createMarkdownExportAdapter());
 const result = await grid.runExport({ format: 'markdown', output: 'string' });`;
@@ -26,12 +32,13 @@ export default {
     { kind: 'Property', name: 'adapter.capabilities', type: '{ groupedHeaders, totals, formulas, streaming, sanitizeFormulas }' },
   ],
   sources: { html: source, react: source, angular: source, vue: source, blazor: source },
-  render(target, _values) {
+  render(target) {
     const doc = target.ownerDocument;
     const log = logPanel(doc, 'Export log');
     const grid = createGrid({
       rows: sales,
       getRowId: ({ id }) => id,
+      defaultColDef: { sortable: true },
       batching: 'sync',
       columns: [
         { id: 'region', field: 'region', header: 'Region' },
@@ -40,29 +47,20 @@ export default {
         { id: 'margin', field: 'margin', header: 'Margin', exportType: 'number' },
       ],
     });
-    const registered = doc.createElement('label');
-    const toggle = doc.createElement('input');
-    toggle.type = 'checkbox';
-    registered.append(toggle, ' Register Markdown adapter');
-    const formatLabel = doc.createElement('label');
-    const select = doc.createElement('select');
+    const demo = mountGridDemo<Sale>(target, {
+      grid,
+      label: 'Sales',
+      height: 220,
+    });
+    demo.toggle('Register Markdown adapter', false, (on) => {
+      if (on)
+        registerExportAdapter(createMarkdownExportAdapter(), { replace: true });
+      else unregisterExportAdapter('markdown');
+      refresh();
+      log.textContent = `Registered formats: ${getExportAdapters().map(({ id }) => id).join(', ')}`;
+    });
+    const select = demo.select('Format', [], () => undefined);
     select.setAttribute('aria-label', 'Format');
-    formatLabel.append('Format ', select);
-
-    const wrap = doc.createElement('span');
-    wrap.style.cssText = 'position:relative;display:inline-block';
-    const button = doc.createElement('button');
-    button.type = 'button';
-    button.textContent = 'Export';
-    button.setAttribute('aria-haspopup', 'menu');
-    button.setAttribute('aria-expanded', 'false');
-    const menu = doc.createElement('ul');
-    menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', 'Export menu');
-    menu.hidden = true;
-    menu.style.cssText =
-      'position:absolute;z-index:2;margin:0;padding:2px;list-style:none;background:Canvas;border:1px solid #8886;min-width:10rem';
-    wrap.append(button, menu);
 
     const run = (format: string) => {
       grid
@@ -83,6 +81,27 @@ export default {
         .catch((error: unknown) => {
           log.textContent = `Error: ${error instanceof Error ? error.message : String(error)}`;
         });
+    demo.button('Export selected format', () => run(select.value));
+
+    const wrap = doc.createElement('span');
+    wrap.style.cssText = 'position:relative;display:inline-block';
+    const button = demo.button('Export', () => {
+      if (!menu.hidden) return closeMenu(true);
+      menu.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
+      focusItem(0);
+    });
+    button.setAttribute('aria-haspopup', 'menu');
+    button.setAttribute('aria-expanded', 'false');
+    const menu = doc.createElement('ul');
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', 'Export menu');
+    menu.hidden = true;
+    menu.className = 'wgd-box';
+    menu.style.cssText =
+      'position:absolute;z-index:5;margin:0;list-style:none;min-inline-size:10rem';
+    demo.toolbar.append(wrap);
+    wrap.append(button, menu);
 
     let items: HTMLElement[] = [];
     const closeMenu = (focus: boolean) => {
@@ -134,12 +153,6 @@ export default {
       });
       menu.replaceChildren(...items);
     };
-    button.addEventListener('click', () => {
-      if (!menu.hidden) return closeMenu(true);
-      menu.hidden = false;
-      button.setAttribute('aria-expanded', 'true');
-      focusItem(0);
-    });
     button.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
@@ -147,24 +160,9 @@ export default {
       button.setAttribute('aria-expanded', 'true');
       focusItem(event.key === 'ArrowDown' ? 0 : -1);
     });
-    toggle.addEventListener('change', () => {
-      if (toggle.checked)
-        registerExportAdapter(createMarkdownExportAdapter(), { replace: true });
-      else unregisterExportAdapter('markdown');
-      refresh();
-      log.textContent = `Registered formats: ${getExportAdapters().map(({ id }) => id).join(', ')}`;
-    });
-    const exportSelected = doc.createElement('button');
-    exportSelected.type = 'button';
-    exportSelected.textContent = 'Export selected format';
-    exportSelected.addEventListener('click', () => run(select.value));
 
     unregisterExportAdapter('markdown');
     refresh();
-    target.append(registered, formatLabel, exportSelected, wrap, log);
-    return () => {
-      unregisterExportAdapter('markdown');
-      grid.dispose();
-    };
+    demo.box('Export output').append(log);
   },
 } satisfies Example;
