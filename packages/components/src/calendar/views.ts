@@ -14,6 +14,8 @@ export interface ViewContext {
   readonly slotMinutes: number;
   readonly slotHeight: number;
   readonly title: string;
+  /** Instance id; prefixes the generated DOM ids. */
+  readonly id: string;
 }
 
 /** A wall time is the UTC millisecond value of local date fields (see WarDateTimePicker). */
@@ -79,6 +81,7 @@ export function buildMonth(doc: Document, ctx: ViewContext): HTMLElement {
   const table = doc.createElement('table');
   table.className = 'war-calendar__grid';
   table.setAttribute('aria-label', ctx.title);
+  table.id = `${ctx.id}-grid`;
   table.style.cssText = 'inline-size:100%;border-collapse:separate;border-spacing:0';
 
   const short = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
@@ -98,6 +101,7 @@ export function buildMonth(doc: Document, ctx: ViewContext): HTMLElement {
   const tbody = table.createTBody();
   for (const week of monthGrid(year, month + 1, { weekStartsOn: 0, fixedWeeks: ctx.fixedWeeks })) {
     const row = tbody.insertRow();
+    row.style.setProperty('break-inside', 'avoid');
     for (const cell of week) {
       const td = doc.createElement('td');
       const iso = `${pad(cell.year, 4)}-${pad(cell.month, 2)}-${pad(cell.day, 2)}`;
@@ -119,6 +123,7 @@ export function buildTimeGrid(doc: Document, ctx: ViewContext): HTMLElement {
   grid.className = 'war-calendar__grid war-calendar__timegrid';
   grid.setAttribute('role', 'grid');
   grid.setAttribute('aria-label', ctx.title);
+  grid.id = `${ctx.id}-grid`;
   grid.style.cssText = `display:grid;grid-template-columns:4rem repeat(${days.length},minmax(0,1fr))`;
 
   const weekday = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric' });
@@ -150,7 +155,7 @@ export function buildTimeGrid(doc: Document, ctx: ViewContext): HTMLElement {
     row.setAttribute('role', 'row');
     row.className = 'war-calendar__slot-row';
     row.dataset.time = formatTime(minutes);
-    row.style.cssText = `display:contents`;
+    row.style.cssText = 'display:contents;break-inside:avoid';
     const label = doc.createElement('div');
     label.setAttribute('role', 'rowheader');
     label.className = 'war-calendar__slot-label';

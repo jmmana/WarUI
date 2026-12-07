@@ -69,6 +69,35 @@ export interface WarCalendarOptions {
   slotMinutes?: number;
   /** Height of one slot in px. */
   slotHeight?: number;
+  /** On destroy, restore the host's original children and attributes. */
+  restoreHost?: boolean;
+  /** 'measure-then-show' measures before the first paint; 'immediate' measures on the first frame. */
+  visibilityStrategy?: 'measure-then-show' | 'immediate';
+  /** Size used when the host reports no size at mount. */
+  initialWidth?: number | null;
+  initialHeight?: number | null;
+  /** Show a skeleton while `whenReady` is pending (after placeholderMinDuration). */
+  placeholder?: boolean | ((size: { width: number; height: number }) => Node);
+  /** Milliseconds to wait before the skeleton may appear. */
+  placeholderMinDuration?: number;
+  /** Resolves when asynchronous body content is ready. */
+  whenReady?: (() => Promise<unknown>) | null;
+  /** Follow container and window size changes automatically. */
+  autoResize?: boolean;
+  /** Milliseconds the size must stay stable before a layout pass (0 = once per frame). */
+  resizeDebounce?: number;
+  density?: 'compact' | 'normal' | 'comfortable';
+  /** Extra class added to the root for theme hooks. */
+  themeClass?: string | null;
+  direction?: 'ltr' | 'rtl' | 'auto';
+  /** Skip layout while the host has no size and run it once it becomes visible. */
+  deferLayoutWhenHidden?: boolean;
+  /** Prefix of the generated instance id. */
+  idPrefix?: string;
+  printMode?: 'auto' | 'manual';
+  printHideToolbar?: boolean;
+  /** Show the layout overlay (requires `enableLayoutDebug()` from layout-debug). */
+  debugLayout?: boolean;
 }
 
 export type ResolvedWarCalendarOptions = Readonly<Required<WarCalendarOptions>> & {
@@ -111,6 +140,23 @@ const defaults: ResolvedWarCalendarOptions = {
   scrollPreservation: 'time',
   slotMinutes: 30,
   slotHeight: 24,
+  restoreHost: false,
+  visibilityStrategy: 'measure-then-show',
+  initialWidth: null,
+  initialHeight: null,
+  placeholder: false,
+  placeholderMinDuration: 100,
+  whenReady: null,
+  autoResize: true,
+  resizeDebounce: 0,
+  density: 'normal',
+  themeClass: null,
+  direction: 'auto',
+  deferLayoutWhenHidden: false,
+  idPrefix: 'war-cal',
+  printMode: 'manual',
+  printHideToolbar: true,
+  debugLayout: false,
 };
 
 export const DEFAULT_OPTIONS: ResolvedWarCalendarOptions = Object.freeze(defaults);
@@ -178,6 +224,23 @@ const CHECKS: Readonly<Record<string, Check>> = {
     v === null || parseTime(v) !== null ? ok(v) : 'must be "HH:MM" or null',
   scrollPreservation: oneOf('time', 'pixel', 'reset'),
   slotMinutes: (v) => (isValidSlotMinutes(v) ? ok(v) : 'must be a whole number of minutes that divides 1440'),
+  restoreHost: bool,
+  visibilityStrategy: oneOf('measure-then-show', 'immediate'),
+  initialWidth: (v) => (v === null || (typeof v === 'number' && v >= 0) ? ok(v) : 'must be a non-negative number or null'),
+  initialHeight: (v) => (v === null || (typeof v === 'number' && v >= 0) ? ok(v) : 'must be a non-negative number or null'),
+  placeholder: (v) => (typeof v === 'boolean' || typeof v === 'function' ? ok(v) : 'must be a boolean or a function'),
+  placeholderMinDuration: (v) => (typeof v === 'number' && v >= 0 ? ok(v) : 'must be a non-negative number'),
+  whenReady: (v) => (v === null || typeof v === 'function' ? ok(v) : 'must be a function or null'),
+  autoResize: bool,
+  resizeDebounce: (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? ok(v) : 'must be a non-negative number'),
+  density: oneOf('compact', 'normal', 'comfortable'),
+  themeClass: (v) => (v === null || typeof v === 'string' ? ok(v) : 'must be a string or null'),
+  direction: oneOf('ltr', 'rtl', 'auto'),
+  deferLayoutWhenHidden: bool,
+  idPrefix: (v) => (typeof v === 'string' && v !== '' ? ok(v) : 'must be a non-empty string'),
+  printMode: oneOf('auto', 'manual'),
+  printHideToolbar: bool,
+  debugLayout: bool,
   slotHeight: (v) =>
     typeof v === 'number' && Number.isFinite(v) && v > 0 ? ok(v) : 'must be a positive number',
 };
@@ -254,4 +317,27 @@ export function mergeOptions<T extends object>(base: T, extra: object): T {
         : value;
   }
   return out as T;
+}
+
+export interface OptionChange {
+  readonly previous: unknown;
+  readonly next: unknown;
+}
+
+/** Keys whose value differs by identity (functions are compared by reference). */
+export function diffOptions(
+  previous: object,
+  next: object,
+): Record<string, OptionChange> {
+  const a = previous as Record<string, unknown>;
+  const b = next as Record<string, unknown>;
+  const changes: Record<string, OptionChange> = {};
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const x = a[key];
+    const y = b[key];
+    if (Object.is(x, y)) continue;
+    if (Array.isArray(x) && Array.isArray(y) && x.length === y.length && x.every((v, i) => Object.is(v, y[i]))) continue;
+    changes[key] = { previous: x, next: y };
+  }
+  return changes;
 }
