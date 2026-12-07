@@ -108,7 +108,7 @@ public partial class WarPinInput : IAsyncDisposable
     [Parameter] public bool? Paused { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public bool? Invalid { get; set; }
-    [Parameter] public string? EmptyContent { get; set; }
+    [Parameter] public string? EmptyText { get; set; }
     [Parameter] public string? ResizeMode { get; set; }
     [Parameter] public string? TestId { get; set; }
     [Parameter] public bool? LogEvents { get; set; }
@@ -207,7 +207,7 @@ public partial class WarPinInput : IAsyncDisposable
         ["paused"] = Paused,
         ["loading"] = Loading,
         ["invalid"] = Invalid,
-        ["empty-content"] = EmptyContent,
+        ["empty-text"] = EmptyText,
         ["resize-mode"] = ResizeMode,
         ["test-id"] = TestId,
         ["log-events"] = LogEvents,
@@ -319,7 +319,7 @@ public partial class WarPinInput : IAsyncDisposable
             ["paused"] = Paused,
             ["loading"] = Loading,
             ["invalid"] = Invalid,
-            ["emptyContent"] = EmptyContent,
+            ["emptyText"] = EmptyText,
             ["resizeMode"] = ResizeMode,
             ["testId"] = TestId,
             ["logEvents"] = LogEvents,

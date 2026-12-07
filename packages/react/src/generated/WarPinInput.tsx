@@ -106,7 +106,7 @@ type NativeElement = HTMLElement & {
   paused?: boolean;
   loading?: boolean;
   invalid?: boolean;
-  emptyContent?: string;
+  emptyText?: string;
   resizeMode?: 'fixed' | 'fit';
   testId?: string;
   logEvents?: boolean;
@@ -194,7 +194,7 @@ export interface WarPinInputProps extends Omit<
   | 'paused'
   | 'loading'
   | 'invalid'
-  | 'emptyContent'
+  | 'emptyText'
   | 'resizeMode'
   | 'testId'
   | 'logEvents'
@@ -308,7 +308,7 @@ export interface WarPinInputProps extends Omit<
   paused?: boolean;
   loading?: boolean;
   invalid?: boolean;
-  emptyContent?: string;
+  emptyText?: string;
   resizeMode?: 'fixed' | 'fit';
   testId?: string;
   logEvents?: boolean;
@@ -411,7 +411,7 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       paused,
       loading,
       invalid,
-      emptyContent,
+      emptyText,
       resizeMode,
       testId,
       logEvents,
@@ -519,7 +519,7 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       if (paused !== undefined) node.paused = paused;
       if (loading !== undefined) node.loading = loading;
       if (invalid !== undefined) node.invalid = invalid;
-      if (emptyContent !== undefined) node.emptyContent = emptyContent;
+      if (emptyText !== undefined) node.emptyText = emptyText;
       if (resizeMode !== undefined) node.resizeMode = resizeMode;
       if (testId !== undefined) node.testId = testId;
       if (logEvents !== undefined) node.logEvents = logEvents;

@@ -105,7 +105,7 @@ type NativeElement = HTMLElement & {
   paused?: boolean;
   loading?: boolean;
   invalid?: boolean;
-  emptyContent?: string;
+  emptyText?: string;
   resizeMode?: 'fixed' | 'fit';
   testId?: string;
   logEvents?: boolean;
@@ -270,7 +270,7 @@ export const WarPinInput = defineComponent({
     paused: { type: Boolean, default: undefined },
     loading: { type: Boolean, default: undefined },
     invalid: { type: Boolean, default: undefined },
-    emptyContent: String,
+    emptyText: String,
     resizeMode: { type: null as unknown as PropType<'fixed' | 'fit'> },
     testId: String,
     logEvents: { type: Boolean, default: undefined },
@@ -407,8 +407,7 @@ export const WarPinInput = defineComponent({
         if (props.paused !== undefined) node.paused = props.paused;
         if (props.loading !== undefined) node.loading = props.loading;
         if (props.invalid !== undefined) node.invalid = props.invalid;
-        if (props.emptyContent !== undefined)
-          node.emptyContent = props.emptyContent;
+        if (props.emptyText !== undefined) node.emptyText = props.emptyText;
         if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
         if (props.testId !== undefined) node.testId = props.testId;
         if (props.logEvents !== undefined) node.logEvents = props.logEvents;

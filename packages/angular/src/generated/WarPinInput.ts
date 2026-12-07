@@ -110,7 +110,7 @@ type NativeElement = HTMLElement & {
   paused?: boolean;
   loading?: boolean;
   invalid?: boolean;
-  emptyContent?: string;
+  emptyText?: string;
   resizeMode?: 'fixed' | 'fit';
   testId?: string;
   logEvents?: boolean;
@@ -261,7 +261,7 @@ export class WarPinInput implements ControlValueAccessor {
   readonly paused = input<boolean>();
   readonly loading = input<boolean>();
   readonly invalid = input<boolean>();
-  readonly emptyContent = input<string>();
+  readonly emptyText = input<string>();
   readonly resizeMode = input<'fixed' | 'fit'>();
   readonly testId = input<string>();
   readonly logEvents = input<boolean>();
@@ -450,8 +450,8 @@ export class WarPinInput implements ControlValueAccessor {
       if (loading !== undefined) control.loading = loading;
       const invalid = this.invalid();
       if (invalid !== undefined) control.invalid = invalid;
-      const emptyContent = this.emptyContent();
-      if (emptyContent !== undefined) control.emptyContent = emptyContent;
+      const emptyText = this.emptyText();
+      if (emptyText !== undefined) control.emptyText = emptyText;
       const resizeMode = this.resizeMode();
       if (resizeMode !== undefined) control.resizeMode = resizeMode;
       const testId = this.testId();
