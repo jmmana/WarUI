@@ -69,7 +69,7 @@ export {
   iconButtonLocaleTag,
   iconButtonMessages,
   iconButtonPluralCategory,
-  isolateBidi,
+  isolateBidi as isolateIconButtonBidi,
   parseIconButtonNumber,
   pseudoLocalize as pseudoLocalizeIconButton,
   setIconButtonMessages,
