@@ -5,6 +5,7 @@ export {
 } from './war-tri-state-checkbox.js';
 export {
   WarTriStateGroup,
+  applyCheckboxStates,
   buildGroupChangePayload,
   deriveStateFromChildren,
   deriveTableHeaderState,

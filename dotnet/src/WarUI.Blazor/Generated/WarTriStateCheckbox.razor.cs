@@ -41,6 +41,10 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
     [Parameter] public string? Description { get; set; }
     [Parameter] public bool? ShowRequiredIndicator { get; set; }
     [Parameter] public bool? ErrorShown { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public double? TransitionDuration { get; set; }
+    [Parameter] public bool? ShowStateBadge { get; set; }
+    [Parameter] public bool? TrackHistory { get; set; }
     [Parameter] public string? State { get; set; }
     [Parameter] public bool? Indeterminate { get; set; }
     [Parameter] public string? Value { get; set; }
@@ -73,6 +77,10 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
         ["description"] = Description,
         ["show-required-indicator"] = ShowRequiredIndicator,
         ["errorShown"] = ErrorShown,
+        ["animated"] = Animated,
+        ["transition-duration"] = TransitionDuration,
+        ["show-state-badge"] = ShowStateBadge,
+        ["track-history"] = TrackHistory,
         ["state"] = State,
         ["indeterminate"] = Indeterminate,
     };
@@ -115,6 +123,10 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
             ["description"] = Description,
             ["showRequiredIndicator"] = ShowRequiredIndicator,
             ["errorShown"] = ErrorShown,
+            ["animated"] = Animated,
+            ["transitionDuration"] = TransitionDuration,
+            ["showStateBadge"] = ShowStateBadge,
+            ["trackHistory"] = TrackHistory,
             ["state"] = State,
             ["indeterminate"] = Indeterminate,
             ["value"] = Value,

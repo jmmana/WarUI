@@ -35,6 +35,10 @@ type NativeElement = HTMLElement & {
   description?: string;
   showRequiredIndicator?: boolean;
   errorShown?: boolean;
+  animated?: boolean;
+  transitionDuration?: number;
+  showStateBadge?: boolean;
+  trackHistory?: boolean;
   state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
   indeterminate?: boolean;
   value?: string;
@@ -64,6 +68,10 @@ export interface WarTriStateCheckboxProps extends Omit<
   | 'description'
   | 'showRequiredIndicator'
   | 'errorShown'
+  | 'animated'
+  | 'transitionDuration'
+  | 'showStateBadge'
+  | 'trackHistory'
   | 'state'
   | 'indeterminate'
   | 'value'
@@ -96,6 +104,10 @@ export interface WarTriStateCheckboxProps extends Omit<
   description?: string;
   showRequiredIndicator?: boolean;
   errorShown?: boolean;
+  animated?: boolean;
+  transitionDuration?: number;
+  showStateBadge?: boolean;
+  trackHistory?: boolean;
   state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
   indeterminate?: boolean;
   value?: string;
@@ -148,6 +160,10 @@ export const WarTriStateCheckbox = forwardRef<
     description,
     showRequiredIndicator,
     errorShown,
+    animated,
+    transitionDuration,
+    showStateBadge,
+    trackHistory,
     state,
     indeterminate,
     value,
@@ -193,6 +209,11 @@ export const WarTriStateCheckbox = forwardRef<
     if (showRequiredIndicator !== undefined)
       node.showRequiredIndicator = showRequiredIndicator;
     if (errorShown !== undefined) node.errorShown = errorShown;
+    if (animated !== undefined) node.animated = animated;
+    if (transitionDuration !== undefined)
+      node.transitionDuration = transitionDuration;
+    if (showStateBadge !== undefined) node.showStateBadge = showStateBadge;
+    if (trackHistory !== undefined) node.trackHistory = trackHistory;
     if (state !== undefined) node.state = state;
     if (indeterminate !== undefined) node.indeterminate = indeterminate;
     if (value !== undefined) node.value = value;
