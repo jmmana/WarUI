@@ -86,7 +86,8 @@ describe('CALE-A01-F04 fixed sizing', () => {
     const before = root();
     cal.setOptions({ width: 800 });
     cal.flush();
-    expect(sizes).toEqual([{ width: 800, height: 400 }]);
+    expect(sizes).toHaveLength(1);
+    expect(sizes[0]).toMatchObject({ width: 800, height: 400, previousWidth: 600, previousHeight: 400 });
     expect(root()).toBe(before);
   });
 

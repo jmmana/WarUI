@@ -134,3 +134,20 @@ export function resolveSizing(
   }
   return { root, body, warnings };
 }
+
+/** Full-height, scrollbar-free layout used while previewing or printing. */
+export function printSizing(): SizingStyles {
+  return {
+    root: {
+      'inline-size': '100%',
+      'block-size': 'auto',
+      'min-inline-size': '',
+      'max-inline-size': '',
+      'min-block-size': '',
+      'max-block-size': '',
+      overflow: 'visible',
+    },
+    body: { flex: 'none', overflow: 'visible' },
+    warnings: [],
+  };
+}
