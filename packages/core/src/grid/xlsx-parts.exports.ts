@@ -5,6 +5,7 @@ export {
   type XlsxAutoFilterOptions,
   type XlsxFilterCriterion,
   type XlsxHookContext,
+  type XlsxPageSetup,
   type XlsxHookSheet,
   type XlsxHookWorkbook,
   type XlsxNote,

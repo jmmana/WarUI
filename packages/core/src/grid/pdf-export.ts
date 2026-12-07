@@ -46,7 +46,28 @@ export interface PdfWatermark {
   readonly layer?: 'behind' | 'above';
 }
 
+export interface PdfFontFace {
+  readonly family: string;
+  readonly src: PdfFontSource;
+  readonly style?: 'normal' | 'italic';
+  readonly weight?: number | 'normal' | 'bold';
+}
+
 export interface PdfExportOptions {
+  /** GRID-A20-F27: registered faces; tried in registration order, or in `fontFallbacks` order. */
+  readonly fonts?: readonly PdfFontFace[];
+  /** Family names in the order they are tried per character (families not listed follow). */
+  readonly fontFallbacks?: readonly string[];
+  /** Fonts are always subset to the glyphs used; `false` is rejected so a full font is never embedded by accident. */
+  readonly subsetFonts?: boolean;
+  /** GRID-A20-F55: text read by assistive technology as the table summary. */
+  readonly tableSummary?: string;
+  /** GRID-A20-F29: header text on every page; fields `{page}`, `{pages}`, `{date}`. The footer takes the same fields. */
+  readonly header?: string;
+  /** Date written for `{date}` (`YYYY-MM-DD`). Default: today. */
+  readonly date?: string;
+  /** A first page with a title and optional subtitle. */
+  readonly coverPage?: { readonly title: string; readonly subtitle?: string };
   /** GRID-A20-F37: text drawn across every page. */
   readonly watermark?: PdfWatermark;
   /** GRID-A20-F43: `width` (default) shrinks columns to the printable width; `none` applies `scale`; `page` is treated as `width`. */
@@ -190,8 +211,20 @@ export function createPdf(
   const warn = build.warn ?? (() => undefined);
   const isList = (font: PdfExportOptions['font']): font is readonly PdfFontSource[] =>
     Array.isArray(font);
-  const sources: readonly PdfFontSource[] =
-    options.font === undefined ? [] : isList(options.font) ? options.font : [options.font];
+  if (options.subsetFonts === false)
+    throw new RangeError('PDF fonts are always subset; subsetFonts: false is not supported.');
+  const familyRank = (face: PdfFontFace) => {
+    const at = options.fontFallbacks?.indexOf(face.family) ?? -1;
+    return at < 0 ? Number.MAX_SAFE_INTEGER : at;
+  };
+  const registered = [...(options.fonts ?? [])]
+    .map((face, order) => ({ face, order }))
+    .sort((a, b) => familyRank(a.face) - familyRank(b.face) || a.order - b.order)
+    .map(({ face }) => face.src);
+  const sources: readonly PdfFontSource[] = [
+    ...registered,
+    ...(options.font === undefined ? [] : isList(options.font) ? options.font : [options.font]),
+  ];
   const embedded = sources.map((source) => parseTrueType(source));
   const shaper = createTextShaper(embedded);
   const direction = input.direction ?? 'ltr';
@@ -347,7 +380,9 @@ export function createPdf(
     }, 0);
     const tableWidth = chunk.widths.reduce((sum, width) => sum + width, 0);
     const columnIds = chunk.indexes.map((index) => columns[index]!.id);
-    const table = tagged ? node('Table') : undefined;
+    const table = tagged
+      ? node('Table', options.tableSummary ? `<< /O /Table /Summary ${textString(options.tableSummary)} >>` : undefined)
+      : undefined;
     if (table) document.kids.push(table);
     const head = table ? node('THead') : undefined;
     const body = table ? node('TBody') : undefined;
@@ -564,10 +599,31 @@ export function createPdf(
 
   if (shaper.missing.size) warn('pdf-missing-glyphs');
 
-  // Footer and page numbers, now that the page count is known.
-  const footerLines = options.footer ? shaper.lines(options.footer, contentWidth * 0.6, { size: size * 0.9, bold: false }, direction) : [];
+  // Cover page: first, with its own heading in the structure tree.
+  if (options.coverPage) {
+    const cover: PageDraw = { cells: [], fills: [], rules: [], summary: { chunk: 0, columns: [], header: 'none', rows: [], continued: false } };
+    const heading = tagged ? node('H1') : undefined;
+    if (heading) document.kids.unshift(heading);
+    const coverTitle = shaper.lines(options.coverPage.title, contentWidth, { size: size * 2.4, bold: true }, direction);
+    cover.cells.push({ x: margin.left, top: pageHeight * 0.6, width: contentWidth, lines: coverTitle, align: 'start', size: size * 2.4, indent: 0, gray: 0, node: heading });
+    if (options.coverPage.subtitle) {
+      const sub = shaper.lines(options.coverPage.subtitle, contentWidth, { size: size * 1.2, bold: false }, direction);
+      cover.cells.push({ x: margin.left, top: pageHeight * 0.6 - coverTitle.length * size * 2.4 * leading - 8, width: contentWidth, lines: sub, align: 'start', size: size * 1.2, indent: 0, gray: 0.3, node: undefined });
+    }
+    pages.unshift(cover);
+  }
+
+  // Header, footer and page numbers, now that the page count is known.
+  const today = options.date ?? new Date().toISOString().slice(0, 10);
+  const fill = (text: string, index: number) =>
+    text.replaceAll('{page}', String(index + 1)).replaceAll('{pages}', String(pages.length)).replaceAll('{date}', today);
   pages.forEach((page, index) => {
     const top = margin.bottom + size;
+    const footerLines = options.footer ? shaper.lines(fill(options.footer, index), contentWidth * 0.6, { size: size * 0.9, bold: false }, direction) : [];
+    if (options.header) {
+      const headerLines = shaper.lines(fill(options.header, index), contentWidth, { size: size * 0.9, bold: false }, direction);
+      page.cells.push({ x: margin.left, top: pageHeight - margin.top + size * 1.4, width: contentWidth, lines: headerLines.slice(0, 1), align: 'start', size: size * 0.9, indent: 0, gray: 0.3, node: undefined });
+    }
     if (footerLines.length)
       page.cells.push({ x: margin.left, top, width: contentWidth, lines: footerLines.slice(0, 1), align: 'start', size: size * 0.9, indent: 0, gray: 0.3, node: undefined });
     if (options.pageNumbers !== false) {
