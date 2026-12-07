@@ -1,5 +1,7 @@
 import { createGridLocale } from '@warlockcode/warui-core';
+import { createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const locale = createGridLocale({ locale: 'de-DE' });
 locale.registerLocale('de-DE', { 'pager.next': 'Weiter' });
@@ -59,27 +61,7 @@ export default {
     'Every built-in grid string resolves through a catalog for the active BCP 47 locale.',
   expectedBehavior:
     'Choosing a locale re-renders the grid chrome in that language. With raw keys on, each string shows its catalog key.',
-  controls: [
-    {
-      name: 'locale',
-      label: 'Locale',
-      type: 'select',
-      default: 'en-US',
-      options: [
-        { value: 'en-US', label: 'en-US' },
-        { value: 'de-DE', label: 'de-DE' },
-        { value: 'fr-FR', label: 'fr-FR' },
-        { value: 'ja-JP', label: 'ja-JP' },
-        { value: 'ar-EG', label: 'ar-EG' },
-      ],
-    },
-    {
-      name: 'rawKeys',
-      label: 'Show raw string keys',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Function',
@@ -105,77 +87,91 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
-    const locale = createGridLocale({
-      rawKeys: values.rawKeys === true,
-    });
+  render(target) {
+    const locale = createGridLocale({ rawKeys: false });
     for (const [tag, catalog] of Object.entries(catalogs))
       locale.registerLocale(tag, catalog);
-    locale.setLocale(String(values.locale));
+    locale.setLocale('en-US');
     const t = (key: string, params?: Record<string, string | number>) =>
       locale.t(key, params);
-
-    const root = doc.createElement('div');
-    root.setAttribute('data-war-grid-root', '');
-    root.setAttribute('role', 'group');
-    locale.bindRoot(root);
-    if (String(values.locale).startsWith('ar')) root.dir = 'rtl';
-
-    const filter = doc.createElement('input');
-    filter.type = 'text';
-    filter.placeholder = t('filter.placeholder');
-    filter.setAttribute('aria-label', t('filter.aria'));
-
-    const menu = doc.createElement('button');
-    menu.type = 'button';
-    menu.textContent = t('menu.open');
-
-    const table = doc.createElement('table');
-    const head = table.createTHead().insertRow();
-    for (const col of ['name', 'price']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      const sort = doc.createElement('button');
-      sort.type = 'button';
-      sort.textContent = t(`column.${col}`);
-      sort.setAttribute('aria-label', t('sort.aria', { column: t(`column.${col}`) }));
-      th.append(sort);
-      head.append(th);
-    }
-    const body = table.createTBody();
 
     const pageSize = 10;
     const pages = 5;
     let page = 1;
-    const status = doc.createElement('span');
-    status.setAttribute('role', 'status');
-    const previous = doc.createElement('button');
-    previous.type = 'button';
-    previous.textContent = t('pager.previous');
-    const next = doc.createElement('button');
-    next.type = 'button';
-    next.textContent = t('pager.next');
-    const draw = () => {
-      body.replaceChildren();
-      for (let i = 0; i < pageSize; i++) {
-        const n = (page - 1) * pageSize + i + 1;
-        const row = body.insertRow();
-        row.insertCell().textContent = `Product ${n}`;
-        row.insertCell().textContent = String(5 + (n % 25));
-      }
-      status.textContent = t('pager.status', { page, pages });
-    };
-    previous.addEventListener('click', () => {
+    let query = '';
+    const products = Array.from({ length: pageSize * pages }, (_, i) => ({
+      id: i + 1,
+      name: `Product ${i + 1}`,
+      price: 5 + ((i + 1) % 25),
+    }));
+    const build = () =>
+      createGrid<(typeof products)[number]>({
+        batching: 'sync',
+        getRowId: (row) => String(row.id),
+        defaultColDef: { sortable: true },
+        rows: products
+          .filter((p) => p.name.toLowerCase().includes(query.toLowerCase()))
+          .slice((page - 1) * pageSize, page * pageSize),
+        columns: [
+          { id: 'name', field: 'name', header: t('column.name') },
+          { id: 'price', field: 'price', header: t('column.price') },
+        ],
+      });
+
+    const demo = mountGridDemo(target, {
+      grid: build(),
+      label: 'Products',
+      height: 300,
+      selection: 'single',
+      editable: [],
+      hideStatus: true,
+    });
+    demo.root.setAttribute('data-war-grid-root', '');
+    locale.bindRoot(demo.root);
+
+    demo.select(
+      'Locale',
+      Object.keys(catalogs)
+        .concat('en-US')
+        .sort()
+        .map((tag) => [tag, tag] as const),
+      (tag) => {
+        locale.setLocale(tag);
+        update();
+      },
+      'en-US',
+    );
+    demo.toggle('Show raw string keys', false, (on) => {
+      locale.setRawKeys(on);
+      update();
+    });
+    const filter = demo.input('Filter', { type: 'text' }, (text) => {
+      query = text;
+      page = 1;
+      update();
+    });
+    const menu = demo.button('', () => undefined);
+    const previous = demo.button('', () => {
       page = Math.max(1, page - 1);
-      draw();
+      update();
     });
-    next.addEventListener('click', () => {
+    const status = demo.output('Page status', '', 'Pager');
+    const next = demo.button('', () => {
       page = Math.min(pages, page + 1);
-      draw();
+      update();
     });
-    draw();
-    root.append(filter, menu, table, previous, status, next);
-    target.append(root);
+
+    function update() {
+      const tag = locale.getLocale();
+      demo.root.dir = tag.startsWith('ar') ? 'rtl' : 'ltr';
+      filter.placeholder = t('filter.placeholder');
+      filter.setAttribute('aria-label', t('filter.aria'));
+      menu.textContent = t('menu.open');
+      previous.textContent = t('pager.previous');
+      next.textContent = t('pager.next');
+      status.value = t('pager.status', { page, pages });
+      demo.setGrid(build());
+    }
+    update();
   },
 } satisfies Example;
