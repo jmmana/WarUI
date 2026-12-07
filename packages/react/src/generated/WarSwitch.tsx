@@ -41,6 +41,23 @@ type NativeElement = HTMLElement & {
         state: 'on' | 'off' | 'mixed';
       }) => boolean | Promise<boolean>)
     | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  onLabel?: string;
+  offLabel?: string;
+  onIcon?: string;
+  offIcon?: string;
+  labelPosition?: 'start' | 'end' | 'top' | 'bottom';
+  description?: string;
+  color?: string;
+  shape?: 'pill' | 'square' | 'rounded';
+  thumbTemplate?: ((state: string) => string) | undefined;
+  loading?: boolean;
+  variant?: 'switch' | 'row' | 'segmented';
+  options?: string;
+  animation?: 'none' | 'slide' | 'fade';
+  duration?: number;
+  tooltip?: string;
+  helpText?: string;
   keymap?: string;
   enterToggles?: boolean;
   draggable?: boolean;
@@ -87,6 +104,23 @@ export interface WarSwitchProps extends Omit<
   | 'confirmChange'
   | 'confirmMessage'
   | 'confirmHandler'
+  | 'density'
+  | 'onLabel'
+  | 'offLabel'
+  | 'onIcon'
+  | 'offIcon'
+  | 'labelPosition'
+  | 'description'
+  | 'color'
+  | 'shape'
+  | 'thumbTemplate'
+  | 'loading'
+  | 'variant'
+  | 'options'
+  | 'animation'
+  | 'duration'
+  | 'tooltip'
+  | 'helpText'
   | 'keymap'
   | 'enterToggles'
   | 'draggable'
@@ -138,6 +172,23 @@ export interface WarSwitchProps extends Omit<
         state: 'on' | 'off' | 'mixed';
       }) => boolean | Promise<boolean>)
     | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  onLabel?: string;
+  offLabel?: string;
+  onIcon?: string;
+  offIcon?: string;
+  labelPosition?: 'start' | 'end' | 'top' | 'bottom';
+  description?: string;
+  color?: string;
+  shape?: 'pill' | 'square' | 'rounded';
+  thumbTemplate?: ((state: string) => string) | undefined;
+  loading?: boolean;
+  variant?: 'switch' | 'row' | 'segmented';
+  options?: string;
+  animation?: 'none' | 'slide' | 'fade';
+  duration?: number;
+  tooltip?: string;
+  helpText?: string;
   keymap?: string;
   enterToggles?: boolean;
   draggable?: boolean;
@@ -210,6 +261,23 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       confirmChange,
       confirmMessage,
       confirmHandler,
+      density,
+      onLabel,
+      offLabel,
+      onIcon,
+      offIcon,
+      labelPosition,
+      description,
+      color,
+      shape,
+      thumbTemplate,
+      loading,
+      variant,
+      options,
+      animation,
+      duration,
+      tooltip,
+      helpText,
       keymap,
       enterToggles,
       draggable,
@@ -264,6 +332,23 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       if (confirmChange !== undefined) node.confirmChange = confirmChange;
       if (confirmMessage !== undefined) node.confirmMessage = confirmMessage;
       if (confirmHandler !== undefined) node.confirmHandler = confirmHandler;
+      if (density !== undefined) node.density = density;
+      if (onLabel !== undefined) node.onLabel = onLabel;
+      if (offLabel !== undefined) node.offLabel = offLabel;
+      if (onIcon !== undefined) node.onIcon = onIcon;
+      if (offIcon !== undefined) node.offIcon = offIcon;
+      if (labelPosition !== undefined) node.labelPosition = labelPosition;
+      if (description !== undefined) node.description = description;
+      if (color !== undefined) node.color = color;
+      if (shape !== undefined) node.shape = shape;
+      if (thumbTemplate !== undefined) node.thumbTemplate = thumbTemplate;
+      if (loading !== undefined) node.loading = loading;
+      if (variant !== undefined) node.variant = variant;
+      if (options !== undefined) node.options = options;
+      if (animation !== undefined) node.animation = animation;
+      if (duration !== undefined) node.duration = duration;
+      if (tooltip !== undefined) node.tooltip = tooltip;
+      if (helpText !== undefined) node.helpText = helpText;
       if (keymap !== undefined) node.keymap = keymap;
       if (enterToggles !== undefined) node.enterToggles = enterToggles;
       if (draggable !== undefined) node.draggable = draggable;

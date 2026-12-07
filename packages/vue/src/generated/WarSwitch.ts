@@ -40,6 +40,23 @@ type NativeElement = HTMLElement & {
         state: 'on' | 'off' | 'mixed';
       }) => boolean | Promise<boolean>)
     | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  onLabel?: string;
+  offLabel?: string;
+  onIcon?: string;
+  offIcon?: string;
+  labelPosition?: 'start' | 'end' | 'top' | 'bottom';
+  description?: string;
+  color?: string;
+  shape?: 'pill' | 'square' | 'rounded';
+  thumbTemplate?: ((state: string) => string) | undefined;
+  loading?: boolean;
+  variant?: 'switch' | 'row' | 'segmented';
+  options?: string;
+  animation?: 'none' | 'slide' | 'fade';
+  duration?: number;
+  tooltip?: string;
+  helpText?: string;
   keymap?: string;
   enterToggles?: boolean;
   draggable?: boolean;
@@ -105,6 +122,33 @@ export const WarSwitch = defineComponent({
         | undefined
       >,
     },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    onLabel: String,
+    offLabel: String,
+    onIcon: String,
+    offIcon: String,
+    labelPosition: {
+      type: null as unknown as PropType<'start' | 'end' | 'top' | 'bottom'>,
+    },
+    description: String,
+    color: String,
+    shape: { type: null as unknown as PropType<'pill' | 'square' | 'rounded'> },
+    thumbTemplate: {
+      type: null as unknown as PropType<
+        ((state: string) => string) | undefined
+      >,
+    },
+    loading: { type: Boolean, default: undefined },
+    variant: {
+      type: null as unknown as PropType<'switch' | 'row' | 'segmented'>,
+    },
+    options: String,
+    animation: { type: null as unknown as PropType<'none' | 'slide' | 'fade'> },
+    duration: Number,
+    tooltip: String,
+    helpText: String,
     keymap: String,
     enterToggles: { type: Boolean, default: undefined },
     draggable: { type: Boolean, default: undefined },
@@ -196,6 +240,26 @@ export const WarSwitch = defineComponent({
           node.confirmMessage = props.confirmMessage;
         if (props.confirmHandler !== undefined)
           node.confirmHandler = props.confirmHandler;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.onLabel !== undefined) node.onLabel = props.onLabel;
+        if (props.offLabel !== undefined) node.offLabel = props.offLabel;
+        if (props.onIcon !== undefined) node.onIcon = props.onIcon;
+        if (props.offIcon !== undefined) node.offIcon = props.offIcon;
+        if (props.labelPosition !== undefined)
+          node.labelPosition = props.labelPosition;
+        if (props.description !== undefined)
+          node.description = props.description;
+        if (props.color !== undefined) node.color = props.color;
+        if (props.shape !== undefined) node.shape = props.shape;
+        if (props.thumbTemplate !== undefined)
+          node.thumbTemplate = props.thumbTemplate;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.options !== undefined) node.options = props.options;
+        if (props.animation !== undefined) node.animation = props.animation;
+        if (props.duration !== undefined) node.duration = props.duration;
+        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.helpText !== undefined) node.helpText = props.helpText;
         if (props.keymap !== undefined) node.keymap = props.keymap;
         if (props.enterToggles !== undefined)
           node.enterToggles = props.enterToggles;
