@@ -24,7 +24,7 @@ test('patterns map the on and off values', async () => {
 test('history, undo and local stats are recorded', async () => {
   const el = await make({ trackHistory: true });
   const seen: unknown[] = [];
-  el.addEventListener('war-interaction', (e) => seen.push((e as CustomEvent<{ cause: string }>).detail.cause));
+  el.addEventListener('war-interaction', (e) => seen.push((e as unknown as CustomEvent<{ cause: string }>).detail.cause));
   el.setChecked(true);
   el.setChecked(false);
   expect(el.history).toHaveLength(2);
