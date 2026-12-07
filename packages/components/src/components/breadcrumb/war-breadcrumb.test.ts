@@ -402,3 +402,128 @@ test('BREA-A03-F09/F10: animation and hidden preview', async () => {
   );
   t.remove();
 });
+
+const nav = [
+  { label: 'Home', href: '/' },
+  { label: 'Docs', href: '/docs' },
+  { label: 'API', href: '/docs/api' },
+];
+async function navTrail(props: Partial<WarBreadcrumb>): Promise<WarBreadcrumb> {
+  const trail = document.createElement('war-breadcrumb');
+  trail.items = nav;
+  Object.assign(trail, props);
+  document.body.append(trail);
+  await trail.updateComplete;
+  return trail;
+}
+const link = (t: WarBreadcrumb, i: number) =>
+  t.shadowRoot!.querySelectorAll<HTMLAnchorElement>('a')[i]!;
+
+test('BREA-A04-F01/F02: intercepted click calls the router; cancel stops it', async () => {
+  const calls: (string | undefined)[] = [];
+  const t = await navTrail({
+    interceptLinks: true,
+    router: (href) => calls.push(href),
+  });
+  const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+  link(t, 0).dispatchEvent(click);
+  await Promise.resolve();
+  expect(click.defaultPrevented).toBe(true);
+  expect(calls).toEqual(['/']);
+  t.addEventListener('war-breadcrumb-item-click', (e) => e.preventDefault());
+  link(t, 1).dispatchEvent(
+    new MouseEvent('click', { bubbles: true, cancelable: true }),
+  );
+  await Promise.resolve();
+  expect(calls).toEqual(['/']);
+  t.remove();
+});
+
+test('BREA-A04-F03/F10: modified clicks are left to the browser; target and rel apply', async () => {
+  const t = await navTrail({ interceptLinks: true, openInNewTab: true });
+  expect(link(t, 0).getAttribute('target')).toBe('_blank');
+  expect(link(t, 0).getAttribute('rel')).toContain('noopener');
+  t.openInNewTab = false;
+  await t.updateComplete;
+  const click = new MouseEvent('click', {
+    bubbles: true,
+    cancelable: true,
+    ctrlKey: true,
+  });
+  link(t, 0).dispatchEvent(click);
+  expect(click.defaultPrevented).toBe(false);
+  t.remove();
+});
+
+test('BREA-A04-F04/F05/F11: auto current, go up and programmatic changes', async () => {
+  const t = await navTrail({
+    autoCurrent: true,
+    address: '/docs/guide',
+    matchMode: 'prefix',
+  });
+  expect(t.shadowRoot!.querySelector('[aria-current]')!.textContent).toContain(
+    'Docs',
+  );
+  expect(t.canGoUp).toBe(true);
+  t.autoCurrent = false;
+  t.address = '';
+  await t.updateComplete;
+  t.currentIndex = 0;
+  expect(t.canGoUp).toBe(false);
+  expect(await t.goUp()).toBe(false);
+  t.push({ label: 'Guide', href: '/docs/guide' });
+  await t.updateComplete;
+  expect(t.getTrail()).toHaveLength(4);
+  t.replaceLast({ label: 'Intro', href: '/docs/intro' });
+  await t.updateComplete;
+  expect(t.getTrail().at(-1)!.label).toBe('Intro');
+  expect(await t.navigateTo(1)).toBe(true);
+  t.remove();
+});
+
+test('BREA-A04-F06/F07: guard waits and can block; history is synced', async () => {
+  let release!: (value: boolean) => void;
+  const t = await navTrail({
+    beforeNavigate: () =>
+      new Promise<boolean>((resolve) => (release = resolve)),
+    syncHistory: true,
+  });
+  const pending = t.navigateTo(0);
+  expect(t.guardPending).toBe(true);
+  release(false);
+  expect(await pending).toBe(false);
+  expect(t.guardPending).toBe(false);
+  t.beforeNavigate = () => true;
+  expect(await t.navigateTo(1)).toBe(true);
+  expect(t.historyState).toEqual({ breadcrumbIndex: 1 });
+  window.dispatchEvent(
+    new PopStateEvent('popstate', { state: { breadcrumbIndex: 0 } }),
+  );
+  expect(t.currentIndex).toBe(0);
+  t.remove();
+});
+
+test('BREA-A04-F08/F09: prefetch once per item and external marks', async () => {
+  const t = await navTrail({
+    prefetch: true,
+    prefetchDelay: 0,
+    externalIcon: true,
+  });
+  t.items = [
+    ...nav.slice(0, 2),
+    { label: 'Out', href: 'https://example.org/x' },
+    { label: 'End' },
+  ];
+  await t.updateComplete;
+  const seen: string[] = [];
+  t.addEventListener('war-breadcrumb-prefetch', (e) =>
+    seen.push((e as CustomEvent<{ href: string }>).detail.href),
+  );
+  link(t, 0).dispatchEvent(new Event('pointerenter'));
+  link(t, 0).dispatchEvent(new Event('pointerenter'));
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(seen).toEqual(['/']);
+  expect(link(t, 2).getAttribute('rel')).toContain('noreferrer');
+  expect(t.shadowRoot!.querySelector('[part="external"]')).not.toBeNull();
+  t.remove();
+});
