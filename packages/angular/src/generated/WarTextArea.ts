@@ -162,6 +162,72 @@ type NativeElement = HTMLElement & {
   ariaLabelledby?: string | null;
   locale?: string;
   i18n?: WarTextAreaStrings | undefined;
+  historyLimit?: number;
+  historyControls?: boolean;
+  historyProgrammatic?: 'record' | 'preserve' | 'reset';
+  triggers?:
+    | readonly (
+        | string
+        | {
+            trigger: string;
+            items?: readonly {
+              id: string;
+              label: string;
+              value?: string;
+              description?: string;
+              trigger?: string;
+              data?: Record<string, unknown>;
+            }[];
+            allowSpaces?: boolean;
+            minQueryLength?: number;
+          }
+      )[]
+    | string;
+  mentions?: readonly {
+    id: string;
+    label: string;
+    value?: string;
+    description?: string;
+    trigger?: string;
+    data?: Record<string, unknown>;
+  }[];
+  emojiPicker?: boolean;
+  emojiSkinTone?: number;
+  snippets?: readonly {
+    id: string;
+    label: string;
+    body: string;
+    shortcut?: string;
+    description?: string;
+  }[];
+  findEnabled?: boolean;
+  shortcuts?: boolean;
+  continueLists?: boolean;
+  tabBehavior?: 'focus' | 'indent';
+  spellcheck?: boolean;
+  autocorrect?: boolean;
+  autocapitalize?: 'off' | 'none' | 'sentences' | 'words' | 'characters';
+  autocomplete?: string;
+  codeMode?: boolean;
+  pasteRules?:
+    | {
+        trim?: boolean;
+        normalizeLineEndings?: 'lf' | 'crlf' | boolean;
+        stripControlChars?: boolean;
+        collapseWhitespace?: boolean;
+        stripHtml?: boolean;
+        smartQuotesToPlain?: boolean;
+        maxLength?: number;
+        notice?: string;
+      }
+    | undefined;
+  dropText?: boolean;
+  acceptFiles?: string;
+  maxDropFileSize?: number;
+  typography?: boolean;
+  typographyLocale?: string;
+  dictation?: boolean;
+  readAloud?: boolean;
 };
 
 @Component({
@@ -186,6 +252,17 @@ type NativeElement = HTMLElement & {
       (war-text-area-reset)="handleonTextAreaReset($event)"
       (war-text-area-resize)="handleonTextAreaResize($event)"
       (war-text-area-validate)="handleonTextAreaValidate($event)"
+      (war-text-area-history)="handleonTextAreaHistory($event)"
+      (war-text-area-mention-query)="handleonTextAreaMentionQuery($event)"
+      (war-text-area-mention-select)="handleonTextAreaMentionSelect($event)"
+      (war-text-area-emoji-select)="handleonTextAreaEmojiSelect($event)"
+      (war-text-area-snippet-insert)="handleonTextAreaSnippetInsert($event)"
+      (war-text-area-find)="handleonTextAreaFind($event)"
+      (war-text-area-replace)="handleonTextAreaReplace($event)"
+      (war-text-area-paste)="handleonTextAreaPaste($event)"
+      (war-text-area-drop)="handleonTextAreaDrop($event)"
+      (war-text-area-dictation)="handleonTextAreaDictation($event)"
+      (war-text-area-speak)="handleonTextAreaSpeak($event)"
       (focusout)="onTouched()"
     >
     </war-text-area>
@@ -345,6 +422,80 @@ export class WarTextArea implements ControlValueAccessor {
   readonly ariaLabelledby = input<string | null>();
   readonly locale = input<string>();
   readonly i18n = input<WarTextAreaStrings | undefined>();
+  readonly historyLimit = input<number>();
+  readonly historyControls = input<boolean>();
+  readonly historyProgrammatic = input<'record' | 'preserve' | 'reset'>();
+  readonly triggers = input<
+    | readonly (
+        | string
+        | {
+            trigger: string;
+            items?: readonly {
+              id: string;
+              label: string;
+              value?: string;
+              description?: string;
+              trigger?: string;
+              data?: Record<string, unknown>;
+            }[];
+            allowSpaces?: boolean;
+            minQueryLength?: number;
+          }
+      )[]
+    | string
+  >();
+  readonly mentions = input<
+    readonly {
+      id: string;
+      label: string;
+      value?: string;
+      description?: string;
+      trigger?: string;
+      data?: Record<string, unknown>;
+    }[]
+  >();
+  readonly emojiPicker = input<boolean>();
+  readonly emojiSkinTone = input<number>();
+  readonly snippets = input<
+    readonly {
+      id: string;
+      label: string;
+      body: string;
+      shortcut?: string;
+      description?: string;
+    }[]
+  >();
+  readonly findEnabled = input<boolean>();
+  readonly shortcuts = input<boolean>();
+  readonly continueLists = input<boolean>();
+  readonly tabBehavior = input<'focus' | 'indent'>();
+  readonly spellcheck = input<boolean>();
+  readonly autocorrect = input<boolean>();
+  readonly autocapitalize = input<
+    'off' | 'none' | 'sentences' | 'words' | 'characters'
+  >();
+  readonly autocomplete = input<string>();
+  readonly codeMode = input<boolean>();
+  readonly pasteRules = input<
+    | {
+        trim?: boolean;
+        normalizeLineEndings?: 'lf' | 'crlf' | boolean;
+        stripControlChars?: boolean;
+        collapseWhitespace?: boolean;
+        stripHtml?: boolean;
+        smartQuotesToPlain?: boolean;
+        maxLength?: number;
+        notice?: string;
+      }
+    | undefined
+  >();
+  readonly dropText = input<boolean>();
+  readonly acceptFiles = input<string>();
+  readonly maxDropFileSize = input<number>();
+  readonly typography = input<boolean>();
+  readonly typographyLocale = input<string>();
+  readonly dictation = input<boolean>();
+  readonly readAloud = input<boolean>();
   readonly textAreaInput = output<CustomEvent<unknown>>();
   readonly textAreaChange = output<CustomEvent<unknown>>();
   readonly textAreaFocus = output<CustomEvent<unknown>>();
@@ -353,6 +504,17 @@ export class WarTextArea implements ControlValueAccessor {
   readonly textAreaReset = output<CustomEvent<unknown>>();
   readonly textAreaResize = output<CustomEvent<unknown>>();
   readonly textAreaValidate = output<CustomEvent<unknown>>();
+  readonly textAreaHistory = output<CustomEvent<unknown>>();
+  readonly textAreaMentionQuery = output<CustomEvent<unknown>>();
+  readonly textAreaMentionSelect = output<CustomEvent<unknown>>();
+  readonly textAreaEmojiSelect = output<CustomEvent<unknown>>();
+  readonly textAreaSnippetInsert = output<CustomEvent<unknown>>();
+  readonly textAreaFind = output<CustomEvent<unknown>>();
+  readonly textAreaReplace = output<CustomEvent<unknown>>();
+  readonly textAreaPaste = output<CustomEvent<unknown>>();
+  readonly textAreaDrop = output<CustomEvent<unknown>>();
+  readonly textAreaDictation = output<CustomEvent<unknown>>();
+  readonly textAreaSpeak = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -486,6 +648,60 @@ export class WarTextArea implements ControlValueAccessor {
       if (locale !== undefined) control.locale = locale;
       const i18n = this.i18n();
       if (i18n !== undefined) control.i18n = i18n;
+      const historyLimit = this.historyLimit();
+      if (historyLimit !== undefined) control.historyLimit = historyLimit;
+      const historyControls = this.historyControls();
+      if (historyControls !== undefined)
+        control.historyControls = historyControls;
+      const historyProgrammatic = this.historyProgrammatic();
+      if (historyProgrammatic !== undefined)
+        control.historyProgrammatic = historyProgrammatic;
+      const triggers = this.triggers();
+      if (triggers !== undefined) control.triggers = triggers;
+      const mentions = this.mentions();
+      if (mentions !== undefined) control.mentions = mentions;
+      const emojiPicker = this.emojiPicker();
+      if (emojiPicker !== undefined) control.emojiPicker = emojiPicker;
+      const emojiSkinTone = this.emojiSkinTone();
+      if (emojiSkinTone !== undefined) control.emojiSkinTone = emojiSkinTone;
+      const snippets = this.snippets();
+      if (snippets !== undefined) control.snippets = snippets;
+      const findEnabled = this.findEnabled();
+      if (findEnabled !== undefined) control.findEnabled = findEnabled;
+      const shortcuts = this.shortcuts();
+      if (shortcuts !== undefined) control.shortcuts = shortcuts;
+      const continueLists = this.continueLists();
+      if (continueLists !== undefined) control.continueLists = continueLists;
+      const tabBehavior = this.tabBehavior();
+      if (tabBehavior !== undefined) control.tabBehavior = tabBehavior;
+      const spellcheck = this.spellcheck();
+      if (spellcheck !== undefined) control.spellcheck = spellcheck;
+      const autocorrect = this.autocorrect();
+      if (autocorrect !== undefined) control.autocorrect = autocorrect;
+      const autocapitalize = this.autocapitalize();
+      if (autocapitalize !== undefined) control.autocapitalize = autocapitalize;
+      const autocomplete = this.autocomplete();
+      if (autocomplete !== undefined) control.autocomplete = autocomplete;
+      const codeMode = this.codeMode();
+      if (codeMode !== undefined) control.codeMode = codeMode;
+      const pasteRules = this.pasteRules();
+      if (pasteRules !== undefined) control.pasteRules = pasteRules;
+      const dropText = this.dropText();
+      if (dropText !== undefined) control.dropText = dropText;
+      const acceptFiles = this.acceptFiles();
+      if (acceptFiles !== undefined) control.acceptFiles = acceptFiles;
+      const maxDropFileSize = this.maxDropFileSize();
+      if (maxDropFileSize !== undefined)
+        control.maxDropFileSize = maxDropFileSize;
+      const typography = this.typography();
+      if (typography !== undefined) control.typography = typography;
+      const typographyLocale = this.typographyLocale();
+      if (typographyLocale !== undefined)
+        control.typographyLocale = typographyLocale;
+      const dictation = this.dictation();
+      if (dictation !== undefined) control.dictation = dictation;
+      const readAloud = this.readAloud();
+      if (readAloud !== undefined) control.readAloud = readAloud;
     });
   }
 
@@ -555,5 +771,71 @@ export class WarTextArea implements ControlValueAccessor {
     const customEvent = event as CustomEvent<unknown>;
 
     this.textAreaValidate.emit(customEvent);
+  }
+
+  protected handleonTextAreaHistory(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaHistory.emit(customEvent);
+  }
+
+  protected handleonTextAreaMentionQuery(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaMentionQuery.emit(customEvent);
+  }
+
+  protected handleonTextAreaMentionSelect(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaMentionSelect.emit(customEvent);
+  }
+
+  protected handleonTextAreaEmojiSelect(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaEmojiSelect.emit(customEvent);
+  }
+
+  protected handleonTextAreaSnippetInsert(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaSnippetInsert.emit(customEvent);
+  }
+
+  protected handleonTextAreaFind(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaFind.emit(customEvent);
+  }
+
+  protected handleonTextAreaReplace(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaReplace.emit(customEvent);
+  }
+
+  protected handleonTextAreaPaste(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaPaste.emit(customEvent);
+  }
+
+  protected handleonTextAreaDrop(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaDrop.emit(customEvent);
+  }
+
+  protected handleonTextAreaDictation(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaDictation.emit(customEvent);
+  }
+
+  protected handleonTextAreaSpeak(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.textAreaSpeak.emit(customEvent);
   }
 }

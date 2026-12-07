@@ -157,6 +157,72 @@ type NativeElement = HTMLElement & {
   ariaLabelledby?: string | null;
   locale?: string;
   i18n?: WarTextAreaStrings | undefined;
+  historyLimit?: number;
+  historyControls?: boolean;
+  historyProgrammatic?: 'record' | 'preserve' | 'reset';
+  triggers?:
+    | readonly (
+        | string
+        | {
+            trigger: string;
+            items?: readonly {
+              id: string;
+              label: string;
+              value?: string;
+              description?: string;
+              trigger?: string;
+              data?: Record<string, unknown>;
+            }[];
+            allowSpaces?: boolean;
+            minQueryLength?: number;
+          }
+      )[]
+    | string;
+  mentions?: readonly {
+    id: string;
+    label: string;
+    value?: string;
+    description?: string;
+    trigger?: string;
+    data?: Record<string, unknown>;
+  }[];
+  emojiPicker?: boolean;
+  emojiSkinTone?: number;
+  snippets?: readonly {
+    id: string;
+    label: string;
+    body: string;
+    shortcut?: string;
+    description?: string;
+  }[];
+  findEnabled?: boolean;
+  shortcuts?: boolean;
+  continueLists?: boolean;
+  tabBehavior?: 'focus' | 'indent';
+  spellcheck?: boolean;
+  autocorrect?: boolean;
+  autocapitalize?: 'off' | 'none' | 'sentences' | 'words' | 'characters';
+  autocomplete?: string;
+  codeMode?: boolean;
+  pasteRules?:
+    | {
+        trim?: boolean;
+        normalizeLineEndings?: 'lf' | 'crlf' | boolean;
+        stripControlChars?: boolean;
+        collapseWhitespace?: boolean;
+        stripHtml?: boolean;
+        smartQuotesToPlain?: boolean;
+        maxLength?: number;
+        notice?: string;
+      }
+    | undefined;
+  dropText?: boolean;
+  acceptFiles?: string;
+  maxDropFileSize?: number;
+  typography?: boolean;
+  typographyLocale?: string;
+  dictation?: boolean;
+  readAloud?: boolean;
 };
 
 export const WarTextArea = defineComponent({
@@ -336,6 +402,92 @@ export const WarTextArea = defineComponent({
     ariaLabelledby: { type: null as unknown as PropType<string | null> },
     locale: String,
     i18n: { type: null as unknown as PropType<WarTextAreaStrings | undefined> },
+    historyLimit: Number,
+    historyControls: { type: Boolean, default: undefined },
+    historyProgrammatic: {
+      type: null as unknown as PropType<'record' | 'preserve' | 'reset'>,
+    },
+    triggers: {
+      type: null as unknown as PropType<
+        | readonly (
+            | string
+            | {
+                trigger: string;
+                items?: readonly {
+                  id: string;
+                  label: string;
+                  value?: string;
+                  description?: string;
+                  trigger?: string;
+                  data?: Record<string, unknown>;
+                }[];
+                allowSpaces?: boolean;
+                minQueryLength?: number;
+              }
+          )[]
+        | string
+      >,
+    },
+    mentions: {
+      type: null as unknown as PropType<
+        readonly {
+          id: string;
+          label: string;
+          value?: string;
+          description?: string;
+          trigger?: string;
+          data?: Record<string, unknown>;
+        }[]
+      >,
+    },
+    emojiPicker: { type: Boolean, default: undefined },
+    emojiSkinTone: Number,
+    snippets: {
+      type: null as unknown as PropType<
+        readonly {
+          id: string;
+          label: string;
+          body: string;
+          shortcut?: string;
+          description?: string;
+        }[]
+      >,
+    },
+    findEnabled: { type: Boolean, default: undefined },
+    shortcuts: { type: Boolean, default: undefined },
+    continueLists: { type: Boolean, default: undefined },
+    tabBehavior: { type: null as unknown as PropType<'focus' | 'indent'> },
+    spellcheck: { type: Boolean, default: undefined },
+    autocorrect: { type: Boolean, default: undefined },
+    autocapitalize: {
+      type: null as unknown as PropType<
+        'off' | 'none' | 'sentences' | 'words' | 'characters'
+      >,
+    },
+    autocomplete: String,
+    codeMode: { type: Boolean, default: undefined },
+    pasteRules: {
+      type: null as unknown as PropType<
+        | {
+            trim?: boolean;
+            normalizeLineEndings?: 'lf' | 'crlf' | boolean;
+            stripControlChars?: boolean;
+            collapseWhitespace?: boolean;
+            stripHtml?: boolean;
+            smartQuotesToPlain?: boolean;
+            maxLength?: number;
+            notice?: string;
+          }
+        | undefined
+      >,
+    },
+    dropText: { type: Boolean, default: undefined },
+    acceptFiles: String,
+    maxDropFileSize: Number,
+    typography: { type: Boolean, default: undefined },
+    typographyLocale: String,
+    dictation: { type: Boolean, default: undefined },
+    readAloud: { type: Boolean, default: undefined },
   },
   emits: {
     'text-area-input': (event: CustomEvent<unknown>) =>
@@ -353,6 +505,28 @@ export const WarTextArea = defineComponent({
     'text-area-resize': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'text-area-validate': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-history': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-mention-query': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-mention-select': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-emoji-select': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-snippet-insert': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-find': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-replace': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-paste': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-drop': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-dictation': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'text-area-speak': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -440,6 +614,45 @@ export const WarTextArea = defineComponent({
           node.ariaLabelledby = props.ariaLabelledby;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.i18n !== undefined) node.i18n = props.i18n;
+        if (props.historyLimit !== undefined)
+          node.historyLimit = props.historyLimit;
+        if (props.historyControls !== undefined)
+          node.historyControls = props.historyControls;
+        if (props.historyProgrammatic !== undefined)
+          node.historyProgrammatic = props.historyProgrammatic;
+        if (props.triggers !== undefined) node.triggers = props.triggers;
+        if (props.mentions !== undefined) node.mentions = props.mentions;
+        if (props.emojiPicker !== undefined)
+          node.emojiPicker = props.emojiPicker;
+        if (props.emojiSkinTone !== undefined)
+          node.emojiSkinTone = props.emojiSkinTone;
+        if (props.snippets !== undefined) node.snippets = props.snippets;
+        if (props.findEnabled !== undefined)
+          node.findEnabled = props.findEnabled;
+        if (props.shortcuts !== undefined) node.shortcuts = props.shortcuts;
+        if (props.continueLists !== undefined)
+          node.continueLists = props.continueLists;
+        if (props.tabBehavior !== undefined)
+          node.tabBehavior = props.tabBehavior;
+        if (props.spellcheck !== undefined) node.spellcheck = props.spellcheck;
+        if (props.autocorrect !== undefined)
+          node.autocorrect = props.autocorrect;
+        if (props.autocapitalize !== undefined)
+          node.autocapitalize = props.autocapitalize;
+        if (props.autocomplete !== undefined)
+          node.autocomplete = props.autocomplete;
+        if (props.codeMode !== undefined) node.codeMode = props.codeMode;
+        if (props.pasteRules !== undefined) node.pasteRules = props.pasteRules;
+        if (props.dropText !== undefined) node.dropText = props.dropText;
+        if (props.acceptFiles !== undefined)
+          node.acceptFiles = props.acceptFiles;
+        if (props.maxDropFileSize !== undefined)
+          node.maxDropFileSize = props.maxDropFileSize;
+        if (props.typography !== undefined) node.typography = props.typography;
+        if (props.typographyLocale !== undefined)
+          node.typographyLocale = props.typographyLocale;
+        if (props.dictation !== undefined) node.dictation = props.dictation;
+        if (props.readAloud !== undefined) node.readAloud = props.readAloud;
       },
       { flush: 'post' },
     );
@@ -473,6 +686,39 @@ export const WarTextArea = defineComponent({
           },
           'on:war-text-area-validate': (event: CustomEvent<unknown>) => {
             emit('text-area-validate', event);
+          },
+          'on:war-text-area-history': (event: CustomEvent<unknown>) => {
+            emit('text-area-history', event);
+          },
+          'on:war-text-area-mention-query': (event: CustomEvent<unknown>) => {
+            emit('text-area-mention-query', event);
+          },
+          'on:war-text-area-mention-select': (event: CustomEvent<unknown>) => {
+            emit('text-area-mention-select', event);
+          },
+          'on:war-text-area-emoji-select': (event: CustomEvent<unknown>) => {
+            emit('text-area-emoji-select', event);
+          },
+          'on:war-text-area-snippet-insert': (event: CustomEvent<unknown>) => {
+            emit('text-area-snippet-insert', event);
+          },
+          'on:war-text-area-find': (event: CustomEvent<unknown>) => {
+            emit('text-area-find', event);
+          },
+          'on:war-text-area-replace': (event: CustomEvent<unknown>) => {
+            emit('text-area-replace', event);
+          },
+          'on:war-text-area-paste': (event: CustomEvent<unknown>) => {
+            emit('text-area-paste', event);
+          },
+          'on:war-text-area-drop': (event: CustomEvent<unknown>) => {
+            emit('text-area-drop', event);
+          },
+          'on:war-text-area-dictation': (event: CustomEvent<unknown>) => {
+            emit('text-area-dictation', event);
+          },
+          'on:war-text-area-speak': (event: CustomEvent<unknown>) => {
+            emit('text-area-speak', event);
           },
         },
         [...(slots.default?.() ?? [])],
