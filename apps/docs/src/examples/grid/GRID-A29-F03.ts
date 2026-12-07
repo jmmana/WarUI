@@ -85,7 +85,9 @@ export default {
         render(cell, row.description, mode);
       };
     };
-    let draw: (cell: HTMLElement, row: Description) => void;
+    let draw = (cell: HTMLElement, row: Description) => {
+      cell.textContent = row.description;
+    };
 
     const grid = createGrid<Description>({
       batching: 'sync',
@@ -128,7 +130,7 @@ export default {
       },
       mode,
     );
-    demo.select(
+    const sanitizerSelect = demo.select(
       'Sanitizer',
       [
         ['built-in', 'Built-in'],
@@ -141,6 +143,7 @@ export default {
       },
       sanitizer,
     );
+    sanitizerSelect.setAttribute('aria-label', 'Sanitizer');
     demo.toggle('Allow strong', true, (on) => {
       strong = on;
       apply();

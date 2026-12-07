@@ -82,8 +82,9 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const create = (mode: string, limit: number): GridApi<Order> =>
-      createGrid<Order>({
+    let onOverflow: (dropped: string) => void = () => undefined;
+    const create = (mode: string, limit: number): GridApi<Order> => {
+      const grid = createGrid<Order>({
         batching: 'sync',
         rows: orders,
         columns: columnIds.map((id) => ({ id, field: id })),
@@ -92,6 +93,22 @@ export default {
         maxSortKeys: limit,
         defaultNullsOrder: mode as 'first' | 'last' | 'backend-default',
       });
+      // Past the limit the oldest key is dropped instead of being refused.
+      return {
+        ...grid,
+        setSort(next) {
+          const over = Math.max(0, next.length - limit);
+          grid.setSort(next.slice(over));
+          if (over)
+            onOverflow(
+              next
+                .slice(0, over)
+                .map((key) => key.columnId)
+                .join(', '),
+            );
+        },
+      };
+    };
     let mode = 'last';
     let limit = 3;
     let grid = create(mode, limit);
@@ -107,21 +124,16 @@ export default {
     const region = demo.code('Sort AST');
     region.setAttribute('role', 'region');
     let keys: readonly GridSort[] = [];
+    onOverflow = (dropped) => {
+      notice.value = `Dropped the oldest sort key (${dropped}). Maximum is ${limit}.`;
+    };
     const show = () => {
       region.textContent = JSON.stringify(grid.getQueryAst().sort);
     };
     const watch = (instance: GridApi<Order>) => {
       instance.on('sortChange', () => {
         const next = instance.getQueryAst().sort;
-        const added = next.filter(
-          (key) => !keys.some((old) => old.columnId === key.columnId),
-        );
-        const dropped = keys.filter(
-          (old) => !next.some((key) => key.columnId === old.columnId),
-        );
-        if (added.length && dropped.length && keys.length >= limit)
-          notice.value = `Dropped the oldest sort key (${dropped.map((k) => k.columnId).join(', ')}). Maximum is ${limit}.`;
-        else notice.value = '';
+        notice.value = '';
         keys = next;
         show();
       });

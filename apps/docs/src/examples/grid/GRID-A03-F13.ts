@@ -75,6 +75,8 @@ export default {
         {
           id: 'fullName',
           header: 'Full name',
+          // Marks the column editable; the value setter below does the write.
+          field: 'fullName' as keyof Person & string,
           width: 200,
           valueGetter: (r) => `${r.firstName} ${r.lastName}`,
         },

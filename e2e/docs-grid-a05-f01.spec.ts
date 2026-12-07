@@ -6,7 +6,7 @@ test('shows the query AST updating with grid interactions', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A05-F01/');
-  const panel = page.getByLabel('Query AST');
+  const panel = page.locator('pre[aria-label="Query AST"]');
   await expect(panel).toContainText('"sort":[]');
   await expect(panel).toContainText('"limit":25');
   await page.getByRole('columnheader', { name: 'price' }).click();

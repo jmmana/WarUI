@@ -95,6 +95,7 @@ export default {
       demo.setGrid(build());
     });
     const status = demo.output('Export status', '', 'Export');
+    status.setAttribute('role', 'status');
     demo.button(
       'Export CSV',
       () => {

@@ -20,7 +20,9 @@ test('sorts by several keys with explicit null placement', async ({ page }) => {
 
   await page.getByLabel('Default nulls order').selectOption('first');
   await expect(rows.nth(1)).toContainText('Birch');
-  await expect(page.getByLabel('Sort AST')).toContainText('"nulls":"first"');
+  await expect(page.locator('pre[aria-label="Sort AST"]')).toContainText(
+    '"nulls":"first"',
+  );
 
   await header(/status/).click({ modifiers: ['Shift'] });
   await expect(header(/status/)).toContainText('2');

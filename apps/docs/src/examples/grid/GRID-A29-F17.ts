@@ -11,7 +11,7 @@ const source = `const sensitive = createSensitiveColumns({
   onSensitiveReveal: (event) => audit(event.rowId, event.columnId),
 });
 sensitive.renderCell(cell, rowId, 'ssn', rawValue, 'Ada');
-const columns = sensitive.exportColumns(allColumns, { includeSensitive: false });`;
+const columns = sensitive!.exportColumns(allColumns, { includeSensitive: false });`;
 
 const customers = [
   { id: 'c1', name: 'Ada', ssn: '900-00-0001', email: 'ada@example.test' },
@@ -89,7 +89,7 @@ export default {
     status.setAttribute('aria-label', 'Sensitive status');
     status.setAttribute('aria-live', 'polite');
 
-    let sensitive: ReturnType<typeof createSensitiveColumns>;
+    let sensitive: ReturnType<typeof createSensitiveColumns> | undefined;
     const demo = mountGridDemo<Customer>(target, {
       grid,
       label: 'Customers',
@@ -99,7 +99,8 @@ export default {
       hideStatus: true,
       renderCell(host, row, columnId, value) {
         if (columnId !== 'ssn' && columnId !== 'email') return false;
-        sensitive.renderCell(host, row.id, columnId, value, row.name);
+        // Stays blank until apply() builds the masking engine: never show raw values.
+        sensitive?.renderCell(host, row.id, columnId, value, row.name);
         return true;
       },
     });
@@ -109,7 +110,7 @@ export default {
     preview.setAttribute('aria-label', 'Export and copy preview');
 
     const csv = () => {
-      const cols = sensitive.exportColumns(
+      const cols = sensitive!.exportColumns(
         fields.map((id) => ({ id })),
         { includeSensitive },
       );
@@ -120,7 +121,7 @@ export default {
           line(
             cols.map((c) =>
               String(
-                sensitive.exportValue(c.id, r[c.id as keyof Customer], {
+                sensitive!.exportValue(c.id, r[c.id as keyof Customer], {
                   includeSensitive,
                 }),
               ),

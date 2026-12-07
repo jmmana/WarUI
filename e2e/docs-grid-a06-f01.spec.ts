@@ -18,6 +18,6 @@ test('keeps the rendered row count bounded while scrolling a huge grid', async (
   await page.getByLabel('Row count').selectOption('10000');
   await expect(readout).toContainText('Total rows: 10000');
   await page.getByLabel('Row count').selectOption('100');
-  await page.getByLabel('Virtualization').uncheck();
+  await page.getByLabel('Virtualization', { exact: true }).uncheck();
   await expect(readout).toContainText('rendered: 100');
 });

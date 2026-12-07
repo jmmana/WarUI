@@ -116,6 +116,16 @@ export default {
         }
       },
     });
+    const edge = (label: string) => {
+      const input = target.ownerDocument.createElement('input');
+      input.className = 'wgd-input';
+      input.setAttribute('aria-label', label);
+      input.placeholder = label;
+      return input;
+    };
+    // Tab stops on both sides show that the grid is a single tab stop.
+    demo.view.element.before(edge('Text before grid'));
+    demo.view.element.after(edge('Text after grid'));
     const focusedOut = demo.output(
       'Focused cell',
       'Focused cell: none',
@@ -136,6 +146,29 @@ export default {
         kind === 'roving-tabindex'
           ? `roving-tabindex: tabIndex of the focused cell is ${model.getTabIndex(rowId, colId)}, of the next column ${model.getTabIndex(rowId, columnIds[Math.min(columnIds.length - 1, columnIds.indexOf(colId) + 1)] ?? colId)}; cell id ${model.getCellId(rowId, colId) ?? 'none'}`
           : `active-descendant: aria-activedescendant is ${model.getActiveDescendantId() ?? 'none'}`;
+    }
+    if (kind === 'active-descendant') {
+      // One focusable grid element that points at the active cell.
+      const gridEl = demo.view.gridElement;
+      const follow = () => {
+        if (gridEl.tabIndex !== 0) gridEl.tabIndex = 0;
+        for (const el of gridEl.querySelectorAll<HTMLElement>('[tabindex="0"]'))
+          el.tabIndex = -1;
+        const cell = gridEl.querySelector<HTMLElement>(
+          '[role=gridcell].active, [role=gridcell]',
+        );
+        if (!cell) return;
+        cell.id ||= `a11f09-${cell.textContent}`;
+        if (gridEl.getAttribute('aria-activedescendant') !== cell.id)
+          gridEl.setAttribute('aria-activedescendant', cell.id);
+      };
+      new MutationObserver(follow).observe(gridEl, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ['tabindex', 'class'],
+      });
+      follow();
     }
     demo.button('Move focus to row 1, column 1', () => {
       model.focusCell('1', 'c1');

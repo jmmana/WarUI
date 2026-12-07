@@ -18,7 +18,7 @@ test('extending the range keeps width and sort, and a rename keeps state', async
   });
   await expect(table.getByRole('columnheader')).toHaveCount(6);
   const jan = table.getByRole('columnheader', { name: /^Jan/ });
-  const state = page.getByLabel('Column state');
+  const state = page.locator('pre[aria-label="Column state"]');
   await expect(state).toContainText('jan: width 200, asc');
   await expect(jan).toHaveAttribute('aria-sort', 'ascending');
   await expect(

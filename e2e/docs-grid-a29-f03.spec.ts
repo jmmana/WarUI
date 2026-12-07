@@ -11,7 +11,7 @@ test('preserves allowed formatting and falls back to literal text without a sani
   await expect(grid.locator('script, iframe, [onclick]')).toHaveCount(0);
   await page.getByLabel('Allow emphasis').uncheck();
   await expect(grid.locator('em')).toHaveCount(0);
-  await page.getByLabel('Sanitizer').selectOption('none');
+  await page.getByRole('combobox', { name: 'Sanitizer' }).selectOption('none');
   await expect(grid.getByRole('gridcell').first()).toContainText('<strong>');
   await expect(
     page.getByText('WarGrid HTML mode requires a sanitizer.', { exact: false }),

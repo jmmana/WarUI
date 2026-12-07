@@ -116,13 +116,14 @@ export default {
         buildOps();
       },
     );
+    fieldSelect.setAttribute('aria-label', 'Field');
     const opSelect = doc.createElement('select');
     demo.toolbar.append(opSelect);
     const editors = doc.createElement('span');
     editors.className = 'wgd-field';
     demo.toolbar.append(editors);
-    const apply = demo.button('Apply filter', () => applyFilter());
-    const raw = demo.toggle('Show raw leaf node', false, (on) => {
+    demo.button('Apply filter', () => applyFilter());
+    demo.toggle('Show raw leaf node', false, (on) => {
       if (pre.parentElement) pre.parentElement.hidden = !on;
     });
     const error = doc.createElement('p');
@@ -133,8 +134,6 @@ export default {
     const pre = demo.code('Raw leaf node');
     pre.setAttribute('role', 'region');
     if (pre.parentElement) pre.parentElement.hidden = true;
-    void apply;
-    void raw;
 
     let inputs: (HTMLInputElement | HTMLSelectElement)[] = [];
     const current = () => fieldSelect.value as FieldId;

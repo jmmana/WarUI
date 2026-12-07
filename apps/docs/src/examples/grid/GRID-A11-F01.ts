@@ -107,7 +107,9 @@ export default {
       isRowSelected: (rowId) =>
         highlight && selection.getAriaSelected(rowId) === 'true',
       onRowActivate(rowId, _row, event) {
-        const rowEl = (event.target as Element).closest('[role=row]');
+        const origin = event.target as Element;
+        if (origin.closest('button')) return;
+        const rowEl = origin.closest('[role=row]');
         if (rowEl && isInteractiveTarget(event.target, rowEl as HTMLElement))
           return;
         selection.click(rowId);

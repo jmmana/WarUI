@@ -132,6 +132,7 @@ export default {
       const wantB = swap.checked;
       if (wantB !== (current === b)) {
         current = wantB ? b : a;
+        grid.setRows([]);
         binding.setSource(current);
       }
       if (t === 'snapshot')
