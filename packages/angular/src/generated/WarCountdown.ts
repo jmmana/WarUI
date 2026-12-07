@@ -37,6 +37,13 @@ type NativeElement = HTMLElement & {
   warningAt?: number | string | undefined;
   dangerAt?: number | string | undefined;
   compact?: boolean;
+  hideWhenFinished?: boolean;
+  earlyAccess?: number | string | undefined;
+  resetOnActivity?: boolean;
+  page?: boolean;
+  progressFrom?: string | number | Date | undefined;
+  showPercent?: boolean;
+  printText?: string | undefined;
   milestones?: string | number[];
   reminders?: string | number[];
   cueAt?: string | number[];
@@ -106,6 +113,13 @@ export class WarCountdown {
   readonly warningAt = input<number | string | undefined>();
   readonly dangerAt = input<number | string | undefined>();
   readonly compact = input<boolean>();
+  readonly hideWhenFinished = input<boolean>();
+  readonly earlyAccess = input<number | string | undefined>();
+  readonly resetOnActivity = input<boolean>();
+  readonly page = input<boolean>();
+  readonly progressFrom = input<string | number | Date | undefined>();
+  readonly showPercent = input<boolean>();
+  readonly printText = input<string | undefined>();
   readonly milestones = input<string | number[]>();
   readonly reminders = input<string | number[]>();
   readonly cueAt = input<string | number[]>();
@@ -198,6 +212,22 @@ export class WarCountdown {
       if (dangerAt !== undefined) control.dangerAt = dangerAt;
       const compact = this.compact();
       if (compact !== undefined) control.compact = compact;
+      const hideWhenFinished = this.hideWhenFinished();
+      if (hideWhenFinished !== undefined)
+        control.hideWhenFinished = hideWhenFinished;
+      const earlyAccess = this.earlyAccess();
+      if (earlyAccess !== undefined) control.earlyAccess = earlyAccess;
+      const resetOnActivity = this.resetOnActivity();
+      if (resetOnActivity !== undefined)
+        control.resetOnActivity = resetOnActivity;
+      const page = this.page();
+      if (page !== undefined) control.page = page;
+      const progressFrom = this.progressFrom();
+      if (progressFrom !== undefined) control.progressFrom = progressFrom;
+      const showPercent = this.showPercent();
+      if (showPercent !== undefined) control.showPercent = showPercent;
+      const printText = this.printText();
+      if (printText !== undefined) control.printText = printText;
       const milestones = this.milestones();
       if (milestones !== undefined) control.milestones = milestones;
       const reminders = this.reminders();

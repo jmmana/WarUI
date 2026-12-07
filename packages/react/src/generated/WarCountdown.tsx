@@ -36,6 +36,13 @@ type NativeElement = HTMLElement & {
   warningAt?: number | string | undefined;
   dangerAt?: number | string | undefined;
   compact?: boolean;
+  hideWhenFinished?: boolean;
+  earlyAccess?: number | string | undefined;
+  resetOnActivity?: boolean;
+  page?: boolean;
+  progressFrom?: string | number | Date | undefined;
+  showPercent?: boolean;
+  printText?: string | undefined;
   milestones?: string | number[];
   reminders?: string | number[];
   cueAt?: string | number[];
@@ -87,6 +94,13 @@ export interface WarCountdownProps extends Omit<
   | 'warningAt'
   | 'dangerAt'
   | 'compact'
+  | 'hideWhenFinished'
+  | 'earlyAccess'
+  | 'resetOnActivity'
+  | 'page'
+  | 'progressFrom'
+  | 'showPercent'
+  | 'printText'
   | 'milestones'
   | 'reminders'
   | 'cueAt'
@@ -134,6 +148,13 @@ export interface WarCountdownProps extends Omit<
   warningAt?: number | string | undefined;
   dangerAt?: number | string | undefined;
   compact?: boolean;
+  hideWhenFinished?: boolean;
+  earlyAccess?: number | string | undefined;
+  resetOnActivity?: boolean;
+  page?: boolean;
+  progressFrom?: string | number | Date | undefined;
+  showPercent?: boolean;
+  printText?: string | undefined;
   milestones?: string | number[];
   reminders?: string | number[];
   cueAt?: string | number[];
@@ -197,6 +218,13 @@ export const WarCountdown = forwardRef<HTMLElement, WarCountdownProps>(
       warningAt,
       dangerAt,
       compact,
+      hideWhenFinished,
+      earlyAccess,
+      resetOnActivity,
+      page,
+      progressFrom,
+      showPercent,
+      printText,
       milestones,
       reminders,
       cueAt,
@@ -253,6 +281,14 @@ export const WarCountdown = forwardRef<HTMLElement, WarCountdownProps>(
       if (warningAt !== undefined) node.warningAt = warningAt;
       if (dangerAt !== undefined) node.dangerAt = dangerAt;
       if (compact !== undefined) node.compact = compact;
+      if (hideWhenFinished !== undefined)
+        node.hideWhenFinished = hideWhenFinished;
+      if (earlyAccess !== undefined) node.earlyAccess = earlyAccess;
+      if (resetOnActivity !== undefined) node.resetOnActivity = resetOnActivity;
+      if (page !== undefined) node.page = page;
+      if (progressFrom !== undefined) node.progressFrom = progressFrom;
+      if (showPercent !== undefined) node.showPercent = showPercent;
+      if (printText !== undefined) node.printText = printText;
       if (milestones !== undefined) node.milestones = milestones;
       if (reminders !== undefined) node.reminders = reminders;
       if (cueAt !== undefined) node.cueAt = cueAt;

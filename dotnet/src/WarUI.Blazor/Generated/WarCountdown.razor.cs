@@ -48,6 +48,13 @@ public partial class WarCountdown : IAsyncDisposable
     [Parameter] public JsonElement? WarningAt { get; set; }
     [Parameter] public JsonElement? DangerAt { get; set; }
     [Parameter] public bool? Compact { get; set; }
+    [Parameter] public bool? HideWhenFinished { get; set; }
+    [Parameter] public JsonElement? EarlyAccess { get; set; }
+    [Parameter] public bool? ResetOnActivity { get; set; }
+    [Parameter] public bool? Page { get; set; }
+    [Parameter] public JsonElement? ProgressFrom { get; set; }
+    [Parameter] public bool? ShowPercent { get; set; }
+    [Parameter] public string? PrintText { get; set; }
     [Parameter] public JsonElement? Milestones { get; set; }
     [Parameter] public JsonElement? Reminders { get; set; }
     [Parameter] public JsonElement? CueAt { get; set; }
@@ -88,6 +95,11 @@ public partial class WarCountdown : IAsyncDisposable
         ["layout"] = Layout,
         ["finished-text"] = FinishedText,
         ["compact"] = Compact,
+        ["hide-when-finished"] = HideWhenFinished,
+        ["reset-on-activity"] = ResetOnActivity,
+        ["page"] = Page,
+        ["show-percent"] = ShowPercent,
+        ["print-text"] = PrintText,
         ["start-when"] = StartWhen,
         ["persist-key"] = PersistKey,
         ["persist-storage"] = PersistStorage,
@@ -143,6 +155,13 @@ public partial class WarCountdown : IAsyncDisposable
             ["warningAt"] = WarningAt,
             ["dangerAt"] = DangerAt,
             ["compact"] = Compact,
+            ["hideWhenFinished"] = HideWhenFinished,
+            ["earlyAccess"] = EarlyAccess,
+            ["resetOnActivity"] = ResetOnActivity,
+            ["page"] = Page,
+            ["progressFrom"] = ProgressFrom,
+            ["showPercent"] = ShowPercent,
+            ["printText"] = PrintText,
             ["milestones"] = Milestones,
             ["reminders"] = Reminders,
             ["cueAt"] = CueAt,
