@@ -35,6 +35,18 @@ type NativeElement = HTMLElement & {
   warningAt?: number | string | undefined;
   dangerAt?: number | string | undefined;
   compact?: boolean;
+  milestones?: string | number[];
+  reminders?: string | number[];
+  cueAt?: string | number[];
+  startAt?: string | number | Date | undefined;
+  startWhen?: 'load' | 'visible' | 'manual' | undefined;
+  persistKey?: string | undefined;
+  persistStorage?: 'local' | 'session';
+  syncKey?: string | undefined;
+  pauseWhenHidden?: boolean;
+  calendarTitle?: string | undefined;
+  calendarDetails?: string | undefined;
+  calendarDuration?: number | string;
   workCalendar?:
     | {
         days?: readonly number[];
@@ -98,6 +110,24 @@ export const WarCountdown = defineComponent({
       type: null as unknown as PropType<number | string | undefined>,
     },
     compact: { type: Boolean, default: undefined },
+    milestones: { type: null as unknown as PropType<string | number[]> },
+    reminders: { type: null as unknown as PropType<string | number[]> },
+    cueAt: { type: null as unknown as PropType<string | number[]> },
+    startAt: {
+      type: null as unknown as PropType<string | number | Date | undefined>,
+    },
+    startWhen: {
+      type: null as unknown as PropType<
+        'load' | 'visible' | 'manual' | undefined
+      >,
+    },
+    persistKey: { type: null as unknown as PropType<string | undefined> },
+    persistStorage: { type: null as unknown as PropType<'local' | 'session'> },
+    syncKey: { type: null as unknown as PropType<string | undefined> },
+    pauseWhenHidden: { type: Boolean, default: undefined },
+    calendarTitle: { type: null as unknown as PropType<string | undefined> },
+    calendarDetails: { type: null as unknown as PropType<string | undefined> },
+    calendarDuration: { type: null as unknown as PropType<number | string> },
     workCalendar: {
       type: null as unknown as PropType<
         | {
@@ -163,6 +193,23 @@ export const WarCountdown = defineComponent({
         if (props.warningAt !== undefined) node.warningAt = props.warningAt;
         if (props.dangerAt !== undefined) node.dangerAt = props.dangerAt;
         if (props.compact !== undefined) node.compact = props.compact;
+        if (props.milestones !== undefined) node.milestones = props.milestones;
+        if (props.reminders !== undefined) node.reminders = props.reminders;
+        if (props.cueAt !== undefined) node.cueAt = props.cueAt;
+        if (props.startAt !== undefined) node.startAt = props.startAt;
+        if (props.startWhen !== undefined) node.startWhen = props.startWhen;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.persistStorage !== undefined)
+          node.persistStorage = props.persistStorage;
+        if (props.syncKey !== undefined) node.syncKey = props.syncKey;
+        if (props.pauseWhenHidden !== undefined)
+          node.pauseWhenHidden = props.pauseWhenHidden;
+        if (props.calendarTitle !== undefined)
+          node.calendarTitle = props.calendarTitle;
+        if (props.calendarDetails !== undefined)
+          node.calendarDetails = props.calendarDetails;
+        if (props.calendarDuration !== undefined)
+          node.calendarDuration = props.calendarDuration;
         if (props.workCalendar !== undefined)
           node.workCalendar = props.workCalendar;
         if (props.targets !== undefined) node.targets = props.targets;
