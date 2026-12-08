@@ -152,6 +152,8 @@ export class WarWindowTaskbar extends WarElement {
                   @click=${() => this.activate(window)}
                 >
                   ${window.icon} ${window.heading || window.id}
+                  ${window.badge ? `(${window.badge})` : ''}
+                  ${window.hasAttribute('data-flash') ? '!' : ''}
                 </button>
               </li>`,
           )}

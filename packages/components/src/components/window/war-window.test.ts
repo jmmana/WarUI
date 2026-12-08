@@ -4,6 +4,13 @@ import './war-window-taskbar.js';
 import type { WarWindow, WarWindowLifecycleDetail } from './war-window.js';
 import { windows } from './window-manager.js';
 import {
+  confirmWindow,
+  consoleWindow,
+  promptWindow,
+  settingsWindow,
+  wizardWindow,
+} from './window-patterns.js';
+import {
   contain,
   resizeBounds,
   snapMove,
@@ -253,5 +260,116 @@ describe('war-window', () => {
     bar.cycle();
     bar.choose();
     expect(a.active).toBe(false);
+  });
+});
+
+describe('war-window behaviours', () => {
+  const button = (root: ParentNode, text: string) =>
+    [...root.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === text,
+    )!;
+
+  it('asks before discarding dirty content', async () => {
+    const element = await mount({ dirty: true });
+    const closing = element.close('user');
+    await element.updateComplete;
+    button(element.shadowRoot!, 'Keep editing').click();
+    expect(await closing).toBe(false);
+    const again = element.close('user');
+    await element.updateComplete;
+    button(element.shadowRoot!, 'Discard').click();
+    expect(await again).toBe(true);
+  });
+
+  it('runs async guards and combines closing many', async () => {
+    const element = await mount();
+    element.beforeClose = () => Promise.resolve(false);
+    expect(await element.close()).toBe(false);
+    element.beforeClose = null;
+    element.dirty = true;
+    expect(await windows.closeAll()).toBe(false);
+    expect(await windows.closeAll(() => true)).toBe(true);
+  });
+
+  it('closes notifications after the timeout, not while hovered', async () => {
+    vi.useFakeTimers();
+    const element = await mount({ timeout: 100 });
+    element.dispatchEvent(new PointerEvent('pointerenter'));
+    await vi.advanceTimersByTimeAsync(200);
+    expect(element.open).toBe(true);
+    element.dispatchEvent(new PointerEvent('pointerleave'));
+    await vi.advanceTimersByTimeAsync(150);
+    expect(element.open).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it('undoes moves, runs shortcuts and ignores typing', async () => {
+    const element = await mount({ history: true, x: '10', y: '10' }, '<input>');
+    element.moveTo(80, 90);
+    expect(element.undo()).toBe(true);
+    expect(element.getBounds().x).toBe(10);
+    element.redo();
+    expect(element.getBounds().x).toBe(80);
+    press(element.querySelector('input')!, 'm', { altKey: true });
+    expect(element.windowState).toBe('normal');
+    press(element, 'm', { altKey: true });
+    expect(element.windowState).toBe('minimized');
+    expect(element.getStats()['shortcut-minimize']).toBe(1);
+  });
+
+  it('reflects the address and refuses foreign frames', async () => {
+    const element = await mount({ syncUrl: 'help' });
+    expect(location.hash).toBe('#window=help');
+    await element.close();
+    expect(location.hash).toBe('');
+    const framed = await mount({ src: 'https://evil.example/' });
+    await framed.updateComplete;
+    expect(framed.shadowRoot!.querySelector('iframe')).toBeNull();
+  });
+
+  it('queues dialogs and returns their results', async () => {
+    const first = confirmWindow('One?');
+    const second = promptWindow('Two?', { value: 'x' });
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll('war-window').length).toBe(1),
+    );
+    button(document.body, 'OK').click();
+    expect(await first).toBe(true);
+    await vi.waitFor(() =>
+      expect(document.querySelector('war-window input')).toBeTruthy(),
+    );
+    button(document.body, 'OK').click();
+    expect(await second).toBe('x');
+  });
+
+  it('builds wizard, console and settings patterns', () => {
+    const finish = vi.fn();
+    const wizard = wizardWindow({
+      steps: [
+        { title: 'a', content: new Text('a'), validate: () => true },
+        { title: 'b', content: new Text('b') },
+      ],
+      onFinish: finish,
+    });
+    button(wizard, 'Next').click();
+    button(wizard, 'Finish').click();
+    expect(finish).toHaveBeenCalled();
+    const log = consoleWindow();
+    log.write('hello');
+    log.write('bye');
+    const search = log.querySelector('input')!;
+    search.value = 'by';
+    search.dispatchEvent(new Event('input'));
+    expect(log.querySelector('pre')!.textContent).toBe('bye');
+    const apply = vi.fn();
+    const settings = settingsWindow({
+      panels: [
+        { title: 'A', fields: [{ name: 'n', label: 'N', value: false }] },
+      ],
+      onApply: apply,
+    });
+    settings.querySelector<HTMLInputElement>('[type=checkbox]')!.click();
+    button(settings, 'Apply').click();
+    expect(apply).toHaveBeenCalledWith({ n: true });
   });
 });

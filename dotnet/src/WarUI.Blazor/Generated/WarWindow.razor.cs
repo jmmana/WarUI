@@ -66,6 +66,29 @@ public partial class WarWindow : IAsyncDisposable
     [Parameter] public string? Buttons { get; set; }
     [Parameter] public bool? CloseOnEscape { get; set; }
     [Parameter] public string? Label { get; set; }
+    [Parameter] public bool? Frameless { get; set; }
+    [Parameter] public double? Opacity { get; set; }
+    [Parameter] public double? BackgroundBlur { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public bool? Grips { get; set; }
+    [Parameter] public string? Animation { get; set; }
+    [Parameter] public bool? Busy { get; set; }
+    [Parameter] public string? BusyMessage { get; set; }
+    [Parameter] public string? Badge { get; set; }
+    [Parameter] public bool? Dirty { get; set; }
+    [Parameter] public string? DirtyMessage { get; set; }
+    [Parameter] public double? Timeout { get; set; }
+    [Parameter] public bool? Collapsed { get; set; }
+    [Parameter] public JsonElement? Dock { get; set; }
+    [Parameter] public string? Src { get; set; }
+    [Parameter] public string? Sandbox { get; set; }
+    [Parameter] public string? AllowedOrigins { get; set; }
+    [Parameter] public string? SyncUrl { get; set; }
+    [Parameter] public double? SheetBelow { get; set; }
+    [Parameter] public JsonElement? Shortcuts { get; set; }
+    [Parameter] public bool? History { get; set; }
+    [Parameter] public double? HistoryLimit { get; set; }
+    [Parameter] public JsonElement? BeforeClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCreate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeClose { get; set; }
@@ -81,6 +104,12 @@ public partial class WarWindow : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnVisibilityChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentLoad { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTransfer { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnInteraction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBusyCancel { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRetry { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPopupBlocked { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFrameLoad { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDrop { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
@@ -135,6 +164,26 @@ public partial class WarWindow : IAsyncDisposable
         ["buttons"] = Buttons,
         ["close-on-escape"] = CloseOnEscape,
         ["label"] = Label,
+        ["frameless"] = Frameless,
+        ["opacity"] = Opacity,
+        ["background-blur"] = BackgroundBlur,
+        ["density"] = Density,
+        ["grips"] = Grips,
+        ["animation"] = Animation,
+        ["busy"] = Busy,
+        ["busy-message"] = BusyMessage,
+        ["badge"] = Badge,
+        ["dirty"] = Dirty,
+        ["dirty-message"] = DirtyMessage,
+        ["timeout"] = Timeout,
+        ["collapsed"] = Collapsed,
+        ["src"] = Src,
+        ["sandbox"] = Sandbox,
+        ["allowed-origins"] = AllowedOrigins,
+        ["sync-url"] = SyncUrl,
+        ["sheet-below"] = SheetBelow,
+        ["history"] = History,
+        ["history-limit"] = HistoryLimit,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -160,6 +209,12 @@ public partial class WarWindow : IAsyncDisposable
                 ["war-visibility-change"] = nameof(ReceiveOnVisibilityChange),
                 ["war-content-load"] = nameof(ReceiveOnContentLoad),
                 ["war-transfer"] = nameof(ReceiveOnTransfer),
+                ["war-error"] = nameof(ReceiveOnError),
+                ["war-interaction"] = nameof(ReceiveOnInteraction),
+                ["war-busy-cancel"] = nameof(ReceiveOnBusyCancel),
+                ["war-retry"] = nameof(ReceiveOnRetry),
+                ["war-popup-blocked"] = nameof(ReceiveOnPopupBlocked),
+                ["war-frame-load"] = nameof(ReceiveOnFrameLoad),
                 ["war-drop"] = nameof(ReceiveOnDrop),
             }, new Dictionary<string, string> { ["war-open-change"] = nameof(ReceiveModelOpen) });
         }
@@ -216,6 +271,29 @@ public partial class WarWindow : IAsyncDisposable
             ["buttons"] = Buttons,
             ["closeOnEscape"] = CloseOnEscape,
             ["label"] = Label,
+            ["frameless"] = Frameless,
+            ["opacity"] = Opacity,
+            ["backgroundBlur"] = BackgroundBlur,
+            ["density"] = Density,
+            ["grips"] = Grips,
+            ["animation"] = Animation,
+            ["busy"] = Busy,
+            ["busyMessage"] = BusyMessage,
+            ["badge"] = Badge,
+            ["dirty"] = Dirty,
+            ["dirtyMessage"] = DirtyMessage,
+            ["timeout"] = Timeout,
+            ["collapsed"] = Collapsed,
+            ["dock"] = Dock,
+            ["src"] = Src,
+            ["sandbox"] = Sandbox,
+            ["allowedOrigins"] = AllowedOrigins,
+            ["syncUrl"] = SyncUrl,
+            ["sheetBelow"] = SheetBelow,
+            ["shortcuts"] = Shortcuts,
+            ["history"] = History,
+            ["historyLimit"] = HistoryLimit,
+            ["beforeClose"] = BeforeClose,
         });
     }
 
@@ -307,6 +385,42 @@ public partial class WarWindow : IAsyncDisposable
     public async Task ReceiveOnTransfer(JsonElement detail)
     {
         await OnTransfer.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnError(JsonElement detail)
+    {
+        await OnError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnInteraction(JsonElement detail)
+    {
+        await OnInteraction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBusyCancel(JsonElement detail)
+    {
+        await OnBusyCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRetry(JsonElement detail)
+    {
+        await OnRetry.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPopupBlocked(JsonElement detail)
+    {
+        await OnPopupBlocked.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFrameLoad(JsonElement detail)
+    {
+        await OnFrameLoad.InvokeAsync(detail);
     }
 
     [JSInvokable]

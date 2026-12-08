@@ -3,7 +3,10 @@ import type {
   WarWindowArea,
   WarWindowBoundsDetail,
   WarWindowChangeRequestDetail,
+  WarWindowCommand,
   WarWindowDropDetail,
+  WarWindowErrorDetail,
+  WarWindowInteractionDetail,
   WarWindowLayer,
   WarWindowLifecycleDetail,
   WarWindowOpenChangeDetail,
@@ -71,6 +74,29 @@ type NativeElement = HTMLElement & {
   buttons?: string;
   closeOnEscape?: boolean;
   label?: string;
+  frameless?: boolean;
+  opacity?: number;
+  backgroundBlur?: number;
+  density?: 'compact' | 'normal' | 'spacious';
+  grips?: boolean;
+  animation?: 'none' | 'fade' | 'scale';
+  busy?: boolean;
+  busyMessage?: string;
+  badge?: string;
+  dirty?: boolean;
+  dirtyMessage?: string;
+  timeout?: number;
+  collapsed?: boolean;
+  dock?: '' | 'start' | 'end';
+  src?: string;
+  sandbox?: string;
+  allowedOrigins?: string;
+  syncUrl?: string;
+  sheetBelow?: number;
+  shortcuts?: Record<string, WarWindowCommand>;
+  history?: boolean;
+  historyLimit?: number;
+  beforeClose?: (() => boolean | Promise<boolean>) | null;
 };
 
 export const WarWindow = defineComponent({
@@ -130,6 +156,37 @@ export const WarWindow = defineComponent({
     buttons: String,
     closeOnEscape: { type: Boolean, default: undefined },
     label: String,
+    frameless: { type: Boolean, default: undefined },
+    opacity: Number,
+    backgroundBlur: Number,
+    density: {
+      type: null as unknown as PropType<'compact' | 'normal' | 'spacious'>,
+    },
+    grips: { type: Boolean, default: undefined },
+    animation: { type: null as unknown as PropType<'none' | 'fade' | 'scale'> },
+    busy: { type: Boolean, default: undefined },
+    busyMessage: String,
+    badge: String,
+    dirty: { type: Boolean, default: undefined },
+    dirtyMessage: String,
+    timeout: Number,
+    collapsed: { type: Boolean, default: undefined },
+    dock: { type: null as unknown as PropType<'' | 'start' | 'end'> },
+    src: String,
+    sandbox: String,
+    allowedOrigins: String,
+    syncUrl: String,
+    sheetBelow: Number,
+    shortcuts: {
+      type: null as unknown as PropType<Record<string, WarWindowCommand>>,
+    },
+    history: { type: Boolean, default: undefined },
+    historyLimit: Number,
+    beforeClose: {
+      type: null as unknown as PropType<
+        (() => boolean | Promise<boolean>) | null
+      >,
+    },
   },
   emits: {
     create: (event: CustomEvent<WarWindowLifecycleDetail>) =>
@@ -161,6 +218,18 @@ export const WarWindow = defineComponent({
     'content-load': (event: CustomEvent<WarWindowLifecycleDetail>) =>
       event instanceof CustomEvent,
     transfer: (event: CustomEvent<WarWindowTransferDetail>) =>
+      event instanceof CustomEvent,
+    error: (event: CustomEvent<WarWindowErrorDetail>) =>
+      event instanceof CustomEvent,
+    interaction: (event: CustomEvent<WarWindowInteractionDetail>) =>
+      event instanceof CustomEvent,
+    'busy-cancel': (event: CustomEvent<WarWindowLifecycleDetail>) =>
+      event instanceof CustomEvent,
+    retry: (event: CustomEvent<WarWindowLifecycleDetail>) =>
+      event instanceof CustomEvent,
+    'popup-blocked': (event: CustomEvent<WarWindowLifecycleDetail>) =>
+      event instanceof CustomEvent,
+    'frame-load': (event: CustomEvent<WarWindowLifecycleDetail>) =>
       event instanceof CustomEvent,
     drop: (event: CustomEvent<WarWindowDropDetail>) =>
       event instanceof CustomEvent,
@@ -231,6 +300,35 @@ export const WarWindow = defineComponent({
         if (props.closeOnEscape !== undefined)
           node.closeOnEscape = props.closeOnEscape;
         if (props.label !== undefined) node.label = props.label;
+        if (props.frameless !== undefined) node.frameless = props.frameless;
+        if (props.opacity !== undefined) node.opacity = props.opacity;
+        if (props.backgroundBlur !== undefined)
+          node.backgroundBlur = props.backgroundBlur;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.grips !== undefined) node.grips = props.grips;
+        if (props.animation !== undefined) node.animation = props.animation;
+        if (props.busy !== undefined) node.busy = props.busy;
+        if (props.busyMessage !== undefined)
+          node.busyMessage = props.busyMessage;
+        if (props.badge !== undefined) node.badge = props.badge;
+        if (props.dirty !== undefined) node.dirty = props.dirty;
+        if (props.dirtyMessage !== undefined)
+          node.dirtyMessage = props.dirtyMessage;
+        if (props.timeout !== undefined) node.timeout = props.timeout;
+        if (props.collapsed !== undefined) node.collapsed = props.collapsed;
+        if (props.dock !== undefined) node.dock = props.dock;
+        if (props.src !== undefined) node.src = props.src;
+        if (props.sandbox !== undefined) node.sandbox = props.sandbox;
+        if (props.allowedOrigins !== undefined)
+          node.allowedOrigins = props.allowedOrigins;
+        if (props.syncUrl !== undefined) node.syncUrl = props.syncUrl;
+        if (props.sheetBelow !== undefined) node.sheetBelow = props.sheetBelow;
+        if (props.shortcuts !== undefined) node.shortcuts = props.shortcuts;
+        if (props.history !== undefined) node.history = props.history;
+        if (props.historyLimit !== undefined)
+          node.historyLimit = props.historyLimit;
+        if (props.beforeClose !== undefined)
+          node.beforeClose = props.beforeClose;
       },
       { flush: 'post' },
     );
@@ -308,6 +406,32 @@ export const WarWindow = defineComponent({
           },
           'on:war-transfer': (event: CustomEvent<WarWindowTransferDetail>) => {
             emit('transfer', event);
+          },
+          'on:war-error': (event: CustomEvent<WarWindowErrorDetail>) => {
+            emit('error', event);
+          },
+          'on:war-interaction': (
+            event: CustomEvent<WarWindowInteractionDetail>,
+          ) => {
+            emit('interaction', event);
+          },
+          'on:war-busy-cancel': (
+            event: CustomEvent<WarWindowLifecycleDetail>,
+          ) => {
+            emit('busy-cancel', event);
+          },
+          'on:war-retry': (event: CustomEvent<WarWindowLifecycleDetail>) => {
+            emit('retry', event);
+          },
+          'on:war-popup-blocked': (
+            event: CustomEvent<WarWindowLifecycleDetail>,
+          ) => {
+            emit('popup-blocked', event);
+          },
+          'on:war-frame-load': (
+            event: CustomEvent<WarWindowLifecycleDetail>,
+          ) => {
+            emit('frame-load', event);
           },
           'on:war-drop': (event: CustomEvent<WarWindowDropDetail>) => {
             emit('drop', event);

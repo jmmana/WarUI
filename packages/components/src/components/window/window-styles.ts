@@ -243,6 +243,103 @@ export const windowStyles = css`
     outline: 2px dashed var(--war-color-focus-ring);
     outline-offset: -4px;
   }
+  :host([frameless]) {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  :host([frameless]) header {
+    background: transparent;
+  }
+  :host([frameless]) header > :not(slot, .titles),
+  :host([frameless]) .heading,
+  :host([frameless]) .subtitle {
+    display: none;
+  }
+  .frame {
+    background: color-mix(
+      in srgb,
+      var(--war-window-background, var(--war-color-surface))
+        var(--war-window-opacity, 100%),
+      transparent
+    );
+    backdrop-filter: blur(var(--war-window-blur, 0));
+  }
+  :host {
+    background: transparent;
+  }
+  :host(:not([data-active])) header {
+    background: var(--war-window-header-background-inactive, transparent);
+  }
+  :host(:not([data-active])) .titles {
+    font-style: var(--war-window-inactive-font-style, italic);
+  }
+  :host([density='compact']) {
+    --war-window-header-padding: 0 4px;
+    --war-window-padding: 6px;
+    --war-window-target: 24px;
+  }
+  :host([density='spacious']) {
+    --war-window-header-padding: 10px 14px;
+    --war-window-padding: 20px;
+    --war-window-target: 40px;
+  }
+  :host([grips]) .se,
+  :host([grips]) .sw,
+  :host([grips]) .ne,
+  :host([grips]) .nw {
+    border: 2px solid var(--war-color-focus-ring);
+    background: var(--war-color-surface);
+  }
+  .badge {
+    padding: 0 6px;
+    border: 1px solid;
+    border-radius: 999px;
+    font-size: 0.8em;
+  }
+  .actions {
+    display: flex;
+    max-inline-size: 45%;
+    overflow-x: auto;
+    flex-shrink: 1;
+  }
+  :host([data-flash]) header {
+    outline: 3px solid var(--war-color-focus-ring);
+    outline-offset: -3px;
+  }
+  .body {
+    position: relative;
+  }
+  .busy {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 8px;
+    background: color-mix(in srgb, var(--war-color-surface) 88%, transparent);
+  }
+  .ask {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-block-end: 2px solid var(--war-color-focus-ring);
+  }
+  iframe {
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+  }
+  :host([collapsed]) :is(.body, footer, .tabs) {
+    display: none;
+  }
+  :host([data-sheet]) {
+    position: fixed;
+    z-index: 9000 !important;
+  }
   @media (prefers-reduced-motion: reduce) {
     :host([data-animating]) {
       transition: none;

@@ -27,3 +27,28 @@ export {
   type WarWindowSize,
   type WarWindowZone,
 } from './window-geometry.js';
+export {
+  type WarWindowCommand,
+  type WarWindowErrorDetail,
+  type WarWindowInteractionDetail,
+} from './war-window.js';
+export {
+  alertWindow,
+  confirmWindow,
+  consoleWindow,
+  formWindow,
+  helpWindow,
+  promptWindow,
+  settingsWindow,
+  titleFrom,
+  viewerWindow,
+  wizardWindow,
+  type WarWindowFormOptions,
+  type WarWindowHelp,
+  type WarWindowLog,
+  type WarWindowPanel,
+  type WarWindowPatternLabels,
+  type WarWindowPatternOptions,
+  type WarWindowStep,
+  type WarWindowTopic,
+} from './window-patterns.js';
