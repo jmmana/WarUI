@@ -1,4 +1,3 @@
-import { html } from 'lit';
 import {
   fromRoutes,
   fromRows,
@@ -53,6 +52,64 @@ const opener = (element: WarSidebar, target: HTMLElement) =>
     element.open = true;
   });
 
+const tree: readonly WarSidebarItem[] = [
+  { id: 'home', label: 'Home', href: '#home', icon: '⌂', tags: ['core'] },
+  {
+    id: 'courses',
+    label: 'Courses',
+    href: '#courses',
+    icon: '▤',
+    badge: 128,
+    description: 'All your classes',
+    tooltip: 'Browse every course',
+    tags: ['core'],
+    children: [
+      { id: 'math', label: 'Maths', href: '#math', dot: 'success' },
+      { id: 'art', label: 'Art', href: '#art', dot: 'warning', color: 3 },
+      {
+        id: 'lab',
+        label: 'Laboratory',
+        children: [{ id: 'chem', label: 'Chemistry', href: '#chem' }],
+      },
+    ],
+  },
+  { id: 'div', label: '', type: 'divider' },
+  {
+    id: 'users',
+    label: 'Users',
+    href: '#users',
+    icon: '☺',
+    requires: 'admin',
+    tags: ['admin'],
+    labels: { es: 'Usuarios', de: 'Benutzer' },
+    value: 12500,
+    date: 0,
+  },
+  { id: 'gap', label: '', type: 'spacer' },
+  {
+    id: 'settings',
+    label: 'Settings',
+    href: '#settings',
+    icon: '⚙',
+    loading: true,
+    progress: 40,
+  },
+];
+
+const acts = [
+  { id: 'rename', label: 'Rename' },
+  { id: 'delete', label: 'Delete' },
+];
+const many = Array.from({ length: 2000 }, (_, i) => ({
+  id: `n${i}`,
+  label: `Entry ${i}`,
+}));
+const two = (
+  title: string,
+  text: string,
+  props: Partial<WarSidebar>,
+): Feature => ({ title, text, menu: tree, props });
+
 const live = (element: WarSidebar, target: HTMLElement) => {
   button(target, 'Expand Courses', () => element.expandItem('courses'));
   button(target, 'Activate Users', () => element.setActive('users'));
@@ -89,8 +146,7 @@ const features: Record<string, Feature> = {
     'Custom item templates',
     'itemTemplate renders rich content; keyboard and active state stay intact.',
     {
-      itemTemplate: (item: WarSidebarItem) =>
-        html`<b>${item.label}</b> <small>${item.id}</small>`,
+      itemTemplate: (item: WarSidebarItem) => `★ ${item.label} · ${item.id}`,
     },
   ),
   'A01-F12': two(
