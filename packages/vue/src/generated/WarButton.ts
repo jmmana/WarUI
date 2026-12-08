@@ -131,6 +131,11 @@ type NativeElement = HTMLElement & {
   badgePlacement?: 'inline' | 'corner' | undefined;
   hideWhenZero?: boolean;
   locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  autoDirFromLocale?: boolean;
+  isolateLabel?: boolean;
+  deferAction?: boolean;
+  testId?: string | undefined;
   dot?: 'info' | 'success' | 'warning' | 'danger' | undefined;
   dotLabel?: string | undefined;
   avatarSrc?: string | undefined;
@@ -452,6 +457,11 @@ export const WarButton = defineComponent({
     },
     hideWhenZero: { type: Boolean, default: undefined },
     locale: { type: null as unknown as PropType<string | undefined> },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    autoDirFromLocale: { type: Boolean, default: undefined },
+    isolateLabel: { type: Boolean, default: undefined },
+    deferAction: { type: Boolean, default: undefined },
+    testId: { type: null as unknown as PropType<string | undefined> },
     dot: {
       type: null as unknown as PropType<
         'info' | 'success' | 'warning' | 'danger' | undefined
@@ -826,6 +836,15 @@ export const WarButton = defineComponent({
         if (props.hideWhenZero !== undefined)
           node.hideWhenZero = props.hideWhenZero;
         if (props.locale !== undefined) node.locale = props.locale;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.autoDirFromLocale !== undefined)
+          node.autoDirFromLocale = props.autoDirFromLocale;
+        if (props.isolateLabel !== undefined)
+          node.isolateLabel = props.isolateLabel;
+        if (props.deferAction !== undefined)
+          node.deferAction = props.deferAction;
+        if (props.testId !== undefined) node.testId = props.testId;
         if (props.dot !== undefined) node.dot = props.dot;
         if (props.dotLabel !== undefined) node.dotLabel = props.dotLabel;
         if (props.avatarSrc !== undefined) node.avatarSrc = props.avatarSrc;

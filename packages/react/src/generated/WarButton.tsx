@@ -132,6 +132,11 @@ type NativeElement = HTMLElement & {
   badgePlacement?: 'inline' | 'corner' | undefined;
   hideWhenZero?: boolean;
   locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  autoDirFromLocale?: boolean;
+  isolateLabel?: boolean;
+  deferAction?: boolean;
+  testId?: string | undefined;
   dot?: 'info' | 'success' | 'warning' | 'danger' | undefined;
   dotLabel?: string | undefined;
   avatarSrc?: string | undefined;
@@ -333,6 +338,11 @@ export interface WarButtonProps extends Omit<
   | 'badgePlacement'
   | 'hideWhenZero'
   | 'locale'
+  | 'numberingSystem'
+  | 'autoDirFromLocale'
+  | 'isolateLabel'
+  | 'deferAction'
+  | 'testId'
   | 'dot'
   | 'dotLabel'
   | 'avatarSrc'
@@ -561,6 +571,11 @@ export interface WarButtonProps extends Omit<
   badgePlacement?: 'inline' | 'corner' | undefined;
   hideWhenZero?: boolean;
   locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  autoDirFromLocale?: boolean;
+  isolateLabel?: boolean;
+  deferAction?: boolean;
+  testId?: string | undefined;
   dot?: 'info' | 'success' | 'warning' | 'danger' | undefined;
   dotLabel?: string | undefined;
   avatarSrc?: string | undefined;
@@ -785,6 +800,11 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       badgePlacement,
       hideWhenZero,
       locale,
+      numberingSystem,
+      autoDirFromLocale,
+      isolateLabel,
+      deferAction,
+      testId,
       dot,
       dotLabel,
       avatarSrc,
@@ -978,6 +998,12 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       if (badgePlacement !== undefined) node.badgePlacement = badgePlacement;
       if (hideWhenZero !== undefined) node.hideWhenZero = hideWhenZero;
       if (locale !== undefined) node.locale = locale;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (autoDirFromLocale !== undefined)
+        node.autoDirFromLocale = autoDirFromLocale;
+      if (isolateLabel !== undefined) node.isolateLabel = isolateLabel;
+      if (deferAction !== undefined) node.deferAction = deferAction;
+      if (testId !== undefined) node.testId = testId;
       if (dot !== undefined) node.dot = dot;
       if (dotLabel !== undefined) node.dotLabel = dotLabel;
       if (avatarSrc !== undefined) node.avatarSrc = avatarSrc;

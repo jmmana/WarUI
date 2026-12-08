@@ -178,6 +178,10 @@ export const buttonStyles: CSSResult = css`
     justify-content: center;
   }
 
+  [part='label'][data-isolate],
+  [part='badge'] {
+    unicode-bidi: isolate;
+  }
   [part='label'] {
     min-inline-size: var(--war-button-label-min-size, 0);
     overflow: var(--war-button-label-overflow, visible);

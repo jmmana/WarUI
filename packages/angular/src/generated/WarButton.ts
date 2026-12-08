@@ -136,6 +136,11 @@ type NativeElement = HTMLElement & {
   badgePlacement?: 'inline' | 'corner' | undefined;
   hideWhenZero?: boolean;
   locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  autoDirFromLocale?: boolean;
+  isolateLabel?: boolean;
+  deferAction?: boolean;
+  testId?: string | undefined;
   dot?: 'info' | 'success' | 'warning' | 'danger' | undefined;
   dotLabel?: string | undefined;
   avatarSrc?: string | undefined;
@@ -427,6 +432,11 @@ export class WarButton implements ControlValueAccessor {
   readonly badgePlacement = input<'inline' | 'corner' | undefined>();
   readonly hideWhenZero = input<boolean>();
   readonly locale = input<string | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly autoDirFromLocale = input<boolean>();
+  readonly isolateLabel = input<boolean>();
+  readonly deferAction = input<boolean>();
+  readonly testId = input<string | undefined>();
   readonly dot = input<'info' | 'success' | 'warning' | 'danger' | undefined>();
   readonly dotLabel = input<string | undefined>();
   readonly avatarSrc = input<string | undefined>();
@@ -754,6 +764,18 @@ export class WarButton implements ControlValueAccessor {
       if (hideWhenZero !== undefined) control.hideWhenZero = hideWhenZero;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const autoDirFromLocale = this.autoDirFromLocale();
+      if (autoDirFromLocale !== undefined)
+        control.autoDirFromLocale = autoDirFromLocale;
+      const isolateLabel = this.isolateLabel();
+      if (isolateLabel !== undefined) control.isolateLabel = isolateLabel;
+      const deferAction = this.deferAction();
+      if (deferAction !== undefined) control.deferAction = deferAction;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
       const dot = this.dot();
       if (dot !== undefined) control.dot = dot;
       const dotLabel = this.dotLabel();

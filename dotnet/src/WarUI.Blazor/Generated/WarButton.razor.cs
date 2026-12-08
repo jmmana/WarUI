@@ -87,6 +87,11 @@ public partial class WarButton : IAsyncDisposable
     [Parameter] public string? BadgePlacement { get; set; }
     [Parameter] public bool? HideWhenZero { get; set; }
     [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public bool? AutoDirFromLocale { get; set; }
+    [Parameter] public bool? IsolateLabel { get; set; }
+    [Parameter] public bool? DeferAction { get; set; }
+    [Parameter] public string? TestId { get; set; }
     [Parameter] public string? Dot { get; set; }
     [Parameter] public string? DotLabel { get; set; }
     [Parameter] public string? AvatarSrc { get; set; }
@@ -259,6 +264,11 @@ public partial class WarButton : IAsyncDisposable
         ["badge-placement"] = BadgePlacement,
         ["hide-when-zero"] = HideWhenZero,
         ["locale"] = Locale,
+        ["numbering-system"] = NumberingSystem,
+        ["auto-dir-from-locale"] = AutoDirFromLocale,
+        ["isolate-label"] = IsolateLabel,
+        ["defer-action"] = DeferAction,
+        ["test-id"] = TestId,
         ["dot"] = Dot,
         ["dot-label"] = DotLabel,
         ["avatar-src"] = AvatarSrc,
@@ -425,6 +435,11 @@ public partial class WarButton : IAsyncDisposable
             ["badgePlacement"] = BadgePlacement,
             ["hideWhenZero"] = HideWhenZero,
             ["locale"] = Locale,
+            ["numberingSystem"] = NumberingSystem,
+            ["autoDirFromLocale"] = AutoDirFromLocale,
+            ["isolateLabel"] = IsolateLabel,
+            ["deferAction"] = DeferAction,
+            ["testId"] = TestId,
             ["dot"] = Dot,
             ["dotLabel"] = DotLabel,
             ["avatarSrc"] = AvatarSrc,

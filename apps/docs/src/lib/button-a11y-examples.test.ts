@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/button/BUTT-A{08,09,10}-*.ts',
+  '../examples/button/BUTT-A{08,09,10,11,13}-*.ts',
   { eager: true },
 );
 
@@ -45,4 +45,14 @@ test('the result example shows the success text', async () => {
   await vi.waitFor(() =>
     expect(button?.shadowRoot?.textContent).toContain('Saved'),
   );
+});
+
+test('the delegation example logs the pressed action', async () => {
+  const target = await mount('../examples/button/BUTT-A11-F10.ts');
+  const button = target.querySelector('war-button');
+  await vi.waitFor(() =>
+    expect(button?.shadowRoot?.querySelector('[part=base]')).toBeTruthy(),
+  );
+  button?.shadowRoot?.querySelector<HTMLElement>('[part=base]')?.click();
+  expect(target.querySelector('output')?.textContent).toBe('open:1');
 });

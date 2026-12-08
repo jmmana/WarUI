@@ -1,3 +1,4 @@
+import { buttonNumberFormat } from './button-intl.js';
 import { css, html, nothing, type TemplateResult } from 'lit';
 
 export interface WarButtonShortcut {
@@ -58,9 +59,13 @@ export function formatButtonBadge(
   max: number | undefined,
   compact: boolean,
   locale: string | undefined,
+  numberingSystem?: string,
 ): WarButtonBadgeText {
   const format = (value: number, options?: Intl.NumberFormatOptions) =>
-    new Intl.NumberFormat(locale || undefined, options).format(value);
+    buttonNumberFormat(locale, {
+      ...options,
+      ...(numberingSystem ? { numberingSystem } : {}),
+    }).format(value);
   const exact = format(count);
   if (max !== undefined && Number.isFinite(max) && count > max)
     return { visible: `${format(max)}+`, exact };
