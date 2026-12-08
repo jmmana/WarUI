@@ -17,6 +17,7 @@ export const barChartStyles = css`
     direction: ltr;
   }
   text {
+    unicode-bidi: plaintext;
     fill: var(--war-color-on-surface);
   }
   .grid-line {

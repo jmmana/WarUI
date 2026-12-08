@@ -290,3 +290,42 @@ export interface WarBarChartEncoding {
   /** Reference lines at the thresholds and band edges. */
   lines?: boolean;
 }
+
+export type WarBarChartMessages = Record<
+  string,
+  string | Partial<Record<Intl.LDMLPluralRule, string>>
+>;
+
+export interface WarBarChartExport {
+  /** Buttons above the chart: built-in ids or custom actions. */
+  toolbar?: (
+    | 'png'
+    | 'svg'
+    | 'csv'
+    | 'json'
+    | 'copy'
+    | 'copy-data'
+    | 'print'
+    | 'share'
+    | { label: string; run: () => void }
+  )[];
+  /** `{title}` and `{date}` are replaced. */
+  fileName?: string;
+  /** Pixel ratio of PNG images. Default 2. */
+  scale?: number;
+  background?: string;
+  title?: string;
+  caption?: string;
+  /** `visible` exports the zoomed window. Default `all`. */
+  scope?: 'all' | 'visible';
+  delimiter?: string;
+  bom?: boolean;
+  escapeFormulas?: boolean;
+}
+
+export interface WarBarChartState {
+  viewport?: WarBarChartViewport;
+  drill?: string[];
+  hidden?: string[];
+  selected?: string[];
+}
