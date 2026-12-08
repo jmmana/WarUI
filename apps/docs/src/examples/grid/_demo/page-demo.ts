@@ -1,8 +1,7 @@
 import {
   createGrid,
-  createPagination,
-  mountGridPager,
   type ColumnDef,
+  type Pagination,
   type PaginationOptions,
 } from '@warlockcode/warui-core';
 import { mountGridDemo, type GridDemoOptions } from './index.js';
@@ -31,7 +30,7 @@ export const pageColumns: readonly ColumnDef<PageRow>[] = [
   { id: 'amount', header: 'Amount', field: 'amount', width: 120 },
 ];
 
-/** A real grid; with `paging` it also gets the shared pager under the toolbar. */
+/** `<war-grid>` over the ticket rows; with `paging` its `pagination` property draws the pager. */
 export function mountPageDemo(
   target: HTMLElement,
   config: {
@@ -39,8 +38,11 @@ export function mountPageDemo(
     readonly columns?: readonly ColumnDef<PageRow>[];
     readonly paging?: PaginationOptions;
     readonly view?: Partial<GridDemoOptions<PageRow>>;
+    /** More properties of the element (`filters`, ...). */
+    readonly props?: Readonly<Record<string, unknown>>;
   } = {},
 ) {
+  // The example owns the grid: its timers may still call it after the element left.
   const grid = createGrid<PageRow>({
     batching: 'sync',
     rows: config.rows ?? pageRows,
@@ -48,19 +50,24 @@ export function mountPageDemo(
     getRowId: (row) => row.id,
     defaultColDef: { sortable: true },
   });
-  const pager = createPagination(grid, {
-    pagination: Boolean(config.paging),
-    ...config.paging,
+  const demo = mountGridDemo<PageRow>(target, {
+    grid,
+    editable: [],
+    ...config.view,
+    props: {
+      ...(config.paging && { pagination: config.paging }),
+      ...config.props,
+    },
   });
-  const demo = mountGridDemo(target, { grid, editable: [], ...config.view });
-  let update = () => demo.refresh();
-  if (config.paging) {
-    const view = mountGridPager(demo.panel, pager);
-    update = () => {
-      view.refresh();
-      demo.refresh();
-    };
-    grid.subscribe((s) => s.version, update);
-  }
-  return { grid, pager, demo, update };
+  const element = demo.view.element.closest('war-grid') as unknown as {
+    paginationApi: Pagination | undefined;
+  };
+  return {
+    grid,
+    get pager() {
+      return element.paginationApi as Pagination;
+    },
+    demo,
+    update: () => demo.refresh(),
+  };
 }
