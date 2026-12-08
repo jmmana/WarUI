@@ -88,6 +88,8 @@ export function toSvgText(
     for (const name of ['tabindex', 'part', 'class'])
       node.removeAttribute(name);
   });
+  if (options.includeAnnotations === false)
+    copy.querySelectorAll('[data-annotation]').forEach((n) => n.remove());
   const width = Number(source.getAttribute('width'));
   let height = Number(source.getAttribute('height'));
   const add = (tag: string, attributes: Record<string, string>) => {

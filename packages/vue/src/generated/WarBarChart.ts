@@ -2,6 +2,10 @@
 import type {
   WarBarChartAccessor,
   WarBarChartAnimation,
+  WarBarChartAnnotation,
+  WarBarChartAnnotationMode,
+  WarBarChartAnnotationOptions,
+  WarBarChartBand,
   WarBarChartBarEvent,
   WarBarChartBaselineLine,
   WarBarChartBreakpoint,
@@ -12,14 +16,19 @@ import type {
   WarBarChartEncoding,
   WarBarChartExport,
   WarBarChartFilterRule,
+  WarBarChartGridLines,
   WarBarChartHover,
   WarBarChartLegend,
   WarBarChartMessages,
   WarBarChartPadding,
+  WarBarChartReferenceLine,
   WarBarChartSort,
+  WarBarChartStatBand,
+  WarBarChartStatLine,
   WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
+  WarBarChartValueAxisRef,
   WarBarChartViewport,
   WarBarChartZoom,
 } from '@warlockcode/warui';
@@ -32,6 +41,15 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  gridLines?: Notes.WarBarChartGridLines | undefined;
+  referenceLines?: Notes.WarBarChartReferenceLine[] | undefined;
+  bands?: Notes.WarBarChartBand[] | undefined;
+  valueAxes?: Notes.WarBarChartValueAxisRef[] | undefined;
+  statLines?: Notes.WarBarChartStatLine[] | undefined;
+  statBands?: Notes.WarBarChartStatBand[] | undefined;
+  annotations?: Notes.WarBarChartAnnotation[] | undefined;
+  annotationMode?: Notes.WarBarChartAnnotationMode | undefined;
+  annotationOptions?: Notes.WarBarChartAnnotationOptions | undefined;
   data?: unknown;
   series?: {
     key: WarBarChartAccessor;
@@ -159,6 +177,47 @@ export const WarBarChart = defineComponent({
   name: 'WarBarChart',
   inheritAttrs: false,
   props: {
+    gridLines: {
+      type: null as unknown as PropType<Notes.WarBarChartGridLines | undefined>,
+    },
+    referenceLines: {
+      type: null as unknown as PropType<
+        Notes.WarBarChartReferenceLine[] | undefined
+      >,
+    },
+    bands: {
+      type: null as unknown as PropType<Notes.WarBarChartBand[] | undefined>,
+    },
+    valueAxes: {
+      type: null as unknown as PropType<
+        Notes.WarBarChartValueAxisRef[] | undefined
+      >,
+    },
+    statLines: {
+      type: null as unknown as PropType<
+        Notes.WarBarChartStatLine[] | undefined
+      >,
+    },
+    statBands: {
+      type: null as unknown as PropType<
+        Notes.WarBarChartStatBand[] | undefined
+      >,
+    },
+    annotations: {
+      type: null as unknown as PropType<
+        Notes.WarBarChartAnnotation[] | undefined
+      >,
+    },
+    annotationMode: {
+      type: null as unknown as PropType<
+        Notes.WarBarChartAnnotationMode | undefined
+      >,
+    },
+    annotationOptions: {
+      type: null as unknown as PropType<
+        Notes.WarBarChartAnnotationOptions | undefined
+      >,
+    },
     data: { type: null as unknown as PropType<unknown> },
     series: {
       type: null as unknown as PropType<
@@ -442,6 +501,19 @@ export const WarBarChart = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.gridLines !== undefined) node.gridLines = props.gridLines;
+        if (props.referenceLines !== undefined)
+          node.referenceLines = props.referenceLines;
+        if (props.bands !== undefined) node.bands = props.bands;
+        if (props.valueAxes !== undefined) node.valueAxes = props.valueAxes;
+        if (props.statLines !== undefined) node.statLines = props.statLines;
+        if (props.statBands !== undefined) node.statBands = props.statBands;
+        if (props.annotations !== undefined)
+          node.annotations = props.annotations;
+        if (props.annotationMode !== undefined)
+          node.annotationMode = props.annotationMode;
+        if (props.annotationOptions !== undefined)
+          node.annotationOptions = props.annotationOptions;
         if (props.data !== undefined) node.data = props.data;
         if (props.series !== undefined) node.series = props.series;
         if (props.categoryKey !== undefined)

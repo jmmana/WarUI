@@ -11,6 +11,10 @@ import {
 import type {
   WarBarChartAccessor,
   WarBarChartAnimation,
+  WarBarChartAnnotation,
+  WarBarChartAnnotationMode,
+  WarBarChartAnnotationOptions,
+  WarBarChartBand,
   WarBarChartBarEvent,
   WarBarChartBaselineLine,
   WarBarChartBreakpoint,
@@ -21,19 +25,33 @@ import type {
   WarBarChartEncoding,
   WarBarChartExport,
   WarBarChartFilterRule,
+  WarBarChartGridLines,
   WarBarChartHover,
   WarBarChartLegend,
   WarBarChartMessages,
   WarBarChartPadding,
+  WarBarChartReferenceLine,
   WarBarChartSort,
+  WarBarChartStatBand,
+  WarBarChartStatLine,
   WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
+  WarBarChartValueAxisRef,
   WarBarChartViewport,
   WarBarChartZoom,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  gridLines?: Notes.WarBarChartGridLines | undefined;
+  referenceLines?: Notes.WarBarChartReferenceLine[] | undefined;
+  bands?: Notes.WarBarChartBand[] | undefined;
+  valueAxes?: Notes.WarBarChartValueAxisRef[] | undefined;
+  statLines?: Notes.WarBarChartStatLine[] | undefined;
+  statBands?: Notes.WarBarChartStatBand[] | undefined;
+  annotations?: Notes.WarBarChartAnnotation[] | undefined;
+  annotationMode?: Notes.WarBarChartAnnotationMode | undefined;
+  annotationOptions?: Notes.WarBarChartAnnotationOptions | undefined;
   data?: unknown;
   series?: {
     key: WarBarChartAccessor;
@@ -191,6 +209,21 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarBarChart {
+  readonly gridLines = input<Notes.WarBarChartGridLines | undefined>();
+  readonly referenceLines = input<
+    Notes.WarBarChartReferenceLine[] | undefined
+  >();
+  readonly bands = input<Notes.WarBarChartBand[] | undefined>();
+  readonly valueAxes = input<Notes.WarBarChartValueAxisRef[] | undefined>();
+  readonly statLines = input<Notes.WarBarChartStatLine[] | undefined>();
+  readonly statBands = input<Notes.WarBarChartStatBand[] | undefined>();
+  readonly annotations = input<Notes.WarBarChartAnnotation[] | undefined>();
+  readonly annotationMode = input<
+    Notes.WarBarChartAnnotationMode | undefined
+  >();
+  readonly annotationOptions = input<
+    Notes.WarBarChartAnnotationOptions | undefined
+  >();
   readonly data = input<unknown>();
   readonly series = input<
     {
@@ -363,6 +396,25 @@ export class WarBarChart {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const gridLines = this.gridLines();
+      if (gridLines !== undefined) control.gridLines = gridLines;
+      const referenceLines = this.referenceLines();
+      if (referenceLines !== undefined) control.referenceLines = referenceLines;
+      const bands = this.bands();
+      if (bands !== undefined) control.bands = bands;
+      const valueAxes = this.valueAxes();
+      if (valueAxes !== undefined) control.valueAxes = valueAxes;
+      const statLines = this.statLines();
+      if (statLines !== undefined) control.statLines = statLines;
+      const statBands = this.statBands();
+      if (statBands !== undefined) control.statBands = statBands;
+      const annotations = this.annotations();
+      if (annotations !== undefined) control.annotations = annotations;
+      const annotationMode = this.annotationMode();
+      if (annotationMode !== undefined) control.annotationMode = annotationMode;
+      const annotationOptions = this.annotationOptions();
+      if (annotationOptions !== undefined)
+        control.annotationOptions = annotationOptions;
       const data = this.data();
       if (data !== undefined) control.data = data;
       const series = this.series();

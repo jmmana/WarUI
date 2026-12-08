@@ -3,6 +3,10 @@ import '@warlockcode/warui/components/bar-chart/war-bar-chart';
 import type {
   WarBarChartAccessor,
   WarBarChartAnimation,
+  WarBarChartAnnotation,
+  WarBarChartAnnotationMode,
+  WarBarChartAnnotationOptions,
+  WarBarChartBand,
   WarBarChartBarEvent,
   WarBarChartBaselineLine,
   WarBarChartBreakpoint,
@@ -13,14 +17,19 @@ import type {
   WarBarChartEncoding,
   WarBarChartExport,
   WarBarChartFilterRule,
+  WarBarChartGridLines,
   WarBarChartHover,
   WarBarChartLegend,
   WarBarChartMessages,
   WarBarChartPadding,
+  WarBarChartReferenceLine,
   WarBarChartSort,
+  WarBarChartStatBand,
+  WarBarChartStatLine,
   WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
+  WarBarChartValueAxisRef,
   WarBarChartViewport,
   WarBarChartZoom,
 } from '@warlockcode/warui';
@@ -34,6 +43,15 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  gridLines?: Notes.WarBarChartGridLines | undefined;
+  referenceLines?: Notes.WarBarChartReferenceLine[] | undefined;
+  bands?: Notes.WarBarChartBand[] | undefined;
+  valueAxes?: Notes.WarBarChartValueAxisRef[] | undefined;
+  statLines?: Notes.WarBarChartStatLine[] | undefined;
+  statBands?: Notes.WarBarChartStatBand[] | undefined;
+  annotations?: Notes.WarBarChartAnnotation[] | undefined;
+  annotationMode?: Notes.WarBarChartAnnotationMode | undefined;
+  annotationOptions?: Notes.WarBarChartAnnotationOptions | undefined;
   data?: unknown;
   series?: {
     key: WarBarChartAccessor;
@@ -159,6 +177,15 @@ type NativeElement = HTMLElement & {
 
 export interface WarBarChartProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'gridLines'
+  | 'referenceLines'
+  | 'bands'
+  | 'valueAxes'
+  | 'statLines'
+  | 'statBands'
+  | 'annotations'
+  | 'annotationMode'
+  | 'annotationOptions'
   | 'data'
   | 'series'
   | 'categoryKey'
@@ -270,6 +297,15 @@ export interface WarBarChartProps extends Omit<
   | 'onDrillError'
   | 'onDrillThrough'
 > {
+  gridLines?: Notes.WarBarChartGridLines | undefined;
+  referenceLines?: Notes.WarBarChartReferenceLine[] | undefined;
+  bands?: Notes.WarBarChartBand[] | undefined;
+  valueAxes?: Notes.WarBarChartValueAxisRef[] | undefined;
+  statLines?: Notes.WarBarChartStatLine[] | undefined;
+  statBands?: Notes.WarBarChartStatBand[] | undefined;
+  annotations?: Notes.WarBarChartAnnotation[] | undefined;
+  annotationMode?: Notes.WarBarChartAnnotationMode | undefined;
+  annotationOptions?: Notes.WarBarChartAnnotationOptions | undefined;
   data?: unknown;
   series?: {
     key: WarBarChartAccessor;
@@ -417,6 +453,15 @@ export interface WarBarChartProps extends Omit<
 export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
   function WarBarChart(
     {
+      gridLines,
+      referenceLines,
+      bands,
+      valueAxes,
+      statLines,
+      statBands,
+      annotations,
+      annotationMode,
+      annotationOptions,
       data,
       series,
       categoryKey,
@@ -537,6 +582,16 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (gridLines !== undefined) node.gridLines = gridLines;
+      if (referenceLines !== undefined) node.referenceLines = referenceLines;
+      if (bands !== undefined) node.bands = bands;
+      if (valueAxes !== undefined) node.valueAxes = valueAxes;
+      if (statLines !== undefined) node.statLines = statLines;
+      if (statBands !== undefined) node.statBands = statBands;
+      if (annotations !== undefined) node.annotations = annotations;
+      if (annotationMode !== undefined) node.annotationMode = annotationMode;
+      if (annotationOptions !== undefined)
+        node.annotationOptions = annotationOptions;
       if (data !== undefined) node.data = data;
       if (series !== undefined) node.series = series;
       if (categoryKey !== undefined) node.categoryKey = categoryKey;

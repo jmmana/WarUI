@@ -32,6 +32,9 @@ import {
   toPng,
   toSvgText,
 } from './bar-chart-export.js';
+import { renderGrid, type Geometry } from './bar-chart-annotations.js';
+import { AnnotationController } from './bar-chart-annotation-control.js';
+import type * as Notes from './bar-chart-annotation-types.js';
 import { ZoomController } from './bar-chart-zoom.js';
 import { DrillController } from './bar-chart-drill.js';
 import { barLayout, readPath, type BarShape } from './bar-chart-layout.js';
@@ -149,6 +152,15 @@ const json = {
  */
 export class WarBarChart extends WarElement {
   static override properties = {
+    gridLines: { attribute: false },
+    referenceLines: { attribute: false },
+    bands: { attribute: false },
+    valueAxes: { attribute: false },
+    statLines: { attribute: false },
+    statBands: { attribute: false },
+    annotations: { attribute: false },
+    annotationMode: { attribute: false },
+    annotationOptions: { attribute: false },
     animation: { attribute: false },
     encoding: { attribute: false },
     numberOptions: { attribute: false },
@@ -252,6 +264,96 @@ export class WarBarChart extends WarElement {
   };
 
   static override styles: CSSResultGroup = [WarElement.styles, barChartStyles];
+
+  /** Major, minor, category and zero grid lines. */
+  declare gridLines: Notes.WarBarChartGridLines | undefined;
+  /** Fixed values drawn as lines, optionally draggable. */
+  declare referenceLines: Notes.WarBarChartReferenceLine[] | undefined;
+  /** Shaded value or category ranges. */
+  declare bands: Notes.WarBarChartBand[] | undefined;
+  /** Secondary value axes that lines and bands can bind to. */
+  declare valueAxes: Notes.WarBarChartValueAxisRef[] | undefined;
+  /** Mean, median and percentile lines computed from the data. */
+  declare statLines: Notes.WarBarChartStatLine[] | undefined;
+  /** Standard deviation bands. */
+  declare statBands: Notes.WarBarChartStatBand[] | undefined;
+  /** Text, shape and callout annotations. */
+  declare annotations: Notes.WarBarChartAnnotation[] | undefined;
+  /** Lets users add and edit notes. */
+  declare annotationMode: Notes.WarBarChartAnnotationMode | undefined;
+  /** Collision and accessibility settings of the annotations. */
+  declare annotationOptions: Notes.WarBarChartAnnotationOptions | undefined;
+  private notes = new AnnotationController(this.annotationHost());
+
+  private annotationHost() {
+    const chart = () => this;
+    return {
+      get referenceLines() {
+        return chart().referenceLines;
+      },
+      set referenceLines(value) {
+        chart().referenceLines = value;
+      },
+      get bands() {
+        return chart().bands;
+      },
+      set bands(value) {
+        chart().bands = value;
+      },
+      get annotations() {
+        return chart().annotations;
+      },
+      set annotations(value) {
+        chart().annotations = value;
+      },
+      get annotationMode() {
+        return chart().annotationMode;
+      },
+      get annotationOptions() {
+        return chart().annotationOptions;
+      },
+      get statLines() {
+        return chart().statLines;
+      },
+      get statBands() {
+        return chart().statBands;
+      },
+      get valueAxes() {
+        return chart().valueAxes;
+      },
+      get renderRoot() {
+        return chart().renderRoot;
+      },
+      emit: (name: string, detail: unknown) => this.emit(name, detail),
+      format: (value: number) => this.format(value),
+      requestUpdate: () => this.requestUpdate(),
+    };
+  }
+
+  /** Adds an annotation and returns its id. */
+  addAnnotation(note: Partial<Notes.WarBarChartAnnotation>): string {
+    return this.notes.add(note);
+  }
+  updateAnnotation(
+    id: string,
+    patch: Partial<Notes.WarBarChartAnnotation>,
+  ): boolean {
+    return this.notes.update(id, patch);
+  }
+  removeAnnotation(id: string): boolean {
+    return this.notes.remove(id);
+  }
+  /** Moves a reference line, applying its snap and limits. */
+  setReferenceLine(id: string, value: number): number | undefined {
+    return this.notes.setLine(id, value);
+  }
+  /** Reference lines, bands and annotations as plain JSON. */
+  getAnnotationState(): Notes.WarBarChartAnnotationState {
+    return this.notes.state();
+  }
+  setAnnotationState(state: Partial<Notes.WarBarChartAnnotationState>): void {
+    this.notes.restore(state);
+  }
 
   /** Rows, a `{category: value}` map, a `Map` or an object of column arrays. */
   declare data: unknown;
@@ -972,6 +1074,7 @@ export class WarBarChart extends WarElement {
     if (this.zoomer.dragged) return;
     const detail = this.barEvent(shape);
     this.emit('bar-click', detail);
+    this.notes.clickBar(detail.category, detail.series, detail.value);
     if (this.driller.enabled && this.drilldown?.trigger !== 'dblclick')
       void this.driller.down(shape.datum);
     if (this.selectionMode === 'none') return;
@@ -1376,7 +1479,15 @@ export class WarBarChart extends WarElement {
     ];
   }
 
+  private renderGridLines(layer: 'below' | 'above') {
+    const options = this.gridLines;
+    if (!options || (options.layer ?? 'below') !== layer) return nothing;
+    return renderGrid(this.notes.geometry, options);
+  }
+
   private fillOf(shape: BarShape): string {
+    const zone = this.notes.colorFor(shape.value);
+    if (zone) return zone;
     const pattern = this.styles_.get(shape.id)?.pattern;
     if (pattern) {
       const at = this.patternKeys().indexOf(
@@ -1631,6 +1742,16 @@ export class WarBarChart extends WarElement {
     );
     const values = this.shapes.map((shape) => shape.value);
     const { plot, ticks, scale, band, bandStart } = layout;
+    this.notes.geometry = {
+      ...layout,
+      horizontal,
+      categories: this.rows.map((_, i) => this.rawCategory(i)),
+      shapes: this.shapes,
+      rows: this.rows.map((row) => row.values),
+      seriesNames: this.seriesList.map((_, i) => this.seriesLabel(i)),
+      seriesColors: this.seriesList.map((_, i) => this.seriesColor(i)),
+      stacked: this.isStacked,
+    } satisfies Geometry;
     const base = scale(Math.max(layout.low, this.baseline));
     const valueSide = valueAxis.position === 'end';
     const minor = valueAxis.minorTicks
@@ -1674,7 +1795,10 @@ export class WarBarChart extends WarElement {
         @pointermove=${this.zoomer.move}
         @pointerup=${this.zoomer.up}
         @pointercancel=${this.zoomer.up}
-        @keydown=${this.zoomer.key}
+        @keydown=${(event: KeyboardEvent) => {
+          this.notes.key(event);
+          if (!event.defaultPrevented) this.zoomer.key(event);
+        }}
         @dblclick=${(event: Event) => {
           if (!(event.target as Element).classList.contains('bar'))
             this.zoomer.reset();
@@ -1690,7 +1814,8 @@ export class WarBarChart extends WarElement {
       >
         <title id="${this.uid}-title">${this.label}</title>
         <desc id="${this.uid}-desc">${this.description} ${this.summary()}</desc>
-        ${this.renderPatterns()}
+        ${this.renderPatterns()} ${this.renderGridLines('below')}
+        ${this.notes.under()}
         <g aria-hidden="true">
           ${ticks.map((tick) => {
             const at = scale(tick);
@@ -1765,6 +1890,8 @@ export class WarBarChart extends WarElement {
             svg`<path class="bar ${
               this.driller.canDrill(shape.datum) ? 'drillable' : ''
             } ${this.isDim(shape, hoveredShape) ? 'dim' : ''} ${
+              this.notes.isOutlier(shape.value) ? 'outlier' : ''
+            } ${
               this.selectedKeys.includes(this.barEvent(shape).key)
                 ? 'selected'
                 : ''
@@ -1876,6 +2003,7 @@ export class WarBarChart extends WarElement {
           }
         </g>
         ${this.showValues || this.dataLabels ? this.renderValueLabels() : nothing}
+        ${this.renderGridLines('above')} ${this.notes.over()}
         ${
           this.zoomer.brush
             ? svg`<rect class="brush"
@@ -1906,7 +2034,7 @@ export class WarBarChart extends WarElement {
             </button>`
           : nothing
       }
-      ${this.showDataTable ? this.renderTable() : nothing}
+      ${this.showDataTable ? this.renderTable() : nothing} ${this.notes.below()}
       <p class="sr">${this.summary()}</p>
       <p class="sr" role="status">${this.notice}</p>`;
   }

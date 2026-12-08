@@ -97,6 +97,52 @@ export const barChartStyles = css`
       opacity: 0;
     }
   }
+  .stripe {
+    fill: var(--war-color-border-subtle);
+    fill-opacity: 0.35;
+  }
+  .minor-grid {
+    opacity: 0.5;
+  }
+  .zero-line {
+    stroke: var(--war-color-on-surface);
+    stroke-width: 2;
+  }
+  .stat-line {
+    stroke-dasharray: 4 3;
+    pointer-events: none;
+  }
+  .reference-hit {
+    stroke: transparent;
+    stroke-width: 10;
+  }
+  .reference.draggable {
+    cursor: ns-resize;
+    touch-action: none;
+  }
+  .annotation.draggable {
+    cursor: move;
+    touch-action: none;
+  }
+  .annotation.passive {
+    pointer-events: none;
+  }
+  .annotation-text,
+  .offscreen {
+    fill: var(--war-color-on-surface);
+    font-size: 12px;
+  }
+  .callout-box {
+    fill: var(--war-color-surface);
+  }
+  .leader,
+  .shape {
+    stroke-width: 1.5;
+  }
+  .bar.outlier {
+    stroke: var(--war-color-on-surface);
+    stroke-width: 2;
+  }
   .threshold-line {
     stroke: var(--war-color-on-surface);
     stroke-dasharray: 6 3;

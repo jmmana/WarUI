@@ -17,6 +17,15 @@ public partial class WarBarChart : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? GridLines { get; set; }
+    [Parameter] public JsonElement? ReferenceLines { get; set; }
+    [Parameter] public JsonElement? Bands { get; set; }
+    [Parameter] public JsonElement? ValueAxes { get; set; }
+    [Parameter] public JsonElement? StatLines { get; set; }
+    [Parameter] public JsonElement? StatBands { get; set; }
+    [Parameter] public JsonElement? Annotations { get; set; }
+    [Parameter] public JsonElement? AnnotationMode { get; set; }
+    [Parameter] public JsonElement? AnnotationOptions { get; set; }
     [Parameter] public JsonElement? Data { get; set; }
     [Parameter] public JsonElement? Series { get; set; }
     [Parameter] public JsonElement? CategoryKey { get; set; }
@@ -205,6 +214,15 @@ public partial class WarBarChart : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["gridLines"] = GridLines,
+            ["referenceLines"] = ReferenceLines,
+            ["bands"] = Bands,
+            ["valueAxes"] = ValueAxes,
+            ["statLines"] = StatLines,
+            ["statBands"] = StatBands,
+            ["annotations"] = Annotations,
+            ["annotationMode"] = AnnotationMode,
+            ["annotationOptions"] = AnnotationOptions,
             ["data"] = Data,
             ["series"] = Series,
             ["categoryKey"] = CategoryKey,
