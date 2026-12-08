@@ -19,6 +19,16 @@ export {
   type WarTextBoxThemeTokens,
 } from './text-box-theme.js';
 export {
+  auditTextBox,
+  formatIban,
+  validIban,
+  type WarTextBoxAction,
+  type WarTextBoxActionDetail,
+  type WarTextBoxLengthDetail,
+  type WarTextBoxMaskType,
+} from './text-box-extras.js';
+export { type WarTextBoxMaskTokens } from './text-box-logic.js';
+export {
   autocompleteToken,
   diagnoseAutocomplete,
   textBoxPurposes,

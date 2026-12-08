@@ -4,13 +4,13 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import {
   applyMask,
+  type WarTextBoxMaskTokens,
+  normaliseLineEndings,
   count,
   counterState,
-  counterText,
   filterCharacters,
   maskPlaceholder,
   transformCase,
-  type CounterFormat,
 } from './text-box-logic.js';
 import {
   grow,
@@ -21,6 +21,23 @@ import {
   type WarTextBoxMetrics,
   type WarTextBoxSize,
 } from './text-box-multiline.js';
+import {
+  cleanPaste,
+  dateOrder,
+  filterNumber,
+  formatIban,
+  formatNumber,
+  isoDate,
+  parseNumber,
+  pickMask,
+  validIban,
+  visibleActions,
+  westernDigits,
+  type WarTextBoxAction,
+  type WarTextBoxActionDetail,
+  type WarTextBoxLengthDetail,
+  type WarTextBoxMaskType,
+} from './text-box-extras.js';
 import { textBoxStyles } from './text-box-styles.js';
 import { themeTokens } from './text-box-theme.js';
 import { alignLabels, inherited, resolvePlacement } from './text-box-layout.js';
@@ -113,6 +130,11 @@ function graphemes(text: string): string[] {
  * @fires war-autofill - The browser autofilled the field. Detail: `{ value }`.
  * @slot prefix - Content before the input.
  * @slot suffix - Content after the input.
+ * @slot before - A button attached before the field.
+ * @slot after - A button attached after the field.
+ * @fires war-action - A button of `actions` was used. Detail: `{ name, value }`.
+ * @fires war-reject - Typed characters were refused. Detail: `{ rejected }`.
+ * @fires war-length-change - Detail: `{ length, remaining, max }`.
  * @fires war-input - The user changed the text. Detail: `{ value }`.
  * @fires war-value-change - The proposed value; controlled hosts assign it back. Detail: `{ value }`.
  * @fires war-change - The edit was committed by Enter or blur. Detail: `{ value }`.
@@ -231,6 +253,28 @@ export class WarTextBox extends WarElement {
     hostLabelledBy: { attribute: 'aria-labelledby' },
     hostDescribedBy: { attribute: 'aria-describedby' },
     hostInvalid: { attribute: 'aria-invalid' },
+    cols: { type: Number },
+    actions: { attribute: false },
+    searchable: { type: Boolean },
+    statusIcons: { type: Boolean, attribute: 'status-icons' },
+    escapeClears: { type: Boolean, attribute: 'escape-clears' },
+    maskType: { attribute: 'mask-type' },
+    maskTokens: { attribute: false },
+    masks: { attribute: false },
+    formatOnBlur: { attribute: false },
+    parseOnFocus: { attribute: false },
+    cleanPaste: { type: Boolean, attribute: 'clean-paste' },
+    pasteTransform: { attribute: false },
+    rejectFeedback: { type: Boolean, attribute: 'reject-feedback' },
+    counterFormatter: { attribute: false },
+    counterThreshold: { type: Number, attribute: 'counter-threshold' },
+    unicodeForm: { attribute: 'unicode-form' },
+    ignoreWhitespace: { type: Boolean, attribute: 'ignore-whitespace' },
+    announceDelay: { type: Number, attribute: 'announce-delay' },
+    localizedCounter: { type: Boolean, attribute: 'localized-counter' },
+    textDirection: { attribute: 'text-direction' },
+    normalizeDigits: { type: Boolean, attribute: 'normalize-digits' },
+    announcement: { state: true },
     showErrors: { state: true },
     formDisabled: { state: true },
   };
@@ -310,6 +354,33 @@ export class WarTextBox extends WarElement {
   declare private hostDescribedBy: string | null;
   declare private hostInvalid: string | null;
   declare private showErrors: boolean;
+  declare cols: number | undefined;
+  declare actions: readonly WarTextBoxAction[] | undefined;
+  declare searchable: boolean;
+  declare statusIcons: boolean;
+  declare escapeClears: boolean;
+  declare maskType: WarTextBoxMaskType;
+  declare maskTokens: WarTextBoxMaskTokens | undefined;
+  declare masks: readonly string[] | undefined;
+  declare formatOnBlur: ((value: string) => string) | undefined;
+  declare parseOnFocus: ((value: string) => string) | undefined;
+  declare cleanPaste: boolean;
+  declare pasteTransform: ((text: string) => string) | undefined;
+  declare rejectFeedback: boolean;
+  declare counterFormatter:
+    ((used: number, max: number | undefined) => string) | undefined;
+  declare counterThreshold: number;
+  declare unicodeForm: '' | 'NFC' | 'NFD' | 'NFKC';
+  declare ignoreWhitespace: boolean;
+  declare announceDelay: number;
+  declare localizedCounter: boolean;
+  declare textDirection: '' | 'auto' | 'ltr' | 'rtl';
+  declare normalizeDigits: boolean;
+  declare private announcement: string;
+  private announceTimer?: ReturnType<typeof setTimeout>;
+  private lengthSeen?: number;
+  private history: string[] = [];
+  private future: string[] = [];
   declare private formDisabled: boolean;
 
   declare multiline: boolean;
@@ -489,6 +560,20 @@ export class WarTextBox extends WarElement {
     this.sizeToPlaceholder = false;
     this.showErrors = false;
     this.formDisabled = false;
+    this.searchable = false;
+    this.statusIcons = false;
+    this.escapeClears = false;
+    this.maskType = '';
+    this.cleanPaste = false;
+    this.rejectFeedback = false;
+    this.counterThreshold = 0;
+    this.unicodeForm = '';
+    this.ignoreWhitespace = false;
+    this.announceDelay = 1000;
+    this.localizedCounter = false;
+    this.textDirection = '';
+    this.normalizeDigits = false;
+    this.announcement = '';
     // A form submission attempt reveals the message of every invalid field.
     this.addEventListener('invalid', () => {
       this.showErrors = true;
@@ -519,6 +604,7 @@ export class WarTextBox extends WarElement {
     this.writeFrame = 0;
     cancelAnimationFrame(this.frame);
     this.frame = 0;
+    clearTimeout(this.announceTimer);
     super.disconnectedCallback();
   }
 
@@ -613,6 +699,7 @@ export class WarTextBox extends WarElement {
     }
     if (next === undefined) return;
     this.hostValue = String(next ?? '');
+    if (this.multiline) this.hostValue = normaliseLineEndings(this.hostValue);
     this.hostSet = true;
     this.committed = this.hostValue;
     if (!this.coalesce || !this.inputElement) {
@@ -896,6 +983,11 @@ export class WarTextBox extends WarElement {
     const value = this.shape(input);
     const changed = value !== this.text;
     if (changed) this.dirty = true;
+    if (changed && !this.composing && this.text !== '\0') {
+      this.history.push(this.text);
+      if (this.history.length > 100) this.history.shift();
+      this.future = [];
+    }
     this.text = value;
     this.sync();
     this.requestUpdate();
@@ -985,14 +1077,30 @@ export class WarTextBox extends WarElement {
       next = transformCase(next, this.textCase);
       if (this.allowedChars) next = filterCharacters(next, this.allowedChars);
       if (this.trim === 'input') next = next.trim();
-      if (this.mask) {
+      if (this.normalizeDigits) next = westernDigits(next);
+      if (this.unicodeForm) next = next.normalize(this.unicodeForm);
+      if (this.maskType === 'number')
+        next = filterNumber(next, this.localize.locale);
+      if (this.maskType === 'iban') next = formatIban(next);
+      const mask =
+        this.maskType === 'date'
+          ? dateOrder(this.localize.locale).mask
+          : this.masks
+            ? pickMask(next, this.masks)
+            : this.mask;
+      if (mask) {
         const before = Array.from(
           applyMask(
             typed.slice(0, input.selectionStart ?? typed.length),
-            this.mask,
+            mask,
+            { tokens: this.maskTokens },
           ).raw,
         ).length;
-        const result = applyMask(next, this.mask, { caretRaw: before });
+        const result = applyMask(westernDigits(next), mask, {
+          caretRaw: before,
+          tokens: this.maskTokens,
+        });
+        if (result.rejected) this.reject(result.rejected);
         next = result.display;
         if (next !== typed) {
           input.value = next;
@@ -1003,11 +1111,24 @@ export class WarTextBox extends WarElement {
       }
     }
     if (next !== typed) {
-      const caret = Math.min(input.selectionStart ?? next.length, next.length);
+      if (next.length < typed.length && this.trim !== 'input')
+        this.reject(typed.length - next.length);
+      let caret = Math.min(input.selectionStart ?? next.length, next.length);
+      if (this.maskType === 'iban') {
+        // Keeps the caret after the same typed character, past new spaces.
+        const before = typed.slice(0, input.selectionStart ?? typed.length);
+        caret = formatIban(before).length;
+      }
       input.value = next;
       if (this.inputType !== 'email') input.setSelectionRange(caret, caret);
     }
     return next;
+  }
+
+  private reject(rejected: number): void {
+    this.emit('reject', { rejected });
+    if (this.rejectFeedback)
+      this.announcement = this.localize.message('textBoxRejected');
   }
 
   private get formValue(): string {
@@ -1108,15 +1229,52 @@ export class WarTextBox extends WarElement {
 
   /** Text without the mask literals. */
   get rawValue(): string {
-    return this.mask ? applyMask(this.text, this.mask).raw : this.text;
+    if (this.maskType === 'number')
+      return parseNumber(this.text, this.localize.locale);
+    if (this.maskType === 'date')
+      return isoDate(this.text, this.localize.locale);
+    if (this.maskType === 'iban') return this.text.replace(/\s/g, '');
+    return this.mask ? this.masked(this.text).raw : this.text;
+  }
+
+  private masked(text: string, caretRaw?: number) {
+    const mask = this.masks ? pickMask(text, this.masks) : this.mask;
+    return applyMask(text, mask, { caretRaw, tokens: this.maskTokens });
+  }
+
+  /** Length as the counter and the limit see it. */
+  get length(): number {
+    return count(this.counted(this.text), this.countMode);
+  }
+
+  /** Characters (or words) left, or undefined without a limit. */
+  get remaining(): number | undefined {
+    const max = this.countMode === 'word' ? this.maxWords : this.maxLength;
+    return max === undefined ? undefined : max - this.length;
+  }
+
+  private counted(text: string): string {
+    return this.ignoreWhitespace ? text.replace(/\s/g, '') : text;
+  }
+
+  /** Cuts the value to `limit` characters, never splitting a grapheme. */
+  truncate(limit = this.maxLength ?? Infinity): void {
+    const parts = graphemes(this.text);
+    if (parts.length > limit)
+      this.setValue(parts.slice(0, limit).join(''), { emit: true });
   }
 
   /** Every slot of the mask is filled. */
   get maskComplete(): boolean {
-    return !this.mask || applyMask(this.text, this.mask).complete;
+    if (!this.text) return true;
+    if (this.maskType === 'iban') return validIban(this.text);
+    if (this.maskType === 'date')
+      return Boolean(isoDate(this.text, this.localize.locale));
+    return (!this.mask && !this.masks) || this.masked(this.text).complete;
   }
 
   private commit(): void {
+    if (this.composing) return;
     if (this.trim === 'blur' && this.text !== this.text.trim())
       this.setValue(this.text.trim(), { emit: true });
     if (this.text === this.committed) return;
@@ -1128,7 +1286,8 @@ export class WarTextBox extends WarElement {
     // The native event would otherwise reach hosts next to war-input.
     event.stopPropagation();
     if (this.readonly || this.blocked) return;
-    if (this.validationTrigger === 'input') this.showErrors = true;
+    if (this.validationTrigger === 'input' && !this.composing)
+      this.showErrors = true;
     this.edit(event.currentTarget as HTMLInputElement);
   };
 
@@ -1136,6 +1295,7 @@ export class WarTextBox extends WarElement {
     this.composing = false;
     const input = event.currentTarget as HTMLInputElement;
     this.text = '\0';
+    if (this.validationTrigger === 'input') this.showErrors = true;
     this.edit(input);
   };
 
@@ -1192,6 +1352,19 @@ export class WarTextBox extends WarElement {
       this.acceptHint();
       return;
     }
+    if (this.rewrites && (event.ctrlKey || event.metaKey)) {
+      const key = event.key.toLowerCase();
+      if (key === 'z' || key === 'y') {
+        event.preventDefault();
+        this.step(key === 'y' || event.shiftKey);
+        return;
+      }
+    }
+    if (this.escapeClears && event.key === 'Escape' && this.text) {
+      event.preventDefault();
+      this.clearAction();
+      return;
+    }
     if (this.multiline) return this.multilineKey(event);
     if (event.key !== 'Enter') return;
     this.commit();
@@ -1203,8 +1376,70 @@ export class WarTextBox extends WarElement {
     });
   };
 
+  /** The value is rewritten while typing, which drops the native undo stack. */
+  private get rewrites(): boolean {
+    return Boolean(this.mask || this.masks || this.maskType);
+  }
+
+  private step(redo: boolean): void {
+    if (this.readonly || this.blocked) return;
+    const next = (redo ? this.future : this.history).pop();
+    if (next === undefined) return;
+    (redo ? this.history : this.future).push(this.text);
+    this.setValue(next, { emit: true });
+  }
+
+  private readonly handleFocus = (): void => {
+    if (this.readonly) return;
+    const next =
+      this.parseOnFocus?.(this.text) ??
+      (this.maskType === 'number' && this.text
+        ? parseNumber(this.text, this.localize.locale).replace(
+            '.',
+            formatNumber('0.5', this.localize.locale).charAt(1),
+          )
+        : undefined);
+    if (next !== undefined && next !== this.text) this.write(next);
+  };
+
+  private readonly handlePaste = (event: ClipboardEvent): void => {
+    if (!this.cleanPaste && !this.pasteTransform) return;
+    if (this.readonly || this.blocked) return;
+    event.preventDefault();
+    const input = event.currentTarget as HTMLInputElement;
+    let pasted = event.clipboardData?.getData('text/plain') ?? '';
+    if (this.cleanPaste) pasted = cleanPaste(pasted, this.multiline);
+    if (this.pasteTransform) pasted = this.pasteTransform(pasted);
+    input.setRangeText(
+      pasted,
+      input.selectionStart ?? input.value.length,
+      input.selectionEnd ?? input.value.length,
+      'end',
+    );
+    this.edit(input);
+  };
+
+  private readonly focusFromArea = (event: Event): void => {
+    const interactive = event
+      .composedPath()
+      .some(
+        (node) =>
+          node instanceof Element &&
+          node.matches('input, textarea, button, a, select, war-button'),
+      );
+    if (!interactive) this.focus();
+  };
+
   private readonly handleBlur = (): void => {
     this.touched = true;
+    if (this.formatOnBlur) this.write(this.formatOnBlur(this.text));
+    else if (this.maskType === 'number')
+      this.write(
+        formatNumber(
+          parseNumber(this.text, this.localize.locale),
+          this.localize.locale,
+        ),
+      );
     this.commit();
     if (this.validationTrigger === 'blur') this.showErrors = true;
   };
@@ -1247,6 +1482,8 @@ export class WarTextBox extends WarElement {
   }
 
   private get showsInvalid(): boolean {
+    // Nothing new is reported while an input method is composing.
+    if (this.composing) return this.reportedInvalid;
     if (this.invalid !== undefined) return this.invalid;
     if (this.errorText) return true;
     if (this.hostInvalid !== null && this.hostInvalid !== undefined)
@@ -1263,6 +1500,7 @@ export class WarTextBox extends WarElement {
       !this.errorText && !this.validate?.(this.text),
     );
     this.reflectStates(this.showsInvalid);
+    this.announceLength();
     this.applyPartClasses();
     if (changed.has('unstyled') && this.shadowRoot)
       this.shadowRoot.adoptedStyleSheets = this.unstyled
@@ -1332,20 +1570,72 @@ export class WarTextBox extends WarElement {
   }
 
   private renderCounter(id: string) {
-    const mode = this.countMode;
-    const used = count(this.text, mode);
-    const max = mode === 'word' ? this.maxWords : this.maxLength;
-    const format = this.counter as CounterFormat;
+    const used = this.length;
+    const max = this.countMode === 'word' ? this.maxWords : this.maxLength;
     const state = counterState(used, max);
+    const hidden =
+      max !== undefined && used < max * this.counterThreshold ? true : false;
+    const number = (value: number) =>
+      this.localizedCounter
+        ? new Intl.NumberFormat(this.localize.locale).format(value)
+        : String(value);
+    const text =
+      this.counterFormatter?.(used, max) ??
+      (max === undefined
+        ? number(used)
+        : this.counter === 'remaining'
+          ? number(max - used)
+          : `${number(used)} / ${number(max)}`);
     return html`<div
       id=${`${id}-counter`}
       class="counter"
       part="counter"
       data-state=${state}
-      aria-live=${state === 'ok' ? 'off' : 'polite'}
+      ?hidden=${hidden}
     >
-      ${counterText(used, max, format)}
+      <bdi>${text}</bdi>
     </div>`;
+  }
+
+  /** Announces the room left near the limit, once typing pauses. */
+  private announceLength(): void {
+    const length = this.length;
+    if (length === this.lengthSeen) return;
+    const first = this.lengthSeen === undefined;
+    this.lengthSeen = length;
+    if (first) return;
+    const remaining = this.remaining;
+    const max = this.countMode === 'word' ? this.maxWords : this.maxLength;
+    this.emit<WarTextBoxLengthDetail>('length-change', {
+      length,
+      remaining,
+      max,
+    });
+    clearTimeout(this.announceTimer);
+    if (!this.counter || remaining === undefined || max === undefined) return;
+    if (counterState(length, max) === 'ok') {
+      this.announcement = '';
+      return;
+    }
+    this.announceTimer = setTimeout(
+      () => {
+        const locale = this.localize.locale;
+        const amount = Math.abs(remaining);
+        const one = new Intl.PluralRules(locale).select(amount) === 'one';
+        const key =
+          remaining < 0
+            ? one
+              ? 'textBoxOverOne'
+              : 'textBoxOverOther'
+            : one
+              ? 'textBoxRemainingOne'
+              : 'textBoxRemainingOther';
+        this.announcement = this.localize.message(key, {
+          count: new Intl.NumberFormat(locale).format(amount),
+        });
+      },
+      this.testMode ? 0 : this.announceDelay,
+    );
   }
 
   protected override firstUpdated(): void {
@@ -1364,7 +1654,7 @@ export class WarTextBox extends WarElement {
       part="input"
       type=${this.inputType}
       .value=${this.composing ? (this.inputElement?.value ?? '') : this.text}
-      placeholder=${ifDefined(this.placeholder || (this.mask ? maskPlaceholder(this.mask, 0) : undefined))}
+      placeholder=${ifDefined(this.placeholder || (this.mask ? maskPlaceholder(this.mask, 0, '_', this.maskTokens) : undefined))}
       enterkeyhint=${ifDefined((this.enterKeyHint || undefined) as 'enter' | undefined)}
       spellcheck=${ifDefined(this.spellCheck || undefined)}
       autocapitalize=${ifDefined(this.autocapitalize || undefined)}
@@ -1382,6 +1672,9 @@ export class WarTextBox extends WarElement {
       aria-describedby=${ifDefined(describedBy || undefined)}
       @animationstart=${this.autofillStart}
       @input=${this.handleInput}
+      @focus=${this.handleFocus}
+      @paste=${this.handlePaste}
+      dir=${ifDefined(this.textDirection || (this.rewrites && this.maskType !== 'number' ? 'ltr' : undefined))}
       @keydown=${this.handleKey}
       @blur=${this.handleBlur}
       @compositionstart=${() => {
@@ -1404,6 +1697,7 @@ export class WarTextBox extends WarElement {
         rows=${this.autoGrow ? (this.minRows ?? this.rows) : this.rows}
         wrap=${this.wrap === 'off' ? 'off' : 'soft'}
         data-wrap=${this.wrap}
+        cols=${ifDefined(this.cols)}
         data-resize=${this.resize}
         .value=${this.composing ? (this.inputElement?.value ?? '') : this.text}
         placeholder=${ifDefined(this.placeholder || undefined)}
@@ -1422,6 +1716,9 @@ export class WarTextBox extends WarElement {
         aria-describedby=${ifDefined(describedBy || undefined)}
         @animationstart=${this.autofillStart}
         @input=${this.handleInput}
+        @focus=${this.handleFocus}
+        @paste=${this.handlePaste}
+        dir=${ifDefined(this.textDirection || undefined)}
         @keydown=${this.handleKey}
         @blur=${this.handleBlur}
         @compositionstart=${() => {
@@ -1466,6 +1763,13 @@ export class WarTextBox extends WarElement {
     const placement = resolvePlacement(this.labelPlacement, this.narrow);
     const floated =
       placement === 'floating' && (this.focused || Boolean(this.text));
+    const status = !this.statusIcons
+      ? ''
+      : invalid
+        ? '⚠'
+        : this.touched && this.text && this.validity.valid
+          ? '✓'
+          : '';
     return html`<div
       class="root"
       data-placement=${placement}
@@ -1513,37 +1817,59 @@ export class WarTextBox extends WarElement {
               ${this.hintOpen ? html`<div class="hint-text" part="info-text" role="note">${this.infoHint}</div>` : nothing}`
           : nothing
       }
-      <div
-        class="field"
-        part="field"
-        ?data-invalid=${invalid}
-        ?data-disabled=${this.blocked}
-        ?data-readonly=${this.readonly}
-      >
-        ${this.prefixText ? html`<span class="affix" part="prefix-text">${this.prefixText}</span>` : nothing}
-        <slot name="prefix"></slot>
-        ${this.multiline ? this.renderArea(id, name, invalid, message, describedBy) : this.renderInput(id, name, invalid, message, describedBy)}
-        ${this.loading ? html`<span class="spinner" part="spinner" role="status" aria-label=${this.localize.message('textBoxLoading')}></span>` : nothing}
-        ${this.clearable && this.text && !this.readonly && !this.blocked ? this.action('clear', this.localize.message('textBoxClear'), '×', () => this.clearAction()) : nothing}
-        ${
-          this.revealable && this.type === 'password'
-            ? this.action(
-                'reveal',
-                this.localize.message(
-                  this.revealed ? 'textBoxHide' : 'textBoxShow',
-                ),
-                this.revealed ? '◉' : '○',
-                () => {
-                  this.revealed = !this.revealed;
-                },
-                this.revealed,
-              )
-            : nothing
-        }
-        ${this.copyable ? this.action('copy', this.localize.message(this.copied ? 'textBoxCopied' : 'textBoxCopy'), '⧉', () => void this.copyAction()) : nothing}
-        ${this.suffixText ? html`<span class="affix" part="suffix-text">${this.suffixText}</span>` : nothing}
-        <slot name="suffix"></slot>
+      <div class="group" part="group">
+        <slot name="before"></slot>
+        <div
+          class="field"
+          @click=${this.focusFromArea}
+          part="field"
+          ?data-invalid=${invalid}
+          ?data-disabled=${this.blocked}
+          ?data-readonly=${this.readonly}
+        >
+          ${this.prefixText ? html`<bdi class="affix" part="prefix-text">${this.prefixText}</bdi>` : nothing}
+          <slot name="prefix"></slot>
+          ${this.multiline ? this.renderArea(id, name, invalid, message, describedBy) : this.renderInput(id, name, invalid, message, describedBy)}
+          ${this.loading ? html`<span class="spinner" part="spinner" role="status" aria-label=${this.localize.message('textBoxLoading')}></span>` : nothing}
+          ${this.clearable && this.text && !this.readonly && !this.blocked ? this.action('clear', this.localize.message('textBoxClear'), '×', () => this.clearAction()) : nothing}
+          ${
+            this.revealable && this.type === 'password'
+              ? this.action(
+                  'reveal',
+                  this.localize.message(
+                    this.revealed ? 'textBoxHide' : 'textBoxShow',
+                  ),
+                  this.revealed ? '◉' : '○',
+                  () => {
+                    this.revealed = !this.revealed;
+                  },
+                  this.revealed,
+                )
+              : nothing
+          }
+          ${this.copyable ? this.action('copy', this.localize.message(this.copied ? 'textBoxCopied' : 'textBoxCopy'), '⧉', () => void this.copyAction()) : nothing}
+          ${this.suffixText ? html`<bdi class="affix" part="suffix-text">${this.suffixText}</bdi>` : nothing}
+          ${this.searchable ? this.action('search', this.localize.message('textBoxSearch'), '⌕', () => this.emit<WarTextBoxValueDetail>('search', { value: this.text })) : nothing}
+          ${visibleActions(
+            this.actions ?? [],
+            Boolean(this.text),
+            this.focused,
+          ).map((item) =>
+            this.action(item.name, item.label, item.glyph, () =>
+              this.emit<WarTextBoxActionDetail>('action', {
+                name: item.name,
+                value: this.text,
+              }),
+            ),
+          )}
+          ${status ? html`<span class="status" part="status-icon" aria-hidden="true">${status}</span>` : nothing}
+          <slot name="suffix"></slot>
+        </div>
+        <slot name="after"></slot>
       </div>
+      <span class="hidden" part="announcer" role="status"
+        >${this.announcement}</span
+      >
       <div id=${`${id}-error`} class="error" part="error" role="alert">
         ${
           message && this.messageDisplay === 'all' && this.errors.length > 1
