@@ -16,7 +16,12 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'toSql', description: 'Translates a validated request to parameterized SQL for postgres, mssql, mysql or sqlite.' },
+    {
+      kind: 'Function',
+      name: 'toSql',
+      description:
+        'Translates a validated request to parameterized SQL for postgres, mssql, mysql or sqlite.',
+    },
   ],
   sources: {
     html: source,
@@ -29,20 +34,57 @@ export default {
     const grid = createPeopleGrid(500);
     const demo = mountGridDemo(target, { grid });
     const filters = { name: '', minAge: 0, limit: 25 };
-    demo.input('Name contains', { type: 'search' }, (t) => { filters.name = t; refresh(); });
-    demo.select('Minimum age', [['0', 'any'], ['30', '30'], ['40', '40']], (v) => { filters.minAge = Number(v); refresh(); });
+    demo.input('Name contains', { type: 'search' }, (t) => {
+      filters.name = t;
+      refresh();
+    });
+    demo.select(
+      'Minimum age',
+      [
+        ['0', 'any'],
+        ['30', '30'],
+        ['40', '40'],
+      ],
+      (v) => {
+        filters.minAge = Number(v);
+        refresh();
+      },
+    );
     grid.on('sortChanged', () => refresh());
     let dialect: 'postgres' | 'mssql' | 'mysql' | 'sqlite' = 'postgres';
     let paging = true;
     const sql = demo.code('SQL text');
     const params = demo.output('Parameters', '', 'Translator');
     function refresh() {
-      const r = toSql({ request: requestFromGrid(grid, filters) }, { sqlDialect: dialect, columnMap: peopleColumnMap, tableSource: 'public.people', includePaging: paging });
+      const r = toSql(
+        { request: requestFromGrid(grid, filters) },
+        {
+          sqlDialect: dialect,
+          columnMap: peopleColumnMap,
+          tableSource: 'public.people',
+          includePaging: paging,
+        },
+      );
       sql.textContent = r.text;
       params.value = JSON.stringify(r.params);
     }
-    demo.select('Dialect', [['postgres', 'PostgreSQL'], ['mssql', 'SQL Server'], ['mysql', 'MySQL'], ['sqlite', 'SQLite']], (v) => { dialect = v as typeof dialect; refresh(); });
-    demo.toggle('Include paging', true, (on) => { paging = on; refresh(); });
+    demo.select(
+      'Dialect',
+      [
+        ['postgres', 'PostgreSQL'],
+        ['mssql', 'SQL Server'],
+        ['mysql', 'MySQL'],
+        ['sqlite', 'SQLite'],
+      ],
+      (v) => {
+        dialect = v as typeof dialect;
+        refresh();
+      },
+    );
+    demo.toggle('Include paging', true, (on) => {
+      paging = on;
+      refresh();
+    });
     refresh();
   },
 } satisfies Example;

@@ -1,9 +1,67 @@
 import { createRowSorter, sortTreeRows } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountSortDemo } from './_demo/sort-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "const nodes = Array.from({ length: 40 }, (_, i) => ({\n  id: i + 1,\n  parent: i < 5 ? null : (i % 5) + 1,\n  name: `${i < 5 ? 'Folder' : 'file'} ${(i * 17) % 40}`,\n}));\nconst sorter = createRowSorter<(typeof nodes)[number]>((row, id) => row[id as 'id'], { collatorOptions: { numeric: true } });\nconst levels = new Map<number, number>();\nmountSortDemo(target, nodes, [\n  { id: 'name', header: 'Name', field: 'name', width: 260, valueFormatter: (value, row) => `${'· '.repeat(levels.get(row.id) ?? 0)}${String(value)}` },\n  { id: 'id', header: 'Id', field: 'id' },\n], {}, {\n  getRows: (g) =>\n    sortTreeRows(nodes, {\n      getId: (n) => n.id,\n      getParentId: (n) => n.parent,\n      foldersFirst: true,\n      sortSiblings: (rows) => sorter(rows, g.getSortModel()),\n    }).map(({ row, level }) => {\n      levels.set(row.id, level);\n      return row;\n    }),\n});";
+const snippet = `import {
+  createGrid,
+  createRowSorter,
+  createSortController,
+  defineWarGrid,
+  sortTreeRows,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const nodes = Array.from({ length: 40 }, (_, i) => ({
+  id: i + 1,
+  parent: i < 5 ? null : (i % 5) + 1,
+  name: \`\${i < 5 ? 'Folder' : 'file'} \${(i * 17) % 40}\`,
+}));
+const sorter = createRowSorter<(typeof nodes)[number]>(
+  (row, id) => row[id as 'id'],
+  { collatorOptions: { numeric: true } },
+);
+const levels = new Map<number, number>();
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+const sortGrid = createGrid<any>({
+  manualSorting: true,
+  maxSortKeys: 6,
+  defaultColDef: { sortable: true },
+  rows: nodes,
+  columns: [
+    {
+      id: 'name',
+      header: 'Name',
+      field: 'name',
+      width: 260,
+      valueFormatter: (value, row) =>
+        \`\${'· '.repeat(levels.get(row.id) ?? 0)}\${String(value)}\`,
+    },
+    { id: 'id', header: 'Id', field: 'id' },
+  ],
+  getRowId: (row: any) => row.id,
+});
+const sort = createSortController(sortGrid, {
+  onSortChanged: () => warGrid.refresh(),
+});
+warGrid.label = 'Rows';
+warGrid.grid = sortGrid;
+warGrid.viewOptions = {
+  getRows: (g) =>
+    sortTreeRows(nodes, {
+      getId: (n) => n.id,
+      getParentId: (n) => n.parent,
+      foldersFirst: true,
+      sortSiblings: (rows) => sorter(rows, g.getSortModel()),
+    }).map(({ row, level }) => {
+      levels.set(row.id, level);
+      return row;
+    }),
+};
+target.append(warGrid);
+`;
 
 export default {
   featureId: 'GRID-A09-F18',
@@ -31,13 +89,7 @@ export default {
       description: 'Levels that are sorted.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const nodes = Array.from({ length: 40 }, (_, i) => ({
       id: i + 1,

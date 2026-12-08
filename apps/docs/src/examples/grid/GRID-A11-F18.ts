@@ -1,9 +1,66 @@
 import { attachCellInteraction } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountPageDemo, pageColumns } from './_demo/page-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "const { demo } = mountPageDemo(target, {\n  columns: [...pageColumns.slice(0, 2), { id: 'action', header: 'Action', width: 160 }],\n  view: {\n    selection: 'none',\n    renderCell: (host, row, columnId) => {\n      if (columnId !== 'action') return false;\n      const button = document.createElement('button');\n      button.type = 'button';\n      button.tabIndex = -1;\n      button.textContent = `Open ${row.id}`;\n      host.append(button);\n      return true;\n    },\n  },\n});\nconst mode = demo.output('Mode', 'navigation');\nattachCellInteraction(demo.view.gridElement, (next) => (mode.textContent = next));";
+const snippet = `import {
+  attachCellInteraction,
+  defineWarGrid,
+  type ColumnDef,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const pageRows = Array.from({ length: 500 }, (_, i) => ({
+  id: i + 1,
+  subject: \`Ticket \${i + 1}\`,
+  owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
+  amount: (i * 7919) % 900,
+}));
+const pageColumns: ColumnDef<any>[] = [
+  { id: 'id', header: 'Id', field: 'id', width: 80 },
+  { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
+  { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
+  { id: 'amount', header: 'Amount', field: 'amount', width: 120 },
+];
+const panel = target.appendChild(document.createElement('div'));
+const addOutput = (label: string, initial = '', _title?: string) => {
+  const result = panel.appendChild(document.createElement('output'));
+  result.setAttribute('aria-label', label);
+  result.value = initial;
+  return result;
+};
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+warGrid.label = 'Tickets';
+warGrid.rowData = pageRows;
+warGrid.columns = [
+  ...pageColumns.slice(0, 2),
+  { id: 'action', header: 'Action', width: 160 },
+];
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+warGrid.selectionMode = 'none';
+warGrid.viewOptions = {
+  renderCell: (host, row, columnId) => {
+    if (columnId !== 'action') return false;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.tabIndex = -1;
+    button.textContent = \`Open \${row.id}\`;
+    host.append(button);
+    return true;
+  },
+};
+target.append(warGrid, panel);
+const mode = addOutput('Mode', 'navigation');
+attachCellInteraction(
+  warGrid.view!.gridElement,
+  (next) => (mode.textContent = next),
+);
+`;
 
 export default {
   featureId: 'GRID-A11-F18',
@@ -22,13 +79,7 @@ export default {
     },
     { kind: 'Option', name: 'Escape leaves.', description: '' },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const { demo } = mountPageDemo(target, {
       columns: [

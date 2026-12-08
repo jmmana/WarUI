@@ -6,9 +6,115 @@ import {
   numberParser,
 } from '@warlockcode/warui-core';
 import { mountGridDemo } from './_demo/index.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { createValueParsing, currencyParser, dateParser, numberParser } from '@warlockcode/warui-core';\nimport { mountGridDemo } from './_demo/index.js';\n\n    let rows = Array.from({ length: 20 }, (_, i) => ({\n      id: i,\n      units: 1234.5 + i,\n      price: 99.9 + i,\n      due: '2026-03-15',\n    }));\n    const german = new Intl.NumberFormat('de-DE');\n    const money = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });\n    const columns = [\n      { id: 'units', field: 'units' as const, header: 'Units', valueFormatter: (v: unknown) => german.format(v as number) },\n      { id: 'price', field: 'price' as const, header: 'Price', valueFormatter: (v: unknown) => money.format(v as number) },\n      { id: 'due', field: 'due' as const, header: 'Due' },\n    ];\n    const demo = mountGridDemo(target, { label: 'Order lines', data: rows, columns });\n    const errors = demo.log('onParseError');\n    const parsing = createValueParsing<(typeof rows)[number]>({\n      columns: [\n        { id: 'units', parser: numberParser('de-DE') },\n        { id: 'price', parser: currencyParser('de-DE', 'EUR') },\n        { id: 'due', parser: dateParser('de-DE') },\n      ],\n      onParseError: (e) => errors.add(`Row ${e.rowId}, ${e.columnId}: ${e.message}`),\n    });\n    const commit = (columnId: string, text: string) => {\n      const result = parsing.apply(rows[0]!, '0', columnId, text);\n      if (!result.ok) return;\n      rows = [result.row, ...rows.slice(1)];\n      demo.grid.setRows(rows);\n    };\n    for (const [label, id] of [['Units text', 'units'], ['Price text', 'price'], ['Due text', 'due']] as const) {\n      const input = document.createElement('input');\n      input.setAttribute('aria-label', label);\n      input.placeholder = label;\n      input.addEventListener('change', () => commit(id, input.value));\n      demo.toolbar.append(input);\n    }\n    demo.button('Paste two rows', () => {\n      const result = parsing.paste(rows, rows.map((r) => String(r.id)), { rowIndex: 1, columnId: 'units' }, '2.500,25\\t10,50 \u20ac\\nabc\\t12,00 \u20ac');\n      rows = result.rows;\n      demo.grid.setRows(rows);\n    });";
+const snippet = `import {
+  createValueParsing,
+  currencyParser,
+  dateParser,
+  defineWarGrid,
+  numberParser,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const panel = target.appendChild(document.createElement('div'));
+const addLog = (label = 'Event log', _title?: string) => {
+  const list = panel.appendChild(document.createElement('ol'));
+  list.setAttribute('aria-label', label);
+  return {
+    element: list,
+    add: (message: string) =>
+      (list.appendChild(document.createElement('li')).textContent = message),
+    clear: () => list.replaceChildren(),
+    get size() {
+      return list.children.length;
+    },
+  };
+};
+const toolbar = target.appendChild(document.createElement('div'));
+const addButton = (
+  label: string,
+  run: () => void,
+  _options?: { primary?: boolean; pressed?: boolean },
+) => {
+  const element = toolbar.appendChild(document.createElement('button'));
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', run);
+  return element;
+};
+let rows = Array.from({ length: 20 }, (_, i) => ({
+  id: i,
+  units: 1234.5 + i,
+  price: 99.9 + i,
+  due: '2026-03-15',
+}));
+const german = new Intl.NumberFormat('de-DE');
+const money = new Intl.NumberFormat('de-DE', {
+  style: 'currency',
+  currency: 'EUR',
+});
+const columns = [
+  {
+    id: 'units',
+    field: 'units' as const,
+    header: 'Units',
+    valueFormatter: (v: unknown) => german.format(v as number),
+  },
+  {
+    id: 'price',
+    field: 'price' as const,
+    header: 'Price',
+    valueFormatter: (v: unknown) => money.format(v as number),
+  },
+  { id: 'due', field: 'due' as const, header: 'Due' },
+];
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+warGrid.label = 'Order lines';
+warGrid.rowData = rows;
+warGrid.columns = columns;
+warGrid.selectionMode = 'multiple';
+target.append(warGrid, panel);
+const errors = addLog('onParseError');
+const parsing = createValueParsing<(typeof rows)[number]>({
+  columns: [
+    { id: 'units', parser: numberParser('de-DE') },
+    { id: 'price', parser: currencyParser('de-DE', 'EUR') },
+    { id: 'due', parser: dateParser('de-DE') },
+  ],
+  onParseError: (e) =>
+    errors.add(\`Row \${e.rowId}, \${e.columnId}: \${e.message}\`),
+});
+const commit = (columnId: string, text: string) => {
+  const result = parsing.apply(rows[0]!, '0', columnId, text);
+  if (!result.ok) return;
+  rows = [result.row, ...rows.slice(1)];
+  warGrid.api?.setRows(rows);
+};
+for (const [label, id] of [
+  ['Units text', 'units'],
+  ['Price text', 'price'],
+  ['Due text', 'due'],
+] as const) {
+  const input = document.createElement('input');
+  input.setAttribute('aria-label', label);
+  input.placeholder = label;
+  input.addEventListener('change', () => commit(id, input.value));
+  toolbar.append(input);
+}
+addButton('Paste two rows', () => {
+  const result = parsing.paste(
+    rows,
+    rows.map((r) => String(r.id)),
+    { rowIndex: 1, columnId: 'units' },
+    '2.500,25\\t10,50 €\\nabc\\t12,00 €',
+  );
+  rows = result.rows;
+  warGrid.api?.setRows(rows);
+});
+`;
 
 export default {
   featureId: 'GRID-A07-F15',
@@ -41,13 +147,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     let rows = Array.from({ length: 20 }, (_, i) => ({
       id: i,

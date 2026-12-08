@@ -15,8 +15,16 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'commands.execute', description: 'Runs one validated command, optionally as a dry run.' },
-    { kind: 'Function', name: 'commands.canExecute', description: 'True when a command is valid and permitted.' },
+    {
+      kind: 'Function',
+      name: 'commands.execute',
+      description: 'Runs one validated command, optionally as a dry run.',
+    },
+    {
+      kind: 'Function',
+      name: 'commands.canExecute',
+      description: 'True when a command is valid and permitted.',
+    },
   ],
   sources: {
     html: source,
@@ -38,8 +46,19 @@ export default {
     const dry = demo.output('Dry run result', '', 'Commands');
     const real = demo.output('Run result', '', 'Commands');
     const cmd = { op: 'selectRows', rowIds: ['1', '2', 'missing'] };
-    demo.button('Dry run selectRows', async () => { const r = await kit.commands.execute(cmd, { dryRun: true }); dry.value = r.ok ? `rows ${r.predicted.affectedRows}` : r.code; });
-    demo.button('Run selectRows', async () => { const r = await kit.commands.execute(cmd); real.value = r.ok ? `rows ${r.predicted.affectedRows}` : r.code; });
-    demo.button('Sort by age', () => { void kit.commands.execute({ op: 'sort', columns: [{ columnId: 'age', direction: 'desc' }] }); });
+    demo.button('Dry run selectRows', async () => {
+      const r = await kit.commands.execute(cmd, { dryRun: true });
+      dry.value = r.ok ? `rows ${r.predicted.affectedRows}` : r.code;
+    });
+    demo.button('Run selectRows', async () => {
+      const r = await kit.commands.execute(cmd);
+      real.value = r.ok ? `rows ${r.predicted.affectedRows}` : r.code;
+    });
+    demo.button('Sort by age', () => {
+      void kit.commands.execute({
+        op: 'sort',
+        columns: [{ columnId: 'age', direction: 'desc' }],
+      });
+    });
   },
 } satisfies Example;

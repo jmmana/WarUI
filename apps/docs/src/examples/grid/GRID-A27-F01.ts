@@ -17,8 +17,16 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'createCommandKit', description: 'The command kit; kit.ai is off until enable() is called.' },
-    { kind: 'Function', name: 'mountAiLauncher', description: 'The only AI UI; rendered only while AI is enabled.' },
+    {
+      kind: 'Function',
+      name: 'createCommandKit',
+      description: 'The command kit; kit.ai is off until enable() is called.',
+    },
+    {
+      kind: 'Function',
+      name: 'mountAiLauncher',
+      description: 'The only AI UI; rendered only while AI is enabled.',
+    },
   ],
   sources: {
     html: source,
@@ -34,15 +42,32 @@ export default {
     void calls;
     void delay;
     void confirmations;
-    const { grid, kit } = createCommandDemo({ ai: { provider: { translate: () => { calls += 1; return Promise.resolve({ commands: [] }); } } } });
+    const { grid, kit } = createCommandDemo({
+      ai: {
+        provider: {
+          translate: () => {
+            calls += 1;
+            return Promise.resolve({ commands: [] });
+          },
+        },
+      },
+    });
     const demo = mountGridDemo(target, { grid });
     void pretty;
     const state = demo.output('AI state', 'disabled', 'AI');
     const callsOut = demo.output('Provider calls', '0', 'AI');
     const host = demo.box('AI user interface');
     mountAiLauncher(host, kit);
-    kit.on('aiStateChange', () => { state.value = kit.ai.isEnabled() ? 'enabled' : 'disabled'; });
-    demo.toggle('Enable AI', false, (on) => { if (on) kit.ai.enable(); else kit.ai.disable(); });
-    demo.button('Ask the provider', async () => { await kit.ai.translate('sort by age'); callsOut.value = String(calls); });
+    kit.on('aiStateChange', () => {
+      state.value = kit.ai.isEnabled() ? 'enabled' : 'disabled';
+    });
+    demo.toggle('Enable AI', false, (on) => {
+      if (on) kit.ai.enable();
+      else kit.ai.disable();
+    });
+    demo.button('Ask the provider', async () => {
+      await kit.ai.translate('sort by age');
+      callsOut.value = String(calls);
+    });
   },
 } satisfies Example;

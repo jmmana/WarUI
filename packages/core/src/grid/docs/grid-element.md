@@ -126,3 +126,11 @@ Public tokens: `--war-grid-bg`, `--war-grid-fg`, `--war-grid-line`,
    `headerName` over it; Angular stays hand-written for `provideWarGrid` and
    `injectWarGrid`. `<war-grid-view>` and `useWarGrid` remain as the headless
    adapter kernel (`framework-adapters.md`).
+
+## Example snippets
+
+The code tab of a Grid example is a self-contained script: it imports from
+`@warlockcode/warui-core`, builds `<war-grid>` inside an element called
+`target` and creates its own data and controls. `lib/grid-snippet.ts` wraps it
+for each framework tab. `lib/grid-snippets.test.ts` rejects docs-only helpers
+and runs the rewritten snippets as they are shown.
