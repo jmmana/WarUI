@@ -74,7 +74,7 @@ describe('war-bottom-sheet', () => {
     const sheet = await make({ heading: 'Title' });
     const changes: boolean[] = [];
     sheet.addEventListener('war-open-change', (event) =>
-      changes.push((event as CustomEvent).detail.open),
+      changes.push((event as CustomEvent<{ open: boolean }>).detail.open),
     );
     await Promise.all([sheet.openSheet(), sheet.openSheet()]);
     createBottomSheetDriver(sheet).expectState('open');

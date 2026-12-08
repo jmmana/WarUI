@@ -1202,7 +1202,9 @@ export class WarBottomSheet extends WarElement {
     this.release();
     if (this.historyEntry) {
       this.historyEntry = false;
-      const state = this.ownerDocument.defaultView?.history.state;
+      const state = this.ownerDocument.defaultView?.history.state as {
+        warSheet?: number;
+      } | null;
       if (state?.warSheet === this.session)
         this.ownerDocument.defaultView?.history.back();
     }
@@ -1211,14 +1213,18 @@ export class WarBottomSheet extends WarElement {
   private pushEntry(): void {
     const history = this.ownerDocument.defaultView?.history;
     if (!history) return;
-    history.pushState({ ...history.state, warSheet: this.session }, '');
+    history.pushState(
+      { ...(history.state as object | null), warSheet: this.session },
+      '',
+    );
     this.historyEntry = true;
   }
 
   private readonly onPopState = (): void => {
     const view = this.ownerDocument.defaultView;
     if (!this.historyEntry || !view || !this.target) return;
-    if (view.history.state?.warSheet === this.session) return;
+    const state = view.history.state as { warSheet?: number } | null;
+    if (state?.warSheet === this.session) return;
     this.historyEntry = false;
     void this.request(false, 'history', 'user').then((outcome) => {
       if (this.target && !outcome.completed && !this.historyEntry)
@@ -1457,7 +1463,7 @@ export class WarBottomSheet extends WarElement {
     try {
       const saved = JSON.parse(
         this.storage()?.getItem(`war-sheet:${this.storageKey}`) ?? 'null',
-      );
+      ) as { v?: number; snapPoint?: string } | null;
       return saved?.v === 1 ? String(saved.snapPoint) : '';
     } catch {
       return '';

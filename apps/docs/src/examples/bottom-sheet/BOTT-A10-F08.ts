@@ -8,7 +8,7 @@ export default bottomSheetDemo({
   setup: (sheet, k) =>
     sheet.addEventListener('war-after-open', async () => {
       const { WarBottomSheet } =
-        await import('@warlockcode/warui/components/bottom-sheet/war-bottom-sheet.js');
+        await import('@warlockcode/warui/components/bottom-sheet/war-bottom-sheet');
       k.log(
         `subpath class is the registered one: ${customElements.get('war-bottom-sheet') === WarBottomSheet}`,
       );
@@ -17,7 +17,7 @@ export default bottomSheetDemo({
     html: [
       {
         name: 'main.js',
-        code: `import '@warlockcode/warui/components/bottom-sheet/war-bottom-sheet.js';\n\ndocument.querySelector('war-bottom-sheet').openSheet();\n`,
+        code: `import '@warlockcode/warui/components/bottom-sheet/war-bottom-sheet';\n\ndocument.querySelector('war-bottom-sheet').openSheet();\n`,
       },
     ],
   },

@@ -5,17 +5,22 @@ export const bottomSheetStyles = css`
     display: contents;
   }
   :host([theme='light']) {
-    --war-color-surface: #ffffff;
-    --war-color-on-surface: #0f172a;
-    --war-color-border-subtle: #cbd5e1;
     color-scheme: light;
   }
   :host([theme='dark']),
   :host([data-war-theme='dark']) {
-    --war-color-surface: #1e293b;
-    --war-color-on-surface: #f1f5f9;
-    --war-color-border-subtle: #475569;
     color-scheme: dark;
+  }
+  :host([theme='light']),
+  :host([theme='dark']),
+  :host([data-war-theme='dark']) {
+    --war-color-surface: Canvas;
+    --war-color-on-surface: CanvasText;
+    --war-color-border-subtle: color-mix(in srgb, CanvasText 30%, transparent);
+  }
+  :host([theme='dark']),
+  :host([data-war-theme='dark']) {
+    --war-color-surface: color-mix(in srgb, CanvasText 9%, Canvas);
   }
   .root {
     position: fixed;
@@ -60,7 +65,7 @@ export const bottomSheetStyles = css`
     pointer-events: auto;
     background: var(
       --war-sheet-backdrop,
-      color-mix(in srgb, #000 45%, transparent)
+      color-mix(in srgb, CanvasText 45%, transparent)
     );
     opacity: 0;
     transition: opacity var(--war-sheet-duration, 240ms) ease;
@@ -92,7 +97,7 @@ export const bottomSheetStyles = css`
     border-start-end-radius: var(--war-sheet-radius, 1rem);
     box-shadow: var(
       --war-sheet-shadow,
-      0 -8px 32px color-mix(in srgb, #000 22%, transparent)
+      0 -8px 32px color-mix(in srgb, CanvasText 22%, transparent)
     );
     transform: translate3d(0, 100%, 0);
     transition:
