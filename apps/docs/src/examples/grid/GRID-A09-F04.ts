@@ -2,7 +2,7 @@ import type { Example } from '../../lib/examples.js';
 import { mountSortDemo, sortSamples, sortColumns } from './_demo/sort-demo.js';
 
 const source =
-  "let glyphs = ['▲', '▼'];\nlet controller: { priority(id: string): number } | undefined;\nconst { grid, sort, demo } = mountSortDemo(target, sortSamples, sortColumns, {}, {\n  decorateHeader: (cell, columnId) => {\n    const rank = controller?.priority(columnId) ?? 0;\n    const mark = cell.querySelector('.wgd-sort');\n    if (!mark || !rank) return;\n    const key = grid.getSortModel()[rank - 1];\n    mark.textContent = `${glyphs[key?.direction === 'desc' ? 1 : 0]}${rank}`;\n  },\n});\ncontroller = sort;\nsort.setSortModel([{ columnId: 'priority', direction: 'asc' }]);\ndemo.select('Icons', [['tri', 'Triangles'], ['arrow', 'Arrows']], (value) => {\n  glyphs = value === 'arrow' ? ['↑', '↓'] : ['▲', '▼'];\n  demo.refresh();\n});";
+  "let glyphs = ['▲', '▼'];\nlet controller: { priority(id: string): number } | undefined;\nconst { grid, sort, demo } = mountSortDemo(target, sortSamples, sortColumns, {}, {\n  decorateHeader: (cell, columnId) => {\n    const rank = controller?.priority(columnId) ?? 0;\n    const mark = cell.querySelector('.wg-sort');\n    if (!mark || !rank) return;\n    const key = grid.getSortModel()[rank - 1];\n    mark.textContent = `${glyphs[key?.direction === 'desc' ? 1 : 0]}${rank}`;\n  },\n});\ncontroller = sort;\nsort.setSortModel([{ columnId: 'priority', direction: 'asc' }]);\ndemo.select('Icons', [['tri', 'Triangles'], ['arrow', 'Arrows']], (value) => {\n  glyphs = value === 'arrow' ? ['↑', '↓'] : ['▲', '▼'];\n  demo.refresh();\n});";
 
 export default {
   featureId: 'GRID-A09-F04',
@@ -43,7 +43,7 @@ export default {
       {
         decorateHeader: (cell, columnId) => {
           const rank = controller?.priority(columnId) ?? 0;
-          const mark = cell.querySelector('.wgd-sort');
+          const mark = cell.querySelector('.wg-sort');
           if (!mark || !rank) return;
           const key = grid.getSortModel()[rank - 1];
           mark.textContent = `${glyphs[key?.direction === 'desc' ? 1 : 0]}${rank}`;

@@ -1,0 +1,149 @@
+/**
+ * Stylesheet of the WarGrid renderer. Classes use the `wg-` prefix and colors
+ * come only from tokens: the public `--war-grid-*` tokens first, then the
+ * global `--war-color-*` tokens, then a CSS system color, so the grid is
+ * readable in light, dark and forced-colors modes even without a theme.
+ */
+export const gridViewCss = /* css */ `
+.wg-frame {
+  --wg-bg: var(--war-grid-bg, var(--war-color-surface, Canvas));
+  --wg-fg: var(--war-grid-fg, var(--war-color-on-surface, CanvasText));
+  --wg-line: var(--war-grid-line, var(--war-color-border-subtle, color-mix(in srgb, var(--wg-fg) 20%, var(--wg-bg))));
+  --wg-strong-line: var(--war-grid-border, var(--war-color-border, color-mix(in srgb, var(--wg-fg) 45%, var(--wg-bg))));
+  --wg-head-bg: var(--war-grid-header-bg, color-mix(in srgb, var(--wg-fg) 6%, var(--wg-bg)));
+  --wg-head-fg: var(--war-grid-header-fg, var(--wg-fg));
+  --wg-zebra: var(--war-grid-row-alt-bg, color-mix(in srgb, var(--wg-fg) 4%, var(--wg-bg)));
+  --wg-accent: var(--war-grid-accent, var(--war-color-primary, Highlight));
+  --wg-on-accent: var(--war-color-on-primary, HighlightText);
+  --wg-hover: var(--war-grid-row-hover-bg, color-mix(in srgb, var(--wg-accent) 10%, var(--wg-bg)));
+  --wg-selected-bg: var(--war-grid-selected-bg, var(--war-color-primary-container, color-mix(in srgb, var(--wg-accent) 20%, var(--wg-bg))));
+  --wg-selected-fg: var(--war-grid-selected-fg, var(--war-color-on-primary-container, var(--wg-fg)));
+  --wg-focus: var(--war-grid-focus-ring, var(--war-color-focus-ring, Highlight));
+  --wg-muted: color-mix(in srgb, var(--wg-fg) 72%, var(--wg-bg));
+  --wg-danger: var(--war-color-danger, var(--wg-fg));
+  --wg-row-h: var(--war-grid-row-height, 34px);
+  position: relative;
+  border: 1px solid var(--wg-line);
+  border-radius: var(--war-grid-radius, 10px);
+  background: var(--wg-bg);
+  color: var(--wg-fg);
+  font: var(--war-grid-font-size, 13.5px)/1.35 var(--war-grid-font-family, var(--war-font-family, system-ui, sans-serif));
+  overflow: hidden;
+  min-inline-size: 0;
+}
+[data-war-density='compact'] .wg-frame { --wg-row-h: var(--war-grid-row-height, 28px); }
+[data-war-density='comfortable'] .wg-frame { --wg-row-h: var(--war-grid-row-height, 42px); }
+.wg-frame [hidden] { display: none !important; }
+.wg-grid { position: relative; overflow: auto; block-size: var(--wg-height, 360px); background: var(--wg-bg); overscroll-behavior: contain; scrollbar-color: var(--wg-strong-line) transparent; }
+.wg-head { position: sticky; inset-block-start: 0; z-index: 2; display: flex; min-inline-size: 100%; inline-size: max-content; background: var(--wg-head-bg); color: var(--wg-head-fg); border-block-end: 1px solid var(--wg-strong-line); }
+.wg-body { position: relative; min-inline-size: 100%; }
+.wg-pinned-rows { position: sticky; z-index: 1; min-inline-size: 100%; background: var(--wg-bg); }
+.wg-pinned-top { border-block-end: 2px solid var(--wg-strong-line); }
+.wg-pinned-bottom { inset-block-end: 0; border-block-start: 2px solid var(--wg-strong-line); font-weight: 600; }
+.wg-row.wg-pinned-row { position: static; }
+.wg-row { position: absolute; inset-inline-start: 0; display: flex; min-inline-size: 100%; block-size: var(--wg-row-h); background: var(--wg-bg); }
+.wg-row.even { background: var(--wg-zebra); }
+.wg-row:hover { background: var(--wg-hover); }
+.wg-row[aria-selected='true'] { background: var(--wg-selected-bg); color: var(--wg-selected-fg); }
+.wg-cell, .wg-hcell {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: var(--war-grid-cell-padding-inline, 10px);
+  overflow: hidden;
+  white-space: nowrap;
+  border-inline-end: 1px solid var(--wg-line);
+  box-sizing: border-box;
+}
+.wg-cell > .wg-text { overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; }
+.wg-cell.num { justify-content: flex-end; font-variant-numeric: tabular-nums; }
+.wg-cell.fill, .wg-hcell.fill { flex: 1 0 0; border-inline-end: 0; padding: 0; }
+.wg-hcell { block-size: calc(var(--wg-row-h) + 6px); font-weight: 650; cursor: default; user-select: none; }
+.wg-hcell.sortable { cursor: pointer; }
+.wg-hcell.has-extras { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; block-size: auto; min-block-size: calc(var(--wg-row-h) + 6px); padding-block: 4px; overflow: visible; }
+.wg-hcell.has-extras > .wg-label { align-self: flex-start; }
+.wg-extras { display: flex; align-items: center; gap: 4px; font-weight: 400; position: relative; min-inline-size: 0; }
+.wg-frame .wg-extras input, .wg-frame .wg-extras select, .wg-frame .wg-extras button { font: 500 12px/1.2 var(--war-grid-font-family, var(--war-font-family, system-ui, sans-serif)); color: var(--wg-fg); background: var(--wg-bg); border: 1px solid var(--wg-strong-line); border-radius: 6px; padding: 3px 8px; min-block-size: 26px; min-inline-size: 0; margin: 0; }
+.wg-frame .wg-extras input { flex: 1; inline-size: 100%; }
+.wg-cell.pinned, .wg-hcell.pinned { position: sticky; z-index: 1; background: inherit; }
+.wg-cell.pinned-left, .wg-hcell.pinned-left { border-inline-end: 2px solid var(--wg-strong-line); }
+.wg-cell.pinned-right, .wg-hcell.pinned-right { border-inline-start: 2px solid var(--wg-strong-line); }
+.wg-hcell.sortable:hover { background: color-mix(in srgb, var(--wg-fg) 6%, var(--wg-head-bg)); }
+.wg-hcell .wg-label { overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; }
+.wg-sort { display: inline-flex; align-items: center; gap: 1px; color: var(--wg-accent); font-size: 11px; margin-inline-start: auto; }
+.wg-hcell:not([aria-sort]) .wg-sort, .wg-hcell[aria-sort='none'] .wg-sort { color: var(--wg-muted); opacity: 0.7; }
+.wg-sort svg { inline-size: 12px; block-size: 12px; }
+.wg-edit-mark { inline-size: 12px; block-size: 12px; color: var(--wg-muted); flex: none; }
+.wg-resize { position: absolute; inset-block: 0; inset-inline-end: -4px; inline-size: 8px; cursor: col-resize; z-index: 1; touch-action: none; }
+.wg-resize::after { content: ''; position: absolute; inset-block: 25%; inset-inline-start: 3px; inline-size: 2px; border-radius: 2px; background: transparent; }
+.wg-hcell:hover .wg-resize::after, .wg-resize.active::after { background: var(--wg-accent); }
+.wg-cell:focus, .wg-hcell:focus { outline: none; }
+.wg-cell:focus-visible, .wg-hcell:focus-visible, .wg-cell.active:focus-within { outline: var(--war-grid-focus-width, 2px) solid var(--wg-focus); outline-offset: -2px; }
+.wg-cell.is-positive { color: var(--war-color-success, var(--wg-fg)); font-weight: 600; }
+.wg-cell.is-negative { color: var(--wg-danger); font-weight: 600; }
+.wg-cell.is-crash { background: color-mix(in srgb, var(--wg-danger) 18%, transparent); }
+.wg-row.wg-group, .wg-row.wg-total, .wg-row.wg-footer { font-weight: 600; }
+.wg-toggle { border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0 2px; font: inherit; }
+.wg-toggle:focus-visible { outline: var(--war-grid-focus-width, 2px) solid var(--wg-focus); outline-offset: 2px; }
+.wg-row.wg-context { color: var(--wg-muted); font-style: italic; }
+.wg-row.wg-detail:hover { background: var(--wg-bg); }
+.wg-row.wg-detail > .wg-cell { padding: 0; align-items: stretch; }
+.wg-row.row-halted { opacity: 0.6; font-style: italic; }
+.wg-row.wg-anchor { box-shadow: inset 3px 0 0 var(--wg-accent); }
+.wg-cell[aria-invalid='true'] { box-shadow: inset 0 0 0 2px var(--wg-danger); }
+.wg-cell[aria-invalid='true'] small { color: var(--wg-danger); font-weight: 600; }
+.wg-cell.invalid { box-shadow: inset 0 0 0 2px var(--wg-danger); }
+.wg-cell.changed { box-shadow: inset 0 -2px 0 var(--wg-danger); }
+.wg-editor { all: unset; box-sizing: border-box; inline-size: 100%; block-size: calc(100% - 6px); padding-inline: 6px; border-radius: 4px; background: var(--wg-bg); color: var(--wg-fg); box-shadow: inset 0 0 0 2px var(--wg-accent); font: inherit; }
+.wg-cell.num .wg-editor { text-align: end; }
+.wg-cell[aria-invalid='true'] .wg-editor { box-shadow: inset 0 0 0 2px var(--wg-danger); }
+.wg-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: color-mix(in srgb, var(--wg-bg) 82%, transparent); color: var(--wg-fg); font-weight: 600; z-index: 3; }
+.wg-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; padding: 6px 12px; border-block-start: 1px solid var(--wg-line); background: var(--wg-head-bg); color: var(--wg-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.wg-foot kbd { font: 600 11.5px/1 var(--war-font-family-mono, ui-monospace, monospace); padding: 2px 5px; border: 1px solid var(--wg-line); border-radius: 4px; background: var(--wg-bg); color: var(--wg-fg); }
+.wg-groups { overflow: hidden; background: var(--wg-head-bg); border-block-end: 1px solid var(--wg-line); }
+.wg-groups-track { display: flex; inline-size: max-content; }
+.wg-group { box-sizing: border-box; min-block-size: 34px; padding: 3px 6px; border-inline-end: 1px solid var(--wg-line); overflow: hidden; white-space: nowrap; }
+.wg-menu { position: absolute; inset-block-start: 40px; inset-inline-start: 12px; z-index: 5; display: grid; gap: 4px; padding: 8px; max-block-size: 260px; overflow: auto; min-inline-size: 200px; background: var(--wg-bg); border: 1px solid var(--wg-strong-line); border-radius: 10px; }
+.wg-cell.is-editable { background: color-mix(in srgb, var(--war-cell-editable-bg, var(--wg-accent)) 8%, transparent); }
+.wg-cell.is-readonly { background: color-mix(in srgb, var(--war-cell-readonly-bg, var(--wg-muted)) 14%, transparent); }
+.wg-cell.is-dirty { box-shadow: inset 3px 0 0 var(--wg-accent); }
+.wg-cell.is-deleted { text-decoration: line-through; opacity: 0.6; }
+@media (prefers-reduced-motion: no-preference) { .wg-row { transition: background-color 80ms linear; } }
+@media (forced-colors: active) {
+  .wg-row[aria-selected='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .wg-cell:focus-visible, .wg-hcell:focus-visible { outline-color: CanvasText; }
+}
+`;
+
+const marker = 'data-war-grid-view';
+const injected = new WeakSet<Node>();
+
+export interface GridViewStyleOptions {
+  /** Nonce for the injected `<style>`, for pages with a strict Content Security Policy. */
+  readonly nonce?: string;
+}
+
+/**
+ * Adds the renderer stylesheet once to the tree that owns `node`: its shadow
+ * root when the grid lives inside one, otherwise the document head.
+ */
+export function ensureGridViewStyles(
+  node: Node,
+  options: GridViewStyleOptions = {},
+): void {
+  const doc = node.ownerDocument ?? (node as Document);
+  const root = node.getRootNode();
+  const inShadow =
+    typeof ShadowRoot !== 'undefined' && root instanceof ShadowRoot;
+  const scope: ParentNode & Node = inShadow ? root : doc;
+  if (injected.has(scope)) return;
+  injected.add(scope);
+  if (scope.querySelector(`style[${marker}]`)) return;
+  const style = doc.createElement('style');
+  style.setAttribute(marker, '');
+  if (options.nonce) style.setAttribute('nonce', options.nonce);
+  style.textContent = gridViewCss;
+  (inShadow ? root : doc.head).append(style);
+}
