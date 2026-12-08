@@ -540,7 +540,7 @@ export const WarTabs = defineComponent({
             // Ignore events of nested elements and cancelled changes.
             if (event.target !== event.currentTarget || event.defaultPrevented)
               return;
-            emit('update:modelValue', (event as CustomEvent<string>).detail);
+            emit('update:modelValue', event.detail);
           },
           'on:war-panel-render': (event: CustomEvent<{ value: string }>) => {
             emit('panel-render', event);

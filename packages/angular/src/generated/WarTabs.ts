@@ -287,18 +287,17 @@ export class WarTabs implements ControlValueAccessor {
   readonly brand = input<WarTabsBrand | undefined>();
   readonly palette = input<'blues' | 'orange-blue' | 'okabe-ito' | 'brand'>();
   readonly fontScale = input<number>();
-  readonly messages =
-    input<
-      Record<
-        string,
-        | string
-        | {
-            type: 'plural' | 'select';
-            argument: string;
-            variants: Record<string, unknown>;
-          }
-      >
-    >();
+  readonly messages = input<
+    Record<
+      string,
+      | string
+      | {
+          type: 'plural' | 'select';
+          argument: string;
+          variants: Record<string, unknown>;
+        }
+    >
+  >();
   readonly locale = input<string>();
   readonly numberFormat = input<Intl.NumberFormatOptions>();
   readonly numberingSystem = input<string>();

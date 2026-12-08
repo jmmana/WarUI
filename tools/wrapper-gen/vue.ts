@@ -59,7 +59,7 @@ export function renderVue(element: ElementModel): string {
         ? `
         // Ignore events of nested elements and cancelled changes.
         if (event.target !== event.currentTarget || event.defaultPrevented) return;
-        emit('update:${modelProp}', (event as CustomEvent<${model.property === 'open' ? '{ open: boolean }' : 'string'}>).detail${model.property === 'open' ? '.open' : ''});`
+        emit('update:${modelProp}', ${model.property === 'open' ? '(event as CustomEvent<{ open: boolean }>).detail.open' : 'event.detail'});`
         : '';
     const update =
       modelsValue && name === 'war-change'

@@ -18,6 +18,8 @@ interface AlertDialogDemo extends Pick<
   'featureId' | 'title' | 'description' | 'expectedBehavior'
 > {
   attributes?: readonly Attribute[];
+  /** Framework sources that replace the generic ones. */
+  sources?: Partial<Record<string, string>>;
   configure?: (dialog: WarAlertDialog, status: HTMLOutputElement) => void;
 }
 
@@ -25,6 +27,7 @@ interface AlertDialogDemo extends Pick<
 export function alertDialogExample({
   attributes = [],
   configure,
+  sources,
   ...demo
 }: AlertDialogDemo): Example {
   return example(
@@ -52,6 +55,7 @@ export function alertDialogExample({
       },
     },
     (frame) =>
+      sources?.[frame] ??
       source(frame, '', [['heading', 'Delete the project?'], ...attributes]),
   );
 }
