@@ -339,6 +339,8 @@ export function mountGridView<TRow extends object>(
       (rows.length === 0 && grid
         ? (options.emptyText ?? 'No rows to show')
         : undefined);
+    // Start below the header so sorting and filter controls stay clickable.
+    overlay.style.insetBlockStart = `${head.getBoundingClientRect().height}px`;
     overlay.hidden = text === undefined;
     overlay.textContent = text ?? '';
     if (text !== undefined && (error !== undefined || message !== undefined))
