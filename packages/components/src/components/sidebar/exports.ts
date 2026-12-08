@@ -14,3 +14,4 @@ export {
   type WarSidebarRoute,
   type WarSidebarState,
 } from './sidebar-model.js';
+export { createSidebarTheme, type WarSidebarTheme } from './sidebar-theme.js';
