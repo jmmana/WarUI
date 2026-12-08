@@ -148,7 +148,7 @@ export default {
           field === 'full'
             ? { full: parsed, first, last: rest.join(' ') }
             : { [field]: parsed };
-        editLog.add(
+        e.log.add(
           `raw "${String(value)}" parsed "${parsed}" stored ${JSON.stringify(patch)}`,
         );
         return e.store.update(id, patch).error;

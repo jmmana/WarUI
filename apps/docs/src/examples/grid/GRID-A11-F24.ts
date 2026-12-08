@@ -110,7 +110,7 @@ export default {
         isRowSelected: (id) => tree.getState(id) === 'all',
         onRowActivate: (id) => {
           tree.toggle(id);
-          warGrid.refresh();
+          demo.refresh();
         },
         renderCell: (host, row, columnId, value) => {
           if (columnId !== 'subject') return false;

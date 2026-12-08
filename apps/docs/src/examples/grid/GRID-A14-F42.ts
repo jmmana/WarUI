@@ -183,7 +183,7 @@ export default {
         if (id === `entry-${n}` && value) {
           n += 1;
           e.store.add(blank(`entry-${n}`));
-          editLog.add('entryRowCommit');
+          e.log.add('entryRowCommit');
         }
         return undefined;
       },

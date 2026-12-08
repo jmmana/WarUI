@@ -143,7 +143,7 @@ export default {
           const rank = controller?.priority(columnId) ?? 0;
           const mark = cell.querySelector('.wg-sort');
           if (!mark || !rank) return;
-          const key = sortGrid.getSortModel()[rank - 1];
+          const key = grid.getSortModel()[rank - 1];
           mark.textContent = `${glyphs[key?.direction === 'desc' ? 1 : 0]}${rank}`;
         },
       },

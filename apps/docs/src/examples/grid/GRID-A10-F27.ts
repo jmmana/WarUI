@@ -142,7 +142,7 @@ export default {
     let served: readonly (typeof filterRows)[number][] = filterRows;
     const { filters, demo, redraw } = mountFilterDemo(
       target,
-      { onChange: () => send(warGrid.filterApi!.serialize()) },
+      { onChange: () => send(filters.serialize()) },
       { getRows: () => served },
     );
     const log = demo.log('Requests');

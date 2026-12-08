@@ -151,7 +151,7 @@ export default {
     const e = mountEditDemo(target, {
       commit: (id, field, value) => {
         pending = { id, field, value };
-        editLog.add(`cellEditRequest row ${id} ${field} = ${String(value)}`);
+        e.log.add(`cellEditRequest row ${id} ${field} = ${String(value)}`);
         return undefined;
       },
     });

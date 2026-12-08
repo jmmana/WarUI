@@ -151,7 +151,7 @@ export default {
   render(target) {
     const e = mountEditDemo(target, {
       commit: (id, field, value) => {
-        const status = addOutput('Server', '', 'Confirmation');
+        const status = e.demo.output('Server', '', 'Confirmation');
         if (String(value).length < 2) return 'Server: the value is too short';
         status.textContent = 'waiting for confirmation';
         setTimeout(() => {

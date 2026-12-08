@@ -205,7 +205,7 @@ export default {
             rollback: (c) => e.store.update(c.id, { [c.field]: c.oldValue }),
             onState: (state, detail) => {
               states.set(id, state);
-              editLog.add(`row ${id} ${state} ${String(detail ?? '')}`);
+              e.log.add(`row ${id} ${state} ${String(detail ?? '')}`);
               e.redraw();
             },
           },

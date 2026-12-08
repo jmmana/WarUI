@@ -186,7 +186,7 @@ export default {
           e.store.reload(
             [...e.store.rows()].sort((a, b) => a.name.localeCompare(b.name)),
           );
-        editLog.add(`afterSaveRefresh ${mode}`);
+        e.log.add(`afterSaveRefresh ${mode}`);
         return undefined;
       },
     });
