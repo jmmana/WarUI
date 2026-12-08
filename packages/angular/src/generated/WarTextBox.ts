@@ -11,8 +11,10 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarTextBoxAsyncValidator,
   WarTextBoxMessageFormatter,
   WarTextBoxMessages,
+  WarTextBoxRule,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
@@ -45,7 +47,13 @@ type NativeElement = HTMLElement & {
   touched?: boolean;
   type?: 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
   label?: string;
-  labelPlacement?: 'top' | 'hidden';
+  labelPlacement?: 'top' | 'hidden' | 'floating' | 'inline' | 'left';
+  labelWidth?: string;
+  placementBreakpoint?: number;
+  density?: 'compact' | 'standard' | 'comfortable';
+  infoHint?: string;
+  unstyled?: boolean;
+  partClasses?: Readonly<Record<string, string>> | undefined;
   visuallyHiddenLabel?: boolean;
   inputId?: string;
   placeholder?: string;
@@ -66,7 +74,42 @@ type NativeElement = HTMLElement & {
   maxLengthMode?: 'block' | 'flag';
   autocomplete?: string;
   inputMode?: string;
-  theme?: 'light' | 'dark' | 'auto';
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | (string & {});
+  multiline?: boolean;
+  rows?: number;
+  autoGrow?: boolean;
+  noShrink?: boolean;
+  minRows?: number | undefined;
+  maxRows?: number | undefined;
+  resize?: 'none' | 'vertical' | 'horizontal' | 'both';
+  resizeStep?: number;
+  wrap?: 'soft' | 'off' | 'anywhere';
+  wrapColumn?: number;
+  tabBehavior?: 'focus' | 'insert';
+  tabSize?: number;
+  insertSpaces?: boolean;
+  enterBehavior?: 'newline' | 'send';
+  sizeToPlaceholder?: boolean;
+  debounceMs?: number;
+  throttleMs?: number;
+  noThrottleTrailing?: boolean;
+  coalesce?: boolean;
+  perfMarks?: boolean;
+  testMode?: boolean;
+  testId?: string;
+  rules?: readonly WarTextBoxRule[] | undefined;
+  dependsOn?: string;
+  asyncValidator?: WarTextBoxAsyncValidator | undefined;
+  asyncDebounce?: number;
+  messageDisplay?: 'first' | 'all';
+  purpose?: string;
+  detectAutofill?: boolean;
+  announceAutofill?: boolean;
+  suggestionProvider?:
+    ((query: string, signal: AbortSignal) => Promise<string[]>) | undefined;
+  ariaDelegate?: Readonly<Record<string, string>> | undefined;
+  beforeKey?: ((event: KeyboardEvent) => boolean) | undefined;
+  inlineHint?: string;
   value?: string;
 };
 
@@ -84,6 +127,14 @@ type NativeElement = HTMLElement & {
   template: `
     <war-text-box
       #control
+      (war-submit)="handleonSubmit($event)"
+      (war-line-count-change)="handleonLineCountChange($event)"
+      (war-height-change)="handleonHeightChange($event)"
+      (war-overflow-change)="handleonOverflowChange($event)"
+      (war-size-change)="handleonSizeChange($event)"
+      (war-debounced-value-change)="handleonDebouncedValueChange($event)"
+      (war-throttled-value-change)="handleonThrottledValueChange($event)"
+      (war-autofill)="handleonAutofill($event)"
       (war-input)="handleonInput($event)"
       (war-value-change)="handleonValueChange($event)"
       (war-change)="handleonChange($event)"
@@ -128,7 +179,15 @@ export class WarTextBox implements ControlValueAccessor {
     'text' | 'password' | 'email' | 'url' | 'tel' | 'search'
   >();
   readonly label = input<string>();
-  readonly labelPlacement = input<'top' | 'hidden'>();
+  readonly labelPlacement = input<
+    'top' | 'hidden' | 'floating' | 'inline' | 'left'
+  >();
+  readonly labelWidth = input<string>();
+  readonly placementBreakpoint = input<number>();
+  readonly density = input<'compact' | 'standard' | 'comfortable'>();
+  readonly infoHint = input<string>();
+  readonly unstyled = input<boolean>();
+  readonly partClasses = input<Readonly<Record<string, string>> | undefined>();
   readonly visuallyHiddenLabel = input<boolean>();
   readonly inputId = input<string>();
   readonly placeholder = input<string>();
@@ -149,8 +208,54 @@ export class WarTextBox implements ControlValueAccessor {
   readonly maxLengthMode = input<'block' | 'flag'>();
   readonly autocomplete = input<string>();
   readonly inputMode = input<string>();
-  readonly theme = input<'light' | 'dark' | 'auto'>();
+  readonly theme = input<
+    'light' | 'dark' | 'auto' | 'high-contrast' | (string & {})
+  >();
+  readonly multiline = input<boolean>();
+  readonly rows = input<number>();
+  readonly autoGrow = input<boolean>();
+  readonly noShrink = input<boolean>();
+  readonly minRows = input<number | undefined>();
+  readonly maxRows = input<number | undefined>();
+  readonly resize = input<'none' | 'vertical' | 'horizontal' | 'both'>();
+  readonly resizeStep = input<number>();
+  readonly wrap = input<'soft' | 'off' | 'anywhere'>();
+  readonly wrapColumn = input<number>();
+  readonly tabBehavior = input<'focus' | 'insert'>();
+  readonly tabSize = input<number>();
+  readonly insertSpaces = input<boolean>();
+  readonly enterBehavior = input<'newline' | 'send'>();
+  readonly sizeToPlaceholder = input<boolean>();
+  readonly debounceMs = input<number>();
+  readonly throttleMs = input<number>();
+  readonly noThrottleTrailing = input<boolean>();
+  readonly coalesce = input<boolean>();
+  readonly perfMarks = input<boolean>();
+  readonly testMode = input<boolean>();
+  readonly testId = input<string>();
+  readonly rules = input<readonly WarTextBoxRule[] | undefined>();
+  readonly dependsOn = input<string>();
+  readonly asyncValidator = input<WarTextBoxAsyncValidator | undefined>();
+  readonly asyncDebounce = input<number>();
+  readonly messageDisplay = input<'first' | 'all'>();
+  readonly purpose = input<string>();
+  readonly detectAutofill = input<boolean>();
+  readonly announceAutofill = input<boolean>();
+  readonly suggestionProvider = input<
+    ((query: string, signal: AbortSignal) => Promise<string[]>) | undefined
+  >();
+  readonly ariaDelegate = input<Readonly<Record<string, string>> | undefined>();
+  readonly beforeKey = input<((event: KeyboardEvent) => boolean) | undefined>();
+  readonly inlineHint = input<string>();
   readonly value = input<string>();
+  readonly submit = output<CustomEvent<unknown>>();
+  readonly lineCountChange = output<CustomEvent<unknown>>();
+  readonly heightChange = output<CustomEvent<unknown>>();
+  readonly overflowChange = output<CustomEvent<unknown>>();
+  readonly sizeChange = output<CustomEvent<unknown>>();
+  readonly debouncedValueChange = output<CustomEvent<unknown>>();
+  readonly throttledValueChange = output<CustomEvent<unknown>>();
+  readonly autofill = output<CustomEvent<unknown>>();
   readonly input = output<CustomEvent<unknown>>();
   readonly valueChange = output<CustomEvent<unknown>>();
   readonly change = output<CustomEvent<unknown>>();
@@ -220,6 +325,19 @@ export class WarTextBox implements ControlValueAccessor {
       if (label !== undefined) control.label = label;
       const labelPlacement = this.labelPlacement();
       if (labelPlacement !== undefined) control.labelPlacement = labelPlacement;
+      const labelWidth = this.labelWidth();
+      if (labelWidth !== undefined) control.labelWidth = labelWidth;
+      const placementBreakpoint = this.placementBreakpoint();
+      if (placementBreakpoint !== undefined)
+        control.placementBreakpoint = placementBreakpoint;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const infoHint = this.infoHint();
+      if (infoHint !== undefined) control.infoHint = infoHint;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const partClasses = this.partClasses();
+      if (partClasses !== undefined) control.partClasses = partClasses;
       const visuallyHiddenLabel = this.visuallyHiddenLabel();
       if (visuallyHiddenLabel !== undefined)
         control.visuallyHiddenLabel = visuallyHiddenLabel;
@@ -265,6 +383,78 @@ export class WarTextBox implements ControlValueAccessor {
       if (inputMode !== undefined) control.inputMode = inputMode;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
+      const multiline = this.multiline();
+      if (multiline !== undefined) control.multiline = multiline;
+      const rows = this.rows();
+      if (rows !== undefined) control.rows = rows;
+      const autoGrow = this.autoGrow();
+      if (autoGrow !== undefined) control.autoGrow = autoGrow;
+      const noShrink = this.noShrink();
+      if (noShrink !== undefined) control.noShrink = noShrink;
+      const minRows = this.minRows();
+      if (minRows !== undefined) control.minRows = minRows;
+      const maxRows = this.maxRows();
+      if (maxRows !== undefined) control.maxRows = maxRows;
+      const resize = this.resize();
+      if (resize !== undefined) control.resize = resize;
+      const resizeStep = this.resizeStep();
+      if (resizeStep !== undefined) control.resizeStep = resizeStep;
+      const wrap = this.wrap();
+      if (wrap !== undefined) control.wrap = wrap;
+      const wrapColumn = this.wrapColumn();
+      if (wrapColumn !== undefined) control.wrapColumn = wrapColumn;
+      const tabBehavior = this.tabBehavior();
+      if (tabBehavior !== undefined) control.tabBehavior = tabBehavior;
+      const tabSize = this.tabSize();
+      if (tabSize !== undefined) control.tabSize = tabSize;
+      const insertSpaces = this.insertSpaces();
+      if (insertSpaces !== undefined) control.insertSpaces = insertSpaces;
+      const enterBehavior = this.enterBehavior();
+      if (enterBehavior !== undefined) control.enterBehavior = enterBehavior;
+      const sizeToPlaceholder = this.sizeToPlaceholder();
+      if (sizeToPlaceholder !== undefined)
+        control.sizeToPlaceholder = sizeToPlaceholder;
+      const debounceMs = this.debounceMs();
+      if (debounceMs !== undefined) control.debounceMs = debounceMs;
+      const throttleMs = this.throttleMs();
+      if (throttleMs !== undefined) control.throttleMs = throttleMs;
+      const noThrottleTrailing = this.noThrottleTrailing();
+      if (noThrottleTrailing !== undefined)
+        control.noThrottleTrailing = noThrottleTrailing;
+      const coalesce = this.coalesce();
+      if (coalesce !== undefined) control.coalesce = coalesce;
+      const perfMarks = this.perfMarks();
+      if (perfMarks !== undefined) control.perfMarks = perfMarks;
+      const testMode = this.testMode();
+      if (testMode !== undefined) control.testMode = testMode;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const rules = this.rules();
+      if (rules !== undefined) control.rules = rules;
+      const dependsOn = this.dependsOn();
+      if (dependsOn !== undefined) control.dependsOn = dependsOn;
+      const asyncValidator = this.asyncValidator();
+      if (asyncValidator !== undefined) control.asyncValidator = asyncValidator;
+      const asyncDebounce = this.asyncDebounce();
+      if (asyncDebounce !== undefined) control.asyncDebounce = asyncDebounce;
+      const messageDisplay = this.messageDisplay();
+      if (messageDisplay !== undefined) control.messageDisplay = messageDisplay;
+      const purpose = this.purpose();
+      if (purpose !== undefined) control.purpose = purpose;
+      const detectAutofill = this.detectAutofill();
+      if (detectAutofill !== undefined) control.detectAutofill = detectAutofill;
+      const announceAutofill = this.announceAutofill();
+      if (announceAutofill !== undefined)
+        control.announceAutofill = announceAutofill;
+      const suggestionProvider = this.suggestionProvider();
+      if (suggestionProvider !== undefined)
+        control.suggestionProvider = suggestionProvider;
+      const ariaDelegate = this.ariaDelegate();
+      if (ariaDelegate !== undefined) control.ariaDelegate = ariaDelegate;
+      const beforeKey = this.beforeKey();
+      if (beforeKey !== undefined) control.beforeKey = beforeKey;
+      const inlineHint = this.inlineHint();
+      if (inlineHint !== undefined) control.inlineHint = inlineHint;
       const value = this.value() ?? this.formValue();
       if (value !== undefined) control.value = value;
     });
@@ -290,6 +480,54 @@ export class WarTextBox implements ControlValueAccessor {
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
   }
+  protected handleonSubmit(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.submit.emit(customEvent);
+  }
+
+  protected handleonLineCountChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.lineCountChange.emit(customEvent);
+  }
+
+  protected handleonHeightChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.heightChange.emit(customEvent);
+  }
+
+  protected handleonOverflowChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.overflowChange.emit(customEvent);
+  }
+
+  protected handleonSizeChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.sizeChange.emit(customEvent);
+  }
+
+  protected handleonDebouncedValueChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.debouncedValueChange.emit(customEvent);
+  }
+
+  protected handleonThrottledValueChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.throttledValueChange.emit(customEvent);
+  }
+
+  protected handleonAutofill(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.autofill.emit(customEvent);
+  }
+
   protected handleonInput(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 

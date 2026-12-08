@@ -46,6 +46,12 @@ public partial class WarTextBox : IAsyncDisposable
     [Parameter] public string? Type { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? LabelPlacement { get; set; }
+    [Parameter] public string? LabelWidth { get; set; }
+    [Parameter] public double? PlacementBreakpoint { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? InfoHint { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public JsonElement? PartClasses { get; set; }
     [Parameter] public bool? VisuallyHiddenLabel { get; set; }
     [Parameter] public string? InputId { get; set; }
     [Parameter] public string? Placeholder { get; set; }
@@ -66,8 +72,50 @@ public partial class WarTextBox : IAsyncDisposable
     [Parameter] public string? MaxLengthMode { get; set; }
     [Parameter] public string? Autocomplete { get; set; }
     [Parameter] public string? InputMode { get; set; }
-    [Parameter] public string? Theme { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public bool? Multiline { get; set; }
+    [Parameter] public double? Rows { get; set; }
+    [Parameter] public bool? AutoGrow { get; set; }
+    [Parameter] public bool? NoShrink { get; set; }
+    [Parameter] public JsonElement? MinRows { get; set; }
+    [Parameter] public JsonElement? MaxRows { get; set; }
+    [Parameter] public string? Resize { get; set; }
+    [Parameter] public double? ResizeStep { get; set; }
+    [Parameter] public string? Wrap { get; set; }
+    [Parameter] public double? WrapColumn { get; set; }
+    [Parameter] public string? TabBehavior { get; set; }
+    [Parameter] public double? TabSize { get; set; }
+    [Parameter] public bool? InsertSpaces { get; set; }
+    [Parameter] public string? EnterBehavior { get; set; }
+    [Parameter] public bool? SizeToPlaceholder { get; set; }
+    [Parameter] public double? DebounceMs { get; set; }
+    [Parameter] public double? ThrottleMs { get; set; }
+    [Parameter] public bool? NoThrottleTrailing { get; set; }
+    [Parameter] public bool? Coalesce { get; set; }
+    [Parameter] public bool? PerfMarks { get; set; }
+    [Parameter] public bool? TestMode { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public JsonElement? Rules { get; set; }
+    [Parameter] public string? DependsOn { get; set; }
+    [Parameter] public JsonElement? AsyncValidator { get; set; }
+    [Parameter] public double? AsyncDebounce { get; set; }
+    [Parameter] public string? MessageDisplay { get; set; }
+    [Parameter] public string? Purpose { get; set; }
+    [Parameter] public bool? DetectAutofill { get; set; }
+    [Parameter] public bool? AnnounceAutofill { get; set; }
+    [Parameter] public JsonElement? SuggestionProvider { get; set; }
+    [Parameter] public JsonElement? AriaDelegate { get; set; }
+    [Parameter] public JsonElement? BeforeKey { get; set; }
+    [Parameter] public string? InlineHint { get; set; }
     [Parameter] public string? Value { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSubmit { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLineCountChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnHeightChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnOverflowChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSizeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDebouncedValueChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnThrottledValueChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAutofill { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
@@ -106,6 +154,11 @@ public partial class WarTextBox : IAsyncDisposable
         ["type"] = Type,
         ["label"] = Label,
         ["label-placement"] = LabelPlacement,
+        ["label-width"] = LabelWidth,
+        ["placement-breakpoint"] = PlacementBreakpoint,
+        ["density"] = Density,
+        ["info-hint"] = InfoHint,
+        ["unstyled"] = Unstyled,
         ["visually-hidden-label"] = VisuallyHiddenLabel,
         ["input-id"] = InputId,
         ["placeholder"] = Placeholder,
@@ -120,7 +173,33 @@ public partial class WarTextBox : IAsyncDisposable
         ["max-length-mode"] = MaxLengthMode,
         ["autocomplete"] = Autocomplete,
         ["inputmode"] = InputMode,
-        ["theme"] = Theme,
+        ["multiline"] = Multiline,
+        ["rows"] = Rows,
+        ["auto-grow"] = AutoGrow,
+        ["no-shrink"] = NoShrink,
+        ["resize"] = Resize,
+        ["resize-step"] = ResizeStep,
+        ["wrap"] = Wrap,
+        ["wrap-column"] = WrapColumn,
+        ["tab-behavior"] = TabBehavior,
+        ["tab-size"] = TabSize,
+        ["insert-spaces"] = InsertSpaces,
+        ["enter-behavior"] = EnterBehavior,
+        ["size-to-placeholder"] = SizeToPlaceholder,
+        ["debounce-ms"] = DebounceMs,
+        ["throttle-ms"] = ThrottleMs,
+        ["no-throttle-trailing"] = NoThrottleTrailing,
+        ["coalesce"] = Coalesce,
+        ["perf-marks"] = PerfMarks,
+        ["test-mode"] = TestMode,
+        ["data-testid"] = TestId,
+        ["depends-on"] = DependsOn,
+        ["async-debounce"] = AsyncDebounce,
+        ["message-display"] = MessageDisplay,
+        ["purpose"] = Purpose,
+        ["detect-autofill"] = DetectAutofill,
+        ["announce-autofill"] = AnnounceAutofill,
+        ["inline-hint"] = InlineHint,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -131,6 +210,14 @@ public partial class WarTextBox : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-submit"] = nameof(ReceiveOnSubmit),
+                ["war-line-count-change"] = nameof(ReceiveOnLineCountChange),
+                ["war-height-change"] = nameof(ReceiveOnHeightChange),
+                ["war-overflow-change"] = nameof(ReceiveOnOverflowChange),
+                ["war-size-change"] = nameof(ReceiveOnSizeChange),
+                ["war-debounced-value-change"] = nameof(ReceiveOnDebouncedValueChange),
+                ["war-throttled-value-change"] = nameof(ReceiveOnThrottledValueChange),
+                ["war-autofill"] = nameof(ReceiveOnAutofill),
                 ["war-input"] = nameof(ReceiveOnInput),
                 ["war-value-change"] = nameof(ReceiveOnValueChange),
                 ["war-change"] = nameof(ReceiveOnChange),
@@ -170,6 +257,12 @@ public partial class WarTextBox : IAsyncDisposable
             ["type"] = Type,
             ["label"] = Label,
             ["labelPlacement"] = LabelPlacement,
+            ["labelWidth"] = LabelWidth,
+            ["placementBreakpoint"] = PlacementBreakpoint,
+            ["density"] = Density,
+            ["infoHint"] = InfoHint,
+            ["unstyled"] = Unstyled,
+            ["partClasses"] = PartClasses,
             ["visuallyHiddenLabel"] = VisuallyHiddenLabel,
             ["inputId"] = InputId,
             ["placeholder"] = Placeholder,
@@ -191,8 +284,90 @@ public partial class WarTextBox : IAsyncDisposable
             ["autocomplete"] = Autocomplete,
             ["inputMode"] = InputMode,
             ["theme"] = Theme,
+            ["multiline"] = Multiline,
+            ["rows"] = Rows,
+            ["autoGrow"] = AutoGrow,
+            ["noShrink"] = NoShrink,
+            ["minRows"] = MinRows,
+            ["maxRows"] = MaxRows,
+            ["resize"] = Resize,
+            ["resizeStep"] = ResizeStep,
+            ["wrap"] = Wrap,
+            ["wrapColumn"] = WrapColumn,
+            ["tabBehavior"] = TabBehavior,
+            ["tabSize"] = TabSize,
+            ["insertSpaces"] = InsertSpaces,
+            ["enterBehavior"] = EnterBehavior,
+            ["sizeToPlaceholder"] = SizeToPlaceholder,
+            ["debounceMs"] = DebounceMs,
+            ["throttleMs"] = ThrottleMs,
+            ["noThrottleTrailing"] = NoThrottleTrailing,
+            ["coalesce"] = Coalesce,
+            ["perfMarks"] = PerfMarks,
+            ["testMode"] = TestMode,
+            ["testId"] = TestId,
+            ["rules"] = Rules,
+            ["dependsOn"] = DependsOn,
+            ["asyncValidator"] = AsyncValidator,
+            ["asyncDebounce"] = AsyncDebounce,
+            ["messageDisplay"] = MessageDisplay,
+            ["purpose"] = Purpose,
+            ["detectAutofill"] = DetectAutofill,
+            ["announceAutofill"] = AnnounceAutofill,
+            ["suggestionProvider"] = SuggestionProvider,
+            ["ariaDelegate"] = AriaDelegate,
+            ["beforeKey"] = BeforeKey,
+            ["inlineHint"] = InlineHint,
             ["value"] = Value,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSubmit(JsonElement detail)
+    {
+        await OnSubmit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLineCountChange(JsonElement detail)
+    {
+        await OnLineCountChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHeightChange(JsonElement detail)
+    {
+        await OnHeightChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOverflowChange(JsonElement detail)
+    {
+        await OnOverflowChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSizeChange(JsonElement detail)
+    {
+        await OnSizeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDebouncedValueChange(JsonElement detail)
+    {
+        await OnDebouncedValueChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnThrottledValueChange(JsonElement detail)
+    {
+        await OnThrottledValueChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAutofill(JsonElement detail)
+    {
+        await OnAutofill.InvokeAsync(detail);
     }
 
     [JSInvokable]
