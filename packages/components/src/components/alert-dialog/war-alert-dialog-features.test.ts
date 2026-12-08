@@ -227,10 +227,10 @@ describe('war-alert-dialog features', () => {
   });
 
   it('ALERT-A03-F07, F09, F10 blocks Confirm and closes declaratively', async () => {
-    const delayed = await mount({ confirmDelay: 30 });
+    const delayed = await mount({ confirmDelay: 500 });
     await delayed.press('[part=confirm]');
     expect(delayed.dialog.open).toBe(true);
-    await flush(40);
+    await flush(550);
     await delayed.press('[part=confirm]');
     expect(delayed.dialog.open).toBe(false);
     const off = await mount(
@@ -335,10 +335,10 @@ describe('war-alert-dialog features', () => {
     expect(dialog.open).toBe(true);
     $('[part=confirm]').dispatchEvent(new Event('pointerdown'));
     $('[part=confirm]').dispatchEvent(new Event('pointerup'));
-    await flush(40);
+    await flush(550);
     expect(dialog.open).toBe(true);
     $('[part=confirm]').dispatchEvent(new Event('pointerdown'));
-    await flush(40);
+    await flush(550);
     expect(dialog.open).toBe(false);
   });
 
@@ -348,7 +348,7 @@ describe('war-alert-dialog features', () => {
     const committed = events(dialog, 'war-commit');
     await press('[part=confirm]');
     await press('.undo button');
-    await flush(40);
+    await flush(550);
     expect(undone).toHaveBeenCalled();
     expect(committed).not.toHaveBeenCalled();
     expect($('.undo')).toBeNull();

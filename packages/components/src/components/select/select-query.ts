@@ -199,15 +199,18 @@ export abstract class SelectQuery extends SelectOrder {
     this.items = this.applyAvailability(
       this.sorted(all, collectItems(all, this)),
     );
-    if (this.multiple)
+    if (this.multiple) {
+      // A lookup table keeps thousands of chosen values fast.
+      const byValue = new Map(this.items.map((item) => [item.value, item]));
       this.known = this.list
-        .map((value) => this.itemOf(value))
+        .map((value) => byValue.get(value) ?? this.itemOf(value))
         .filter((item): item is Item => Boolean(item));
+    }
     if (this.resolved !== undefined) {
       const [item] = collectItems([this.resolved], this);
       if (item) this.remembered = item;
     }
-    const listed = this.visible(this.items);
+    const listed = this.narrow(this.visible(this.items));
     const text = this.appliedQuery.trim();
     const local = this.searching && !this.loader;
     const pool =
@@ -237,6 +240,7 @@ export abstract class SelectQuery extends SelectOrder {
           group: '',
         },
       ];
+    this.view = this.withActions(this.view, text);
     if (this.shown && keep) {
       const moved = this.resetActiveOnReorder
         ? this.edge(1)
@@ -246,6 +250,17 @@ export abstract class SelectQuery extends SelectOrder {
       if (this.view[this.active]?.key !== keep.key && moved >= 0)
         this.active = moved;
     }
+  }
+
+  /** Hook: filters applied before the search. */
+  protected narrow(items: Item[]): Item[] {
+    return items;
+  }
+
+  /** Hook: command rows around the options. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected withActions(view: Item[], _query: string): Item[] {
+    return view;
   }
 
   protected resetActive(first: boolean): void {

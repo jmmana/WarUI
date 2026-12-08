@@ -37,6 +37,67 @@ export interface WarBarChartCategoryAxis {
   maxWidth?: number;
   /** Show one label every `interval + 1` categories. */
   interval?: number;
+  /** `top` for columns or `right` for horizontal bars moves the labels. */
+  position?: 'top' | 'bottom' | 'left' | 'right';
+  /** Break long labels into lines. */
+  wrap?: boolean;
+  maxLines?: number;
+  /** Spread the labels over this many rows. */
+  staggerRows?: number;
+  /** Connect staggered labels to the axis. */
+  staggerLines?: boolean;
+  /** Strategies tried in order when labels do not fit. */
+  overlap?: ('wrap' | 'stagger' | 'rotate' | 'hide')[];
+  /** Smallest gap between two labels, in pixels. */
+  minGap?: number;
+  /** Draw tick marks at the band centres or at their edges. */
+  ticks?: 'center' | 'between';
+  tickSize?: number;
+  /** Lines across the plot at the band positions. */
+  gridLines?: boolean;
+  /** Draw the axis line on the label side. */
+  line?: boolean;
+  /** Focusable labels that emit category events. */
+  interactive?: boolean;
+  /** Bold the label of the hovered or selected category. */
+  highlightOnHover?: boolean;
+  /** Fade the other labels. */
+  dimOthers?: boolean;
+  /** Parent levels, listed from the closest to the labels outwards. */
+  levels?: WarBarChartAxisLevel[];
+  /** Overrides applied below a width; the narrowest match wins. */
+  responsive?: {
+    maxWidth: number;
+    options: Omit<WarBarChartCategoryAxis, 'responsive'>;
+  }[];
+  /** Scroll instead of making the bands narrower than this. */
+  minBandWidth?: number;
+  /** Custom label: return text, an SVG node or a Lit `svg` template. */
+  render?: (context: {
+    category: string;
+    text: string;
+    index: number;
+    band: number;
+    active: boolean;
+  }) => unknown;
+}
+
+export interface WarBarChartAxisLevel {
+  /** Field naming the parent of each datum. */
+  field: string | number;
+  formatter?: (name: string) => string;
+  /** Lines between groups. Default true. */
+  separator?: boolean;
+  /** Hide the labels of groups narrower than this. */
+  minSpan?: number;
+  visible?: boolean;
+  /** Click the label to fold the group into one summed bar. */
+  collapsible?: boolean;
+}
+
+export interface WarBarChartCategoryEvent {
+  category: string;
+  index: number;
 }
 
 export interface WarBarChartValueAxis {
@@ -75,7 +136,35 @@ export interface WarBarChartBaselineLine {
 }
 
 export interface WarBarChartDataLabels {
-  position?: 'outside' | 'inside-end' | 'center' | 'inside-base';
+  /** `auto` takes the first of `autoCandidates` that fits. */
+  position?: 'outside' | 'inside-end' | 'center' | 'inside-base' | 'auto';
+  autoCandidates?: ('outside' | 'inside-end' | 'center' | 'inside-base')[];
+  /** What a label that does not fit inside its bar does. */
+  overflow?: 'none' | 'hide' | 'outside' | 'truncate';
+  fitMargin?: number;
+  /** Hide or move labels that cover each other. */
+  collision?: 'none' | 'hide' | 'shift';
+  priority?: 'value' | 'order';
+  collisionPadding?: number;
+  /** Print values, shares of the stack or series, or both. */
+  valueType?: 'value' | 'percent' | 'both';
+  percentDecimals?: number;
+  /** False hides the labels of zero values. */
+  showZero?: boolean;
+  /** Text printed where a value is missing. */
+  nullText?: string;
+  /** Move labels that would leave the plot back inside it. */
+  keepInPlot?: boolean;
+  /** Cut labels at the plot edge. */
+  clip?: boolean;
+  /** Clickable labels that follow the hovered bar. */
+  interactive?: boolean;
+  /** Draw at most this many labels, the largest first. */
+  maxLabels?: number;
+  /** False removes the labels of this series or datum. */
+  enabled?: boolean;
+  /** Smallest contrast of `color: 'auto'` before a halo is added. */
+  minContrastRatio?: number;
   /** Position of the labels of negative bars; defaults to `position`. */
   negativePosition?: 'outside' | 'inside-end' | 'center' | 'inside-base';
   offset?: number;
@@ -86,16 +175,27 @@ export interface WarBarChartDataLabels {
     category: string;
     series: string;
     datum: unknown;
+    /** Share of the stack, or of the series when not stacked. */
+    percent: number;
   }) => string | string[];
   style?: {
     fontSize?: string;
     fontWeight?: string;
+    /** `auto` picks the theme color that contrasts best with the bar. */
     color?: string;
     background?: string;
   };
   /** Hide the labels of bars shorter than this, in pixels. */
   minBarLength?: number;
   rotation?: number;
+}
+
+export interface WarBarChartStackLabels {
+  formatter?: (value: number, category: string) => string;
+  format?: Intl.NumberFormatOptions;
+  /** Distance from the end of the stack. Default 4. */
+  offset?: number;
+  style?: { fontSize?: string; fontWeight?: string; color?: string };
 }
 
 export interface WarBarChartLegend {

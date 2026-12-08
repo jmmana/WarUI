@@ -12,16 +12,20 @@ import {
 } from '@angular/core';
 import type {
   WarSelectAccessor,
+  WarSelectActionItem,
+  WarSelectActionName,
   WarSelectBoost,
   WarSelectChangeDetail,
   WarSelectCloseDetail,
   WarSelectComparator,
   WarSelectContext,
+  WarSelectCounts,
   WarSelectFilter,
   WarSelectGroupState,
   WarSelectLoader,
   WarSelectMessageOverrides,
   WarSelectOptionState,
+  WarSelectPanelContext,
   WarSelectPredicate,
   WarSelectRecentStorage,
   WarSelectRule,
@@ -37,6 +41,27 @@ import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 type NativeElement = HTMLElement & {
   hasMore?: boolean;
   scrollEndThreshold?: number;
+  hidePanelHeader?: boolean;
+  hidePanelFooter?: boolean;
+  renderPanelHeader?: ((context: WarSelectPanelContext) => unknown) | undefined;
+  renderPanelFooter?: ((context: WarSelectPanelContext) => unknown) | undefined;
+  selectAllControl?: 'checkbox' | 'button';
+  selectAllScope?: 'filtered' | 'all';
+  selectAllOverflow?: 'fill' | 'disable';
+  showClearAll?: boolean;
+  showSelectedCount?: boolean;
+  selectedCountFormat?:
+    'selected' | 'of' | ((counts: WarSelectCounts) => string);
+  actionsPosition?: 'header' | 'footer';
+  showSelectedOnly?: boolean;
+  selectedOnly?: boolean;
+  keepSelectedOnly?: boolean;
+  disableApplyWhenPristine?: boolean;
+  showPendingChanges?: boolean;
+  pendingDismiss?: 'discard' | 'apply' | 'keep';
+  actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
+  disableShortcuts?: boolean;
+  actionItems?: readonly WarSelectActionItem[];
   sortBy?: WarSelectAccessor | undefined;
   sortComparator?: WarSelectComparator | undefined;
   sortNulls?: 'first' | 'last';
@@ -220,6 +245,18 @@ type NativeElement = HTMLElement & {
   template: `
     <war-select
       #control
+      (war-before-select-all)="handleonBeforeSelectAll($event)"
+      (war-select-all)="handleonSelectAll($event)"
+      (war-before-clear-all)="handleonBeforeClearAll($event)"
+      (war-clear-all)="handleonClearAll($event)"
+      (war-limit-reached)="handleonLimitReached($event)"
+      (war-group-select-all)="handleonGroupSelectAll($event)"
+      (war-selected-only-change)="handleonSelectedOnlyChange($event)"
+      (war-before-apply)="handleonBeforeApply($event)"
+      (war-apply)="handleonApply($event)"
+      (war-cancel)="handleonCancel($event)"
+      (war-dismiss)="handleonDismiss($event)"
+      (war-action)="handleonAction($event)"
       (war-before-remove)="handleonBeforeRemove($event)"
       (war-before-create)="handleonBeforeCreate($event)"
       (war-create)="handleonCreate($event)"
@@ -260,6 +297,33 @@ type NativeElement = HTMLElement & {
 export class WarSelect implements ControlValueAccessor {
   readonly hasMore = input<boolean>();
   readonly scrollEndThreshold = input<number>();
+  readonly hidePanelHeader = input<boolean>();
+  readonly hidePanelFooter = input<boolean>();
+  readonly renderPanelHeader = input<
+    ((context: WarSelectPanelContext) => unknown) | undefined
+  >();
+  readonly renderPanelFooter = input<
+    ((context: WarSelectPanelContext) => unknown) | undefined
+  >();
+  readonly selectAllControl = input<'checkbox' | 'button'>();
+  readonly selectAllScope = input<'filtered' | 'all'>();
+  readonly selectAllOverflow = input<'fill' | 'disable'>();
+  readonly showClearAll = input<boolean>();
+  readonly showSelectedCount = input<boolean>();
+  readonly selectedCountFormat = input<
+    'selected' | 'of' | ((counts: WarSelectCounts) => string)
+  >();
+  readonly actionsPosition = input<'header' | 'footer'>();
+  readonly showSelectedOnly = input<boolean>();
+  readonly selectedOnly = input<boolean>();
+  readonly keepSelectedOnly = input<boolean>();
+  readonly disableApplyWhenPristine = input<boolean>();
+  readonly showPendingChanges = input<boolean>();
+  readonly pendingDismiss = input<'discard' | 'apply' | 'keep'>();
+  readonly actionShortcuts =
+    input<Partial<Record<WarSelectActionName, string>>>();
+  readonly disableShortcuts = input<boolean>();
+  readonly actionItems = input<readonly WarSelectActionItem[]>();
   readonly sortBy = input<WarSelectAccessor | undefined>();
   readonly sortComparator = input<WarSelectComparator | undefined>();
   readonly sortNulls = input<'first' | 'last'>();
@@ -472,6 +536,22 @@ export class WarSelect implements ControlValueAccessor {
   readonly mobileMode = input<'dropdown' | 'sheet' | 'fullscreen'>();
   readonly mobileBreakpoint = input<number>();
   readonly pendingTimeout = input<number>();
+  readonly beforeSelectAll = output<CustomEvent<{ values: unknown[] }>>();
+  readonly selectAllEvent =
+    output<CustomEvent<{ values: unknown[]; selected: boolean }>>();
+  readonly beforeClearAll = output<CustomEvent<{ values: unknown[] }>>();
+  readonly clearAll = output<CustomEvent<{ value: unknown[] }>>();
+  readonly limitReached = output<CustomEvent<{ max: number }>>();
+  readonly groupSelectAll =
+    output<CustomEvent<{ group: string; selected: boolean }>>();
+  readonly selectedOnlyChange =
+    output<CustomEvent<{ selectedOnly: boolean }>>();
+  readonly beforeApply = output<CustomEvent<{ value: unknown }>>();
+  readonly apply =
+    output<CustomEvent<{ value: unknown; previousValue: unknown }>>();
+  readonly cancel = output<CustomEvent<{ value: unknown }>>();
+  readonly dismiss = output<CustomEvent<{ reason: string; action: string }>>();
+  readonly action = output<CustomEvent<{ id: string; query: string }>>();
   readonly beforeRemove =
     output<CustomEvent<{ value: unknown; option: unknown }>>();
   readonly beforeCreate = output<CustomEvent<{ text: string }>>();
@@ -518,6 +598,61 @@ export class WarSelect implements ControlValueAccessor {
       const scrollEndThreshold = this.scrollEndThreshold();
       if (scrollEndThreshold !== undefined)
         control.scrollEndThreshold = scrollEndThreshold;
+      const hidePanelHeader = this.hidePanelHeader();
+      if (hidePanelHeader !== undefined)
+        control.hidePanelHeader = hidePanelHeader;
+      const hidePanelFooter = this.hidePanelFooter();
+      if (hidePanelFooter !== undefined)
+        control.hidePanelFooter = hidePanelFooter;
+      const renderPanelHeader = this.renderPanelHeader();
+      if (renderPanelHeader !== undefined)
+        control.renderPanelHeader = renderPanelHeader;
+      const renderPanelFooter = this.renderPanelFooter();
+      if (renderPanelFooter !== undefined)
+        control.renderPanelFooter = renderPanelFooter;
+      const selectAllControl = this.selectAllControl();
+      if (selectAllControl !== undefined)
+        control.selectAllControl = selectAllControl;
+      const selectAllScope = this.selectAllScope();
+      if (selectAllScope !== undefined) control.selectAllScope = selectAllScope;
+      const selectAllOverflow = this.selectAllOverflow();
+      if (selectAllOverflow !== undefined)
+        control.selectAllOverflow = selectAllOverflow;
+      const showClearAll = this.showClearAll();
+      if (showClearAll !== undefined) control.showClearAll = showClearAll;
+      const showSelectedCount = this.showSelectedCount();
+      if (showSelectedCount !== undefined)
+        control.showSelectedCount = showSelectedCount;
+      const selectedCountFormat = this.selectedCountFormat();
+      if (selectedCountFormat !== undefined)
+        control.selectedCountFormat = selectedCountFormat;
+      const actionsPosition = this.actionsPosition();
+      if (actionsPosition !== undefined)
+        control.actionsPosition = actionsPosition;
+      const showSelectedOnly = this.showSelectedOnly();
+      if (showSelectedOnly !== undefined)
+        control.showSelectedOnly = showSelectedOnly;
+      const selectedOnly = this.selectedOnly();
+      if (selectedOnly !== undefined) control.selectedOnly = selectedOnly;
+      const keepSelectedOnly = this.keepSelectedOnly();
+      if (keepSelectedOnly !== undefined)
+        control.keepSelectedOnly = keepSelectedOnly;
+      const disableApplyWhenPristine = this.disableApplyWhenPristine();
+      if (disableApplyWhenPristine !== undefined)
+        control.disableApplyWhenPristine = disableApplyWhenPristine;
+      const showPendingChanges = this.showPendingChanges();
+      if (showPendingChanges !== undefined)
+        control.showPendingChanges = showPendingChanges;
+      const pendingDismiss = this.pendingDismiss();
+      if (pendingDismiss !== undefined) control.pendingDismiss = pendingDismiss;
+      const actionShortcuts = this.actionShortcuts();
+      if (actionShortcuts !== undefined)
+        control.actionShortcuts = actionShortcuts;
+      const disableShortcuts = this.disableShortcuts();
+      if (disableShortcuts !== undefined)
+        control.disableShortcuts = disableShortcuts;
+      const actionItems = this.actionItems();
+      if (actionItems !== undefined) control.actionItems = actionItems;
       const sortBy = this.sortBy();
       if (sortBy !== undefined) control.sortBy = sortBy;
       const sortComparator = this.sortComparator();
@@ -879,6 +1014,90 @@ export class WarSelect implements ControlValueAccessor {
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
   }
+  protected handleonBeforeSelectAll(event: Event): void {
+    const customEvent = event as CustomEvent<{ values: unknown[] }>;
+
+    this.beforeSelectAll.emit(customEvent);
+  }
+
+  protected handleonSelectAll(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      values: unknown[];
+      selected: boolean;
+    }>;
+
+    this.selectAllEvent.emit(customEvent);
+  }
+
+  protected handleonBeforeClearAll(event: Event): void {
+    const customEvent = event as CustomEvent<{ values: unknown[] }>;
+
+    this.beforeClearAll.emit(customEvent);
+  }
+
+  protected handleonClearAll(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown[] }>;
+
+    this.clearAll.emit(customEvent);
+  }
+
+  protected handleonLimitReached(event: Event): void {
+    const customEvent = event as CustomEvent<{ max: number }>;
+
+    this.limitReached.emit(customEvent);
+  }
+
+  protected handleonGroupSelectAll(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      group: string;
+      selected: boolean;
+    }>;
+
+    this.groupSelectAll.emit(customEvent);
+  }
+
+  protected handleonSelectedOnlyChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ selectedOnly: boolean }>;
+
+    this.selectedOnlyChange.emit(customEvent);
+  }
+
+  protected handleonBeforeApply(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown }>;
+
+    this.beforeApply.emit(customEvent);
+  }
+
+  protected handleonApply(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      previousValue: unknown;
+    }>;
+
+    this.apply.emit(customEvent);
+  }
+
+  protected handleonCancel(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown }>;
+
+    this.cancel.emit(customEvent);
+  }
+
+  protected handleonDismiss(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      reason: string;
+      action: string;
+    }>;
+
+    this.dismiss.emit(customEvent);
+  }
+
+  protected handleonAction(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string; query: string }>;
+
+    this.action.emit(customEvent);
+  }
+
   protected handleonBeforeRemove(event: Event): void {
     const customEvent = event as CustomEvent<{
       value: unknown;
