@@ -5,6 +5,7 @@ import {
   type CSSResultGroup,
   type PropertyValues,
 } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -14,11 +15,20 @@ import { renderTooltipBody, type TooltipRow } from './bar-chart-tooltip.js';
 import { renderLegend } from './bar-chart-legend.js';
 import { palettes, renderPattern, ruleFor } from './bar-chart-encoding.js';
 import { barChartStyles } from './bar-chart-styles.js';
+import {
+  classPatterns,
+  color,
+  encodeBars,
+  type Encoded,
+} from './bar-chart-conditional.js';
+import { barMotion, degradeTier, staggerRank } from './bar-chart-animation.js';
 import { ZoomController } from './bar-chart-zoom.js';
 import { DrillController } from './bar-chart-drill.js';
 import { barLayout, readPath, type BarShape } from './bar-chart-layout.js';
 import type {
   WarBarChartAccessor,
+  WarBarChartAnimation,
+  WarBarChartEncoding,
   WarBarChartDrilldown,
   WarBarChartViewport,
   WarBarChartZoom,
@@ -96,6 +106,9 @@ const json = {
  * @attr {string} layout - `grouped`, `stacked`, `percent` or `overlapped`.
  * @attr {number} corner-radius - Radius of the bar corners.
  * @attr {number} baseline - Value the bars grow from. Default 0.
+ * @fires war-animation-start - The first bar started to move.
+ * @fires war-animation-end - Every bar settled.
+ * @fires war-animation-degrade - Detail has `tier` and `count`.
  * @fires war-viewport-change - Detail has `previous` and `viewport`.
  * @fires war-before-drill-down - Cancel to stay on the level.
  * @fires war-drill-down - Detail has `datum`, `category` and `depth`.
@@ -120,6 +133,8 @@ const json = {
  */
 export class WarBarChart extends WarElement {
   static override properties = {
+    animation: { attribute: false },
+    encoding: { attribute: false },
     zoom: { attribute: false },
     viewport: { attribute: false },
     drilldown: { attribute: false },
@@ -407,6 +422,75 @@ export class WarBarChart extends WarElement {
   private warnings: unknown[] = [];
   private warned = '';
   private observer: ResizeObserver | undefined;
+
+  /** Motion options; `false` disables every animation. */
+  declare animation: WarBarChartAnimation | false | undefined;
+  /** Colors, patterns and emphasis derived from the values. */
+  declare encoding: WarBarChartEncoding | undefined;
+  private styles_ = new Map<string, Encoded>();
+  private moving = 0;
+  private degraded = 0;
+
+  /** Freezes the running animations. */
+  pauseAnimations(): void {
+    this.animations().forEach((a) => a.pause());
+  }
+  resumeAnimations(): void {
+    this.animations().forEach((a) => a.play());
+  }
+  /** Jumps every animation to its final frame. */
+  finishAnimations(): void {
+    this.animations().forEach((a) => a.finish());
+  }
+  private animations(): Animation[] {
+    return (
+      this.renderRoot.querySelector('svg')?.getAnimations?.({
+        subtree: true,
+      }) ?? []
+    );
+  }
+
+  private motionStart = (): void => {
+    if (this.moving++ === 0) this.emit('animation-start', {});
+  };
+  private motionEnd = (): void => {
+    if (this.moving > 0 && --this.moving === 0) this.emit('animation-end', {});
+  };
+
+  private renderEncodingLegend() {
+    const encoding = this.encoding;
+    if (!encoding?.legend) return nothing;
+    if (encoding.scale) {
+      const values = this.shapes.map((s) => s.value);
+      const [low, high] = encoding.scale.domain ?? [
+        Math.min(...values),
+        Math.max(...values),
+      ];
+      const stops = (
+        encoding.scale.colors ?? ['token:surface', 'token:primary']
+      ).map(color);
+      return html`<div class="scale-key">
+        <i style="background:linear-gradient(to right,${stops.join(',')})"></i>
+        <span
+          >${[low, (low + high) / 2, high].map(
+            (v) => html`<b>${this.format(v)}</b>`,
+          )}</span
+        >
+      </div>`;
+    }
+    const classes = new Map<string, Encoded>();
+    for (const style of this.styles_.values())
+      if (style.label) classes.set(style.label, style);
+    return html`<ul class="class-key">
+      ${[...classes].map(
+        ([label, style]) =>
+          html`<li>
+            <span class="swatch" style="background:${style.color}"></span
+            >${label}
+          </li>`,
+      )}
+    </ul>`;
+  }
 
   /** Category zoom and pan options. */
   declare zoom: WarBarChartZoom | undefined;
@@ -817,6 +901,15 @@ export class WarBarChart extends WarElement {
 
   /** Moves the tooltip under the bar top when it does not fit above it. */
   protected override updated(): void {
+    const tier = degradeTier(
+      this.shapes.length,
+      (this.animation || undefined)?.threshold,
+    );
+    if (tier !== this.degraded) {
+      this.degraded = tier;
+      if (tier)
+        this.emit('animation-degrade', { tier, count: this.shapes.length });
+    }
     const position = this.legend && this.legendOptions.position;
     if (position) this.dataset.legend = position;
     else delete this.dataset.legend;
@@ -895,6 +988,8 @@ export class WarBarChart extends WarElement {
   }
 
   private colorOf(shape: BarShape): string {
+    const encoded = this.styles_.get(shape.id)?.color;
+    if (encoded) return encoded;
     const own =
       this.barColor?.(
         shape.datum,
@@ -1104,7 +1199,27 @@ export class WarBarChart extends WarElement {
     );
   }
 
+  private patternKeys(): string[] {
+    return [
+      ...new Set(
+        [...this.styles_.keys()].flatMap((id) => {
+          const style = this.styles_.get(id)!;
+          if (!style.pattern) return [];
+          const shape = this.shapes.find((s) => s.id === id)!;
+          return [`${style.pattern} ${this.colorOf(shape)}`];
+        }),
+      ),
+    ];
+  }
+
   private fillOf(shape: BarShape): string {
+    const pattern = this.styles_.get(shape.id)?.pattern;
+    if (pattern) {
+      const at = this.patternKeys().indexOf(
+        `${pattern} ${this.colorOf(shape)}`,
+      );
+      return `url(#${this.uid}-e${at})`;
+    }
     return this.seriesList[shape.series]?.pattern
       ? `url(#${this.uid}-p${shape.series})`
       : this.colorOf(shape);
@@ -1115,7 +1230,14 @@ export class WarBarChart extends WarElement {
       item.pattern
         ? renderPattern(`${this.uid}-p${i}`, item.pattern, this.seriesColor(i))
         : nothing,
-    )}</defs>`;
+    )}${this.patternKeys().map((key, i) => {
+      const [kind, ...color] = key.split(' ');
+      return renderPattern(
+        `${this.uid}-e${i}`,
+        kind as 'dots',
+        color.join(' '),
+      );
+    })}</defs>`;
   }
 
   private renderSeriesLegend() {
@@ -1234,6 +1356,25 @@ export class WarBarChart extends WarElement {
     return `M${x + tl},${y}H${x + w - tr}Q${x + w},${y} ${x + w},${y + tr}V${y + h - br}Q${x + w},${y + h} ${x + w - br},${y + h}H${x + bl}Q${x},${y + h} ${x},${y + h - bl}V${y + tl}Q${x},${y} ${x + tl},${y}Z`;
   }
 
+  private barLook(shape: BarShape): string {
+    const style = this.styles_.get(shape.id);
+    if (!style) return '';
+    return [
+      style.opacity === undefined ? '' : `opacity:${style.opacity};`,
+      style.filter ? `filter:${style.filter};` : '',
+      style.outline ? 'stroke:var(--war-color-on-surface);stroke-width:2;' : '',
+    ].join('');
+  }
+
+  private encodingLines(): number[] {
+    const { lines, threshold, bands } = this.encoding ?? {};
+    if (!lines) return [];
+    const edges = (bands ?? []).flatMap((b) => [b.from, b.to]);
+    return [...new Set([threshold?.value, ...edges])].filter(
+      (v): v is number => v !== undefined,
+    );
+  }
+
   override render() {
     const side = this.legend ? this.legendOptions.position : undefined;
     const beside = side === 'left' || side === 'right' ? 140 : 0;
@@ -1307,6 +1448,15 @@ export class WarBarChart extends WarElement {
       id: `${shape.category}-${shown[shape.series]!}`,
       datum: this.rows[shape.category]!.datum,
     }));
+    this.styles_ = this.encoding
+      ? encodeBars(this.shapes, this.encoding, this.isStacked)
+      : new Map<string, Encoded>();
+    if (this.encoding?.patterns) classPatterns(this.styles_);
+    const tier = degradeTier(
+      this.shapes.length,
+      (this.animation || undefined)?.threshold,
+    );
+    const values = this.shapes.map((shape) => shape.value);
     const { plot, ticks, scale, band, bandStart } = layout;
     const base = scale(Math.max(layout.low, this.baseline));
     const valueSide = valueAxis.position === 'end';
@@ -1343,6 +1493,9 @@ export class WarBarChart extends WarElement {
         height=${height}
         viewBox="0 0 ${width} ${height}"
         class=${this.zoomer.enabled ? 'zoomable' : ''}
+        @animationstart=${this.motionStart}
+        @animationend=${this.motionEnd}
+        @animationcancel=${this.motionEnd}
         @wheel=${{ handleEvent: this.zoomer.wheel, passive: false }}
         @pointerdown=${this.zoomer.down}
         @pointermove=${this.zoomer.move}
@@ -1428,8 +1581,10 @@ export class WarBarChart extends WarElement {
               : nothing
           }
         </g>
-        ${this.shapes.map(
-          (shape) =>
+        ${repeat(
+          this.shapes,
+          (shape) => `${this.rawCategory(shape.category)}|${shape.series}`,
+          (shape, index) =>
             svg`<path class="bar ${
               this.driller.canDrill(shape.datum) ? 'drillable' : ''
             } ${this.isDim(shape, hoveredShape) ? 'dim' : ''} ${
@@ -1439,7 +1594,11 @@ export class WarBarChart extends WarElement {
             }" part="bar" role="img" data-id=${shape.id}
               aria-label=${
                 this.barLabelFormatter?.(this.barEvent(shape)) ??
-                `${this.categoryText(shape.category)}, ${this.seriesLabel(shape.series)}: ${this.tooltipValue(shape)}`
+                `${this.categoryText(shape.category)}, ${this.seriesLabel(shape.series)}: ${this.tooltipValue(shape)}${
+                  this.styles_.get(shape.id)?.label
+                    ? `, ${this.styles_.get(shape.id)!.label}`
+                    : ''
+                }`
               }
               aria-pressed=${
                 this.selectionMode === 'none'
@@ -1449,7 +1608,25 @@ export class WarBarChart extends WarElement {
               tabindex=${shape.id === current ? 0 : -1}
               d=${this.barPath(shape)}
               x=${shape.x} y=${shape.y} width=${shape.width} height=${shape.height}
-              style="fill:${this.fillOf(shape)}"
+              style="fill:${this.fillOf(shape)};${this.barLook(shape)}${barMotion(
+                {
+                  options: this.noAnimation ? false : this.animation,
+                  series: (
+                    this.seriesList[shape.series] as {
+                      animation?: WarBarChartAnimation;
+                    }
+                  ).animation,
+                  horizontal,
+                  tier,
+                  rank: staggerRank(
+                    index,
+                    this.shapes.length,
+                    shape.value,
+                    values,
+                    (this.animation || undefined)?.order,
+                  ),
+                },
+              )}transform-origin:${horizontal ? base : 0}px ${horizontal ? 0 : base}px"
               @dblclick=${() => {
                 this.emit('bar-dblclick', this.barEvent(shape));
                 if (this.drilldown?.trigger === 'dblclick')
@@ -1485,6 +1662,14 @@ export class WarBarChart extends WarElement {
               @keydown=${(event: KeyboardEvent) => this.onKeydown(event, shape)}></path>`,
         )}
         <g aria-hidden="true">
+          ${this.encodingLines().map(
+            (value) =>
+              svg`<line class="threshold-line"
+                x1=${horizontal ? scale(value) : plot.x}
+                x2=${horizontal ? scale(value) : plot.x + plot.width}
+                y1=${horizontal ? plot.y : scale(value)}
+                y2=${horizontal ? plot.y + plot.height : scale(value)}></line>`,
+          )}
           ${
             this.zeroValueDisplay === 'none'
               ? nothing
@@ -1530,7 +1715,7 @@ export class WarBarChart extends WarElement {
         ),
         (key) => this.text(key),
       )}
-      ${this.renderTooltip()}
+      ${this.renderTooltip()} ${this.renderEncodingLegend()}
       ${this.legend ? this.renderSeriesLegend() : nothing}
       ${
         this.tableToggle

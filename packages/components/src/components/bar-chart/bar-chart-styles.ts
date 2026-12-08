@@ -36,8 +36,8 @@ export const barChartStyles = css`
   }
   .bar {
     transform-box: view-box;
-    transition: opacity 150ms;
-    animation: war-bar-in 300ms ease-out;
+    transition: var(--war-bar-update, opacity 150ms);
+    animation: var(--war-bar-motion, war-bar-in 300ms ease-out);
   }
   .bar:focus-visible {
     outline: none;
@@ -73,6 +73,45 @@ export const barChartStyles = css`
     from {
       opacity: 0;
     }
+  }
+  @keyframes war-grow-y {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes war-grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes war-slide-y {
+    from {
+      transform: translateY(2rem);
+      opacity: 0;
+    }
+  }
+  @keyframes war-slide-x {
+    from {
+      transform: translateX(-2rem);
+      opacity: 0;
+    }
+  }
+  .threshold-line {
+    stroke: var(--war-color-on-surface);
+    stroke-dasharray: 6 3;
+    pointer-events: none;
+  }
+  .scale-key i {
+    display: block;
+    block-size: 0.5rem;
+  }
+  .scale-key span {
+    display: flex;
+    justify-content: space-between;
+  }
+  .class-key {
+    justify-content: center;
+    margin-top: 0.25rem;
   }
   :host([no-animation]) .bar {
     animation: none;
