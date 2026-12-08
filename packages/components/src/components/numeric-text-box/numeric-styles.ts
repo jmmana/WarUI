@@ -305,5 +305,33 @@ export const numericStyles = [
     :host([isolate]) input {
       unicode-bidi: isolate;
     }
+    .loading {
+      align-self: center;
+      inline-size: 1em;
+      block-size: 1em;
+      border: 2px solid var(--war-color-border, GrayText);
+      border-top-color: var(--war-color-primary, Highlight);
+      border-radius: 50%;
+      animation: war-numeric-spin 0.8s linear infinite;
+    }
+    @keyframes war-numeric-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .loading {
+        animation: none;
+      }
+    }
+    :host([resize-mode='fluid']) {
+      display: block;
+      inline-size: 100%;
+    }
+    :host([compact]) .spin,
+    :host([compact]) slot[name='start'],
+    :host([compact]) slot[name='end'] {
+      display: none;
+    }
   `,
 ];
