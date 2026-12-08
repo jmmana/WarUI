@@ -116,7 +116,7 @@ export default {
         cell.textContent = String(value);
       },
       decorateHeader: (cell, id) => {
-        cell.querySelector('.wgd-resize')?.remove();
+        cell.querySelector('.wg-resize')?.remove();
         const handle = cell.ownerDocument.createElement('div');
         handle.setAttribute('aria-hidden', 'true');
         handle.dataset.resizeHandle = id;

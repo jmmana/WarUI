@@ -10,12 +10,12 @@ The reference for the look and feel is the UI-Grid tutorial layout ("Demo" with
 The helper lives in `apps/docs/src/examples/grid/_demo/` and is not an example
 itself (the portal only loads `examples/<component>/*.ts`, one level deep).
 
-| File | What it gives you |
-| --- | --- |
-| `index.ts` | `mountGridDemo(target, options)`, `createPeopleGrid(count, options)` and re-exports |
-| `people.ts` | `createPeople(count = 500, seed)`: deterministic people rows; `peopleColumns`; `peopleEditable` |
-| `view.ts` | `mountGridView(container, grid, options)`: the grid renderer on its own, for pages that need two grids |
-| `styles.ts` | The stylesheet. Colors come only from WarUI tokens, so light, dark, high contrast, density and RTL just work |
+| File        | What it gives you                                                                                                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`  | `mountGridDemo(target, options)`, `createPeopleGrid(count, options)` and re-exports                                             |
+| `people.ts` | `createPeople(count = 500, seed)`: deterministic people rows; `peopleColumns`; `peopleEditable`                                 |
+| `view.ts`   | `mountGridView(container, grid, options)`: the grid renderer on its own, for pages that need two grids                          |
+| `styles.ts` | Styles of the chrome around the grid (status bar, toolbar, panel). The grid's own styles ship with the package (`wg-*` classes) |
 
 ## Recipe
 
@@ -35,39 +35,55 @@ export default {
 
     // 3. The feature's own controls go in the toolbar (styled, labelled).
     demo.button('Undo', () => grid.undo());
-    demo.toggle('Track changes', true, (on) => { /* ... */ });
-    demo.select('Mode', [['a', 'Option A'], ['b', 'Option B']], (value) => { /* ... */ });
-    demo.input('Filter', { type: 'search' }, (text) => { /* ... */ });
+    demo.toggle('Track changes', true, (on) => {
+      /* ... */
+    });
+    demo.select(
+      'Mode',
+      [
+        ['a', 'Option A'],
+        ['b', 'Option B'],
+      ],
+      (value) => {
+        /* ... */
+      },
+    );
+    demo.input('Filter', { type: 'search' }, (text) => {
+      /* ... */
+    });
 
     // 4. What the feature produces goes in the panel, never instead of the grid.
     const result = demo.output('Undo result', 'Nothing to undo', 'History'); // role=status, named
-    const json = demo.code('Persisted state');                               // <pre> box
-    const log = demo.log('Grid event log');                                   // role=log list
+    const json = demo.code('Persisted state'); // <pre> box
+    const log = demo.log('Grid event log'); // role=log list
     grid.on('sortChanged', () => log.add('sortChanged'));
 
     // 5. Extra values for the status bar above the table (not live regions).
     const version = demo.stat('Version', '0');
-    grid.subscribe((s) => s.version, (v) => version.set(String(v)));
+    grid.subscribe(
+      (s) => s.version,
+      (v) => version.set(String(v)),
+    );
   },
 } satisfies Example;
 ```
 
 ### Options of `mountGridDemo`
 
-| Option | Default | Use it for |
-| --- | --- | --- |
-| `grid` | a new 500-row people grid | Show the instance your feature configured |
-| `data`, `columns`, `gridOptions` | people | Let the helper create a grid with other rows or options |
-| `label` | `'People'` | Accessible name of the `role="grid"` element |
-| `height` | `400` | Height of the scrolling area in px |
-| `selection` | `'multiple'` | `'single'`, `'multiple'` or `'none'` (click, Ctrl/Cmd+click, Shift+click, Space, Ctrl/Cmd+A) |
-| `editable` | `peopleEditable` for people, otherwise none | Column ids that open an editor (double-click, Enter, F2 or typing) |
-| `getRows` | `grid.getVisibleRows()` | Engines that keep their own row model |
-| `cellClass` | none | Highlight cells (changed, invalid, flashed) |
-| `isRowSelected`, `onRowActivate` | grid selection | Features that own selection (selection engine, checkbox column) |
-| `onEdit`, `onEditRejected` | none | React to committed or refused edits |
-| `onActiveCellChange` | none | Show the active cell (`rowIndex` -1 is the header) |
-| `hideStatus` | `false` | Hide "Data Length / Last Cell Edited" |
+| Option                           | Default                                     | Use it for                                                                                   |
+| -------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `grid`                           | a new 500-row people grid                   | Show the instance your feature configured                                                    |
+| `data`, `columns`, `gridOptions` | people                                      | Let the helper create a grid with other rows or options                                      |
+| `label`                          | `'People'`                                  | Accessible name of the `role="grid"` element                                                 |
+| `height`                         | `400`                                       | Height of the scrolling area in px                                                           |
+| `selection`                      | `'multiple'`                                | `'single'`, `'multiple'` or `'none'` (click, Ctrl/Cmd+click, Shift+click, Space, Ctrl/Cmd+A) |
+| `editable`                       | `peopleEditable` for people, otherwise none | Column ids that open an editor (double-click, Enter, F2 or typing)                           |
+| `getRows`                        | `grid.getVisibleRows()`                     | Engines that keep their own row model                                                        |
+| `cellClass`                      | none                                        | Highlight cells (changed, invalid, flashed)                                                  |
+| `isRowSelected`, `onRowActivate` | grid selection                              | Features that own selection (selection engine, checkbox column)                              |
+| `onEdit`, `onEditRejected`       | none                                        | React to committed or refused edits                                                          |
+| `onActiveCellChange`             | none                                        | Show the active cell (`rowIndex` -1 is the header)                                           |
+| `hideStatus`                     | `false`                                     | Hide "Data Length / Last Cell Edited"                                                        |
 
 The returned object also has `setGrid(next)` (swap the instance, for example after
 `dispose()` or a rebuild), `refresh()`, `box(title)`, `view` and `destroy()`.
@@ -105,6 +121,8 @@ The returned object also has `setGrid(next)` (swap the instance, for example aft
    specific shape of data; then pass `data` and `columns` (still a real grid).
 2. Keep every existing accessible name that tests rely on (`demo.output(name)`,
    button labels). Update the spec when a label must change, never delete coverage.
-3. Do not add a second set of styles: the helper's classes (`wgd-*`) and the
-   portal tokens cover light, dark and high contrast.
+3. Do not add a second set of styles or a second renderer: the grid is the
+   package's (`wg-*` classes, `--war-grid-*` tokens) and the helper's `wgd-*`
+   classes only style the chrome around it. A feature the renderer lacks is
+   added to `packages/core/src/grid/view/`, never drawn in the docs.
 4. Verify with Playwright screenshots in light and dark before opening the PR.
