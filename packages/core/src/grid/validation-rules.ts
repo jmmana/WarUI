@@ -66,6 +66,17 @@ export const defaultValidationMessages: Readonly<
     integer: '{field} must be a whole number',
     oneOf: '{field} must be one of: {values}',
   },
+  es: {
+    required: '{field} es obligatorio',
+    min: '{field} debe ser como mínimo {min}',
+    max: '{field} debe ser como máximo {max}',
+    minLength: '{field} debe tener al menos {min} caracteres',
+    maxLength: '{field} debe tener como máximo {max} caracteres',
+    pattern: '{field} tiene un formato no válido',
+    email: '{field} debe ser un correo electrónico válido',
+    integer: '{field} debe ser un número entero',
+    oneOf: '{field} debe ser uno de estos valores: {values}',
+  },
   de: {
     required: '{field} ist erforderlich',
     min: '{field} muss mindestens {min} sein',

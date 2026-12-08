@@ -41,6 +41,8 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public JsonElement? StatusBar { get; set; }
     [Parameter] public JsonElement? HeaderMenu { get; set; }
     [Parameter] public JsonElement? ContextMenu { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? LocaleText { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCellClick { get; set; }
@@ -61,6 +63,7 @@ public partial class WarGrid : IAsyncDisposable
     {
         ["height"] = Height,
         ["filterable"] = Filterable,
+        ["locale"] = Locale,
         ["label"] = Label,
         ["theme"] = Theme,
     };
@@ -115,6 +118,8 @@ public partial class WarGrid : IAsyncDisposable
             ["statusBar"] = StatusBar,
             ["headerMenu"] = HeaderMenu,
             ["contextMenu"] = ContextMenu,
+            ["locale"] = Locale,
+            ["localeText"] = LocaleText,
             ["label"] = Label,
             ["theme"] = Theme,
         });

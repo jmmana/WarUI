@@ -35,6 +35,14 @@ export interface CellEditingOptions<TRow extends object> {
     readonly editing: boolean;
     readonly cell: { readonly rowId: string; readonly columnId: string };
   }) => void;
+  /**
+   * Takes over the write of a committed value: nothing changes until `apply`
+   * is called, now or later. Used to refuse a value before it is written.
+   */
+  readonly interceptCommit?: (
+    change: CellValueChanged,
+    apply: () => void,
+  ) => void;
   readonly _row?: TRow;
 }
 
@@ -151,33 +159,46 @@ export function createCellEditing<TRow extends object>(
         Object.is(next, edit.original) ||
         ((edit.original === null || edit.original === undefined) &&
           next === '');
-      state = 'committing';
-      try {
+      const change: CellValueChanged = {
+        rowId: edit.rowId,
+        columnId: edit.columnId,
+        oldValue: edit.original,
+        newValue: next,
+      };
+      const write = () => {
         const node = api.getRowNode(edit.rowId);
         const field = fieldOf(edit.columnId);
-        if (!same && node && field !== undefined) {
-          const rows = api.getState().rows.slice();
-          rows[node.index] = { ...node.data, [field]: next };
-          api.setRows(rows);
-          api.flush();
+        if (!node || field === undefined) return;
+        const rows = api.getState().rows.slice();
+        rows[node.index] = { ...node.data, [field]: next };
+        api.setRows(rows);
+        api.flush();
+      };
+      const report = () => {
+        try {
+          options.onCellValueChanged?.(change);
+        } catch (error) {
+          console.error(error);
         }
+      };
+      if (!same && options.interceptCommit) {
+        finish();
+        options.interceptCommit(change, () => {
+          if (api.isDisposed()) return;
+          write();
+          report();
+        });
+        return true;
+      }
+      state = 'committing';
+      try {
+        if (!same) write();
       } catch (error) {
         state = 'editing';
         throw error;
       }
       finish();
-      if (!same) {
-        try {
-          options.onCellValueChanged?.({
-            rowId: edit.rowId,
-            columnId: edit.columnId,
-            oldValue: edit.original,
-            newValue: next,
-          });
-        } catch (error) {
-          console.error(error);
-        }
-      }
+      if (!same) report();
       return true;
     },
     isEditing: () => state === 'editing',

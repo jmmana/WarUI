@@ -32,6 +32,8 @@ export interface GridViewTexts {
   readonly pinnedBottom: string;
   /** Tooltip of an editable column header. */
   readonly editableHeader: (header: string) => string;
+  /** Accessible name of the inline editor. */
+  readonly editorLabel: (header: string, rowId: string) => string;
   readonly hintEdit: GridViewHint;
   readonly hintSelect: GridViewHint;
   readonly hintMove: GridViewHint;
@@ -60,6 +62,7 @@ export const defaultGridViewTexts: GridViewTexts = {
   pinnedTop: 'Pinned top rows',
   pinnedBottom: 'Pinned bottom rows',
   editableHeader: (header) => `${header} (editable)`,
+  editorLabel: (header, rowId) => `${header}, row ${rowId}`,
   hintEdit: [
     { key: 'Double-click' },
     ', ',
@@ -115,6 +118,14 @@ export interface GridViewOptions<TRow extends object> {
     event: MouseEvent | KeyboardEvent,
   ) => void;
   readonly onEdit?: (edit: GridViewEdit<TRow>) => void;
+  /**
+   * Decides whether a typed value is written: call `apply` to write it, now or
+   * later; never call it to refuse the value.
+   */
+  readonly interceptEdit?: (
+    change: CellValueChanged,
+    apply: () => void,
+  ) => void;
   /** Called when the active cell moves. rowIndex -1 is the header row; rowId is undefined there. */
   readonly onActiveCellChange?: (
     cell:
@@ -512,6 +523,9 @@ export function mountGridView<TRow extends object>(
                 id: column.id,
                 editable: true,
               })),
+              ...(options.interceptEdit && {
+                interceptCommit: options.interceptEdit,
+              }),
               onCellValueChanged: (change) => {
                 const node = current.getRowNode(change.rowId);
                 const column = columns.find(
@@ -1102,7 +1116,7 @@ export function mountGridView<TRow extends object>(
     input.className = 'wg-editor';
     input.type = 'text';
     input.value = seed ?? state?.value ?? '';
-    input.setAttribute('aria-label', editing.getEditorLabel(id, column.id));
+    input.setAttribute('aria-label', texts.editorLabel(headerOf(column), id));
     if (seed !== undefined) editing.setEditorValue(seed);
     input.addEventListener('input', () => {
       editing?.setEditorValue(input.value);
