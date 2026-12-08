@@ -1479,7 +1479,7 @@ export class WarNumericTextBox extends WarElement {
     this.requestUpdate();
   }
 
-  private separators(): { decimal: string; group: string } {
+  protected separators(): { decimal: string; group: string } {
     return separators(this);
   }
 

@@ -257,6 +257,10 @@ export class WarCurrencyInput extends WarNumericTextBox {
     if (symbol) text = text.split(symbol).join('').trim();
     const negative = /^\(.*\)$/.test(text) || /\d\s*[-−]$/.test(text);
     if (negative) text = `-${text.replace(/[()]|[-−]\s*$/g, '')}`;
+    // "12.5" in a comma locale is a decimal; "12.500" stays grouped.
+    const other = this.separators().decimal === ',' ? '.' : ',';
+    const lone = new RegExp(`^-?\\d+\\${other}(\\d{1,2}|\\d{4,})$`);
+    if (lone.test(text)) text = text.replace(other, this.separators().decimal);
     return super.parse(text);
   }
 
