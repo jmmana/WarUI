@@ -95,16 +95,16 @@ export class WarNumericTextBox implements ControlValueAccessor {
     });
   }
 
-  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formValue = signal<number | null | undefined>(undefined);
   private readonly formDisabled = signal(false);
-  private onChange: (value: string) => void = () => undefined;
+  private onChange: (value: number | null) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
 
-  writeValue(value: string | null): void {
-    this.formValue.set(value ?? '');
+  writeValue(value: number | null): void {
+    this.formValue.set(value);
   }
 
-  registerOnChange(callback: (value: string) => void): void {
+  registerOnChange(callback: (value: number | null) => void): void {
     this.onChange = callback;
   }
 
