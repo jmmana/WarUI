@@ -40,6 +40,10 @@ export default windowFramework(
               ref,
               open,
               boundary: 'parent',
+              x: '10',
+              y: '40',
+              width: '260',
+              height: '160',
               heading: 'React window',
               onOpenChange: ({ detail }) => {
                 setOpen(detail.open);

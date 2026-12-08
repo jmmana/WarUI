@@ -28,6 +28,10 @@ export default windowFramework(
               WarWindow,
               {
                 boundary: 'parent',
+                x: '10',
+                y: '40',
+                width: '260',
+                height: '160',
                 heading: 'Vue window',
                 open: open.value,
                 'onUpdate:open': (value: boolean) => (open.value = value),

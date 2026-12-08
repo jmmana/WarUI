@@ -17,6 +17,10 @@ export default windowFramework(
       const win = target.ownerDocument.createElement('war-window');
       Object.assign(win, {
         boundary: 'parent',
+        x: '10',
+        y: '40',
+        width: '260',
+        height: '160',
         heading: 'Blazor preview',
         open: true,
       });

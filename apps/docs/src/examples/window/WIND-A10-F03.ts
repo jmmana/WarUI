@@ -33,7 +33,7 @@ export default windowFramework(
         imports: [WarWindow],
         template: `
           <button (click)="open.set(true)">Open</button>
-          <war-window-angular boundary="parent" heading="Angular window"
+          <war-window-angular boundary="parent" x="10" y="40" width="260" height="160" heading="Angular window"
             [open]="open()" (openChange)="open.set($event)">
             <p>Projected by Angular.</p>
           </war-window-angular>

@@ -1908,6 +1908,8 @@ export class WarWindow extends WarElement {
       this.style.setProperty('--war-window-blur', `${this.backgroundBlur}px`);
     }
     if (changed.has('collapsed') && this.shown) this.applyBounds();
+    // Wrappers may set `boundary` after `open`; fit the new area.
+    if (changed.get('boundary') !== undefined) this.refit();
     if (changed.has('timeout') && this.shown) this.resume();
     if (changed.has('badge') || changed.has('heading')) windows.changed();
     if (changed.has('open') && this.open !== this.shown) {
