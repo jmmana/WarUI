@@ -283,6 +283,8 @@ export function mountEditDemo(
     box.style.insetBlockStart = `${Math.max(0, Math.min(at.top - frame.top, frame.height - 120))}px`;
     demo.view.element.append(box);
     open = { id, field, box, handle, original: row[field] };
+    // Keep tall editors inside the grid frame.
+    box.style.insetBlockStart = `${Math.max(0, Math.min(at.top - frame.top, frame.height - box.offsetHeight))}px`;
     handle.focus();
     const input = box.querySelector<HTMLInputElement>(
       'input[type="text"], input:not([type]), textarea',

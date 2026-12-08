@@ -137,8 +137,10 @@ export const demoCss = /* css */ `
 .wgd-groups-track { display: flex; inline-size: max-content; }
 .wgd-group { box-sizing: border-box; min-block-size: 34px; padding: 3px 6px; border-inline-end: 1px solid var(--wgd-line); overflow: hidden; white-space: nowrap; }
 .wgd-menu { position: absolute; inset-block-start: 40px; inset-inline-start: 12px; z-index: 5; display: grid; gap: 4px; padding: 8px; max-block-size: 260px; overflow: auto; min-inline-size: 200px; background: var(--wgd-bg); border: 1px solid var(--wgd-strong-line); border-radius: 10px; }
-.wgd-editor { position: absolute; z-index: 6; display: grid; gap: 6px; padding: 8px; min-inline-size: 220px; max-block-size: 300px; overflow: auto; background: var(--wgd-bg); color: var(--wgd-fg); border: 2px solid var(--wgd-focus); border-radius: 8px; }
+.wgd-editor { position: absolute; z-index: 6; display: grid; gap: 6px; padding: 8px; inline-size: max-content; block-size: max-content; max-inline-size: 360px; align-content: start; min-inline-size: 220px; max-block-size: 300px; overflow: auto; background: var(--wgd-bg); color: var(--wgd-fg); border: 2px solid var(--wgd-focus); border-radius: 8px; }
 .wgd-editor input, .wgd-editor select, .wgd-editor textarea { font: inherit; color: var(--wgd-fg); background: var(--wgd-bg); border: 1px solid var(--wgd-strong-line); border-radius: 6px; padding: 4px 8px; }
+.wgd .wgd-editor label { display: inline-flex; gap: 6px; align-items: center; }
+.wgd .wgd-editor input[type='checkbox'], .wgd .wgd-editor input[type='radio'] { inline-size: auto; margin: 0; }
 .wgd-editor [role='alert'] { color: var(--wgd-danger); font-weight: 600; }
 .wgd-cell.is-editable { background: color-mix(in srgb, var(--war-cell-editable-bg, var(--wgd-accent)) 8%, transparent); }
 .wgd-cell.is-readonly { background: color-mix(in srgb, var(--war-cell-readonly-bg, var(--wgd-muted)) 14%, transparent); }

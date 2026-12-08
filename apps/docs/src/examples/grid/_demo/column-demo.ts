@@ -189,15 +189,21 @@ export function mountColumnDemo(
     },
     /** Double-click a resize handle to autosize that column. */
     autosizeOnDoubleClick() {
+      // The header is redrawn by the first press, so `dblclick` never targets the
+      // handle: two presses on the same handle are counted instead.
+      let last = { column: '', at: 0 };
       gridEl.addEventListener(
-        'dblclick',
+        'pointerdown',
         (event) => {
           const handle = (event.target as HTMLElement).closest<HTMLElement>(
             '[data-resize]',
           );
           const id =
             handle && layout.visible()[Number(handle.dataset.resize)]?.id;
-          if (id) layout.autosize([id], textWidth);
+          if (!id) return;
+          const again = last.column === id && event.timeStamp - last.at < 500;
+          last = { column: id, at: event.timeStamp };
+          if (again) setTimeout(() => layout.autosize([id], textWidth));
         },
         true,
       );
