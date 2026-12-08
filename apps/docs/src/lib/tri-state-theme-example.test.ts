@@ -12,6 +12,8 @@ describe('WarTriStateCheckbox A06 live examples', () => {
     }
   });
   it('rejects unknown ids', () => {
-    expect(() => triStateThemeExample('TRIS-A06-F13')).toThrow('Unknown tri-state theme feature');
+    expect(() => triStateThemeExample('TRIS-A06-F13')).toThrow(
+      'Unknown tri-state theme feature',
+    );
   });
 });

@@ -18,7 +18,10 @@ export interface BackToTopLocaleExampleConfig {
   expectedBehavior: string;
   controls: readonly Control[];
   attributes?: readonly Attribute[];
-  setup(button: LocaleButton, values: Readonly<Record<string, ControlValue>>): string;
+  setup(
+    button: LocaleButton,
+    values: Readonly<Record<string, ControlValue>>,
+  ): string;
 }
 
 export function backToTopLocaleExample(config: BackToTopLocaleExampleConfig) {
@@ -30,10 +33,11 @@ export function backToTopLocaleExample(config: BackToTopLocaleExampleConfig) {
       expectedBehavior: config.expectedBehavior,
       controls: config.controls,
       render(target, values) {
-        const { root, button, status } = backToTopDemo(
-          target.ownerDocument,
-          [['threshold', '40'], ['show-label', true], ...(config.attributes ?? [])],
-        );
+        const { root, button, status } = backToTopDemo(target.ownerDocument, [
+          ['threshold', '40'],
+          ['show-label', true],
+          ...(config.attributes ?? []),
+        ]);
         status.textContent = config.setup(button as LocaleButton, values);
         target.append(root);
       },
@@ -42,7 +46,11 @@ export function backToTopLocaleExample(config: BackToTopLocaleExampleConfig) {
   );
 }
 
-export function setLocaleValue(button: LocaleButton, name: string, value: unknown): void {
+export function setLocaleValue(
+  button: LocaleButton,
+  name: string,
+  value: unknown,
+): void {
   Reflect.set(button, name, value);
 }
 

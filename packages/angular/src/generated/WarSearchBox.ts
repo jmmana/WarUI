@@ -16,6 +16,65 @@ type NativeElement = HTMLElement & {
   accessibleName?: string;
   clearLabel?: string;
   disabled?: boolean;
+  name?: string;
+  submitButton?: boolean;
+  debounce?: number;
+  minLength?: number;
+  normalizeSteps?: string;
+  scopes?: string;
+  scope?: string;
+  suggestions?:
+    | string
+    | readonly (
+        | string
+        | { label: string; value?: string; group?: string; detail?: string }
+      )[];
+  popular?: string;
+  synonyms?: string;
+  fuzzy?: boolean;
+  inline?: boolean;
+  noHighlight?: boolean;
+  maxSuggestions?: number;
+  recent?: string;
+  recentLimit?: number;
+  saved?: string;
+  loading?: boolean;
+  error?: string;
+  emptyText?: string;
+  resultCount?: number | undefined;
+  filters?: string;
+  sorts?: string;
+  sort?: string;
+  findIn?: string;
+  filterIn?: string;
+  variant?: 'outlined' | 'filled' | 'underline';
+  size?: 'sm' | 'md' | 'lg';
+  popup?: 'bottom' | 'top';
+  mode?: 'inline' | 'overlay' | 'palette';
+  open?: boolean;
+  expandable?: boolean;
+  shortcut?: string;
+  syncUrl?: string;
+  provider?:
+    | ((
+        query: string,
+        signal: AbortSignal,
+      ) => Promise<
+        readonly (
+          | string
+          | { label: string; value?: string; group?: string; detail?: string }
+        )[]
+      >)
+    | undefined;
+  cache?: number;
+  suggestionTemplate?:
+    | ((suggestion: {
+        label: string;
+        value?: string;
+        group?: string;
+        detail?: string;
+      }) => unknown)
+    | undefined;
 };
 
 @Component({
@@ -28,7 +87,14 @@ type NativeElement = HTMLElement & {
       #control
       (war-input)="handleonInput($event)"
       (war-search)="handleonSearch($event)"
+      (war-select)="handleonSelect($event)"
+      (war-scope)="handleonScope($event)"
+      (war-sort)="handleonSort($event)"
+      (war-filter-remove)="handleonFilterRemove($event)"
+      (war-open)="handleonOpen($event)"
     >
+      <ng-content select="[slot='prefix']"></ng-content>
+      <ng-content select="[slot='suffix']"></ng-content>
     </war-search-box>
   `,
 })
@@ -39,8 +105,75 @@ export class WarSearchBox {
   readonly accessibleName = input<string>();
   readonly clearLabel = input<string>();
   readonly disabled = input<boolean>();
+  readonly name = input<string>();
+  readonly submitButton = input<boolean>();
+  readonly debounce = input<number>();
+  readonly minLength = input<number>();
+  readonly normalizeSteps = input<string>();
+  readonly scopes = input<string>();
+  readonly scope = input<string>();
+  readonly suggestions = input<
+    | string
+    | readonly (
+        | string
+        | { label: string; value?: string; group?: string; detail?: string }
+      )[]
+  >();
+  readonly popular = input<string>();
+  readonly synonyms = input<string>();
+  readonly fuzzy = input<boolean>();
+  readonly inline = input<boolean>();
+  readonly noHighlight = input<boolean>();
+  readonly maxSuggestions = input<number>();
+  readonly recent = input<string>();
+  readonly recentLimit = input<number>();
+  readonly saved = input<string>();
+  readonly loading = input<boolean>();
+  readonly error = input<string>();
+  readonly emptyText = input<string>();
+  readonly resultCount = input<number | undefined>();
+  readonly filters = input<string>();
+  readonly sorts = input<string>();
+  readonly sort = input<string>();
+  readonly findIn = input<string>();
+  readonly filterIn = input<string>();
+  readonly variant = input<'outlined' | 'filled' | 'underline'>();
+  readonly size = input<'sm' | 'md' | 'lg'>();
+  readonly popup = input<'bottom' | 'top'>();
+  readonly mode = input<'inline' | 'overlay' | 'palette'>();
+  readonly open = input<boolean>();
+  readonly expandable = input<boolean>();
+  readonly shortcut = input<string>();
+  readonly syncUrl = input<string>();
+  readonly provider = input<
+    | ((
+        query: string,
+        signal: AbortSignal,
+      ) => Promise<
+        readonly (
+          | string
+          | { label: string; value?: string; group?: string; detail?: string }
+        )[]
+      >)
+    | undefined
+  >();
+  readonly cache = input<number>();
+  readonly suggestionTemplate = input<
+    | ((suggestion: {
+        label: string;
+        value?: string;
+        group?: string;
+        detail?: string;
+      }) => unknown)
+    | undefined
+  >();
   readonly input = output<CustomEvent<unknown>>();
   readonly search = output<CustomEvent<unknown>>();
+  readonly select = output<CustomEvent<unknown>>();
+  readonly scopeEvent = output<CustomEvent<unknown>>();
+  readonly sortEvent = output<CustomEvent<unknown>>();
+  readonly filterRemove = output<CustomEvent<unknown>>();
+  readonly openEvent = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -60,6 +193,81 @@ export class WarSearchBox {
       if (clearLabel !== undefined) control.clearLabel = clearLabel;
       const disabled = this.disabled();
       if (disabled !== undefined) control.disabled = disabled;
+      const name = this.name();
+      if (name !== undefined) control.name = name;
+      const submitButton = this.submitButton();
+      if (submitButton !== undefined) control.submitButton = submitButton;
+      const debounce = this.debounce();
+      if (debounce !== undefined) control.debounce = debounce;
+      const minLength = this.minLength();
+      if (minLength !== undefined) control.minLength = minLength;
+      const normalizeSteps = this.normalizeSteps();
+      if (normalizeSteps !== undefined) control.normalizeSteps = normalizeSteps;
+      const scopes = this.scopes();
+      if (scopes !== undefined) control.scopes = scopes;
+      const scope = this.scope();
+      if (scope !== undefined) control.scope = scope;
+      const suggestions = this.suggestions();
+      if (suggestions !== undefined) control.suggestions = suggestions;
+      const popular = this.popular();
+      if (popular !== undefined) control.popular = popular;
+      const synonyms = this.synonyms();
+      if (synonyms !== undefined) control.synonyms = synonyms;
+      const fuzzy = this.fuzzy();
+      if (fuzzy !== undefined) control.fuzzy = fuzzy;
+      const inline = this.inline();
+      if (inline !== undefined) control.inline = inline;
+      const noHighlight = this.noHighlight();
+      if (noHighlight !== undefined) control.noHighlight = noHighlight;
+      const maxSuggestions = this.maxSuggestions();
+      if (maxSuggestions !== undefined) control.maxSuggestions = maxSuggestions;
+      const recent = this.recent();
+      if (recent !== undefined) control.recent = recent;
+      const recentLimit = this.recentLimit();
+      if (recentLimit !== undefined) control.recentLimit = recentLimit;
+      const saved = this.saved();
+      if (saved !== undefined) control.saved = saved;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const error = this.error();
+      if (error !== undefined) control.error = error;
+      const emptyText = this.emptyText();
+      if (emptyText !== undefined) control.emptyText = emptyText;
+      const resultCount = this.resultCount();
+      if (resultCount !== undefined) control.resultCount = resultCount;
+      const filters = this.filters();
+      if (filters !== undefined) control.filters = filters;
+      const sorts = this.sorts();
+      if (sorts !== undefined) control.sorts = sorts;
+      const sort = this.sort();
+      if (sort !== undefined) control.sort = sort;
+      const findIn = this.findIn();
+      if (findIn !== undefined) control.findIn = findIn;
+      const filterIn = this.filterIn();
+      if (filterIn !== undefined) control.filterIn = filterIn;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const popup = this.popup();
+      if (popup !== undefined) control.popup = popup;
+      const mode = this.mode();
+      if (mode !== undefined) control.mode = mode;
+      const open = this.open();
+      if (open !== undefined) control.open = open;
+      const expandable = this.expandable();
+      if (expandable !== undefined) control.expandable = expandable;
+      const shortcut = this.shortcut();
+      if (shortcut !== undefined) control.shortcut = shortcut;
+      const syncUrl = this.syncUrl();
+      if (syncUrl !== undefined) control.syncUrl = syncUrl;
+      const provider = this.provider();
+      if (provider !== undefined) control.provider = provider;
+      const cache = this.cache();
+      if (cache !== undefined) control.cache = cache;
+      const suggestionTemplate = this.suggestionTemplate();
+      if (suggestionTemplate !== undefined)
+        control.suggestionTemplate = suggestionTemplate;
     });
   }
 
@@ -73,5 +281,35 @@ export class WarSearchBox {
     const customEvent = event as CustomEvent<unknown>;
 
     this.search.emit(customEvent);
+  }
+
+  protected handleonSelect(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.select.emit(customEvent);
+  }
+
+  protected handleonScope(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.scopeEvent.emit(customEvent);
+  }
+
+  protected handleonSort(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.sortEvent.emit(customEvent);
+  }
+
+  protected handleonFilterRemove(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.filterRemove.emit(customEvent);
+  }
+
+  protected handleonOpen(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.openEvent.emit(customEvent);
   }
 }

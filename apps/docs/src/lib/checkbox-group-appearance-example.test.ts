@@ -15,6 +15,8 @@ describe('WarCheckboxGroup CHECK-A03 live examples', () => {
   });
 
   it('rejects unknown feature identifiers', () => {
-    expect(() => checkboxGroupAppearanceExample('CHECK-A03-F13')).toThrow('Unknown checkbox group appearance feature');
+    expect(() => checkboxGroupAppearanceExample('CHECK-A03-F13')).toThrow(
+      'Unknown checkbox group appearance feature',
+    );
   });
 });

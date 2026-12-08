@@ -16,6 +16,65 @@ type NativeElement = HTMLElement & {
   accessibleName?: string;
   clearLabel?: string;
   disabled?: boolean;
+  name?: string;
+  submitButton?: boolean;
+  debounce?: number;
+  minLength?: number;
+  normalizeSteps?: string;
+  scopes?: string;
+  scope?: string;
+  suggestions?:
+    | string
+    | readonly (
+        | string
+        | { label: string; value?: string; group?: string; detail?: string }
+      )[];
+  popular?: string;
+  synonyms?: string;
+  fuzzy?: boolean;
+  inline?: boolean;
+  noHighlight?: boolean;
+  maxSuggestions?: number;
+  recent?: string;
+  recentLimit?: number;
+  saved?: string;
+  loading?: boolean;
+  error?: string;
+  emptyText?: string;
+  resultCount?: number | undefined;
+  filters?: string;
+  sorts?: string;
+  sort?: string;
+  findIn?: string;
+  filterIn?: string;
+  variant?: 'outlined' | 'filled' | 'underline';
+  size?: 'sm' | 'md' | 'lg';
+  popup?: 'bottom' | 'top';
+  mode?: 'inline' | 'overlay' | 'palette';
+  open?: boolean;
+  expandable?: boolean;
+  shortcut?: string;
+  syncUrl?: string;
+  provider?:
+    | ((
+        query: string,
+        signal: AbortSignal,
+      ) => Promise<
+        readonly (
+          | string
+          | { label: string; value?: string; group?: string; detail?: string }
+        )[]
+      >)
+    | undefined;
+  cache?: number;
+  suggestionTemplate?:
+    | ((suggestion: {
+        label: string;
+        value?: string;
+        group?: string;
+        detail?: string;
+      }) => unknown)
+    | undefined;
 };
 
 export interface WarSearchBoxProps extends Omit<
@@ -26,8 +85,50 @@ export interface WarSearchBoxProps extends Omit<
   | 'accessibleName'
   | 'clearLabel'
   | 'disabled'
+  | 'name'
+  | 'submitButton'
+  | 'debounce'
+  | 'minLength'
+  | 'normalizeSteps'
+  | 'scopes'
+  | 'scope'
+  | 'suggestions'
+  | 'popular'
+  | 'synonyms'
+  | 'fuzzy'
+  | 'inline'
+  | 'noHighlight'
+  | 'maxSuggestions'
+  | 'recent'
+  | 'recentLimit'
+  | 'saved'
+  | 'loading'
+  | 'error'
+  | 'emptyText'
+  | 'resultCount'
+  | 'filters'
+  | 'sorts'
+  | 'sort'
+  | 'findIn'
+  | 'filterIn'
+  | 'variant'
+  | 'size'
+  | 'popup'
+  | 'mode'
+  | 'open'
+  | 'expandable'
+  | 'shortcut'
+  | 'syncUrl'
+  | 'provider'
+  | 'cache'
+  | 'suggestionTemplate'
   | 'onInput'
   | 'onSearch'
+  | 'onSelect'
+  | 'onScope'
+  | 'onSort'
+  | 'onFilterRemove'
+  | 'onOpen'
 > {
   value?: string;
   label?: string;
@@ -35,8 +136,72 @@ export interface WarSearchBoxProps extends Omit<
   accessibleName?: string;
   clearLabel?: string;
   disabled?: boolean;
+  name?: string;
+  submitButton?: boolean;
+  debounce?: number;
+  minLength?: number;
+  normalizeSteps?: string;
+  scopes?: string;
+  scope?: string;
+  suggestions?:
+    | string
+    | readonly (
+        | string
+        | { label: string; value?: string; group?: string; detail?: string }
+      )[];
+  popular?: string;
+  synonyms?: string;
+  fuzzy?: boolean;
+  inline?: boolean;
+  noHighlight?: boolean;
+  maxSuggestions?: number;
+  recent?: string;
+  recentLimit?: number;
+  saved?: string;
+  loading?: boolean;
+  error?: string;
+  emptyText?: string;
+  resultCount?: number | undefined;
+  filters?: string;
+  sorts?: string;
+  sort?: string;
+  findIn?: string;
+  filterIn?: string;
+  variant?: 'outlined' | 'filled' | 'underline';
+  size?: 'sm' | 'md' | 'lg';
+  popup?: 'bottom' | 'top';
+  mode?: 'inline' | 'overlay' | 'palette';
+  open?: boolean;
+  expandable?: boolean;
+  shortcut?: string;
+  syncUrl?: string;
+  provider?:
+    | ((
+        query: string,
+        signal: AbortSignal,
+      ) => Promise<
+        readonly (
+          | string
+          | { label: string; value?: string; group?: string; detail?: string }
+        )[]
+      >)
+    | undefined;
+  cache?: number;
+  suggestionTemplate?:
+    | ((suggestion: {
+        label: string;
+        value?: string;
+        group?: string;
+        detail?: string;
+      }) => unknown)
+    | undefined;
   onInput?: (event: CustomEvent<unknown>) => void;
   onSearch?: (event: CustomEvent<unknown>) => void;
+  onSelect?: (event: CustomEvent<unknown>) => void;
+  onScope?: (event: CustomEvent<unknown>) => void;
+  onSort?: (event: CustomEvent<unknown>) => void;
+  onFilterRemove?: (event: CustomEvent<unknown>) => void;
+  onOpen?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarSearchBox = forwardRef<HTMLElement, WarSearchBoxProps>(
@@ -48,8 +213,50 @@ export const WarSearchBox = forwardRef<HTMLElement, WarSearchBoxProps>(
       accessibleName,
       clearLabel,
       disabled,
+      name,
+      submitButton,
+      debounce,
+      minLength,
+      normalizeSteps,
+      scopes,
+      scope,
+      suggestions,
+      popular,
+      synonyms,
+      fuzzy,
+      inline,
+      noHighlight,
+      maxSuggestions,
+      recent,
+      recentLimit,
+      saved,
+      loading,
+      error,
+      emptyText,
+      resultCount,
+      filters,
+      sorts,
+      sort,
+      findIn,
+      filterIn,
+      variant,
+      size,
+      popup,
+      mode,
+      open,
+      expandable,
+      shortcut,
+      syncUrl,
+      provider,
+      cache,
+      suggestionTemplate,
       onInput,
       onSearch,
+      onSelect,
+      onScope,
+      onSort,
+      onFilterRemove,
+      onOpen,
       ...attributes
     },
     ref,
@@ -66,6 +273,44 @@ export const WarSearchBox = forwardRef<HTMLElement, WarSearchBoxProps>(
       if (accessibleName !== undefined) node.accessibleName = accessibleName;
       if (clearLabel !== undefined) node.clearLabel = clearLabel;
       if (disabled !== undefined) node.disabled = disabled;
+      if (name !== undefined) node.name = name;
+      if (submitButton !== undefined) node.submitButton = submitButton;
+      if (debounce !== undefined) node.debounce = debounce;
+      if (minLength !== undefined) node.minLength = minLength;
+      if (normalizeSteps !== undefined) node.normalizeSteps = normalizeSteps;
+      if (scopes !== undefined) node.scopes = scopes;
+      if (scope !== undefined) node.scope = scope;
+      if (suggestions !== undefined) node.suggestions = suggestions;
+      if (popular !== undefined) node.popular = popular;
+      if (synonyms !== undefined) node.synonyms = synonyms;
+      if (fuzzy !== undefined) node.fuzzy = fuzzy;
+      if (inline !== undefined) node.inline = inline;
+      if (noHighlight !== undefined) node.noHighlight = noHighlight;
+      if (maxSuggestions !== undefined) node.maxSuggestions = maxSuggestions;
+      if (recent !== undefined) node.recent = recent;
+      if (recentLimit !== undefined) node.recentLimit = recentLimit;
+      if (saved !== undefined) node.saved = saved;
+      if (loading !== undefined) node.loading = loading;
+      if (error !== undefined) node.error = error;
+      if (emptyText !== undefined) node.emptyText = emptyText;
+      if (resultCount !== undefined) node.resultCount = resultCount;
+      if (filters !== undefined) node.filters = filters;
+      if (sorts !== undefined) node.sorts = sorts;
+      if (sort !== undefined) node.sort = sort;
+      if (findIn !== undefined) node.findIn = findIn;
+      if (filterIn !== undefined) node.filterIn = filterIn;
+      if (variant !== undefined) node.variant = variant;
+      if (size !== undefined) node.size = size;
+      if (popup !== undefined) node.popup = popup;
+      if (mode !== undefined) node.mode = mode;
+      if (open !== undefined) node.open = open;
+      if (expandable !== undefined) node.expandable = expandable;
+      if (shortcut !== undefined) node.shortcut = shortcut;
+      if (syncUrl !== undefined) node.syncUrl = syncUrl;
+      if (provider !== undefined) node.provider = provider;
+      if (cache !== undefined) node.cache = cache;
+      if (suggestionTemplate !== undefined)
+        node.suggestionTemplate = suggestionTemplate;
       const handleonInput = (event: Event) => {
         onInput?.(event as CustomEvent<unknown>);
       };
@@ -74,9 +319,34 @@ export const WarSearchBox = forwardRef<HTMLElement, WarSearchBoxProps>(
         onSearch?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-search', handleonSearch);
+      const handleonSelect = (event: Event) => {
+        onSelect?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-select', handleonSelect);
+      const handleonScope = (event: Event) => {
+        onScope?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-scope', handleonScope);
+      const handleonSort = (event: Event) => {
+        onSort?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-sort', handleonSort);
+      const handleonFilterRemove = (event: Event) => {
+        onFilterRemove?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-filter-remove', handleonFilterRemove);
+      const handleonOpen = (event: Event) => {
+        onOpen?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-open', handleonOpen);
       return () => {
         node.removeEventListener('war-input', handleonInput);
         node.removeEventListener('war-search', handleonSearch);
+        node.removeEventListener('war-select', handleonSelect);
+        node.removeEventListener('war-scope', handleonScope);
+        node.removeEventListener('war-sort', handleonSort);
+        node.removeEventListener('war-filter-remove', handleonFilterRemove);
+        node.removeEventListener('war-open', handleonOpen);
       };
     });
 

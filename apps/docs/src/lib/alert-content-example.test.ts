@@ -9,6 +9,8 @@ describe('WarAlert A02 live examples', () => {
     }
   });
   it('rejects unknown ids', () => {
-    expect(() => alertContentExample('ALER-A02-F13')).toThrow('Unknown alert content feature');
+    expect(() => alertContentExample('ALER-A02-F13')).toThrow(
+      'Unknown alert content feature',
+    );
   });
 });

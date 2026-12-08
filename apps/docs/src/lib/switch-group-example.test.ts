@@ -9,6 +9,8 @@ describe('WarSwitch A04 live examples', () => {
     }
   });
   it('rejects unknown ids', () => {
-    expect(() => switchGroupExample('SWIT-A04-F13')).toThrow('Unknown switch group feature');
+    expect(() => switchGroupExample('SWIT-A04-F13')).toThrow(
+      'Unknown switch group feature',
+    );
   });
 });

@@ -9,6 +9,8 @@ describe('WarSwitch A03 live examples', () => {
     }
   });
   it('rejects unknown ids', () => {
-    expect(() => switchAppearanceExample('SWIT-A03-F13')).toThrow('Unknown switch appearance feature');
+    expect(() => switchAppearanceExample('SWIT-A03-F13')).toThrow(
+      'Unknown switch appearance feature',
+    );
   });
 });

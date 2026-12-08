@@ -16,7 +16,11 @@ const cycle = (c: WarTriStateCheckbox, t: HTMLElement, r: () => void) => {
       r();
     });
 };
-const choices = (t: HTMLElement, values: string[], run: (v: string) => void) => {
+const choices = (
+  t: HTMLElement,
+  values: string[],
+  run: (v: string) => void,
+) => {
   for (const v of values) action(t, v, () => run(v));
 };
 const note = (t: HTMLElement, text: string) => {
@@ -29,13 +33,23 @@ const specs: Spec[] = [
   {
     title: 'Semantic token system',
     text: 'Resize and recolour the control with --war-tris-* custom properties.',
-    api: [['--war-tris-size, --war-tris-radius, --war-tris-border-color, --war-tris-checked-bg, --war-tris-indeterminate-bg, --war-tris-indicator-color, --war-tris-gap', 'Semantic tokens for every visual part.']],
+    api: [
+      [
+        '--war-tris-size, --war-tris-radius, --war-tris-border-color, --war-tris-checked-bg, --war-tris-indeterminate-bg, --war-tris-indicator-color, --war-tris-gap',
+        'Semantic tokens for every visual part.',
+      ],
+    ],
     setup(c, t, r) {
       cycle(c, t, r);
-      choices(t, ['1em', '1.5em', '2em'], (v) => c.style.setProperty('--war-tris-size', v));
-      choices(t, ['0', '0.2em', '50%'], (v) => c.style.setProperty('--war-tris-radius', v));
+      choices(t, ['1em', '1.5em', '2em'], (v) =>
+        c.style.setProperty('--war-tris-size', v),
+      );
+      choices(t, ['0', '0.2em', '50%'], (v) =>
+        c.style.setProperty('--war-tris-radius', v),
+      );
       action(t, 'Reset tokens', () => {
-        for (const n of ['size', 'radius']) c.style.removeProperty(`--war-tris-${n}`);
+        for (const n of ['size', 'radius'])
+          c.style.removeProperty(`--war-tris-${n}`);
       });
     },
   },
@@ -64,11 +78,17 @@ const specs: Spec[] = [
   {
     title: 'CSS Shadow Parts',
     text: 'Style base, box, indicator, label, description and error from outside with ::part().',
-    api: [['::part(base), ::part(box), ::part(indicator), ::part(label), ::part(description), ::part(error)', 'Granular styling hooks.']],
+    api: [
+      [
+        '::part(base), ::part(box), ::part(indicator), ::part(label), ::part(description), ::part(error)',
+        'Granular styling hooks.',
+      ],
+    ],
     setup(c, t) {
       c.description = 'Styled description';
       const style = t.ownerDocument.createElement('style');
-      style.textContent = 'war-tri-state-checkbox.themed::part(indicator){border-radius:50%}war-tri-state-checkbox.themed::part(label){font-weight:700}war-tri-state-checkbox.themed::part(description){font-style:italic}';
+      style.textContent =
+        'war-tri-state-checkbox.themed::part(indicator){border-radius:50%}war-tri-state-checkbox.themed::part(label){font-weight:700}war-tri-state-checkbox.themed::part(description){font-style:italic}';
       t.append(style);
       action(t, 'Toggle ::part() styles', () => c.classList.toggle('themed'));
     },
@@ -76,7 +96,12 @@ const specs: Spec[] = [
   {
     title: 'Custom indicator icons and slots',
     text: 'Replace the check and dash glyphs with properties or named slots.',
-    api: [['checkedIcon, indeterminateIcon, slot="checked-icon", slot="indeterminate-icon"', 'Custom indicator content.']],
+    api: [
+      [
+        'checkedIcon, indeterminateIcon, slot="checked-icon", slot="indeterminate-icon"',
+        'Custom indicator content.',
+      ],
+    ],
     setup(c, t, r) {
       c.checkedIcon = '★';
       c.indeterminateIcon = '◐';
@@ -88,7 +113,8 @@ const specs: Spec[] = [
     text: 'Put the label before or after the box and align it to the center or top.',
     api: [['labelPosition, labelAlign', 'end or start; center or top.']],
     setup(c, t, r) {
-      c.label = 'A long label that wraps over several lines when the container is narrow';
+      c.label =
+        'A long label that wraps over several lines when the container is narrow';
       c.style.maxInlineSize = '16rem';
       cycle(c, t, r);
       choices(t, ['end', 'start'], (v) => {
@@ -106,9 +132,13 @@ const specs: Spec[] = [
     setup(c, t, r) {
       cycle(c, t, r);
       const style = t.ownerDocument.createElement('style');
-      style.textContent = 'button,span{color:inherit}.leak button{background:Mark!important;padding:2rem!important}';
+      style.textContent =
+        'button,span{color:inherit}.leak button{background:Mark!important;padding:2rem!important}';
       t.append(style);
-      note(t, 'The outer .leak rule targets button elements on the page, not the control.');
+      note(
+        t,
+        'The outer .leak rule targets button elements on the page, not the control.',
+      );
       action(t, 'Toggle leaking page CSS', () => t.classList.toggle('leak'));
     },
   },
@@ -127,7 +157,12 @@ const specs: Spec[] = [
   {
     title: 'Light-DOM slots',
     text: 'Provide rich label, description and error content as children.',
-    api: [['slot="default", slot="description", slot="error"', 'Light-DOM content slots.']],
+    api: [
+      [
+        'slot="default", slot="description", slot="error"',
+        'Light-DOM content slots.',
+      ],
+    ],
     setup(c, t) {
       c.required = true;
       c.append('Rich label ');
@@ -164,7 +199,9 @@ const specs: Spec[] = [
       action(t, 'Toggle invalid', () => {
         c.invalid = !c.invalid;
       });
-      action(t, 'Orange error colour', () => c.style.setProperty('--war-tris-error-color', 'orange'));
+      action(t, 'Orange error colour', () =>
+        c.style.setProperty('--war-tris-error-color', 'orange'),
+      );
     },
   },
   {
@@ -195,7 +232,11 @@ export function triStateThemeExample(featureId: string): Example {
       description: spec.text,
       expectedBehavior: spec.text,
       controls: [],
-      api: spec.api.map(([name, description]) => ({ kind: 'member' as const, name, description })),
+      api: spec.api.map(([name, description]) => ({
+        kind: 'member' as const,
+        name,
+        description,
+      })),
     },
     (control, target, _values, refresh) => spec.setup(control, target, refresh),
   );

@@ -17,7 +17,11 @@ interface Feature {
   setup?: (el: LiveSwitch, target: HTMLElement) => void;
 }
 
-const log = (target: HTMLElement, el: HTMLElement, type: string): HTMLElement => {
+const log = (
+  target: HTMLElement,
+  el: HTMLElement,
+  type: string,
+): HTMLElement => {
   const out = target.ownerDocument.createElement('pre');
   el.addEventListener(type, (event) => {
     out.textContent += `${event.type}\n`;
@@ -126,7 +130,10 @@ const features: Feature[] = [
 export function switchInteractionExample(featureId: string): Example {
   const index = Number(featureId.slice(-2)) - 1;
   const feature = features[index];
-  if (!feature || featureId !== `SWIT-A02-F${String(index + 1).padStart(2, '0')}`)
+  if (
+    !feature ||
+    featureId !== `SWIT-A02-F${String(index + 1).padStart(2, '0')}`
+  )
     throw new Error(`Unknown switch interaction feature: ${featureId}`);
   return switchExample(
     {

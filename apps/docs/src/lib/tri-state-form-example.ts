@@ -6,11 +6,7 @@ type Spec = {
   title: string;
   text: string;
   api: [string, string][];
-  setup: (
-    c: WarTriStateCheckbox,
-    t: HTMLElement,
-    refresh: () => void,
-  ) => void;
+  setup: (c: WarTriStateCheckbox, t: HTMLElement, refresh: () => void) => void;
 };
 
 const states = ['unchecked', 'indeterminate', 'checked'] as const;
@@ -31,7 +27,9 @@ const specs: Spec[] = [
   {
     title: 'Form field name and submitted value',
     text: 'Submit a form and read the FormData entry for the field name.',
-    api: [['name, value', 'Participate in FormData with the active state value.']],
+    api: [
+      ['name, value', 'Participate in FormData with the active state value.'],
+    ],
     setup(c, t, r) {
       c.name = 'syncScope';
       const form = t.ownerDocument.createElement('form');
@@ -47,7 +45,12 @@ const specs: Spec[] = [
   {
     title: 'Required and allowIndeterminateAsValid',
     text: 'Toggle required rules and check validity in each state.',
-    api: [['required, allowIndeterminateAsValid', 'Control which states satisfy a required field.']],
+    api: [
+      [
+        'required, allowIndeterminateAsValid',
+        'Control which states satisfy a required field.',
+      ],
+    ],
     setup(c, t, r) {
       c.required = true;
       cycle(c, t, r);
@@ -63,7 +66,12 @@ const specs: Spec[] = [
   {
     title: 'Constraint Validation API',
     text: 'Call checkValidity and reportValidity and read validity and validationMessage.',
-    api: [['validity, validationMessage, checkValidity(), reportValidity()', 'Native constraint validation surface.']],
+    api: [
+      [
+        'validity, validationMessage, checkValidity(), reportValidity()',
+        'Native constraint validation surface.',
+      ],
+    ],
     setup(c, t, r) {
       c.required = true;
       cycle(c, t, r);
@@ -88,12 +96,18 @@ const specs: Spec[] = [
   {
     title: 'Custom validator and setCustomValidity',
     text: 'Disallow the indeterminate state with a validator predicate.',
-    api: [['validator, setCustomValidity(message)', 'Custom validation predicate and message.']],
+    api: [
+      [
+        'validator, setCustomValidity(message)',
+        'Custom validation predicate and message.',
+      ],
+    ],
     setup(c, t, r) {
       cycle(c, t, r);
       const out = log(t);
       action(t, 'Disallow Indeterminate', () => {
-        c.validator = (s) => (s === 'indeterminate' ? 'Indeterminate not allowed' : true);
+        c.validator = (s) =>
+          s === 'indeterminate' ? 'Indeterminate not allowed' : true;
       });
       action(t, 'Validate', () => {
         out.textContent = c.validationMessage || 'valid';
@@ -106,7 +120,12 @@ const specs: Spec[] = [
   {
     title: 'Validation timing',
     text: 'Choose when the error is displayed: change, blur or submit.',
-    api: [['validationTiming', 'onChange, onBlur or onSubmit error display policy.']],
+    api: [
+      [
+        'validationTiming',
+        'onChange, onBlur or onSubmit error display policy.',
+      ],
+    ],
     setup(c, t, r) {
       c.required = true;
       cycle(c, t, r);
@@ -122,7 +141,9 @@ const specs: Spec[] = [
   {
     title: 'Invalid override and errorMessage',
     text: 'Force the invalid state and edit the error message.',
-    api: [['invalid, errorMessage', 'Explicit error state with a custom message.']],
+    api: [
+      ['invalid, errorMessage', 'Explicit error state with a custom message.'],
+    ],
     setup(c, t) {
       c.errorMessage = 'This choice has a problem.';
       action(t, 'Toggle invalid', () => {
@@ -136,7 +157,9 @@ const specs: Spec[] = [
   {
     title: 'war-invalid event payload',
     text: 'Trigger validation and inspect the war-invalid payload.',
-    api: [['war-invalid', 'Emits state, validity, validationMessage and source.']],
+    api: [
+      ['war-invalid', 'Emits state, validity, validationMessage and source.'],
+    ],
     setup(c, t, r) {
       c.required = true;
       cycle(c, t, r);
@@ -152,7 +175,12 @@ const specs: Spec[] = [
   {
     title: 'Fieldset disabled inheritance',
     text: 'Disable a surrounding fieldset and observe the control disable.',
-    api: [['<fieldset disabled>, formDisabledCallback', 'Inherits disabled state from the form owner.']],
+    api: [
+      [
+        '<fieldset disabled>, formDisabledCallback',
+        'Inherits disabled state from the form owner.',
+      ],
+    ],
     setup(c, t) {
       const set = t.ownerDocument.createElement('fieldset');
       set.append(c);
@@ -165,7 +193,9 @@ const specs: Spec[] = [
   {
     title: 'Form snapshot serialization',
     text: 'Read a JSON snapshot of state, dirty, touched and validity.',
-    api: [['getFormSnapshot(), toJSON()', 'Structured snapshot of the form state.']],
+    api: [
+      ['getFormSnapshot(), toJSON()', 'Structured snapshot of the form state.'],
+    ],
     setup(c, t, r) {
       cycle(c, t, r);
       const out = log(t);
@@ -197,7 +227,12 @@ const specs: Spec[] = [
   {
     title: 'formStateRestoreCallback',
     text: 'Simulate browser form state restoration.',
-    api: [['formStateRestoreCallback(state, mode)', 'Restores a saved state value.']],
+    api: [
+      [
+        'formStateRestoreCallback(state, mode)',
+        'Restores a saved state value.',
+      ],
+    ],
     setup(c, t, r) {
       for (const s of ['indeterminate', 'checked'] as const)
         action(t, `Restore Saved '${s}'`, () => {
@@ -213,7 +248,12 @@ const specs: Spec[] = [
   {
     title: 'Required indicator marker',
     text: 'Show a visual required marker that is hidden from assistive technology.',
-    api: [['required, showRequiredIndicator', 'Visual asterisk marker, aria-hidden.']],
+    api: [
+      [
+        'required, showRequiredIndicator',
+        'Visual asterisk marker, aria-hidden.',
+      ],
+    ],
     setup(c, t) {
       c.required = true;
       c.showRequiredIndicator = true;
@@ -239,7 +279,11 @@ export function triStateFormExample(featureId: string): Example {
       description: spec.text,
       expectedBehavior: spec.text,
       controls: [],
-      api: spec.api.map(([name, description]) => ({ kind: 'member' as const, name, description })),
+      api: spec.api.map(([name, description]) => ({
+        kind: 'member' as const,
+        name,
+        description,
+      })),
     },
     (control, target, _values, refresh) => spec.setup(control, target, refresh),
   );
