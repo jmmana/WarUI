@@ -1,9 +1,9 @@
 import { warAnchorExample } from '../../lib/anchor-example.js';
 
 export default warAnchorExample(
-  "ANCH-A02-F07",
-  "Multiple active items",
-  "multiple highlights every section that is on screen.",
+  'ANCH-A02-F07',
+  'Multiple active items',
+  'multiple highlights every section that is on screen.',
   {
     setup: ({ d, log }) => {
       d.multiple = true;

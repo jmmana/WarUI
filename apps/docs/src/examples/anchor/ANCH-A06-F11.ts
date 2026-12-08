@@ -1,12 +1,16 @@
 import { warAnchorExample } from '../../lib/anchor-example.js';
 
 export default warAnchorExample(
-  "ANCH-A06-F11",
-  "Scoped theming and inheritance",
-  "A themed ancestor themes the list inside it.",
+  'ANCH-A06-F11',
+  'Scoped theming and inheritance',
+  'A themed ancestor themes the list inside it.',
   {
     setup: ({ d, stage, el, make }) => {
-      const dark = el('div', '', { 'data-war-theme': 'dark', style: 'order:3;padding:.5rem;background:var(--war-color-surface);color:var(--war-color-on-surface)' });
+      const dark = el('div', '', {
+        'data-war-theme': 'dark',
+        style:
+          'order:3;padding:.5rem;background:var(--war-color-surface);color:var(--war-color-on-surface)',
+      });
       stage.append(dark);
       const inner = make({ label: 'Inside a dark panel' });
       inner.items = d.items;

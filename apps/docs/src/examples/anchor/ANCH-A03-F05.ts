@@ -1,9 +1,9 @@
 import { warAnchorExample } from '../../lib/anchor-example.js';
 
 export default warAnchorExample(
-  "ANCH-A03-F05",
-  "Horizontal and tabs-style anchors",
-  "orientation=\"horizontal\" lays the links out like tabs.",
+  'ANCH-A03-F05',
+  'Horizontal and tabs-style anchors',
+  'orientation="horizontal" lays the links out like tabs.',
   {
     setup: ({ d, stage }) => {
       stage.style.flexDirection = 'column';

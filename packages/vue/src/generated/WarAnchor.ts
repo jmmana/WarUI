@@ -213,6 +213,8 @@ export const WarAnchor = defineComponent({
   emits: {
     change: (event: CustomEvent<WarAnchorChangeDetail>) =>
       event instanceof CustomEvent,
+    'value-change': (event: CustomEvent<string>) =>
+      event instanceof CustomEvent,
     'active-change': (event: CustomEvent<WarAnchorChangeDetail>) =>
       event instanceof CustomEvent,
     navigate: (event: CustomEvent<WarAnchorNavigateDetail>) =>
@@ -341,6 +343,9 @@ export const WarAnchor = defineComponent({
           ref: control,
           'on:war-change': (event: CustomEvent<WarAnchorChangeDetail>) => {
             emit('change', event);
+          },
+          'on:war-value-change': (event: CustomEvent<string>) => {
+            emit('value-change', event);
             // Ignore events of nested elements and cancelled changes.
             if (event.target !== event.currentTarget || event.defaultPrevented)
               return;

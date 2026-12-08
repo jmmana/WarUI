@@ -124,6 +124,7 @@ type NativeElement = HTMLElement & {
     <war-anchor
       #control
       (war-change)="handleonChange($event)"
+      (war-value-change)="handleonValueChange($event)"
       (war-active-change)="handleonActiveChange($event)"
       (war-navigate)="handleonNavigate($event)"
       (war-ready)="handleonReady($event)"
@@ -214,6 +215,7 @@ export class WarAnchor implements ControlValueAccessor {
   readonly testId = input<string>();
   readonly clock = input<(() => number) | undefined>();
   readonly change = output<CustomEvent<WarAnchorChangeDetail>>();
+  readonly valueChangeEvent = output<CustomEvent<string>>();
   readonly activeChange = output<CustomEvent<WarAnchorChangeDetail>>();
   readonly navigate = output<CustomEvent<WarAnchorNavigateDetail>>();
   readonly ready = output<CustomEvent<{ count: number }>>();
@@ -407,6 +409,12 @@ export class WarAnchor implements ControlValueAccessor {
     const customEvent = event as CustomEvent<WarAnchorChangeDetail>;
 
     this.change.emit(customEvent);
+  }
+
+  protected handleonValueChange(event: Event): void {
+    const customEvent = event as CustomEvent<string>;
+
+    this.valueChangeEvent.emit(customEvent);
     // Ignore events of nested elements and cancelled changes.
     if (event.target !== event.currentTarget || event.defaultPrevented) return;
     const next = (event as CustomEvent<string>).detail;

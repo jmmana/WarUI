@@ -220,7 +220,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarStepper | Navigation | [#1127](https://github.com/jmmana/warui/issues/1127) | 291 | 0 | ░░░░░░░░░░ 0.0% |
 | WarPagination | Navigation | [#1124](https://github.com/jmmana/warui/issues/1124) | 272 | 13 | ░░░░░░░░░░ 4.8% |
 | WarTreeView | Navigation | [#323](https://github.com/jmmana/warui/issues/323) | 737 | 0 | ░░░░░░░░░░ 0.0% |
-| WarAnchor | Navigation | [#2374](https://github.com/jmmana/warui/issues/2374) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarAnchor | Navigation | [#2374](https://github.com/jmmana/warui/issues/2374) | 108 | 106 | ██████████ 98.1% |
 | WarCommandPalette | Navigation | [#251](https://github.com/jmmana/warui/issues/251) | 747 | 0 | ░░░░░░░░░░ 0.0% |
 | WarBackToTop | Navigation | [#2469](https://github.com/jmmana/warui/issues/2469) | 108 | 108 | ██████████ 100.0% |
 | WarCard | Layout & Surfaces | [#1720](https://github.com/jmmana/warui/issues/1720) | 132 | 132 | ██████████ 100.0% |

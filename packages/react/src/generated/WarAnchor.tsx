@@ -181,6 +181,7 @@ export interface WarAnchorProps extends Omit<
   | 'testId'
   | 'clock'
   | 'onChange'
+  | 'onValueChange'
   | 'onActiveChange'
   | 'onNavigate'
   | 'onReady'
@@ -261,6 +262,7 @@ export interface WarAnchorProps extends Omit<
   testId?: string;
   clock?: (() => number) | undefined;
   onChange?: (event: CustomEvent<WarAnchorChangeDetail>) => void;
+  onValueChange?: (event: CustomEvent<string>) => void;
   onActiveChange?: (event: CustomEvent<WarAnchorChangeDetail>) => void;
   onNavigate?: (event: CustomEvent<WarAnchorNavigateDetail>) => void;
   onReady?: (event: CustomEvent<{ count: number }>) => void;
@@ -345,6 +347,7 @@ export const WarAnchor = forwardRef<HTMLElement, WarAnchorProps>(
       testId,
       clock,
       onChange,
+      onValueChange,
       onActiveChange,
       onNavigate,
       onReady,
@@ -438,6 +441,10 @@ export const WarAnchor = forwardRef<HTMLElement, WarAnchorProps>(
         onChange?.(event as CustomEvent<WarAnchorChangeDetail>);
       };
       node.addEventListener('war-change', handleonChange);
+      const handleonValueChange = (event: Event) => {
+        onValueChange?.(event as CustomEvent<string>);
+      };
+      node.addEventListener('war-value-change', handleonValueChange);
       const handleonActiveChange = (event: Event) => {
         onActiveChange?.(event as CustomEvent<WarAnchorChangeDetail>);
       };
@@ -460,6 +467,7 @@ export const WarAnchor = forwardRef<HTMLElement, WarAnchorProps>(
       node.addEventListener('war-interaction', handleonInteraction);
       return () => {
         node.removeEventListener('war-change', handleonChange);
+        node.removeEventListener('war-value-change', handleonValueChange);
         node.removeEventListener('war-active-change', handleonActiveChange);
         node.removeEventListener('war-navigate', handleonNavigate);
         node.removeEventListener('war-ready', handleonReady);

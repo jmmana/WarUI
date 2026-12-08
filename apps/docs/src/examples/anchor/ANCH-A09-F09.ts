@@ -1,9 +1,9 @@
 import { warAnchorExample } from '../../lib/anchor-example.js';
 
 export default warAnchorExample(
-  "ANCH-A09-F09",
-  "Resize and container responsiveness",
-  "The list adapts as its box is resized.",
+  'ANCH-A09-F09',
+  'Resize and container responsiveness',
+  'The list adapts as its box is resized.',
   {
     setup: ({ d, log }) => {
       d.collapseBelow = 180;

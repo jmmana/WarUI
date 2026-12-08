@@ -1,9 +1,9 @@
 import { warAnchorExample } from '../../lib/anchor-example.js';
 
 export default warAnchorExample(
-  "ANCH-A01-F12",
-  "Copy link to section",
-  "copy-link adds a button that copies the address of the section.",
+  'ANCH-A01-F12',
+  'Copy link to section',
+  'copy-link adds a button that copies the address of the section.',
   {
     setup: ({ d, log, button }) => {
       d.copyLink = true;

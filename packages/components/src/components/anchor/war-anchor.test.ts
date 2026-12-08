@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/require-await -- stub loaders */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nestAnchorHeadings, renderWarAnchorSsr } from './anchor-model.js';
 import { warAnchorDriver, type WarAnchor } from './war-anchor.js';
@@ -33,7 +34,9 @@ describe('WarAnchor', () => {
   it('lists visible links as a navigation landmark', async () => {
     const el = await create();
     expect(warAnchorDriver(el).labels()).toEqual(['One', 'Two', 'Three']);
-    expect(el.shadowRoot!.querySelector('nav')!.getAttribute('aria-label')).toBeTruthy();
+    expect(
+      el.shadowRoot!.querySelector('nav')!.getAttribute('aria-label'),
+    ).toBeTruthy();
   });
 
   it('goes to a section and marks it current', async () => {
@@ -44,7 +47,9 @@ describe('WarAnchor', () => {
     expect(el.value).toBe('two');
     expect(changes).toHaveBeenCalled();
     expect(
-      el.shadowRoot!.querySelector('[data-id="two"]')!.getAttribute('aria-current'),
+      el
+        .shadowRoot!.querySelector('[data-id="two"]')!
+        .getAttribute('aria-current'),
     ).toBe('location');
   });
 

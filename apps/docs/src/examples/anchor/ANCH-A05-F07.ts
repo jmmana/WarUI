@@ -1,9 +1,9 @@
 import { warAnchorExample } from '../../lib/anchor-example.js';
 
 export default warAnchorExample(
-  "ANCH-A05-F07",
-  "Pointer-free alternatives",
-  "Everything a pointer does has a key: Tab, arrows and Enter.",
+  'ANCH-A05-F07',
+  'Pointer-free alternatives',
+  'Everything a pointer does has a key: Tab, arrows and Enter.',
   {
     setup: ({ d, button }) => {
       d.collapsible = true;

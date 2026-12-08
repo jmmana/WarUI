@@ -1,9 +1,9 @@
 import { warAnchorExample } from '../../lib/anchor-example.js';
 
 export default warAnchorExample(
-  "ANCH-A03-F09",
-  "Scroll restoration and back button",
-  "With restore-scroll, Back and Forward return to the section in the address.",
+  'ANCH-A03-F09',
+  'Scroll restoration and back button',
+  'With restore-scroll, Back and Forward return to the section in the address.',
   {
     setup: ({ d, log }) => {
       d.restoreScroll = true;

@@ -94,6 +94,7 @@ public partial class WarAnchor : IAsyncDisposable
     [Parameter] public string? TestId { get; set; }
     [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
+    [Parameter] public EventCallback<string> OnValueChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnActiveChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNavigate { get; set; }
     [Parameter] public EventCallback<WarAnchorReadyDetail> OnReady { get; set; }
@@ -168,12 +169,13 @@ public partial class WarAnchor : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-change"] = nameof(ReceiveOnChange),
+                ["war-value-change"] = nameof(ReceiveOnValueChange),
                 ["war-active-change"] = nameof(ReceiveOnActiveChange),
                 ["war-navigate"] = nameof(ReceiveOnNavigate),
                 ["war-ready"] = nameof(ReceiveOnReady),
                 ["war-error"] = nameof(ReceiveOnError),
                 ["war-interaction"] = nameof(ReceiveOnInteraction),
-            }, new Dictionary<string, string> { ["war-change"] = nameof(ReceiveModelValue) });
+            }, new Dictionary<string, string> { ["war-value-change"] = nameof(ReceiveModelValue) });
         }
 
         if (module is null) return;
@@ -259,6 +261,12 @@ public partial class WarAnchor : IAsyncDisposable
     public async Task ReceiveOnChange(JsonElement detail)
     {
         await OnChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnValueChange(string detail)
+    {
+        await OnValueChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

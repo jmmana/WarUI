@@ -1,9 +1,9 @@
 import { warAnchorExample } from '../../lib/anchor-example.js';
 
 export default warAnchorExample(
-  "ANCH-A08-F11",
-  "Lazy loading and bundlers",
-  "Only the anchor module is imported when it is needed.",
+  'ANCH-A08-F11',
+  'Lazy loading and bundlers',
+  'Only the anchor module is imported when it is needed.',
   {
     setup: async ({ log, button }) => {
       button('Load the module', async () => {

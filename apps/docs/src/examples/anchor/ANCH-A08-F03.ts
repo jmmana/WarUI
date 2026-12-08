@@ -1,25 +1,47 @@
 import { warAnchorExample } from '../../lib/anchor-example.js';
 
 export default warAnchorExample(
-  "ANCH-A08-F03",
-  "Angular integration",
-  "The Angular wrapper mounts and a signal follows (change).",
+  'ANCH-A08-F03',
+  'Angular integration',
+  'The Angular wrapper mounts and a signal follows (change).',
   {
     setup: async ({ d, stage, el }) => {
       await import('@angular/compiler');
-      const [{ WarAnchor }, { Component, provideZonelessChangeDetection, signal }, { createApplication }] = await Promise.all([import('@warlockcode/warui-angular'), import('@angular/core'), import('@angular/platform-browser')]);
+      const [
+        { WarAnchor },
+        { Component, provideZonelessChangeDetection, signal },
+        { createApplication },
+      ] = await Promise.all([
+        import('@warlockcode/warui-angular'),
+        import('@angular/core'),
+        import('@angular/platform-browser'),
+      ]);
       const article = d.container as HTMLElement;
       class Host {
-        readonly items = [{ id: 'usage', label: 'Usage' }, { id: 'reference', label: 'Reference' }];
+        readonly items = [
+          { id: 'usage', label: 'Usage' },
+          { id: 'reference', label: 'Reference' },
+        ];
         readonly box = article;
         readonly active = signal('');
-        changed(event: Event) { this.active.set((event as CustomEvent<{ value: string }>).detail.value); }
+        changed(event: Event) {
+          this.active.set(
+            (event as CustomEvent<{ value: string }>).detail.value,
+          );
+        }
       }
       const selector = `anchor-host-${Math.random().toString(36).slice(2, 7)}`;
-      Component({ selector, standalone: true, imports: [WarAnchor], template: `<war-anchor-angular label="Angular list" [items]="items" [container]="box" (change)="changed($event)" /><p>Angular signal: {{ active() }}</p>` })(Host);
+      Component({
+        selector,
+        standalone: true,
+        imports: [WarAnchor],
+        template: `<war-anchor-angular label="Angular list" [items]="items" [container]="box" (change)="changed($event)" /><p>Angular signal: {{ active() }}</p>`,
+      })(Host);
       const host = el(selector, '', { style: 'order:3' });
       stage.append(host);
-      const app = await createApplication({ providers: [provideZonelessChangeDetection()] });
+      const app = await createApplication({
+        providers: [provideZonelessChangeDetection()],
+      });
       app.bootstrap(Host, host);
       app.tick();
     },

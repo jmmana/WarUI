@@ -1,21 +1,37 @@
 import { warAnchorExample } from '../../lib/anchor-example.js';
 
 export default warAnchorExample(
-  "ANCH-A08-F02",
-  "React integration",
-  "The React wrapper mounts and its state follows onChange.",
+  'ANCH-A08-F02',
+  'React integration',
+  'The React wrapper mounts and its state follows onChange.',
   {
     setup: async ({ d, stage, el }) => {
-      const [{ WarAnchor }, React, { createRoot }] = await Promise.all([import('@warlockcode/warui-react'), import('react'), import('react-dom/client')]);
+      const [{ WarAnchor }, React, { createRoot }] = await Promise.all([
+        import('@warlockcode/warui-react'),
+        import('react'),
+        import('react-dom/client'),
+      ]);
       const host = el('div', '', { style: 'order:3' });
       stage.append(host);
       const box = d.container as HTMLElement;
-      const items = [{ id: 'usage', label: 'Usage' }, { id: 'reference', label: 'Reference' }];
+      const items = [
+        { id: 'usage', label: 'Usage' },
+        { id: 'reference', label: 'Reference' },
+      ];
       function App() {
         const [active, setActive] = React.useState('');
-        return React.createElement('div', null,
-          React.createElement(WarAnchor, { label: 'React list', items, container: box, onChange: (event: Event) => setActive((event as CustomEvent<{ value: string }>).detail.value) }),
-          React.createElement('p', null, `React state: ${active}`));
+        return React.createElement(
+          'div',
+          null,
+          React.createElement(WarAnchor, {
+            label: 'React list',
+            items,
+            container: box,
+            onChange: (event: Event) =>
+              setActive((event as CustomEvent<{ value: string }>).detail.value),
+          }),
+          React.createElement('p', null, `React state: ${active}`),
+        );
       }
       createRoot(host).render(React.createElement(App));
     },

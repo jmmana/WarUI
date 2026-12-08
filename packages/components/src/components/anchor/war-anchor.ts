@@ -1,9 +1,4 @@
-import {
-  html,
-  nothing,
-  type CSSResultGroup,
-  type PropertyValues,
-} from 'lit';
+import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import {
@@ -663,7 +658,8 @@ export class WarAnchor extends WarElement {
     }
     if (this.followActive)
       void this.updateComplete.then(() => {
-        const list = this.renderRoot.querySelector<HTMLElement>('[part="list"]');
+        const list =
+          this.renderRoot.querySelector<HTMLElement>('[part="list"]');
         const link = this.link(id);
         if (!list || !link) return;
         const delta =
@@ -1010,8 +1006,7 @@ export class WarAnchor extends WarElement {
     values: Record<string, string> = {},
   ): string {
     let text =
-      this.messages?.[key] ??
-      (this.locale.startsWith('es') ? ES : EN)[key];
+      this.messages?.[key] ?? (this.locale.startsWith('es') ? ES : EN)[key];
     for (const [name, value] of Object.entries(values))
       text = text.replace(`{${name}}`, value);
     return this.pseudoLocale ? `[${text.replace(/[aeiou]/g, '$&$&')}]` : text;
@@ -1057,7 +1052,9 @@ export class WarAnchor extends WarElement {
     if (!this.pluralMessages) return this.heading;
     const rule = new Intl.PluralRules(this.locale).select(count);
     return (
-      this.pluralMessages[rule] ?? this.pluralMessages.other ?? ''
+      this.pluralMessages[rule] ??
+      this.pluralMessages.other ??
+      ''
     ).replace('{count}', new Intl.NumberFormat(this.locale).format(count));
   }
 
@@ -1218,7 +1215,9 @@ export class WarAnchor extends WarElement {
         return true;
       });
     } catch (error) {
-      queueMicrotask(() => this.fire('error', { id: '', error: String(error) }));
+      queueMicrotask(() =>
+        this.fire('error', { id: '', error: String(error) }),
+      );
     }
     const groups = entries.filter((entry) => entry.level === 1);
     const colorOf = new Map<string, string>();
@@ -1330,8 +1329,7 @@ export class WarAnchor extends WarElement {
         this.textAlternative
           ? html`<p part="text-alternative">${this.describe()}</p>`
           : nothing
-      }
-      <span part="live" role="status">${this.note}</span>`;
+      } <span part="live" role="status">${this.note}</span>`;
   }
 
   protected override willUpdate(changed: PropertyValues): void {

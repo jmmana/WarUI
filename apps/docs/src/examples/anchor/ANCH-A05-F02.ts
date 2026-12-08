@@ -1,9 +1,9 @@
 import { warAnchorExample } from '../../lib/anchor-example.js';
 
 export default warAnchorExample(
-  "ANCH-A05-F02",
-  "Keyboard map",
-  "Arrows, Home and End move between links; keymap adds keys.",
+  'ANCH-A05-F02',
+  'Keyboard map',
+  'Arrows, Home and End move between links; keymap adds keys.',
   {
     setup: ({ d, button }) => {
       d.keymap = { t: () => d.scrollTo('introduction') };

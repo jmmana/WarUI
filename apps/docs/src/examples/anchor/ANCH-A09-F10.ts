@@ -1,9 +1,9 @@
 import { warAnchorExample } from '../../lib/anchor-example.js';
 
 export default warAnchorExample(
-  "ANCH-A09-F10",
-  "Test hooks and stable selectors",
-  "test-id, getState() and the event log are stable hooks.",
+  'ANCH-A09-F10',
+  'Test hooks and stable selectors',
+  'test-id, getState() and the event log are stable hooks.',
   {
     setup: ({ d, log, button }) => {
       d.testId = 'contents';

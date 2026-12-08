@@ -3,10 +3,7 @@ import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
   // The Angular wrapper needs its ng-packagr build; the docs build covers it.
-  [
-    '../examples/anchor/*.ts',
-    '!../examples/anchor/ANCH-A08-F03.ts',
-  ],
+  ['../examples/anchor/*.ts', '!../examples/anchor/ANCH-A08-F03.ts'],
   { eager: true },
 );
 
