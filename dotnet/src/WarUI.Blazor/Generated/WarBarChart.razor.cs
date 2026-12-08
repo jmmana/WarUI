@@ -70,6 +70,7 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public double? Baseline { get; set; }
     [Parameter] public JsonElement? BaselineLine { get; set; }
     [Parameter] public bool? StackTotals { get; set; }
+    [Parameter] public JsonElement? StackLabels { get; set; }
     [Parameter] public string? StackOrder { get; set; }
     [Parameter] public bool? CollapseEmptySlots { get; set; }
     [Parameter] public JsonElement? Hover { get; set; }
@@ -137,6 +138,8 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnCategoryFocus { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLabelLayout { get; set; }
     [Parameter] public EventCallback<JsonElement> OnGroupToggle { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLabelClick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLabelHover { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataWarning { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnimationStart { get; set; }
@@ -214,6 +217,8 @@ public partial class WarBarChart : IAsyncDisposable
                 ["war-category-focus"] = nameof(ReceiveOnCategoryFocus),
                 ["war-label-layout"] = nameof(ReceiveOnLabelLayout),
                 ["war-group-toggle"] = nameof(ReceiveOnGroupToggle),
+                ["war-label-click"] = nameof(ReceiveOnLabelClick),
+                ["war-label-hover"] = nameof(ReceiveOnLabelHover),
                 ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-data-warning"] = nameof(ReceiveOnDataWarning),
                 ["war-animation-start"] = nameof(ReceiveOnAnimationStart),
@@ -287,6 +292,7 @@ public partial class WarBarChart : IAsyncDisposable
             ["baseline"] = Baseline,
             ["baselineLine"] = BaselineLine,
             ["stackTotals"] = StackTotals,
+            ["stackLabels"] = StackLabels,
             ["stackOrder"] = StackOrder,
             ["collapseEmptySlots"] = CollapseEmptySlots,
             ["hover"] = Hover,
@@ -415,6 +421,18 @@ public partial class WarBarChart : IAsyncDisposable
     public async Task ReceiveOnGroupToggle(JsonElement detail)
     {
         await OnGroupToggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLabelClick(JsonElement detail)
+    {
+        await OnLabelClick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLabelHover(JsonElement detail)
+    {
+        await OnLabelHover.InvokeAsync(detail);
     }
 
     [JSInvokable]

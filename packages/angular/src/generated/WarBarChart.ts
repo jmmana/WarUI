@@ -39,6 +39,7 @@ import type {
   WarBarChartRace,
   WarBarChartReferenceLine,
   WarBarChartSort,
+  WarBarChartStackLabels,
   WarBarChartStatBand,
   WarBarChartStatLine,
   WarBarChartStreaming,
@@ -83,8 +84,8 @@ type NativeElement = HTMLElement & {
     visible?: boolean;
     /** Heading under which the legend lists the series. */
     legendGroup?: string;
-    /** False hides the value labels of this series. */
-    dataLabels?: boolean;
+    /** False hides the value labels of this series; options override. */
+    dataLabels?: boolean | WarBarChartDataLabels;
     /** False makes the series read-only while editing. */
     editable?: boolean;
   }[];
@@ -127,6 +128,7 @@ type NativeElement = HTMLElement & {
   baseline?: number;
   baselineLine?: WarBarChartBaselineLine | undefined;
   stackTotals?: boolean;
+  stackLabels?: WarBarChartStackLabels | undefined;
   stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
   collapseEmptySlots?: boolean;
   hover?: WarBarChartHover | undefined;
@@ -215,6 +217,8 @@ type NativeElement = HTMLElement & {
       (war-category-focus)="handleonCategoryFocus($event)"
       (war-label-layout)="handleonLabelLayout($event)"
       (war-group-toggle)="handleonGroupToggle($event)"
+      (war-label-click)="handleonLabelClick($event)"
+      (war-label-hover)="handleonLabelHover($event)"
       (war-resize)="handleonResize($event)"
       (war-data-warning)="handleonDataWarning($event)"
       (war-animation-start)="handleonAnimationStart($event)"
@@ -269,8 +273,8 @@ export class WarBarChart {
       visible?: boolean;
       /** Heading under which the legend lists the series. */
       legendGroup?: string;
-      /** False hides the value labels of this series. */
-      dataLabels?: boolean;
+      /** False hides the value labels of this series; options override. */
+      dataLabels?: boolean | WarBarChartDataLabels;
       /** False makes the series read-only while editing. */
       editable?: boolean;
     }[]
@@ -321,6 +325,7 @@ export class WarBarChart {
   readonly baseline = input<number>();
   readonly baselineLine = input<WarBarChartBaselineLine | undefined>();
   readonly stackTotals = input<boolean>();
+  readonly stackLabels = input<WarBarChartStackLabels | undefined>();
   readonly stackOrder = input<
     'none' | 'reverse' | 'ascending' | 'descending'
   >();
@@ -413,6 +418,8 @@ export class WarBarChart {
   readonly categoryFocus = output<CustomEvent<unknown>>();
   readonly labelLayout = output<CustomEvent<unknown>>();
   readonly groupToggle = output<CustomEvent<unknown>>();
+  readonly labelClick = output<CustomEvent<unknown>>();
+  readonly labelHover = output<CustomEvent<unknown>>();
   readonly resize = output<CustomEvent<unknown>>();
   readonly dataWarning = output<CustomEvent<unknown>>();
   readonly animationStart = output<CustomEvent<unknown>>();
@@ -546,6 +553,8 @@ export class WarBarChart {
       if (baselineLine !== undefined) control.baselineLine = baselineLine;
       const stackTotals = this.stackTotals();
       if (stackTotals !== undefined) control.stackTotals = stackTotals;
+      const stackLabels = this.stackLabels();
+      if (stackLabels !== undefined) control.stackLabels = stackLabels;
       const stackOrder = this.stackOrder();
       if (stackOrder !== undefined) control.stackOrder = stackOrder;
       const collapseEmptySlots = this.collapseEmptySlots();
@@ -738,6 +747,18 @@ export class WarBarChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.groupToggle.emit(customEvent);
+  }
+
+  protected handleonLabelClick(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.labelClick.emit(customEvent);
+  }
+
+  protected handleonLabelHover(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.labelHover.emit(customEvent);
   }
 
   protected handleonResize(event: Event): void {

@@ -31,6 +31,7 @@ import type {
   WarBarChartRace,
   WarBarChartReferenceLine,
   WarBarChartSort,
+  WarBarChartStackLabels,
   WarBarChartStatBand,
   WarBarChartStatLine,
   WarBarChartStreaming,
@@ -83,8 +84,8 @@ type NativeElement = HTMLElement & {
     visible?: boolean;
     /** Heading under which the legend lists the series. */
     legendGroup?: string;
-    /** False hides the value labels of this series. */
-    dataLabels?: boolean;
+    /** False hides the value labels of this series; options override. */
+    dataLabels?: boolean | WarBarChartDataLabels;
     /** False makes the series read-only while editing. */
     editable?: boolean;
   }[];
@@ -127,6 +128,7 @@ type NativeElement = HTMLElement & {
   baseline?: number;
   baselineLine?: WarBarChartBaselineLine | undefined;
   stackTotals?: boolean;
+  stackLabels?: WarBarChartStackLabels | undefined;
   stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
   collapseEmptySlots?: boolean;
   hover?: WarBarChartHover | undefined;
@@ -250,6 +252,7 @@ export interface WarBarChartProps extends Omit<
   | 'baseline'
   | 'baselineLine'
   | 'stackTotals'
+  | 'stackLabels'
   | 'stackOrder'
   | 'collapseEmptySlots'
   | 'hover'
@@ -317,6 +320,8 @@ export interface WarBarChartProps extends Omit<
   | 'onCategoryFocus'
   | 'onLabelLayout'
   | 'onGroupToggle'
+  | 'onLabelClick'
+  | 'onLabelHover'
   | 'onResize'
   | 'onDataWarning'
   | 'onAnimationStart'
@@ -364,8 +369,8 @@ export interface WarBarChartProps extends Omit<
     visible?: boolean;
     /** Heading under which the legend lists the series. */
     legendGroup?: string;
-    /** False hides the value labels of this series. */
-    dataLabels?: boolean;
+    /** False hides the value labels of this series; options override. */
+    dataLabels?: boolean | WarBarChartDataLabels;
     /** False makes the series read-only while editing. */
     editable?: boolean;
   }[];
@@ -408,6 +413,7 @@ export interface WarBarChartProps extends Omit<
   baseline?: number;
   baselineLine?: WarBarChartBaselineLine | undefined;
   stackTotals?: boolean;
+  stackLabels?: WarBarChartStackLabels | undefined;
   stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
   collapseEmptySlots?: boolean;
   hover?: WarBarChartHover | undefined;
@@ -486,6 +492,8 @@ export interface WarBarChartProps extends Omit<
   onCategoryFocus?: (event: CustomEvent<unknown>) => void;
   onLabelLayout?: (event: CustomEvent<unknown>) => void;
   onGroupToggle?: (event: CustomEvent<unknown>) => void;
+  onLabelClick?: (event: CustomEvent<unknown>) => void;
+  onLabelHover?: (event: CustomEvent<unknown>) => void;
   onResize?: (event: CustomEvent<unknown>) => void;
   onDataWarning?: (event: CustomEvent<unknown>) => void;
   onAnimationStart?: (event: CustomEvent<unknown>) => void;
@@ -558,6 +566,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       baseline,
       baselineLine,
       stackTotals,
+      stackLabels,
       stackOrder,
       collapseEmptySlots,
       hover,
@@ -625,6 +634,8 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       onCategoryFocus,
       onLabelLayout,
       onGroupToggle,
+      onLabelClick,
+      onLabelHover,
       onResize,
       onDataWarning,
       onAnimationStart,
@@ -708,6 +719,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (baseline !== undefined) node.baseline = baseline;
       if (baselineLine !== undefined) node.baselineLine = baselineLine;
       if (stackTotals !== undefined) node.stackTotals = stackTotals;
+      if (stackLabels !== undefined) node.stackLabels = stackLabels;
       if (stackOrder !== undefined) node.stackOrder = stackOrder;
       if (collapseEmptySlots !== undefined)
         node.collapseEmptySlots = collapseEmptySlots;
@@ -818,6 +830,14 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
         onGroupToggle?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-group-toggle', handleonGroupToggle);
+      const handleonLabelClick = (event: Event) => {
+        onLabelClick?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-label-click', handleonLabelClick);
+      const handleonLabelHover = (event: Event) => {
+        onLabelHover?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-label-hover', handleonLabelHover);
       const handleonResize = (event: Event) => {
         onResize?.(event as CustomEvent<unknown>);
       };
@@ -893,6 +913,8 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
         node.removeEventListener('war-category-focus', handleonCategoryFocus);
         node.removeEventListener('war-label-layout', handleonLabelLayout);
         node.removeEventListener('war-group-toggle', handleonGroupToggle);
+        node.removeEventListener('war-label-click', handleonLabelClick);
+        node.removeEventListener('war-label-hover', handleonLabelHover);
         node.removeEventListener('war-resize', handleonResize);
         node.removeEventListener('war-data-warning', handleonDataWarning);
         node.removeEventListener('war-animation-start', handleonAnimationStart);
