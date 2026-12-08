@@ -25,3 +25,51 @@ export interface WarBarChartRow {
   datum: unknown;
   values: (number | null)[];
 }
+
+export interface WarBarChartCategoryAxis {
+  paddingInner?: number;
+  paddingOuter?: number;
+  reverse?: boolean;
+  title?: string;
+  /** Degrees of the labels. */
+  rotation?: number;
+  /** Longest label in pixels; longer ones end in an ellipsis. */
+  maxWidth?: number;
+  /** Show one label every `interval + 1` categories. */
+  interval?: number;
+}
+
+export interface WarBarChartValueAxis {
+  type?: 'linear' | 'log';
+  min?: number;
+  max?: number;
+  /** Extend the domain to round numbers. Default true. */
+  nice?: boolean;
+  includeZero?: boolean;
+  /** Extra domain as a share of the data span. */
+  padding?: number;
+  tickInterval?: number;
+  tickValues?: number[];
+  prefix?: string;
+  suffix?: string;
+  title?: string;
+  position?: 'start' | 'end';
+  reverse?: boolean;
+  /** Minor ticks between two major ones. */
+  minorTicks?: number;
+  negativeColor?: string;
+}
+
+export interface WarBarChartPadding {
+  top?: number;
+  right?: number;
+  bottom?: number;
+  left?: number;
+}
+
+export interface WarBarChartBaselineLine {
+  visible?: boolean;
+  color?: string;
+  width?: number;
+  dash?: string;
+}

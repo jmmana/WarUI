@@ -2,9 +2,13 @@
 import '@warlockcode/warui/components/bar-chart/war-bar-chart';
 import type {
   WarBarChartAccessor,
+  WarBarChartBaselineLine,
+  WarBarChartCategoryAxis,
   WarBarChartFilterRule,
+  WarBarChartPadding,
   WarBarChartSort,
   WarBarChartTopN,
+  WarBarChartValueAxis,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -22,6 +26,8 @@ type NativeElement = HTMLElement & {
     label?: string;
     color?: string;
     stack?: string;
+    /** Field of the start value, which makes floating range bars. */
+    lowKey?: WarBarChartAccessor;
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
@@ -43,6 +49,29 @@ type NativeElement = HTMLElement & {
   topN?: WarBarChartTopN | undefined;
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
   showDataTable?: boolean;
+  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped';
+  aspectRatio?: number | undefined;
+  minHeight?: number | undefined;
+  maxHeight?: number | undefined;
+  padding?: number | WarBarChartPadding | undefined;
+  categoryGapRatio?: number | undefined;
+  outerPaddingRatio?: number | undefined;
+  barPadding?: number | undefined;
+  barOverlap?: number | undefined;
+  barWidth?: number | undefined;
+  barMinWidth?: number | undefined;
+  barMaxWidth?: number | undefined;
+  cornerRadius?: number;
+  cornerRadiusMode?: 'all' | 'end';
+  minBarLength?: number | undefined;
+  zeroValueDisplay?: 'none' | 'line' | 'label';
+  baseline?: number;
+  baselineLine?: WarBarChartBaselineLine | undefined;
+  stackTotals?: boolean;
+  stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
+  collapseEmptySlots?: boolean;
+  categoryAxis?: WarBarChartCategoryAxis | undefined;
+  valueAxis?: WarBarChartValueAxis | undefined;
   orientation?: 'vertical' | 'horizontal';
   width?: number | undefined;
   height?: number;
@@ -96,6 +125,29 @@ export interface WarBarChartProps extends Omit<
   | 'topN'
   | 'normalizeTo'
   | 'showDataTable'
+  | 'layout'
+  | 'aspectRatio'
+  | 'minHeight'
+  | 'maxHeight'
+  | 'padding'
+  | 'categoryGapRatio'
+  | 'outerPaddingRatio'
+  | 'barPadding'
+  | 'barOverlap'
+  | 'barWidth'
+  | 'barMinWidth'
+  | 'barMaxWidth'
+  | 'cornerRadius'
+  | 'cornerRadiusMode'
+  | 'minBarLength'
+  | 'zeroValueDisplay'
+  | 'baseline'
+  | 'baselineLine'
+  | 'stackTotals'
+  | 'stackOrder'
+  | 'collapseEmptySlots'
+  | 'categoryAxis'
+  | 'valueAxis'
   | 'orientation'
   | 'width'
   | 'height'
@@ -127,6 +179,8 @@ export interface WarBarChartProps extends Omit<
     label?: string;
     color?: string;
     stack?: string;
+    /** Field of the start value, which makes floating range bars. */
+    lowKey?: WarBarChartAccessor;
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
@@ -148,6 +202,29 @@ export interface WarBarChartProps extends Omit<
   topN?: WarBarChartTopN | undefined;
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
   showDataTable?: boolean;
+  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped';
+  aspectRatio?: number | undefined;
+  minHeight?: number | undefined;
+  maxHeight?: number | undefined;
+  padding?: number | WarBarChartPadding | undefined;
+  categoryGapRatio?: number | undefined;
+  outerPaddingRatio?: number | undefined;
+  barPadding?: number | undefined;
+  barOverlap?: number | undefined;
+  barWidth?: number | undefined;
+  barMinWidth?: number | undefined;
+  barMaxWidth?: number | undefined;
+  cornerRadius?: number;
+  cornerRadiusMode?: 'all' | 'end';
+  minBarLength?: number | undefined;
+  zeroValueDisplay?: 'none' | 'line' | 'label';
+  baseline?: number;
+  baselineLine?: WarBarChartBaselineLine | undefined;
+  stackTotals?: boolean;
+  stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
+  collapseEmptySlots?: boolean;
+  categoryAxis?: WarBarChartCategoryAxis | undefined;
+  valueAxis?: WarBarChartValueAxis | undefined;
   orientation?: 'vertical' | 'horizontal';
   width?: number | undefined;
   height?: number;
@@ -203,6 +280,29 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       topN,
       normalizeTo,
       showDataTable,
+      layout,
+      aspectRatio,
+      minHeight,
+      maxHeight,
+      padding,
+      categoryGapRatio,
+      outerPaddingRatio,
+      barPadding,
+      barOverlap,
+      barWidth,
+      barMinWidth,
+      barMaxWidth,
+      cornerRadius,
+      cornerRadiusMode,
+      minBarLength,
+      zeroValueDisplay,
+      baseline,
+      baselineLine,
+      stackTotals,
+      stackOrder,
+      collapseEmptySlots,
+      categoryAxis,
+      valueAxis,
       orientation,
       width,
       height,
@@ -254,6 +354,34 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (topN !== undefined) node.topN = topN;
       if (normalizeTo !== undefined) node.normalizeTo = normalizeTo;
       if (showDataTable !== undefined) node.showDataTable = showDataTable;
+      if (layout !== undefined) node.layout = layout;
+      if (aspectRatio !== undefined) node.aspectRatio = aspectRatio;
+      if (minHeight !== undefined) node.minHeight = minHeight;
+      if (maxHeight !== undefined) node.maxHeight = maxHeight;
+      if (padding !== undefined) node.padding = padding;
+      if (categoryGapRatio !== undefined)
+        node.categoryGapRatio = categoryGapRatio;
+      if (outerPaddingRatio !== undefined)
+        node.outerPaddingRatio = outerPaddingRatio;
+      if (barPadding !== undefined) node.barPadding = barPadding;
+      if (barOverlap !== undefined) node.barOverlap = barOverlap;
+      if (barWidth !== undefined) node.barWidth = barWidth;
+      if (barMinWidth !== undefined) node.barMinWidth = barMinWidth;
+      if (barMaxWidth !== undefined) node.barMaxWidth = barMaxWidth;
+      if (cornerRadius !== undefined) node.cornerRadius = cornerRadius;
+      if (cornerRadiusMode !== undefined)
+        node.cornerRadiusMode = cornerRadiusMode;
+      if (minBarLength !== undefined) node.minBarLength = minBarLength;
+      if (zeroValueDisplay !== undefined)
+        node.zeroValueDisplay = zeroValueDisplay;
+      if (baseline !== undefined) node.baseline = baseline;
+      if (baselineLine !== undefined) node.baselineLine = baselineLine;
+      if (stackTotals !== undefined) node.stackTotals = stackTotals;
+      if (stackOrder !== undefined) node.stackOrder = stackOrder;
+      if (collapseEmptySlots !== undefined)
+        node.collapseEmptySlots = collapseEmptySlots;
+      if (categoryAxis !== undefined) node.categoryAxis = categoryAxis;
+      if (valueAxis !== undefined) node.valueAxis = valueAxis;
       if (orientation !== undefined) node.orientation = orientation;
       if (width !== undefined) node.width = width;
       if (height !== undefined) node.height = height;

@@ -33,6 +33,29 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? TopN { get; set; }
     [Parameter] public string? NormalizeTo { get; set; }
     [Parameter] public bool? ShowDataTable { get; set; }
+    [Parameter] public string? Layout { get; set; }
+    [Parameter] public JsonElement? AspectRatio { get; set; }
+    [Parameter] public JsonElement? MinHeight { get; set; }
+    [Parameter] public JsonElement? MaxHeight { get; set; }
+    [Parameter] public JsonElement? Padding { get; set; }
+    [Parameter] public JsonElement? CategoryGapRatio { get; set; }
+    [Parameter] public JsonElement? OuterPaddingRatio { get; set; }
+    [Parameter] public JsonElement? BarPadding { get; set; }
+    [Parameter] public JsonElement? BarOverlap { get; set; }
+    [Parameter] public JsonElement? BarWidth { get; set; }
+    [Parameter] public JsonElement? BarMinWidth { get; set; }
+    [Parameter] public JsonElement? BarMaxWidth { get; set; }
+    [Parameter] public double? CornerRadius { get; set; }
+    [Parameter] public string? CornerRadiusMode { get; set; }
+    [Parameter] public JsonElement? MinBarLength { get; set; }
+    [Parameter] public string? ZeroValueDisplay { get; set; }
+    [Parameter] public double? Baseline { get; set; }
+    [Parameter] public JsonElement? BaselineLine { get; set; }
+    [Parameter] public bool? StackTotals { get; set; }
+    [Parameter] public string? StackOrder { get; set; }
+    [Parameter] public bool? CollapseEmptySlots { get; set; }
+    [Parameter] public JsonElement? CategoryAxis { get; set; }
+    [Parameter] public JsonElement? ValueAxis { get; set; }
     [Parameter] public string? Orientation { get; set; }
     [Parameter] public JsonElement? Width { get; set; }
     [Parameter] public double? Height { get; set; }
@@ -67,6 +90,14 @@ public partial class WarBarChart : IAsyncDisposable
         ["invalid-value-mode"] = InvalidValueMode,
         ["normalize"] = NormalizeTo,
         ["show-data-table"] = ShowDataTable,
+        ["layout"] = Layout,
+        ["corner-radius"] = CornerRadius,
+        ["corner-radius-mode"] = CornerRadiusMode,
+        ["zero-value-display"] = ZeroValueDisplay,
+        ["baseline"] = Baseline,
+        ["stack-totals"] = StackTotals,
+        ["stack-order"] = StackOrder,
+        ["collapse-empty-slots"] = CollapseEmptySlots,
         ["orientation"] = Orientation,
         ["height"] = Height,
         ["bar-ratio"] = BarRatio,
@@ -116,6 +147,29 @@ public partial class WarBarChart : IAsyncDisposable
             ["topN"] = TopN,
             ["normalizeTo"] = NormalizeTo,
             ["showDataTable"] = ShowDataTable,
+            ["layout"] = Layout,
+            ["aspectRatio"] = AspectRatio,
+            ["minHeight"] = MinHeight,
+            ["maxHeight"] = MaxHeight,
+            ["padding"] = Padding,
+            ["categoryGapRatio"] = CategoryGapRatio,
+            ["outerPaddingRatio"] = OuterPaddingRatio,
+            ["barPadding"] = BarPadding,
+            ["barOverlap"] = BarOverlap,
+            ["barWidth"] = BarWidth,
+            ["barMinWidth"] = BarMinWidth,
+            ["barMaxWidth"] = BarMaxWidth,
+            ["cornerRadius"] = CornerRadius,
+            ["cornerRadiusMode"] = CornerRadiusMode,
+            ["minBarLength"] = MinBarLength,
+            ["zeroValueDisplay"] = ZeroValueDisplay,
+            ["baseline"] = Baseline,
+            ["baselineLine"] = BaselineLine,
+            ["stackTotals"] = StackTotals,
+            ["stackOrder"] = StackOrder,
+            ["collapseEmptySlots"] = CollapseEmptySlots,
+            ["categoryAxis"] = CategoryAxis,
+            ["valueAxis"] = ValueAxis,
             ["orientation"] = Orientation,
             ["width"] = Width,
             ["height"] = Height,

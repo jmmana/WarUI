@@ -25,6 +25,20 @@ export const longData = [
   { month: 'Feb', channel: 'Web', sales: 44 },
   { month: 'Feb', channel: 'Store', sales: 34 },
 ];
+export const mixed = [
+  { month: 'Jan', sales: 42 },
+  { month: 'Feb', sales: -28 },
+  { month: 'Mar', sales: 61 },
+  { month: 'Apr', sales: -12 },
+];
+export const budget = months.map((m) => ({ ...m, budget: m.sales + 10 }));
+export const flows = months.map((m) => ({ ...m, refunds: -m.costs / 2 }));
+/** Inline style object applied to the chart host. */
+export const axisTokens = {
+  '--war-barchart-axis-label-color': 'var(--war-color-primary)',
+  '--war-barchart-axis-line-color': 'var(--war-color-primary)',
+  '--war-barchart-axis-title-color': 'var(--war-color-primary)',
+};
 export const twoSeries = [
   { key: 'sales', label: 'Sales' },
   { key: 'costs', label: 'Costs' },
@@ -48,7 +62,7 @@ export function barChartExample(demo: {
   description: string;
   expectedBehavior: string;
   code: string;
-  props?: Partial<WarBarChart>;
+  props?: Record<string, unknown>;
 }): Example {
   const { code, props, ...meta } = demo;
   return example(
@@ -57,12 +71,15 @@ export function barChartExample(demo: {
       controls: [],
       render(target) {
         const chart = create(target.ownerDocument, '') as WarBarChart;
+        const { style, ...rest } = props ?? {};
+        for (const [name, value] of Object.entries(style ?? {}))
+          chart.style.setProperty(name, String(value));
         Object.assign(chart, {
           data: months,
           categoryKey: 'month',
           valueKey: 'sales',
           label: demo.title,
-          ...props,
+          ...rest,
         });
         chart.style.width = '100%';
         target.append(chart);

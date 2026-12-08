@@ -10,9 +10,13 @@ import {
 } from '@angular/core';
 import type {
   WarBarChartAccessor,
+  WarBarChartBaselineLine,
+  WarBarChartCategoryAxis,
   WarBarChartFilterRule,
+  WarBarChartPadding,
   WarBarChartSort,
   WarBarChartTopN,
+  WarBarChartValueAxis,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -22,6 +26,8 @@ type NativeElement = HTMLElement & {
     label?: string;
     color?: string;
     stack?: string;
+    /** Field of the start value, which makes floating range bars. */
+    lowKey?: WarBarChartAccessor;
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
@@ -43,6 +49,29 @@ type NativeElement = HTMLElement & {
   topN?: WarBarChartTopN | undefined;
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
   showDataTable?: boolean;
+  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped';
+  aspectRatio?: number | undefined;
+  minHeight?: number | undefined;
+  maxHeight?: number | undefined;
+  padding?: number | WarBarChartPadding | undefined;
+  categoryGapRatio?: number | undefined;
+  outerPaddingRatio?: number | undefined;
+  barPadding?: number | undefined;
+  barOverlap?: number | undefined;
+  barWidth?: number | undefined;
+  barMinWidth?: number | undefined;
+  barMaxWidth?: number | undefined;
+  cornerRadius?: number;
+  cornerRadiusMode?: 'all' | 'end';
+  minBarLength?: number | undefined;
+  zeroValueDisplay?: 'none' | 'line' | 'label';
+  baseline?: number;
+  baselineLine?: WarBarChartBaselineLine | undefined;
+  stackTotals?: boolean;
+  stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
+  collapseEmptySlots?: boolean;
+  categoryAxis?: WarBarChartCategoryAxis | undefined;
+  valueAxis?: WarBarChartValueAxis | undefined;
   orientation?: 'vertical' | 'horizontal';
   width?: number | undefined;
   height?: number;
@@ -96,6 +125,8 @@ export class WarBarChart {
       label?: string;
       color?: string;
       stack?: string;
+      /** Field of the start value, which makes floating range bars. */
+      lowKey?: WarBarChartAccessor;
     }[]
   >();
   readonly categoryKey = input<WarBarChartAccessor>();
@@ -125,6 +156,31 @@ export class WarBarChart {
     'none' | 'percentOfTotal' | 'percentOfCategory'
   >();
   readonly showDataTable = input<boolean>();
+  readonly layout = input<'grouped' | 'stacked' | 'percent' | 'overlapped'>();
+  readonly aspectRatio = input<number | undefined>();
+  readonly minHeight = input<number | undefined>();
+  readonly maxHeight = input<number | undefined>();
+  readonly padding = input<number | WarBarChartPadding | undefined>();
+  readonly categoryGapRatio = input<number | undefined>();
+  readonly outerPaddingRatio = input<number | undefined>();
+  readonly barPadding = input<number | undefined>();
+  readonly barOverlap = input<number | undefined>();
+  readonly barWidth = input<number | undefined>();
+  readonly barMinWidth = input<number | undefined>();
+  readonly barMaxWidth = input<number | undefined>();
+  readonly cornerRadius = input<number>();
+  readonly cornerRadiusMode = input<'all' | 'end'>();
+  readonly minBarLength = input<number | undefined>();
+  readonly zeroValueDisplay = input<'none' | 'line' | 'label'>();
+  readonly baseline = input<number>();
+  readonly baselineLine = input<WarBarChartBaselineLine | undefined>();
+  readonly stackTotals = input<boolean>();
+  readonly stackOrder = input<
+    'none' | 'reverse' | 'ascending' | 'descending'
+  >();
+  readonly collapseEmptySlots = input<boolean>();
+  readonly categoryAxis = input<WarBarChartCategoryAxis | undefined>();
+  readonly valueAxis = input<WarBarChartValueAxis | undefined>();
   readonly orientation = input<'vertical' | 'horizontal'>();
   readonly width = input<number | undefined>();
   readonly height = input<number>();
@@ -208,6 +264,57 @@ export class WarBarChart {
       if (normalizeTo !== undefined) control.normalizeTo = normalizeTo;
       const showDataTable = this.showDataTable();
       if (showDataTable !== undefined) control.showDataTable = showDataTable;
+      const layout = this.layout();
+      if (layout !== undefined) control.layout = layout;
+      const aspectRatio = this.aspectRatio();
+      if (aspectRatio !== undefined) control.aspectRatio = aspectRatio;
+      const minHeight = this.minHeight();
+      if (minHeight !== undefined) control.minHeight = minHeight;
+      const maxHeight = this.maxHeight();
+      if (maxHeight !== undefined) control.maxHeight = maxHeight;
+      const padding = this.padding();
+      if (padding !== undefined) control.padding = padding;
+      const categoryGapRatio = this.categoryGapRatio();
+      if (categoryGapRatio !== undefined)
+        control.categoryGapRatio = categoryGapRatio;
+      const outerPaddingRatio = this.outerPaddingRatio();
+      if (outerPaddingRatio !== undefined)
+        control.outerPaddingRatio = outerPaddingRatio;
+      const barPadding = this.barPadding();
+      if (barPadding !== undefined) control.barPadding = barPadding;
+      const barOverlap = this.barOverlap();
+      if (barOverlap !== undefined) control.barOverlap = barOverlap;
+      const barWidth = this.barWidth();
+      if (barWidth !== undefined) control.barWidth = barWidth;
+      const barMinWidth = this.barMinWidth();
+      if (barMinWidth !== undefined) control.barMinWidth = barMinWidth;
+      const barMaxWidth = this.barMaxWidth();
+      if (barMaxWidth !== undefined) control.barMaxWidth = barMaxWidth;
+      const cornerRadius = this.cornerRadius();
+      if (cornerRadius !== undefined) control.cornerRadius = cornerRadius;
+      const cornerRadiusMode = this.cornerRadiusMode();
+      if (cornerRadiusMode !== undefined)
+        control.cornerRadiusMode = cornerRadiusMode;
+      const minBarLength = this.minBarLength();
+      if (minBarLength !== undefined) control.minBarLength = minBarLength;
+      const zeroValueDisplay = this.zeroValueDisplay();
+      if (zeroValueDisplay !== undefined)
+        control.zeroValueDisplay = zeroValueDisplay;
+      const baseline = this.baseline();
+      if (baseline !== undefined) control.baseline = baseline;
+      const baselineLine = this.baselineLine();
+      if (baselineLine !== undefined) control.baselineLine = baselineLine;
+      const stackTotals = this.stackTotals();
+      if (stackTotals !== undefined) control.stackTotals = stackTotals;
+      const stackOrder = this.stackOrder();
+      if (stackOrder !== undefined) control.stackOrder = stackOrder;
+      const collapseEmptySlots = this.collapseEmptySlots();
+      if (collapseEmptySlots !== undefined)
+        control.collapseEmptySlots = collapseEmptySlots;
+      const categoryAxis = this.categoryAxis();
+      if (categoryAxis !== undefined) control.categoryAxis = categoryAxis;
+      const valueAxis = this.valueAxis();
+      if (valueAxis !== undefined) control.valueAxis = valueAxis;
       const orientation = this.orientation();
       if (orientation !== undefined) control.orientation = orientation;
       const width = this.width();
