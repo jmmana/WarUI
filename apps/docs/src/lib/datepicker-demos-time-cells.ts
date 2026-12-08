@@ -1,0 +1,135 @@
+import type { Feature } from './datetime-feature.js';
+import type { Harness } from './datetime-example.js';
+
+const watch = (h: Harness, names: readonly string[]) => {
+  for (const name of names)
+    h.el.addEventListener(`war-${name}`, (e) => {
+      h.log(`${name} ${JSON.stringify((e as CustomEvent).detail)}`);
+    });
+};
+const now = () => Date.UTC(2024, 2, 15, 10, 0);
+const timed = (extra: Record<string, unknown> = {}) => ({
+  mode: 'datetime',
+  isoFormat: 'local',
+  format: 'yyyy-MM-dd HH:mm',
+  hourCycle: 'h23',
+  minuteStep: 15,
+  defaultValue: '2024-03-15T10:00',
+  now,
+  ...extra,
+});
+
+export const timeCellDemos: Record<string, Feature> = {
+  'DATE-A07-F01': {
+    title: 'Standalone time picker (24-hour)',
+    behaviour: 'Only hours and minutes are offered, on a 24-hour clock.',
+    props: {
+      mode: 'time',
+      hourCycle: 'h23',
+      format: 'HH:mm',
+      defaultValue: '10:30',
+      now,
+    },
+  },
+  'DATE-A07-F02': {
+    title: 'Combined date-time mode',
+    behaviour: 'A day grid and time columns share one value.',
+    props: timed(),
+    setup: (h) => watch(h, ['value-change']),
+  },
+  'DATE-A07-F03': {
+    title: '12-hour clock with AM/PM',
+    behaviour: 'The hour column shows 1 to 12 with an AM/PM column.',
+    props: timed({ hourCycle: 'h12', format: 'yyyy-MM-dd hh:mm a' }),
+  },
+  'DATE-A07-F04': {
+    title: 'Seconds column',
+    behaviour: 'A third column picks seconds.',
+    props: timed({ showSeconds: true, format: 'yyyy-MM-dd HH:mm:ss' }),
+  },
+  'DATE-A07-F06': {
+    title: 'Step intervals',
+    behaviour: 'Minutes advance in steps of 30.',
+    props: timed({ minuteStep: 30 }),
+  },
+  'DATE-A07-F13': {
+    title: 'Daily minimum and maximum time',
+    behaviour: 'Hours outside 09:00 to 17:00 are disabled.',
+    props: timed({ minTime: '09:00', maxTime: '17:00' }),
+  },
+  'DATE-A07-F14': {
+    title: 'Date-aware minimum date-time',
+    behaviour:
+      'Nothing before 15 March 10:30: on that day earlier times are disabled.',
+    props: timed({ minDateTime: '2024-03-15T10:30' }),
+  },
+  'DATE-A07-F15': {
+    title: 'Disabled time slots',
+    behaviour: 'The lunch hours 12:00 to 14:00 cannot be chosen.',
+    props: timed({
+      disabledTimes: [{ start: '12:00', end: '14:00', reason: 'Lunch break' }],
+    }),
+  },
+  'DATE-A07-F17': {
+    title: 'Time retention when the date changes',
+    behaviour:
+      'With preserveTimeOnDateChange the 10:00 time survives picking another day.',
+    props: timed({ preserveTimeOnDateChange: true }),
+    setup: (h) => watch(h, ['value-change']),
+  },
+  'DATE-A07-F18': {
+    title: 'Default time for new dates',
+    behaviour: 'Picking a day in an empty picker uses the default time 09:30.',
+    props: timed({ defaultValue: undefined, defaultTime: '09:30' }),
+    setup: (h) => watch(h, ['value-change']),
+  },
+  'DATE-A10-F03': {
+    title: 'Weekend highlighting',
+    behaviour: 'Saturdays and Sundays carry a weekend marker.',
+    props: { highlightWeekends: true, now },
+  },
+  'DATE-A10-F05': {
+    title: 'Special-date classes via callback',
+    behaviour:
+      'A dayStyle callback adds a part and style to every 10th of the month.',
+    props: {
+      now,
+      dayStyle: (d: Date) =>
+        d.getUTCDate() === 10
+          ? { part: 'special', style: 'font-weight: 700' }
+          : undefined,
+    },
+  },
+  'DATE-A10-F13': {
+    title: 'Adjacent-month days shown or hidden',
+    behaviour:
+      'Days of the neighbouring months are shown dimmed; the toggle hides them.',
+    props: { showAdjacentDays: true, now },
+    setup: (h) => {
+      h.button('Hide adjacent days', () => {
+        h.el.showAdjacentDays = false;
+      });
+    },
+  },
+  'DATE-A10-F14': {
+    title: 'Selectable adjacent-month days',
+    behaviour:
+      'Click a grey day from the next month: it is selected and the panel moves there.',
+    props: {
+      showAdjacentDays: true,
+      selectAdjacentDays: true,
+      navigateOnAdjacentSelect: true,
+      now,
+    },
+    setup: (h) => watch(h, ['value-change']),
+  },
+  'DATE-A10-F12': {
+    title: 'Tooltips explaining disabled days',
+    behaviour: 'Hover or focus March 8: the reason is shown.',
+    props: {
+      now,
+      disabledDates: ['2024-03-08'],
+      showDisabledReason: true,
+    },
+  },
+};

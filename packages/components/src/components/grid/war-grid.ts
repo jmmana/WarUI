@@ -5,17 +5,57 @@ import {
   type GridView,
   type WarGridColumn,
   type WarGridFilterModel,
+  type WarGridDetailOptions,
+  type WarGridContextMenu,
+  type WarGridDetailPanels,
+  type WarGridHeaderMenu,
+  type WarGridStatusBarOptions,
+  type WarGridToolbarOptions,
+  type WarGridValidation,
+  type WarGridValidationOptions,
+  type WarGridFilterOptions,
+  type WarGridPaginationOptions,
+  type WarGridGroupingOptions,
+  type WarGridGrouping,
+  type FilterStore,
+  type Pagination,
+  type WarGridTree,
+  type WarGridTreeOptions,
   type WarGridOptions,
   type WarGridSelectionMode,
   type WarGridViewOptions,
 } from '@warlockcode/warui-core';
 
 export type {
+  WarGridActiveCellChangeDetail,
+  WarGridErrorDetail,
   WarGridCellClickDetail,
   WarGridCellEditDetail,
   WarGridColumn,
   WarGridFilterChangeDetail,
   WarGridFilterModel,
+  WarGridFilterOptions,
+  WarGridPaginationOptions,
+  WarGridDetailOptions,
+  WarGridContextMenu,
+  WarGridDetailPanels,
+  WarGridHeaderMenu,
+  WarGridStatusBarOptions,
+  WarGridToolbarOptions,
+  WarGridValidation,
+  WarGridValidationIssue,
+  WarGridValidationOptions,
+  WarGridGroupChangeDetail,
+  WarGridGroupDisplayRow,
+  WarGridGroupExpandChangeDetail,
+  WarGridGrouping,
+  WarGridGroupingOptions,
+  WarGridGroupingTexts,
+  WarGridTree,
+  WarGridTreeExpandChangeDetail,
+  WarGridTreeLine,
+  WarGridTreeOptions,
+  WarGridTreeTexts,
   WarGridOptions,
   WarGridPageChangeDetail,
   WarGridSelectionChangeDetail,
@@ -59,6 +99,12 @@ const WarGridBase = getWarGridClass();
  * @fires {CustomEvent<WarGridFilterChangeDetail>} war-filter-change - A column filter or the quick filter changed.
  * @fires {CustomEvent<WarGridPageChangeDetail>} war-page-change - Another page is shown.
  * @fires {CustomEvent<WarGridCellEditDetail>} war-cell-edit - An inline edit was committed.
+ * @fires {CustomEvent<WarGridActiveCellChangeDetail>} war-active-cell-change - The focused cell moved.
+ * @fires {CustomEvent<WarGridGroupChangeDetail>} war-group-change - The grouping columns changed.
+ * @fires {CustomEvent<WarGridGroupExpandChangeDetail>} war-group-expand-change - A group opened or closed.
+ * @fires {CustomEvent<WarGridTreeExpandChangeDetail>} war-tree-expand-change - A tree row opened or closed.
+ * @fires {CustomEvent<{ issues: readonly WarGridValidationIssue[] }>} war-validation-change - The validation issues changed.
+ * @fires {CustomEvent<WarGridErrorDetail>} war-error - The grid could not be built.
  * @cssprop --war-grid-bg - Background of the grid.
  * @cssprop --war-grid-fg - Text color.
  * @cssprop --war-grid-header-bg - Background of the header.
@@ -93,12 +139,44 @@ export class WarGrid extends WarGridBase {
   declare pageSize: number | undefined;
   /** Zero-based page shown when `pageSize` is set. */
   declare pageIndex: number;
+  /** Pagination options; setting them turns paging on. */
+  declare pagination: WarGridPaginationOptions | undefined;
+  /** Typed filters (operators, groups, set, fuzzy search) applied to the rows. */
+  declare filters: WarGridFilterOptions | undefined;
+  /** The pagination kit while paging is on. */
+  declare readonly paginationApi: Pagination | undefined;
+  /** The filter store while `filters` is set. */
+  declare readonly filterApi: FilterStore<WarGridRow> | undefined;
   /** Shows a filter box under every column header. */
   declare filterable: boolean;
   /** Filter text per column id. */
   declare filterModel: WarGridFilterModel;
   /** Keeps the rows where any cell contains this text. */
   declare quickFilter: string;
+  /** Groups the rows: group by, display mode, subtotals, aggregates, group rows. */
+  declare grouping: WarGridGroupingOptions | undefined;
+  /** The grouping kit while grouping is on: expand, collapse, group by, selection. */
+  declare readonly groupingApi: WarGridGrouping | undefined;
+  /** Shows the rows as a tree: parent ids or paths, lazy children, filtering, selection, aggregates. */
+  declare treeData: WarGridTreeOptions | undefined;
+  /** Master-detail: a panel under a row, filled by `render`. Works with or without `treeData`. */
+  declare detail: WarGridDetailOptions | undefined;
+  /** The tree kit while `treeData` or `detail` is set. */
+  declare readonly treeApi: WarGridTree | undefined;
+  /** The detail panels while `detail` is set. */
+  declare readonly detailApi: WarGridDetailPanels | undefined;
+  /** Cell, row and grid validators, warnings, summary and save policy. */
+  declare validation: WarGridValidationOptions | undefined;
+  /** Issues, `validate()`, `save()` and server errors while `validation` is set. */
+  declare readonly validationApi: WarGridValidation | undefined;
+  /** Toolbar above the grid: search, density, column chooser, your buttons. */
+  declare toolbar: WarGridToolbarOptions | undefined;
+  /** Status bar under the grid: row count, selection and aggregates. */
+  declare statusBar: boolean | WarGridStatusBarOptions | undefined;
+  /** Menu on each column header (right click or Shift+F10). */
+  declare headerMenu: WarGridHeaderMenu | undefined;
+  /** Context menu of the cells. */
+  declare contextMenu: WarGridContextMenu | undefined;
   /** Accessible name of the grid. */
   declare label: string | undefined;
   /** `light`, `dark` or `high-contrast`; `undefined` follows the page. */

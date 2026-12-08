@@ -15,7 +15,12 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'toGraphQL', description: 'Builds a constant operation document and a variables object.' },
+    {
+      kind: 'Function',
+      name: 'toGraphQL',
+      description:
+        'Builds a constant operation document and a variables object.',
+    },
   ],
   sources: {
     html: source,
@@ -28,20 +33,47 @@ export default {
     const grid = createPeopleGrid(500);
     const demo = mountGridDemo(target, { grid });
     const filters = { name: '', minAge: 0, limit: 25 };
-    demo.input('Name contains', { type: 'search' }, (t) => { filters.name = t; refresh(); });
-    demo.select('Minimum age', [['0', 'any'], ['30', '30'], ['40', '40']], (v) => { filters.minAge = Number(v); refresh(); });
+    demo.input('Name contains', { type: 'search' }, (t) => {
+      filters.name = t;
+      refresh();
+    });
+    demo.select(
+      'Minimum age',
+      [
+        ['0', 'any'],
+        ['30', '30'],
+        ['40', '40'],
+      ],
+      (v) => {
+        filters.minAge = Number(v);
+        refresh();
+      },
+    );
     grid.on('sortChanged', () => refresh());
     let convention: 'generic' | 'relay' = 'generic';
     const doc = demo.code('Operation document');
     const vars = demo.code('Variables');
     const hash = demo.output('Document hash', '', 'Translator');
     function refresh() {
-      const r = toGraphQL({ request: requestFromGrid(grid, filters) }, { columnMap: peopleColumnMap, rootField: 'people', convention });
+      const r = toGraphQL(
+        { request: requestFromGrid(grid, filters) },
+        { columnMap: peopleColumnMap, rootField: 'people', convention },
+      );
       doc.textContent = r.document;
       vars.textContent = JSON.stringify(r.variables, null, 2);
       hash.value = r.documentHash;
     }
-    demo.select('Convention', [['generic', 'Generic input objects'], ['relay', 'Relay connection']], (v) => { convention = v as typeof convention; refresh(); });
+    demo.select(
+      'Convention',
+      [
+        ['generic', 'Generic input objects'],
+        ['relay', 'Relay connection'],
+      ],
+      (v) => {
+        convention = v as typeof convention;
+        refresh();
+      },
+    );
     refresh();
   },
 } satisfies Example;

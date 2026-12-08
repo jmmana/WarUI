@@ -6,6 +6,7 @@ import {
 import type { CellSpan } from '../column-spans.js';
 import type { ColumnDef, GridApi } from '../create-grid.js';
 import { formatCellText } from '../local-data.js';
+import { defaultGridPagerTexts, type GridPagerTexts } from '../pager-view.js';
 import { ensureGridViewStyles } from './grid-view-styles.js';
 
 export type GridViewSelectionMode = 'none' | 'single' | 'multiple';
@@ -39,6 +40,15 @@ export interface GridViewTexts {
   readonly filterLabel: (header: string) => string;
   /** Accessible name of the pager of `<war-grid page-size>`. */
   readonly pagerLabel: string;
+  /** Pager button names: First, Previous, Next, Last. */
+  readonly pagerFirst: string;
+  readonly pagerPrevious: string;
+  readonly pagerNext: string;
+  readonly pagerLast: string;
+  /** Accessible name of a pager button, for example "First page". */
+  readonly pagerButton: GridPagerTexts['button'];
+  /** Text announced after each page change. */
+  readonly pagerStatus: GridPagerTexts['status'];
 }
 
 export const defaultGridViewTexts: GridViewTexts = {
@@ -63,6 +73,12 @@ export const defaultGridViewTexts: GridViewTexts = {
   hintSort: ['click a header to sort'],
   filterLabel: (header) => `Filter ${header}`,
   pagerLabel: 'Pagination',
+  pagerFirst: defaultGridPagerTexts.first,
+  pagerPrevious: defaultGridPagerTexts.previous,
+  pagerNext: defaultGridPagerTexts.next,
+  pagerLast: defaultGridPagerTexts.last,
+  pagerButton: defaultGridPagerTexts.button,
+  pagerStatus: defaultGridPagerTexts.status,
 };
 
 export interface GridViewOptions<TRow extends object> {

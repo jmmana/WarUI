@@ -1,9 +1,41 @@
 import type { Example } from '../../lib/examples.js';
 import { mountGridDemo } from './_demo/index.js';
 import { mountTreeDemo } from './_demo/tree-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { mountGridDemo } from './_demo/index.js';\nimport { mountTreeDemo } from './_demo/tree-demo.js';\n\n    const children = new Map<string, () => number>();\n    const { demo } = mountTreeDemo(target, {\n      detail: {\n        height: 230,\n        render(container, { rowId }) {\n          const child = mountGridDemo(container, {\n            label: `Tasks of ${rowId}`,\n            data: Array.from({ length: 12 }, (_, i) => ({ id: i, task: `Task ${i + 1}`, hours: (i * 5) % 9 })),\n            columns: [\n              { id: 'task', field: 'task', header: 'Task', width: 220, sortable: true },\n              { id: 'hours', field: 'hours', header: 'Hours', width: 120, sortable: true },\n            ],\n            height: 140,\n            hideStatus: true,\n          });\n          children.set(rowId, () => child.grid.getRowCount());\n          return {\n            destroy() {\n              children.delete(rowId);\n              child.destroy();\n            },\n          };\n        },\n      },\n    });\n    const out = demo.output('Open child grids', '0');\n    demo.button('Count child grids', () => (out.value = String(children.size)));";
+const snippet = `import {
+  defineWarGrid,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+warGrid.label = 'Orders';
+warGrid.rowData = [
+  { id: 'o1', parentId: undefined, name: 'Order 1' },
+  { id: 'o2', parentId: undefined, name: 'Order 2' },
+];
+warGrid.columns = [{ id: 'name', header: 'Order', width: 320 }];
+warGrid.treeData = { getParentId: (row: any) => row.parentId };
+// One child grid per open panel, with its own columns and sorting.
+warGrid.detail = {
+  height: 230,
+  render(container, { rowId }) {
+    const child = document.createElement('war-grid') as WarGridElement<any>;
+    child.label = \`Lines of \${rowId}\`;
+    child.height = 140;
+    child.rowData = Array.from({ length: 12 }, (_, i) => ({ id: i, task: \`Task \${i + 1}\`, hours: (i * 5) % 9 }));
+    child.columns = [
+      { id: 'task', field: 'task', header: 'Task', width: 220, sortable: true },
+      { id: 'hours', field: 'hours', header: 'Hours', width: 120, sortable: true },
+    ];
+    container.append(child);
+    return { destroy: () => child.remove() };
+  },
+};
+target.append(warGrid);
+`;
 
 export default {
   featureId: 'GRID-A17-F13',
@@ -18,31 +50,29 @@ export default {
     {
       kind: 'Option',
       name: 'masterDetail',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'detailGridOptions',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'getDetailRowData(params)',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'getDetailGridApi(rowId)',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const children = new Map<string, () => number>();
     const { demo } = mountTreeDemo(target, {

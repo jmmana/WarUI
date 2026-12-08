@@ -1,9 +1,40 @@
 import type { Example } from '../../lib/examples.js';
 import { renderProgressCell } from '@warlockcode/warui-core';
 import { mountGridDemo } from './_demo/index.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { renderProgressCell } from '@warlockcode/warui-core';\nimport { mountGridDemo } from './_demo/index.js';\n\n    const rows = Array.from({ length: 50 }, (_, i) => ({\n      id: i,\n      project: `Project ${i + 1}`,\n      done: i % 7 === 3 ? null : (i * 17) % 101,\n    }));\n    mountGridDemo(target, {\n      label: 'Projects',\n      data: rows,\n      columns: [\n        { id: 'project', field: 'project', header: 'Project', width: 180 },\n        { id: 'done', field: 'done', header: 'Completion', width: 260 },\n      ],\n      renderCell(host, row, columnId) {\n        if (columnId !== 'done') return false;\n        renderProgressCell(host, row.done, { label: `${row.project} completion` });\n        return true;\n      },\n    });";
+const snippet = `import {
+  defineWarGrid,
+  renderProgressCell,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const rows = Array.from({ length: 50 }, (_, i) => ({
+  id: i,
+  project: \`Project \${i + 1}\`,
+  done: i % 7 === 3 ? null : (i * 17) % 101,
+}));
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+warGrid.label = 'Projects';
+warGrid.rowData = rows;
+warGrid.columns = [
+  { id: 'project', field: 'project', header: 'Project', width: 180 },
+  { id: 'done', field: 'done', header: 'Completion', width: 260 },
+];
+warGrid.selectionMode = 'multiple';
+warGrid.viewOptions = {
+  renderCell(host, row, columnId) {
+    if (columnId !== 'done') return false;
+    renderProgressCell(host, row.done, {
+      label: \`\${row.project} completion\`,
+    });
+    return true;
+  },
+};
+target.append(warGrid);
+`;
 
 export default {
   featureId: 'GRID-A07-F12',
@@ -18,31 +49,29 @@ export default {
     {
       kind: 'Option',
       name: 'type',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: "'progress'",
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: 'min',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: 'max',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const rows = Array.from({ length: 50 }, (_, i) => ({
       id: i,

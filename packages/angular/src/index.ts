@@ -2,8 +2,7 @@ export const VERSION = '0.0.0';
 export { WarButton } from './generated/WarButton.js';
 export { WarCheckbox } from './generated/WarCheckbox.js';
 export { WarChip } from './generated/WarChip.js';
-export { WarGridComponent } from './war-grid.js';
-export { WarGridModule, WarGridViewComponent } from './war-grid-view.js';
+export { WarGridComponent, WarGridModule } from './war-grid.js';
 export {
   mergeWarGridOptions,
   provideWarGrid,
@@ -32,6 +31,11 @@ export {
 export { WarFileUploader } from './generated/WarFileUploader.js';
 export { WarDrawer } from './generated/WarDrawer.js';
 export { WarResultPage } from './generated/WarResultPage.js';
+export { WarGauge } from './generated/WarGauge.js';
+export { WarScrollArea } from './generated/WarScrollArea.js';
 export { WarSparkline } from './generated/WarSparkline.js';
 export { WarWindow } from './generated/WarWindow.js';
 export { WarWindowTaskbar } from './generated/WarWindowTaskbar.js';
+export { WarInputGroup } from './generated/WarInputGroup.js';
+export { WarRangeSlider } from './generated/WarRangeSlider.js';
+export { WarLightbox } from './generated/WarLightbox.js';

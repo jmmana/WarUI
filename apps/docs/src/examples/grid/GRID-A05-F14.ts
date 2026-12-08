@@ -1,4 +1,9 @@
-import { createMemoryViewStorage, fromSavedView, schemaFingerprint, toSavedView } from '@warlockcode/warui-core';
+import {
+  createMemoryViewStorage,
+  fromSavedView,
+  schemaFingerprint,
+  toSavedView,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 import { astFromGrid } from './_demo/query-state.js';
@@ -17,9 +22,21 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'toSavedView', description: 'Wraps a canonical AST in an envelope.' },
-    { kind: 'Function', name: 'fromSavedView', description: 'Validates an imported envelope and reports missing fields.' },
-    { kind: 'Function', name: 'createMemoryViewStorage', description: 'In-memory storage adapter; nothing leaves the page.' },
+    {
+      kind: 'Function',
+      name: 'toSavedView',
+      description: 'Wraps a canonical AST in an envelope.',
+    },
+    {
+      kind: 'Function',
+      name: 'fromSavedView',
+      description: 'Validates an imported envelope and reports missing fields.',
+    },
+    {
+      kind: 'Function',
+      name: 'createMemoryViewStorage',
+      description: 'In-memory storage adapter; nothing leaves the page.',
+    },
   ],
   sources: {
     html: source,
@@ -45,17 +62,33 @@ export default {
       json.textContent = JSON.stringify(view, null, 2);
       list.value = (await storage.list()).map((v) => v.name).join(', ');
     });
-    demo.toggle('Simulate schema change (rename field)', false, (on) => { renamed = on; });
+    demo.toggle('Simulate schema change (rename field)', false, (on) => {
+      renamed = on;
+    });
     demo.button('Load last view', async () => {
       const all = await storage.list();
       const last = all[all.length - 1];
-      if (!last) { result.value = 'Nothing saved'; return; }
-      const current = renamed ? ids.map((i) => (i === 'Name' ? 'FullName' : i)) : ids;
-      const r = fromSavedView(last, schemaFingerprint(current.map((id) => ({ id }))), current);
-      if (!r.ok) { result.value = 'Invalid view'; return; }
+      if (!last) {
+        result.value = 'Nothing saved';
+        return;
+      }
+      const current = renamed
+        ? ids.map((i) => (i === 'Name' ? 'FullName' : i))
+        : ids;
+      const r = fromSavedView(
+        last,
+        schemaFingerprint(current.map((id) => ({ id }))),
+        current,
+      );
+      if (!r.ok) {
+        result.value = 'Invalid view';
+        return;
+      }
       result.value = r.missingFields.length
         ? `Reconcile: ${r.missingFields.map((m) => m.field).join(', ')} missing`
-        : r.stale ? 'Schema changed' : 'Loaded';
+        : r.stale
+          ? 'Schema changed'
+          : 'Loaded';
       if (!r.missingFields.length) grid.setSort(r.ast.sort);
     });
   },

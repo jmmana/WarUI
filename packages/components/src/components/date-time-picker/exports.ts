@@ -22,5 +22,11 @@ export type {
   WarDateTimePickerShowValidation,
   WarDateTimePickerValidator,
 } from './war-date-time-picker.js';
+export type {
+  WarDateTimePickerBeforeSelection,
+  WarDateTimePickerSelection,
+  WarDateTimePickerSelectionSource,
+} from './multi-selection.js';
+export type { WarDateTimePickerYearRange } from './header-dropdowns.js';
 export { missingMessages } from './strings.js';
 export { resolveExpression } from './presets.js';

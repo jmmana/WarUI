@@ -141,7 +141,11 @@ export default {
         .map((m) => (m.revenue === null ? 'empty' : String(m.revenue)))
         .join(', ');
     };
-    const choose = (label: string, values: string[], set: (v: string) => void) =>
+    const choose = (
+      label: string,
+      values: string[],
+      set: (v: string) => void,
+    ) =>
       demo.select(
         label,
         values.map((v) => [v, v] as const),
@@ -151,16 +155,32 @@ export default {
         },
       );
     choose('Locale', ['en-US', 'de-DE', 'fr-FR', 'ja-JP'], (v) => (locale = v));
-    choose('Notation', ['standard', 'compact', 'scientific'], (v) => (notation = v));
-    choose('Negative style', ['minus', 'parentheses', 'red'], (v) => (negative = v));
-    demo.input('Min fraction digits', { type: 'number', min: '0', max: '20', value: '2' }, (v) => {
-      min = Number(v) || 0;
-      update();
-    });
-    demo.input('Max fraction digits', { type: 'number', min: '0', max: '20', value: '2' }, (v) => {
-      max = Number(v) || 0;
-      update();
-    });
+    choose(
+      'Notation',
+      ['standard', 'compact', 'scientific'],
+      (v) => (notation = v),
+    );
+    choose(
+      'Negative style',
+      ['minus', 'parentheses', 'red'],
+      (v) => (negative = v),
+    );
+    demo.input(
+      'Min fraction digits',
+      { type: 'number', min: '0', max: '20', value: '2' },
+      (v) => {
+        min = Number(v) || 0;
+        update();
+      },
+    );
+    demo.input(
+      'Max fraction digits',
+      { type: 'number', min: '0', max: '20', value: '2' },
+      (v) => {
+        max = Number(v) || 0;
+        update();
+      },
+    );
     demo.toggle('Use grouping', true, (on) => {
       useGrouping = on;
       update();

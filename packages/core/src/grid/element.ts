@@ -5,9 +5,55 @@ import {
   type GridApi,
   type GridOptions,
 } from './create-grid.js';
+import {
+  attachGroupKeys,
+  createGroupedGrid,
+  groupingHooks,
+  type GroupedGrid,
+  type WarGridGroupChangeDetail,
+  type WarGridGroupExpandChangeDetail,
+  type WarGridGrouping,
+  type WarGridGroupingOptions,
+} from './element-grouping.js';
+import {
+  attachTreeKeys,
+  createTreeBinding,
+  treeHooks,
+  type TreeBinding,
+  type WarGridDetailOptions,
+  type WarGridDetailPanels,
+  type WarGridTree,
+  type WarGridTreeExpandChangeDetail,
+  type WarGridTreeOptions,
+} from './element-tree.js';
+import {
+  mountChrome,
+  mountIssueSummary,
+  type WarGridContextMenu,
+  type WarGridHeaderMenu,
+  type WarGridStatusBarOptions,
+  type WarGridToolbarOptions,
+} from './element-chrome.js';
+import {
+  createElementValidation,
+  drawIssue,
+  type ElementValidation,
+  type WarGridValidation,
+  type WarGridValidationOptions,
+} from './element-validation.js';
 import { formatCellText } from './local-data.js';
 import { mountGridPager } from './pager-view.js';
-import { createPagination, type Pagination } from './pagination.js';
+import {
+  createFilterStore,
+  type FilterStore,
+  type FilterStoreOptions,
+} from './filter-kit.js';
+import {
+  createPagination,
+  type Pagination,
+  type PaginationOptions,
+} from './pagination.js';
+import type { AggregateSpec, GroupDisplayRow } from './row-grouping.js';
 import type { GridSort } from './state.js';
 import {
   defaultGridViewTexts,
@@ -19,6 +65,21 @@ import {
 
 type Row = Record<string, unknown>;
 
+/**
+ * Pagination options of `<war-grid>`: page size sizes, position and the other
+ * `createPagination` options. `pageSize` and `pageIndex` of the element win.
+ */
+export type WarGridPaginationOptions = Partial<
+  Omit<PaginationOptions, 'pagination' | 'pageIndex'>
+>;
+
+/**
+ * Filter store options of `<war-grid>`: typed operators, advanced groups, set
+ * filters, fuzzy quick search and an external predicate, from `createFilterStore`.
+ */
+export type WarGridFilterOptions<TRow extends object = Row> =
+  FilterStoreOptions<TRow>;
+
 export type WarGridSelectionMode = 'none' | 'single' | 'multiple';
 
 /** A column of `<war-grid>`: a core column plus what the element draws for it. */
@@ -27,6 +88,10 @@ export type WarGridColumn<TRow extends object = Row> = ColumnDef<TRow> & {
   readonly editable?: boolean;
   /** Keeps the column visible while the grid scrolls sideways. */
   readonly pinned?: 'left' | 'right';
+  /** Aggregate shown on group rows when `grouping` is set: `sum`, `avg`, `min`, `max`, `count`, `first`, `last`... */
+  readonly aggregate?: AggregateSpec;
+  /** Set false to keep the column out of grouping (no menu entry). */
+  readonly groupable?: boolean;
 };
 
 /**
@@ -97,6 +162,20 @@ export interface WarGridPageChangeDetail {
 export type WarGridCellEditDetail<TRow extends object = Row> =
   GridViewEdit<TRow>;
 
+/** Detail of the `war-active-cell-change` event; `null` when no cell is active. */
+export type WarGridActiveCellChangeDetail = {
+  /** -1 is the header row, which has no `rowId`. */
+  readonly rowIndex: number;
+  readonly colIndex: number;
+  readonly rowId: string | undefined;
+  readonly columnId: string;
+} | null;
+
+/** Detail of the `war-error` event. */
+export interface WarGridErrorDetail {
+  readonly message: string;
+}
+
 /** The `<war-grid>` element: a complete data grid over the headless WarGrid core. */
 export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   /** Columns with every core option. Wins over `config.columns`. */
@@ -123,14 +202,46 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   pageSize: number | undefined;
   /** Zero-based page shown when `pageSize` is set. */
   pageIndex: number;
+  /** Pagination options. Setting them turns paging on (25 rows per page unless `pageSize` says otherwise). */
+  pagination: WarGridPaginationOptions | undefined;
+  /** Typed filters (operators, groups, set, fuzzy search) applied to the rows. */
+  filters: WarGridFilterOptions<TRow> | undefined;
+  /** The pagination kit while paging is on. */
+  readonly paginationApi: Pagination | undefined;
+  /** The filter store while `filters` is set. */
+  readonly filterApi: FilterStore<TRow> | undefined;
   /** Shows a filter box under every column header. Attribute: `filterable`. */
   filterable: boolean;
+  /** Cell, row and grid validators, warnings, summary, save policy. */
+  validation: WarGridValidationOptions<TRow> | undefined;
+  /** Issues, `validate()`, `save()` and server errors while `validation` is set. */
+  readonly validationApi: WarGridValidation<TRow> | undefined;
+  /** Toolbar above the grid: search, density, column chooser, your buttons. */
+  toolbar: WarGridToolbarOptions | undefined;
+  /** Status bar under the grid: row count, selection and aggregates. */
+  statusBar: boolean | WarGridStatusBarOptions | undefined;
+  /** Menu on each column header (right click or Shift+F10). */
+  headerMenu: WarGridHeaderMenu | undefined;
+  /** Context menu of the cells. */
+  contextMenu: WarGridContextMenu | undefined;
   /** Filter text per column id: a row stays when each cell contains its text. */
   filterModel: WarGridFilterModel;
   /** Keeps the rows where any cell contains this text. Attribute: `quick-filter`. */
   quickFilter: string;
   /** `light`, `dark` or `high-contrast`; omit it to follow the page. Attribute: `theme`. */
   theme: string | undefined;
+  /** Groups the rows: group by, display mode, subtotals, aggregates, group rows. */
+  grouping: WarGridGroupingOptions<TRow> | undefined;
+  /** Shows the rows as a tree: parent ids or paths, lazy children, filtering, selection, aggregates. */
+  treeData: WarGridTreeOptions<TRow> | undefined;
+  /** Master-detail: a panel under a row, filled by `render`. Works with or without `treeData`. */
+  detail: WarGridDetailOptions | undefined;
+  /** The detail panels, while `detail` is set. */
+  readonly detailApi: WarGridDetailPanels | undefined;
+  /** The tree kit (expand, collapse, load, select), while `treeData` or `detail` is set. */
+  readonly treeApi: WarGridTree<TRow> | undefined;
+  /** The grouping kit (expand, collapse, group by, filter, selection), while grouping is on. */
+  readonly groupingApi: WarGridGrouping<TRow> | undefined;
   /** The headless grid behind the element, while connected. */
   readonly api: GridApi<TRow> | undefined;
   /** The renderer, while connected. */
@@ -176,14 +287,126 @@ function createClass(): CustomElementConstructor {
     private mode: string | undefined;
     private name: string | undefined;
     private reflecting = false;
+    private kept: ReturnType<GridApi<Row>['exportState']> | undefined;
     private filtering = false;
     private pagePx: number | undefined;
     private pageAt = 0;
     private pager: Pagination | undefined;
-    private filters = false;
+    private pageOpts: WarGridPaginationOptions | undefined;
+    private filterOpts: WarGridFilterOptions<Row> | undefined;
+    private store: FilterStore<Row> | undefined;
+    private showFilters = false;
     private model: Record<string, string> = {};
     private quick = '';
     private boxes = new Map<string, HTMLInputElement>();
+    private groupOpts: WarGridGroupingOptions<Row> | undefined;
+    private grouped: GroupedGrid<Row> | undefined;
+    private treeOpts: WarGridTreeOptions<Row> | undefined;
+    private detailOpts: WarGridDetailOptions | undefined;
+    private treed: TreeBinding<Row> | undefined;
+    private checks: WarGridValidationOptions<Row> | undefined;
+    private checking: ElementValidation<Row> | undefined;
+    private drawChecks: (() => void) | undefined;
+    private tools: WarGridToolbarOptions | undefined;
+    private status: boolean | WarGridStatusBarOptions | undefined;
+    private headMenu: WarGridHeaderMenu | undefined;
+    private cellMenu: WarGridContextMenu | undefined;
+
+    get validation(): WarGridValidationOptions<Row> | undefined {
+      return this.checks;
+    }
+    set validation(value: WarGridValidationOptions<Row> | undefined | null) {
+      if (sameShallow(this.checks, value ?? undefined)) return;
+      this.checks = value ?? undefined;
+      this.checking = this.checks && this.createChecks(this.checks);
+      this.remount();
+    }
+    get validationApi(): WarGridValidation<Row> | undefined {
+      return this.checking?.api;
+    }
+    get toolbar(): WarGridToolbarOptions | undefined {
+      return this.tools;
+    }
+    set toolbar(value: WarGridToolbarOptions | undefined | null) {
+      if (sameShallow(this.tools, value ?? undefined)) return;
+      this.tools = value ?? undefined;
+      this.remount();
+    }
+    get statusBar(): boolean | WarGridStatusBarOptions | undefined {
+      return this.status;
+    }
+    set statusBar(value: boolean | WarGridStatusBarOptions | undefined | null) {
+      const next = value ?? undefined;
+      if (
+        typeof next === 'object' && typeof this.status === 'object'
+          ? sameShallow(this.status, next)
+          : this.status === next
+      )
+        return;
+      this.status = next;
+      this.remount();
+    }
+    get headerMenu(): WarGridHeaderMenu | undefined {
+      return this.headMenu;
+    }
+    set headerMenu(value: WarGridHeaderMenu | undefined | null) {
+      if (this.headMenu === (value ?? undefined)) return;
+      this.headMenu = value ?? undefined;
+      this.remount();
+    }
+    get contextMenu(): WarGridContextMenu | undefined {
+      return this.cellMenu;
+    }
+    set contextMenu(value: WarGridContextMenu | undefined | null) {
+      if (this.cellMenu === (value ?? undefined)) return;
+      this.cellMenu = value ?? undefined;
+      this.remount();
+    }
+
+    private createChecks(
+      options: WarGridValidationOptions<Row>,
+    ): ElementValidation<Row> {
+      return createElementValidation<Row>(options, {
+        rows: () => {
+          const api = this.current;
+          if (!api || api.isDisposed()) return [];
+          return api.getState().rows.flatMap((row, index) => {
+            const id = this.idOf(row, index);
+            return id === undefined ? [] : [{ id, row }];
+          });
+        },
+        restore: (rowId, columnId, value) => {
+          const api = this.current;
+          const node = api?.getRowNode(rowId);
+          if (!api || !node) return;
+          const field =
+            api.getColumns().find((column) => column.id === columnId)?.field ??
+            columnId;
+          const rows = api.getState().rows.slice();
+          rows[node.index] = { ...node.data, [field]: value };
+          api.setRows(rows);
+        },
+        redraw: () => this.currentView?.refresh(),
+        changed: (issues) => {
+          this.drawChecks?.();
+          this.emit('war-validation-change', { issues });
+        },
+      });
+    }
+
+    private idOf(row: Row, index: number): string | undefined {
+      const api = this.current;
+      if (!api) return undefined;
+      const own = this.extra?.getRowId ?? this.cfg?.getRowId;
+      if (typeof own === 'function') return String(own(row, index));
+      const id = row['id'];
+      return String(
+        (typeof id === 'string' || typeof id === 'number') &&
+          api.getRowNode(String(id))?.data === row
+          ? id
+          : index,
+      );
+    }
 
     get config(): Partial<GridConfig<Row>> | undefined {
       return this.cfg;
@@ -311,13 +534,35 @@ function createClass(): CustomElementConstructor {
       this.pageAt = Math.max(0, Math.trunc(Number(value)) || 0);
       this.pager?.goToPage(this.pageAt);
     }
+    get pagination(): WarGridPaginationOptions | undefined {
+      return this.pageOpts;
+    }
+    set pagination(value: WarGridPaginationOptions | undefined | null) {
+      if (sameShallow(this.pageOpts, value ?? undefined)) return;
+      this.pageOpts = value ?? undefined;
+      this.remount();
+    }
+    get paginationApi(): Pagination | undefined {
+      return this.pager;
+    }
+    get filters(): WarGridFilterOptions<Row> | undefined {
+      return this.filterOpts;
+    }
+    set filters(value: WarGridFilterOptions<Row> | undefined | null) {
+      if (sameShallow(this.filterOpts, value ?? undefined)) return;
+      this.filterOpts = value ?? undefined;
+      this.rebuild();
+    }
+    get filterApi(): FilterStore<Row> | undefined {
+      return this.store;
+    }
     get filterable(): boolean {
-      return this.filters;
+      return this.showFilters;
     }
     set filterable(value: boolean) {
       const next = Boolean(value);
-      if (next === this.filters) return;
-      this.filters = next;
+      if (next === this.showFilters) return;
+      this.showFilters = next;
       this.reflect('filterable', next ? '' : undefined);
       this.remount();
     }
@@ -325,9 +570,12 @@ function createClass(): CustomElementConstructor {
       return { ...this.model };
     }
     set filterModel(value: WarGridFilterModel | undefined | null) {
-      this.model = {};
+      const next: Record<string, string> = {};
       for (const [id, text] of Object.entries(value ?? {}))
-        if (text) this.model[id] = String(text);
+        if (text) next[id] = String(text);
+      // Wrappers assign on every render: an equal model must not report a change.
+      if (sameShallow(this.model, next)) return;
+      this.model = next;
       for (const [id, box] of this.boxes) box.value = this.model[id] ?? '';
       this.applyFilter(true);
     }
@@ -340,6 +588,39 @@ function createClass(): CustomElementConstructor {
       this.quick = next;
       this.reflect('quick-filter', next || undefined);
       this.applyFilter(true);
+    }
+    get grouping(): WarGridGroupingOptions<Row> | undefined {
+      return this.groupOpts;
+    }
+    set grouping(value: WarGridGroupingOptions<Row> | undefined | null) {
+      if (sameShallow(this.groupOpts, value ?? undefined)) return;
+      this.groupOpts = value ?? undefined;
+      this.rebuild();
+    }
+    get treeData(): WarGridTreeOptions<Row> | undefined {
+      return this.treeOpts;
+    }
+    set treeData(value: WarGridTreeOptions<Row> | undefined | null) {
+      if (sameShallow(this.treeOpts, value ?? undefined)) return;
+      this.treeOpts = value ?? undefined;
+      this.rebuild();
+    }
+    get detail(): WarGridDetailOptions | undefined {
+      return this.detailOpts;
+    }
+    set detail(value: WarGridDetailOptions | undefined | null) {
+      if (sameShallow(this.detailOpts, value ?? undefined)) return;
+      this.detailOpts = value ?? undefined;
+      this.rebuild();
+    }
+    get detailApi(): WarGridDetailPanels | undefined {
+      return this.treed?.details;
+    }
+    get treeApi(): WarGridTree<Row> | undefined {
+      return this.treed?.kit;
+    }
+    get groupingApi(): WarGridGrouping<Row> | undefined {
+      return this.grouped?.kit;
     }
     get selectionMode(): WarGridSelectionMode {
       if (this.mode === '') return 'single';
@@ -383,8 +664,8 @@ function createClass(): CustomElementConstructor {
           this.remount();
         }
       } else if (name === 'filterable') {
-        if ((value !== null) !== this.filters) {
-          this.filters = value !== null;
+        if ((value !== null) !== this.showFilters) {
+          this.showFilters = value !== null;
           this.remount();
         }
       } else if (name === 'quick-filter') {
@@ -415,9 +696,19 @@ function createClass(): CustomElementConstructor {
         'selectionMode',
         'pageSize',
         'pageIndex',
+        'pagination',
+        'filters',
         'filterable',
         'filterModel',
         'quickFilter',
+        'grouping',
+        'treeData',
+        'detail',
+        'validation',
+        'toolbar',
+        'statusBar',
+        'headerMenu',
+        'contextMenu',
       ]) {
         if (Object.prototype.hasOwnProperty.call(this, name)) {
           const holder = this as unknown as Record<string, unknown>;
@@ -431,6 +722,11 @@ function createClass(): CustomElementConstructor {
     }
 
     disconnectedCallback(): void {
+      // Moving the element (or caching it, as Vue's KeepAlive does) must not
+      // lose the sorting and selection of the grid it created.
+      const grid = this.current;
+      if (grid && this.owned && !grid.isDisposed())
+        this.kept = grid.exportState({ include: ['query', 'selection'] });
       this.teardown();
     }
 
@@ -546,11 +842,18 @@ function createClass(): CustomElementConstructor {
             item.column !== undefined && item.text !== '',
         );
       const quick = this.quick.trim().toLowerCase();
+      if (this.grouped || this.treed) {
+        this.filterKit(byColumn, quick);
+        if (notify) this.emitFilter(grid);
+        return;
+      }
       const pipeline: Record<string, unknown> = {
         ...grid.getState().query.pipeline,
       };
       const had = this.filtering;
-      this.filtering = byColumn.length > 0 || quick !== '';
+      const store = this.store;
+      this.filtering =
+        byColumn.length > 0 || quick !== '' || store !== undefined;
       if (!had && !this.filtering) return;
       if (this.filtering)
         pipeline['filter'] = (row: Row) =>
@@ -558,16 +861,54 @@ function createClass(): CustomElementConstructor {
             this.textOf(row, column).includes(text),
           ) &&
           (quick === '' ||
-            columns.some((column) => this.textOf(row, column).includes(quick)));
+            columns.some((column) =>
+              this.textOf(row, column).includes(quick),
+            )) &&
+          (!store || store.test(row));
       else delete pipeline['filter'];
       grid.setPipeline(pipeline);
-      if (!notify) return;
+      if (notify) this.emitFilter(grid);
+    }
+
+    private emitFilter(grid: GridApi<Row>): void {
       const detail: WarGridFilterChangeDetail = {
         filterModel: { ...this.model },
         quickFilter: this.quick,
         rowCount: grid.getRowCount(),
       };
       this.emit('war-filter-change', detail);
+    }
+
+    /** With grouping or a tree, the kit filters the rows and rebuilds its structure. */
+    private filterKit(
+      byColumn: { column: ColumnDef<Row>; text: string }[],
+      quick: string,
+    ): void {
+      const kit = this.grouped?.kit ?? this.treed?.kit;
+      if (!kit) return;
+      const defs = this.definitions();
+      const text = (row: Row, id: string): string => {
+        const def = defs.find((item) => item.id === id);
+        const value = def?.valueGetter
+          ? def.valueGetter(row)
+          : row[typeof def?.field === 'string' ? def.field : id];
+        return (
+          def?.valueFormatter?.(value, row) ?? formatCellText(value)
+        ).toLowerCase();
+      };
+      const store = this.store;
+      this.filtering =
+        byColumn.length > 0 || quick !== '' || store !== undefined;
+      kit.setFilter(
+        byColumn.length || store
+          ? (row) =>
+              byColumn.every(({ column, text: wanted }) =>
+                text(row, column.id).includes(wanted),
+              ) &&
+              (!store || store.test(row))
+          : undefined,
+      );
+      kit.setQuickFilter(quick);
     }
 
     /** The filter box of a column; the same node on every redraw, so typing keeps focus. */
@@ -590,14 +931,17 @@ function createClass(): CustomElementConstructor {
     }
 
     private mountPager(grid: GridApi<Row>, view: GridView<Row>): void {
-      const size = this.pagePx;
-      if (size === undefined || grid.isDisposed()) return;
+      const own = this.pageOpts;
+      const size = this.pagePx ?? own?.paginationPageSize;
+      if ((size === undefined && !own) || grid.isDisposed()) return;
       const pager = createPagination(grid, {
+        ...own,
         pagination: true,
-        paginationPageSize: size,
+        ...(size !== undefined && { paginationPageSize: size }),
         pageIndex: this.pageAt,
         onPageChange: (page) => {
           this.pageAt = page.pageIndex;
+          own?.onPageChange?.(page);
           const detail: WarGridPageChangeDetail = { ...page };
           this.emit('war-page-change', detail);
         },
@@ -609,7 +953,17 @@ function createClass(): CustomElementConstructor {
       // The pager reports the row range; the footer keeps only its hints.
       view.element.classList.add('wg-paged');
       const texts = { ...defaultGridViewTexts, ...this.hooks?.texts };
-      const drawn = mountGridPager(host, pager, { label: texts.pagerLabel });
+      const drawn = mountGridPager(host, pager, {
+        label: texts.pagerLabel,
+        texts: {
+          first: texts.pagerFirst,
+          previous: texts.pagerPrevious,
+          next: texts.pagerNext,
+          last: texts.pagerLast,
+          button: texts.pagerButton,
+          status: texts.pagerStatus,
+        },
+      });
       const off = grid.subscribe(
         (state) => state.version,
         () => drawn.refresh(),
@@ -665,6 +1019,31 @@ function createClass(): CustomElementConstructor {
 
     private create(): GridApi<Row> {
       const definitions = this.definitions();
+      this.grouped = undefined;
+      this.treed = undefined;
+      if (this.groupOpts && (this.treeOpts || this.detailOpts))
+        throw new Error('grouping cannot be combined with treeData or detail');
+      if (this.treeOpts || this.detailOpts) {
+        this.treed = createTreeBinding<Row>({
+          rows: this.rows(),
+          columns: definitions,
+          getRowId: this.cfg?.getRowId,
+          tree: this.treeOpts,
+          detail: this.detailOpts,
+          doc: this.ownerDocument,
+        });
+        return this.treed.grid as unknown as GridApi<Row>;
+      }
+      if (this.groupOpts) {
+        const getRowId = this.cfg?.getRowId;
+        this.grouped = createGroupedGrid<Row>({
+          rows: this.rows(),
+          columns: definitions,
+          getRowId,
+          options: this.groupOpts,
+        });
+        return this.grouped.grid as unknown as GridApi<Row>;
+      }
       if (this.cfg) {
         const checked = validateConfig({
           ...this.cfg,
@@ -692,6 +1071,16 @@ function createClass(): CustomElementConstructor {
       if (!this.isConnected) return;
       this.teardown();
       this.filtering = false;
+      const own = this.filterOpts;
+      this.store = own
+        ? createFilterStore<Row>({
+            ...own,
+            onChange: (state) => {
+              this.applyFilter(true);
+              own.onChange?.(state);
+            },
+          })
+        : undefined;
       try {
         if (this.external) {
           this.current = this.external;
@@ -699,7 +1088,12 @@ function createClass(): CustomElementConstructor {
         } else {
           this.current = this.create();
           this.owned = true;
+          if (this.kept)
+            this.current.importState(this.kept, {
+              include: ['query', 'selection'],
+            });
         }
+        this.kept = undefined;
         this.mount();
       } catch (error) {
         this.fail(error);
@@ -751,12 +1145,64 @@ function createClass(): CustomElementConstructor {
         if (column.pinned) pinned[column.id] = column.pinned;
       const hasPinned = Object.keys(pinned).length > 0;
       const texts = { ...defaultGridViewTexts, ...hooks.texts };
-      if (!this.filters) this.boxes.clear();
+      if (!this.showFilters) this.boxes.clear();
+      const group = this.grouped;
+      const tree = this.treed;
+      const merged = (
+        tree
+          ? treeHooks(
+              this.ownerDocument,
+              tree,
+              this.treeOpts,
+              definitions as ColumnDef<Row>[],
+              hooks as never,
+              this.treeOpts !== undefined,
+            )
+          : group && this.groupOpts
+            ? groupingHooks(
+                this.ownerDocument,
+                group.kit,
+                this.groupOpts,
+                hooks as never,
+              )
+            : hooks
+      ) as WarGridViewOptions<Row>;
+      const checking = this.checking;
       const view = mountGridView<Row>(this, grid, {
         ...(editable.length > 0 && { editable }),
         ...(hasPinned && { pinned: () => pinned }),
-        ...hooks,
-        ...(this.filters && {
+        ...merged,
+        ...(checking && {
+          cellClass: (row: Row, columnId: string, value: unknown) => {
+            const id = this.idOf(row, grid.getState().rows.indexOf(row));
+            if (id === undefined)
+              return merged.cellClass?.(row, columnId, value);
+            const issue = checking.issueOf(id, columnId);
+            return [
+              merged.cellClass?.(row, columnId, value),
+              issue &&
+                (issue.severity === 'error' ? 'is-invalid' : 'is-warning'),
+              checking.api.isPending(id, columnId) && 'is-pending',
+            ]
+              .filter(Boolean)
+              .join(' ');
+          },
+          renderCell: (
+            host: HTMLElement,
+            row: Row,
+            columnId: string,
+            value: unknown,
+          ) => {
+            if (merged.renderCell?.(host, row, columnId, value)) return true;
+            const id = this.idOf(row, grid.getState().rows.indexOf(row));
+            const issue =
+              id === undefined ? undefined : checking.issueOf(id, columnId);
+            if (!issue) return false;
+            drawIssue(host, value, issue);
+            return true;
+          },
+        }),
+        ...(this.showFilters && {
           headerExtras: (columnId: string, index: number) => {
             const own = hooks.headerExtras?.(columnId, index);
             if (own) return own;
@@ -775,6 +1221,12 @@ function createClass(): CustomElementConstructor {
         onEdit: (edit) => {
           hooks.onEdit?.(edit);
           this.emit('war-cell-edit', edit);
+          void checking?.edited(
+            edit.rowId,
+            edit.columnId,
+            edit.newValue,
+            edit.oldValue,
+          );
         },
         onActiveCellChange: (cell) => {
           hooks.onActiveCellChange?.(cell);
@@ -782,6 +1234,8 @@ function createClass(): CustomElementConstructor {
         },
       });
       this.currentView = view;
+      if (group) this.bindGroups(group, view);
+      if (tree) this.bindTree(tree, view);
       const onClick = (event: Event) => this.onClick(event);
       view.gridElement.addEventListener('click', onClick);
       this.releases.push(() =>
@@ -791,6 +1245,99 @@ function createClass(): CustomElementConstructor {
       this.mountPager(grid, view);
       this.watch(grid);
       this.look();
+      this.mountExtras(view);
+    }
+
+    private mountExtras(view: GridView<Row>): void {
+      const element = this as unknown as WarGridElement<Row>;
+      this.releases.push(
+        mountChrome(element, {
+          toolbar: this.tools,
+          statusBar: this.status,
+          headerMenu: this.headMenu,
+          contextMenu: this.cellMenu,
+        }),
+      );
+      const checking = this.checking;
+      if (!checking) return;
+      if (this.checks?.summary) {
+        const summary = mountIssueSummary(element);
+        this.drawChecks = () => summary.draw(checking.api.getIssues());
+        this.drawChecks();
+        this.releases.push(() => {
+          this.drawChecks = undefined;
+          summary.destroy();
+        });
+      }
+      if (this.checks?.trigger === 'load')
+        queueMicrotask(() => {
+          if (this.currentView === view) void checking.validate();
+        });
+    }
+
+    /** Keeps the grid in step with the kit and reports its changes as events. */
+    private bindGroups(group: GroupedGrid<Row>, view: GridView<Row>): void {
+      const kit = group.kit;
+      const offs = [
+        kit.on('changed', () => {
+          const before = this.current;
+          if (!before || before.isDisposed() || this.currentView !== view)
+            return;
+          const next = group.sync(
+            before as unknown as GridApi<GroupDisplayRow<Row>>,
+          ) as unknown as GridApi<Row>;
+          if (next === before) return;
+          this.unwatch();
+          this.current = next;
+          view.setGrid(next);
+          this.watch(next);
+          before.dispose();
+        }),
+        kit.on('groupingChanged', (event) => {
+          if (!event.groupBy) return;
+          queueMicrotask(() => {
+            const detail: WarGridGroupChangeDetail = {
+              groupBy: kit.getGroupBy(),
+            };
+            this.emit('war-group-change', detail);
+          });
+        }),
+        kit.on('groupExpandedChanged', (event) => {
+          const detail: WarGridGroupExpandChangeDetail = {
+            path: event.path,
+            expanded: event.expanded,
+          };
+          this.emit('war-group-expand-change', detail);
+        }),
+        attachGroupKeys(view.gridElement, kit, () => view.getActiveCell()),
+      ];
+      this.releases.push(() => {
+        for (const off of offs) off();
+      });
+    }
+
+    private bindTree(tree: TreeBinding<Row>, view: GridView<Row>): void {
+      const first = this.definitions()[0]?.id ?? 'id';
+      tree.bind((rowId, columnId) => void view.focusRow(rowId, columnId));
+      const emit =
+        (expanded: boolean) =>
+        (event: { rowId: string; level: number; source: string }) => {
+          const detail: WarGridTreeExpandChangeDetail = {
+            rowId: event.rowId,
+            expanded,
+            level: event.level,
+            source: event.source as WarGridTreeExpandChangeDetail['source'],
+          };
+          this.emit('war-tree-expand-change', detail);
+        };
+      const offs = [
+        tree.kit.on('rowExpanded', emit(true)),
+        tree.kit.on('rowCollapsed', emit(false)),
+        attachTreeKeys(view.gridElement, tree, first, view),
+      ];
+      this.releases.push(() => {
+        for (const off of offs) off();
+      });
     }
 
     private indexOf(rowId: string): number {
@@ -850,6 +1397,8 @@ function sameColumns(
 /** Drops what only the element understands before the core validates the column. */
 function coreColumn(column: WarGridColumn<Row>): ColumnDef<Row> {
   const copy: Record<string, unknown> = { ...column };
+  delete copy['aggregate'];
+  delete copy['groupable'];
   delete copy['editable'];
   delete copy['pinned'];
   return copy as unknown as ColumnDef<Row>;

@@ -16,7 +16,12 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'createProjectionPlanner', description: 'Opt-in planner with requiredFields and renderer dependencies.' },
+    {
+      kind: 'Function',
+      name: 'createProjectionPlanner',
+      description:
+        'Opt-in planner with requiredFields and renderer dependencies.',
+    },
   ],
   sources: {
     html: source,
@@ -29,15 +34,35 @@ export default {
     const grid = createPeopleGrid(500);
     const demo = mountGridDemo(target, { grid });
     const columns = [
-      { id: 'Id', field: 'id' }, { id: 'Name', field: 'name' }, { id: 'Age', field: 'age' },
-      { id: 'Company', field: 'company', dependsOn: ['id'] }, { id: 'Registered', field: 'registered' }, { id: 'Email', field: 'email', dependsOn: ['name'] },
+      { id: 'Id', field: 'id' },
+      { id: 'Name', field: 'name' },
+      { id: 'Age', field: 'age' },
+      { id: 'Company', field: 'company', dependsOn: ['id'] },
+      { id: 'Registered', field: 'registered' },
+      { id: 'Email', field: 'email', dependsOn: ['name'] },
     ];
-    const planner = createProjectionPlanner({ columns, requiredFields: ['id'] });
-    const fields = demo.output('Projected fields', planner.getProjectedFields().join(','), 'Projection');
+    const planner = createProjectionPlanner({
+      columns,
+      requiredFields: ['id'],
+    });
+    const fields = demo.output(
+      'Projected fields',
+      planner.getProjectedFields().join(','),
+      'Projection',
+    );
     const log = demo.log('Projection changes');
     const visible = new Set(columns.map((c) => c.id));
-    planner.onProjectionChange((c) => { fields.value = c.fields.join(','); log.add(`added: ${c.added.join(',') || '-'} removed: ${c.removed.join(',') || '-'}`); });
+    planner.onProjectionChange((c) => {
+      fields.value = c.fields.join(',');
+      log.add(
+        `added: ${c.added.join(',') || '-'} removed: ${c.removed.join(',') || '-'}`,
+      );
+    });
     for (const col of ['Age', 'Company', 'Email'])
-      demo.toggle(`Show ${col}`, true, (on) => { if (on) visible.add(col); else visible.delete(col); planner.setVisibleColumns([...visible]); });
+      demo.toggle(`Show ${col}`, true, (on) => {
+        if (on) visible.add(col);
+        else visible.delete(col);
+        planner.setVisibleColumns([...visible]);
+      });
   },
 } satisfies Example;

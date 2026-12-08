@@ -1,7 +1,11 @@
 import { createStateKit } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountGridDemo } from './_demo/index.js';
-import { createDemoKit, createStateGrid, type FilterModelHolder } from './_demo/state-demo.js';
+import {
+  createDemoKit,
+  createStateGrid,
+  type FilterModelHolder,
+} from './_demo/state-demo.js';
 
 const source = `const state = kit.getState();
 const other = createStateKit(freshGrid);
@@ -17,8 +21,16 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'getState', description: 'Returns plain JSON for the included slices.' },
-    { kind: 'Function', name: 'setState', description: 'Applies a state once and reports through onStateRestored.' },
+    {
+      kind: 'Function',
+      name: 'getState',
+      description: 'Returns plain JSON for the included slices.',
+    },
+    {
+      kind: 'Function',
+      name: 'setState',
+      description: 'Applies a state once and reports through onStateRestored.',
+    },
   ],
   sources: {
     html: source,
@@ -32,22 +44,42 @@ export default {
     const demo = mountGridDemo(target, { grid });
     const holder: FilterModelHolder = { model: {}, quick: '' };
     let kit = createDemoKit(grid, holder);
-    const remount = () => { kit.dispose(); grid = createStateGrid(); demo.setGrid(grid); holder.model = {}; holder.quick = ''; kit = createDemoKit(grid, holder); };
+    const remount = () => {
+      kit.dispose();
+      grid = createStateGrid();
+      demo.setGrid(grid);
+      holder.model = {};
+      holder.quick = '';
+      kit = createDemoKit(grid, holder);
+    };
     void remount;
     const json = demo.code('Captured state');
     const result = demo.output('Restore result', '', 'State');
     let captured: unknown;
-    demo.button('Capture state', () => { captured = kit.getState(); json.textContent = JSON.stringify(captured, null, 2); result.value = 'Captured'; });
-    demo.button('Remount with defaults', () => { remount(); result.value = 'Fresh grid'; });
+    demo.button('Capture state', () => {
+      captured = kit.getState();
+      json.textContent = JSON.stringify(captured, null, 2);
+      result.value = 'Captured';
+    });
+    demo.button('Remount with defaults', () => {
+      remount();
+      result.value = 'Fresh grid';
+    });
     demo.button('Apply captured state', () => {
-      if (!captured) { result.value = 'Capture first'; return; }
+      if (!captured) {
+        result.value = 'Capture first';
+        return;
+      }
       const r = kit.setState(captured);
-      result.value = r.applied ? `Restored (${r.issues.length} issues)` : 'Rejected';
+      result.value = r.applied
+        ? `Restored (${r.issues.length} issues)`
+        : 'Rejected';
     });
     demo.button('Apply to same grid', () => {
       const before = grid.getState().version;
       kit.setState(kit.getState());
-      result.value = grid.getState().version === before ? 'No change' : 'Changed';
+      result.value =
+        grid.getState().version === before ? 'No change' : 'Changed';
     });
   },
 } satisfies Example;
