@@ -45,7 +45,7 @@ afterEach(() => {
 const wait = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function open(id: string) {
-  const module = (await import(`../examples/date-time-picker/${id}.ts`)) as {
+  const module = (await import(`../examples/date-picker/${id}.ts`)) as {
     default: Example;
   };
   const target = document.createElement('div');
