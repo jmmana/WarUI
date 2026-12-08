@@ -36,6 +36,13 @@ export interface WarDropdownItem {
   /** Section heading for items that share a group. */
   group?: string;
   pinned?: boolean;
+  /** Danger styling, the same as `tone: 'danger'`. */
+  destructive?: boolean;
+  /** Marked as the current choice without being a checkbox or radio. */
+  selected?: boolean;
+  /** Asked before the item runs, by elements that guard actions. */
+  confirmMessage?: string;
+  hidden?: boolean;
 }
 export type WarDropdownLayout = 'list' | 'drilldown' | 'cascade' | 'tree';
 export type WarDropdownIndicator = 'check' | 'bar' | 'dot';
@@ -965,7 +972,9 @@ export class WarDropdown extends WarPopover {
           role=${role}
           id=${`item-${item.id}`}
           data-id=${item.id}
-          data-item-tone=${item.tone ?? nothing}
+          data-item-tone=${item.tone ?? (item.destructive ? 'danger' : nothing)}
+          ?data-selected=${!!item.selected}
+          aria-current=${item.selected ? 'true' : nothing}
           ?data-active=${common.active}
           tabindex=${common.active && this.focusMode === 'roving' ? '0' : '-1'}
           aria-checked=${common.checked}
