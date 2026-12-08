@@ -15,10 +15,10 @@ export const palettes = {
   mono: [100, 72, 50, 32].map((share) => mix('primary', share)),
 } as const;
 
-export function ruleFor(
+export function ruleFor<T extends WarBarChartColorRule>(
   value: number,
-  rules: readonly WarBarChartColorRule[],
-): WarBarChartColorRule | undefined {
+  rules: readonly T[],
+): T | undefined {
   return rules.find((rule) => {
     const [low, high] = Array.isArray(rule.value)
       ? rule.value
@@ -32,16 +32,22 @@ export function ruleFor(
   });
 }
 
-export type Pattern = 'diagonal' | 'dots' | 'horizontal';
+export type Pattern =
+  'diagonal' | 'dots' | 'horizontal' | 'vertical' | 'backslash' | 'grid';
 
 export function renderPattern(id: string, kind: Pattern, color: string) {
+  const turn = { diagonal: 45, backslash: -45, vertical: 90 }[kind as string];
   return svg`<pattern id=${id} width="8" height="8" patternUnits="userSpaceOnUse"
-    patternTransform=${kind === 'diagonal' ? 'rotate(45)' : 'rotate(0)'}>
+    patternTransform="rotate(${turn ?? 0})">
     <rect width="8" height="8" style="fill:${color}"></rect>
     ${
       kind === 'dots'
         ? svg`<circle class="pattern-ink" cx="4" cy="4" r="2"></circle>`
-        : svg`<rect class="pattern-ink" width="8" height="3"></rect>`
+        : svg`<rect class="pattern-ink" width="8" height="3"></rect>${
+            kind === 'grid'
+              ? svg`<rect class="pattern-ink" width="3" height="8"></rect>`
+              : ''
+          }`
     }
   </pattern>`;
 }

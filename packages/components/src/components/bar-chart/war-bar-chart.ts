@@ -5,6 +5,7 @@ import {
   type CSSResultGroup,
   type PropertyValues,
 } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -14,9 +15,36 @@ import { renderTooltipBody, type TooltipRow } from './bar-chart-tooltip.js';
 import { renderLegend } from './bar-chart-legend.js';
 import { palettes, renderPattern, ruleFor } from './bar-chart-encoding.js';
 import { barChartStyles } from './bar-chart-styles.js';
+import {
+  classPatterns,
+  color,
+  encodeBars,
+  type Encoded,
+} from './bar-chart-conditional.js';
+import { barMotion, degradeTier, staggerRank } from './bar-chart-animation.js';
+import { dateLabel, isRtl, pseudo, translate } from './bar-chart-i18n.js';
+import {
+  download,
+  fileName,
+  printSvg,
+  toCsv,
+  toJsonText,
+  toPng,
+  toSvgText,
+} from './bar-chart-export.js';
+import { ZoomController } from './bar-chart-zoom.js';
+import { DrillController } from './bar-chart-drill.js';
 import { barLayout, readPath, type BarShape } from './bar-chart-layout.js';
 import type {
   WarBarChartAccessor,
+  WarBarChartAnimation,
+  WarBarChartEncoding,
+  WarBarChartExport,
+  WarBarChartMessages,
+  WarBarChartState,
+  WarBarChartDrilldown,
+  WarBarChartViewport,
+  WarBarChartZoom,
   WarBarChartBarEvent,
   WarBarChartBaselineLine,
   WarBarChartBreakpoint,
@@ -91,6 +119,18 @@ const json = {
  * @attr {string} layout - `grouped`, `stacked`, `percent` or `overlapped`.
  * @attr {number} corner-radius - Radius of the bar corners.
  * @attr {number} baseline - Value the bars grow from. Default 0.
+ * @fires war-animation-start - The first bar started to move.
+ * @fires war-animation-end - Every bar settled.
+ * @fires war-animation-degrade - Detail has `tier` and `count`.
+ * @fires war-export - Cancel to stop an export; detail has `format`.
+ * @fires war-export-end - The export finished.
+ * @fires war-export-error - Detail has `format` and `error`.
+ * @fires war-viewport-change - Detail has `previous` and `viewport`.
+ * @fires war-before-drill-down - Cancel to stay on the level.
+ * @fires war-drill-down - Detail has `datum`, `category` and `depth`.
+ * @fires war-drill-up - Detail has `previousDepth` and `depth`.
+ * @fires war-drill-error - Loading children failed.
+ * @fires war-drill-through - A leaf was clicked while drill-down is on.
  * @csspart stack-total - Total of one stack.
  * @csspart axis-title - Title of an axis.
  * @cssprop --war-barchart-axis-label-color - Tick label color.
@@ -109,6 +149,22 @@ const json = {
  */
 export class WarBarChart extends WarElement {
   static override properties = {
+    animation: { attribute: false },
+    encoding: { attribute: false },
+    numberOptions: { attribute: false },
+    dateOptions: { attribute: false },
+    numberingSystem: { attribute: 'numbering-system' },
+    textDirection: { attribute: 'text-direction' },
+    messages: { attribute: false },
+    catalogs: { attribute: false },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale' },
+    localeSort: { attribute: 'locale-sort' },
+    valueFormatter: { attribute: false },
+    exportOptions: { attribute: false },
+    zoom: { attribute: false },
+    viewport: { attribute: false },
+    drilldown: { attribute: false },
+    notice: { state: true },
     data: { converter: json },
     series: { converter: json },
     categoryKey: { attribute: 'category-key' },
@@ -393,8 +449,376 @@ export class WarBarChart extends WarElement {
   private warned = '';
   private observer: ResizeObserver | undefined;
 
+  /** Motion options; `false` disables every animation. */
+  declare animation: WarBarChartAnimation | false | undefined;
+  /** Colors, patterns and emphasis derived from the values. */
+  declare encoding: WarBarChartEncoding | undefined;
+  private styles_ = new Map<string, Encoded>();
+  private moving = 0;
+  private degraded = 0;
+
+  /** Freezes the running animations. */
+  pauseAnimations(): void {
+    this.animations().forEach((a) => a.pause());
+  }
+  resumeAnimations(): void {
+    this.animations().forEach((a) => a.play());
+  }
+  /** Jumps every animation to its final frame. */
+  finishAnimations(): void {
+    this.animations().forEach((a) => a.finish());
+  }
+  private animations(): Animation[] {
+    return (
+      this.renderRoot.querySelector('svg')?.getAnimations?.({
+        subtree: true,
+      }) ?? []
+    );
+  }
+
+  private motionStart = (): void => {
+    if (this.moving++ === 0) this.emit('animation-start', {});
+  };
+  private motionEnd = (): void => {
+    if (this.moving > 0 && --this.moving === 0) this.emit('animation-end', {});
+  };
+
+  private renderEncodingLegend() {
+    const encoding = this.encoding;
+    if (!encoding?.legend) return nothing;
+    if (encoding.scale) {
+      const values = this.shapes.map((s) => s.value);
+      const [low, high] = encoding.scale.domain ?? [
+        Math.min(...values),
+        Math.max(...values),
+      ];
+      const stops = (
+        encoding.scale.colors ?? ['token:surface', 'token:primary']
+      ).map(color);
+      return html`<div class="scale-key">
+        <i style="background:linear-gradient(to right,${stops.join(',')})"></i>
+        <span
+          >${[low, (low + high) / 2, high].map(
+            (v) => html`<b>${this.format(v)}</b>`,
+          )}</span
+        >
+      </div>`;
+    }
+    const classes = new Map<string, Encoded>();
+    for (const style of this.styles_.values())
+      if (style.label) classes.set(style.label, style);
+    return html`<ul class="class-key">
+      ${[...classes].map(
+        ([label, style]) =>
+          html`<li>
+            <span class="swatch" style="background:${style.color}"></span
+            >${label}
+          </li>`,
+      )}
+    </ul>`;
+  }
+
+  /** Extra `Intl.NumberFormat` options: units, notation, digits. */
+  declare numberOptions: Intl.NumberFormatOptions | undefined;
+  /** Formats ISO date categories. */
+  declare dateOptions: Intl.DateTimeFormatOptions | undefined;
+  /** Numbering system, such as `arab` or `thai`. */
+  declare numberingSystem: string | undefined;
+  declare textDirection: 'ltr' | 'rtl' | 'auto' | undefined;
+  /** Replaces built-in strings. */
+  declare messages: WarBarChartMessages | undefined;
+  /** Strings per locale or language. */
+  declare catalogs: Record<string, WarBarChartMessages> | undefined;
+  declare pseudoLocale: boolean;
+  /** Order categories with the collation rules of the locale. */
+  declare localeSort: 'asc' | 'desc' | undefined;
+  declare valueFormatter:
+    ((value: number, context: { locale: string }) => string) | undefined;
+  /** Toolbar and file settings of the exports. */
+  declare exportOptions: WarBarChartExport | undefined;
+
+  private header(): string[] {
+    return [
+      String(this.categoryKey),
+      ...this.seriesList.map((_, i) => this.seriesLabel(i)),
+    ];
+  }
+
+  private exportRows(): WarBarChartRow[] {
+    return this.exportOptions?.scope === 'visible' ? this.rows : this.allRows;
+  }
+
+  /** CSV of the processed data. */
+  toCSV(): string {
+    return toCsv(this.header(), this.exportRows(), this.exportOptions);
+  }
+  /** JSON of the processed data. */
+  toJSONText(): string {
+    return toJsonText(this.header(), this.exportRows());
+  }
+  /** Standalone SVG of the drawing on screen. */
+  toSVG(): string {
+    return toSvgText(this.renderRoot.querySelector('svg')!, this.exportOptions);
+  }
+  /** The chart in a format, without downloading it. */
+  async toBlob(format: 'png' | 'svg' | 'csv' | 'json'): Promise<Blob> {
+    if (format === 'png') return toPng(this.toSVG(), this.exportOptions?.scale);
+    const [body, type] =
+      format === 'svg'
+        ? [this.toSVG(), 'image/svg+xml']
+        : format === 'csv'
+          ? [this.toCSV(), 'text/csv;charset=utf-8']
+          : [this.toJSONText(), 'application/json'];
+    return new Blob([body], { type });
+  }
+
+  /** Runs one toolbar action. Resolves to false when cancelled or failed. */
+  async exportChart(
+    format:
+      'png' | 'svg' | 'csv' | 'json' | 'copy' | 'copy-data' | 'print' | 'share',
+  ): Promise<boolean> {
+    if (!this.emit('export', { format }, { cancelable: true })) return false;
+    try {
+      const name = (extension: string) =>
+        fileName(this.exportOptions ?? {}, this.label, extension);
+      if (format === 'copy')
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'image/png': this.toBlob('png') }),
+        ]);
+      else if (format === 'copy-data')
+        await navigator.clipboard.writeText(
+          toCsv(this.header(), this.exportRows(), {
+            ...this.exportOptions,
+            delimiter: '\t',
+          }),
+        );
+      else if (format === 'print') printSvg(this.toSVG(), this.label);
+      else if (format === 'share') {
+        const file = new File([await this.toBlob('png')], name('png'), {
+          type: 'image/png',
+        });
+        if (navigator.canShare?.({ files: [file] }))
+          await navigator.share({ files: [file], title: this.label });
+        else download(file, file.name);
+      } else download(await this.toBlob(format), name(format));
+      this.announce('exported');
+      this.emit('export-end', { format });
+      return true;
+    } catch (error) {
+      this.announce('exportFailed');
+      this.emit('export-error', { format, error: String(error) });
+      return false;
+    }
+  }
+
+  /** Everything the user changed, as plain JSON. */
+  getState(): WarBarChartState {
+    return {
+      viewport: this.zoomer.enabled ? this.zoomer.view : undefined,
+      drill: this.getDrillPath(),
+      hidden: [...this.hiddenSeries],
+      selected: [...this.selectedKeys],
+    };
+  }
+  async setState(state: WarBarChartState): Promise<void> {
+    if (state.drill) await this.setDrillPath(state.drill);
+    if (state.hidden) this.hiddenSeries = [...state.hidden];
+    if (state.selected) this.selectedKeys = [...state.selected];
+    if (state.viewport) this.viewport = { ...state.viewport };
+  }
+
+  private renderExportTools() {
+    const items = this.exportOptions?.toolbar;
+    if (!items?.length) return nothing;
+    return html`<div class="tools export">
+      ${items.map((item) =>
+        typeof item === 'string'
+          ? html`<button
+              type="button"
+              data-export=${item}
+              @click=${() => this.exportChart(item)}
+            >
+              ${this.text(item)}
+            </button>`
+          : html`<button type="button" @click=${item.run}>
+              ${item.label}
+            </button>`,
+      )}
+    </div>`;
+  }
+
+  /** Category zoom and pan options. */
+  declare zoom: WarBarChartZoom | undefined;
+  /** Visible window of categories. */
+  declare viewport: WarBarChartViewport | undefined;
+  /** Drill-down options for hierarchical data. */
+  declare drilldown: WarBarChartDrilldown | undefined;
+  declare notice: string;
+  private allRows: WarBarChartRow[] = [];
+
+  private readonly zoomer = new ZoomController(this.zoomHost());
+  private readonly driller = new DrillController(this.drillHost());
+
+  private zoomHost() {
+    const chart = () => this;
+    return {
+      get zoom() {
+        return chart().zoom;
+      },
+      get viewport() {
+        return chart().viewport;
+      },
+      set viewport(view) {
+        chart().viewport = view;
+      },
+      get total() {
+        return chart().allRows.length;
+      },
+      get horizontalBars() {
+        return chart().direct === 'horizontal';
+      },
+      get mirrored() {
+        return chart().mirrored;
+      },
+      announce: (key: string) => this.announce(key),
+      emit: (name: string, detail: unknown) => this.emit(name, detail),
+      requestUpdate: () => this.requestUpdate(),
+    };
+  }
+
+  private drillHost() {
+    const chart = () => this;
+    return {
+      get drilldown() {
+        return chart().drilldown;
+      },
+      get categoryKey() {
+        return chart().categoryKey;
+      },
+      get rootData() {
+        return chart().data;
+      },
+      emit: (
+        name: string,
+        detail: unknown,
+        options?: { cancelable: boolean },
+      ) => this.emit(name, detail, options),
+      announce: (key: string, values?: Record<string, unknown>) =>
+        this.announce(key, values),
+      changed: () => {
+        this.viewport = undefined;
+        this.hovered = undefined;
+        this.active = '';
+        this.requestUpdate();
+      },
+    };
+  }
+
+  /** Locale from the property, else the closest `lang`. */
+  private get tongue(): string {
+    return this.locale || this.closest('[lang]')?.getAttribute('lang') || '';
+  }
+
+  private get mirrored(): boolean {
+    if (this.textDirection === 'auto') return isRtl(this.tongue);
+    return (this.textDirection ?? this.direction) === 'rtl';
+  }
+
+  /** Text of a built-in string. */
+  private text(key: string, values: Record<string, unknown> = {}): string {
+    const text = translate(
+      key,
+      values,
+      this.tongue,
+      this.catalogs,
+      this.messages,
+    );
+    return this.pseudoLocale ? pseudo(text) : text;
+  }
+
+  private announce(key: string, values?: Record<string, unknown>): void {
+    this.notice = this.text(key, values);
+  }
+
+  /** Visible window of categories. */
+  getViewport(): WarBarChartViewport {
+    return this.zoomer.view;
+  }
+  setViewport(view: WarBarChartViewport): void {
+    this.zoomer.set(view);
+  }
+  /** Factor above 1 zooms out, below 1 zooms in. */
+  zoomBy(factor: number): void {
+    this.zoomer.by(factor);
+  }
+  panBy(categories: number): void {
+    this.zoomer.pan(categories);
+  }
+  resetZoom(): void {
+    this.zoomer.reset();
+  }
+  zoomBack(): void {
+    this.zoomer.back();
+  }
+  zoomForward(): void {
+    this.zoomer.forward();
+  }
+
+  /** Opens the children of a category on screen. */
+  drillDown(category: string): Promise<boolean> {
+    const row = this.allRows.find((r) => r.category === category);
+    return row ? this.driller.down(row.datum) : Promise.resolve(false);
+  }
+  async drillUp(): Promise<boolean> {
+    const moved = this.driller.to(this.driller.depth - 1);
+    await this.updateComplete;
+    return moved;
+  }
+  drillTo(depth: number): boolean {
+    return this.driller.to(depth);
+  }
+  /** Category names from the root, serialisable for deep links. */
+  getDrillPath(): string[] {
+    return this.driller.path.map((level) => level.name);
+  }
+  setDrillPath(names: string[]): Promise<void> {
+    return this.driller.open(names);
+  }
+  clearDrillCache(): void {
+    this.driller.invalidate();
+  }
+
+  private get level() {
+    return this.driller.depth
+      ? this.drilldown?.levels?.[this.driller.depth - 1]
+      : undefined;
+  }
+
+  private renderZoomButtons() {
+    if (!this.zoomer.enabled || !this.zoom?.buttons) return nothing;
+    const button = (key: string, symbol: string, run: () => void) =>
+      html`<button
+        type="button"
+        data-zoom=${key}
+        aria-label=${this.text(key)}
+        title=${this.text(key)}
+        @click=${run}
+      >
+        ${symbol}
+      </button>`;
+    return html`<div class="tools">
+      ${button('zoomIn', '+', () => this.zoomBy(0.8))}
+      ${button('zoomOut', '−', () => this.zoomBy(1.25))}
+      ${button('previous', '‹', () => this.zoomBack())}
+      ${button('next', '›', () => this.zoomForward())}
+      ${this.zoomer.changed ? button('reset', '⟲', () => this.resetZoom()) : nothing}
+    </div>`;
+  }
+
   constructor() {
     super();
+    this.notice = '';
+    this.pseudoLocale = false;
     this.data = [];
     this.series = [];
     this.categoryKey = 'category';
@@ -545,8 +969,11 @@ export class WarBarChart extends WarElement {
   }
 
   private clickBar(shape: BarShape, event: Event): void {
+    if (this.zoomer.dragged) return;
     const detail = this.barEvent(shape);
     this.emit('bar-click', detail);
+    if (this.driller.enabled && this.drilldown?.trigger !== 'dblclick')
+      void this.driller.down(shape.datum);
     if (this.selectionMode === 'none') return;
     const { ctrlKey, metaKey, shiftKey } = event as MouseEvent;
     if (this.selectedKeys.includes(detail.key)) this.deselect(detail.key);
@@ -587,9 +1014,9 @@ export class WarBarChart extends WarElement {
 
   private process() {
     return processData({
-      data: this.data,
-      categoryKey: this.categoryKey,
-      valueKey: this.valueKey,
+      data: this.driller.data,
+      categoryKey: this.level?.categoryKey ?? this.categoryKey,
+      valueKey: this.level?.valueKey ?? this.valueKey,
       series: this.series ?? [],
       seriesField: this.seriesField,
       valueFields: this.valueFields,
@@ -607,8 +1034,18 @@ export class WarBarChart extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('data') || changed.has('series')) this.hovered = undefined;
+    if (changed.has('data') && this.driller.depth) this.driller.refresh();
     const { rows, series, warnings } = this.process();
-    this.rows = rows;
+    if (this.localeSort) {
+      const collator = new Intl.Collator(this.tongue || undefined, {
+        numeric: true,
+      });
+      const sign = this.localeSort === 'desc' ? -1 : 1;
+      rows.sort((a, b) => sign * collator.compare(a.category, b.category));
+    }
+    this.allRows = rows;
+    const { start, end } = this.zoomer.view;
+    this.rows = this.zoomer.enabled ? rows.slice(start, end) : rows;
     this.items = series;
     this.warnings = warnings;
     if (changed.has('series'))
@@ -621,6 +1058,15 @@ export class WarBarChart extends WarElement {
 
   /** Moves the tooltip under the bar top when it does not fit above it. */
   protected override updated(): void {
+    const tier = degradeTier(
+      this.shapes.length,
+      (this.animation || undefined)?.threshold,
+    );
+    if (tier !== this.degraded) {
+      this.degraded = tier;
+      if (tier)
+        this.emit('animation-degrade', { tier, count: this.shapes.length });
+    }
     const position = this.legend && this.legendOptions.position;
     if (position) this.dataset.legend = position;
     else delete this.dataset.legend;
@@ -657,10 +1103,12 @@ export class WarBarChart extends WarElement {
     const match = [...(this.breakpoints ?? [])]
       .sort((a, b) => a.maxWidth - b.maxWidth)
       .find((point) => width <= point.maxWidth);
-    return match?.orientation ?? this.orientation;
+    return match?.orientation ?? this.level?.orientation ?? this.orientation;
   }
 
   private format(value: number): string {
+    if (this.valueFormatter)
+      return this.valueFormatter(value, { locale: this.tongue });
     const normalized = this.shareMode !== 'none';
     const options: Intl.NumberFormatOptions =
       (this.numberFormat === 'compact' || this.compact) && !normalized
@@ -670,9 +1118,11 @@ export class WarBarChart extends WarElement {
           : this.numberFormat === 'currency'
             ? { style: 'currency', currency: this.currency }
             : {};
-    return new Intl.NumberFormat(this.locale || undefined, options).format(
-      value,
-    );
+    return new Intl.NumberFormat(this.tongue || undefined, {
+      ...options,
+      ...(normalized ? {} : this.numberOptions),
+      numberingSystem: this.numberingSystem,
+    }).format(value);
   }
 
   private get seriesList(): WarBarChart['series'] {
@@ -699,6 +1149,8 @@ export class WarBarChart extends WarElement {
   }
 
   private colorOf(shape: BarShape): string {
+    const encoded = this.styles_.get(shape.id)?.color;
+    if (encoded) return encoded;
     const own =
       this.barColor?.(
         shape.datum,
@@ -722,7 +1174,10 @@ export class WarBarChart extends WarElement {
 
   private categoryText(index: number): string {
     const raw = this.rawCategory(index);
-    return this.categoryFormatter?.(raw, index) ?? raw;
+    return (
+      this.categoryFormatter?.(raw, index) ??
+      (this.dateOptions ? dateLabel(raw, this.tongue, this.dateOptions) : raw)
+    );
   }
 
   private tooltipValue(shape: BarShape): string {
@@ -757,6 +1212,7 @@ export class WarBarChart extends WarElement {
       return;
     }
     if (event.key === 'Escape') {
+      if (this.driller.depth) this.driller.to(this.driller.depth - 1);
       this.hovered = undefined;
       return;
     }
@@ -907,7 +1363,27 @@ export class WarBarChart extends WarElement {
     );
   }
 
+  private patternKeys(): string[] {
+    return [
+      ...new Set(
+        [...this.styles_.keys()].flatMap((id) => {
+          const style = this.styles_.get(id)!;
+          if (!style.pattern) return [];
+          const shape = this.shapes.find((s) => s.id === id)!;
+          return [`${style.pattern} ${this.colorOf(shape)}`];
+        }),
+      ),
+    ];
+  }
+
   private fillOf(shape: BarShape): string {
+    const pattern = this.styles_.get(shape.id)?.pattern;
+    if (pattern) {
+      const at = this.patternKeys().indexOf(
+        `${pattern} ${this.colorOf(shape)}`,
+      );
+      return `url(#${this.uid}-e${at})`;
+    }
     return this.seriesList[shape.series]?.pattern
       ? `url(#${this.uid}-p${shape.series})`
       : this.colorOf(shape);
@@ -918,7 +1394,14 @@ export class WarBarChart extends WarElement {
       item.pattern
         ? renderPattern(`${this.uid}-p${i}`, item.pattern, this.seriesColor(i))
         : nothing,
-    )}</defs>`;
+    )}${this.patternKeys().map((key, i) => {
+      const [kind, ...color] = key.split(' ');
+      return renderPattern(
+        `${this.uid}-e${i}`,
+        kind as 'dots',
+        color.join(' '),
+      );
+    })}</defs>`;
   }
 
   private renderSeriesLegend() {
@@ -1037,14 +1520,53 @@ export class WarBarChart extends WarElement {
     return `M${x + tl},${y}H${x + w - tr}Q${x + w},${y} ${x + w},${y + tr}V${y + h - br}Q${x + w},${y + h} ${x + w - br},${y + h}H${x + bl}Q${x},${y + h} ${x},${y + h - bl}V${y + tl}Q${x},${y} ${x + tl},${y}Z`;
   }
 
+  private barLook(shape: BarShape): string {
+    const style = this.styles_.get(shape.id);
+    if (!style) return '';
+    return [
+      style.opacity === undefined ? '' : `opacity:${style.opacity};`,
+      style.filter ? `filter:${style.filter};` : '',
+      style.outline ? 'stroke:var(--war-color-on-surface);stroke-width:2;' : '',
+    ].join('');
+  }
+
+  private encodingLines(): number[] {
+    const { lines, threshold, bands } = this.encoding ?? {};
+    if (!lines) return [];
+    const edges = (bands ?? []).flatMap((b) => [b.from, b.to]);
+    return [...new Set([threshold?.value, ...edges])].filter(
+      (v): v is number => v !== undefined,
+    );
+  }
+
   override render() {
     const side = this.legend ? this.legendOptions.position : undefined;
     const beside = side === 'left' || side === 'right' ? 140 : 0;
     const width = this.width || Math.max(80, (this.measured || 600) - beside);
     const height = this.boxHeight;
     const categoryAxis = this.categoryAxis ?? {};
-    const valueAxis = this.valueAxis ?? {};
+    let valueAxis = this.valueAxis ?? {};
+    if (this.zoomer.enabled && this.zoom?.autoFitValue === false) {
+      const all = this.allRows.flatMap((row) =>
+        this.isStacked
+          ? [row.values.reduce<number>((sum, v) => sum + (v ?? 0), 0)]
+          : row.values.map((v) => v ?? 0),
+      );
+      valueAxis = {
+        min: Math.min(this.baseline, ...all),
+        max: Math.max(this.baseline, ...all),
+        ...valueAxis,
+      };
+    }
     const horizontal = this.direct === 'horizontal';
+    let categoryOptions = categoryAxis;
+    const rtl = this.mirrored;
+    if (rtl && horizontal)
+      valueAxis = { ...valueAxis, reverse: !valueAxis.reverse };
+    else if (rtl) {
+      valueAxis = { position: 'end', ...valueAxis };
+      categoryOptions = { ...categoryAxis, reverse: !categoryAxis.reverse };
+    }
     const tickText = (value: number) =>
       `${valueAxis.prefix ?? ''}${this.valueTickFormatter?.(value) ?? this.format(value)}${valueAxis.suffix ?? ''}`;
     const shown = this.seriesList
@@ -1066,7 +1588,8 @@ export class WarBarChart extends WarElement {
               readPath((row as WarBarChartRow).datum, s.lowKey!),
       ),
       stackOrder: this.stackOrder,
-      categoryAxis,
+      categoryAxis: categoryOptions,
+      categoryEnd: rtl && horizontal,
       valueAxis,
       padding: this.padding,
       gapRatio: this.categoryGapRatio,
@@ -1098,6 +1621,15 @@ export class WarBarChart extends WarElement {
       id: `${shape.category}-${shown[shape.series]!}`,
       datum: this.rows[shape.category]!.datum,
     }));
+    this.styles_ = this.encoding
+      ? encodeBars(this.shapes, this.encoding, this.isStacked)
+      : new Map<string, Encoded>();
+    if (this.encoding?.patterns) classPatterns(this.styles_);
+    const tier = degradeTier(
+      this.shapes.length,
+      (this.animation || undefined)?.threshold,
+    );
+    const values = this.shapes.map((shape) => shape.value);
     const { plot, ticks, scale, band, bandStart } = layout;
     const base = scale(Math.max(layout.low, this.baseline));
     const valueSide = valueAxis.position === 'end';
@@ -1119,7 +1651,9 @@ export class WarBarChart extends WarElement {
       : this.shapes[0]?.id;
     const hoveredShape = this.shapes.find((s) => s.id === this.hovered);
 
-    return html`<svg
+    return html`${this.driller.render((key) => this.text(key))}
+      ${this.renderZoomButtons()} ${this.renderExportTools()}
+      <svg
         part="svg"
         role="group"
         aria-labelledby="${this.uid}-title"
@@ -1131,6 +1665,20 @@ export class WarBarChart extends WarElement {
         width=${width}
         height=${height}
         viewBox="0 0 ${width} ${height}"
+        class=${this.zoomer.enabled ? 'zoomable' : ''}
+        @animationstart=${this.motionStart}
+        @animationend=${this.motionEnd}
+        @animationcancel=${this.motionEnd}
+        @wheel=${{ handleEvent: this.zoomer.wheel, passive: false }}
+        @pointerdown=${this.zoomer.down}
+        @pointermove=${this.zoomer.move}
+        @pointerup=${this.zoomer.up}
+        @pointercancel=${this.zoomer.up}
+        @keydown=${this.zoomer.key}
+        @dblclick=${(event: Event) => {
+          if (!(event.target as Element).classList.contains('bar'))
+            this.zoomer.reset();
+        }}
         @pointerleave=${() => {
           if (!this.pinned) this.hovered = undefined;
         }}
@@ -1167,13 +1715,17 @@ export class WarBarChart extends WarElement {
           ${this.rows.map((_, i) => {
             if (i % every) return nothing;
             const at = bandStart(i) + band / 2;
-            const x = horizontal ? plot.x - 6 : at;
+            const x = !horizontal
+              ? at
+              : rtl
+                ? plot.x + plot.width + 6
+                : plot.x - 6;
             const y = horizontal ? at : plot.y + plot.height + 16;
             const turn = horizontal ? 0 : (categoryAxis.rotation ?? 0);
             return svg`<text class="category-tick" part="tick"
               x=${x} y=${y}
               transform=${turn ? `rotate(${turn} ${x} ${y})` : nothing}
-              text-anchor=${horizontal || turn < 0 ? 'end' : turn > 0 ? 'start' : 'middle'}
+              text-anchor=${horizontal ? (rtl ? 'start' : 'end') : turn < 0 ? 'end' : turn > 0 ? 'start' : 'middle'}
               dominant-baseline=${horizontal ? 'middle' : 'auto'}>${
                 this.fit(this.categoryText(i)) === this.categoryText(i)
                   ? nothing
@@ -1206,16 +1758,24 @@ export class WarBarChart extends WarElement {
               : nothing
           }
         </g>
-        ${this.shapes.map(
-          (shape) =>
-            svg`<path class="bar ${this.isDim(shape, hoveredShape) ? 'dim' : ''} ${
+        ${repeat(
+          this.shapes,
+          (shape) => `${this.rawCategory(shape.category)}|${shape.series}`,
+          (shape, index) =>
+            svg`<path class="bar ${
+              this.driller.canDrill(shape.datum) ? 'drillable' : ''
+            } ${this.isDim(shape, hoveredShape) ? 'dim' : ''} ${
               this.selectedKeys.includes(this.barEvent(shape).key)
                 ? 'selected'
                 : ''
             }" part="bar" role="img" data-id=${shape.id}
               aria-label=${
                 this.barLabelFormatter?.(this.barEvent(shape)) ??
-                `${this.categoryText(shape.category)}, ${this.seriesLabel(shape.series)}: ${this.tooltipValue(shape)}`
+                `${this.categoryText(shape.category)}, ${this.seriesLabel(shape.series)}: ${this.tooltipValue(shape)}${
+                  this.styles_.get(shape.id)?.label
+                    ? `, ${this.styles_.get(shape.id)!.label}`
+                    : ''
+                }`
               }
               aria-pressed=${
                 this.selectionMode === 'none'
@@ -1225,8 +1785,30 @@ export class WarBarChart extends WarElement {
               tabindex=${shape.id === current ? 0 : -1}
               d=${this.barPath(shape)}
               x=${shape.x} y=${shape.y} width=${shape.width} height=${shape.height}
-              style="fill:${this.fillOf(shape)}"
-              @dblclick=${() => this.emit('bar-dblclick', this.barEvent(shape))}
+              style="fill:${this.fillOf(shape)};${this.barLook(shape)}${barMotion(
+                {
+                  options: this.noAnimation ? false : this.animation,
+                  series: (
+                    this.seriesList[shape.series] as {
+                      animation?: WarBarChartAnimation;
+                    }
+                  ).animation,
+                  horizontal,
+                  tier,
+                  rank: staggerRank(
+                    index,
+                    this.shapes.length,
+                    shape.value,
+                    values,
+                    (this.animation || undefined)?.order,
+                  ),
+                },
+              )}transform-origin:${horizontal ? base : 0}px ${horizontal ? 0 : base}px"
+              @dblclick=${() => {
+                this.emit('bar-dblclick', this.barEvent(shape));
+                if (this.drilldown?.trigger === 'dblclick')
+                  void this.driller.down(shape.datum);
+              }}
               @contextmenu=${(event: Event) => {
                 if (
                   !this.emit('bar-contextmenu', this.barEvent(shape), {
@@ -1257,6 +1839,14 @@ export class WarBarChart extends WarElement {
               @keydown=${(event: KeyboardEvent) => this.onKeydown(event, shape)}></path>`,
         )}
         <g aria-hidden="true">
+          ${this.encodingLines().map(
+            (value) =>
+              svg`<line class="threshold-line"
+                x1=${horizontal ? scale(value) : plot.x}
+                x2=${horizontal ? scale(value) : plot.x + plot.width}
+                y1=${horizontal ? plot.y : scale(value)}
+                y2=${horizontal ? plot.y + plot.height : scale(value)}></line>`,
+          )}
           ${
             this.zeroValueDisplay === 'none'
               ? nothing
@@ -1286,8 +1876,23 @@ export class WarBarChart extends WarElement {
           }
         </g>
         ${this.showValues || this.dataLabels ? this.renderValueLabels() : nothing}
+        ${
+          this.zoomer.brush
+            ? svg`<rect class="brush"
+                x=${horizontal ? plot.x : plot.x + this.zoomer.brush[0] * plot.width}
+                y=${horizontal ? plot.y + this.zoomer.brush[0] * plot.height : plot.y}
+                width=${horizontal ? plot.width : (this.zoomer.brush[1] - this.zoomer.brush[0]) * plot.width}
+                height=${horizontal ? (this.zoomer.brush[1] - this.zoomer.brush[0]) * plot.height : plot.height}></rect>`
+            : nothing
+        }
       </svg>
-      ${this.renderTooltip()}
+      ${this.zoomer.render(
+        this.allRows.map((row) =>
+          row.values.reduce<number>((sum, v) => sum + (v ?? 0), 0),
+        ),
+        (key) => this.text(key),
+      )}
+      ${this.renderTooltip()} ${this.renderEncodingLegend()}
       ${this.legend ? this.renderSeriesLegend() : nothing}
       ${
         this.tableToggle
@@ -1297,12 +1902,13 @@ export class WarBarChart extends WarElement {
               aria-expanded=${String(this.showDataTable)}
               @click=${() => (this.showDataTable = !this.showDataTable)}
             >
-              ${this.showDataTable ? 'Hide data table' : 'Show data table'}
+              ${this.text(this.showDataTable ? 'hideTable' : 'showTable')}
             </button>`
           : nothing
       }
       ${this.showDataTable ? this.renderTable() : nothing}
-      <p class="sr">${this.summary()}</p>`;
+      <p class="sr">${this.summary()}</p>
+      <p class="sr" role="status">${this.notice}</p>`;
   }
 }
 

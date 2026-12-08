@@ -90,6 +90,22 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public bool? NoAnimation { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Description { get; set; }
+    [Parameter] public JsonElement? Animation { get; set; }
+    [Parameter] public JsonElement? Encoding { get; set; }
+    [Parameter] public JsonElement? NumberOptions { get; set; }
+    [Parameter] public JsonElement? DateOptions { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? TextDirection { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? Catalogs { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? LocaleSort { get; set; }
+    [Parameter] public JsonElement? ValueFormatter { get; set; }
+    [Parameter] public JsonElement? ExportOptions { get; set; }
+    [Parameter] public JsonElement? Zoom { get; set; }
+    [Parameter] public JsonElement? Viewport { get; set; }
+    [Parameter] public JsonElement? Drilldown { get; set; }
+    [Parameter] public string? Notice { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSeriesVisibility { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBarClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBarDblclick { get; set; }
@@ -99,6 +115,18 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataWarning { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAnimationStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAnimationEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAnimationDegrade { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnExport { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnExportEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnExportError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeDrillDown { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDrillDown { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDrillUp { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDrillError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDrillThrough { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -135,6 +163,11 @@ public partial class WarBarChart : IAsyncDisposable
         ["no-animation"] = NoAnimation,
         ["label"] = Label,
         ["description"] = Description,
+        ["numbering-system"] = NumberingSystem,
+        ["text-direction"] = TextDirection,
+        ["pseudo-locale"] = PseudoLocale,
+        ["locale-sort"] = LocaleSort,
+        ["notice"] = Notice,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -154,6 +187,18 @@ public partial class WarBarChart : IAsyncDisposable
                 ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
                 ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-data-warning"] = nameof(ReceiveOnDataWarning),
+                ["war-animation-start"] = nameof(ReceiveOnAnimationStart),
+                ["war-animation-end"] = nameof(ReceiveOnAnimationEnd),
+                ["war-animation-degrade"] = nameof(ReceiveOnAnimationDegrade),
+                ["war-export"] = nameof(ReceiveOnExport),
+                ["war-export-end"] = nameof(ReceiveOnExportEnd),
+                ["war-export-error"] = nameof(ReceiveOnExportError),
+                ["war-viewport-change"] = nameof(ReceiveOnViewportChange),
+                ["war-before-drill-down"] = nameof(ReceiveOnBeforeDrillDown),
+                ["war-drill-down"] = nameof(ReceiveOnDrillDown),
+                ["war-drill-up"] = nameof(ReceiveOnDrillUp),
+                ["war-drill-error"] = nameof(ReceiveOnDrillError),
+                ["war-drill-through"] = nameof(ReceiveOnDrillThrough),
             });
         }
 
@@ -233,6 +278,22 @@ public partial class WarBarChart : IAsyncDisposable
             ["noAnimation"] = NoAnimation,
             ["label"] = Label,
             ["description"] = Description,
+            ["animation"] = Animation,
+            ["encoding"] = Encoding,
+            ["numberOptions"] = NumberOptions,
+            ["dateOptions"] = DateOptions,
+            ["numberingSystem"] = NumberingSystem,
+            ["textDirection"] = TextDirection,
+            ["messages"] = Messages,
+            ["catalogs"] = Catalogs,
+            ["pseudoLocale"] = PseudoLocale,
+            ["localeSort"] = LocaleSort,
+            ["valueFormatter"] = ValueFormatter,
+            ["exportOptions"] = ExportOptions,
+            ["zoom"] = Zoom,
+            ["viewport"] = Viewport,
+            ["drilldown"] = Drilldown,
+            ["notice"] = Notice,
         });
     }
 
@@ -288,6 +349,78 @@ public partial class WarBarChart : IAsyncDisposable
     public async Task ReceiveOnDataWarning(JsonElement detail)
     {
         await OnDataWarning.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAnimationStart(JsonElement detail)
+    {
+        await OnAnimationStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAnimationEnd(JsonElement detail)
+    {
+        await OnAnimationEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAnimationDegrade(JsonElement detail)
+    {
+        await OnAnimationDegrade.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnExport(JsonElement detail)
+    {
+        await OnExport.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnExportEnd(JsonElement detail)
+    {
+        await OnExportEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnExportError(JsonElement detail)
+    {
+        await OnExportError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnViewportChange(JsonElement detail)
+    {
+        await OnViewportChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeDrillDown(JsonElement detail)
+    {
+        await OnBeforeDrillDown.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDrillDown(JsonElement detail)
+    {
+        await OnDrillDown.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDrillUp(JsonElement detail)
+    {
+        await OnDrillUp.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDrillError(JsonElement detail)
+    {
+        await OnDrillError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDrillThrough(JsonElement detail)
+    {
+        await OnDrillThrough.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

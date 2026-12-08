@@ -98,6 +98,8 @@ export function barLayout(input: {
   stacks: readonly (string | undefined)[];
   stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
   horizontal: boolean;
+  /** Category labels of horizontal bars sit on the right. */
+  categoryEnd?: boolean;
   width: number;
   height: number;
   ratio: number;
@@ -211,12 +213,21 @@ export function barLayout(input: {
   const valueTitle = valueAxis.title ? 18 : 0;
   const categoryTitle = categoryAxis.title ? 18 : 0;
   const atEnd = valueAxis.position === 'end';
+  const flip = horizontal && input.categoryEnd;
   const startRoom = horizontal
-    ? labels + categoryTitle
+    ? flip
+      ? 40
+      : labels + categoryTitle
     : atEnd
       ? 8
       : labels + valueTitle;
-  const endRoom = horizontal ? 40 : atEnd ? labels + valueTitle : 8;
+  const endRoom = horizontal
+    ? flip
+      ? labels + categoryTitle
+      : 40
+    : atEnd
+      ? labels + valueTitle
+      : 8;
   const bottomRoom =
     (rotated ? 64 : 24) + (horizontal ? valueTitle : categoryTitle);
   const left = startRoom + (pad.left ?? 0);
