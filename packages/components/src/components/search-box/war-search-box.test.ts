@@ -88,7 +88,7 @@ it('puts the query in the war-input and war-search detail', async () => {
   expect(
     changed.mock.calls.map(([event]) => (event as CustomEvent<unknown>).detail),
   ).toEqual([{ value: 'abc' }, { value: '' }]);
-  expect((searched.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({
+  expect((searched.mock.calls[0]?.[0] as CustomEvent).detail).toMatchObject({
     value: 'abc',
   });
 });

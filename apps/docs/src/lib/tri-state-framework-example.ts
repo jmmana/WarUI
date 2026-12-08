@@ -7,7 +7,11 @@ type Spec = {
   title: string;
   text: string;
   api: Api[];
-  setup: (c: WarTriStateCheckbox, t: HTMLElement, r: () => void) => void | Promise<void>;
+  setup: (
+    c: WarTriStateCheckbox,
+    t: HTMLElement,
+    r: () => void,
+  ) => void | Promise<void>;
 };
 
 const states = ['unchecked', 'indeterminate', 'checked'] as const;
@@ -37,19 +41,30 @@ const specs: Spec[] = [
   {
     title: 'Plain custom element',
     text: 'Use the element declaratively or with document.createElement, and listen to war-change.',
-    api: [['<war-tri-state-checkbox>, registerWarTriStateCheckbox()', 'Zero-dependency custom element with a configurable tag prefix.']],
+    api: [
+      [
+        '<war-tri-state-checkbox>, registerWarTriStateCheckbox()',
+        'Zero-dependency custom element with a configurable tag prefix.',
+      ],
+    ],
     setup(c, t, r) {
       cycle(c, t, r);
       logEvents(c, t, ['war-change']);
       action(t, 'registerWarTriStateCheckbox()', () => {
-        pre(t).textContent = `tag: ${customElements.get('war-tri-state-checkbox') ? 'war-tri-state-checkbox' : 'unregistered'}`;
+        pre(t).textContent =
+          `tag: ${customElements.get('war-tri-state-checkbox') ? 'war-tri-state-checkbox' : 'unregistered'}`;
       });
     },
   },
   {
     title: 'Native form participation',
     text: 'The element joins a form: FormData, validity, reset and disabled all work.',
-    api: [['name, value, required, validity, formResetCallback()', 'Form-associated custom element behaviour.']],
+    api: [
+      [
+        'name, value, required, validity, formResetCallback()',
+        'Form-associated custom element behaviour.',
+      ],
+    ],
     setup(c, t, r) {
       const form = t.ownerDocument.createElement('form');
       c.name = 'access';
@@ -73,7 +88,12 @@ const specs: Spec[] = [
   {
     title: 'React wrapper',
     text: 'Bind state with useState, use refs for focus(), and read onChange details.',
-    api: [['@warlockcode/warui-react WarTriStateCheckbox', 'Typed React wrapper with ref and onChange.']],
+    api: [
+      [
+        '@warlockcode/warui-react WarTriStateCheckbox',
+        'Typed React wrapper with ref and onChange.',
+      ],
+    ],
     setup(c, t, r) {
       const code = pre(t);
       code.textContent = `import { useRef, useState } from 'react';\nimport { WarTriStateCheckbox } from '@warlockcode/warui-react';\n\nconst ref = useRef(null);\nconst [state, setState] = useState('indeterminate');\n<WarTriStateCheckbox ref={ref} state={state} label="Access" onChange={(e) => setState(e.detail.state)} />`;
@@ -85,9 +105,15 @@ const specs: Spec[] = [
   {
     title: 'Angular standalone and forms',
     text: 'A standalone Angular wrapper emits change and input events and plugs into forms.',
-    api: [['@warlockcode/warui-angular war-tri-state-checkbox-angular', 'Standalone component with change and input outputs.']],
+    api: [
+      [
+        '@warlockcode/warui-angular war-tri-state-checkbox-angular',
+        'Standalone component with change and input outputs.',
+      ],
+    ],
     setup(c, t, r) {
-      pre(t).textContent = `import { WarTriStateCheckbox } from '@warlockcode/warui-angular';\n\n<war-tri-state-checkbox-angular [state]="state()" label="Access" (change)="state.set($event.detail.state)" />`;
+      pre(t).textContent =
+        `import { WarTriStateCheckbox } from '@warlockcode/warui-angular';\n\n<war-tri-state-checkbox-angular [state]="state()" label="Access" (change)="state.set($event.detail.state)" />`;
       cycle(c, t, r);
       const o = pre(t);
       c.addEventListener('war-change', () => {
@@ -102,9 +128,15 @@ const specs: Spec[] = [
   {
     title: 'Vue 3 binding',
     text: 'The Vue wrapper keeps props and emitted events in sync with the element.',
-    api: [['@warlockcode/warui-vue WarTriStateCheckbox', 'Typed Vue wrapper with change and input events.']],
+    api: [
+      [
+        '@warlockcode/warui-vue WarTriStateCheckbox',
+        'Typed Vue wrapper with change and input events.',
+      ],
+    ],
     setup(c, t, r) {
-      pre(t).textContent = `import { WarTriStateCheckbox } from '@warlockcode/warui-vue';\n\n<WarTriStateCheckbox :state="state" label="Access" @change="state = $event.detail.state" />`;
+      pre(t).textContent =
+        `import { WarTriStateCheckbox } from '@warlockcode/warui-vue';\n\n<WarTriStateCheckbox :state="state" label="Access" @change="state = $event.detail.state" />`;
       cycle(c, t, r);
       logEvents(c, t, ['war-change']);
     },
@@ -112,9 +144,15 @@ const specs: Spec[] = [
   {
     title: 'Blazor binding',
     text: 'The Blazor component exposes parameters and OnChange / OnInput callbacks.',
-    api: [['WarUI.Blazor WarTriStateCheckbox', 'Parameters plus EventCallback outputs.']],
+    api: [
+      [
+        'WarUI.Blazor WarTriStateCheckbox',
+        'Parameters plus EventCallback outputs.',
+      ],
+    ],
     setup(c, t, r) {
-      pre(t).textContent = `<WarTriStateCheckbox Label="Access" State="@state" OnChange="@(d => state = d.State)" />`;
+      pre(t).textContent =
+        `<WarTriStateCheckbox Label="Access" State="@state" OnChange="@(d => state = d.State)" />`;
       cycle(c, t, r);
       logEvents(c, t, ['war-change']);
     },
@@ -122,7 +160,12 @@ const specs: Spec[] = [
   {
     title: 'Server rendering and hydration',
     text: 'The host renders before registration and keeps its state attribute through hydration.',
-    api: [['SSR-safe entry points', 'Importing the module on the server does not touch the DOM.']],
+    api: [
+      [
+        'SSR-safe entry points',
+        'Importing the module on the server does not touch the DOM.',
+      ],
+    ],
     setup(c, t, r) {
       cycle(c, t, r);
       const o = pre(t);
@@ -155,7 +198,9 @@ const specs: Spec[] = [
   {
     title: 'CSP compliance',
     text: 'Styles are adopted with constructable stylesheets and no inline script is needed.',
-    api: [['adoptedStyleSheets', 'No inline style or script nodes are injected.']],
+    api: [
+      ['adoptedStyleSheets', 'No inline style or script nodes are injected.'],
+    ],
     setup(c, t, r) {
       cycle(c, t, r);
       const o = pre(t);
@@ -168,11 +213,23 @@ const specs: Spec[] = [
   {
     title: 'TypeScript declarations and manifest',
     text: 'Typed members and events are described in the custom elements manifest.',
-    api: [['custom-elements.json, WarTriStateChangeDetail', 'Typed props, events, parts and tokens.']],
+    api: [
+      [
+        'custom-elements.json, WarTriStateChangeDetail',
+        'Typed props, events, parts and tokens.',
+      ],
+    ],
     setup(c, t) {
       const o = pre(t);
       action(t, 'List members', () => {
-        o.textContent = ['state', 'defaultState', 'cycleOrder', 'required', 'trackHistory', 'theme']
+        o.textContent = [
+          'state',
+          'defaultState',
+          'cycleOrder',
+          'required',
+          'trackHistory',
+          'theme',
+        ]
           .map((k) => `${k}: ${k in c ? 'present' : 'missing'}`)
           .join('\n');
       });
@@ -184,16 +241,27 @@ const specs: Spec[] = [
   {
     title: 'Tree-shakeable subpath imports',
     text: 'Import only the tri-state checkbox entry point; there are no third-party runtime dependencies.',
-    api: [['@warlockcode/warui/components/tri-state-checkbox/*', 'Per-component ESM subpaths.']],
+    api: [
+      [
+        '@warlockcode/warui/components/tri-state-checkbox/*',
+        'Per-component ESM subpaths.',
+      ],
+    ],
     setup(c, t, r) {
       cycle(c, t, r);
-      pre(t).textContent = `import '@warlockcode/warui/components/tri-state-checkbox/war-tri-state-checkbox.js';\n\nthird-party runtime dependencies: lit (peer of the element base)`;
+      pre(t).textContent =
+        `import '@warlockcode/warui/components/tri-state-checkbox/war-tri-state-checkbox.js';\n\nthird-party runtime dependencies: lit (peer of the element base)`;
     },
   },
   {
     title: 'Secondary document and iframe',
     text: 'The element works after adoption into another document, such as an iframe or popout.',
-    api: [['ownerDocument', 'The element uses its own document, not the global one.']],
+    api: [
+      [
+        'ownerDocument',
+        'The element uses its own document, not the global one.',
+      ],
+    ],
     setup(c, t, r) {
       cycle(c, t, r);
       const o = pre(t);
@@ -225,7 +293,11 @@ export function triStateFrameworkExample(featureId: string): Example {
       description: spec.text,
       expectedBehavior: spec.text,
       controls: [],
-      api: spec.api.map(([name, description]) => ({ kind: 'member' as const, name, description })),
+      api: spec.api.map(([name, description]) => ({
+        kind: 'member' as const,
+        name,
+        description,
+      })),
     },
     (control, target, _values, refresh) => spec.setup(control, target, refresh),
   );

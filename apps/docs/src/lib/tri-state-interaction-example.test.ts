@@ -12,6 +12,8 @@ describe('WarTriStateCheckbox A04 live examples', () => {
     }
   });
   it('rejects unknown ids', () => {
-    expect(() => triStateInteractionExample('TRIS-A04-F13')).toThrow('Unknown tri-state interaction feature');
+    expect(() => triStateInteractionExample('TRIS-A04-F13')).toThrow(
+      'Unknown tri-state interaction feature',
+    );
   });
 });

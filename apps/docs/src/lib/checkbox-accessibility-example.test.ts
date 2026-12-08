@@ -14,6 +14,8 @@ describe('WarCheckbox A07 live examples', () => {
   });
 
   it('rejects identifiers outside A07', () => {
-    expect(() => checkboxAccessibilityExample('CHEC-A07-F13')).toThrow('Unknown checkbox accessibility feature');
+    expect(() => checkboxAccessibilityExample('CHEC-A07-F13')).toThrow(
+      'Unknown checkbox accessibility feature',
+    );
   });
 });

@@ -1,3 +1,9 @@
+import type { WarSearchBox } from '@warlockcode/warui';
+import {
+  demoProvider,
+  manySuggestions,
+  type SearchBoxExtras,
+} from './search-box-features.js';
 import {
   choice,
   defineElementExample,
@@ -21,6 +27,7 @@ export function warSearchBoxExample(
   title: string,
   description: string,
   attributes: readonly Attribute[],
+  extras: SearchBoxExtras = {},
 ) {
   return example(
     {
@@ -33,7 +40,27 @@ export function warSearchBoxExample(
         if (values.theme === 'light' || values.theme === 'dark')
           target.setAttribute('data-war-theme', values.theme);
         else target.removeAttribute('data-war-theme');
-        target.replaceChildren(create(target.ownerDocument, '', attributes));
+        const doc = target.ownerDocument;
+        const count = extras.instances ?? 1;
+        const boxes = Array.from({ length: count }, () => {
+          const box = create(doc, '', attributes) as WarSearchBox;
+          if (extras.lang) box.lang = extras.lang;
+          if (extras.dir) box.dir = extras.dir;
+          if (extras.provider) box.provider = demoProvider(extras.provider);
+          if (extras.many) box.suggestions = manySuggestions(extras.many);
+          if (extras.template)
+            box.suggestionTemplate = (item) => `★ ${item.label}`;
+          return box;
+        });
+        const log = doc.createElement('output');
+        log.setAttribute('data-log', '');
+        if (extras.log)
+          boxes[0]?.addEventListener(extras.log, (event) => {
+            log.textContent = `${event.type}: ${JSON.stringify((event as CustomEvent<unknown>).detail)}`;
+          });
+        const page = doc.createElement('div');
+        page.innerHTML = extras.html ?? '';
+        target.replaceChildren(...boxes, ...(extras.log ? [log] : []), page);
       },
     },
     (frame) => source(frame, '', attributes),

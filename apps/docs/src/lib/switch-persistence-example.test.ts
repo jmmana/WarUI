@@ -9,6 +9,8 @@ describe('WarSwitch A06 live examples', () => {
     }
   });
   it('rejects unknown ids', () => {
-    expect(() => switchPersistenceExample('SWIT-A06-F13')).toThrow('Unknown switch persistence feature');
+    expect(() => switchPersistenceExample('SWIT-A06-F13')).toThrow(
+      'Unknown switch persistence feature',
+    );
   });
 });

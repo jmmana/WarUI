@@ -14,6 +14,8 @@ describe('WarCheckbox A08 live examples', () => {
   });
 
   it('rejects identifiers outside A08', () => {
-    expect(() => checkboxThemeExample('CHEC-A08-F13')).toThrow('Unknown checkbox theme feature');
+    expect(() => checkboxThemeExample('CHEC-A08-F13')).toThrow(
+      'Unknown checkbox theme feature',
+    );
   });
 });

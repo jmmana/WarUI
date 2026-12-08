@@ -44,7 +44,8 @@ export function region(
   box.style.padding = 'var(--war-space-md)';
   box.style.background = 'var(--war-color-surface)';
   box.style.color = 'var(--war-color-on-surface)';
-  box.style.border = 'var(--war-border-width) solid var(--war-color-border-subtle)';
+  box.style.border =
+    'var(--war-border-width) solid var(--war-color-border-subtle)';
   box.style.borderRadius = 'var(--war-radius-md)';
   box.append(...children);
   return box;
@@ -62,7 +63,10 @@ export function preformatted(doc: Document, content: string): HTMLElement {
 }
 
 /** A token-styled status line that shows what a demo's events reported. */
-export function output(doc: Document, text = 'No event yet'): HTMLOutputElement {
+export function output(
+  doc: Document,
+  text = 'No event yet',
+): HTMLOutputElement {
   const line = doc.createElement('output');
   line.style.display = 'block';
   line.style.marginBlockStart = 'var(--war-space-sm)';
@@ -121,7 +125,8 @@ export function anchor(
   box.style.inlineSize = '3rem';
   box.style.blockSize = '3rem';
   box.style.margin = 'var(--war-space-md)';
-  box.style.background = 'var(--war-color-surface-variant, var(--war-color-border))';
+  box.style.background =
+    'var(--war-color-surface-variant, var(--war-color-border))';
   box.style.border = 'var(--war-border-width) solid var(--war-color-border)';
   box.style.borderRadius =
     shape === 'circle' ? 'var(--war-radius-full)' : 'var(--war-radius-md)';

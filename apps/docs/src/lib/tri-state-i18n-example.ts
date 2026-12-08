@@ -44,7 +44,12 @@ const specs: Spec[] = [
   {
     title: 'Bidirectional text isolation',
     text: 'Mixed Arabic, Hebrew and Latin labels are isolated so punctuation stays put.',
-    api: [['dir="auto", unicode-bidi: isolate', 'Label, description and error isolate their text.']],
+    api: [
+      [
+        'dir="auto", unicode-bidi: isolate',
+        'Label, description and error isolate their text.',
+      ],
+    ],
     setup(c) {
       c.label = 'Email (البريد) Updates שלום!';
       c.description = 'Pricing: 15% (خصم)';
@@ -53,7 +58,12 @@ const specs: Spec[] = [
   {
     title: 'Localized state and UI strings',
     text: 'State names and messages come from the active language.',
-    api: [['locale, lang, getStateName()', 'Built-in strings in the resolved language.']],
+    api: [
+      [
+        'locale, lang, getStateName()',
+        'Built-in strings in the resolved language.',
+      ],
+    ],
     setup(c, t, r) {
       cycle(c, t, r);
       langs(c, t);
@@ -95,7 +105,9 @@ const specs: Spec[] = [
   {
     title: 'Localized group count summaries',
     text: 'Counts are formatted with locale numbers and a translated pattern.',
-    api: [['formatSelectionSummary(selected, total)', 'Locale-aware summary text.']],
+    api: [
+      ['formatSelectionSummary(selected, total)', 'Locale-aware summary text.'],
+    ],
     setup(c, t) {
       langs(c, t);
       const o = pre(t);
@@ -114,7 +126,9 @@ const specs: Spec[] = [
       c.style.maxInlineSize = '14rem';
       cycle(c, t, r);
       for (const v of ['1.2', '1.5', '1.8'])
-        action(t, `line-height ${v}`, () => c.style.setProperty('--war-tris-line-height', v));
+        action(t, `line-height ${v}`, () =>
+          c.style.setProperty('--war-tris-line-height', v),
+        );
     },
   },
   {
@@ -126,10 +140,12 @@ const specs: Spec[] = [
       langs(c, t);
       const o = pre(t);
       c.addEventListener('war-change', () =>
-        queueMicrotask(() =>
-          void c.updateComplete.then(() => {
-            o.textContent = c.shadowRoot?.querySelector('[role=status]')?.textContent ?? '';
-          }),
+        queueMicrotask(
+          () =>
+            void c.updateComplete.then(() => {
+              o.textContent =
+                c.shadowRoot?.querySelector('[role=status]')?.textContent ?? '';
+            }),
         ),
       );
     },
@@ -137,7 +153,12 @@ const specs: Spec[] = [
   {
     title: 'RTL error and helper placement',
     text: 'Helper and error text align to the logical start in both directions.',
-    api: [['text-align: start', 'Logical inline alignment of helper and error text.']],
+    api: [
+      [
+        'text-align: start',
+        'Logical inline alignment of helper and error text.',
+      ],
+    ],
     setup(c, t, r) {
       c.description = 'Helper text aligned to the start.';
       c.required = true;
@@ -153,9 +174,21 @@ const specs: Spec[] = [
     api: [['--war-tris-font-family', 'Font family token for the label.']],
     setup(c, t) {
       c.label = 'Latin ← عربي → 日本語 → हिन्दी';
-      action(t, 'Serif stack', () => c.style.setProperty('--war-tris-font-family', 'Georgia, "Noto Serif", serif'));
-      action(t, 'Mono stack', () => c.style.setProperty('--war-tris-font-family', 'ui-monospace, "Noto Sans Mono", monospace'));
-      action(t, 'Reset', () => c.style.removeProperty('--war-tris-font-family'));
+      action(t, 'Serif stack', () =>
+        c.style.setProperty(
+          '--war-tris-font-family',
+          'Georgia, "Noto Serif", serif',
+        ),
+      );
+      action(t, 'Mono stack', () =>
+        c.style.setProperty(
+          '--war-tris-font-family',
+          'ui-monospace, "Noto Sans Mono", monospace',
+        ),
+      );
+      action(t, 'Reset', () =>
+        c.style.removeProperty('--war-tris-font-family'),
+      );
     },
   },
   {
@@ -178,7 +211,12 @@ const specs: Spec[] = [
   {
     title: 'Locale-aware value serialization',
     text: 'Per-state submitted values can be customised and read back.',
-    api: [['checkedValue, indeterminateValue, uncheckedValue, getSerializedValue()', 'Submitted value per state.']],
+    api: [
+      [
+        'checkedValue, indeterminateValue, uncheckedValue, getSerializedValue()',
+        'Submitted value per state.',
+      ],
+    ],
     setup(c, t, r) {
       c.checkedValue = 'sí';
       c.indeterminateValue = 'quizá';
@@ -186,7 +224,9 @@ const specs: Spec[] = [
       cycle(c, t, r);
       const o = pre(t);
       action(t, 'Read values', () => {
-        o.textContent = states.map((s) => `${s}=${c.getSerializedValue(s)}`).join(' ');
+        o.textContent = states
+          .map((s) => `${s}=${c.getSerializedValue(s)}`)
+          .join(' ');
       });
     },
   },
@@ -204,7 +244,11 @@ export function triStateI18nExample(featureId: string): Example {
       description: spec.text,
       expectedBehavior: spec.text,
       controls: [],
-      api: spec.api.map(([name, description]) => ({ kind: 'member' as const, name, description })),
+      api: spec.api.map(([name, description]) => ({
+        kind: 'member' as const,
+        name,
+        description,
+      })),
     },
     (control, target, _values, refresh) => spec.setup(control, target, refresh),
   );

@@ -16,6 +16,8 @@ describe('WarCheckboxGroup CHECK-A02 live examples', () => {
   });
 
   it('rejects unknown feature identifiers', () => {
-    expect(() => checkboxGroupSelectionExample('CHECK-A02-F13')).toThrow('Unknown checkbox group feature');
+    expect(() => checkboxGroupSelectionExample('CHECK-A02-F13')).toThrow(
+      'Unknown checkbox group feature',
+    );
   });
 });

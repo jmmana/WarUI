@@ -12,6 +12,8 @@ describe('WarTriStateCheckbox A08 live examples', () => {
     }
   });
   it('rejects unknown ids', () => {
-    expect(() => triStateFrameworkExample('TRIS-A08-F13')).toThrow('Unknown tri-state framework feature');
+    expect(() => triStateFrameworkExample('TRIS-A08-F13')).toThrow(
+      'Unknown tri-state framework feature',
+    );
   });
 });

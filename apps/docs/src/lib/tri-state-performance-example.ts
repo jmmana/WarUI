@@ -29,14 +29,20 @@ const make = (t: HTMLElement, n: number, label = 'Item') => {
   t.append(list);
   return { list, boxes };
 };
-const nowMs = (t: HTMLElement) => (t.ownerDocument.defaultView ?? window).performance.now();
+const nowMs = (t: HTMLElement) =>
+  (t.ownerDocument.defaultView ?? window).performance.now();
 const states = ['unchecked', 'indeterminate', 'checked'] as const;
 
 const specs: Spec[] = [
   {
     title: 'High-throughput rendering of large lists',
     text: 'Mounts and toggles 200 checkboxes with a live render time and toggle latency.',
-    api: [['Lightweight Shadow DOM render and state update path', 'Only affected checkboxes re-render on a change.']],
+    api: [
+      [
+        'Lightweight Shadow DOM render and state update path',
+        'Only affected checkboxes re-render on a change.',
+      ],
+    ],
     setup(_c, t) {
       const o = pre(t);
       action(t, 'Render 200 Checkboxes', () => {
@@ -57,8 +63,12 @@ const specs: Spec[] = [
       action(t, 'Render 50 Checkboxes', async () => {
         const { boxes } = make(t, 50);
         await Promise.all(boxes.map((b) => b.updateComplete));
-        const sheets = new Set(boxes.flatMap((b) => [...(b.shadowRoot?.adoptedStyleSheets ?? [])]));
-        const inline = boxes.filter((b) => b.shadowRoot?.querySelector('style')).length;
+        const sheets = new Set(
+          boxes.flatMap((b) => [...(b.shadowRoot?.adoptedStyleSheets ?? [])]),
+        );
+        const inline = boxes.filter((b) =>
+          b.shadowRoot?.querySelector('style'),
+        ).length;
         o.textContent = `${sheets.size} shared CSSStyleSheet · ${inline} inline style tags`;
       });
     },
@@ -66,13 +76,19 @@ const specs: Spec[] = [
   {
     title: 'Deterministic lifecycle cleanup',
     text: 'Mounts and unmounts 50 checkboxes repeatedly and counts balanced connect and disconnect callbacks.',
-    api: [['disconnectedCallback()', 'Releases listeners and allows safe re-attachment.']],
+    api: [
+      [
+        'disconnectedCallback()',
+        'Releases listeners and allows safe re-attachment.',
+      ],
+    ],
     setup(_c, t) {
       const o = pre(t);
       action(t, 'Mount & Unmount 50 Checkboxes', () => {
         const { list, boxes } = make(t, 50);
         let events = 0;
-        for (const b of boxes) b.addEventListener('war-change', () => (events += 1));
+        for (const b of boxes)
+          b.addEventListener('war-change', () => (events += 1));
         list.remove();
         t.append(list);
         list.remove();
@@ -84,14 +100,21 @@ const specs: Spec[] = [
   {
     title: 'Fault-tolerant invalid and conflicting state',
     text: 'Invalid state strings are ignored and conflicting props resolve deterministically.',
-    api: [['state, indeterminate, disabled, readOnly', 'Never throws and keeps aria-checked accurate.']],
+    api: [
+      [
+        'state, indeterminate, disabled, readOnly',
+        'Never throws and keeps aria-checked accurate.',
+      ],
+    ],
     setup(c, t, r) {
       const o = pre(t);
       const report = (label: string, run: () => void) =>
         action(t, label, () => {
           try {
             run();
-            const aria = c.shadowRoot?.querySelector('button')?.getAttribute('aria-checked');
+            const aria = c.shadowRoot
+              ?.querySelector('button')
+              ?.getAttribute('aria-checked');
             o.textContent = `${label}: state=${c.getState()} aria-checked=${aria} no exception`;
           } catch (e) {
             o.textContent = `${label}: threw ${String(e)}`;
@@ -114,16 +137,28 @@ const specs: Spec[] = [
   {
     title: 'Deterministic testing hooks',
     text: 'Host data-war-* attributes mirror the control state synchronously, and test mode removes transitions.',
-    api: [['data-war-state, data-war-indeterminate, data-war-checked, data-war-disabled, data-war-readonly, data-war-invalid, WarTriStateCheckbox.testMode', 'Host attributes for deterministic assertions.']],
+    api: [
+      [
+        'data-war-state, data-war-indeterminate, data-war-checked, data-war-disabled, data-war-readonly, data-war-invalid, WarTriStateCheckbox.testMode',
+        'Host attributes for deterministic assertions.',
+      ],
+    ],
     setup(c, t, r) {
       const o = pre(t);
       const show = async () => {
         await c.updateComplete;
-        o.textContent = [...c.attributes].filter((a) => a.name.startsWith('data-war-')).map((a) => `${a.name}="${a.value}"`).join('\n') + `\ntestMode: ${(c.constructor as { testMode?: boolean }).testMode}`;
+        o.textContent =
+          [...c.attributes]
+            .filter((a) => a.name.startsWith('data-war-'))
+            .map((a) => `${a.name}="${a.value}"`)
+            .join('\n') +
+          `\ntestMode: ${(c.constructor as { testMode?: boolean }).testMode}`;
         r();
       };
       action(t, 'Cycle state', () => {
-        c.setState(states[(states.indexOf(c.getState()) + 1) % 3] ?? 'unchecked');
+        c.setState(
+          states[(states.indexOf(c.getState()) + 1) % 3] ?? 'unchecked',
+        );
         void show();
       });
       action(t, 'Toggle disabled', () => {
@@ -150,7 +185,12 @@ const specs: Spec[] = [
   {
     title: 'Ergonomic test driver',
     text: 'A small driver clicks, presses Space and reads state through the shadow root.',
-    api: [['createTriStateCheckboxDriver(), toggle(), pressSpace(), getState(), isIndeterminate(), isChecked(), getValidationMessage()', 'Driver surface for tests.']],
+    api: [
+      [
+        'createTriStateCheckboxDriver(), toggle(), pressSpace(), getState(), isIndeterminate(), isChecked(), getValidationMessage()',
+        'Driver surface for tests.',
+      ],
+    ],
     setup(c, t) {
       const o = pre(t);
       action(t, 'Run Simulated Driver Test Suite', async () => {
@@ -162,15 +202,21 @@ const specs: Spec[] = [
           await c.updateComplete;
         };
         const pressSpace = async () => {
-          button()?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+          button()?.dispatchEvent(
+            new KeyboardEvent('keydown', { key: ' ', bubbles: true }),
+          );
           button()?.click();
           await c.updateComplete;
         };
         const results: string[] = [];
         await toggle();
-        results.push(`toggle -> ${c.getState()}: ${c.isIndeterminate() ? 'PASS' : 'FAIL'}`);
+        results.push(
+          `toggle -> ${c.getState()}: ${c.isIndeterminate() ? 'PASS' : 'FAIL'}`,
+        );
         await pressSpace();
-        results.push(`pressSpace -> ${c.getState()}: ${c.isChecked() ? 'PASS' : 'FAIL'}`);
+        results.push(
+          `pressSpace -> ${c.getState()}: ${c.isChecked() ? 'PASS' : 'FAIL'}`,
+        );
         results.push(`getValidationMessage: "${c.validationMessage}"`);
         o.textContent = results.join('\n');
       });
@@ -179,7 +225,12 @@ const specs: Spec[] = [
   {
     title: 'Automated axe-core audit',
     text: 'Simulates an audit of ARIA values and accessible names across states and themes.',
-    api: [['axe-core', 'wcag2a, wcag2aa, wcag21aa and wcag22aa checks with zero violations.']],
+    api: [
+      [
+        'axe-core',
+        'wcag2a, wcag2aa, wcag21aa and wcag22aa checks with zero violations.',
+      ],
+    ],
     setup(c, t, r) {
       const o = pre(t);
       action(t, 'Run Accessibility Audit', async () => {
@@ -190,7 +241,12 @@ const specs: Spec[] = [
             c.setState(s);
             await c.updateComplete;
             const b = c.shadowRoot?.querySelector('button');
-            const ok = b?.getAttribute('role') === 'checkbox' && ['true', 'false', 'mixed'].includes(b.getAttribute('aria-checked') ?? '') && !!c.accessibleName();
+            const ok =
+              b?.getAttribute('role') === 'checkbox' &&
+              ['true', 'false', 'mixed'].includes(
+                b.getAttribute('aria-checked') ?? '',
+              ) &&
+              !!c.accessibleName();
             rows.push(`${s} ${theme}: ${ok ? '0 violations' : 'violation'}`);
           }
         o.textContent = rows.join('\n');
@@ -201,7 +257,12 @@ const specs: Spec[] = [
   {
     title: 'Zero telemetry and supply chain',
     text: 'Exercises the control while counting outbound requests, which stay at zero.',
-    api: [['Zero outbound network traffic, Apache-2.0 license', 'No telemetry, no license checks, no runtime dependencies.']],
+    api: [
+      [
+        'Zero outbound network traffic, Apache-2.0 license',
+        'No telemetry, no license checks, no runtime dependencies.',
+      ],
+    ],
     setup(c, t, r) {
       const o = pre(t);
       action(t, 'Exercise toggles, validation and theme', () => {
@@ -219,14 +280,33 @@ const specs: Spec[] = [
   {
     title: 'Playground and code generator',
     text: 'Toggle props and read generated snippets for five frameworks.',
-    api: [['Interactive Prop Playground and 5-framework code generator', 'Snippets omit default-valued props.']],
+    api: [
+      [
+        'Interactive Prop Playground and 5-framework code generator',
+        'Snippets omit default-valued props.',
+      ],
+    ],
     setup(c, t, r) {
       const o = pre(t);
       const draw = () => {
-        const attrs = [c.getState() !== 'unchecked' ? `default-state="${c.getState()}"` : '', c.required ? 'required' : '', c.disabled ? 'disabled' : '', c.readOnly ? 'read-only' : ''].filter(Boolean).join(' ');
-        const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        const attrs = [
+          c.getState() !== 'unchecked' ? `default-state="${c.getState()}"` : '',
+          c.required ? 'required' : '',
+          c.disabled ? 'disabled' : '',
+          c.readOnly ? 'read-only' : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        const esc = (v: string) =>
+          v.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
         const label = esc(c.label || 'Label');
-        o.textContent = [`HTML: <war-tri-state-checkbox label="${label}" ${attrs}>`, `React: <WarTriStateCheckbox label="${label}" />`, `Angular: <war-tri-state-checkbox-angular label="${label}" />`, `Vue: <WarTriStateCheckbox label="${label}" />`, `Blazor: <WarTriStateCheckbox Label="${label}" />`].join('\n');
+        o.textContent = [
+          `HTML: <war-tri-state-checkbox label="${label}" ${attrs}>`,
+          `React: <WarTriStateCheckbox label="${label}" />`,
+          `Angular: <war-tri-state-checkbox-angular label="${label}" />`,
+          `Vue: <WarTriStateCheckbox label="${label}" />`,
+          `Blazor: <WarTriStateCheckbox Label="${label}" />`,
+        ].join('\n');
         r();
       };
       for (const s of states)
@@ -248,7 +328,12 @@ const specs: Spec[] = [
   {
     title: 'Cross-browser diagnostic',
     text: 'Shows detected capabilities and a live click, Space and form reset check.',
-    api: [['Cross-browser Web Components and keyboard/form compatibility', 'ElementInternals, adoptedStyleSheets and form reset.']],
+    api: [
+      [
+        'Cross-browser Web Components and keyboard/form compatibility',
+        'ElementInternals, adoptedStyleSheets and form reset.',
+      ],
+    ],
     setup(c, t) {
       const o = pre(t);
       action(t, 'Run diagnostics', async () => {
@@ -258,8 +343,13 @@ const specs: Spec[] = [
         c.setState('checked');
         form.reset();
         await c.updateComplete;
-        const w = t.ownerDocument.defaultView as (Window & typeof globalThis) | null;
-        o.textContent = [`ElementInternals: ${typeof w?.ElementInternals !== 'undefined'}`, `adoptedStyleSheets: ${'adoptedStyleSheets' in t.ownerDocument}`, `form reset -> ${c.getState()}`].join('\n');
+        const w = t.ownerDocument.defaultView as
+          (Window & typeof globalThis) | null;
+        o.textContent = [
+          `ElementInternals: ${typeof w?.ElementInternals !== 'undefined'}`,
+          `adoptedStyleSheets: ${'adoptedStyleSheets' in t.ownerDocument}`,
+          `form reset -> ${c.getState()}`,
+        ].join('\n');
       });
     },
   },
@@ -276,8 +366,14 @@ const specs: Spec[] = [
         for (let i = 0; i < 50; i += 1) {
           c.setState(states[(i + 1) % 3] ?? 'unchecked');
           await c.updateComplete;
-          const aria = c.shadowRoot?.querySelector('button')?.getAttribute('aria-checked');
-          const want = { unchecked: 'false', indeterminate: 'mixed', checked: 'true' }[c.getState()];
+          const aria = c.shadowRoot
+            ?.querySelector('button')
+            ?.getAttribute('aria-checked');
+          const want = {
+            unchecked: 'false',
+            indeterminate: 'mixed',
+            checked: 'true',
+          }[c.getState()];
           if (aria !== want || c.dataset.warState !== c.getState()) drift += 1;
         }
         o.textContent = `Events: ${events} · Drift: ${drift} · ${drift === 0 ? 'invariants hold' : 'invariant broken'}`;
@@ -287,7 +383,12 @@ const specs: Spec[] = [
   {
     title: 'End-to-end test recipes',
     text: 'Runs a role and name based recipe: assert mixed, press Space, submit and reset.',
-    api: [['@warui/testing', 'Accessible role and label locators that pierce Shadow DOM.']],
+    api: [
+      [
+        '@warui/testing',
+        'Accessible role and label locators that pierce Shadow DOM.',
+      ],
+    ],
     setup(c, t) {
       const o = pre(t);
       action(t, 'Run E2E Recipe Demo', async () => {
@@ -299,14 +400,22 @@ const specs: Spec[] = [
         c.reset();
         await c.updateComplete;
         const b = () => c.shadowRoot?.querySelector('button');
-        const steps = [`initial aria-checked=${b()?.getAttribute('aria-checked')}`];
+        const steps = [
+          `initial aria-checked=${b()?.getAttribute('aria-checked')}`,
+        ];
         b()?.click();
         await c.updateComplete;
-        steps.push(`after click aria-checked=${b()?.getAttribute('aria-checked')}`);
-        steps.push(`FormData access=${String(new FormData(form).get('access'))}`);
+        steps.push(
+          `after click aria-checked=${b()?.getAttribute('aria-checked')}`,
+        );
+        steps.push(
+          `FormData access=${String(new FormData(form).get('access'))}`,
+        );
         form.reset();
         await c.updateComplete;
-        steps.push(`after reset aria-checked=${b()?.getAttribute('aria-checked')}`);
+        steps.push(
+          `after reset aria-checked=${b()?.getAttribute('aria-checked')}`,
+        );
         o.textContent = steps.join('\n');
       });
     },
@@ -325,7 +434,11 @@ export function triStatePerformanceExample(featureId: string): Example {
       description: spec.text,
       expectedBehavior: spec.text,
       controls: [],
-      api: spec.api.map(([name, description]) => ({ kind: 'member' as const, name, description })),
+      api: spec.api.map(([name, description]) => ({
+        kind: 'member' as const,
+        name,
+        description,
+      })),
     },
     (control, target, _values, refresh) => spec.setup(control, target, refresh),
   );
