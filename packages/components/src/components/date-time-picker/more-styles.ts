@@ -10,6 +10,13 @@ export const extraPickerStyles = css`
     flex-wrap: wrap;
     gap: var(--war-spacing-md, 1rem);
   }
+  .months[data-orientation='horizontal'] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .months[data-orientation='vertical'] {
+    flex-direction: column;
+  }
   .month-title {
     text-align: center;
     font-weight: 600;
@@ -23,7 +30,8 @@ export const extraPickerStyles = css`
     outline: 2px solid currentColor;
   }
   [part='popup'][data-modal] {
-    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--war-color-on-surface) 40%, transparent);
+    box-shadow: 0 0 0 100vmax
+      color-mix(in srgb, var(--war-color-on-surface) 40%, transparent);
   }
   @media (prefers-reduced-motion: no-preference) {
     [part='popup'][data-animation] {

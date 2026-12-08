@@ -592,6 +592,14 @@ export class WarDateTimePicker extends WarElement {
     showRangeEnds: { type: Boolean, attribute: 'show-range-ends' },
     noSameDay: { type: Boolean, attribute: 'no-same-day' },
     rangeMonths: { type: Number, attribute: 'range-months' },
+    numberOfMonths: { type: Number, attribute: 'number-of-months' },
+    panelOrientation: { attribute: 'panel-orientation' },
+    responsiveBreakpoint: { type: Number, attribute: 'responsive-breakpoint' },
+    panelGap: { type: Number, attribute: 'panel-gap' },
+    navigationStep: { type: Number, attribute: 'navigation-step' },
+    pagedNavigation: { type: Boolean, attribute: 'paged-navigation' },
+    showFastJump: { type: Boolean, attribute: 'show-fast-jump' },
+    fastJumpStep: { type: Number, attribute: 'fast-jump-step' },
     monthDropdown: { type: Boolean, attribute: 'month-dropdown' },
     yearDropdown: { type: Boolean, attribute: 'year-dropdown' },
     yearRange: { attribute: false },
@@ -1130,6 +1138,19 @@ export class WarDateTimePicker extends WarElement {
   declare showRangeEnds: boolean | undefined;
   declare noSameDay: boolean | undefined;
   declare rangeMonths: number | undefined;
+  /** Month panels (1 to 4); the arrows then move all of them together. */
+  declare numberOfMonths: number | undefined;
+  declare panelOrientation: 'horizontal' | 'vertical' | 'auto' | undefined;
+  /** In `auto` orientation, panels stack when the container is narrower (px). */
+  declare responsiveBreakpoint: number | undefined;
+  declare panelGap: number | undefined;
+  /** Months moved by the arrows (default 1). */
+  declare navigationStep: number | undefined;
+  declare pagedNavigation: boolean | undefined;
+  declare showFastJump: boolean | undefined;
+  declare fastJumpStep: number | undefined;
+  private narrow = false;
+  private panelObserver: ResizeObserver | undefined;
   /** Native month and year selects in the header of the day view. */
   declare monthDropdown: boolean | undefined;
   declare yearDropdown: boolean | undefined;
@@ -3116,6 +3137,8 @@ export class WarDateTimePicker extends WarElement {
     this.mediaQuery?.removeEventListener('change', this.onMedia);
     this.mediaQuery = undefined;
     this.mediaKey = '';
+    this.panelObserver?.disconnect();
+    this.panelObserver = undefined;
   }
 
   private checkConfiguration(): void {
@@ -3161,8 +3184,20 @@ export class WarDateTimePicker extends WarElement {
   /** Moves the panel one page in the current view. */
   navigate(direction: 'previous' | 'next'): void {
     const before = this.cursor;
-    this.shiftCursor(direction === 'next' ? 1 : -1);
-    if (this.view === 'day') {
+    const sign = direction === 'next' ? 1 : -1;
+    const paged =
+      this.view === 'day' &&
+      (this.numberOfMonths !== undefined || this.navigationStep !== undefined);
+    if (paged)
+      this.movePanels(
+        sign,
+        this.monthStep(
+          this.navigationStep,
+          this.pagedNavigation ? this.panelCount : 1,
+        ),
+      );
+    else this.shiftCursor(sign);
+    if (this.view === 'day' && !paged) {
       const month = periodBounds('month', this.cursor, this.periodOptions);
       // A month wholly outside min/max has nothing to pick.
       if (this.blocked(month.start, month.end)) this.cursor = before;
@@ -3241,6 +3276,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
+    this.syncPanels();
     if (changed.has('mobileBreakpoint') || changed.has('mobileQuery'))
       if (this.isConnected) this.syncMedia();
     if (this.rangeValue === undefined && this.defaultRangeValue)
@@ -5311,9 +5347,75 @@ export class WarDateTimePicker extends WarElement {
 
   private leftMonth: number | undefined;
 
+  private get panelCount(): number {
+    const [wanted, most] =
+      this.numberOfMonths === undefined
+        ? [this.rangeMonths, 3]
+        : [this.numberOfMonths, 4];
+    return Math.min(Math.max(Math.trunc(wanted || 1), 1), most);
+  }
+
+  private monthStep(value: number | undefined, fallback: number): number {
+    if (value === undefined) return fallback;
+    if (Number.isInteger(value) && value > 0) return value;
+    this.warnOnce(
+      'navigationStep',
+      'war-date-time-picker: navigation steps must be positive integers',
+    );
+    return fallback;
+  }
+
+  /** Moves every panel; a step past min or max stops at the last page with a day. */
+  private movePanels(sign: 1 | -1, months: number): void {
+    const count = this.view === 'day' ? this.panelCount : 1;
+    const first = wallParts(this.firstMonth());
+    for (let step = months; step > 0; step--) {
+      const left = Date.UTC(first.year, first.month - 1 + sign * step, 1);
+      const open = Array.from({ length: count }, (_, i) => {
+        const p = wallParts(left);
+        return Date.UTC(p.year, p.month - 1 + i, 1);
+      }).filter((month) => {
+        const p = wallParts(month);
+        return !this.monthBlocked(p.year, p.month);
+      });
+      if (!open.length) continue;
+      const moved = addUnits(this.cursor, sign * step, 'month');
+      const p = wallParts(moved);
+      this.leftMonth = left;
+      this.cursor = this.clampWall(
+        this.monthBlocked(p.year, p.month) ? (open[0] as number) : moved,
+      );
+      return;
+    }
+  }
+
+  private syncPanels(): void {
+    const target = this.parentElement;
+    const wanted =
+      this.responsiveBreakpoint !== undefined &&
+      this.panelCount > 1 &&
+      !!target &&
+      typeof ResizeObserver !== 'undefined';
+    if (!wanted) {
+      this.panelObserver?.disconnect();
+      this.panelObserver = undefined;
+      return;
+    }
+    if (this.panelObserver) return;
+    this.panelObserver = new ResizeObserver(([entry]) => {
+      const width = entry?.contentRect.width ?? 0;
+      // 16px of hysteresis keeps a resize at the edge from flickering.
+      const limit = (this.responsiveBreakpoint ?? 0) + (this.narrow ? 16 : 0);
+      if (width < limit === this.narrow) return;
+      this.narrow = !this.narrow;
+      this.requestUpdate();
+    });
+    this.panelObserver.observe(target);
+  }
+
   /** First month on screen; it only moves when the cursor leaves the visible months. */
   private firstMonth(): number {
-    const count = Math.min(Math.max(this.rangeMonths ?? 1, 1), 3);
+    const count = this.panelCount;
     const p = wallParts(this.cursor);
     const month = Date.UTC(p.year, p.month - 1, 1);
     if (count === 1 || this.view !== 'day') return this.cursor;
@@ -5327,11 +5429,22 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private renderMonths() {
-    const count = Math.min(Math.max(this.rangeMonths ?? 1, 1), 3);
+    const count = this.panelCount;
     if (count === 1) return this.renderDays(this.cursor, false);
     const left = this.firstMonth();
     const p = wallParts(left);
-    return html`<div class="months" part="months">
+    const orientation = this.panelOrientation;
+    const vertical =
+      orientation === 'vertical' ||
+      (orientation !== 'horizontal' && this.narrow);
+    return html`<div
+      class="months"
+      part="months"
+      role="group"
+      aria-label=${`${this.headerText(left)} – ${this.headerText(Date.UTC(p.year, p.month - 2 + count, 1))}`}
+      data-orientation=${vertical ? 'vertical' : (orientation ?? 'auto')}
+      style=${ifDefined(this.panelGap === undefined ? undefined : `gap: ${this.panelGap}px`)}
+    >
       ${Array.from({ length: count }, (_, i) => {
         const month = Date.UTC(p.year, p.month - 1 + i, 1);
         const first = i === 0 ? left : month;
@@ -5534,6 +5647,27 @@ export class WarDateTimePicker extends WarElement {
     }`;
   }
 
+  private renderFastJump(sign: 1 | -1) {
+    if (!this.showFastJump || this.view !== 'day') return nothing;
+    const step = this.monthStep(this.fastJumpStep, 12);
+    const way = sign < 0 ? 'Previous' : 'Next';
+    return html`<button
+      type="button"
+      part=${sign < 0 ? 'previous-fast' : 'next-fast'}
+      aria-label=${step === 12 ? `${way} year` : `${way} ${step} months`}
+      @click=${() => {
+        this.movePanels(sign, step);
+        this.emit('navigation', {
+          view: this.view,
+          direction: sign < 0 ? 'previous' : 'next',
+        });
+        this.requestUpdate();
+      }}
+    >
+      ${sign < 0 ? '«' : '»'}
+    </button>`;
+  }
+
   private renderCalendar() {
     const views = resolveViews(this.mode, this.viewConfig());
     const ladder = viewLadder(this.mode);
@@ -5547,6 +5681,7 @@ export class WarDateTimePicker extends WarElement {
     };
     return html`<div class="calendar" part="calendar">
       <div class="header">
+        ${this.renderFastJump(-1)}
         <button
           type="button"
           part="previous"
@@ -5591,6 +5726,7 @@ export class WarDateTimePicker extends WarElement {
         >
           ›
         </button>
+        ${this.renderFastJump(1)}
       </div>
       ${
         this.pickerStyle === 'wheel' || this.wheelOpen
