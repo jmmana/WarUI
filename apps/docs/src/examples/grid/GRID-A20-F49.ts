@@ -25,11 +25,29 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Method', name: 'createGridFromFile', description: 'Builds a grid and column definitions from a file.' },
-    { kind: 'Method', name: 'getColumnDefs', description: 'Serializable column definitions of the created grid.' },
-    { kind: 'Field', name: 'gridCreated', description: 'Callback with status, counts and the announcement text.' },
+    {
+      kind: 'Method',
+      name: 'createGridFromFile',
+      description: 'Builds a grid and column definitions from a file.',
+    },
+    {
+      kind: 'Method',
+      name: 'getColumnDefs',
+      description: 'Serializable column definitions of the created grid.',
+    },
+    {
+      kind: 'Field',
+      name: 'gridCreated',
+      description: 'Callback with status, counts and the announcement text.',
+    },
   ],
-  sources: { html: source, react: source, angular: source, vue: source, blazor: source },
+  sources: {
+    html: source,
+    react: source,
+    angular: source,
+    vue: source,
+    blazor: source,
+  },
   render(target) {
     const demo = mountGridDemo(target, {
       data: [],
@@ -80,9 +98,15 @@ export default {
     demo.input('Max rows', { type: 'number' }, (value) => {
       maxRows = Math.max(1, Number(value) || 1000);
     });
-    demo.button('Open sales.csv', () => open(new File([samples.sales ?? ''], 'sales.csv')));
-    demo.button('Open plain.csv', () => open(new File([samples.plain ?? ''], 'plain.csv')));
-    demo.button('Open broken.xlsx', () => open(new File([samples.broken ?? ''], 'broken.xlsx')));
+    demo.button('Open sales.csv', () =>
+      open(new File([samples.sales ?? ''], 'sales.csv')),
+    );
+    demo.button('Open plain.csv', () =>
+      open(new File([samples.plain ?? ''], 'plain.csv')),
+    );
+    demo.button('Open broken.xlsx', () =>
+      open(new File([samples.broken ?? ''], 'broken.xlsx')),
+    );
     demo.button('Choose file...', () => {
       const input = document.createElement('input');
       input.type = 'file';

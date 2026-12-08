@@ -15,7 +15,11 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'mountCommandPalette', description: 'Combobox palette with schema-validated commands.' },
+    {
+      kind: 'Function',
+      name: 'mountCommandPalette',
+      description: 'Combobox palette with schema-validated commands.',
+    },
   ],
   sources: {
     html: source,
@@ -38,12 +42,27 @@ export default {
     const last = demo.output('Last palette command', '', 'Palette');
     mountCommandPalette(host, kit, {
       entries: [
-        { label: 'Sort by age (descending)', command: { op: 'sort', columns: [{ columnId: 'age', direction: 'desc' }] } },
+        {
+          label: 'Sort by age (descending)',
+          command: {
+            op: 'sort',
+            columns: [{ columnId: 'age', direction: 'desc' }],
+          },
+        },
         { label: 'Clear sorting', command: { op: 'clearSort' } },
-        { label: 'Broken sample command', command: { op: 'sort', columns: [] } },
+        {
+          label: 'Broken sample command',
+          command: { op: 'sort', columns: [] },
+        },
       ],
-      onPaletteCommand: (i) => { last.value = `${i.label}: ${i.ok ? 'ok' : 'rejected'}`; },
+      onPaletteCommand: (i) => {
+        last.value = `${i.label}: ${i.ok ? 'ok' : 'rejected'}`;
+      },
     });
-    demo.button('Open palette', () => { host.ownerDocument.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true })); });
+    demo.button('Open palette', () => {
+      host.ownerDocument.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }),
+      );
+    });
   },
 } satisfies Example;

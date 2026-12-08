@@ -23,15 +23,33 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Method', name: 'importNdjson', description: 'Text or stream to a table plus line errors.' },
-    { kind: 'Method', name: 'exportNdjson', description: 'One JSON object per line with the export column settings.' },
+    {
+      kind: 'Method',
+      name: 'importNdjson',
+      description: 'Text or stream to a table plus line errors.',
+    },
+    {
+      kind: 'Method',
+      name: 'exportNdjson',
+      description: 'One JSON object per line with the export column settings.',
+    },
   ],
-  sources: { html: source, react: source, angular: source, vue: source, blazor: source },
+  sources: {
+    html: source,
+    react: source,
+    angular: source,
+    vue: source,
+    blazor: source,
+  },
   render(target) {
     const grid = createPeopleGrid(5);
     const demo = mountGridDemo(target, { grid });
     let skip = true;
-    const result = demo.output('Import result', 'Nothing loaded', 'NDJSON import');
+    const result = demo.output(
+      'Import result',
+      'Nothing loaded',
+      'NDJSON import',
+    );
     const errors = demo.log('Invalid lines');
     const out = demo.code('NDJSON export');
     demo.toggle('Skip invalid lines', true, (on) => {

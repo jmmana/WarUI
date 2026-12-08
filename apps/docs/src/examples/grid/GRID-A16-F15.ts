@@ -1,9 +1,65 @@
 import type { Example } from '../../lib/examples.js';
 import { attachStickyGroups } from '@warlockcode/warui-core';
 import { mountGroupingDemo } from './_demo/grouping-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { attachStickyGroups } from '@warlockcode/warui-core';\nimport { mountGroupingDemo } from './_demo/grouping-demo.js';\n\n    const { kit, demo } = mountGroupingDemo(target, { grouping: { defaultExpanded: true } });\n    const sticky = attachStickyGroups(demo.view.gridElement, {\n      getRows: () => kit.getDisplayRows(),\n      rowHeight: () => demo.view.gridElement.querySelector<HTMLElement>('[role=row][data-row]')?.offsetHeight || 34,\n      label: (row) => (row.kind === 'group' ? `${row.label} (${row.count})` : ''),\n      onToggle: (row) => {\n        if (row.kind === 'group') kit.toggle(row.path);\n        sticky.update();\n      },\n      maxLevels: 2,\n    });";
+const snippet = `import {
+  attachStickyGroups,
+  defineWarGrid,
+  type GroupingColumn,
+  type WarGridColumn,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const createSales = (count = 240) =>
+  Array.from({ length: count }, (_, i) => {
+    const units = 1 + ((i * 7) % 23);
+    const price = 10 + ((i * 13) % 40);
+    return {
+      id: i,
+      region: ['North', 'South', 'East', 'West'][(i * 5) % 4]!,
+      rep: ['Ada', 'Bruno', 'Celia', 'Diego', 'Elena'][(i * 3) % 5]!,
+      product: ['Anvil', 'Bolt', 'Crate'][i % 3]!,
+      date: new Date(Date.UTC(2025, i % 18, 1 + (i % 27)))
+        .toISOString()
+        .slice(0, 10),
+      units,
+      price,
+      revenue: units * price,
+    };
+  });
+const salesColumns: (GroupingColumn<any> & WarGridColumn<any>)[] = [
+  { id: 'region', header: 'Region' },
+  { id: 'rep', header: 'Rep' },
+  { id: 'product', header: 'Product' },
+  { id: 'date', header: 'Date' },
+  { id: 'units', header: 'Units', aggregate: 'sum' },
+  { id: 'revenue', header: 'Revenue', aggregate: 'sum' },
+];
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+warGrid.label = 'Sales';
+warGrid.rowData = createSales();
+warGrid.columns = salesColumns;
+warGrid.grouping = {
+  groupBy: ['region', 'rep'],
+  defaultExpanded: true,
+};
+target.append(warGrid);
+const sticky = attachStickyGroups(warGrid.view!.gridElement, {
+  getRows: () => warGrid.groupingApi!.getDisplayRows(),
+  rowHeight: () =>
+    warGrid.view!.gridElement.querySelector<HTMLElement>('[role=row][data-row]')
+      ?.offsetHeight || 34,
+  label: (row) => (row.kind === 'group' ? \`\${row.label} (\${row.count})\` : ''),
+  onToggle: (row) => {
+    if (row.kind === 'group') warGrid.groupingApi!.toggle(row.path);
+    sticky.update();
+  },
+  maxLevels: 2,
+});
+`;
 
 export default {
   featureId: 'GRID-A16-F15',
@@ -26,13 +82,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const { kit, demo } = mountGroupingDemo(target, {
       grouping: { defaultExpanded: true },

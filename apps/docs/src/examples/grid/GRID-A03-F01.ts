@@ -83,10 +83,14 @@ export default {
       demo.setGrid(api.grid);
       status.value = `${api.getDisplayedRowCount()} rows`;
     };
-    const slider = demo.input('Row count', { type: 'range', min: '0', max: '1000', value: '12' }, (value) => {
-      count = Number(value);
-      rebuild();
-    });
+    const slider = demo.input(
+      'Row count',
+      { type: 'range', min: '0', max: '1000', value: '12' },
+      (value) => {
+        count = Number(value);
+        rebuild();
+      },
+    );
     slider.setAttribute('aria-valuetext', 'rows');
     demo.toggle('Show stock column', true, (on) => {
       withStock = on;
@@ -94,7 +98,9 @@ export default {
     });
     const log = demo.log('Demo console', 'Console');
     demo.button('Log row count', () =>
-      log.add(`getDisplayedRowCount() = ${current?.getDisplayedRowCount() ?? 0}`),
+      log.add(
+        `getDisplayedRowCount() = ${current?.getDisplayedRowCount() ?? 0}`,
+      ),
     );
   },
 } satisfies Example;

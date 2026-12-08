@@ -1,6 +1,11 @@
 import type { Example } from '../../lib/examples.js';
 import { mountGridDemo } from './_demo/index.js';
-import { createDemoBridges, createDemoKit, createStateGrid, type FilterModelHolder } from './_demo/state-demo.js';
+import {
+  createDemoBridges,
+  createDemoKit,
+  createStateGrid,
+  type FilterModelHolder,
+} from './_demo/state-demo.js';
 
 const source = `kit.setState({ pinning: { columns: { left: ["name"], right: [] }, rows: { top: ["1"], bottom: [] } } });`;
 
@@ -14,7 +19,12 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'setState', description: 'Restores column and row pinning with conflict and stale-id handling.' },
+    {
+      kind: 'Function',
+      name: 'setState',
+      description:
+        'Restores column and row pinning with conflict and stale-id handling.',
+    },
   ],
   sources: {
     html: source,
@@ -33,10 +43,47 @@ export default {
     void kit;
     const json = demo.code('Pinning slice');
     const result = demo.output('Pinning result', '', 'Pinning');
-    const show = () => { json.textContent = JSON.stringify(kit.getState({ include: ['pinning'] }).pinning, null, 1); };
-    demo.button('Pin name left', () => { const r = kit.setState({ pinning: { columns: { left: ['name'], right: [] }, rows: { top: ['1'], bottom: [] } } }, { include: ['pinning'] }); result.value = r.issues.map((i) => i.code).join(',') || 'No issues'; show(); });
-    demo.button('Pin name to both sides', () => { const r = kit.setState({ pinning: { columns: { left: ['name'], right: ['name', 'age'] } } }, { include: ['pinning'] }); result.value = r.issues.map((i) => i.code).join(',') || 'No issues'; show(); });
-    demo.button('Pin a stale row', () => { const r = kit.setState({ pinning: { columns: { left: [], right: [] }, rows: { top: ['1', '99999'], bottom: [] } } }, { include: ['pinning'] }); result.value = r.issues.map((i) => i.code).join(',') || 'No issues'; show(); });
+    const show = () => {
+      json.textContent = JSON.stringify(
+        kit.getState({ include: ['pinning'] }).pinning,
+        null,
+        1,
+      );
+    };
+    demo.button('Pin name left', () => {
+      const r = kit.setState(
+        {
+          pinning: {
+            columns: { left: ['name'], right: [] },
+            rows: { top: ['1'], bottom: [] },
+          },
+        },
+        { include: ['pinning'] },
+      );
+      result.value = r.issues.map((i) => i.code).join(',') || 'No issues';
+      show();
+    });
+    demo.button('Pin name to both sides', () => {
+      const r = kit.setState(
+        { pinning: { columns: { left: ['name'], right: ['name', 'age'] } } },
+        { include: ['pinning'] },
+      );
+      result.value = r.issues.map((i) => i.code).join(',') || 'No issues';
+      show();
+    });
+    demo.button('Pin a stale row', () => {
+      const r = kit.setState(
+        {
+          pinning: {
+            columns: { left: [], right: [] },
+            rows: { top: ['1', '99999'], bottom: [] },
+          },
+        },
+        { include: ['pinning'] },
+      );
+      result.value = r.issues.map((i) => i.code).join(',') || 'No issues';
+      show();
+    });
     show();
   },
 } satisfies Example;

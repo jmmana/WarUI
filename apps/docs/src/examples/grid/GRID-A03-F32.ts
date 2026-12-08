@@ -58,7 +58,12 @@ export default {
       rows: entries(),
       columns: [
         { id: 'value', field: 'value', header: 'Region', width: 160 },
-        { id: 'description', field: 'description', header: 'Description', width: 260 },
+        {
+          id: 'description',
+          field: 'description',
+          header: 'Description',
+          width: 260,
+        },
       ],
       getRowId: (row) => row.key,
     });
@@ -72,10 +77,13 @@ export default {
     });
     const status = demo.output('List status', '', 'List status');
     const sync = () => grid.setRows(entries());
-    grid.subscribe((s) => s.selection, () => {
-      const id = grid.getState().selection.rowIds[0];
-      if (id) status.value = `Selected ${list.describe(id)}`;
-    });
+    grid.subscribe(
+      (s) => s.selection,
+      () => {
+        const id = grid.getState().selection.rowIds[0];
+        if (id) status.value = `Selected ${list.describe(id)}`;
+      },
+    );
     demo.button('Add duplicate', () => {
       const item = list.add('North');
       sync();

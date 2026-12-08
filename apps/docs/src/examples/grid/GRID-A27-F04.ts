@@ -15,8 +15,16 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'commands.list', description: 'Lists the commands allowed for an origin.' },
-    { kind: 'Function', name: 'commands.exportToolDefinitions', description: 'openai, mcp or json-schema, deterministic.' },
+    {
+      kind: 'Function',
+      name: 'commands.list',
+      description: 'Lists the commands allowed for an origin.',
+    },
+    {
+      kind: 'Function',
+      name: 'commands.exportToolDefinitions',
+      description: 'openai, mcp or json-schema, deterministic.',
+    },
   ],
   sources: {
     html: source,
@@ -32,16 +40,42 @@ export default {
     void calls;
     void delay;
     void confirmations;
-    const { grid, kit } = createCommandDemo({ ai: { enabled: true, dataBoundary: { columns: ['name', 'age'] } } });
+    const { grid, kit } = createCommandDemo({
+      ai: { enabled: true, dataBoundary: { columns: ['name', 'age'] } },
+    });
     const demo = mountGridDemo(target, { grid });
     void pretty;
     const size = demo.output('Catalogue size', '', 'Catalogue');
     const json = demo.code('Tool definitions');
     let format: 'openai' | 'mcp' | 'json-schema' = 'openai';
-    const show = () => { size.value = String(kit.commands.list({ origin: 'ai' }).length); json.textContent = pretty(kit.commands.exportToolDefinitions(format, { origin: 'ai' })).slice(0, 1500); };
-    demo.select('Format', [['openai', 'OpenAI'], ['mcp', 'MCP'], ['json-schema', 'JSON Schema']], (v) => { format = v as typeof format; show(); });
-    demo.toggle('Grant data:write', false, (on) => { if (on) kit.ai.grant('data:write'); else kit.ai.revoke('data:write'); show(); });
-    demo.toggle('Grant view:write', false, (on) => { if (on) kit.ai.grant('view:write'); else kit.ai.revoke('view:write'); show(); });
+    const show = () => {
+      size.value = String(kit.commands.list({ origin: 'ai' }).length);
+      json.textContent = pretty(
+        kit.commands.exportToolDefinitions(format, { origin: 'ai' }),
+      ).slice(0, 1500);
+    };
+    demo.select(
+      'Format',
+      [
+        ['openai', 'OpenAI'],
+        ['mcp', 'MCP'],
+        ['json-schema', 'JSON Schema'],
+      ],
+      (v) => {
+        format = v as typeof format;
+        show();
+      },
+    );
+    demo.toggle('Grant data:write', false, (on) => {
+      if (on) kit.ai.grant('data:write');
+      else kit.ai.revoke('data:write');
+      show();
+    });
+    demo.toggle('Grant view:write', false, (on) => {
+      if (on) kit.ai.grant('view:write');
+      else kit.ai.revoke('view:write');
+      show();
+    });
     show();
   },
 } satisfies Example;

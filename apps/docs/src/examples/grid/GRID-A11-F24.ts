@@ -30,12 +30,10 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const rows = pageRows
-      .slice(0, 24)
-      .map((row) => ({
-        ...row,
-        subject: row.id <= 4 ? `Team ${row.id}` : `· member ${row.id}`,
-      }));
+    const rows = pageRows.slice(0, 24).map((row) => ({
+      ...row,
+      subject: row.id <= 4 ? `Team ${row.id}` : `· member ${row.id}`,
+    }));
     const tree = createHierarchySelection(
       rows.map((row) => ({
         id: String(row.id),

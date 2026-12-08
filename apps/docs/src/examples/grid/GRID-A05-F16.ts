@@ -16,8 +16,16 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'checkAstVersion', description: 'Fail-closed version and node gate with supportedVersions.' },
-    { kind: 'Function', name: 'rowsAfterRefusal', description: 'Keeps or clears rows after a refusal.' },
+    {
+      kind: 'Function',
+      name: 'checkAstVersion',
+      description: 'Fail-closed version and node gate with supportedVersions.',
+    },
+    {
+      kind: 'Function',
+      name: 'rowsAfterRefusal',
+      description: 'Keeps or clears rows after a refusal.',
+    },
   ],
   sources: {
     html: source,
@@ -34,13 +42,33 @@ export default {
     const alert = demo.output('Refusal', 'Accepted', 'Server');
     alert.setAttribute('role', 'alert');
     const send = () => {
-      const input = { ...astFromGrid(grid), v: version, ...(inject ? { having: {} } : {}) };
+      const input = {
+        ...astFromGrid(grid),
+        v: version,
+        ...(inject ? { having: {} } : {}),
+      };
       const check = checkAstVersion(input, [1]);
-      alert.value = check.ok ? 'Accepted' : `${check.code}: ${check.message} (supported: ${check.supportedVersions.join(', ')})`;
+      alert.value = check.ok
+        ? 'Accepted'
+        : `${check.code}: ${check.message} (supported: ${check.supportedVersions.join(', ')})`;
       if (!check.ok) rowsAfterRefusal(grid.getVisibleRows(), 'clear');
     };
-    demo.select('Client AST version', [['1', 'v1'], ['2', 'v2'], ['4', 'v4']], (v) => { version = Number(v); send(); });
-    demo.toggle('Inject unknown node kind', false, (on) => { inject = on; send(); });
+    demo.select(
+      'Client AST version',
+      [
+        ['1', 'v1'],
+        ['2', 'v2'],
+        ['4', 'v4'],
+      ],
+      (v) => {
+        version = Number(v);
+        send();
+      },
+    );
+    demo.toggle('Inject unknown node kind', false, (on) => {
+      inject = on;
+      send();
+    });
     demo.button('Send query', send);
   },
 } satisfies Example;
