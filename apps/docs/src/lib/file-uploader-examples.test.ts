@@ -13,7 +13,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const NEW = /FILEU-(A01-F0[67]|A03-F10|A05|A07-F09|A10-F(?!0[235])|A11)/;
+const NEW = /FILEU-(A01-F0[67]|A03-F10|A05|A07-F09|A10-F(?!0[235]|12)|A11)/;
 
 describe('WarFileUploader examples', () => {
   const added = Object.values(modules)

@@ -139,6 +139,7 @@ type NativeElement = HTMLElement & {
   palette?: 'default' | 'status' | 'cool' | 'mono';
   colorRules?: WarBarChartColorRule[] | undefined;
   categoryAxis?: WarBarChartCategoryAxis | undefined;
+  collapsedGroups?: string[];
   valueAxis?: WarBarChartValueAxis | undefined;
   orientation?: 'vertical' | 'horizontal';
   width?: number | undefined;
@@ -209,6 +210,11 @@ type NativeElement = HTMLElement & {
       (war-bar-hover-start)="handleonBarHoverStart($event)"
       (war-bar-hover-end)="handleonBarHoverEnd($event)"
       (war-selection-change)="handleonSelectionChange($event)"
+      (war-category-click)="handleonCategoryClick($event)"
+      (war-category-hover)="handleonCategoryHover($event)"
+      (war-category-focus)="handleonCategoryFocus($event)"
+      (war-label-layout)="handleonLabelLayout($event)"
+      (war-group-toggle)="handleonGroupToggle($event)"
       (war-resize)="handleonResize($event)"
       (war-data-warning)="handleonDataWarning($event)"
       (war-animation-start)="handleonAnimationStart($event)"
@@ -331,6 +337,7 @@ export class WarBarChart {
   readonly palette = input<'default' | 'status' | 'cool' | 'mono'>();
   readonly colorRules = input<WarBarChartColorRule[] | undefined>();
   readonly categoryAxis = input<WarBarChartCategoryAxis | undefined>();
+  readonly collapsedGroups = input<string[]>();
   readonly valueAxis = input<WarBarChartValueAxis | undefined>();
   readonly orientation = input<'vertical' | 'horizontal'>();
   readonly width = input<number | undefined>();
@@ -401,6 +408,11 @@ export class WarBarChart {
   readonly barHoverStart = output<CustomEvent<unknown>>();
   readonly barHoverEnd = output<CustomEvent<unknown>>();
   readonly selectionChange = output<CustomEvent<unknown>>();
+  readonly categoryClick = output<CustomEvent<unknown>>();
+  readonly categoryHover = output<CustomEvent<unknown>>();
+  readonly categoryFocus = output<CustomEvent<unknown>>();
+  readonly labelLayout = output<CustomEvent<unknown>>();
+  readonly groupToggle = output<CustomEvent<unknown>>();
   readonly resize = output<CustomEvent<unknown>>();
   readonly dataWarning = output<CustomEvent<unknown>>();
   readonly animationStart = output<CustomEvent<unknown>>();
@@ -560,6 +572,9 @@ export class WarBarChart {
       if (colorRules !== undefined) control.colorRules = colorRules;
       const categoryAxis = this.categoryAxis();
       if (categoryAxis !== undefined) control.categoryAxis = categoryAxis;
+      const collapsedGroups = this.collapsedGroups();
+      if (collapsedGroups !== undefined)
+        control.collapsedGroups = collapsedGroups;
       const valueAxis = this.valueAxis();
       if (valueAxis !== undefined) control.valueAxis = valueAxis;
       const orientation = this.orientation();
@@ -693,6 +708,36 @@ export class WarBarChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.selectionChange.emit(customEvent);
+  }
+
+  protected handleonCategoryClick(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.categoryClick.emit(customEvent);
+  }
+
+  protected handleonCategoryHover(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.categoryHover.emit(customEvent);
+  }
+
+  protected handleonCategoryFocus(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.categoryFocus.emit(customEvent);
+  }
+
+  protected handleonLabelLayout(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.labelLayout.emit(customEvent);
+  }
+
+  protected handleonGroupToggle(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.groupToggle.emit(customEvent);
   }
 
   protected handleonResize(event: Event): void {

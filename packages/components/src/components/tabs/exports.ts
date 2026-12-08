@@ -11,3 +11,4 @@ export {
   type WarTabsState,
 } from './types.js';
 export { warTabsReferenceStates, warTabsTestUtils } from './testing.js';
+export { loadTabs } from './loader.js';

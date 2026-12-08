@@ -9,7 +9,7 @@ const modules = import.meta.glob<{ default: Example }>(
 
 test('every Sidebar ID renders the real component', async () => {
   const examples = Object.values(modules).map((module) => module.default);
-  expect(examples).toHaveLength(124);
+  expect(examples).toHaveLength(127);
   for (const example of examples) {
     const target = document.createElement('div');
     document.body.append(target);

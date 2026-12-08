@@ -42,3 +42,4 @@ export {
   type WarTextBoxRule,
   type WarTextBoxSummaryEntry,
 } from './text-box-validation.js';
+export { loadTextBox, registerTextBoxAs } from './text-box-register.js';
