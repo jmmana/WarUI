@@ -112,7 +112,7 @@ export function drawerDemo(demo: DrawerDemo): Example {
         stage.style.cssText =
           'position:relative;display:flex;min-block-size:20rem;overflow:hidden';
         const page = doc.createElement('div');
-        page.style.cssText = 'flex:1;padding:1rem';
+        page.style.cssText = 'flex:1;min-inline-size:0;padding:1rem';
         page.append(bar, output);
         stage.append(page, drawer);
         target.append(stage);
