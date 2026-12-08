@@ -15,6 +15,14 @@ const packageAliases: Record<string, Record<string, string>> = {
     ),
   },
   react: {
+    // Same module instance as the tests' source imports (one registration).
+    '@warlockcode/warui/components': fileURLToPath(
+      new URL('./packages/components/src/components', import.meta.url),
+    ),
+    '@warlockcode/warui': fileURLToPath(
+      new URL('./packages/components/src/index.ts', import.meta.url),
+    ),
+    '@warlockcode/warui-themes': themes,
     '@warlockcode/warui-core': fileURLToPath(
       new URL('./packages/core/src/index.ts', import.meta.url),
     ),
@@ -61,6 +69,12 @@ export default defineConfig({
         resolve: {
           alias: {
             '@warlockcode/warui-themes': themes,
+            '@warlockcode/warui-react': fileURLToPath(
+              new URL('./packages/react/src/index.ts', import.meta.url),
+            ),
+            '@warlockcode/warui/components': fileURLToPath(
+              new URL('./packages/components/src/components', import.meta.url),
+            ),
             '@warlockcode/warui': fileURLToPath(
               new URL('./packages/components/src/index.ts', import.meta.url),
             ),

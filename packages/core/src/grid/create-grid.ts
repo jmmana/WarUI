@@ -383,6 +383,8 @@ export interface GridOptions<TRow extends object> {
    * row (or the previous one at the end). Defaults to false, which clears focus.
    */
   readonly focusRestoreOnRefresh?: boolean;
+  /** Rows arrive already sorted (server-side sorting): the sort model changes but rows are not reordered. */
+  readonly manualSorting?: boolean;
   readonly pipeline?: GridPipeline<TRow>;
   readonly grouping?: GridGroupingOptions;
   /** `remote` loads rows by index window from `remoteSource`. Defaults to `local`. */
@@ -583,7 +585,13 @@ export interface GridApi<TRow extends object> {
     options?: Pick<ServerExportOptions, 'mode' | 'filter' | 'maxRows'>,
   ): ServerExportState;
   /** GRID-A20-F52: posts the view state to `url`, delivers the file the server returns, emits `serverExportStart` and `serverExportEnd`. */
-  exportOnServer(options: ServerExportOptions): Promise<{ readonly blob: Blob; readonly fileName: string; readonly status: number }>;
+  exportOnServer(
+    options: ServerExportOptions,
+  ): Promise<{
+    readonly blob: Blob;
+    readonly fileName: string;
+    readonly status: number;
+  }>;
   getImportUndoState(): ImportUndoState;
   validate(): Promise<ValidationSummary>;
   validateCell(
@@ -796,11 +804,16 @@ export interface GridApi<TRow extends object> {
   onDispose(release: () => void): Unsubscribe;
   dispose(): void;
   /** GRID-A01-F29: the injected column store, if any. */
-  getColumnStore(): import('./column-store/column-store.js').ColumnStore | undefined;
+  getColumnStore():
+    import('./column-store/column-store.js').ColumnStore | undefined;
   /** GRID-A01-F30: the injected columnar engine, if any. */
-  getColumnarEngine(): import('./columnar-engine/columnar-engine.js').ColumnarEngine | undefined;
+  getColumnarEngine():
+    import('./columnar-engine/columnar-engine.js').ColumnarEngine | undefined;
   /** Aggregates a numeric column over all rows through the columnar engine, or in TypeScript when none is set. */
-  aggregateColumn(op: 'sum' | 'min' | 'max' | 'count', columnId: string): Promise<import('./storage-wiring.js').AggregateOutcome>;
+  aggregateColumn(
+    op: 'sum' | 'min' | 'max' | 'count',
+    columnId: string,
+  ): Promise<import('./storage-wiring.js').AggregateOutcome>;
 }
 
 const isArray: (value: unknown) => boolean = Array.isArray;
@@ -823,7 +836,11 @@ export function createGrid<TRow extends object>(
   try {
     const coreOptions =
       options.columnStore && !options.remoteSource
-        ? { ...options, rowModel: 'remote' as const, remoteSource: storeRemoteSource<TRow>(options.columnStore) }
+        ? {
+            ...options,
+            rowModel: 'remote' as const,
+            remoteSource: storeRemoteSource<TRow>(options.columnStore),
+          }
         : options;
     const api = createGridCore(coreOptions, { id: instanceId, environment });
     api.onDispose(() => environment.releaseInstanceId(instanceId));
@@ -1462,6 +1479,7 @@ function createGridCore<TRow extends object>(
     },
     freeze,
     defaultNulls,
+    options.manualSorting === true,
   );
   let warnedAboutUnsafeExport = false;
   const gridLocale = options.locale;
