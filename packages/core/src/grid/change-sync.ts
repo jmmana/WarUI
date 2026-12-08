@@ -293,7 +293,7 @@ export function createChangeSync(options: WarGridSyncOptions, host: SyncHost) {
         }
         states.set(rowId, 'synced');
         failures.delete(rowId);
-        note('save', 'saved', rowId, change.row as Row, id);
+        note('save', 'saved', rowId, change.row, id);
         if (options.undoSaved === 'off' || options.undoSaved === undefined) {
           if (!store.hasChanges()) store.clearHistory();
         }
@@ -319,7 +319,7 @@ export function createChangeSync(options: WarGridSyncOptions, host: SyncHost) {
             (options.autoMerge &&
             conflict.server &&
             conflict.fields.every((item) => item.auto)
-              ? ({} as ConflictResolution)
+              ? ({})
               : undefined);
           if (automatic !== undefined && resolve(rowId, automatic)) {
             attempt = 0;

@@ -11,6 +11,10 @@ type Row = { id: number; name: string; qty: number; v?: number };
 defineWarGrid();
 afterEach(() => document.body.replaceChildren());
 
+/** A rejection as `send` reports it: an error with a status. */
+const failure = (details: object) =>
+  Object.assign(new Error('failed'), details);
+
 const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const mount = (
@@ -129,7 +133,7 @@ describe('saving', () => {
       sync: {
         mode: 'auto',
         onFailure: 'rollback',
-        send: () => Promise.reject({ status: 403, message: 'Denied' }),
+        send: () => Promise.reject(failure({ status: 403, message: 'Denied' })),
       },
     });
     type(element, '9');
@@ -147,7 +151,7 @@ describe('saving', () => {
       sync: {
         retry: { backoff: () => 1 },
         send: () => {
-          if (++calls < 3) return Promise.reject({ status: 503 });
+          if (++calls < 3) return Promise.reject(failure({ status: 503 }));
           return Promise.resolve();
         },
       },
@@ -179,10 +183,12 @@ describe('saving', () => {
         send: (change, { version }) => {
           sent.push(version);
           return version === 1
-            ? Promise.reject({
-                status: 409,
-                server: { id: 1, name: 'Eve', qty: 5, v: 2 },
-              })
+            ? Promise.reject(
+                failure({
+                  status: 409,
+                  server: { id: 1, name: 'Eve', qty: 5, v: 2 },
+                }),
+              )
             : Promise.resolve({ ...change.row, v: 3 });
         },
       },

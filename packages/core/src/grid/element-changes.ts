@@ -321,7 +321,7 @@ export function createElementChanges(
       });
       return { ...target, value, bad: message };
     });
-    const cells: PasteCell[] = new Array(typed.length);
+    const cells: PasteCell[] = new Array<PasteCell>(typed.length);
     let cursor = 0;
     const worker = async () => {
       while (cursor < typed.length) {
@@ -391,7 +391,7 @@ export function createElementChanges(
   const api: WarGridChanges = {
     getPendingChanges: store.getPendingChanges,
     hasChanges: store.hasChanges,
-    getRowState: store.getRowState,
+    getRowState: (rowId) => store.getRowState(rowId),
     setValues(rowId, values, label) {
       const done = store.setValues(rowId, values, label);
       if (done)
@@ -411,8 +411,8 @@ export function createElementChanges(
       store.removeRows(rowIds);
       touched(rowIds.map((rowId) => ({ rowId })));
     },
-    beginTransaction: store.beginTransaction,
-    commitTransaction: store.commitTransaction,
+    beginTransaction: () => store.beginTransaction(),
+    commitTransaction: () => store.commitTransaction(),
     rollbackTransaction() {
       sync?.cancelSave();
       store.rollbackTransaction();
@@ -665,7 +665,8 @@ export function createElementChanges(
       }
       if (banner) {
         banner.setAttribute('role', 'status');
-        bar ? bar.after(banner) : frame.prepend(banner);
+        if (bar) bar.after(banner);
+        else frame.prepend(banner);
       }
       history?.setAttribute('aria-label', text.historyLabel);
       log?.setAttribute('aria-label', text.logLabel);
