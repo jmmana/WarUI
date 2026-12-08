@@ -10,7 +10,7 @@ import {
   type Placement,
   type VirtualElement,
 } from '@floating-ui/dom';
-import { html, nothing, type PropertyValues } from 'lit';
+import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -271,7 +271,7 @@ export class WarPopover extends WarElement {
     phase: { state: true },
   };
 
-  static override styles = [WarElement.styles, popoverStyles];
+  static override styles: CSSResultGroup = [WarElement.styles, popoverStyles];
 
   declare open: boolean;
   declare defaultOpen: boolean;
@@ -542,7 +542,10 @@ export class WarPopover extends WarElement {
     return found;
   }
 
-  private text(key: string, values?: Record<string, string | number>): string {
+  protected text(
+    key: string,
+    values?: Record<string, string | number>,
+  ): string {
     let text = this.messages?.[key];
     if (text === undefined) text = this.localize.message(key, values);
     for (const [name, value] of Object.entries(values ?? {}))
@@ -559,7 +562,7 @@ export class WarPopover extends WarElement {
     });
   }
 
-  private now(): number {
+  protected now(): number {
     return this.clock ? this.clock() : Date.now();
   }
 
@@ -568,7 +571,7 @@ export class WarPopover extends WarElement {
     if (this.eventLog.length > 50) this.eventLog.shift();
   }
 
-  private fire(name: string, detail: unknown, cancelable = false): boolean {
+  protected fire(name: string, detail: unknown, cancelable = false): boolean {
     this.record(`war-${name}`, detail);
     return this.emit(name, detail, { cancelable });
   }
@@ -703,11 +706,11 @@ export class WarPopover extends WarElement {
     }
   }
 
-  private get panel(): HTMLElement | null {
+  protected get panel(): HTMLElement | null {
     return this.renderRoot.querySelector<HTMLElement>('[part="panel"]');
   }
 
-  private resolveAnchor(): Element | null {
+  protected resolveAnchor(): Element | null {
     const step = this.steps?.[this.stepIndex];
     const wanted = step?.anchor ?? this.anchor;
     if (wanted instanceof Element) return wanted;
@@ -720,7 +723,7 @@ export class WarPopover extends WarElement {
     return this.querySelector(':scope > [slot="trigger"]');
   }
 
-  private anchorDisabled(): boolean {
+  protected anchorDisabled(): boolean {
     return !!this.anchorElement?.matches(':disabled, [aria-disabled="true"]');
   }
 
@@ -729,7 +732,7 @@ export class WarPopover extends WarElement {
     this.anchorElement = null;
   }
 
-  private listen<T extends Event>(
+  protected listen<T extends Event>(
     store: (() => void)[],
     target: EventTarget,
     type: string,
@@ -902,7 +905,7 @@ export class WarPopover extends WarElement {
     store.push(() => clearTimeout(timer));
   }
 
-  private containsNode(node: Node | null): boolean {
+  protected containsNode(node: Node | null): boolean {
     if (!node) return false;
     return this.contains(node) || !!this.shadowRoot?.contains(node);
   }
@@ -1172,7 +1175,7 @@ export class WarPopover extends WarElement {
       this.say(this.text('popoverClosed', { name: this.accessibleName() }));
   }
 
-  private deepActive(): Element | null {
+  protected deepActive(): Element | null {
     let active = this.ownerDocument.activeElement;
     while (active?.shadowRoot?.activeElement)
       active = active.shadowRoot.activeElement;
@@ -1569,7 +1572,7 @@ export class WarPopover extends WarElement {
     this.moveTo(box.x + step[0]!, box.y + step[1]!);
   };
 
-  private renderBody(): unknown {
+  protected renderBody(): unknown {
     if (this.error)
       return html`<div part="error" role="alert">
         ${this.error}
@@ -1735,6 +1738,19 @@ export class WarPopover extends WarElement {
     </div>`;
   }
 
+  /** The anchor area; subclasses can supply a built-in trigger. */
+  protected renderTrigger(): unknown {
+    return html`<slot
+      name="trigger"
+      @slotchange=${() => this.rebind()}
+    ></slot>`;
+  }
+
+  /** Attaches the trigger listeners again. */
+  protected rebind(): void {
+    this.bindAnchor();
+  }
+
   override render(): unknown {
     const step = this.steps?.[this.stepIndex];
     const heading = step?.heading ?? this.heading;
@@ -1753,10 +1769,7 @@ export class WarPopover extends WarElement {
           ? 'alertdialog'
           : 'dialog';
     const shown = this.present || this.inline;
-    return html`<slot
-        name="trigger"
-        @slotchange=${() => this.bindAnchor()}
-      ></slot>
+    return html`${this.renderTrigger()}
       ${
         shown && (this.backdrop || this.modal) && !this.spotlight
           ? html`<div part="backdrop"></div>`
