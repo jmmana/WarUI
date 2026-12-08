@@ -635,6 +635,9 @@ export class WarButton extends WarElement {
     touchSlop: { type: Number, attribute: 'touch-slop' },
     disarmOnBlur: { type: Boolean, attribute: 'disarm-on-blur' },
     ripple: { type: Boolean, attribute: 'ripple' },
+    rippleMaxConcurrent: { type: Number, attribute: 'ripple-max-concurrent' },
+    ripplePoolSize: { type: Number, attribute: 'ripple-pool-size' },
+    perfMarks: { type: Boolean, attribute: 'perf-marks' },
     haptic: { type: Boolean, attribute: 'haptic' },
     rearmOnReenter: { type: Boolean, attribute: 'rearm-on-reenter' },
     submitGuard: { type: Boolean, attribute: 'submit-guard' },
@@ -943,6 +946,12 @@ export class WarButton extends WarElement {
   declare touchSlop: number;
   declare disarmOnBlur: boolean;
   declare ripple: boolean;
+  /** Cap on simultaneous ripples; the oldest is recycled first. */
+  declare rippleMaxConcurrent: number;
+  /** Spare ripple elements kept for reuse. */
+  declare ripplePoolSize: number;
+  /** Emits local User Timing marks for render and activation. */
+  declare perfMarks: boolean;
   declare haptic: boolean;
   declare rearmOnReenter: boolean;
   /** Lets one successful, valid submission through until the form resets. */
@@ -1126,6 +1135,9 @@ export class WarButton extends WarElement {
     this.touchSlop = 10;
     this.disarmOnBlur = true;
     this.ripple = false;
+    this.rippleMaxConcurrent = 4;
+    this.ripplePoolSize = 4;
+    this.perfMarks = false;
     this.haptic = false;
     this.rearmOnReenter = false;
     this.submitGuard = false;
@@ -1307,6 +1319,7 @@ export class WarButton extends WarElement {
   }
 
   override connectedCallback(): void {
+    if (this.perfMarks) performance.mark('war-btn:mount');
     this.addEventListener('focusin', this.trackFocus);
     this.addEventListener('focusout', this.trackFocus);
     super.connectedCallback();
@@ -2153,6 +2166,7 @@ export class WarButton extends WarElement {
       this.syncDirection();
     } else if (this.getAttribute('dir') === 'auto') this.syncDirection();
     this.syncTestId();
+    if (this.perfMarks) performance.mark('war-btn:render');
     if (this.shadowRoot) {
       applyPartClasses(this.shadowRoot, this.classes, this.appliedClasses);
       this.appliedClasses = this.classes;
@@ -2584,9 +2598,14 @@ export class WarButton extends WarElement {
             pointerType: this.press_.pointerType,
             signal: controller.signal,
             nativeEvent,
+            value: this.value,
           })
         : this.copyToClipboard(this.copyText);
-    this.emit('activate', { pointerType: this.press_.pointerType });
+    if (this.perfMarks) performance.mark('war-btn:activate');
+    this.emit('activate', {
+      pointerType: this.press_.pointerType,
+      value: this.value,
+    });
     this.press_.pointerType = 'virtual';
     if (!isThenable(result) || !this.autoLoading) return;
     if (!this.announceState('loading', 'promise')) return;

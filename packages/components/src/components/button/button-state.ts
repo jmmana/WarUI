@@ -14,6 +14,8 @@ export interface WarButtonActivateEvent {
   /** Aborted when `pendingPolicy="restart"` supersedes this activation. */
   signal: AbortSignal;
   nativeEvent: Event | undefined;
+  /** The button's `value`, so one stable handler can serve many buttons. */
+  value: string;
 }
 
 export interface WarButtonStateSnapshot extends WarButtonStateFlags {

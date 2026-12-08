@@ -29,6 +29,8 @@ export interface ButtonPressHost extends HTMLElement {
   confirmTimeout: number;
   disarmOnBlur: boolean;
   ripple: boolean;
+  rippleMaxConcurrent?: number;
+  ripplePoolSize?: number;
   haptic: boolean;
   touchSlop: number;
   rearmOnReenter: boolean;
@@ -350,13 +352,32 @@ export class ButtonPressController {
       this.host.shadowRoot?.querySelector<HTMLElement>('[part=base]');
     if (!base) return;
     const rect = base.getBoundingClientRect();
-    const ripple = this.host.ownerDocument.createElement('span');
+    const max = Math.max(1, this.host.rippleMaxConcurrent ?? 4);
+    while (this.liveRipples.length >= max)
+      this.recycleRipple(this.liveRipples[0]);
+    const ripple =
+      this.pool.pop() ?? this.host.ownerDocument.createElement('span');
     ripple.setAttribute('part', 'ripple');
     ripple.setAttribute('aria-hidden', 'true');
     ripple.style.left = `${event ? event.clientX - rect.left : rect.width / 2}px`;
     ripple.style.top = `${event ? event.clientY - rect.top : rect.height / 2}px`;
     base.append(ripple);
-    setTimeout(() => ripple.remove(), 500);
+    this.liveRipples.push(ripple);
+    setTimeout(() => this.recycleRipple(ripple), 500);
+  }
+
+  /** Ripples in flight and spare elements kept for reuse. */
+  readonly liveRipples: HTMLElement[] = [];
+  private readonly pool: HTMLElement[] = [];
+
+  private recycleRipple(ripple: HTMLElement | undefined): void {
+    if (!ripple) return;
+    const index = this.liveRipples.indexOf(ripple);
+    if (index < 0) return;
+    this.liveRipples.splice(index, 1);
+    ripple.remove();
+    if (this.pool.length < (this.host.ripplePoolSize ?? 4))
+      this.pool.push(ripple);
   }
 
   dispose(): void {

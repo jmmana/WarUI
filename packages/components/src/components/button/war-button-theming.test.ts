@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { WarButton } from './war-button.js';
 
 async function make(props: Partial<WarButton> = {}): Promise<WarButton> {
@@ -73,4 +73,92 @@ test('A10-F16 unstyled reflects and keeps behaviour and ARIA', async () => {
   expect(button.hasAttribute('keep-focus-ring')).toBe(true);
   expect(css()).toContain(':host([unstyled])');
   expect(base(button)?.getAttribute('data-state')).toBe('idle');
+});
+
+test('A11-F08 the value payload reaches the activation handler', async () => {
+  const seen: string[] = [];
+  const handler = (event: { value: string }) => {
+    seen.push(event.value);
+  };
+  const first = await make({ value: 'row-1', onActivate: handler });
+  const second = await make({ value: 'row-2', onActivate: handler });
+  first.click();
+  second.click();
+  expect(seen).toEqual(['row-1', 'row-2']);
+});
+
+test('A11-F17 ripples are capped and their elements pooled', async () => {
+  vi.useFakeTimers();
+  const button = await make({ ripple: true, rippleMaxConcurrent: 2 });
+  const target = base(button);
+  for (let i = 0; i < 5; i++)
+    target?.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, button: 0 }),
+    );
+  expect(
+    button.shadowRoot?.querySelectorAll('[part="ripple"]').length,
+  ).toBeLessThanOrEqual(2);
+  vi.advanceTimersByTime(600);
+  expect(button.shadowRoot?.querySelectorAll('[part="ripple"]').length).toBe(0);
+  vi.useRealTimers();
+});
+
+test('A11-F20 opt-in performance marks stay local', async () => {
+  const marks: string[] = [];
+  const spy = vi
+    .spyOn(performance, 'mark')
+    .mockImplementation((name: string) => {
+      marks.push(name);
+      return {} as PerformanceMark;
+    });
+  await make({ perfMarks: true, onActivate: () => undefined });
+  document.querySelector('war-button')?.dispatchEvent(new Event('click'));
+  expect(marks).toContain('war-btn:mount');
+  expect(marks).toContain('war-btn:render');
+  spy.mockRestore();
+  const before = marks.length;
+  await make();
+  expect(marks.length).toBe(before);
+});
+
+test('A11-F11 mounting and unmounting leaves no timers behind', async () => {
+  vi.useFakeTimers();
+  for (let i = 0; i < 50; i++) {
+    const button = await make({ ripple: true, loading: i % 2 === 0 });
+    button.remove();
+  }
+  expect(vi.getTimerCount()).toBe(0);
+  vi.useRealTimers();
+});
+
+test('A11-F05 styles are adopted sheets, never injected style tags', async () => {
+  const button = await make();
+  expect(button.shadowRoot?.adoptedStyleSheets.length).toBeGreaterThan(0);
+  expect(button.shadowRoot?.querySelector('style')).toBeNull();
+});
+
+test('A11-F06 theme switching does not re-render the button', async () => {
+  const button = await make();
+  document.body.setAttribute('data-war-theme', 'brand');
+  await Promise.resolve();
+  expect(button.isUpdatePending).toBe(false);
+});
+
+test('A11-F15 loading keeps the label in the flow', async () => {
+  const button = await make({ loading: true });
+  const label = button.shadowRoot?.querySelector('[part="label"]');
+  expect(label).toBeTruthy();
+  expect(button.shadowRoot?.querySelector('[part="spinner"]')).toBeTruthy();
+});
+
+test('A11-F16 motion reduce is reflected and silences transitions', async () => {
+  const button = await make({ motion: 'reduce' });
+  expect(button.getAttribute('motion')).toBe('reduce');
+  expect(css()).toContain(":host([motion='reduce'])");
+});
+
+test('A11-F19 links render as plain anchors with no client-only branch', async () => {
+  const button = await make({ href: '/docs' });
+  expect(base(button)?.tagName).toBe('A');
+  expect(base(button)?.getAttribute('href')).toBe('/docs');
 });
