@@ -10,7 +10,12 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { WarFileUploaderItem } from '@warlockcode/warui';
+import type {
+  WarFileUploaderItem,
+  WarFileUploaderRequest,
+  WarFileUploaderResult,
+  WarFileUploaderTransport,
+} from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -55,7 +60,7 @@ type NativeElement = HTMLElement & {
   method?: string;
   headers?: Record<string, string>;
   fields?: Record<string, string>;
-  transport?: Transport | undefined;
+  transport?: WarFileUploaderTransport | undefined;
   signer?:
     | ((file: File) => Promise<{
         url: string;
@@ -97,9 +102,7 @@ type NativeElement = HTMLElement & {
   theme?: '' | 'high-contrast';
   dropzoneStyle?: 'dashed' | 'solid' | 'filled';
   progressStyle?: 'bar' | 'thin' | 'segmented';
-  itemTemplate?:
-    | ((item: WarFileUploaderItem) => import('lit').TemplateResult | string)
-    | undefined;
+  itemTemplate?: ((item: WarFileUploaderItem) => unknown) | undefined;
   messages?: Record<string, string>;
   locale?: string;
   sizeUnits?: 'si' | 'binary';
@@ -115,9 +118,10 @@ type NativeElement = HTMLElement & {
   showDates?: boolean;
   motion?: 'auto' | 'reduce' | 'full';
   touchTargets?: boolean;
-  buildRequest?: ((request: UploadRequest) => UploadRequest) | undefined;
+  buildRequest?:
+    ((request: WarFileUploaderRequest) => WarFileUploaderRequest) | undefined;
   getToken?: ((refresh: boolean) => Promise<string>) | undefined;
-  responseMapper?: ((body: unknown) => MappedResult) | undefined;
+  responseMapper?: ((body: unknown) => WarFileUploaderResult) | undefined;
   onRemove?: ((item: WarFileUploaderItem) => void | Promise<void>) | undefined;
   undoWindow?: number;
   name?: string;
@@ -209,7 +213,7 @@ export class WarFileUploader implements ControlValueAccessor {
   readonly method = input<string>();
   readonly headers = input<Record<string, string>>();
   readonly fields = input<Record<string, string>>();
-  readonly transport = input<Transport | undefined>();
+  readonly transport = input<WarFileUploaderTransport | undefined>();
   readonly signer = input<
     | ((file: File) => Promise<{
         url: string;
@@ -255,8 +259,7 @@ export class WarFileUploader implements ControlValueAccessor {
   readonly dropzoneStyle = input<'dashed' | 'solid' | 'filled'>();
   readonly progressStyle = input<'bar' | 'thin' | 'segmented'>();
   readonly itemTemplate = input<
-    | ((item: WarFileUploaderItem) => import('lit').TemplateResult | string)
-    | undefined
+    ((item: WarFileUploaderItem) => unknown) | undefined
   >();
   readonly messages = input<Record<string, string>>();
   readonly locale = input<string>();
@@ -274,13 +277,13 @@ export class WarFileUploader implements ControlValueAccessor {
   readonly motion = input<'auto' | 'reduce' | 'full'>();
   readonly touchTargets = input<boolean>();
   readonly buildRequest = input<
-    ((request: UploadRequest) => UploadRequest) | undefined
+    ((request: WarFileUploaderRequest) => WarFileUploaderRequest) | undefined
   >();
   readonly getToken = input<
     ((refresh: boolean) => Promise<string>) | undefined
   >();
   readonly responseMapper = input<
-    ((body: unknown) => MappedResult) | undefined
+    ((body: unknown) => WarFileUploaderResult) | undefined
   >();
   readonly onRemove = input<
     ((item: WarFileUploaderItem) => void | Promise<void>) | undefined

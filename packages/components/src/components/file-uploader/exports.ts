@@ -2,6 +2,9 @@ export {
   WarFileUploader,
   type WarFileUploaderItem,
   type WarFileUploaderReject,
+  type WarFileUploaderTransport,
+  type WarFileUploaderRequest,
+  type WarFileUploaderResult,
 } from './war-file-uploader.js';
 export {
   UploadError,

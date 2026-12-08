@@ -113,6 +113,14 @@ describe('server integration (A06)', () => {
     expect(el.checkValidity()).toBe(true);
     expect(el.value).toEqual(['srv-1']);
   });
+  it('F05 assigning an empty value resets the list', async () => {
+    const el = await create({
+      existingFiles: [{ id: 'e1', name: 'a', status: 'done' }],
+    });
+    await el.updateComplete;
+    el.value = '';
+    expect(el.items).toHaveLength(0);
+  });
   it('F06 beforeadd and beforeupload can cancel', async () => {
     const el = await create({ action: '/a', transport: ok });
     el.addEventListener('war-beforeadd', (e) => {

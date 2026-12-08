@@ -103,6 +103,10 @@ export interface WarFileUploaderReject {
   message: string;
 }
 
+export type WarFileUploaderTransport = Transport;
+export type WarFileUploaderRequest = UploadRequest;
+export type WarFileUploaderResult = MappedResult;
+
 let nextId = 0;
 
 /** Custom properties the uploader reads. */
@@ -309,7 +313,7 @@ export class WarFileUploader extends WarElement {
   declare headers: Record<string, string>;
   declare fields: Record<string, string>;
   /** Replaces the XMLHttpRequest transport, e.g. a mock server. */
-  declare transport: Transport | undefined;
+  declare transport: WarFileUploaderTransport | undefined;
   /** Returns the target of each file, for direct-to-storage uploads. */
   declare signer:
     | ((file: File) => Promise<{
@@ -362,9 +366,7 @@ export class WarFileUploader extends WarElement {
   declare dropzoneStyle: 'dashed' | 'solid' | 'filled';
   declare progressStyle: 'bar' | 'thin' | 'segmented';
   /** Replaces the content of a row; the buttons stay. */
-  declare itemTemplate:
-    | ((item: WarFileUploaderItem) => import('lit').TemplateResult | string)
-    | undefined;
+  declare itemTemplate: ((item: WarFileUploaderItem) => unknown) | undefined;
   /** Texts that replace the built-in ones, by key. */
   declare messages: Record<string, string>;
   declare locale: string;
@@ -383,9 +385,11 @@ export class WarFileUploader extends WarElement {
   declare motion: 'auto' | 'reduce' | 'full';
   declare touchTargets: boolean;
   /** Last chance to change a request: URL, headers or fields. */
-  declare buildRequest: ((request: UploadRequest) => UploadRequest) | undefined;
+  declare buildRequest:
+    ((request: WarFileUploaderRequest) => WarFileUploaderRequest) | undefined;
   declare getToken: ((refresh: boolean) => Promise<string>) | undefined;
-  declare responseMapper: ((body: unknown) => MappedResult) | undefined;
+  declare responseMapper:
+    ((body: unknown) => WarFileUploaderResult) | undefined;
   /** Called when a removal is final, e.g. to delete on the server. */
   declare onRemove:
     ((item: WarFileUploaderItem) => void | Promise<void>) | undefined;
@@ -634,6 +638,11 @@ export class WarFileUploader extends WarElement {
     return this.items.flatMap((i) =>
       i.status === 'done' ? [i.result?.id ?? i.id] : [],
     );
+  }
+
+  /** Assigning an empty value empties the list, as a form reset does. */
+  set value(next: readonly string[] | string) {
+    if (next.length === 0 && this.value.length > 0) this.items = [];
   }
 
   /** Downloads or opens a stored file, following `openMode`. */
