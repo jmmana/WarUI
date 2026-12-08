@@ -1579,9 +1579,10 @@ export class WarButton extends WarElement {
       explicit = theme;
     } else if (scheme !== 'system') {
       explicit = scheme;
-    } else {
-      explicit = resolveAncestorTheme(this);
     }
+    // An ancestor theme is only reflected in data-resolved-scheme: mirroring it
+    // as data-war-theme would re-declare the tokens on the host and discard the
+    // app's own --war-* overrides.
 
     if (explicit) {
       if (this.getAttribute('data-war-theme') !== explicit) {
