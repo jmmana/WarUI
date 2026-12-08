@@ -8,3 +8,8 @@ export {
   type WarTextBoxValidity,
   type WarTextBoxValueDetail,
 } from './war-text-box.js';
+export {
+  hardWrap,
+  type WarTextBoxMetrics,
+  type WarTextBoxSize,
+} from './text-box-multiline.js';
