@@ -7,6 +7,7 @@ import type {
   WarGridCellEditDetail,
   WarGridColumn,
   WarGridConfig,
+  WarGridContextMenu,
   WarGridDetailOptions,
   WarGridErrorDetail,
   WarGridFilterChangeDetail,
@@ -15,14 +16,19 @@ import type {
   WarGridGroupChangeDetail,
   WarGridGroupExpandChangeDetail,
   WarGridGroupingOptions,
+  WarGridHeaderMenu,
   WarGridOptions,
   WarGridPageChangeDetail,
   WarGridPaginationOptions,
   WarGridRow,
   WarGridSelectionChangeDetail,
   WarGridSortChangeDetail,
+  WarGridStatusBarOptions,
+  WarGridToolbarOptions,
   WarGridTreeExpandChangeDetail,
   WarGridTreeOptions,
+  WarGridValidationIssue,
+  WarGridValidationOptions,
   WarGridViewOptions,
 } from '@warlockcode/warui';
 import {
@@ -54,6 +60,11 @@ type NativeElement = HTMLElement & {
   grouping?: WarGridGroupingOptions | undefined;
   treeData?: WarGridTreeOptions | undefined;
   detail?: WarGridDetailOptions | undefined;
+  validation?: WarGridValidationOptions | undefined;
+  toolbar?: WarGridToolbarOptions | undefined;
+  statusBar?: boolean | WarGridStatusBarOptions | undefined;
+  headerMenu?: WarGridHeaderMenu | undefined;
+  contextMenu?: WarGridContextMenu | undefined;
   label?: string | undefined;
   theme?: string | undefined;
 };
@@ -79,6 +90,11 @@ export interface WarGridProps extends Omit<
   | 'grouping'
   | 'treeData'
   | 'detail'
+  | 'validation'
+  | 'toolbar'
+  | 'statusBar'
+  | 'headerMenu'
+  | 'contextMenu'
   | 'label'
   | 'theme'
   | 'onCellClick'
@@ -91,6 +107,7 @@ export interface WarGridProps extends Omit<
   | 'onGroupChange'
   | 'onGroupExpandChange'
   | 'onTreeExpandChange'
+  | 'onValidationChange'
   | 'onError'
 > {
   columns?: readonly WarGridColumn[] | undefined;
@@ -112,6 +129,11 @@ export interface WarGridProps extends Omit<
   grouping?: WarGridGroupingOptions | undefined;
   treeData?: WarGridTreeOptions | undefined;
   detail?: WarGridDetailOptions | undefined;
+  validation?: WarGridValidationOptions | undefined;
+  toolbar?: WarGridToolbarOptions | undefined;
+  statusBar?: boolean | WarGridStatusBarOptions | undefined;
+  headerMenu?: WarGridHeaderMenu | undefined;
+  contextMenu?: WarGridContextMenu | undefined;
   label?: string | undefined;
   theme?: string | undefined;
   onCellClick?: (event: CustomEvent<WarGridCellClickDetail>) => void;
@@ -131,6 +153,9 @@ export interface WarGridProps extends Omit<
   ) => void;
   onTreeExpandChange?: (
     event: CustomEvent<WarGridTreeExpandChangeDetail>,
+  ) => void;
+  onValidationChange?: (
+    event: CustomEvent<{ issues: readonly WarGridValidationIssue[] }>,
   ) => void;
   onError?: (event: CustomEvent<WarGridErrorDetail>) => void;
 }
@@ -156,6 +181,11 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     grouping,
     treeData,
     detail,
+    validation,
+    toolbar,
+    statusBar,
+    headerMenu,
+    contextMenu,
     label,
     theme,
     onCellClick,
@@ -168,6 +198,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     onGroupChange,
     onGroupExpandChange,
     onTreeExpandChange,
+    onValidationChange,
     onError,
     ...attributes
   },
@@ -198,6 +229,11 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (grouping !== undefined) node.grouping = grouping;
     if (treeData !== undefined) node.treeData = treeData;
     if (detail !== undefined) node.detail = detail;
+    if (validation !== undefined) node.validation = validation;
+    if (toolbar !== undefined) node.toolbar = toolbar;
+    if (statusBar !== undefined) node.statusBar = statusBar;
+    if (headerMenu !== undefined) node.headerMenu = headerMenu;
+    if (contextMenu !== undefined) node.contextMenu = contextMenu;
     if (label !== undefined) node.label = label;
     if (theme !== undefined) node.theme = theme;
     const handleonCellClick = (event: Event) => {
@@ -242,6 +278,12 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
       onTreeExpandChange?.(event as CustomEvent<WarGridTreeExpandChangeDetail>);
     };
     node.addEventListener('war-tree-expand-change', handleonTreeExpandChange);
+    const handleonValidationChange = (event: Event) => {
+      onValidationChange?.(
+        event as CustomEvent<{ issues: readonly WarGridValidationIssue[] }>,
+      );
+    };
+    node.addEventListener('war-validation-change', handleonValidationChange);
     const handleonError = (event: Event) => {
       onError?.(event as CustomEvent<WarGridErrorDetail>);
     };
@@ -265,6 +307,10 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
       node.removeEventListener(
         'war-tree-expand-change',
         handleonTreeExpandChange,
+      );
+      node.removeEventListener(
+        'war-validation-change',
+        handleonValidationChange,
       );
       node.removeEventListener('war-error', handleonError);
     };

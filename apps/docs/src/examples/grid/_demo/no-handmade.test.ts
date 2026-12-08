@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * Every WarGrid example must show the real grid through the demo helper
- * (`mountGridDemo` / `mountGridView`) and never build its own `<table>`.
+ * (`mountGridDemo` / `mountGridView`, or an `_element/` module) and never build its own `<table>`.
  * `pending` lists the examples not converted yet. It only shrinks: when you
  * convert one, delete it from the list (the last test enforces that).
  */
@@ -13,10 +13,13 @@ const pending: readonly string[] = [];
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const files = readdirSync(dir).filter((name) => /^GRID-.*\.ts$/.test(name));
+// `_element/` modules build `<war-grid>` themselves and are shown as they are.
 const isReal = (source: string) =>
-  /\bmount(GridDemo|GridView|RemoteDemo|SortDemo|PageDemo|SelectDemo|FilterDemo|ColumnDemo|EditDemo|GroupingDemo|TreeDemo)\b/.test(
+  /from '\.\/_element\//.test(source) ||
+  (/\bmount(GridDemo|GridView|RemoteDemo|SortDemo|PageDemo|SelectDemo|FilterDemo|ColumnDemo|EditDemo|GroupingDemo|TreeDemo)\b/.test(
     source,
-  ) && !/createElement\(\s*['"]table['"]\s*\)/.test(source);
+  ) &&
+    !/createElement\(\s*['"]table['"]\s*\)/.test(source));
 
 describe('WarGrid examples use the demo helper', () => {
   const offenders = files
