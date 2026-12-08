@@ -47,16 +47,6 @@ globalThis.Option ??= function Option(text: string, value: string) {
 afterEach(() => document.body.replaceChildren());
 
 const helpers = /\b(mount\w*Demo|createCommandDemo)\b|_demo\/|(?<![.\w])demo\./;
-/** Not rewritten yet. This list only shrinks. */
-const pending = new Set<string>([
-  'GRID-A09-F21',
-  'GRID-A16-F17',
-  'GRID-A16-F25',
-  'GRID-A16-F26',
-  'GRID-A17-F13',
-  'GRID-A19-F22',
-  'GRID-A20-F13',
-]);
 
 describe('Grid example snippets', () => {
   it('never shows a docs-only helper', () => {
@@ -64,8 +54,7 @@ describe('Grid example snippets', () => {
       .filter((example) =>
         Object.values(example.sources).some((code) => helpers.test(code)),
       )
-      .map((example) => example.featureId)
-      .filter((id) => !pending.has(id));
+      .map((example) => example.featureId);
     expect(offenders).toEqual([]);
   });
 

@@ -1,8 +1,45 @@
 import type { Example } from '../../lib/examples.js';
 import { mountGroupingDemo } from './_demo/grouping-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { mountGroupingDemo } from './_demo/grouping-demo.js';\n\n    let hide = true;\n    let host: ReturnType<typeof mountGroupingDemo> | undefined;\n    let text = '';\n    const frame = document.createElement('div');\n    const build = () => {\n      frame.replaceChildren();\n      host = mountGroupingDemo(frame, { grouping: { groupBy: ['region'], hideEmptyGroups: hide, groupMatchShowsChildren: true } });\n      host.kit.setQuickFilter(text);\n      host.demo.input('Search', { type: 'search', value: text }, (value) => {\n        text = value;\n        host!.kit.setQuickFilter(value);\n      });\n      host.demo.toggle('Hide empty groups', hide, (on) => {\n        hide = on;\n        build();\n      });\n    };\n    target.append(frame);\n    build();";
+const snippet = `import {
+  defineWarGrid,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const sales = Array.from({ length: 240 }, (_, i) => ({
+  id: i,
+  region: ['North', 'South', 'East', 'West'][(i * 5) % 4]!,
+  rep: ['Ada', 'Bruno', 'Celia'][(i * 3) % 3]!,
+  revenue: (1 + ((i * 7) % 23)) * (10 + ((i * 13) % 40)),
+}));
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+warGrid.rowData = sales;
+warGrid.columns = [
+  { id: 'region', header: 'Region' },
+  { id: 'rep', header: 'Rep' },
+  { id: 'revenue', header: 'Revenue', aggregate: 'sum' },
+];
+const group = (hideEmptyGroups: boolean) =>
+  (warGrid.grouping = { groupBy: ['region'], hideEmptyGroups, groupMatchShowsChildren: true });
+group(true);
+
+const search = document.createElement('input');
+search.type = 'search';
+search.setAttribute('aria-label', 'Search');
+search.addEventListener('input', () => warGrid.groupingApi!.setQuickFilter(search.value));
+const hide = document.createElement('input');
+hide.type = 'checkbox';
+hide.checked = true;
+hide.setAttribute('aria-label', 'Hide empty groups');
+hide.addEventListener('change', () => {
+  group(hide.checked);
+  warGrid.groupingApi!.setQuickFilter(search.value);
+});
+target.append(search, hide, warGrid);
+`;
 
 export default {
   featureId: 'GRID-A16-F17',
@@ -39,13 +76,7 @@ export default {
         'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     let hide = true;
     let host: ReturnType<typeof mountGroupingDemo> | undefined;
