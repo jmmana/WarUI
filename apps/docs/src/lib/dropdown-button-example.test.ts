@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
@@ -13,11 +13,10 @@ const modules = import.meta.glob<{ default: Example }>(
 afterEach(() => {
   document.body.replaceChildren();
   localStorage.clear();
-  vi.restoreAllMocks();
 });
 
 it('runs every WarDropdownButton example and its actions with the real element', async () => {
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  window.confirm = () => true;
   const errors: string[] = [];
   for (const { default: example } of Object.values(modules)) {
     const target = document.body.appendChild(document.createElement('div'));
