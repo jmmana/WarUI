@@ -57,7 +57,7 @@ describe('WarTabs', () => {
     );
     buttons(tabs)[2]!.click();
     expect(tabs.value).toBe('c');
-    expect(seen).toEqual([{ value: 'c', previousValue: 'a' }]);
+    expect(seen).toMatchObject([{ value: 'c', previousValue: 'a' }]);
   });
   it('TABS-A01-F05 leaves the value to the host in controlled mode', async () => {
     const tabs = await mount({ controlled: true, value: 'a' });

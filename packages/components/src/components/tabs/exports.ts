@@ -1,5 +1,13 @@
+export { WarTabs, tabsProgressiveCss } from './war-tabs.js';
 export {
-  WarTabs,
-  type WarTabsItem,
+  tabKey,
+  type WarTabsAdapter,
+  type WarTabsBrand,
+  type WarTabsCause,
   type WarTabsChangeDetail,
-} from './war-tabs.js';
+  type WarTabsEventMap,
+  type WarTabsGroup,
+  type WarTabsItem,
+  type WarTabsState,
+} from './types.js';
+export { warTabsReferenceStates, warTabsTestUtils } from './testing.js';

@@ -4,4 +4,16 @@
 
 <war-tabs @ref="element" @attributes="ElementAttributes">
     @ChildContent
+    @if (ExtraContent is not null)
+    {
+        <span slot="extra">@ExtraContent</span>
+    }
+    @if (EmptyContent is not null)
+    {
+        <span slot="empty">@EmptyContent</span>
+    }
+    @if (TooltipContent is not null)
+    {
+        <span slot="tooltip">@TooltipContent</span>
+    }
 </war-tabs>
