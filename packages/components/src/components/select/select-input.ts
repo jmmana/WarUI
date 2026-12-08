@@ -1,0 +1,139 @@
+import { add } from './select-multi.js';
+
+import { CREATE } from './select-types.js';
+import { SelectPopup } from './select-popup.js';
+
+/** Internal layer of `war-select`. */
+export abstract class SelectInput extends SelectPopup {
+  protected choose(
+    index: number,
+    source: 'pointer' | 'keyboard',
+    event?: MouseEvent | KeyboardEvent,
+  ): void {
+    const item = this.view[index];
+    if (!item || item.disabled || this.locked) return;
+    if (item.value === CREATE) return this.createFrom(this.typedQuery, source);
+    if (this.multiple) return this.chooseMany(index, source, event);
+    const again = this.isSame(item.value, this.getValue());
+    this.remembered = item;
+    this.hide('select');
+    this.focusTrigger();
+    if (!again) this.commit(item.value, 'select', source);
+    else if (this.allowDeselect)
+      this.commit(this.clearValue, 'deselect', source);
+  }
+
+  protected readonly onKeydown = (event: KeyboardEvent): void => {
+    if (this.locked || event.isComposing || this.composing) return;
+    const { key } = event;
+    const inSearch = (event.target as Element).matches('[part=search]');
+    if (this.multiple && this.multipleKey(event, inSearch)) {
+      event.preventDefault();
+      return;
+    }
+    if (
+      key === 'Tab' &&
+      this.creatable &&
+      this.tokenSeparators.includes('\t') &&
+      this.typedQuery
+    ) {
+      event.preventDefault();
+      this.createFrom(this.typedQuery, 'keyboard');
+      return;
+    }
+    const printable =
+      key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
+    if (!inSearch && printable && (key !== ' ' || this.typed)) {
+      event.preventDefault();
+      if (this.searching) {
+        this.show();
+        this.setQuery(key);
+      } else this.typeahead(key);
+      return;
+    }
+    if (!this.shown) {
+      if (this.clearable && (key === 'Delete' || key === 'Backspace')) {
+        event.preventDefault();
+        this.userClear('keyboard');
+        return;
+      }
+      if (!['ArrowDown', 'ArrowUp', 'Enter', ' ', 'Home', 'End'].includes(key))
+        return;
+      event.preventDefault();
+      this.show();
+      if (key === 'Home') this.active = this.edge(1);
+      if (key === 'End') this.active = this.edge(-1);
+      return;
+    }
+    if (key === 'Tab') {
+      if (inSearch) this.focusTrigger();
+      this.hide('tab');
+      return;
+    }
+    if (inSearch && ['Home', 'End', ' '].includes(key)) return;
+    if (key === 'Escape') {
+      event.stopPropagation();
+      this.hide('escape');
+      this.focusTrigger();
+    } else if (key === 'ArrowDown') this.active = this.next(this.active, 1);
+    else if (key === 'ArrowUp') this.active = this.next(this.active, -1);
+    else if (key === 'PageDown') this.page(1);
+    else if (key === 'PageUp') this.page(-1);
+    else if (key === 'Home') this.active = this.edge(1);
+    else if (key === 'End') this.active = this.edge(-1);
+    else if (key === 'Enter' && this.freeText && !this.view[this.active]) {
+      this.takeQuery('tab');
+      this.hide('select');
+      this.focusTrigger();
+    } else if (key === 'Enter' || key === ' ')
+      this.choose(this.active, 'keyboard', event);
+    else return;
+    event.preventDefault();
+  };
+
+  /** Chip and bulk shortcuts; returns whether the key was used. */
+  protected multipleKey(event: KeyboardEvent, inSearch: boolean): boolean {
+    const { key } = event;
+    const idle = !inSearch || !this.typedQuery;
+    if (key === 'Backspace' && idle) {
+      const last = this.removable(this.working).at(-1);
+      if (last !== undefined) this.removeTag(last, 'keyboard');
+      return true;
+    }
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    if (key === (rtl ? 'ArrowRight' : 'ArrowLeft') && idle) {
+      const chips =
+        this.renderRoot.querySelectorAll<HTMLElement>('[part=tag-remove]');
+      chips[chips.length - 1]?.focus();
+      return chips.length > 0;
+    }
+    if (!this.shown) return false;
+    if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === 'a') {
+      if (inSearch && this.typedQuery) return false;
+      this.toggleValues(this.scope(), 'keyboard');
+      return true;
+    }
+    if (event.shiftKey && (key === 'ArrowDown' || key === 'ArrowUp')) {
+      const from = this.view[this.active];
+      this.active = this.next(this.active, key === 'ArrowDown' ? 1 : -1);
+      const values = [from, this.view[this.active]]
+        .filter((item) => item && item.value !== CREATE)
+        .map((item) => item!.value);
+      this.pick(
+        add(this.working, values, this.maxSelected, this.equal),
+        'select',
+        'keyboard',
+      );
+      return true;
+    }
+    return false;
+  }
+
+  protected readonly onFocusOut = (event: FocusEvent): void => {
+    const next = event.relatedTarget as Node | null;
+    if (next && (this.contains(next) || this.renderRoot.contains(next))) return;
+    this.touchedState = true;
+    if (this.validateOn === 'blur') this.reveal = true;
+    if (next) this.hide('blur');
+  };
+}
