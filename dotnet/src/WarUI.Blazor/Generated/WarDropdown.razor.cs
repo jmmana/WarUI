@@ -61,6 +61,8 @@ public partial class WarDropdown : IAsyncDisposable
     [Parameter] public bool? AllowCreate { get; set; }
     [Parameter] public string? CreateLabel { get; set; }
     [Parameter] public string? EmptyMessage { get; set; }
+    [Parameter] public string? SearchPlaceholder { get; set; }
+    [Parameter] public string? SubmenuIcon { get; set; }
     [Parameter] public bool? SortItems { get; set; }
     [Parameter] public JsonElement? Comparer { get; set; }
     [Parameter] public bool? StickyHeadings { get; set; }
@@ -240,6 +242,8 @@ public partial class WarDropdown : IAsyncDisposable
         ["allow-create"] = AllowCreate,
         ["create-label"] = CreateLabel,
         ["empty-message"] = EmptyMessage,
+        ["search-placeholder"] = SearchPlaceholder,
+        ["submenu-icon"] = SubmenuIcon,
         ["sort-items"] = SortItems,
         ["sticky-headings"] = StickyHeadings,
         ["collapsible"] = Collapsible,
@@ -397,6 +401,8 @@ public partial class WarDropdown : IAsyncDisposable
             ["allowCreate"] = AllowCreate,
             ["createLabel"] = CreateLabel,
             ["emptyMessage"] = EmptyMessage,
+            ["searchPlaceholder"] = SearchPlaceholder,
+            ["submenuIcon"] = SubmenuIcon,
             ["sortItems"] = SortItems,
             ["comparer"] = Comparer,
             ["stickyHeadings"] = StickyHeadings,
