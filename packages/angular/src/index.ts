@@ -30,3 +30,4 @@ export {
   type WarUIConfigOptions,
 } from './war-ui-config.js';
 export { WarFileUploader } from './generated/WarFileUploader.js';
+export { WarDrawer } from './generated/WarDrawer.js';
