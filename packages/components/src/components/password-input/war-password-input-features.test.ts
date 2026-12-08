@@ -26,7 +26,7 @@ it('measures strength with meter, estimate and a pluggable estimator', async () 
     strengthMeter: true,
     showEstimate: true,
   });
-  const changed = vi.fn();
+  const changed = vi.fn<(detail: { score: number }) => void>();
   field.addEventListener('war-strength-change', (event) =>
     changed((event as CustomEvent<{ score: number }>).detail),
   );
