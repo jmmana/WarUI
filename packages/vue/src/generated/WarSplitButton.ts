@@ -74,8 +74,8 @@ type NativeElement = HTMLElement & {
   type?: WarSplitButtonType;
   persistSelectionKey?: string;
   storageType?: WarSplitButtonStorage;
-  onActionComplete?: ((id: string) => void) | undefined;
-  onActionError?: ((id: string, error: unknown) => void) | undefined;
+  actionCompleteHook?: ((id: string) => void) | undefined;
+  actionErrorHook?: ((id: string, error: unknown) => void) | undefined;
   onTrack?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
   primaryShortcut?: string;
   showShortcut?: boolean;
@@ -301,10 +301,10 @@ export const WarSplitButton = defineComponent({
     type: { type: null as unknown as PropType<WarSplitButtonType> },
     persistSelectionKey: String,
     storageType: { type: null as unknown as PropType<WarSplitButtonStorage> },
-    onActionComplete: {
+    actionCompleteHook: {
       type: null as unknown as PropType<((id: string) => void) | undefined>,
     },
-    onActionError: {
+    actionErrorHook: {
       type: null as unknown as PropType<
         ((id: string, error: unknown) => void) | undefined
       >,
@@ -695,10 +695,10 @@ export const WarSplitButton = defineComponent({
           node.persistSelectionKey = props.persistSelectionKey;
         if (props.storageType !== undefined)
           node.storageType = props.storageType;
-        if (props.onActionComplete !== undefined)
-          node.onActionComplete = props.onActionComplete;
-        if (props.onActionError !== undefined)
-          node.onActionError = props.onActionError;
+        if (props.actionCompleteHook !== undefined)
+          node.actionCompleteHook = props.actionCompleteHook;
+        if (props.actionErrorHook !== undefined)
+          node.actionErrorHook = props.actionErrorHook;
         if (props.onTrack !== undefined) node.onTrack = props.onTrack;
         if (props.primaryShortcut !== undefined)
           node.primaryShortcut = props.primaryShortcut;

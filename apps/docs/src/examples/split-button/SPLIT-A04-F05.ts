@@ -1,9 +1,9 @@
 import { warSplitButtonFeature } from '../../lib/split-button-feature.js';
 
 export default warSplitButtonFeature(
-  "SPLIT-A04-F05",
-  "Exclusive open-menu coordination across multiple split buttons (group / exclusiveOpen)",
-  "Buttons of one group never have two menus open.",
+  'SPLIT-A04-F05',
+  'Exclusive open-menu coordination across multiple split buttons (group / exclusiveOpen)',
+  'Buttons of one group never have two menus open.',
   {
     setup: ({ d, button, make }) => {
       d.group = 'docs-exclusive';

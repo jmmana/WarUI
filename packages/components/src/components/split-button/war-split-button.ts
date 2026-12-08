@@ -94,7 +94,7 @@ export class WarSplitButton extends WarDropdown {
     storageType: { attribute: 'storage-type' },
     actionCompleteHook: { attribute: false },
     actionErrorHook: { attribute: false },
-    onTrack: { attribute: false },
+    trackHook: { attribute: false },
     primaryShortcut: { attribute: 'primary-shortcut' },
     showShortcut: { type: Boolean, attribute: 'show-shortcut' },
     platformOverride: { attribute: 'platform-override' },
@@ -152,8 +152,7 @@ export class WarSplitButton extends WarDropdown {
   declare storageType: WarSplitButtonStorage;
   declare actionCompleteHook: ((id: string) => void) | undefined;
   declare actionErrorHook: ((id: string, error: unknown) => void) | undefined;
-  declare onTrack:
-    ((detail: WarSplitButtonTrackDetail) => void) | undefined;
+  declare trackHook: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
   /** Page shortcut of the primary action, for example `mod+s`. */
   declare primaryShortcut: string;
   declare showShortcut: boolean;
@@ -258,7 +257,7 @@ export class WarSplitButton extends WarDropdown {
   private track(type: WarSplitButtonTrackDetail['type'], id: string): void {
     const detail = { type, id };
     this.fire('track', detail);
-    this.onTrack?.(detail);
+    this.trackHook?.(detail);
   }
 
   private failed(id: string, error: unknown): void {
@@ -503,14 +502,14 @@ export class WarSplitButton extends WarDropdown {
       }
     </button>`;
     return html`<span part="base split">
-      ${solo ? nothing : primary}
-      ${
-        this.mode === 'split' && this.showDivider
-          ? html`<span part="divider" aria-hidden="true"></span>`
-          : nothing
-      }
-      ${this.mode === 'button-only' ? nothing : toggle}
-    </span><span part="status" role="status">${this.spoken}</span>`;
+        ${solo ? nothing : primary}
+        ${
+          this.mode === 'split' && this.showDivider
+            ? html`<span part="divider" aria-hidden="true"></span>`
+            : nothing
+        }
+        ${this.mode === 'button-only' ? nothing : toggle} </span
+      ><span part="status" role="status">${this.spoken}</span>`;
   }
 
   /** Accessible name of the menu button. */

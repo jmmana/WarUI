@@ -57,8 +57,8 @@ public partial class WarSplitButton : IAsyncDisposable
     [Parameter] public JsonElement? Type { get; set; }
     [Parameter] public string? PersistSelectionKey { get; set; }
     [Parameter] public JsonElement? StorageType { get; set; }
-    [Parameter] public JsonElement? OnActionComplete { get; set; }
-    [Parameter] public JsonElement? OnActionError { get; set; }
+    [Parameter] public JsonElement? ActionCompleteHook { get; set; }
+    [Parameter] public JsonElement? ActionErrorHook { get; set; }
     [Parameter] public JsonElement? OnTrack { get; set; }
     [Parameter] public string? PrimaryShortcut { get; set; }
     [Parameter] public bool? ShowShortcut { get; set; }
@@ -477,8 +477,8 @@ public partial class WarSplitButton : IAsyncDisposable
             ["type"] = Type,
             ["persistSelectionKey"] = PersistSelectionKey,
             ["storageType"] = StorageType,
-            ["onActionComplete"] = OnActionComplete,
-            ["onActionError"] = OnActionError,
+            ["actionCompleteHook"] = ActionCompleteHook,
+            ["actionErrorHook"] = ActionErrorHook,
             ["onTrack"] = OnTrack,
             ["primaryShortcut"] = PrimaryShortcut,
             ["showShortcut"] = ShowShortcut,

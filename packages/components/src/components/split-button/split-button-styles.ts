@@ -256,10 +256,7 @@ export const splitButtonStyles = css`
     inset-inline: auto 100%;
   }
   [part='panel'] [part~='item'] {
-    padding-inline: var(
-      --war-split-menu-item-padding,
-      var(--war-space-sm)
-    );
+    padding-inline: var(--war-split-menu-item-padding, var(--war-space-sm));
   }
   :host([density='compact']) [part='panel'] [part~='item'] {
     min-block-size: var(--war-split-menu-item-min-height, 1.5rem);

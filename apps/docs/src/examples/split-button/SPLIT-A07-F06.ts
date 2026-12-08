@@ -1,9 +1,9 @@
 import { warSplitButtonFeature } from '../../lib/split-button-feature.js';
 
 export default warSplitButtonFeature(
-  "SPLIT-A07-F06",
-  "Bidirectional text isolation (<bdi>) for mixed LTR/RTL labels & menu items",
-  "Labels and entries are isolated for mixed direction text.",
+  'SPLIT-A07-F06',
+  'Bidirectional text isolation (<bdi>) for mixed LTR/RTL labels & menu items',
+  'Labels and entries are isolated for mixed direction text.',
   {
     setup: ({ d, button }) => {
       d.dir = 'rtl';

@@ -1,16 +1,28 @@
 import { warSplitButtonFeature } from '../../lib/split-button-feature.js';
 
 export default warSplitButtonFeature(
-  "SPLIT-A07-F11",
-  "Localized confirmation & error messages in action guards",
-  "Confirmation and error messages can be written per language.",
+  'SPLIT-A07-F11',
+  'Localized confirmation & error messages in action guards',
+  'Confirmation and error messages can be written per language.',
   {
     setup: ({ d, log, button, el }) => {
-      const text: Record<string, string> = { en: 'Discard the draft?', es: '¿Descartar el borrador?' };
+      const text: Record<string, string> = {
+        en: 'Discard the draft?',
+        es: '¿Descartar el borrador?',
+      };
       const use = (lang: string) => {
         d.lang = lang;
-        d.items = [{ id: 'discard', label: lang === 'es' ? 'Descartar' : 'Discard', confirmMessage: text[lang]! }];
-        d.confirmAction = (message) => { log(message); return false; };
+        d.items = [
+          {
+            id: 'discard',
+            label: lang === 'es' ? 'Descartar' : 'Discard',
+            confirmMessage: text[lang]!,
+          },
+        ];
+        d.confirmAction = (message) => {
+          log(message);
+          return false;
+        };
         void d.show();
       };
       button('English', () => use('en'));

@@ -76,8 +76,7 @@ export function createSplitButtonController(
         return true;
       }
       if (key === 'Escape') controller.close();
-      else if (key === 'ArrowDown')
-        set({ active: (state.active + 1) % count });
+      else if (key === 'ArrowDown') set({ active: (state.active + 1) % count });
       else if (key === 'ArrowUp')
         set({ active: (state.active + count - 1) % count });
       else if (key === 'Home') set({ active: 0 });

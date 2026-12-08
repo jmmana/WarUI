@@ -76,8 +76,8 @@ type NativeElement = HTMLElement & {
   type?: WarSplitButtonType;
   persistSelectionKey?: string;
   storageType?: WarSplitButtonStorage;
-  onActionComplete?: ((id: string) => void) | undefined;
-  onActionError?: ((id: string, error: unknown) => void) | undefined;
+  actionCompleteHook?: ((id: string) => void) | undefined;
+  actionErrorHook?: ((id: string, error: unknown) => void) | undefined;
   onTrack?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
   primaryShortcut?: string;
   showShortcut?: boolean;
@@ -287,8 +287,8 @@ export interface WarSplitButtonProps extends Omit<
   | 'type'
   | 'persistSelectionKey'
   | 'storageType'
-  | 'onActionComplete'
-  | 'onActionError'
+  | 'actionCompleteHook'
+  | 'actionErrorHook'
   | 'onTrack'
   | 'primaryShortcut'
   | 'showShortcut'
@@ -513,8 +513,8 @@ export interface WarSplitButtonProps extends Omit<
   type?: WarSplitButtonType;
   persistSelectionKey?: string;
   storageType?: WarSplitButtonStorage;
-  onActionComplete?: ((id: string) => void) | undefined;
-  onActionError?: ((id: string, error: unknown) => void) | undefined;
+  actionCompleteHook?: ((id: string) => void) | undefined;
+  actionErrorHook?: ((id: string, error: unknown) => void) | undefined;
   onTrack?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
   primaryShortcut?: string;
   showShortcut?: boolean;
@@ -754,8 +754,8 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
       type,
       persistSelectionKey,
       storageType,
-      onActionComplete,
-      onActionError,
+      actionCompleteHook,
+      actionErrorHook,
       onTrack,
       primaryShortcut,
       showShortcut,
@@ -990,9 +990,9 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
       if (persistSelectionKey !== undefined)
         node.persistSelectionKey = persistSelectionKey;
       if (storageType !== undefined) node.storageType = storageType;
-      if (onActionComplete !== undefined)
-        node.onActionComplete = onActionComplete;
-      if (onActionError !== undefined) node.onActionError = onActionError;
+      if (actionCompleteHook !== undefined)
+        node.actionCompleteHook = actionCompleteHook;
+      if (actionErrorHook !== undefined) node.actionErrorHook = actionErrorHook;
       if (onTrack !== undefined) node.onTrack = onTrack;
       if (primaryShortcut !== undefined) node.primaryShortcut = primaryShortcut;
       if (showShortcut !== undefined) node.showShortcut = showShortcut;

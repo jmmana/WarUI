@@ -1,9 +1,9 @@
 import { warSplitButtonFeature } from '../../lib/split-button-feature.js';
 
 export default warSplitButtonFeature(
-  "SPLIT-A09-F09",
-  "Safe fallback when floating/DOM measurement APIs are unavailable",
-  "The menu still opens when a measurement API is missing.",
+  'SPLIT-A09-F09',
+  'Safe fallback when floating/DOM measurement APIs are unavailable',
+  'The menu still opens when a measurement API is missing.',
   {
     setup: async ({ d, log, button }) => {
       button('Open without ResizeObserver', async () => {

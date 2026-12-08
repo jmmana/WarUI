@@ -1,9 +1,9 @@
 import { warSplitButtonFeature } from '../../lib/split-button-feature.js';
 
 export default warSplitButtonFeature(
-  "SPLIT-A08-F07",
-  "Tree-shakeable modular subpath exports (@warui/core/split-button)",
-  "Only the split button module is imported.",
+  'SPLIT-A08-F07',
+  'Tree-shakeable modular subpath exports (@warui/core/split-button)',
+  'Only the split button module is imported.',
   {
     setup: async ({ log, button }) => {
       button('Load the module', async () => {

@@ -79,8 +79,8 @@ type NativeElement = HTMLElement & {
   type?: WarSplitButtonType;
   persistSelectionKey?: string;
   storageType?: WarSplitButtonStorage;
-  onActionComplete?: ((id: string) => void) | undefined;
-  onActionError?: ((id: string, error: unknown) => void) | undefined;
+  actionCompleteHook?: ((id: string) => void) | undefined;
+  actionErrorHook?: ((id: string, error: unknown) => void) | undefined;
   onTrack?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
   primaryShortcut?: string;
   showShortcut?: boolean;
@@ -350,8 +350,8 @@ export class WarSplitButton implements ControlValueAccessor {
   readonly type = input<WarSplitButtonType>();
   readonly persistSelectionKey = input<string>();
   readonly storageType = input<WarSplitButtonStorage>();
-  readonly onActionComplete = input<((id: string) => void) | undefined>();
-  readonly onActionError = input<
+  readonly actionCompleteHook = input<((id: string) => void) | undefined>();
+  readonly actionErrorHook = input<
     ((id: string, error: unknown) => void) | undefined
   >();
   readonly onTrack = input<
@@ -644,11 +644,12 @@ export class WarSplitButton implements ControlValueAccessor {
         control.persistSelectionKey = persistSelectionKey;
       const storageType = this.storageType();
       if (storageType !== undefined) control.storageType = storageType;
-      const onActionComplete = this.onActionComplete();
-      if (onActionComplete !== undefined)
-        control.onActionComplete = onActionComplete;
-      const onActionError = this.onActionError();
-      if (onActionError !== undefined) control.onActionError = onActionError;
+      const actionCompleteHook = this.actionCompleteHook();
+      if (actionCompleteHook !== undefined)
+        control.actionCompleteHook = actionCompleteHook;
+      const actionErrorHook = this.actionErrorHook();
+      if (actionErrorHook !== undefined)
+        control.actionErrorHook = actionErrorHook;
       const onTrack = this.onTrack();
       if (onTrack !== undefined) control.onTrack = onTrack;
       const primaryShortcut = this.primaryShortcut();

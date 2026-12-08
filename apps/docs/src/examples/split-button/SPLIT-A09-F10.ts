@@ -1,9 +1,9 @@
 import { warSplitButtonFeature } from '../../lib/split-button-feature.js';
 
 export default warSplitButtonFeature(
-  "SPLIT-A09-F10",
-  "Idempotent repeated open() / close() / toggle() calls under rapid input",
-  "Repeated open, close and toggle calls stay consistent.",
+  'SPLIT-A09-F10',
+  'Idempotent repeated open() / close() / toggle() calls under rapid input',
+  'Repeated open, close and toggle calls stay consistent.',
   {
     setup: async ({ d, log, button }) => {
       button('Hammer it', async () => {
