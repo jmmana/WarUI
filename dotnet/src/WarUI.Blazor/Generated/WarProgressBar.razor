@@ -3,5 +3,13 @@
 @using Microsoft.AspNetCore.Components.Forms
 
 <war-progress-bar @ref="element" @attributes="ElementAttributes">
-
+    @if (LabelContent is not null)
+    {
+        <span slot="label">@LabelContent</span>
+    }
+    @ChildContent
+    @if (IconContent is not null)
+    {
+        <span slot="icon">@IconContent</span>
+    }
 </war-progress-bar>
