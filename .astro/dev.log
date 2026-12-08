@@ -1,0 +1,12 @@
+{"message":"Missing pages directory: src/pages","label":null,"level":"warn"}
+{"message":"connected.","label":"vite","level":"info"}
+{"message":"Generated 0ms","label":"types","level":"info"}
+{"message":"connected.","label":"vite","level":"info"}
+{"message":"Failed to resolve dependency: astro > aria-query, present in client 'optimizeDeps.include'","label":"vite","level":"warn"}
+{"message":"Failed to resolve dependency: astro > axobject-query, present in client 'optimizeDeps.include'","label":"vite","level":"warn"}
+{"message":"Failed to resolve dependency: astro > html-escaper, present in client 'optimizeDeps.include'","label":"vite","level":"warn"}
+{"message":"Failed to resolve dependency: astro/runtime/client/dev-toolbar/entrypoint.js, present in client 'optimizeDeps.include'","label":"vite","level":"warn"}
+{"message":"Port 4393 is in use, trying another one...","label":"vite","level":"info"}
+{"message":" astro  v7.4.14 ready in 346 ms\n┃ Local    http://localhost:4394/\n┃ Network  use --host to expose","label":"SKIP_FORMAT","level":"info"}
+{"message":"watching for file changes...","label":null,"level":"info"}
+{"message":"Failed to create the dev server app: Cannot find module 'astro/app/manifest' imported from '\u0000virtual:astro:manifest'","label":null,"level":"error"}

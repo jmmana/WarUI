@@ -8,15 +8,19 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import type { WarToasterPosition } from '@warlockcode/warui';
+import type {
+  WarToasterDurationByType,
+  WarToasterPosition,
+  WarToasterQueueOverflow,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   toasterId?: string;
   position?: WarToasterPosition;
   maxVisible?: number | undefined;
   defaultDuration?: number | undefined;
-  durationByType?: Partial<Record<WarToastType, number>> | undefined;
-  queueOverflow?: WarToastOverflow | undefined;
+  durationByType?: WarToasterDurationByType | undefined;
+  queueOverflow?: WarToasterQueueOverflow | undefined;
   dedupeWindow?: number | undefined;
   hookTimeout?: number | undefined;
   noPauseOnHover?: boolean;
@@ -39,10 +43,8 @@ export class WarToaster {
   readonly position = input<WarToasterPosition>();
   readonly maxVisible = input<number | undefined>();
   readonly defaultDuration = input<number | undefined>();
-  readonly durationByType = input<
-    Partial<Record<WarToastType, number>> | undefined
-  >();
-  readonly queueOverflow = input<WarToastOverflow | undefined>();
+  readonly durationByType = input<WarToasterDurationByType | undefined>();
+  readonly queueOverflow = input<WarToasterQueueOverflow | undefined>();
   readonly dedupeWindow = input<number | undefined>();
   readonly hookTimeout = input<number | undefined>();
   readonly noPauseOnHover = input<boolean>();

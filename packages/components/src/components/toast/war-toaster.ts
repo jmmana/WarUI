@@ -20,6 +20,9 @@ export type WarToasterPosition =
   | 'bottom-center'
   | 'bottom-end';
 
+export type WarToasterDurationByType = Partial<Record<WarToastType, number>>;
+export type WarToasterQueueOverflow = WarToastOverflow;
+
 const icons: Record<WarToastType, string> = {
   neutral: '',
   info: 'ℹ',
@@ -172,8 +175,8 @@ export class WarToaster extends WarElement {
   declare position: WarToasterPosition;
   declare maxVisible: number | undefined;
   declare defaultDuration: number | undefined;
-  declare durationByType: Partial<Record<WarToastType, number>> | undefined;
-  declare queueOverflow: WarToastOverflow | undefined;
+  declare durationByType: WarToasterDurationByType | undefined;
+  declare queueOverflow: WarToasterQueueOverflow | undefined;
   declare dedupeWindow: number | undefined;
   declare hookTimeout: number | undefined;
   declare noPauseOnHover: boolean;

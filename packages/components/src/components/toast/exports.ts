@@ -1,5 +1,10 @@
 export { WarToast } from './war-toast.js';
-export { WarToaster, type WarToasterPosition } from './war-toaster.js';
+export {
+  WarToaster,
+  type WarToasterDurationByType,
+  type WarToasterPosition,
+  type WarToasterQueueOverflow,
+} from './war-toaster.js';
 export {
   createToaster,
   toast,
