@@ -12,7 +12,6 @@ import {
   type WarGridStatusBarOptions,
   type WarGridToolbarOptions,
   type WarGridValidation,
-  type WarGridValidationIssue,
   type WarGridValidationOptions,
   type WarGridFilterOptions,
   type WarGridPaginationOptions,
