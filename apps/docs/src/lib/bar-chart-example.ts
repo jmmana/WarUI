@@ -182,3 +182,21 @@ export const regions = [
   },
   { month: 'Asia', sales: 60 },
 ];
+
+/** Teams of a leaderboard, for race demos. */
+export const teams = [
+  { month: 'Red', sales: 50 },
+  { month: 'Blue', sales: 44 },
+  { month: 'Green', sales: 38 },
+  { month: 'Gold', sales: 20 },
+];
+
+/** Sends a value every second while the chart is on the page. */
+export const ticker = (push: (value: unknown) => void) => {
+  let n = 0;
+  const timer = setInterval(() => {
+    n += 1;
+    push({ month: `T${n}`, sales: 20 + ((n * 37) % 70), costs: 10 + (n % 9) });
+  }, 1000);
+  return () => clearInterval(timer);
+};

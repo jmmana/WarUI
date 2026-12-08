@@ -20,12 +20,17 @@ import type {
   WarBarChartGridLines,
   WarBarChartHover,
   WarBarChartLegend,
+  WarBarChartLiveOptions,
+  WarBarChartLiveRender,
   WarBarChartMessages,
   WarBarChartPadding,
+  WarBarChartPlayback,
+  WarBarChartRace,
   WarBarChartReferenceLine,
   WarBarChartSort,
   WarBarChartStatBand,
   WarBarChartStatLine,
+  WarBarChartStreaming,
   WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
@@ -42,6 +47,11 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  streaming?: WarBarChartStreaming | undefined;
+  liveRender?: WarBarChartLiveRender | undefined;
+  race?: WarBarChartRace | undefined;
+  playback?: WarBarChartPlayback | undefined;
+  liveOptions?: WarBarChartLiveOptions | undefined;
   editing?: WarBarChartEditing | undefined;
   defaultData?: unknown;
   gridLines?: WarBarChartGridLines | undefined;
@@ -182,6 +192,19 @@ export const WarBarChart = defineComponent({
   name: 'WarBarChart',
   inheritAttrs: false,
   props: {
+    streaming: {
+      type: null as unknown as PropType<WarBarChartStreaming | undefined>,
+    },
+    liveRender: {
+      type: null as unknown as PropType<WarBarChartLiveRender | undefined>,
+    },
+    race: { type: null as unknown as PropType<WarBarChartRace | undefined> },
+    playback: {
+      type: null as unknown as PropType<WarBarChartPlayback | undefined>,
+    },
+    liveOptions: {
+      type: null as unknown as PropType<WarBarChartLiveOptions | undefined>,
+    },
     editing: {
       type: null as unknown as PropType<WarBarChartEditing | undefined>,
     },
@@ -498,6 +521,12 @@ export const WarBarChart = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.streaming !== undefined) node.streaming = props.streaming;
+        if (props.liveRender !== undefined) node.liveRender = props.liveRender;
+        if (props.race !== undefined) node.race = props.race;
+        if (props.playback !== undefined) node.playback = props.playback;
+        if (props.liveOptions !== undefined)
+          node.liveOptions = props.liveOptions;
         if (props.editing !== undefined) node.editing = props.editing;
         if (props.defaultData !== undefined)
           node.defaultData = props.defaultData;

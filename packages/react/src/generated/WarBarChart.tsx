@@ -21,12 +21,17 @@ import type {
   WarBarChartGridLines,
   WarBarChartHover,
   WarBarChartLegend,
+  WarBarChartLiveOptions,
+  WarBarChartLiveRender,
   WarBarChartMessages,
   WarBarChartPadding,
+  WarBarChartPlayback,
+  WarBarChartRace,
   WarBarChartReferenceLine,
   WarBarChartSort,
   WarBarChartStatBand,
   WarBarChartStatLine,
+  WarBarChartStreaming,
   WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
@@ -44,6 +49,11 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  streaming?: WarBarChartStreaming | undefined;
+  liveRender?: WarBarChartLiveRender | undefined;
+  race?: WarBarChartRace | undefined;
+  playback?: WarBarChartPlayback | undefined;
+  liveOptions?: WarBarChartLiveOptions | undefined;
   editing?: WarBarChartEditing | undefined;
   defaultData?: unknown;
   gridLines?: WarBarChartGridLines | undefined;
@@ -182,6 +192,11 @@ type NativeElement = HTMLElement & {
 
 export interface WarBarChartProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'streaming'
+  | 'liveRender'
+  | 'race'
+  | 'playback'
+  | 'liveOptions'
   | 'editing'
   | 'defaultData'
   | 'gridLines'
@@ -304,6 +319,11 @@ export interface WarBarChartProps extends Omit<
   | 'onDrillError'
   | 'onDrillThrough'
 > {
+  streaming?: WarBarChartStreaming | undefined;
+  liveRender?: WarBarChartLiveRender | undefined;
+  race?: WarBarChartRace | undefined;
+  playback?: WarBarChartPlayback | undefined;
+  liveOptions?: WarBarChartLiveOptions | undefined;
   editing?: WarBarChartEditing | undefined;
   defaultData?: unknown;
   gridLines?: WarBarChartGridLines | undefined;
@@ -464,6 +484,11 @@ export interface WarBarChartProps extends Omit<
 export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
   function WarBarChart(
     {
+      streaming,
+      liveRender,
+      race,
+      playback,
+      liveOptions,
       editing,
       defaultData,
       gridLines,
@@ -595,6 +620,11 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (streaming !== undefined) node.streaming = streaming;
+      if (liveRender !== undefined) node.liveRender = liveRender;
+      if (race !== undefined) node.race = race;
+      if (playback !== undefined) node.playback = playback;
+      if (liveOptions !== undefined) node.liveOptions = liveOptions;
       if (editing !== undefined) node.editing = editing;
       if (defaultData !== undefined) node.defaultData = defaultData;
       if (gridLines !== undefined) node.gridLines = gridLines;

@@ -51,6 +51,17 @@ import type {
   WarBarChartChange,
   WarBarChartEditing,
 } from './bar-chart-edit-types.js';
+import { StreamController } from './bar-chart-stream.js';
+import type {
+  WarBarChartBufferInfo,
+  WarBarChartLiveOptions,
+  WarBarChartLiveRender,
+  WarBarChartPlayback,
+  WarBarChartRace,
+  WarBarChartRecord,
+  WarBarChartSnapshot,
+  WarBarChartStreaming,
+} from './bar-chart-stream-types.js';
 import { ZoomController } from './bar-chart-zoom.js';
 import { DrillController } from './bar-chart-drill.js';
 import { barLayout, readPath, type BarShape } from './bar-chart-layout.js';
@@ -168,6 +179,11 @@ const json = {
  */
 export class WarBarChart extends WarElement {
   static override properties = {
+    streaming: { attribute: false },
+    liveRender: { attribute: false },
+    race: { attribute: false },
+    playback: { attribute: false },
+    liveOptions: { attribute: false },
     editing: { attribute: false },
     defaultData: { attribute: false },
     gridLines: { attribute: false },
@@ -282,6 +298,120 @@ export class WarBarChart extends WarElement {
   };
 
   static override styles: CSSResultGroup = [WarElement.styles, barChartStyles];
+
+  /** Ingest, window, pause and source settings of live data. */
+  declare streaming: WarBarChartStreaming | undefined;
+  /** How live updates are coalesced into renders. */
+  declare liveRender: WarBarChartLiveRender | undefined;
+  /** Live re-sorting, bar-race style. */
+  declare race: WarBarChartRace | undefined;
+  /** Speed and controls of frame playback. */
+  declare playback: WarBarChartPlayback | undefined;
+  /** Axis, motion and announcement behaviour of live charts. */
+  declare liveOptions: WarBarChartLiveOptions | undefined;
+  private live = new StreamController(this.streamHost());
+
+  private streamHost() {
+    const chart = () => this;
+    return {
+      get data() {
+        return chart().data;
+      },
+      set data(value) {
+        chart().data = value;
+      },
+      get streaming() {
+        return chart().streaming;
+      },
+      get liveRender() {
+        return chart().liveRender;
+      },
+      get race() {
+        return chart().race;
+      },
+      get playback() {
+        return chart().playback;
+      },
+      get liveOptions() {
+        return chart().liveOptions;
+      },
+      get categoryKey() {
+        return String(chart().categoryKey);
+      },
+      get numericFields() {
+        const list = chart().series ?? [];
+        return (list.length ? list.map((s) => s.key) : [chart().valueKey]).map(
+          String,
+        );
+      },
+      get geometry() {
+        return chart().notes.geometry;
+      },
+      get element() {
+        return chart();
+      },
+      get updateComplete() {
+        return chart().updateComplete;
+      },
+      emit: (name: string, detail: unknown) => this.emit(name, detail),
+      announce: (message: string) => (this.notice = message),
+      requestUpdate: () => this.requestUpdate(),
+    };
+  }
+
+  /** Adds one record, or a batch committed with a single render. */
+  appendData(records: WarBarChartRecord | WarBarChartRecord[]): void {
+    this.live.append(records);
+  }
+  shiftData(count?: number): WarBarChartRecord[] {
+    return this.live.shift(count);
+  }
+  updateValues(
+    changes: WarBarChartRecord[],
+    mode?: 'set' | 'increment',
+  ): number {
+    return this.live.update(changes, mode);
+  }
+  /** Renders pending live data now. */
+  flush(): void {
+    this.live.flush();
+  }
+  pause(): void {
+    this.live.pause();
+  }
+  resume(): void {
+    this.live.resume();
+  }
+  isPaused(): boolean {
+    return this.live.paused;
+  }
+  getBufferInfo(): WarBarChartBufferInfo {
+    return this.live.bufferInfo();
+  }
+  getLastUpdateTime(): number {
+    return this.live.lastUpdateTime();
+  }
+  getSnapshot(source?: 'rendered' | 'latest'): WarBarChartSnapshot {
+    return this.live.snapshot(source);
+  }
+  setFrames(frames: WarBarChartRecord[][]): void {
+    this.live.setFrames(frames);
+  }
+  seekToFrame(index: number): void {
+    this.live.seek(index);
+  }
+  play(): void {
+    this.live.play();
+  }
+  stopPlayback(): void {
+    this.live.stop();
+  }
+  connectSource(): void {
+    this.live.connect();
+  }
+  disconnectSource(): void {
+    this.live.disconnect();
+  }
 
   /** Direct manipulation of values and category order. */
   declare editing: WarBarChartEditing | undefined;
@@ -1107,6 +1237,7 @@ export class WarBarChart extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.live.attach();
     if (typeof ResizeObserver === 'undefined') return;
     this.observer = new ResizeObserver(([entry]) => {
       const width = Math.round(entry?.contentRect.width ?? 0);
@@ -1119,6 +1250,7 @@ export class WarBarChart extends WarElement {
 
   override disconnectedCallback(): void {
     this.observer?.disconnect();
+    this.live.detach();
     super.disconnectedCallback();
   }
 
@@ -1306,6 +1438,8 @@ export class WarBarChart extends WarElement {
 
   /** Moves the tooltip under the bar top when it does not fit above it. */
   protected override updated(): void {
+    this.live.sync();
+    this.live.slide();
     const tier = degradeTier(
       this.shapes.length,
       (this.animation || undefined)?.threshold,
@@ -1819,6 +1953,16 @@ export class WarBarChart extends WarElement {
         ...valueAxis,
       };
     }
+    const peak = Math.max(
+      0,
+      ...this.rows.map((row) =>
+        this.isStacked
+          ? rowTotal(row)
+          : Math.max(0, ...row.values.map((v) => v ?? 0)),
+      ),
+    );
+    const top = this.live.domainMax(peak);
+    if (top !== undefined) valueAxis = { max: top, ...valueAxis };
     if (this.editor.expand) valueAxis = { ...valueAxis, ...this.editor.expand };
     const horizontal = this.direct === 'horizontal';
     let categoryOptions = categoryAxis;
@@ -1925,6 +2069,7 @@ export class WarBarChart extends WarElement {
 
     return html`${this.driller.render((key) => this.text(key))}
       ${this.renderZoomButtons()} ${this.renderExportTools()}
+      ${this.live.controls()}
       <svg
         part="svg"
         role="group"
@@ -1955,7 +2100,11 @@ export class WarBarChart extends WarElement {
           if (!(event.target as Element).classList.contains('bar'))
             this.zoomer.reset();
         }}
+        @pointerenter=${() => this.live.hold('hover', true)}
+        @focusin=${() => this.live.hold('focus', true)}
+        @focusout=${() => this.live.hold('focus', false)}
         @pointerleave=${() => {
+          this.live.hold('hover', false);
           if (!this.pinned) this.hovered = undefined;
         }}
         @click=${(event: Event) => {
@@ -2169,7 +2318,7 @@ export class WarBarChart extends WarElement {
         </g>
         ${this.showValues || this.dataLabels ? this.renderValueLabels() : nothing}
         ${this.renderGridLines('above')} ${this.notes.over()}
-        ${this.editor.overlay()}
+        ${this.editor.overlay()} ${this.live.overlay()}
         ${
           this.zoomer.brush
             ? svg`<rect class="brush"

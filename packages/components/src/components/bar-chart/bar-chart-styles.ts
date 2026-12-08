@@ -193,6 +193,20 @@ export const barChartStyles = css`
   .validation {
     color: var(--war-color-danger);
   }
+  .period {
+    fill: var(--war-color-on-surface);
+    font-size: 24px;
+    font-weight: 700;
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  :host([data-stale]) svg {
+    opacity: 0.45;
+  }
+  .stale-badge {
+    color: var(--war-color-danger);
+    font-weight: 600;
+  }
   .threshold-line {
     stroke: var(--war-color-on-surface);
     stroke-dasharray: 6 3;

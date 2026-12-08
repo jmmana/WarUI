@@ -29,12 +29,17 @@ import type {
   WarBarChartGridLines,
   WarBarChartHover,
   WarBarChartLegend,
+  WarBarChartLiveOptions,
+  WarBarChartLiveRender,
   WarBarChartMessages,
   WarBarChartPadding,
+  WarBarChartPlayback,
+  WarBarChartRace,
   WarBarChartReferenceLine,
   WarBarChartSort,
   WarBarChartStatBand,
   WarBarChartStatLine,
+  WarBarChartStreaming,
   WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
@@ -44,6 +49,11 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  streaming?: WarBarChartStreaming | undefined;
+  liveRender?: WarBarChartLiveRender | undefined;
+  race?: WarBarChartRace | undefined;
+  playback?: WarBarChartPlayback | undefined;
+  liveOptions?: WarBarChartLiveOptions | undefined;
   editing?: WarBarChartEditing | undefined;
   defaultData?: unknown;
   gridLines?: WarBarChartGridLines | undefined;
@@ -214,6 +224,11 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarBarChart {
+  readonly streaming = input<WarBarChartStreaming | undefined>();
+  readonly liveRender = input<WarBarChartLiveRender | undefined>();
+  readonly race = input<WarBarChartRace | undefined>();
+  readonly playback = input<WarBarChartPlayback | undefined>();
+  readonly liveOptions = input<WarBarChartLiveOptions | undefined>();
   readonly editing = input<WarBarChartEditing | undefined>();
   readonly defaultData = input<unknown>();
   readonly gridLines = input<WarBarChartGridLines | undefined>();
@@ -401,6 +416,16 @@ export class WarBarChart {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const streaming = this.streaming();
+      if (streaming !== undefined) control.streaming = streaming;
+      const liveRender = this.liveRender();
+      if (liveRender !== undefined) control.liveRender = liveRender;
+      const race = this.race();
+      if (race !== undefined) control.race = race;
+      const playback = this.playback();
+      if (playback !== undefined) control.playback = playback;
+      const liveOptions = this.liveOptions();
+      if (liveOptions !== undefined) control.liveOptions = liveOptions;
       const editing = this.editing();
       if (editing !== undefined) control.editing = editing;
       const defaultData = this.defaultData();
