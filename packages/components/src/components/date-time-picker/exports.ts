@@ -1,6 +1,8 @@
 export { WarDateTimePicker } from './war-date-time-picker.js';
 export type {
   DateTimeMode,
+  WarDateTimePickerCollisionPadding,
+  WarDateTimePickerPlacement,
   DatetimeLayout,
   PickerVariant,
   SubmitFormat,
