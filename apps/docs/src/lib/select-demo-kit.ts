@@ -148,7 +148,13 @@ export function selectDemo(
             .slice(0, 4)
             .join('\n');
         });
-      for (const name of ['war-change', 'war-open', 'war-close', 'focusout'])
+      for (const name of [
+        'war-change',
+        'war-open',
+        'war-close',
+        'war-pin-change',
+        'focusout',
+      ])
         element.addEventListener(name, () => setTimeout(refresh));
       const row = doc.createElement('div');
       for (const [text, run] of Object.entries(scenario.actions ?? {}))
