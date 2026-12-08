@@ -16,6 +16,6 @@ export default toastExample({
       'info',
       'loading',
     ] as const)
-      button(type, () => toast[type](`This is a ${type} toast`));
+      button(type, () => toast[type](`Toast of type ${type}`));
   },
 });
