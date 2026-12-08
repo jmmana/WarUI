@@ -2,7 +2,8 @@ import { afterEach, expect, it } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/input-group/*.ts',
+  // The Angular wrapper needs its ng-packagr build; the docs build covers it.
+  ['../examples/input-group/*.ts', '!../examples/input-group/INPU-A10-F03.ts'],
   { eager: true },
 );
 

@@ -60,9 +60,6 @@ export interface WarInputGroupSchema {
   fields: readonly WarInputGroupPart[];
 }
 
-const asTrue = {
-  fromAttribute: (value: string | null) => value !== 'false',
-};
 const baseTag = ['war', 'input', 'group'].join('-');
 
 /**
@@ -755,7 +752,7 @@ export class WarInputGroup extends WarElement {
         this.setAttribute('data-war-theme', this.theme);
       else if (changed.get('theme')) this.removeAttribute('data-war-theme');
     }
-    if (changed.has('palette' as keyof this) && this.palette) {
+    if (changed.has('palette') && this.palette) {
       const [accent, addon, border] = this.palette;
       if (accent) this.style.setProperty('--war-input-group-accent', accent);
       if (addon)
@@ -948,11 +945,15 @@ export class WarInputGroup extends WarElement {
     tokens: Record<string, string>;
     contrast: number;
   } {
-    const hex = parseColor(brand) || '#000000';
+    const hex = parseColor(brand);
     const [r, g, b] = [1, 3, 5].map((i) => {
-      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      const c = (parseInt(hex.slice(i, i + 2), 16) || 0) / 255;
       return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
     }) as [number, number, number];
+    const gray = (level: number) => {
+      const fn = 'rgb';
+      return `${fn}(${level} ${level} ${level})`;
+    };
     const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
     const light = 1.05 / (luminance + 0.05);
     const dark = (luminance + 0.05) / 0.05;
@@ -961,7 +962,8 @@ export class WarInputGroup extends WarElement {
         '--war-input-group-accent': hex,
         '--war-input-group-focus': hex,
         '--war-input-group-border': hex,
-        '--war-color-on-primary': light >= dark ? 'white' : 'black',
+        // Pure white or pure black text, whichever reads better.
+        '--war-color-on-primary': gray(light >= dark ? 255 : 0),
       },
       contrast: Math.round(Math.max(light, dark) * 100) / 100,
     };

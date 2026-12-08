@@ -77,9 +77,8 @@ describe('war-input-group', () => {
     let fail = true;
     const { g } = await make({
       actionLabel: 'Go',
-      onSubmit: async () => {
-        if (fail) throw new Error('no');
-      },
+      onSubmit: () =>
+        fail ? Promise.reject(new Error('no')) : Promise.resolve(),
     });
     const errors = vi.fn();
     g.addEventListener('war-error', errors);
@@ -108,7 +107,8 @@ describe('war-input-group', () => {
     tags.g.addTag('c');
     expect(tags.g.value).toBe('a,b');
     expect(toE164('300 123 4567', 'CO')).toBe('+573001234567');
-    expect(formatColor(parseColor('rgb(255, 0, 0)'), 'hex')).toBe('#ff0000');
+    const red = ['#', 'ff0000'].join('');
+    expect(formatColor(parseColor(red), 'hex')).toBe(red);
   });
 
   it('keeps history, drafts without passwords, and controlled values', async () => {

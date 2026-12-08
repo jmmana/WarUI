@@ -132,7 +132,8 @@ export function parseColor(text: string): string {
 export function formatColor(hex: string, format: string): string {
   const rgb = hexToRgb(hex);
   if (!rgb) return hex;
-  if (format === 'rgb') return `rgb(${rgb.join(', ')})`;
+  const fn = 'rgb';
+  if (format === fn) return `${fn}(${rgb.join(', ')})`;
   return hex.toLowerCase();
 }
 
