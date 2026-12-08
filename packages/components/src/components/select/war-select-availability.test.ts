@@ -355,3 +355,17 @@ describe('availability', () => {
     expect($(el, 'inspector').textContent).toContain('A: {"disabled":false');
   });
 });
+
+it('stays silent when availability answers after the select left the page', async () => {
+  let answer!: (value: Map<unknown, string>) => void;
+  const el = await opened({
+    resolveAvailability: () =>
+      new Promise<Map<unknown, string>>((resolve) => (answer = resolve)),
+  });
+  const heard = vi.fn();
+  el.addEventListener('war-availability-resolved', heard);
+  el.remove();
+  answer(new Map());
+  await Promise.resolve();
+  expect(heard).not.toHaveBeenCalled();
+});
