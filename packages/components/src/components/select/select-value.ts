@@ -160,7 +160,7 @@ export abstract class SelectValue extends SelectElement {
     if (reason === 'deselect' && !this.confirmSelection)
       for (const value of gone)
         this.removed(value, source === 'pointer' ? 'chip' : 'backspace');
-    if (this.maxSelected > 0 && next.length >= this.maxSelected)
+    if (this.cap > 0 && next.length >= this.cap)
       this.say(this.text('maxReached', this.maxSelected));
   }
 
@@ -176,7 +176,7 @@ export abstract class SelectValue extends SelectElement {
         source,
       );
     else {
-      const next = add(current, values, this.maxSelected, this.equal);
+      const next = add(current, values, this.cap, this.equal);
       if (next.length === current.length)
         this.say(this.text('maxReached', this.maxSelected));
       else this.pick(next, 'select', source);
@@ -281,6 +281,17 @@ export abstract class SelectValue extends SelectElement {
     return data;
   }
 
+  protected validityFlags(): ValidityStateFlags {
+    return !this.error && this.required && this.empty
+      ? { valueMissing: true }
+      : { customError: true };
+  }
+
+  /** Most values a user can pick; 0 means no limit. */
+  protected get cap(): number {
+    return this.maxSelected;
+  }
+
   protected syncForm(): void {
     const disabled = this.disabled || this.formDisabled;
     this.internals?.setFormValue?.(this.submission(disabled));
@@ -289,14 +300,7 @@ export abstract class SelectValue extends SelectElement {
       this.renderRoot?.querySelector<HTMLElement>('[part=trigger]') ??
       undefined;
     if (!message) this.internals?.setValidity?.({});
-    else
-      this.internals?.setValidity?.(
-        !this.error && this.required && this.empty
-          ? { valueMissing: true }
-          : { customError: true },
-        message,
-        anchor,
-      );
+    else this.internals?.setValidity?.(this.validityFlags(), message, anchor);
   }
 
   protected commit(

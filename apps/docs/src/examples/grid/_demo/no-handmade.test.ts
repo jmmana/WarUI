@@ -14,7 +14,7 @@ const pending: readonly string[] = [];
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const files = readdirSync(dir).filter((name) => /^GRID-.*\.ts$/.test(name));
 const isReal = (source: string) =>
-  /\bmount(GridDemo|GridView|RemoteDemo|SortDemo|PageDemo|SelectDemo|FilterDemo|ColumnDemo|EditDemo|GroupingDemo)\b/.test(
+  /\bmount(GridDemo|GridView|RemoteDemo|SortDemo|PageDemo|SelectDemo|FilterDemo|ColumnDemo|EditDemo|GroupingDemo|TreeDemo)\b/.test(
     source,
   ) && !/createElement\(\s*['"]table['"]\s*\)/.test(source);
 
