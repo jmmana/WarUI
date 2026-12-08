@@ -13,6 +13,7 @@ import {
   type WarGridToolbarOptions,
   type WarGridValidation,
   type WarGridValidationOptions,
+  type WarGridTexts,
   type WarGridFilterOptions,
   type WarGridPaginationOptions,
   type WarGridGroupingOptions,
@@ -45,6 +46,7 @@ export type {
   WarGridValidation,
   WarGridValidationIssue,
   WarGridValidationOptions,
+  WarGridTexts,
   WarGridGroupChangeDetail,
   WarGridGroupDisplayRow,
   WarGridGroupExpandChangeDetail,
@@ -92,6 +94,7 @@ const WarGridBase = getWarGridClass();
  * @attr {boolean} filterable - Shows a filter box under every column header.
  * @attr {string} quick-filter - Keeps the rows where any cell contains this text.
  * @attr {string} label - Accessible name of the grid.
+ * @attr {string} locale - Language of the built-in texts (`en`, `es`); defaults to the closest `lang`.
  * @attr {string} theme - `light`, `dark` or `high-contrast`; omit it to follow the page.
  * @fires {CustomEvent<WarGridCellClickDetail>} war-cell-click - A cell was clicked.
  * @fires {CustomEvent<WarGridSelectionChangeDetail>} war-selection-change - The selected rows changed.
@@ -177,6 +180,10 @@ export class WarGrid extends WarGridBase {
   declare headerMenu: WarGridHeaderMenu | undefined;
   /** Context menu of the cells. */
   declare contextMenu: WarGridContextMenu | undefined;
+  /** Language of the built-in texts (`en`, `es`); `undefined` follows the closest `lang`. */
+  declare locale: string | undefined;
+  /** Overrides any built-in text: toolbar, menus, status bar, validation. */
+  declare localeText: Partial<WarGridTexts> | undefined;
   /** Accessible name of the grid. */
   declare label: string | undefined;
   /** `light`, `dark` or `high-contrast`; `undefined` follows the page. */

@@ -24,6 +24,7 @@ import type {
   WarGridSelectionChangeDetail,
   WarGridSortChangeDetail,
   WarGridStatusBarOptions,
+  WarGridTexts,
   WarGridToolbarOptions,
   WarGridTreeExpandChangeDetail,
   WarGridTreeOptions,
@@ -65,6 +66,8 @@ type NativeElement = HTMLElement & {
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
   headerMenu?: WarGridHeaderMenu | undefined;
   contextMenu?: WarGridContextMenu | undefined;
+  locale?: string | undefined;
+  localeText?: Partial<WarGridTexts> | undefined;
   label?: string | undefined;
   theme?: string | undefined;
 };
@@ -95,6 +98,8 @@ export interface WarGridProps extends Omit<
   | 'statusBar'
   | 'headerMenu'
   | 'contextMenu'
+  | 'locale'
+  | 'localeText'
   | 'label'
   | 'theme'
   | 'onCellClick'
@@ -134,6 +139,8 @@ export interface WarGridProps extends Omit<
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
   headerMenu?: WarGridHeaderMenu | undefined;
   contextMenu?: WarGridContextMenu | undefined;
+  locale?: string | undefined;
+  localeText?: Partial<WarGridTexts> | undefined;
   label?: string | undefined;
   theme?: string | undefined;
   onCellClick?: (event: CustomEvent<WarGridCellClickDetail>) => void;
@@ -186,6 +193,8 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     statusBar,
     headerMenu,
     contextMenu,
+    locale,
+    localeText,
     label,
     theme,
     onCellClick,
@@ -234,6 +243,8 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (statusBar !== undefined) node.statusBar = statusBar;
     if (headerMenu !== undefined) node.headerMenu = headerMenu;
     if (contextMenu !== undefined) node.contextMenu = contextMenu;
+    if (locale !== undefined) node.locale = locale;
+    if (localeText !== undefined) node.localeText = localeText;
     if (label !== undefined) node.label = label;
     if (theme !== undefined) node.theme = theme;
     const handleonCellClick = (event: Event) => {

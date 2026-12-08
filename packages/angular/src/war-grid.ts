@@ -81,6 +81,8 @@ export class WarGridComponent {
   readonly statusBar = input<NativeGrid['statusBar']>();
   readonly headerMenu = input<NativeGrid['headerMenu']>();
   readonly contextMenu = input<NativeGrid['contextMenu']>();
+  readonly locale = input<NativeGrid['locale']>();
+  readonly localeText = input<NativeGrid['localeText']>();
 
   readonly cellClick = output<CustomEvent<WarGridCellClickDetail>>();
   readonly selectionChange =
@@ -155,6 +157,8 @@ export class WarGridComponent {
     this.forward(this.statusBar, (e, value) => (e.statusBar = value));
     this.forward(this.headerMenu, (e, value) => (e.headerMenu = value));
     this.forward(this.contextMenu, (e, value) => (e.contextMenu = value));
+    this.forward(this.locale, (e, value) => (e.locale = value));
+    this.forward(this.localeText, (e, value) => (e.localeText = value));
 
     this.listen('war-cell-click', this.cellClick);
     this.listen('war-selection-change', this.selectionChange);

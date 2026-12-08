@@ -87,6 +87,7 @@ Element, after `defineWarGrid()`:
 | `statusBar`             |                  | `true` or `WarGridStatusBarOptions`: row count, selection count, sum and average of selected rows, `custom` panels                                                                                                       |
 | `headerMenu`            |                  | `true`, or a function that edits the default sort and visibility items                                                                                                                                                   |
 | `contextMenu`           |                  | Function returning the items of a cell menu (right click, Shift+F10)                                                                                                                                                     |
+| `locale`, `localeText`  | `locale`         | Language of every built-in text (`en`, `es`; defaults to the closest `lang`) and per-key overrides (`WarGridTexts`)                                                                                                      |
 | `height`                | `height`         | Scrolling area in px, default 400                                                                                                                                                                                        |
 | `rowHeight`             | `row-height`     | Sets `--war-grid-row-height`                                                                                                                                                                                             |
 | `label`                 | `label`          | Accessible name of the grid                                                                                                                                                                                              |
@@ -100,12 +101,10 @@ pinning, visibility, group headers over `createColumnLayout`) and
 Tab/Enter over `createEditStore`, with `createInputEditor` and
 `createChoiceEditor`).
 
-Two bindings connect kits that own their rows or columns:
-`attachColumnLayout(element, { rows, columnDefs, columns })` (widths, order,
-pinning, visibility, group headers over `createColumnLayout`) and
-`attachPopupEditing(element, { rows, fields })` (editors, validation messages,
-Tab/Enter over `createEditStore`, with `createInputEditor` and
-`createChoiceEditor`).
+With `validation.invalidEdit: 'block'` (default) a refused value is never
+written: the checks run before the write, and asynchronous ones hold it until
+they pass. Hiding a column calls `api.setColumnsHidden`, so the grid keeps its
+sorting, widths, filters, selection and scroll.
 
 Methods: `refresh()`, `startEditing(rowId, columnId)`, `stopEditing(cancel?)`,
 `scrollToRow(index)`, `focusRow(rowId, columnId?)`, `focus()`.
