@@ -404,7 +404,7 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
       readonly: this.locked,
       tabbable: this.tagNavigation !== 'arrows',
       armed: this.armed,
-      rtl: getComputedStyle(this).direction === 'rtl',
+      rtl: this.direction === 'rtl',
       removeLabel: (label) => this.text('remove', label),
       moreLabel: (count) => this.text('more', count),
       render: (option, label, remove) =>

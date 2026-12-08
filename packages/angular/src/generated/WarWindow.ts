@@ -12,9 +12,13 @@ import type {
   WarWindowArea,
   WarWindowBoundsDetail,
   WarWindowChangeRequestDetail,
+  WarWindowCommand,
   WarWindowDropDetail,
+  WarWindowErrorDetail,
+  WarWindowInteractionDetail,
   WarWindowLayer,
   WarWindowLifecycleDetail,
+  WarWindowLocaleDetail,
   WarWindowOpenChangeDetail,
   WarWindowSize,
   WarWindowState,
@@ -73,6 +77,49 @@ type NativeElement = HTMLElement & {
   buttons?: string;
   closeOnEscape?: boolean;
   label?: string;
+  frameless?: boolean;
+  opacity?: number;
+  backgroundBlur?: number;
+  density?: 'compact' | 'normal' | 'spacious';
+  grips?: boolean;
+  animation?: 'none' | 'fade' | 'scale';
+  busy?: boolean;
+  busyMessage?: string;
+  badge?: string;
+  dirty?: boolean;
+  dirtyMessage?: string;
+  timeout?: number;
+  collapsed?: boolean;
+  dock?: '' | 'start' | 'end';
+  src?: string;
+  sandbox?: string;
+  allowedOrigins?: string;
+  syncUrl?: string;
+  sheetBelow?: number;
+  shortcuts?: Record<string, WarWindowCommand>;
+  history?: boolean;
+  historyLimit?: number;
+  description?: string;
+  announceLevel?: 'off' | 'state' | 'all';
+  textAlternative?: 'hidden' | 'visible' | 'none';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  size?: '' | 'small' | 'medium' | 'large';
+  messages?: Record<string, string>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  unit?: '' | 'inch' | 'centimeter';
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  clock?: () => Date;
+  renderBudget?: number;
+  testHooks?: boolean;
+  diagnosticsPanel?: boolean;
+  openedAt?: Date | null;
+  beforeClose?: (() => boolean | Promise<boolean>) | null;
 };
 
 @Component({
@@ -98,6 +145,13 @@ type NativeElement = HTMLElement & {
       (war-visibility-change)="handleonVisibilityChange($event)"
       (war-content-load)="handleonContentLoad($event)"
       (war-transfer)="handleonTransfer($event)"
+      (war-error)="handleonError($event)"
+      (war-interaction)="handleonInteraction($event)"
+      (war-busy-cancel)="handleonBusyCancel($event)"
+      (war-retry)="handleonRetry($event)"
+      (war-popup-blocked)="handleonPopupBlocked($event)"
+      (war-frame-load)="handleonFrameLoad($event)"
+      (war-locale-change)="handleonLocaleChange($event)"
       (war-drop)="handleonDrop($event)"
     >
       <ng-content></ng-content>
@@ -105,6 +159,7 @@ type NativeElement = HTMLElement & {
       <ng-content select="[slot='icon']"></ng-content>
       <ng-content select="[slot='actions']"></ng-content>
       <ng-content select="[slot='footer']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
     </war-window>
   `,
 })
@@ -158,9 +213,54 @@ export class WarWindow {
   readonly buttons = input<string>();
   readonly closeOnEscape = input<boolean>();
   readonly label = input<string>();
+  readonly frameless = input<boolean>();
+  readonly opacity = input<number>();
+  readonly backgroundBlur = input<number>();
+  readonly density = input<'compact' | 'normal' | 'spacious'>();
+  readonly grips = input<boolean>();
+  readonly animation = input<'none' | 'fade' | 'scale'>();
+  readonly busy = input<boolean>();
+  readonly busyMessage = input<string>();
+  readonly badge = input<string>();
+  readonly dirty = input<boolean>();
+  readonly dirtyMessage = input<string>();
+  readonly timeout = input<number>();
+  readonly collapsed = input<boolean>();
+  readonly dock = input<'' | 'start' | 'end'>();
+  readonly src = input<string>();
+  readonly sandbox = input<string>();
+  readonly allowedOrigins = input<string>();
+  readonly syncUrl = input<string>();
+  readonly sheetBelow = input<number>();
+  readonly shortcuts = input<Record<string, WarWindowCommand>>();
+  readonly history = input<boolean>();
+  readonly historyLimit = input<number>();
+  readonly description = input<string>();
+  readonly announceLevel = input<'off' | 'state' | 'all'>();
+  readonly textAlternative = input<'hidden' | 'visible' | 'none'>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly theme = input<'' | 'light' | 'dark' | 'auto' | 'high-contrast'>();
+  readonly size = input<'' | 'small' | 'medium' | 'large'>();
+  readonly messages = input<Record<string, string>>();
+  readonly numberFormat = input<Intl.NumberFormatOptions>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions>();
+  readonly calendar = input<string>();
+  readonly timeZone = input<string>();
+  readonly numberingSystem = input<string>();
+  readonly unit = input<'' | 'inch' | 'centimeter'>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<
+    '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+  >();
+  readonly clock = input<() => Date>();
+  readonly renderBudget = input<number>();
+  readonly testHooks = input<boolean>();
+  readonly diagnosticsPanel = input<boolean>();
+  readonly openedAt = input<Date | null>();
+  readonly beforeClose = input<(() => boolean | Promise<boolean>) | null>();
   readonly create = output<CustomEvent<WarWindowLifecycleDetail>>();
   readonly beforeOpen = output<CustomEvent<WarWindowLifecycleDetail>>();
-  readonly beforeClose = output<CustomEvent<WarWindowLifecycleDetail>>();
+  readonly beforeCloseEvent = output<CustomEvent<WarWindowLifecycleDetail>>();
   readonly openEvent = output<CustomEvent<WarWindowLifecycleDetail>>();
   readonly close = output<CustomEvent<WarWindowLifecycleDetail>>();
   readonly openChangeEvent = output<CustomEvent<WarWindowOpenChangeDetail>>();
@@ -173,6 +273,13 @@ export class WarWindow {
   readonly visibilityChange = output<CustomEvent<WarWindowVisibilityDetail>>();
   readonly contentLoad = output<CustomEvent<WarWindowLifecycleDetail>>();
   readonly transfer = output<CustomEvent<WarWindowTransferDetail>>();
+  readonly error = output<CustomEvent<WarWindowErrorDetail>>();
+  readonly interaction = output<CustomEvent<WarWindowInteractionDetail>>();
+  readonly busyCancel = output<CustomEvent<WarWindowLifecycleDetail>>();
+  readonly retry = output<CustomEvent<WarWindowLifecycleDetail>>();
+  readonly popupBlocked = output<CustomEvent<WarWindowLifecycleDetail>>();
+  readonly frameLoad = output<CustomEvent<WarWindowLifecycleDetail>>();
+  readonly localeChange = output<CustomEvent<WarWindowLocaleDetail>>();
   readonly drop = output<CustomEvent<WarWindowDropDetail>>();
   readonly openChange = output<boolean>();
 
@@ -280,6 +387,95 @@ export class WarWindow {
       if (closeOnEscape !== undefined) control.closeOnEscape = closeOnEscape;
       const label = this.label();
       if (label !== undefined) control.label = label;
+      const frameless = this.frameless();
+      if (frameless !== undefined) control.frameless = frameless;
+      const opacity = this.opacity();
+      if (opacity !== undefined) control.opacity = opacity;
+      const backgroundBlur = this.backgroundBlur();
+      if (backgroundBlur !== undefined) control.backgroundBlur = backgroundBlur;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const grips = this.grips();
+      if (grips !== undefined) control.grips = grips;
+      const animation = this.animation();
+      if (animation !== undefined) control.animation = animation;
+      const busy = this.busy();
+      if (busy !== undefined) control.busy = busy;
+      const busyMessage = this.busyMessage();
+      if (busyMessage !== undefined) control.busyMessage = busyMessage;
+      const badge = this.badge();
+      if (badge !== undefined) control.badge = badge;
+      const dirty = this.dirty();
+      if (dirty !== undefined) control.dirty = dirty;
+      const dirtyMessage = this.dirtyMessage();
+      if (dirtyMessage !== undefined) control.dirtyMessage = dirtyMessage;
+      const timeout = this.timeout();
+      if (timeout !== undefined) control.timeout = timeout;
+      const collapsed = this.collapsed();
+      if (collapsed !== undefined) control.collapsed = collapsed;
+      const dock = this.dock();
+      if (dock !== undefined) control.dock = dock;
+      const src = this.src();
+      if (src !== undefined) control.src = src;
+      const sandbox = this.sandbox();
+      if (sandbox !== undefined) control.sandbox = sandbox;
+      const allowedOrigins = this.allowedOrigins();
+      if (allowedOrigins !== undefined) control.allowedOrigins = allowedOrigins;
+      const syncUrl = this.syncUrl();
+      if (syncUrl !== undefined) control.syncUrl = syncUrl;
+      const sheetBelow = this.sheetBelow();
+      if (sheetBelow !== undefined) control.sheetBelow = sheetBelow;
+      const shortcuts = this.shortcuts();
+      if (shortcuts !== undefined) control.shortcuts = shortcuts;
+      const history = this.history();
+      if (history !== undefined) control.history = history;
+      const historyLimit = this.historyLimit();
+      if (historyLimit !== undefined) control.historyLimit = historyLimit;
+      const description = this.description();
+      if (description !== undefined) control.description = description;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const testHooks = this.testHooks();
+      if (testHooks !== undefined) control.testHooks = testHooks;
+      const diagnosticsPanel = this.diagnosticsPanel();
+      if (diagnosticsPanel !== undefined)
+        control.diagnosticsPanel = diagnosticsPanel;
+      const openedAt = this.openedAt();
+      if (openedAt !== undefined) control.openedAt = openedAt;
+      const beforeClose = this.beforeClose();
+      if (beforeClose !== undefined) control.beforeClose = beforeClose;
     });
   }
 
@@ -298,7 +494,7 @@ export class WarWindow {
   protected handleonBeforeClose(event: Event): void {
     const customEvent = event as CustomEvent<WarWindowLifecycleDetail>;
 
-    this.beforeClose.emit(customEvent);
+    this.beforeCloseEvent.emit(customEvent);
   }
 
   protected handleonOpen(event: Event): void {
@@ -375,6 +571,48 @@ export class WarWindow {
     const customEvent = event as CustomEvent<WarWindowTransferDetail>;
 
     this.transfer.emit(customEvent);
+  }
+
+  protected handleonError(event: Event): void {
+    const customEvent = event as CustomEvent<WarWindowErrorDetail>;
+
+    this.error.emit(customEvent);
+  }
+
+  protected handleonInteraction(event: Event): void {
+    const customEvent = event as CustomEvent<WarWindowInteractionDetail>;
+
+    this.interaction.emit(customEvent);
+  }
+
+  protected handleonBusyCancel(event: Event): void {
+    const customEvent = event as CustomEvent<WarWindowLifecycleDetail>;
+
+    this.busyCancel.emit(customEvent);
+  }
+
+  protected handleonRetry(event: Event): void {
+    const customEvent = event as CustomEvent<WarWindowLifecycleDetail>;
+
+    this.retry.emit(customEvent);
+  }
+
+  protected handleonPopupBlocked(event: Event): void {
+    const customEvent = event as CustomEvent<WarWindowLifecycleDetail>;
+
+    this.popupBlocked.emit(customEvent);
+  }
+
+  protected handleonFrameLoad(event: Event): void {
+    const customEvent = event as CustomEvent<WarWindowLifecycleDetail>;
+
+    this.frameLoad.emit(customEvent);
+  }
+
+  protected handleonLocaleChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarWindowLocaleDetail>;
+
+    this.localeChange.emit(customEvent);
   }
 
   protected handleonDrop(event: Event): void {

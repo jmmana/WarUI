@@ -1203,7 +1203,7 @@ export class WarNumericTextBox extends WarElement {
     };
   }
 
-  private customMessage(): string {
+  protected customMessage(): string {
     if (this.error) return this.error;
     for (const validator of this.validators ?? []) {
       const result = this.guard(() => validator(this.value), null);
@@ -1479,11 +1479,11 @@ export class WarNumericTextBox extends WarElement {
     this.requestUpdate();
   }
 
-  private separators(): { decimal: string; group: string } {
+  protected separators(): { decimal: string; group: string } {
     return separators(this);
   }
 
-  private limit(value: number): number {
+  protected limit(value: number): number {
     return limitValue(this, value);
   }
 
@@ -1499,7 +1499,7 @@ export class WarNumericTextBox extends WarElement {
     return parseText(this, this.hooks(), input);
   }
 
-  private editText(value: number | null): string {
+  protected editText(value: number | null): string {
     return editText(this, value);
   }
 

@@ -40,7 +40,7 @@ export interface WindowDemo {
   windows?: readonly WindowProps[];
   /** Window events written to the log. */
   events?: readonly string[];
-  setup?: (context: WindowDemoContext) => void;
+  setup?: (context: WindowDemoContext) => unknown;
 }
 
 export function windowDemo(demo: WindowDemo): Example {
@@ -113,7 +113,7 @@ export function windowDemo(demo: WindowDemo): Example {
           for (const item of wins) void item.show('user');
         });
         button('Tile', () => windows.tile(wins));
-        demo.setup?.({ win, wins, stage, log, add, button, values });
+        await demo.setup?.({ win, wins, stage, log, add, button, values });
       },
     },
     (frame) => source(frame, '<p>Window content</p>', attributes),

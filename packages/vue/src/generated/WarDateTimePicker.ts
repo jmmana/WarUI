@@ -62,6 +62,11 @@ type NativeElement = HTMLElement & {
   normalizeOnReceive?: boolean;
   adapter?: object | string | undefined;
   parseValue?: ((raw: unknown) => unknown) | undefined;
+  valueFormat?: string | undefined;
+  openOnFocus?: boolean | undefined;
+  mask?: boolean | undefined;
+  lenient?: boolean | undefined;
+  partialDateCompletion?: boolean | undefined;
   serializeValue?: ((value: unknown) => unknown) | undefined;
   referenceDate?: Date | number | undefined;
   defaultTime?: string | undefined;
@@ -407,6 +412,13 @@ export const WarDateTimePicker = defineComponent({
       type: null as unknown as PropType<
         ((raw: unknown) => unknown) | undefined
       >,
+    },
+    valueFormat: { type: null as unknown as PropType<string | undefined> },
+    openOnFocus: { type: null as unknown as PropType<boolean | undefined> },
+    mask: { type: null as unknown as PropType<boolean | undefined> },
+    lenient: { type: null as unknown as PropType<boolean | undefined> },
+    partialDateCompletion: {
+      type: null as unknown as PropType<boolean | undefined>,
     },
     serializeValue: {
       type: null as unknown as PropType<
@@ -1017,6 +1029,14 @@ export const WarDateTimePicker = defineComponent({
           node.normalizeOnReceive = props.normalizeOnReceive;
         if (props.adapter !== undefined) node.adapter = props.adapter;
         if (props.parseValue !== undefined) node.parseValue = props.parseValue;
+        if (props.valueFormat !== undefined)
+          node.valueFormat = props.valueFormat;
+        if (props.openOnFocus !== undefined)
+          node.openOnFocus = props.openOnFocus;
+        if (props.mask !== undefined) node.mask = props.mask;
+        if (props.lenient !== undefined) node.lenient = props.lenient;
+        if (props.partialDateCompletion !== undefined)
+          node.partialDateCompletion = props.partialDateCompletion;
         if (props.serializeValue !== undefined)
           node.serializeValue = props.serializeValue;
         if (props.referenceDate !== undefined)

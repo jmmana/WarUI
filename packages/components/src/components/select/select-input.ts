@@ -127,7 +127,7 @@ export abstract class SelectInput extends SelectPopup {
       if (last !== undefined) this.removeTag(last, 'keyboard');
       return true;
     }
-    const rtl = getComputedStyle(this).direction === 'rtl';
+    const rtl = this.direction === 'rtl';
     if (key === (rtl ? 'ArrowRight' : 'ArrowLeft') && idle) {
       const chips =
         this.renderRoot.querySelectorAll<HTMLElement>('[part=tag-remove]');

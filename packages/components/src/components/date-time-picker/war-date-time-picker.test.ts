@@ -137,6 +137,8 @@ describe('war-date-time-picker', () => {
         value: null,
         previousValue: expect.anything() as unknown,
         source: 'clear',
+        formatted: '',
+        validity: expect.anything() as unknown,
       },
     ]);
     expect(el.shadowRoot?.querySelector('[part=clear]')).toBeNull();

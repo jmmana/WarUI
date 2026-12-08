@@ -63,9 +63,9 @@ export const gridViewCss = /* css */ `
 .wg-cell.fill, .wg-hcell.fill { flex: 1 0 0; border-inline-end: 0; padding: 0; }
 .wg-hcell { block-size: calc(var(--wg-row-h) + 6px); font-weight: 650; cursor: default; user-select: none; }
 .wg-hcell.sortable { cursor: pointer; }
-.wg-hcell.has-extras { flex-direction: column; align-items: stretch; justify-content: center; gap: 4px; block-size: auto; min-block-size: calc(var(--wg-row-h) + 6px); padding-block: 4px; overflow: visible; }
-.wg-hcell.has-extras > .wg-label { align-self: flex-start; }
-.wg-extras { display: flex; align-items: center; gap: 4px; font-weight: 400; position: relative; min-inline-size: 0; }
+.wg-hcell.has-extras { flex-wrap: wrap; align-content: center; row-gap: 4px; block-size: auto; min-block-size: calc(var(--wg-row-h) + 6px); padding-block: 4px; overflow: visible; }
+.wg-hcell.has-extras > .wg-label { flex: 1 1 0; }
+.wg-extras { flex: 0 0 100%; display: flex; align-items: center; gap: 4px; font-weight: 400; position: relative; min-inline-size: 0; }
 .wg-frame .wg-extras input, .wg-frame .wg-extras select, .wg-frame .wg-extras button { font: 500 12px/1.2 var(--war-grid-font-family, var(--war-font-family, system-ui, sans-serif)); color: var(--wg-fg); background: var(--wg-bg); border: 1px solid var(--wg-strong-line); border-radius: 6px; padding: 3px 8px; min-block-size: 26px; min-inline-size: 0; margin: 0; }
 .wg-frame .wg-extras input { flex: 1; inline-size: 100%; }
 .wg-cell.pinned, .wg-hcell.pinned { position: sticky; z-index: 1; background: inherit; }
@@ -111,6 +111,13 @@ export const gridViewCss = /* css */ `
 .wg-cell.is-readonly { background: color-mix(in srgb, var(--war-cell-readonly-bg, var(--wg-muted)) 14%, transparent); }
 .wg-cell.is-dirty { box-shadow: inset 3px 0 0 var(--wg-accent); }
 .wg-cell.is-deleted { text-decoration: line-through; opacity: 0.6; }
+.wg-paged .wg-foot > :first-child { visibility: hidden; }
+.wg-pager nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; border-block-start: 1px solid var(--wg-line); background: var(--wg-bg); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.wg-pager button { font: 600 12px/1.2 var(--war-grid-font-family, var(--war-font-family, system-ui, sans-serif)); color: var(--wg-fg); background: var(--wg-bg); border: 1px solid var(--wg-strong-line); border-radius: 6px; padding: 4px 10px; min-block-size: 28px; cursor: pointer; }
+.wg-pager button:hover:not([aria-disabled='true']) { border-color: var(--wg-accent); background: var(--wg-hover); }
+.wg-pager button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
+.wg-pager button:focus-visible, .wg-extras :focus-visible { outline: var(--war-grid-focus-width, 2px) solid var(--wg-focus); outline-offset: 1px; }
+.wg-pager [role='status'] { margin-inline-start: auto; color: var(--wg-muted); }
 @media (prefers-reduced-motion: no-preference) { .wg-row { transition: background-color 80ms linear; } }
 @media (forced-colors: active) {
   .wg-row[aria-selected='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }

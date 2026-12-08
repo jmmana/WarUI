@@ -70,4 +70,19 @@ describe('WarSelect virtualisation', () => {
     expect(rendered(el)[1]!.getAttribute('aria-posinset')).toBe('2');
     expect(rendered(el)[1]!.getAttribute('aria-setsize')).toBe('1000');
   });
+
+  it('SELE-A14-F16 selects, inverts and clears 10,000 options quickly', async () => {
+    const big = Array.from({ length: 10000 }, (_, i) => `Row ${i + 1}`);
+    const el = await create({ options: big, virtual: true, multiple: true });
+    const start = performance.now();
+    el.selectAllOptions();
+    expect(el.getValue()).toHaveLength(10000);
+    el.invertSelection();
+    expect(el.getValue()).toHaveLength(0);
+    el.selectAllOptions();
+    el.deselectAll();
+    expect(el.getValue()).toHaveLength(0);
+    // Quadratic scans took tens of seconds here.
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
 });

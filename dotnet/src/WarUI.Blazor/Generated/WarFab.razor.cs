@@ -18,6 +18,7 @@ public sealed record WarFabTargetMissingDetail([property: JsonPropertyName("id")
 public sealed record WarFabContextChangeDetail([property: JsonPropertyName("context")] string Context);
 public sealed record WarFabInteractionDetail([property: JsonPropertyName("type")] string Type, [property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("timestamp")] double Timestamp);
 public sealed record WarFabChangeSummaryDetail([property: JsonPropertyName("summary")] string Summary);
+public sealed record WarFabLocaleChangeDetail([property: JsonPropertyName("locale")] string Locale);
 public sealed record WarFabCollapseChangeDetail([property: JsonPropertyName("collapsed")] bool Collapsed);
 public sealed record WarFabAvoidChangeDetail([property: JsonPropertyName("inset")] double Inset);
 
@@ -114,6 +115,23 @@ public partial class WarFab : IAsyncDisposable
     [Parameter] public JsonElement? Palette { get; set; }
     [Parameter] public JsonElement? FontScale { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? Timestamp { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public bool? SortActions { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public JsonElement? Adapter { get; set; }
+    [Parameter] public JsonElement? MaxActions { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public JsonElement? LoadActions { get; set; }
+    [Parameter] public JsonElement? CollapseBelow { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public EventCallback<WarFabActionSuccessDetail> OnActionSuccess { get; set; }
     [Parameter] public EventCallback<WarFabActionErrorDetail> OnActionError { get; set; }
     [Parameter] public EventCallback<WarFabConfirmedDetail> OnConfirmed { get; set; }
@@ -124,6 +142,8 @@ public partial class WarFab : IAsyncDisposable
     [Parameter] public EventCallback<WarFabContextChangeDetail> OnContextChange { get; set; }
     [Parameter] public EventCallback<WarFabInteractionDetail> OnInteraction { get; set; }
     [Parameter] public EventCallback<WarFabChangeSummaryDetail> OnChangeSummary { get; set; }
+    [Parameter] public EventCallback<WarFabLocaleChangeDetail> OnLocaleChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpenChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAction { get; set; }
@@ -200,6 +220,16 @@ public partial class WarFab : IAsyncDisposable
         ["aria-describedby"] = DescribedByIds,
         ["show-on-focus"] = ShowOnFocus,
         ["touch-targets"] = TouchTargets,
+        ["numbering-system"] = NumberingSystem,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["time-zone"] = TimeZone,
+        ["calendar"] = Calendar,
+        ["sort-actions"] = SortActions,
+        ["pseudo-locale"] = PseudoLocale,
+        ["writing-mode"] = WritingMode,
+        ["lazy-parts"] = LazyParts,
+        ["test-id"] = TestId,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -220,6 +250,8 @@ public partial class WarFab : IAsyncDisposable
                 ["war-context-change"] = nameof(ReceiveOnContextChange),
                 ["war-interaction"] = nameof(ReceiveOnInteraction),
                 ["war-change-summary"] = nameof(ReceiveOnChangeSummary),
+                ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
+                ["war-error"] = nameof(ReceiveOnError),
                 ["war-click"] = nameof(ReceiveOnClick),
                 ["war-open-change"] = nameof(ReceiveOnOpenChange),
                 ["war-action"] = nameof(ReceiveOnAction),
@@ -318,6 +350,23 @@ public partial class WarFab : IAsyncDisposable
             ["palette"] = Palette,
             ["fontScale"] = FontScale,
             ["messages"] = Messages,
+            ["numberFormat"] = NumberFormat,
+            ["numberingSystem"] = NumberingSystem,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["timestamp"] = Timestamp,
+            ["timeZone"] = TimeZone,
+            ["calendar"] = Calendar,
+            ["sortActions"] = SortActions,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["adapter"] = Adapter,
+            ["maxActions"] = MaxActions,
+            ["lazyParts"] = LazyParts,
+            ["loadActions"] = LoadActions,
+            ["collapseBelow"] = CollapseBelow,
+            ["testId"] = TestId,
+            ["clock"] = Clock,
         });
     }
 
@@ -379,6 +428,18 @@ public partial class WarFab : IAsyncDisposable
     public async Task ReceiveOnChangeSummary(WarFabChangeSummaryDetail detail)
     {
         await OnChangeSummary.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocaleChange(WarFabLocaleChangeDetail detail)
+    {
+        await OnLocaleChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnError(JsonElement detail)
+    {
+        await OnError.InvokeAsync(detail);
     }
 
     [JSInvokable]
