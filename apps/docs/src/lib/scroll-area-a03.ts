@@ -157,19 +157,34 @@ export const f08 = scroll({
     autoHideDelay: 200,
   }),
   setup(c) {
-    c.button('Rebuild element', () => {
-      const old = c.target.querySelector('war-scroll-area:last-of-type')!;
+    let current = c.element;
+    const out = c.panel('State');
+    const show = () => {
+      out.textContent = position(current.getScrollState());
+    };
+    current.addEventListener('war-scroll', show);
+    c.button('Scroll to 250', () => {
+      current.scrollTo({ top: 250 });
+      current.addEventListener('war-scroll-end', show, { once: true });
+    });
+    c.button('Rebuild element', async () => {
       const copy = c.add({
         label: 'Restored',
         height: 200,
         persistKey: 'docs-demo',
-        persistStorage: c.element.persistStorage,
+        persistStorage: current.persistStorage,
+        autoHideDelay: 200,
       });
       copy.innerHTML = rows();
-      old.remove();
+      current.replaceWith(copy);
+      current = copy;
+      current.addEventListener('war-scroll', show);
+      await current.updateComplete;
+      current.restoreScroll();
+      current.recalculate();
+      show();
     });
-    c.button('Scroll to 250', () => c.element.scrollTo({ top: 250 }));
-    watch(c, 'State', position);
+    show();
   },
 });
 

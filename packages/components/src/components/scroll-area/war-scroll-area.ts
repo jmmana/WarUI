@@ -110,6 +110,14 @@ const KEYS: Record<string, WarScrollAreaCommand> = {
   ' ': 'page-down',
 };
 let ids = 0;
+/** Capture fails for pointers that are already gone; dragging still works. */
+const capture = (node: HTMLElement, pointer: number) => {
+  try {
+    node.setPointerCapture?.(pointer);
+  } catch {
+    // No active pointer with this id.
+  }
+};
 
 export interface WarScrollAreaOverflowDetail {
   x: boolean;
@@ -1636,7 +1644,7 @@ export class WarScrollArea extends WarElement {
     event.stopPropagation();
     const thumb = event.currentTarget as HTMLElement;
     const axis = thumb.dataset['axis'] as WarScrollAreaAxis;
-    thumb.setPointerCapture?.(event.pointerId);
+    capture(thumb, event.pointerId);
     thumb.toggleAttribute('data-dragging', true);
     this.toggleAttribute('data-war-dragging', true);
     this.dragging = axis;
@@ -1795,8 +1803,7 @@ export class WarScrollArea extends WarElement {
     const dy = event.clientY - g.y;
     if (!g.moved && Math.hypot(event.clientX - g.x, dy) < this.dragThreshold)
       return;
-    if (!g.moved)
-      (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    if (!g.moved) capture(event.currentTarget as HTMLElement, event.pointerId);
     g.moved = true;
     if (g.pull && dy > 0) {
       event.preventDefault();
