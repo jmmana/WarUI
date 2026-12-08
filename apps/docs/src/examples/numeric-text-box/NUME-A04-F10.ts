@@ -1,11 +1,17 @@
-import { warNumericTextBoxExample } from '../../lib/numeric-text-box-example.js';
+import { warNumericTextBoxDemo } from '../../lib/numeric-text-box-demo.js';
 
-export default warNumericTextBoxExample(
+export default warNumericTextBoxDemo(
   'NUME-A04-F10',
   'Dirty, touched and pristine states',
   'dirty and touched attributes track edits and blur.',
-  [
-    ['label', 'Amount'],
-    ['value', '1'],
-  ],
+  {
+    fields: [
+      [
+        ['label', 'Amount'],
+        ['value', '1'],
+      ],
+    ],
+    readout: (f) =>
+      `dirty: ${f[0]!.hasAttribute('dirty')}, touched: ${f[0]!.hasAttribute('touched')}`,
+  },
 );

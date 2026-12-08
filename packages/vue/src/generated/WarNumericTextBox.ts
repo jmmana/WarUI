@@ -14,6 +14,26 @@ type NativeElement = HTMLElement & {
   max?: number | undefined;
   step?: number;
   integer?: boolean;
+  valueType?: 'number' | 'string' | 'bigint';
+  exact?: string | null;
+  repeat?: boolean;
+  acceleration?: number;
+  paste?: boolean;
+  pasteMode?: 'parse' | 'digits' | 'plain';
+  allowIntermediate?: boolean;
+  suggestions?: string;
+  history?: boolean;
+  maxPoints?: number;
+  allowExpressions?: boolean;
+  rangeBar?: boolean;
+  rangeBarEditable?: boolean;
+  link?: string;
+  dependsOn?: '' | 'gt' | 'gte' | 'lt' | 'lte' | 'eq';
+  showValid?: boolean;
+  asyncValidator?:
+    ((value: number | null) => Promise<string | null>) | undefined;
+  valid?: boolean;
+  pending?: boolean;
   label?: string;
   description?: string;
   accessibleName?: string;
@@ -30,7 +50,7 @@ type NativeElement = HTMLElement & {
   showSpinners?: boolean;
   clearable?: boolean;
   locale?: string;
-  format?: '' | 'decimal' | 'currency' | 'percent' | 'unit';
+  format?: '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date';
   currency?: string;
   currencyDisplay?: 'symbol' | 'code' | 'name' | 'narrowSymbol';
   unit?: string;
@@ -63,6 +83,80 @@ type NativeElement = HTMLElement & {
   touched?: boolean;
   invalid?: boolean;
   warning?: boolean;
+  submitFormat?: 'raw' | 'display' | 'minor';
+  controlled?: boolean;
+  cell?: boolean;
+  formula?: string;
+  linkedFields?: string;
+  pairWith?: string;
+  convertTo?: string;
+  rates?: Record<string, number> | undefined;
+  persistKey?: string;
+  interaction?: boolean;
+  testing?: boolean;
+  labelPosition?: 'top' | 'start' | 'floating' | 'hidden';
+  startAdornment?: string;
+  endAdornment?: string;
+  spinnerStyle?: 'inline' | 'stacked' | 'split';
+  width?: 'auto' | 'content' | 'full';
+  digits?: number;
+  inline?: boolean;
+  signColors?: boolean;
+  sign?: '' | 'positive' | 'negative' | 'zero';
+  thresholds?: string;
+  band?: number;
+  animateChanges?: boolean;
+  duration?: number;
+  motion?: 'auto' | 'reduce' | 'full';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  caption?: string;
+  showRange?: boolean;
+  announce?: boolean;
+  announceLevel?: 'polite' | 'assertive';
+  textAlternative?: string;
+  posInSet?: number | undefined;
+  setSize?: number | undefined;
+  keyboardAlternatives?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  forcedColors?: boolean;
+  touchTargets?: 'auto' | 'on' | 'off';
+  touch?: boolean;
+  clock?: (() => number) | undefined;
+  tokens?: Record<string, string> | undefined;
+  brand?: string;
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  colorScale?: '' | 'sequential' | 'diverging';
+  palette?: 'primary' | 'success' | 'warning' | 'danger';
+  fontScale?: number;
+  dateFormat?: 'short' | 'medium' | 'long' | 'full';
+  calendar?: string;
+  timeZone?: string;
+  bidi?: '' | 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  messageFormat?: string;
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: number;
+  fixedLocale?: boolean;
+  perf?: boolean;
+  renderBudget?: number;
+  errorState?: string;
+  emptyContent?: string;
+  loading?: boolean;
+  resizeMode?: 'fixed' | 'fluid';
+  minSize?: number;
+  compact?: boolean;
+  adapter?:
+    | {
+        toModel(value: number | null): unknown;
+        fromModel(model: unknown): number | null;
+      }
+    | undefined;
+  focused?: boolean;
+  model?: unknown;
+  valueAsNumber?: number;
 };
 
 export const WarNumericTextBox = defineComponent({
@@ -75,6 +169,37 @@ export const WarNumericTextBox = defineComponent({
     max: { type: null as unknown as PropType<number | undefined> },
     step: Number,
     integer: { type: Boolean, default: undefined },
+    valueType: {
+      type: null as unknown as PropType<'number' | 'string' | 'bigint'>,
+    },
+    exact: { type: null as unknown as PropType<string | null> },
+    repeat: { type: Boolean, default: undefined },
+    acceleration: Number,
+    paste: { type: Boolean, default: undefined },
+    pasteMode: {
+      type: null as unknown as PropType<'parse' | 'digits' | 'plain'>,
+    },
+    allowIntermediate: { type: Boolean, default: undefined },
+    suggestions: String,
+    history: { type: Boolean, default: undefined },
+    maxPoints: Number,
+    allowExpressions: { type: Boolean, default: undefined },
+    rangeBar: { type: Boolean, default: undefined },
+    rangeBarEditable: { type: Boolean, default: undefined },
+    link: String,
+    dependsOn: {
+      type: null as unknown as PropType<
+        '' | 'gt' | 'gte' | 'lt' | 'lte' | 'eq'
+      >,
+    },
+    showValid: { type: Boolean, default: undefined },
+    asyncValidator: {
+      type: null as unknown as PropType<
+        ((value: number | null) => Promise<string | null>) | undefined
+      >,
+    },
+    valid: { type: Boolean, default: undefined },
+    pending: { type: Boolean, default: undefined },
     label: String,
     description: String,
     accessibleName: String,
@@ -95,7 +220,7 @@ export const WarNumericTextBox = defineComponent({
     locale: String,
     format: {
       type: null as unknown as PropType<
-        '' | 'decimal' | 'currency' | 'percent' | 'unit'
+        '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date'
       >,
     },
     currency: String,
@@ -154,6 +279,117 @@ export const WarNumericTextBox = defineComponent({
     touched: { type: Boolean, default: undefined },
     invalid: { type: Boolean, default: undefined },
     warning: { type: Boolean, default: undefined },
+    submitFormat: {
+      type: null as unknown as PropType<'raw' | 'display' | 'minor'>,
+    },
+    controlled: { type: Boolean, default: undefined },
+    cell: { type: Boolean, default: undefined },
+    formula: String,
+    linkedFields: String,
+    pairWith: String,
+    convertTo: String,
+    rates: {
+      type: null as unknown as PropType<Record<string, number> | undefined>,
+    },
+    persistKey: String,
+    interaction: { type: Boolean, default: undefined },
+    testing: { type: Boolean, default: undefined },
+    labelPosition: {
+      type: null as unknown as PropType<
+        'top' | 'start' | 'floating' | 'hidden'
+      >,
+    },
+    startAdornment: String,
+    endAdornment: String,
+    spinnerStyle: {
+      type: null as unknown as PropType<'inline' | 'stacked' | 'split'>,
+    },
+    width: { type: null as unknown as PropType<'auto' | 'content' | 'full'> },
+    digits: Number,
+    inline: { type: Boolean, default: undefined },
+    signColors: { type: Boolean, default: undefined },
+    sign: {
+      type: null as unknown as PropType<'' | 'positive' | 'negative' | 'zero'>,
+    },
+    thresholds: String,
+    band: Number,
+    animateChanges: { type: Boolean, default: undefined },
+    duration: Number,
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    caption: String,
+    showRange: { type: Boolean, default: undefined },
+    announce: { type: Boolean, default: undefined },
+    announceLevel: {
+      type: null as unknown as PropType<'polite' | 'assertive'>,
+    },
+    textAlternative: String,
+    posInSet: { type: null as unknown as PropType<number | undefined> },
+    setSize: { type: null as unknown as PropType<number | undefined> },
+    keyboardAlternatives: { type: Boolean, default: undefined },
+    tooltip: String,
+    showOnFocus: { type: Boolean, default: undefined },
+    forcedColors: { type: Boolean, default: undefined },
+    touchTargets: { type: null as unknown as PropType<'auto' | 'on' | 'off'> },
+    touch: { type: Boolean, default: undefined },
+    clock: { type: null as unknown as PropType<(() => number) | undefined> },
+    tokens: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    brand: String,
+    theme: {
+      type: null as unknown as PropType<
+        '' | 'light' | 'dark' | 'auto' | 'high-contrast'
+      >,
+    },
+    colorScale: {
+      type: null as unknown as PropType<'' | 'sequential' | 'diverging'>,
+    },
+    palette: {
+      type: null as unknown as PropType<
+        'primary' | 'success' | 'warning' | 'danger'
+      >,
+    },
+    fontScale: Number,
+    dateFormat: {
+      type: null as unknown as PropType<'short' | 'medium' | 'long' | 'full'>,
+    },
+    calendar: String,
+    timeZone: String,
+    bidi: { type: null as unknown as PropType<'' | 'auto' | 'ltr' | 'rtl'> },
+    isolate: { type: Boolean, default: undefined },
+    messageFormat: String,
+    abbreviate: { type: Boolean, default: undefined },
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: {
+      type: null as unknown as PropType<
+        '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+      >,
+    },
+    lineHeight: Number,
+    fixedLocale: { type: Boolean, default: undefined },
+    perf: { type: Boolean, default: undefined },
+    renderBudget: Number,
+    errorState: String,
+    emptyContent: String,
+    loading: { type: Boolean, default: undefined },
+    resizeMode: { type: null as unknown as PropType<'fixed' | 'fluid'> },
+    minSize: Number,
+    compact: { type: Boolean, default: undefined },
+    adapter: {
+      type: null as unknown as PropType<
+        | {
+            toModel(value: number | null): unknown;
+            fromModel(model: unknown): number | null;
+          }
+        | undefined
+      >,
+    },
+    focused: { type: Boolean, default: undefined },
+    model: { type: null as unknown as PropType<unknown> },
+    valueAsNumber: Number,
   },
   emits: {
     change: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -171,6 +407,31 @@ export const WarNumericTextBox = defineComponent({
         if (props.max !== undefined) node.max = props.max;
         if (props.step !== undefined) node.step = props.step;
         if (props.integer !== undefined) node.integer = props.integer;
+        if (props.valueType !== undefined) node.valueType = props.valueType;
+        if (props.exact !== undefined) node.exact = props.exact;
+        if (props.repeat !== undefined) node.repeat = props.repeat;
+        if (props.acceleration !== undefined)
+          node.acceleration = props.acceleration;
+        if (props.paste !== undefined) node.paste = props.paste;
+        if (props.pasteMode !== undefined) node.pasteMode = props.pasteMode;
+        if (props.allowIntermediate !== undefined)
+          node.allowIntermediate = props.allowIntermediate;
+        if (props.suggestions !== undefined)
+          node.suggestions = props.suggestions;
+        if (props.history !== undefined) node.history = props.history;
+        if (props.maxPoints !== undefined) node.maxPoints = props.maxPoints;
+        if (props.allowExpressions !== undefined)
+          node.allowExpressions = props.allowExpressions;
+        if (props.rangeBar !== undefined) node.rangeBar = props.rangeBar;
+        if (props.rangeBarEditable !== undefined)
+          node.rangeBarEditable = props.rangeBarEditable;
+        if (props.link !== undefined) node.link = props.link;
+        if (props.dependsOn !== undefined) node.dependsOn = props.dependsOn;
+        if (props.showValid !== undefined) node.showValid = props.showValid;
+        if (props.asyncValidator !== undefined)
+          node.asyncValidator = props.asyncValidator;
+        if (props.valid !== undefined) node.valid = props.valid;
+        if (props.pending !== undefined) node.pending = props.pending;
         if (props.label !== undefined) node.label = props.label;
         if (props.description !== undefined)
           node.description = props.description;
@@ -234,6 +495,96 @@ export const WarNumericTextBox = defineComponent({
         if (props.touched !== undefined) node.touched = props.touched;
         if (props.invalid !== undefined) node.invalid = props.invalid;
         if (props.warning !== undefined) node.warning = props.warning;
+        if (props.submitFormat !== undefined)
+          node.submitFormat = props.submitFormat;
+        if (props.controlled !== undefined) node.controlled = props.controlled;
+        if (props.cell !== undefined) node.cell = props.cell;
+        if (props.formula !== undefined) node.formula = props.formula;
+        if (props.linkedFields !== undefined)
+          node.linkedFields = props.linkedFields;
+        if (props.pairWith !== undefined) node.pairWith = props.pairWith;
+        if (props.convertTo !== undefined) node.convertTo = props.convertTo;
+        if (props.rates !== undefined) node.rates = props.rates;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.interaction !== undefined)
+          node.interaction = props.interaction;
+        if (props.testing !== undefined) node.testing = props.testing;
+        if (props.labelPosition !== undefined)
+          node.labelPosition = props.labelPosition;
+        if (props.startAdornment !== undefined)
+          node.startAdornment = props.startAdornment;
+        if (props.endAdornment !== undefined)
+          node.endAdornment = props.endAdornment;
+        if (props.spinnerStyle !== undefined)
+          node.spinnerStyle = props.spinnerStyle;
+        if (props.width !== undefined) node.width = props.width;
+        if (props.digits !== undefined) node.digits = props.digits;
+        if (props.inline !== undefined) node.inline = props.inline;
+        if (props.signColors !== undefined) node.signColors = props.signColors;
+        if (props.sign !== undefined) node.sign = props.sign;
+        if (props.thresholds !== undefined) node.thresholds = props.thresholds;
+        if (props.band !== undefined) node.band = props.band;
+        if (props.animateChanges !== undefined)
+          node.animateChanges = props.animateChanges;
+        if (props.duration !== undefined) node.duration = props.duration;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.caption !== undefined) node.caption = props.caption;
+        if (props.showRange !== undefined) node.showRange = props.showRange;
+        if (props.announce !== undefined) node.announce = props.announce;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.posInSet !== undefined) node.posInSet = props.posInSet;
+        if (props.setSize !== undefined) node.setSize = props.setSize;
+        if (props.keyboardAlternatives !== undefined)
+          node.keyboardAlternatives = props.keyboardAlternatives;
+        if (props.tooltip !== undefined) node.tooltip = props.tooltip;
+        if (props.showOnFocus !== undefined)
+          node.showOnFocus = props.showOnFocus;
+        if (props.forcedColors !== undefined)
+          node.forcedColors = props.forcedColors;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
+        if (props.touch !== undefined) node.touch = props.touch;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.tokens !== undefined) node.tokens = props.tokens;
+        if (props.brand !== undefined) node.brand = props.brand;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.colorScale !== undefined) node.colorScale = props.colorScale;
+        if (props.palette !== undefined) node.palette = props.palette;
+        if (props.fontScale !== undefined) node.fontScale = props.fontScale;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.bidi !== undefined) node.bidi = props.bidi;
+        if (props.isolate !== undefined) node.isolate = props.isolate;
+        if (props.messageFormat !== undefined)
+          node.messageFormat = props.messageFormat;
+        if (props.abbreviate !== undefined) node.abbreviate = props.abbreviate;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.lineHeight !== undefined) node.lineHeight = props.lineHeight;
+        if (props.fixedLocale !== undefined)
+          node.fixedLocale = props.fixedLocale;
+        if (props.perf !== undefined) node.perf = props.perf;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.errorState !== undefined) node.errorState = props.errorState;
+        if (props.emptyContent !== undefined)
+          node.emptyContent = props.emptyContent;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.resizeMode !== undefined) node.resizeMode = props.resizeMode;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.compact !== undefined) node.compact = props.compact;
+        if (props.adapter !== undefined) node.adapter = props.adapter;
+        if (props.focused !== undefined) node.focused = props.focused;
+        if (props.model !== undefined) node.model = props.model;
+        if (props.valueAsNumber !== undefined)
+          node.valueAsNumber = props.valueAsNumber;
       },
       { flush: 'post' },
     );
@@ -250,7 +601,44 @@ export const WarNumericTextBox = defineComponent({
             if (value !== undefined) emit('update:modelValue', value);
           },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['start']
+            ? h(
+                'span',
+                { slot: 'start', style: 'display: contents' },
+                slots['start']?.(),
+              )
+            : null,
+          slots['end']
+            ? h(
+                'span',
+                { slot: 'end', style: 'display: contents' },
+                slots['end']?.(),
+              )
+            : null,
+          slots['caption']
+            ? h(
+                'span',
+                { slot: 'caption', style: 'display: contents' },
+                slots['caption']?.(),
+              )
+            : null,
+          slots['tooltip']
+            ? h(
+                'span',
+                { slot: 'tooltip', style: 'display: contents' },
+                slots['tooltip']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
+              )
+            : null,
+        ],
       );
   },
 });

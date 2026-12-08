@@ -1,11 +1,20 @@
-import { warNumericTextBoxExample } from '../../lib/numeric-text-box-example.js';
+import { warNumericTextBoxDemo } from '../../lib/numeric-text-box-demo.js';
 
-export default warNumericTextBoxExample(
+export default warNumericTextBoxDemo(
   'NUME-A10-F02',
   'React integration',
   'Use value and onChange from the React wrapper.',
-  [
-    ['label', 'Quantity'],
-    ['value', '3'],
-  ],
+  {
+    fields: [
+      [
+        ['label', 'react binding'],
+        ['value', '1'],
+        ['show-spinners', true],
+      ],
+    ],
+    readout: (f) => `bound value: ${f[0]!.value}`,
+    sources: {
+      react: `<WarNumericTextBox value={qty} onChange={(event) => setQty(event.currentTarget.value)} />`,
+    },
+  },
 );
