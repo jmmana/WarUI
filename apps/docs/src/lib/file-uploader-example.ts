@@ -27,6 +27,8 @@ export interface Demo {
   events?: readonly string[];
   /** Attributes shown in the HTML source. */
   attrs?: string;
+  /** Snippets that replace the generic ones. */
+  sources?: Partial<Record<Framework, string>>;
   api?: Example['api'];
 }
 
@@ -72,7 +74,7 @@ export function fileUploaderExample(spec: Spec): Example {
       },
     ],
     controls: demo.controls ?? [],
-    sources,
+    sources: { ...sources, ...demo.sources },
     async render(target, v) {
       await import('@warlockcode/warui');
       const doc = target.ownerDocument;
