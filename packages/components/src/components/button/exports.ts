@@ -79,6 +79,8 @@ export {
   type WarButtonA11yIssue,
   type WarButtonContrastResult,
   expectButtonState,
+  verifyWarButtonToggle,
+  type WarButtonToggleCheck,
   findWarButton,
   getButtonState,
   waitForButtonIdle,
