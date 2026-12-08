@@ -232,7 +232,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarGridSystem | Layout & Surfaces | [#2609](https://github.com/jmmana/warui/issues/2609) | 108 | 0 | ░░░░░░░░░░ 0.0% |
 | WarStack | Layout & Surfaces | [#2015](https://github.com/jmmana/warui/issues/2015) | 108 | 108 | ██████████ 100.0% |
 | WarDivider | Layout & Surfaces | [#2569](https://github.com/jmmana/warui/issues/2569) | 108 | 108 | ██████████ 100.0% |
-| WarScrollArea | Layout & Surfaces | [#1808](https://github.com/jmmana/warui/issues/1808) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarScrollArea | Layout & Surfaces | [#1808](https://github.com/jmmana/warui/issues/1808) | 108 | 106 | ██████████ 98.1% |
 | WarResizableBox | Layout & Surfaces | [#2233](https://github.com/jmmana/warui/issues/2233) | 107 | 0 | ░░░░░░░░░░ 0.0% |
 | WarMasonry | Layout & Surfaces | [#1655](https://github.com/jmmana/warui/issues/1655) | 121 | 0 | ░░░░░░░░░░ 0.0% |
 | WarModal | Overlays & Dialogs | [#88](https://github.com/jmmana/warui/issues/88) | 132 | 132 | ██████████ 100.0% |
