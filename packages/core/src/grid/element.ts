@@ -145,7 +145,7 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
 
 function createClass(): CustomElementConstructor {
   // Importing the module must not fail where there is no DOM.
-  const Base = (globalThis.HTMLElement ?? class {});
+  const Base = globalThis.HTMLElement ?? class {};
   class WarGrid extends Base {
     static observedAttributes = [
       'row-height',
