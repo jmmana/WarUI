@@ -1,12 +1,18 @@
-import { warNumericTextBoxExample } from '../../lib/numeric-text-box-example.js';
+import { warNumericTextBoxDemo } from '../../lib/numeric-text-box-demo.js';
 
-export default warNumericTextBoxExample(
+export default warNumericTextBoxDemo(
   'NUME-A03-F12',
   'Mobile keyboards',
   'The inputmode and enterkeyhint pick the mobile keyboard.',
-  [
-    ['label', 'Amount'],
-    ['inputmode', 'decimal'],
-    ['enterkeyhint', 'done'],
-  ],
+  {
+    fields: [
+      [
+        ['label', 'Amount'],
+        ['inputmode', 'decimal'],
+        ['enterkeyhint', 'done'],
+      ],
+    ],
+    readout: (f) =>
+      `native input: inputmode=${f[0]!.shadowRoot?.querySelector('input')?.getAttribute('inputmode')}, enterkeyhint=${f[0]!.shadowRoot?.querySelector('input')?.getAttribute('enterkeyhint')}`,
+  },
 );

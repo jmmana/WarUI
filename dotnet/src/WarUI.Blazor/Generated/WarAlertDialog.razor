@@ -12,8 +12,20 @@
     {
         <span slot="description">@DescriptionContent</span>
     }
+    @if (IconContent is not null)
+    {
+        <span slot="icon">@IconContent</span>
+    }
+    @if (HeroContent is not null)
+    {
+        <span slot="hero">@HeroContent</span>
+    }
     @if (FooterContent is not null)
     {
         <span slot="footer">@FooterContent</span>
+    }
+    @if (FooterStartContent is not null)
+    {
+        <span slot="footer-start">@FooterStartContent</span>
     }
 </war-alert-dialog>

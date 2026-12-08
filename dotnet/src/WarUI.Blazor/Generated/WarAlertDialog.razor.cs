@@ -25,6 +25,7 @@ public partial class WarAlertDialog : IAsyncDisposable
     [Parameter] public string? Description { get; set; }
     [Parameter] public string? ConfirmLabel { get; set; }
     [Parameter] public string? CancelLabel { get; set; }
+    [Parameter] public string? SecondaryLabel { get; set; }
     [Parameter] public string? ConfirmVariant { get; set; }
     [Parameter] public string? CancelVariant { get; set; }
     [Parameter] public bool? CloseOnBackdrop { get; set; }
@@ -34,14 +35,81 @@ public partial class WarAlertDialog : IAsyncDisposable
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public bool? Elevated { get; set; }
     [Parameter] public JsonElement? ConfirmAction { get; set; }
+    [Parameter] public JsonElement? SecondaryAction { get; set; }
+    [Parameter] public JsonElement? AfterConfirmAction { get; set; }
+    [Parameter] public string? Trigger { get; set; }
+    [Parameter] public bool? Scrollable { get; set; }
+    [Parameter] public string? BackdropVariant { get; set; }
+    [Parameter] public double? BackdropOpacity { get; set; }
+    [Parameter] public string? MotionPreset { get; set; }
+    [Parameter] public double? AutoCloseMs { get; set; }
+    [Parameter] public string? AutoCloseAction { get; set; }
+    [Parameter] public bool? HideIcon { get; set; }
+    [Parameter] public bool? ShowCloseButton { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public bool? Dividers { get; set; }
+    [Parameter] public string? Callout { get; set; }
+    [Parameter] public JsonElement? Items { get; set; }
+    [Parameter] public string? Placement { get; set; }
+    [Parameter] public string? ErrorCode { get; set; }
+    [Parameter] public string? Details { get; set; }
+    [Parameter] public bool? DraggableHeader { get; set; }
+    [Parameter] public string? ButtonOrder { get; set; }
+    [Parameter] public double? ConfirmDelay { get; set; }
+    [Parameter] public JsonElement? Shortcut { get; set; }
+    [Parameter] public bool? ConfirmDisabled { get; set; }
+    [Parameter] public bool? CancelDisabled { get; set; }
+    [Parameter] public bool? HideCancel { get; set; }
+    [Parameter] public string? ConfirmText { get; set; }
+    [Parameter] public bool? PreventPaste { get; set; }
+    [Parameter] public string? RequireCheckbox { get; set; }
+    [Parameter] public string? PromptLabel { get; set; }
+    [Parameter] public string? PromptType { get; set; }
+    [Parameter] public string? Value { get; set; }
+    [Parameter] public JsonElement? Checklist { get; set; }
+    [Parameter] public string? RememberLabel { get; set; }
+    [Parameter] public string? RememberKey { get; set; }
+    [Parameter] public JsonElement? Storage { get; set; }
+    [Parameter] public double? HoldMs { get; set; }
+    [Parameter] public double? UndoMs { get; set; }
+    [Parameter] public bool? PreventEnterConfirm { get; set; }
+    [Parameter] public double? SessionSeconds { get; set; }
+    [Parameter] public string? LabelledBy { get; set; }
+    [Parameter] public string? DescribedBy { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? Subject { get; set; }
+    [Parameter] public string? Surface { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? HeaderStyle { get; set; }
+    [Parameter] public string? Form { get; set; }
+    [Parameter] public bool? UnmountOnClose { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public bool? TestMode { get; set; }
+    [Parameter] public bool? GuardUnload { get; set; }
+    [Parameter] public double? CooldownMs { get; set; }
+    [Parameter] public JsonElement? Steps { get; set; }
+    [Parameter] public double? Step { get; set; }
+    [Parameter] public string? CrossTabKey { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAfterOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpenChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAfterClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnConfirm { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAfterConfirm { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCancel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnConfirmError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSecondary { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnExtend { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnUndo { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCommit { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? TitleContent { get; set; }
     [Parameter] public RenderFragment? DescriptionContent { get; set; }
+    [Parameter] public RenderFragment? IconContent { get; set; }
+    [Parameter] public RenderFragment? HeroContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
+    [Parameter] public RenderFragment? FooterStartContent { get; set; }
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -54,6 +122,7 @@ public partial class WarAlertDialog : IAsyncDisposable
         ["description"] = Description,
         ["confirm-label"] = ConfirmLabel,
         ["cancel-label"] = CancelLabel,
+        ["secondary-label"] = SecondaryLabel,
         ["confirm-variant"] = ConfirmVariant,
         ["cancel-variant"] = CancelVariant,
         ["close-on-backdrop"] = CloseOnBackdrop,
@@ -62,6 +131,54 @@ public partial class WarAlertDialog : IAsyncDisposable
         ["fallback-focus"] = FallbackFocus,
         ["loading"] = Loading,
         ["elevated"] = Elevated,
+        ["trigger"] = Trigger,
+        ["no-scroll-lock"] = Scrollable,
+        ["backdrop-variant"] = BackdropVariant,
+        ["backdrop-opacity"] = BackdropOpacity,
+        ["motion-preset"] = MotionPreset,
+        ["auto-close-ms"] = AutoCloseMs,
+        ["auto-close-action"] = AutoCloseAction,
+        ["hide-icon"] = HideIcon,
+        ["show-close-button"] = ShowCloseButton,
+        ["size"] = Size,
+        ["dividers"] = Dividers,
+        ["callout"] = Callout,
+        ["placement"] = Placement,
+        ["error-code"] = ErrorCode,
+        ["details"] = Details,
+        ["draggable-header"] = DraggableHeader,
+        ["button-order"] = ButtonOrder,
+        ["confirm-delay"] = ConfirmDelay,
+        ["confirm-disabled"] = ConfirmDisabled,
+        ["cancel-disabled"] = CancelDisabled,
+        ["hide-cancel"] = HideCancel,
+        ["confirm-text"] = ConfirmText,
+        ["prevent-paste"] = PreventPaste,
+        ["require-checkbox"] = RequireCheckbox,
+        ["prompt-label"] = PromptLabel,
+        ["prompt-type"] = PromptType,
+        ["value"] = Value,
+        ["remember-label"] = RememberLabel,
+        ["remember-key"] = RememberKey,
+        ["hold-ms"] = HoldMs,
+        ["undo-ms"] = UndoMs,
+        ["prevent-enter-confirm"] = PreventEnterConfirm,
+        ["session-seconds"] = SessionSeconds,
+        ["labelled-by"] = LabelledBy,
+        ["described-by"] = DescribedBy,
+        ["locale"] = Locale,
+        ["subject"] = Subject,
+        ["surface"] = Surface,
+        ["density"] = Density,
+        ["header-style"] = HeaderStyle,
+        ["form"] = Form,
+        ["unmount-on-close"] = UnmountOnClose,
+        ["error-message"] = ErrorMessage,
+        ["test-mode"] = TestMode,
+        ["guard-unload"] = GuardUnload,
+        ["cooldown-ms"] = CooldownMs,
+        ["step"] = Step,
+        ["cross-tab-key"] = CrossTabKey,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -72,10 +189,18 @@ public partial class WarAlertDialog : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-before-open"] = nameof(ReceiveOnBeforeOpen),
+                ["war-after-open"] = nameof(ReceiveOnAfterOpen),
                 ["war-open-change"] = nameof(ReceiveOnOpenChange),
+                ["war-after-close"] = nameof(ReceiveOnAfterClose),
                 ["war-confirm"] = nameof(ReceiveOnConfirm),
+                ["war-after-confirm"] = nameof(ReceiveOnAfterConfirm),
                 ["war-cancel"] = nameof(ReceiveOnCancel),
                 ["war-confirm-error"] = nameof(ReceiveOnConfirmError),
+                ["war-secondary"] = nameof(ReceiveOnSecondary),
+                ["war-extend"] = nameof(ReceiveOnExtend),
+                ["war-undo"] = nameof(ReceiveOnUndo),
+                ["war-commit"] = nameof(ReceiveOnCommit),
             }, new Dictionary<string, string> { ["war-open-change"] = nameof(ReceiveModelOpen) });
         }
 
@@ -90,6 +215,7 @@ public partial class WarAlertDialog : IAsyncDisposable
             ["description"] = Description,
             ["confirmLabel"] = ConfirmLabel,
             ["cancelLabel"] = CancelLabel,
+            ["secondaryLabel"] = SecondaryLabel,
             ["confirmVariant"] = ConfirmVariant,
             ["cancelVariant"] = CancelVariant,
             ["closeOnBackdrop"] = CloseOnBackdrop,
@@ -99,7 +225,75 @@ public partial class WarAlertDialog : IAsyncDisposable
             ["loading"] = Loading,
             ["elevated"] = Elevated,
             ["confirmAction"] = ConfirmAction,
+            ["secondaryAction"] = SecondaryAction,
+            ["afterConfirmAction"] = AfterConfirmAction,
+            ["trigger"] = Trigger,
+            ["scrollable"] = Scrollable,
+            ["backdropVariant"] = BackdropVariant,
+            ["backdropOpacity"] = BackdropOpacity,
+            ["motionPreset"] = MotionPreset,
+            ["autoCloseMs"] = AutoCloseMs,
+            ["autoCloseAction"] = AutoCloseAction,
+            ["hideIcon"] = HideIcon,
+            ["showCloseButton"] = ShowCloseButton,
+            ["size"] = Size,
+            ["dividers"] = Dividers,
+            ["callout"] = Callout,
+            ["items"] = Items,
+            ["placement"] = Placement,
+            ["errorCode"] = ErrorCode,
+            ["details"] = Details,
+            ["draggableHeader"] = DraggableHeader,
+            ["buttonOrder"] = ButtonOrder,
+            ["confirmDelay"] = ConfirmDelay,
+            ["shortcut"] = Shortcut,
+            ["confirmDisabled"] = ConfirmDisabled,
+            ["cancelDisabled"] = CancelDisabled,
+            ["hideCancel"] = HideCancel,
+            ["confirmText"] = ConfirmText,
+            ["preventPaste"] = PreventPaste,
+            ["requireCheckbox"] = RequireCheckbox,
+            ["promptLabel"] = PromptLabel,
+            ["promptType"] = PromptType,
+            ["value"] = Value,
+            ["checklist"] = Checklist,
+            ["rememberLabel"] = RememberLabel,
+            ["rememberKey"] = RememberKey,
+            ["storage"] = Storage,
+            ["holdMs"] = HoldMs,
+            ["undoMs"] = UndoMs,
+            ["preventEnterConfirm"] = PreventEnterConfirm,
+            ["sessionSeconds"] = SessionSeconds,
+            ["labelledBy"] = LabelledBy,
+            ["describedBy"] = DescribedBy,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["subject"] = Subject,
+            ["surface"] = Surface,
+            ["density"] = Density,
+            ["headerStyle"] = HeaderStyle,
+            ["form"] = Form,
+            ["unmountOnClose"] = UnmountOnClose,
+            ["errorMessage"] = ErrorMessage,
+            ["testMode"] = TestMode,
+            ["guardUnload"] = GuardUnload,
+            ["cooldownMs"] = CooldownMs,
+            ["steps"] = Steps,
+            ["step"] = Step,
+            ["crossTabKey"] = CrossTabKey,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeOpen(JsonElement detail)
+    {
+        await OnBeforeOpen.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAfterOpen(JsonElement detail)
+    {
+        await OnAfterOpen.InvokeAsync(detail);
     }
 
     [JSInvokable]
@@ -109,9 +303,21 @@ public partial class WarAlertDialog : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnAfterClose(JsonElement detail)
+    {
+        await OnAfterClose.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnConfirm(JsonElement detail)
     {
         await OnConfirm.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAfterConfirm(JsonElement detail)
+    {
+        await OnAfterConfirm.InvokeAsync(detail);
     }
 
     [JSInvokable]
@@ -124,6 +330,30 @@ public partial class WarAlertDialog : IAsyncDisposable
     public async Task ReceiveOnConfirmError(JsonElement detail)
     {
         await OnConfirmError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSecondary(JsonElement detail)
+    {
+        await OnSecondary.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnExtend(JsonElement detail)
+    {
+        await OnExtend.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnUndo(JsonElement detail)
+    {
+        await OnUndo.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCommit(JsonElement detail)
+    {
+        await OnCommit.InvokeAsync(detail);
     }
 
     [JSInvokable]

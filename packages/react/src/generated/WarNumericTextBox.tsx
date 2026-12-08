@@ -16,6 +16,26 @@ type NativeElement = HTMLElement & {
   max?: number | undefined;
   step?: number;
   integer?: boolean;
+  valueType?: 'number' | 'string' | 'bigint';
+  exact?: string | null;
+  repeat?: boolean;
+  acceleration?: number;
+  paste?: boolean;
+  pasteMode?: 'parse' | 'digits' | 'plain';
+  allowIntermediate?: boolean;
+  suggestions?: string;
+  history?: boolean;
+  maxPoints?: number;
+  allowExpressions?: boolean;
+  rangeBar?: boolean;
+  rangeBarEditable?: boolean;
+  link?: string;
+  dependsOn?: '' | 'gt' | 'gte' | 'lt' | 'lte' | 'eq';
+  showValid?: boolean;
+  asyncValidator?:
+    ((value: number | null) => Promise<string | null>) | undefined;
+  valid?: boolean;
+  pending?: boolean;
   label?: string;
   description?: string;
   accessibleName?: string;
@@ -32,7 +52,7 @@ type NativeElement = HTMLElement & {
   showSpinners?: boolean;
   clearable?: boolean;
   locale?: string;
-  format?: '' | 'decimal' | 'currency' | 'percent' | 'unit';
+  format?: '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date';
   currency?: string;
   currencyDisplay?: 'symbol' | 'code' | 'name' | 'narrowSymbol';
   unit?: string;
@@ -65,6 +85,80 @@ type NativeElement = HTMLElement & {
   touched?: boolean;
   invalid?: boolean;
   warning?: boolean;
+  submitFormat?: 'raw' | 'display' | 'minor';
+  controlled?: boolean;
+  cell?: boolean;
+  formula?: string;
+  linkedFields?: string;
+  pairWith?: string;
+  convertTo?: string;
+  rates?: Record<string, number> | undefined;
+  persistKey?: string;
+  interaction?: boolean;
+  testing?: boolean;
+  labelPosition?: 'top' | 'start' | 'floating' | 'hidden';
+  startAdornment?: string;
+  endAdornment?: string;
+  spinnerStyle?: 'inline' | 'stacked' | 'split';
+  width?: 'auto' | 'content' | 'full';
+  digits?: number;
+  inline?: boolean;
+  signColors?: boolean;
+  sign?: '' | 'positive' | 'negative' | 'zero';
+  thresholds?: string;
+  band?: number;
+  animateChanges?: boolean;
+  duration?: number;
+  motion?: 'auto' | 'reduce' | 'full';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  caption?: string;
+  showRange?: boolean;
+  announce?: boolean;
+  announceLevel?: 'polite' | 'assertive';
+  textAlternative?: string;
+  posInSet?: number | undefined;
+  setSize?: number | undefined;
+  keyboardAlternatives?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  forcedColors?: boolean;
+  touchTargets?: 'auto' | 'on' | 'off';
+  touch?: boolean;
+  clock?: (() => number) | undefined;
+  tokens?: Record<string, string> | undefined;
+  brand?: string;
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  colorScale?: '' | 'sequential' | 'diverging';
+  palette?: 'primary' | 'success' | 'warning' | 'danger';
+  fontScale?: number;
+  dateFormat?: 'short' | 'medium' | 'long' | 'full';
+  calendar?: string;
+  timeZone?: string;
+  bidi?: '' | 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  messageFormat?: string;
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: number;
+  fixedLocale?: boolean;
+  perf?: boolean;
+  renderBudget?: number;
+  errorState?: string;
+  emptyContent?: string;
+  loading?: boolean;
+  resizeMode?: 'fixed' | 'fluid';
+  minSize?: number;
+  compact?: boolean;
+  adapter?:
+    | {
+        toModel(value: number | null): unknown;
+        fromModel(model: unknown): number | null;
+      }
+    | undefined;
+  focused?: boolean;
+  model?: unknown;
+  valueAsNumber?: number;
 };
 
 export interface WarNumericTextBoxProps extends Omit<
@@ -75,6 +169,25 @@ export interface WarNumericTextBoxProps extends Omit<
   | 'max'
   | 'step'
   | 'integer'
+  | 'valueType'
+  | 'exact'
+  | 'repeat'
+  | 'acceleration'
+  | 'paste'
+  | 'pasteMode'
+  | 'allowIntermediate'
+  | 'suggestions'
+  | 'history'
+  | 'maxPoints'
+  | 'allowExpressions'
+  | 'rangeBar'
+  | 'rangeBarEditable'
+  | 'link'
+  | 'dependsOn'
+  | 'showValid'
+  | 'asyncValidator'
+  | 'valid'
+  | 'pending'
   | 'label'
   | 'description'
   | 'accessibleName'
@@ -124,6 +237,75 @@ export interface WarNumericTextBoxProps extends Omit<
   | 'touched'
   | 'invalid'
   | 'warning'
+  | 'submitFormat'
+  | 'controlled'
+  | 'cell'
+  | 'formula'
+  | 'linkedFields'
+  | 'pairWith'
+  | 'convertTo'
+  | 'rates'
+  | 'persistKey'
+  | 'interaction'
+  | 'testing'
+  | 'labelPosition'
+  | 'startAdornment'
+  | 'endAdornment'
+  | 'spinnerStyle'
+  | 'width'
+  | 'digits'
+  | 'inline'
+  | 'signColors'
+  | 'sign'
+  | 'thresholds'
+  | 'band'
+  | 'animateChanges'
+  | 'duration'
+  | 'motion'
+  | 'density'
+  | 'caption'
+  | 'showRange'
+  | 'announce'
+  | 'announceLevel'
+  | 'textAlternative'
+  | 'posInSet'
+  | 'setSize'
+  | 'keyboardAlternatives'
+  | 'tooltip'
+  | 'showOnFocus'
+  | 'forcedColors'
+  | 'touchTargets'
+  | 'touch'
+  | 'clock'
+  | 'tokens'
+  | 'brand'
+  | 'theme'
+  | 'colorScale'
+  | 'palette'
+  | 'fontScale'
+  | 'dateFormat'
+  | 'calendar'
+  | 'timeZone'
+  | 'bidi'
+  | 'isolate'
+  | 'messageFormat'
+  | 'abbreviate'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'lineHeight'
+  | 'fixedLocale'
+  | 'perf'
+  | 'renderBudget'
+  | 'errorState'
+  | 'emptyContent'
+  | 'loading'
+  | 'resizeMode'
+  | 'minSize'
+  | 'compact'
+  | 'adapter'
+  | 'focused'
+  | 'model'
+  | 'valueAsNumber'
   | 'onChange'
 > {
   name?: string;
@@ -132,6 +314,26 @@ export interface WarNumericTextBoxProps extends Omit<
   max?: number | undefined;
   step?: number;
   integer?: boolean;
+  valueType?: 'number' | 'string' | 'bigint';
+  exact?: string | null;
+  repeat?: boolean;
+  acceleration?: number;
+  paste?: boolean;
+  pasteMode?: 'parse' | 'digits' | 'plain';
+  allowIntermediate?: boolean;
+  suggestions?: string;
+  history?: boolean;
+  maxPoints?: number;
+  allowExpressions?: boolean;
+  rangeBar?: boolean;
+  rangeBarEditable?: boolean;
+  link?: string;
+  dependsOn?: '' | 'gt' | 'gte' | 'lt' | 'lte' | 'eq';
+  showValid?: boolean;
+  asyncValidator?:
+    ((value: number | null) => Promise<string | null>) | undefined;
+  valid?: boolean;
+  pending?: boolean;
   label?: string;
   description?: string;
   accessibleName?: string;
@@ -148,7 +350,7 @@ export interface WarNumericTextBoxProps extends Omit<
   showSpinners?: boolean;
   clearable?: boolean;
   locale?: string;
-  format?: '' | 'decimal' | 'currency' | 'percent' | 'unit';
+  format?: '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date';
   currency?: string;
   currencyDisplay?: 'symbol' | 'code' | 'name' | 'narrowSymbol';
   unit?: string;
@@ -181,6 +383,80 @@ export interface WarNumericTextBoxProps extends Omit<
   touched?: boolean;
   invalid?: boolean;
   warning?: boolean;
+  submitFormat?: 'raw' | 'display' | 'minor';
+  controlled?: boolean;
+  cell?: boolean;
+  formula?: string;
+  linkedFields?: string;
+  pairWith?: string;
+  convertTo?: string;
+  rates?: Record<string, number> | undefined;
+  persistKey?: string;
+  interaction?: boolean;
+  testing?: boolean;
+  labelPosition?: 'top' | 'start' | 'floating' | 'hidden';
+  startAdornment?: string;
+  endAdornment?: string;
+  spinnerStyle?: 'inline' | 'stacked' | 'split';
+  width?: 'auto' | 'content' | 'full';
+  digits?: number;
+  inline?: boolean;
+  signColors?: boolean;
+  sign?: '' | 'positive' | 'negative' | 'zero';
+  thresholds?: string;
+  band?: number;
+  animateChanges?: boolean;
+  duration?: number;
+  motion?: 'auto' | 'reduce' | 'full';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  caption?: string;
+  showRange?: boolean;
+  announce?: boolean;
+  announceLevel?: 'polite' | 'assertive';
+  textAlternative?: string;
+  posInSet?: number | undefined;
+  setSize?: number | undefined;
+  keyboardAlternatives?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  forcedColors?: boolean;
+  touchTargets?: 'auto' | 'on' | 'off';
+  touch?: boolean;
+  clock?: (() => number) | undefined;
+  tokens?: Record<string, string> | undefined;
+  brand?: string;
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  colorScale?: '' | 'sequential' | 'diverging';
+  palette?: 'primary' | 'success' | 'warning' | 'danger';
+  fontScale?: number;
+  dateFormat?: 'short' | 'medium' | 'long' | 'full';
+  calendar?: string;
+  timeZone?: string;
+  bidi?: '' | 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  messageFormat?: string;
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: number;
+  fixedLocale?: boolean;
+  perf?: boolean;
+  renderBudget?: number;
+  errorState?: string;
+  emptyContent?: string;
+  loading?: boolean;
+  resizeMode?: 'fixed' | 'fluid';
+  minSize?: number;
+  compact?: boolean;
+  adapter?:
+    | {
+        toModel(value: number | null): unknown;
+        fromModel(model: unknown): number | null;
+      }
+    | undefined;
+  focused?: boolean;
+  model?: unknown;
+  valueAsNumber?: number;
   onChange?: (event: CustomEvent<unknown>) => void;
 }
 
@@ -195,6 +471,25 @@ export const WarNumericTextBox = forwardRef<
     max,
     step,
     integer,
+    valueType,
+    exact,
+    repeat,
+    acceleration,
+    paste,
+    pasteMode,
+    allowIntermediate,
+    suggestions,
+    history,
+    maxPoints,
+    allowExpressions,
+    rangeBar,
+    rangeBarEditable,
+    link,
+    dependsOn,
+    showValid,
+    asyncValidator,
+    valid,
+    pending,
     label,
     description,
     accessibleName,
@@ -244,6 +539,75 @@ export const WarNumericTextBox = forwardRef<
     touched,
     invalid,
     warning,
+    submitFormat,
+    controlled,
+    cell,
+    formula,
+    linkedFields,
+    pairWith,
+    convertTo,
+    rates,
+    persistKey,
+    interaction,
+    testing,
+    labelPosition,
+    startAdornment,
+    endAdornment,
+    spinnerStyle,
+    width,
+    digits,
+    inline,
+    signColors,
+    sign,
+    thresholds,
+    band,
+    animateChanges,
+    duration,
+    motion,
+    density,
+    caption,
+    showRange,
+    announce,
+    announceLevel,
+    textAlternative,
+    posInSet,
+    setSize,
+    keyboardAlternatives,
+    tooltip,
+    showOnFocus,
+    forcedColors,
+    touchTargets,
+    touch,
+    clock,
+    tokens,
+    brand,
+    theme,
+    colorScale,
+    palette,
+    fontScale,
+    dateFormat,
+    calendar,
+    timeZone,
+    bidi,
+    isolate,
+    messageFormat,
+    abbreviate,
+    pseudoLocale,
+    writingMode,
+    lineHeight,
+    fixedLocale,
+    perf,
+    renderBudget,
+    errorState,
+    emptyContent,
+    loading,
+    resizeMode,
+    minSize,
+    compact,
+    adapter,
+    focused,
+    model,
+    valueAsNumber,
     onChange,
     ...attributes
   },
@@ -261,6 +625,28 @@ export const WarNumericTextBox = forwardRef<
     if (max !== undefined) node.max = max;
     if (step !== undefined) node.step = step;
     if (integer !== undefined) node.integer = integer;
+    if (valueType !== undefined) node.valueType = valueType;
+    if (exact !== undefined) node.exact = exact;
+    if (repeat !== undefined) node.repeat = repeat;
+    if (acceleration !== undefined) node.acceleration = acceleration;
+    if (paste !== undefined) node.paste = paste;
+    if (pasteMode !== undefined) node.pasteMode = pasteMode;
+    if (allowIntermediate !== undefined)
+      node.allowIntermediate = allowIntermediate;
+    if (suggestions !== undefined) node.suggestions = suggestions;
+    if (history !== undefined) node.history = history;
+    if (maxPoints !== undefined) node.maxPoints = maxPoints;
+    if (allowExpressions !== undefined)
+      node.allowExpressions = allowExpressions;
+    if (rangeBar !== undefined) node.rangeBar = rangeBar;
+    if (rangeBarEditable !== undefined)
+      node.rangeBarEditable = rangeBarEditable;
+    if (link !== undefined) node.link = link;
+    if (dependsOn !== undefined) node.dependsOn = dependsOn;
+    if (showValid !== undefined) node.showValid = showValid;
+    if (asyncValidator !== undefined) node.asyncValidator = asyncValidator;
+    if (valid !== undefined) node.valid = valid;
+    if (pending !== undefined) node.pending = pending;
     if (label !== undefined) node.label = label;
     if (description !== undefined) node.description = description;
     if (accessibleName !== undefined) node.accessibleName = accessibleName;
@@ -310,6 +696,76 @@ export const WarNumericTextBox = forwardRef<
     if (touched !== undefined) node.touched = touched;
     if (invalid !== undefined) node.invalid = invalid;
     if (warning !== undefined) node.warning = warning;
+    if (submitFormat !== undefined) node.submitFormat = submitFormat;
+    if (controlled !== undefined) node.controlled = controlled;
+    if (cell !== undefined) node.cell = cell;
+    if (formula !== undefined) node.formula = formula;
+    if (linkedFields !== undefined) node.linkedFields = linkedFields;
+    if (pairWith !== undefined) node.pairWith = pairWith;
+    if (convertTo !== undefined) node.convertTo = convertTo;
+    if (rates !== undefined) node.rates = rates;
+    if (persistKey !== undefined) node.persistKey = persistKey;
+    if (interaction !== undefined) node.interaction = interaction;
+    if (testing !== undefined) node.testing = testing;
+    if (labelPosition !== undefined) node.labelPosition = labelPosition;
+    if (startAdornment !== undefined) node.startAdornment = startAdornment;
+    if (endAdornment !== undefined) node.endAdornment = endAdornment;
+    if (spinnerStyle !== undefined) node.spinnerStyle = spinnerStyle;
+    if (width !== undefined) node.width = width;
+    if (digits !== undefined) node.digits = digits;
+    if (inline !== undefined) node.inline = inline;
+    if (signColors !== undefined) node.signColors = signColors;
+    if (sign !== undefined) node.sign = sign;
+    if (thresholds !== undefined) node.thresholds = thresholds;
+    if (band !== undefined) node.band = band;
+    if (animateChanges !== undefined) node.animateChanges = animateChanges;
+    if (duration !== undefined) node.duration = duration;
+    if (motion !== undefined) node.motion = motion;
+    if (density !== undefined) node.density = density;
+    if (caption !== undefined) node.caption = caption;
+    if (showRange !== undefined) node.showRange = showRange;
+    if (announce !== undefined) node.announce = announce;
+    if (announceLevel !== undefined) node.announceLevel = announceLevel;
+    if (textAlternative !== undefined) node.textAlternative = textAlternative;
+    if (posInSet !== undefined) node.posInSet = posInSet;
+    if (setSize !== undefined) node.setSize = setSize;
+    if (keyboardAlternatives !== undefined)
+      node.keyboardAlternatives = keyboardAlternatives;
+    if (tooltip !== undefined) node.tooltip = tooltip;
+    if (showOnFocus !== undefined) node.showOnFocus = showOnFocus;
+    if (forcedColors !== undefined) node.forcedColors = forcedColors;
+    if (touchTargets !== undefined) node.touchTargets = touchTargets;
+    if (touch !== undefined) node.touch = touch;
+    if (clock !== undefined) node.clock = clock;
+    if (tokens !== undefined) node.tokens = tokens;
+    if (brand !== undefined) node.brand = brand;
+    if (theme !== undefined) node.theme = theme;
+    if (colorScale !== undefined) node.colorScale = colorScale;
+    if (palette !== undefined) node.palette = palette;
+    if (fontScale !== undefined) node.fontScale = fontScale;
+    if (dateFormat !== undefined) node.dateFormat = dateFormat;
+    if (calendar !== undefined) node.calendar = calendar;
+    if (timeZone !== undefined) node.timeZone = timeZone;
+    if (bidi !== undefined) node.bidi = bidi;
+    if (isolate !== undefined) node.isolate = isolate;
+    if (messageFormat !== undefined) node.messageFormat = messageFormat;
+    if (abbreviate !== undefined) node.abbreviate = abbreviate;
+    if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+    if (writingMode !== undefined) node.writingMode = writingMode;
+    if (lineHeight !== undefined) node.lineHeight = lineHeight;
+    if (fixedLocale !== undefined) node.fixedLocale = fixedLocale;
+    if (perf !== undefined) node.perf = perf;
+    if (renderBudget !== undefined) node.renderBudget = renderBudget;
+    if (errorState !== undefined) node.errorState = errorState;
+    if (emptyContent !== undefined) node.emptyContent = emptyContent;
+    if (loading !== undefined) node.loading = loading;
+    if (resizeMode !== undefined) node.resizeMode = resizeMode;
+    if (minSize !== undefined) node.minSize = minSize;
+    if (compact !== undefined) node.compact = compact;
+    if (adapter !== undefined) node.adapter = adapter;
+    if (focused !== undefined) node.focused = focused;
+    if (model !== undefined) node.model = model;
+    if (valueAsNumber !== undefined) node.valueAsNumber = valueAsNumber;
     const handleonChange = (event: Event) => {
       onChange?.(event as CustomEvent<unknown>);
       if (value !== undefined) node.value = value;

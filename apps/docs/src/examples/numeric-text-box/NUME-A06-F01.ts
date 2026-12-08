@@ -1,12 +1,26 @@
-import { warNumericTextBoxExample } from '../../lib/numeric-text-box-example.js';
+import { warNumericTextBoxDemo } from '../../lib/numeric-text-box-demo.js';
 
-export default warNumericTextBoxExample(
+export default warNumericTextBoxDemo(
   'NUME-A06-F01',
   'Sizes and variants',
   'The field comes in sm, md and lg sizes.',
-  [
-    ['label', 'Amount'],
-    ['size', 'lg'],
-    ['value', '5'],
-  ],
+  {
+    fields: [
+      [
+        ['label', 'Small'],
+        ['size', 'sm'],
+        ['value', '5'],
+      ],
+      [
+        ['label', 'Medium'],
+        ['size', 'md'],
+        ['value', '5'],
+      ],
+      [
+        ['label', 'Large'],
+        ['size', 'lg'],
+        ['value', '5'],
+      ],
+    ],
+  },
 );

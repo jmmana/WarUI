@@ -19,6 +19,26 @@ type NativeElement = HTMLElement & {
   max?: number | undefined;
   step?: number;
   integer?: boolean;
+  valueType?: 'number' | 'string' | 'bigint';
+  exact?: string | null;
+  repeat?: boolean;
+  acceleration?: number;
+  paste?: boolean;
+  pasteMode?: 'parse' | 'digits' | 'plain';
+  allowIntermediate?: boolean;
+  suggestions?: string;
+  history?: boolean;
+  maxPoints?: number;
+  allowExpressions?: boolean;
+  rangeBar?: boolean;
+  rangeBarEditable?: boolean;
+  link?: string;
+  dependsOn?: '' | 'gt' | 'gte' | 'lt' | 'lte' | 'eq';
+  showValid?: boolean;
+  asyncValidator?:
+    ((value: number | null) => Promise<string | null>) | undefined;
+  valid?: boolean;
+  pending?: boolean;
   label?: string;
   description?: string;
   accessibleName?: string;
@@ -35,7 +55,7 @@ type NativeElement = HTMLElement & {
   showSpinners?: boolean;
   clearable?: boolean;
   locale?: string;
-  format?: '' | 'decimal' | 'currency' | 'percent' | 'unit';
+  format?: '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date';
   currency?: string;
   currencyDisplay?: 'symbol' | 'code' | 'name' | 'narrowSymbol';
   unit?: string;
@@ -68,6 +88,80 @@ type NativeElement = HTMLElement & {
   touched?: boolean;
   invalid?: boolean;
   warning?: boolean;
+  submitFormat?: 'raw' | 'display' | 'minor';
+  controlled?: boolean;
+  cell?: boolean;
+  formula?: string;
+  linkedFields?: string;
+  pairWith?: string;
+  convertTo?: string;
+  rates?: Record<string, number> | undefined;
+  persistKey?: string;
+  interaction?: boolean;
+  testing?: boolean;
+  labelPosition?: 'top' | 'start' | 'floating' | 'hidden';
+  startAdornment?: string;
+  endAdornment?: string;
+  spinnerStyle?: 'inline' | 'stacked' | 'split';
+  width?: 'auto' | 'content' | 'full';
+  digits?: number;
+  inline?: boolean;
+  signColors?: boolean;
+  sign?: '' | 'positive' | 'negative' | 'zero';
+  thresholds?: string;
+  band?: number;
+  animateChanges?: boolean;
+  duration?: number;
+  motion?: 'auto' | 'reduce' | 'full';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  caption?: string;
+  showRange?: boolean;
+  announce?: boolean;
+  announceLevel?: 'polite' | 'assertive';
+  textAlternative?: string;
+  posInSet?: number | undefined;
+  setSize?: number | undefined;
+  keyboardAlternatives?: boolean;
+  tooltip?: string;
+  showOnFocus?: boolean;
+  forcedColors?: boolean;
+  touchTargets?: 'auto' | 'on' | 'off';
+  touch?: boolean;
+  clock?: (() => number) | undefined;
+  tokens?: Record<string, string> | undefined;
+  brand?: string;
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  colorScale?: '' | 'sequential' | 'diverging';
+  palette?: 'primary' | 'success' | 'warning' | 'danger';
+  fontScale?: number;
+  dateFormat?: 'short' | 'medium' | 'long' | 'full';
+  calendar?: string;
+  timeZone?: string;
+  bidi?: '' | 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  messageFormat?: string;
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: number;
+  fixedLocale?: boolean;
+  perf?: boolean;
+  renderBudget?: number;
+  errorState?: string;
+  emptyContent?: string;
+  loading?: boolean;
+  resizeMode?: 'fixed' | 'fluid';
+  minSize?: number;
+  compact?: boolean;
+  adapter?:
+    | {
+        toModel(value: number | null): unknown;
+        fromModel(model: unknown): number | null;
+      }
+    | undefined;
+  focused?: boolean;
+  model?: unknown;
+  valueAsNumber?: number;
 };
 
 @Component({
@@ -87,6 +181,11 @@ type NativeElement = HTMLElement & {
       (war-change)="handleonChange($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='start']"></ng-content>
+      <ng-content select="[slot='end']"></ng-content>
+      <ng-content select="[slot='caption']"></ng-content>
+      <ng-content select="[slot='tooltip']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
     </war-numeric-text-box>
   `,
 })
@@ -97,6 +196,27 @@ export class WarNumericTextBox implements ControlValueAccessor {
   readonly max = input<number | undefined>();
   readonly step = input<number>();
   readonly integer = input<boolean>();
+  readonly valueType = input<'number' | 'string' | 'bigint'>();
+  readonly exact = input<string | null>();
+  readonly repeat = input<boolean>();
+  readonly acceleration = input<number>();
+  readonly paste = input<boolean>();
+  readonly pasteMode = input<'parse' | 'digits' | 'plain'>();
+  readonly allowIntermediate = input<boolean>();
+  readonly suggestions = input<string>();
+  readonly history = input<boolean>();
+  readonly maxPoints = input<number>();
+  readonly allowExpressions = input<boolean>();
+  readonly rangeBar = input<boolean>();
+  readonly rangeBarEditable = input<boolean>();
+  readonly link = input<string>();
+  readonly dependsOn = input<'' | 'gt' | 'gte' | 'lt' | 'lte' | 'eq'>();
+  readonly showValid = input<boolean>();
+  readonly asyncValidator = input<
+    ((value: number | null) => Promise<string | null>) | undefined
+  >();
+  readonly valid = input<boolean>();
+  readonly pending = input<boolean>();
   readonly label = input<string>();
   readonly description = input<string>();
   readonly accessibleName = input<string>();
@@ -113,7 +233,9 @@ export class WarNumericTextBox implements ControlValueAccessor {
   readonly showSpinners = input<boolean>();
   readonly clearable = input<boolean>();
   readonly locale = input<string>();
-  readonly format = input<'' | 'decimal' | 'currency' | 'percent' | 'unit'>();
+  readonly format = input<
+    '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date'
+  >();
   readonly currency = input<string>();
   readonly currencyDisplay = input<
     'symbol' | 'code' | 'name' | 'narrowSymbol'
@@ -150,6 +272,83 @@ export class WarNumericTextBox implements ControlValueAccessor {
   readonly touched = input<boolean>();
   readonly invalid = input<boolean>();
   readonly warning = input<boolean>();
+  readonly submitFormat = input<'raw' | 'display' | 'minor'>();
+  readonly controlled = input<boolean>();
+  readonly cell = input<boolean>();
+  readonly formula = input<string>();
+  readonly linkedFields = input<string>();
+  readonly pairWith = input<string>();
+  readonly convertTo = input<string>();
+  readonly rates = input<Record<string, number> | undefined>();
+  readonly persistKey = input<string>();
+  readonly interaction = input<boolean>();
+  readonly testing = input<boolean>();
+  readonly labelPosition = input<'top' | 'start' | 'floating' | 'hidden'>();
+  readonly startAdornment = input<string>();
+  readonly endAdornment = input<string>();
+  readonly spinnerStyle = input<'inline' | 'stacked' | 'split'>();
+  readonly width = input<'auto' | 'content' | 'full'>();
+  readonly digits = input<number>();
+  readonly inline = input<boolean>();
+  readonly signColors = input<boolean>();
+  readonly sign = input<'' | 'positive' | 'negative' | 'zero'>();
+  readonly thresholds = input<string>();
+  readonly band = input<number>();
+  readonly animateChanges = input<boolean>();
+  readonly duration = input<number>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly caption = input<string>();
+  readonly showRange = input<boolean>();
+  readonly announce = input<boolean>();
+  readonly announceLevel = input<'polite' | 'assertive'>();
+  readonly textAlternative = input<string>();
+  readonly posInSet = input<number | undefined>();
+  readonly setSize = input<number | undefined>();
+  readonly keyboardAlternatives = input<boolean>();
+  readonly tooltip = input<string>();
+  readonly showOnFocus = input<boolean>();
+  readonly forcedColors = input<boolean>();
+  readonly touchTargets = input<'auto' | 'on' | 'off'>();
+  readonly touch = input<boolean>();
+  readonly clock = input<(() => number) | undefined>();
+  readonly tokens = input<Record<string, string> | undefined>();
+  readonly brand = input<string>();
+  readonly theme = input<'' | 'light' | 'dark' | 'auto' | 'high-contrast'>();
+  readonly colorScale = input<'' | 'sequential' | 'diverging'>();
+  readonly palette = input<'primary' | 'success' | 'warning' | 'danger'>();
+  readonly fontScale = input<number>();
+  readonly dateFormat = input<'short' | 'medium' | 'long' | 'full'>();
+  readonly calendar = input<string>();
+  readonly timeZone = input<string>();
+  readonly bidi = input<'' | 'auto' | 'ltr' | 'rtl'>();
+  readonly isolate = input<boolean>();
+  readonly messageFormat = input<string>();
+  readonly abbreviate = input<boolean>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<
+    '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+  >();
+  readonly lineHeight = input<number>();
+  readonly fixedLocale = input<boolean>();
+  readonly perf = input<boolean>();
+  readonly renderBudget = input<number>();
+  readonly errorState = input<string>();
+  readonly emptyContent = input<string>();
+  readonly loading = input<boolean>();
+  readonly resizeMode = input<'fixed' | 'fluid'>();
+  readonly minSize = input<number>();
+  readonly compact = input<boolean>();
+  readonly adapter = input<
+    | {
+        toModel(value: number | null): unknown;
+        fromModel(model: unknown): number | null;
+      }
+    | undefined
+  >();
+  readonly focused = input<boolean>();
+  readonly model = input<unknown>();
+  readonly valueAsNumber = input<number>();
   readonly change = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -170,6 +369,47 @@ export class WarNumericTextBox implements ControlValueAccessor {
       if (step !== undefined) control.step = step;
       const integer = this.integer();
       if (integer !== undefined) control.integer = integer;
+      const valueType = this.valueType();
+      if (valueType !== undefined) control.valueType = valueType;
+      const exact = this.exact();
+      if (exact !== undefined) control.exact = exact;
+      const repeat = this.repeat();
+      if (repeat !== undefined) control.repeat = repeat;
+      const acceleration = this.acceleration();
+      if (acceleration !== undefined) control.acceleration = acceleration;
+      const paste = this.paste();
+      if (paste !== undefined) control.paste = paste;
+      const pasteMode = this.pasteMode();
+      if (pasteMode !== undefined) control.pasteMode = pasteMode;
+      const allowIntermediate = this.allowIntermediate();
+      if (allowIntermediate !== undefined)
+        control.allowIntermediate = allowIntermediate;
+      const suggestions = this.suggestions();
+      if (suggestions !== undefined) control.suggestions = suggestions;
+      const history = this.history();
+      if (history !== undefined) control.history = history;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const allowExpressions = this.allowExpressions();
+      if (allowExpressions !== undefined)
+        control.allowExpressions = allowExpressions;
+      const rangeBar = this.rangeBar();
+      if (rangeBar !== undefined) control.rangeBar = rangeBar;
+      const rangeBarEditable = this.rangeBarEditable();
+      if (rangeBarEditable !== undefined)
+        control.rangeBarEditable = rangeBarEditable;
+      const link = this.link();
+      if (link !== undefined) control.link = link;
+      const dependsOn = this.dependsOn();
+      if (dependsOn !== undefined) control.dependsOn = dependsOn;
+      const showValid = this.showValid();
+      if (showValid !== undefined) control.showValid = showValid;
+      const asyncValidator = this.asyncValidator();
+      if (asyncValidator !== undefined) control.asyncValidator = asyncValidator;
+      const valid = this.valid();
+      if (valid !== undefined) control.valid = valid;
+      const pending = this.pending();
+      if (pending !== undefined) control.pending = pending;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const description = this.description();
@@ -270,6 +510,146 @@ export class WarNumericTextBox implements ControlValueAccessor {
       if (invalid !== undefined) control.invalid = invalid;
       const warning = this.warning();
       if (warning !== undefined) control.warning = warning;
+      const submitFormat = this.submitFormat();
+      if (submitFormat !== undefined) control.submitFormat = submitFormat;
+      const controlled = this.controlled();
+      if (controlled !== undefined) control.controlled = controlled;
+      const cell = this.cell();
+      if (cell !== undefined) control.cell = cell;
+      const formula = this.formula();
+      if (formula !== undefined) control.formula = formula;
+      const linkedFields = this.linkedFields();
+      if (linkedFields !== undefined) control.linkedFields = linkedFields;
+      const pairWith = this.pairWith();
+      if (pairWith !== undefined) control.pairWith = pairWith;
+      const convertTo = this.convertTo();
+      if (convertTo !== undefined) control.convertTo = convertTo;
+      const rates = this.rates();
+      if (rates !== undefined) control.rates = rates;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const interaction = this.interaction();
+      if (interaction !== undefined) control.interaction = interaction;
+      const testing = this.testing();
+      if (testing !== undefined) control.testing = testing;
+      const labelPosition = this.labelPosition();
+      if (labelPosition !== undefined) control.labelPosition = labelPosition;
+      const startAdornment = this.startAdornment();
+      if (startAdornment !== undefined) control.startAdornment = startAdornment;
+      const endAdornment = this.endAdornment();
+      if (endAdornment !== undefined) control.endAdornment = endAdornment;
+      const spinnerStyle = this.spinnerStyle();
+      if (spinnerStyle !== undefined) control.spinnerStyle = spinnerStyle;
+      const width = this.width();
+      if (width !== undefined) control.width = width;
+      const digits = this.digits();
+      if (digits !== undefined) control.digits = digits;
+      const inline = this.inline();
+      if (inline !== undefined) control.inline = inline;
+      const signColors = this.signColors();
+      if (signColors !== undefined) control.signColors = signColors;
+      const sign = this.sign();
+      if (sign !== undefined) control.sign = sign;
+      const thresholds = this.thresholds();
+      if (thresholds !== undefined) control.thresholds = thresholds;
+      const band = this.band();
+      if (band !== undefined) control.band = band;
+      const animateChanges = this.animateChanges();
+      if (animateChanges !== undefined) control.animateChanges = animateChanges;
+      const duration = this.duration();
+      if (duration !== undefined) control.duration = duration;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const caption = this.caption();
+      if (caption !== undefined) control.caption = caption;
+      const showRange = this.showRange();
+      if (showRange !== undefined) control.showRange = showRange;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const posInSet = this.posInSet();
+      if (posInSet !== undefined) control.posInSet = posInSet;
+      const setSize = this.setSize();
+      if (setSize !== undefined) control.setSize = setSize;
+      const keyboardAlternatives = this.keyboardAlternatives();
+      if (keyboardAlternatives !== undefined)
+        control.keyboardAlternatives = keyboardAlternatives;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const forcedColors = this.forcedColors();
+      if (forcedColors !== undefined) control.forcedColors = forcedColors;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const touch = this.touch();
+      if (touch !== undefined) control.touch = touch;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const tokens = this.tokens();
+      if (tokens !== undefined) control.tokens = tokens;
+      const brand = this.brand();
+      if (brand !== undefined) control.brand = brand;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const colorScale = this.colorScale();
+      if (colorScale !== undefined) control.colorScale = colorScale;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const isolate = this.isolate();
+      if (isolate !== undefined) control.isolate = isolate;
+      const messageFormat = this.messageFormat();
+      if (messageFormat !== undefined) control.messageFormat = messageFormat;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const perf = this.perf();
+      if (perf !== undefined) control.perf = perf;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const errorState = this.errorState();
+      if (errorState !== undefined) control.errorState = errorState;
+      const emptyContent = this.emptyContent();
+      if (emptyContent !== undefined) control.emptyContent = emptyContent;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const compact = this.compact();
+      if (compact !== undefined) control.compact = compact;
+      const adapter = this.adapter();
+      if (adapter !== undefined) control.adapter = adapter;
+      const focused = this.focused();
+      if (focused !== undefined) control.focused = focused;
+      const model = this.model();
+      if (model !== undefined) control.model = model;
+      const valueAsNumber = this.valueAsNumber();
+      if (valueAsNumber !== undefined) control.valueAsNumber = valueAsNumber;
     });
   }
 

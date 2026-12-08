@@ -23,6 +23,25 @@ public partial class WarNumericTextBox : IAsyncDisposable
     [Parameter] public JsonElement? Max { get; set; }
     [Parameter] public double? Step { get; set; }
     [Parameter] public bool? Integer { get; set; }
+    [Parameter] public string? ValueType { get; set; }
+    [Parameter] public JsonElement? Exact { get; set; }
+    [Parameter] public bool? Repeat { get; set; }
+    [Parameter] public double? Acceleration { get; set; }
+    [Parameter] public bool? Paste { get; set; }
+    [Parameter] public string? PasteMode { get; set; }
+    [Parameter] public bool? AllowIntermediate { get; set; }
+    [Parameter] public string? Suggestions { get; set; }
+    [Parameter] public bool? History { get; set; }
+    [Parameter] public double? MaxPoints { get; set; }
+    [Parameter] public bool? AllowExpressions { get; set; }
+    [Parameter] public bool? RangeBar { get; set; }
+    [Parameter] public bool? RangeBarEditable { get; set; }
+    [Parameter] public string? Link { get; set; }
+    [Parameter] public JsonElement? DependsOn { get; set; }
+    [Parameter] public bool? ShowValid { get; set; }
+    [Parameter] public JsonElement? AsyncValidator { get; set; }
+    [Parameter] public bool? Valid { get; set; }
+    [Parameter] public bool? Pending { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Description { get; set; }
     [Parameter] public string? AccessibleName { get; set; }
@@ -72,8 +91,81 @@ public partial class WarNumericTextBox : IAsyncDisposable
     [Parameter] public bool? Touched { get; set; }
     [Parameter] public bool? Invalid { get; set; }
     [Parameter] public bool? Warning { get; set; }
+    [Parameter] public string? SubmitFormat { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public bool? Cell { get; set; }
+    [Parameter] public string? Formula { get; set; }
+    [Parameter] public string? LinkedFields { get; set; }
+    [Parameter] public string? PairWith { get; set; }
+    [Parameter] public string? ConvertTo { get; set; }
+    [Parameter] public JsonElement? Rates { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public bool? Interaction { get; set; }
+    [Parameter] public bool? Testing { get; set; }
+    [Parameter] public string? LabelPosition { get; set; }
+    [Parameter] public string? StartAdornment { get; set; }
+    [Parameter] public string? EndAdornment { get; set; }
+    [Parameter] public string? SpinnerStyle { get; set; }
+    [Parameter] public string? Width { get; set; }
+    [Parameter] public double? Digits { get; set; }
+    [Parameter] public bool? Inline { get; set; }
+    [Parameter] public bool? SignColors { get; set; }
+    [Parameter] public JsonElement? Sign { get; set; }
+    [Parameter] public string? Thresholds { get; set; }
+    [Parameter] public double? Band { get; set; }
+    [Parameter] public bool? AnimateChanges { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Caption { get; set; }
+    [Parameter] public bool? ShowRange { get; set; }
+    [Parameter] public bool? Announce { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public JsonElement? PosInSet { get; set; }
+    [Parameter] public JsonElement? SetSize { get; set; }
+    [Parameter] public bool? KeyboardAlternatives { get; set; }
+    [Parameter] public string? Tooltip { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public bool? ForcedColors { get; set; }
+    [Parameter] public string? TouchTargets { get; set; }
+    [Parameter] public bool? Touch { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? Tokens { get; set; }
+    [Parameter] public string? Brand { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? ColorScale { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public double? FontScale { get; set; }
+    [Parameter] public string? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public JsonElement? Bidi { get; set; }
+    [Parameter] public bool? Isolate { get; set; }
+    [Parameter] public string? MessageFormat { get; set; }
+    [Parameter] public bool? Abbreviate { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public double? LineHeight { get; set; }
+    [Parameter] public bool? FixedLocale { get; set; }
+    [Parameter] public bool? Perf { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public string? ErrorState { get; set; }
+    [Parameter] public string? EmptyContent { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? ResizeMode { get; set; }
+    [Parameter] public double? MinSize { get; set; }
+    [Parameter] public bool? Compact { get; set; }
+    [Parameter] public JsonElement? Adapter { get; set; }
+    [Parameter] public bool? Focused { get; set; }
+    [Parameter] public JsonElement? Model { get; set; }
+    [Parameter] public double? ValueAsNumber { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
-
+    [Parameter] public RenderFragment? StartContent { get; set; }
+    [Parameter] public RenderFragment? EndContent { get; set; }
+    [Parameter] public RenderFragment? CaptionContent { get; set; }
+    [Parameter] public RenderFragment? TooltipContent { get; set; }
+    [Parameter] public RenderFragment? EmptySlotContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -83,6 +175,22 @@ public partial class WarNumericTextBox : IAsyncDisposable
         ["name"] = Name,
         ["step"] = Step,
         ["integer"] = Integer,
+        ["value-type"] = ValueType,
+        ["repeat"] = Repeat,
+        ["acceleration"] = Acceleration,
+        ["paste"] = Paste,
+        ["paste-mode"] = PasteMode,
+        ["allow-intermediate"] = AllowIntermediate,
+        ["suggestions"] = Suggestions,
+        ["history"] = History,
+        ["max-points"] = MaxPoints,
+        ["allow-expressions"] = AllowExpressions,
+        ["range-bar"] = RangeBar,
+        ["range-bar-editable"] = RangeBarEditable,
+        ["link"] = Link,
+        ["show-valid"] = ShowValid,
+        ["valid"] = Valid,
+        ["pending"] = Pending,
         ["label"] = Label,
         ["description"] = Description,
         ["aria-label"] = AccessibleName,
@@ -121,6 +229,61 @@ public partial class WarNumericTextBox : IAsyncDisposable
         ["touched"] = Touched,
         ["invalid"] = Invalid,
         ["warning"] = Warning,
+        ["submit-format"] = SubmitFormat,
+        ["controlled"] = Controlled,
+        ["cell"] = Cell,
+        ["formula"] = Formula,
+        ["linked-fields"] = LinkedFields,
+        ["pair-with"] = PairWith,
+        ["convert-to"] = ConvertTo,
+        ["persist-key"] = PersistKey,
+        ["interaction"] = Interaction,
+        ["testing"] = Testing,
+        ["label-position"] = LabelPosition,
+        ["start-adornment"] = StartAdornment,
+        ["end-adornment"] = EndAdornment,
+        ["spinner-style"] = SpinnerStyle,
+        ["width"] = Width,
+        ["digits"] = Digits,
+        ["inline"] = Inline,
+        ["sign-colors"] = SignColors,
+        ["thresholds"] = Thresholds,
+        ["band"] = Band,
+        ["animate"] = AnimateChanges,
+        ["duration"] = Duration,
+        ["motion"] = Motion,
+        ["density"] = Density,
+        ["caption"] = Caption,
+        ["show-range"] = ShowRange,
+        ["announce"] = Announce,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["keyboard-alternatives"] = KeyboardAlternatives,
+        ["tooltip"] = Tooltip,
+        ["show-on-focus"] = ShowOnFocus,
+        ["forced-colors"] = ForcedColors,
+        ["touch-targets"] = TouchTargets,
+        ["touch"] = Touch,
+        ["brand"] = Brand,
+        ["palette"] = Palette,
+        ["font-scale"] = FontScale,
+        ["date-format"] = DateFormat,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["isolate"] = Isolate,
+        ["message-format"] = MessageFormat,
+        ["abbreviate"] = Abbreviate,
+        ["pseudo-locale"] = PseudoLocale,
+        ["line-height"] = LineHeight,
+        ["fixed-locale"] = FixedLocale,
+        ["perf"] = Perf,
+        ["render-budget"] = RenderBudget,
+        ["empty-content"] = EmptyContent,
+        ["loading"] = Loading,
+        ["resize-mode"] = ResizeMode,
+        ["min-size"] = MinSize,
+        ["compact"] = Compact,
+        ["focused"] = Focused,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -144,6 +307,25 @@ public partial class WarNumericTextBox : IAsyncDisposable
             ["max"] = Max,
             ["step"] = Step,
             ["integer"] = Integer,
+            ["valueType"] = ValueType,
+            ["exact"] = Exact,
+            ["repeat"] = Repeat,
+            ["acceleration"] = Acceleration,
+            ["paste"] = Paste,
+            ["pasteMode"] = PasteMode,
+            ["allowIntermediate"] = AllowIntermediate,
+            ["suggestions"] = Suggestions,
+            ["history"] = History,
+            ["maxPoints"] = MaxPoints,
+            ["allowExpressions"] = AllowExpressions,
+            ["rangeBar"] = RangeBar,
+            ["rangeBarEditable"] = RangeBarEditable,
+            ["link"] = Link,
+            ["dependsOn"] = DependsOn,
+            ["showValid"] = ShowValid,
+            ["asyncValidator"] = AsyncValidator,
+            ["valid"] = Valid,
+            ["pending"] = Pending,
             ["label"] = Label,
             ["description"] = Description,
             ["accessibleName"] = AccessibleName,
@@ -193,6 +375,75 @@ public partial class WarNumericTextBox : IAsyncDisposable
             ["touched"] = Touched,
             ["invalid"] = Invalid,
             ["warning"] = Warning,
+            ["submitFormat"] = SubmitFormat,
+            ["controlled"] = Controlled,
+            ["cell"] = Cell,
+            ["formula"] = Formula,
+            ["linkedFields"] = LinkedFields,
+            ["pairWith"] = PairWith,
+            ["convertTo"] = ConvertTo,
+            ["rates"] = Rates,
+            ["persistKey"] = PersistKey,
+            ["interaction"] = Interaction,
+            ["testing"] = Testing,
+            ["labelPosition"] = LabelPosition,
+            ["startAdornment"] = StartAdornment,
+            ["endAdornment"] = EndAdornment,
+            ["spinnerStyle"] = SpinnerStyle,
+            ["width"] = Width,
+            ["digits"] = Digits,
+            ["inline"] = Inline,
+            ["signColors"] = SignColors,
+            ["sign"] = Sign,
+            ["thresholds"] = Thresholds,
+            ["band"] = Band,
+            ["animateChanges"] = AnimateChanges,
+            ["duration"] = Duration,
+            ["motion"] = Motion,
+            ["density"] = Density,
+            ["caption"] = Caption,
+            ["showRange"] = ShowRange,
+            ["announce"] = Announce,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["posInSet"] = PosInSet,
+            ["setSize"] = SetSize,
+            ["keyboardAlternatives"] = KeyboardAlternatives,
+            ["tooltip"] = Tooltip,
+            ["showOnFocus"] = ShowOnFocus,
+            ["forcedColors"] = ForcedColors,
+            ["touchTargets"] = TouchTargets,
+            ["touch"] = Touch,
+            ["clock"] = Clock,
+            ["tokens"] = Tokens,
+            ["brand"] = Brand,
+            ["theme"] = Theme,
+            ["colorScale"] = ColorScale,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["bidi"] = Bidi,
+            ["isolate"] = Isolate,
+            ["messageFormat"] = MessageFormat,
+            ["abbreviate"] = Abbreviate,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["lineHeight"] = LineHeight,
+            ["fixedLocale"] = FixedLocale,
+            ["perf"] = Perf,
+            ["renderBudget"] = RenderBudget,
+            ["errorState"] = ErrorState,
+            ["emptyContent"] = EmptyContent,
+            ["loading"] = Loading,
+            ["resizeMode"] = ResizeMode,
+            ["minSize"] = MinSize,
+            ["compact"] = Compact,
+            ["adapter"] = Adapter,
+            ["focused"] = Focused,
+            ["model"] = Model,
+            ["valueAsNumber"] = ValueAsNumber,
         });
     }
 

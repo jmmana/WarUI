@@ -9,14 +9,20 @@ const modules = import.meta.glob<{ default: Example }>(
 describe('AlertDialog examples', () => {
   it('renders every example with its dialog', async () => {
     const all = Object.values(modules);
-    expect(all).toHaveLength(15);
+    expect(all).toHaveLength(100);
     for (const { default: demo } of all) {
       const target = document.body.appendChild(document.createElement('div'));
       await demo.render(target, {});
+      const dialog = target.querySelector('war-alert-dialog')!;
+      expect(dialog, demo.featureId).not.toBeNull();
+      dialog.testMode = true;
+      void dialog.show();
+      await dialog.updateComplete;
       expect(
-        target.querySelector('war-alert-dialog'),
+        dialog.shadowRoot!.querySelector('war-modal'),
         demo.featureId,
       ).not.toBeNull();
+      dialog.close();
       target.remove();
     }
   });

@@ -8,6 +8,13 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  WarAlertDialogContext,
+  WarAlertDialogLabels,
+  WarAlertDialogResult,
+  WarAlertDialogStep,
+  WarAlertDialogStore,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   open?: boolean;
@@ -18,15 +25,72 @@ type NativeElement = HTMLElement & {
   description?: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  secondaryLabel?: string;
   confirmVariant?: 'solid' | 'outlined' | 'ghost';
   cancelVariant?: 'solid' | 'outlined' | 'ghost';
   closeOnBackdrop?: boolean;
   closeOnEscape?: boolean;
-  initialFocus?: 'auto' | 'cancel' | 'confirm' | 'content';
+  initialFocus?: 'auto' | 'cancel' | 'confirm' | 'content' | 'input' | 'close';
   fallbackFocus?: string;
   loading?: boolean;
   elevated?: boolean;
-  confirmAction?: (() => unknown) | undefined;
+  confirmAction?: ((context: WarAlertDialogContext) => unknown) | undefined;
+  secondaryAction?: (() => unknown) | undefined;
+  afterConfirmAction?: ((result: WarAlertDialogResult) => unknown) | undefined;
+  trigger?: string;
+  scrollable?: boolean;
+  backdropVariant?: 'dim' | 'blur' | 'solid' | 'none';
+  backdropOpacity?: number;
+  motionPreset?: 'scale' | 'fade' | 'slide-up' | 'none';
+  autoCloseMs?: number;
+  autoCloseAction?: 'cancel' | 'confirm';
+  hideIcon?: boolean;
+  showCloseButton?: boolean;
+  size?: 'sm' | 'md' | 'lg' | 'auto';
+  dividers?: boolean;
+  callout?: string;
+  items?: string[];
+  placement?: 'center' | 'top' | 'bottom-sheet';
+  errorCode?: string;
+  details?: string;
+  draggableHeader?: boolean;
+  buttonOrder?: 'end' | 'start' | 'split' | 'stacked';
+  confirmDelay?: number;
+  shortcut?: '' | 'enter' | 'mod-enter';
+  confirmDisabled?: boolean;
+  cancelDisabled?: boolean;
+  hideCancel?: boolean;
+  confirmText?: string;
+  preventPaste?: boolean;
+  requireCheckbox?: string;
+  promptLabel?: string;
+  promptType?: 'text' | 'password' | 'pin';
+  value?: string;
+  checklist?: string[];
+  rememberLabel?: string;
+  rememberKey?: string;
+  storage?: WarAlertDialogStore | undefined;
+  holdMs?: number;
+  undoMs?: number;
+  preventEnterConfirm?: boolean;
+  sessionSeconds?: number;
+  labelledBy?: string;
+  describedBy?: string;
+  locale?: string;
+  messages?: Partial<WarAlertDialogLabels> | undefined;
+  subject?: string;
+  surface?: 'elevated' | 'outlined' | 'glass' | 'flat';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  headerStyle?: 'none' | 'accent' | 'tint';
+  form?: string;
+  unmountOnClose?: boolean;
+  errorMessage?: string;
+  testMode?: boolean;
+  guardUnload?: boolean;
+  cooldownMs?: number;
+  steps?: WarAlertDialogStep[];
+  step?: number;
+  crossTabKey?: string;
 };
 
 @Component({
@@ -37,15 +101,26 @@ type NativeElement = HTMLElement & {
   template: `
     <war-alert-dialog
       #control
+      (war-before-open)="handleonBeforeOpen($event)"
+      (war-after-open)="handleonAfterOpen($event)"
       (war-open-change)="handleonOpenChange($event)"
+      (war-after-close)="handleonAfterClose($event)"
       (war-confirm)="handleonConfirm($event)"
+      (war-after-confirm)="handleonAfterConfirm($event)"
       (war-cancel)="handleonCancel($event)"
       (war-confirm-error)="handleonConfirmError($event)"
+      (war-secondary)="handleonSecondary($event)"
+      (war-extend)="handleonExtend($event)"
+      (war-undo)="handleonUndo($event)"
+      (war-commit)="handleonCommit($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='title']"></ng-content>
       <ng-content select="[slot='description']"></ng-content>
+      <ng-content select="[slot='icon']"></ng-content>
+      <ng-content select="[slot='hero']"></ng-content>
       <ng-content select="[slot='footer']"></ng-content>
+      <ng-content select="[slot='footer-start']"></ng-content>
     </war-alert-dialog>
   `,
 })
@@ -60,19 +135,90 @@ export class WarAlertDialog {
   readonly description = input<string>();
   readonly confirmLabel = input<string>();
   readonly cancelLabel = input<string>();
+  readonly secondaryLabel = input<string>();
   readonly confirmVariant = input<'solid' | 'outlined' | 'ghost'>();
   readonly cancelVariant = input<'solid' | 'outlined' | 'ghost'>();
   readonly closeOnBackdrop = input<boolean>();
   readonly closeOnEscape = input<boolean>();
-  readonly initialFocus = input<'auto' | 'cancel' | 'confirm' | 'content'>();
+  readonly initialFocus = input<
+    'auto' | 'cancel' | 'confirm' | 'content' | 'input' | 'close'
+  >();
   readonly fallbackFocus = input<string>();
   readonly loading = input<boolean>();
   readonly elevated = input<boolean>();
-  readonly confirmAction = input<(() => unknown) | undefined>();
+  readonly confirmAction = input<
+    ((context: WarAlertDialogContext) => unknown) | undefined
+  >();
+  readonly secondaryAction = input<(() => unknown) | undefined>();
+  readonly afterConfirmAction = input<
+    ((result: WarAlertDialogResult) => unknown) | undefined
+  >();
+  readonly trigger = input<string>();
+  readonly scrollable = input<boolean>();
+  readonly backdropVariant = input<'dim' | 'blur' | 'solid' | 'none'>();
+  readonly backdropOpacity = input<number>();
+  readonly motionPreset = input<'scale' | 'fade' | 'slide-up' | 'none'>();
+  readonly autoCloseMs = input<number>();
+  readonly autoCloseAction = input<'cancel' | 'confirm'>();
+  readonly hideIcon = input<boolean>();
+  readonly showCloseButton = input<boolean>();
+  readonly size = input<'sm' | 'md' | 'lg' | 'auto'>();
+  readonly dividers = input<boolean>();
+  readonly callout = input<string>();
+  readonly items = input<string[]>();
+  readonly placement = input<'center' | 'top' | 'bottom-sheet'>();
+  readonly errorCode = input<string>();
+  readonly details = input<string>();
+  readonly draggableHeader = input<boolean>();
+  readonly buttonOrder = input<'end' | 'start' | 'split' | 'stacked'>();
+  readonly confirmDelay = input<number>();
+  readonly shortcut = input<'' | 'enter' | 'mod-enter'>();
+  readonly confirmDisabled = input<boolean>();
+  readonly cancelDisabled = input<boolean>();
+  readonly hideCancel = input<boolean>();
+  readonly confirmText = input<string>();
+  readonly preventPaste = input<boolean>();
+  readonly requireCheckbox = input<string>();
+  readonly promptLabel = input<string>();
+  readonly promptType = input<'text' | 'password' | 'pin'>();
+  readonly value = input<string>();
+  readonly checklist = input<string[]>();
+  readonly rememberLabel = input<string>();
+  readonly rememberKey = input<string>();
+  readonly storage = input<WarAlertDialogStore | undefined>();
+  readonly holdMs = input<number>();
+  readonly undoMs = input<number>();
+  readonly preventEnterConfirm = input<boolean>();
+  readonly sessionSeconds = input<number>();
+  readonly labelledBy = input<string>();
+  readonly describedBy = input<string>();
+  readonly locale = input<string>();
+  readonly messages = input<Partial<WarAlertDialogLabels> | undefined>();
+  readonly subject = input<string>();
+  readonly surface = input<'elevated' | 'outlined' | 'glass' | 'flat'>();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly headerStyle = input<'none' | 'accent' | 'tint'>();
+  readonly form = input<string>();
+  readonly unmountOnClose = input<boolean>();
+  readonly errorMessage = input<string>();
+  readonly testMode = input<boolean>();
+  readonly guardUnload = input<boolean>();
+  readonly cooldownMs = input<number>();
+  readonly steps = input<WarAlertDialogStep[]>();
+  readonly step = input<number>();
+  readonly crossTabKey = input<string>();
+  readonly beforeOpen = output<CustomEvent<unknown>>();
+  readonly afterOpen = output<CustomEvent<unknown>>();
   readonly openChangeEvent = output<CustomEvent<unknown>>();
+  readonly afterClose = output<CustomEvent<unknown>>();
   readonly confirm = output<CustomEvent<unknown>>();
+  readonly afterConfirm = output<CustomEvent<unknown>>();
   readonly cancel = output<CustomEvent<unknown>>();
   readonly confirmError = output<CustomEvent<unknown>>();
+  readonly secondary = output<CustomEvent<unknown>>();
+  readonly extend = output<CustomEvent<unknown>>();
+  readonly undo = output<CustomEvent<unknown>>();
+  readonly commit = output<CustomEvent<unknown>>();
   readonly openChange = output<boolean>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -97,6 +243,8 @@ export class WarAlertDialog {
       if (confirmLabel !== undefined) control.confirmLabel = confirmLabel;
       const cancelLabel = this.cancelLabel();
       if (cancelLabel !== undefined) control.cancelLabel = cancelLabel;
+      const secondaryLabel = this.secondaryLabel();
+      if (secondaryLabel !== undefined) control.secondaryLabel = secondaryLabel;
       const confirmVariant = this.confirmVariant();
       if (confirmVariant !== undefined) control.confirmVariant = confirmVariant;
       const cancelVariant = this.cancelVariant();
@@ -116,7 +264,141 @@ export class WarAlertDialog {
       if (elevated !== undefined) control.elevated = elevated;
       const confirmAction = this.confirmAction();
       if (confirmAction !== undefined) control.confirmAction = confirmAction;
+      const secondaryAction = this.secondaryAction();
+      if (secondaryAction !== undefined)
+        control.secondaryAction = secondaryAction;
+      const afterConfirmAction = this.afterConfirmAction();
+      if (afterConfirmAction !== undefined)
+        control.afterConfirmAction = afterConfirmAction;
+      const trigger = this.trigger();
+      if (trigger !== undefined) control.trigger = trigger;
+      const scrollable = this.scrollable();
+      if (scrollable !== undefined) control.scrollable = scrollable;
+      const backdropVariant = this.backdropVariant();
+      if (backdropVariant !== undefined)
+        control.backdropVariant = backdropVariant;
+      const backdropOpacity = this.backdropOpacity();
+      if (backdropOpacity !== undefined)
+        control.backdropOpacity = backdropOpacity;
+      const motionPreset = this.motionPreset();
+      if (motionPreset !== undefined) control.motionPreset = motionPreset;
+      const autoCloseMs = this.autoCloseMs();
+      if (autoCloseMs !== undefined) control.autoCloseMs = autoCloseMs;
+      const autoCloseAction = this.autoCloseAction();
+      if (autoCloseAction !== undefined)
+        control.autoCloseAction = autoCloseAction;
+      const hideIcon = this.hideIcon();
+      if (hideIcon !== undefined) control.hideIcon = hideIcon;
+      const showCloseButton = this.showCloseButton();
+      if (showCloseButton !== undefined)
+        control.showCloseButton = showCloseButton;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const dividers = this.dividers();
+      if (dividers !== undefined) control.dividers = dividers;
+      const callout = this.callout();
+      if (callout !== undefined) control.callout = callout;
+      const items = this.items();
+      if (items !== undefined) control.items = items;
+      const placement = this.placement();
+      if (placement !== undefined) control.placement = placement;
+      const errorCode = this.errorCode();
+      if (errorCode !== undefined) control.errorCode = errorCode;
+      const details = this.details();
+      if (details !== undefined) control.details = details;
+      const draggableHeader = this.draggableHeader();
+      if (draggableHeader !== undefined)
+        control.draggableHeader = draggableHeader;
+      const buttonOrder = this.buttonOrder();
+      if (buttonOrder !== undefined) control.buttonOrder = buttonOrder;
+      const confirmDelay = this.confirmDelay();
+      if (confirmDelay !== undefined) control.confirmDelay = confirmDelay;
+      const shortcut = this.shortcut();
+      if (shortcut !== undefined) control.shortcut = shortcut;
+      const confirmDisabled = this.confirmDisabled();
+      if (confirmDisabled !== undefined)
+        control.confirmDisabled = confirmDisabled;
+      const cancelDisabled = this.cancelDisabled();
+      if (cancelDisabled !== undefined) control.cancelDisabled = cancelDisabled;
+      const hideCancel = this.hideCancel();
+      if (hideCancel !== undefined) control.hideCancel = hideCancel;
+      const confirmText = this.confirmText();
+      if (confirmText !== undefined) control.confirmText = confirmText;
+      const preventPaste = this.preventPaste();
+      if (preventPaste !== undefined) control.preventPaste = preventPaste;
+      const requireCheckbox = this.requireCheckbox();
+      if (requireCheckbox !== undefined)
+        control.requireCheckbox = requireCheckbox;
+      const promptLabel = this.promptLabel();
+      if (promptLabel !== undefined) control.promptLabel = promptLabel;
+      const promptType = this.promptType();
+      if (promptType !== undefined) control.promptType = promptType;
+      const value = this.value();
+      if (value !== undefined) control.value = value;
+      const checklist = this.checklist();
+      if (checklist !== undefined) control.checklist = checklist;
+      const rememberLabel = this.rememberLabel();
+      if (rememberLabel !== undefined) control.rememberLabel = rememberLabel;
+      const rememberKey = this.rememberKey();
+      if (rememberKey !== undefined) control.rememberKey = rememberKey;
+      const storage = this.storage();
+      if (storage !== undefined) control.storage = storage;
+      const holdMs = this.holdMs();
+      if (holdMs !== undefined) control.holdMs = holdMs;
+      const undoMs = this.undoMs();
+      if (undoMs !== undefined) control.undoMs = undoMs;
+      const preventEnterConfirm = this.preventEnterConfirm();
+      if (preventEnterConfirm !== undefined)
+        control.preventEnterConfirm = preventEnterConfirm;
+      const sessionSeconds = this.sessionSeconds();
+      if (sessionSeconds !== undefined) control.sessionSeconds = sessionSeconds;
+      const labelledBy = this.labelledBy();
+      if (labelledBy !== undefined) control.labelledBy = labelledBy;
+      const describedBy = this.describedBy();
+      if (describedBy !== undefined) control.describedBy = describedBy;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const subject = this.subject();
+      if (subject !== undefined) control.subject = subject;
+      const surface = this.surface();
+      if (surface !== undefined) control.surface = surface;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const headerStyle = this.headerStyle();
+      if (headerStyle !== undefined) control.headerStyle = headerStyle;
+      const form = this.form();
+      if (form !== undefined) control.form = form;
+      const unmountOnClose = this.unmountOnClose();
+      if (unmountOnClose !== undefined) control.unmountOnClose = unmountOnClose;
+      const errorMessage = this.errorMessage();
+      if (errorMessage !== undefined) control.errorMessage = errorMessage;
+      const testMode = this.testMode();
+      if (testMode !== undefined) control.testMode = testMode;
+      const guardUnload = this.guardUnload();
+      if (guardUnload !== undefined) control.guardUnload = guardUnload;
+      const cooldownMs = this.cooldownMs();
+      if (cooldownMs !== undefined) control.cooldownMs = cooldownMs;
+      const steps = this.steps();
+      if (steps !== undefined) control.steps = steps;
+      const step = this.step();
+      if (step !== undefined) control.step = step;
+      const crossTabKey = this.crossTabKey();
+      if (crossTabKey !== undefined) control.crossTabKey = crossTabKey;
     });
+  }
+
+  protected handleonBeforeOpen(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.beforeOpen.emit(customEvent);
+  }
+
+  protected handleonAfterOpen(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.afterOpen.emit(customEvent);
   }
 
   protected handleonOpenChange(event: Event): void {
@@ -129,10 +411,22 @@ export class WarAlertDialog {
     this.openChange.emit(next);
   }
 
+  protected handleonAfterClose(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.afterClose.emit(customEvent);
+  }
+
   protected handleonConfirm(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 
     this.confirm.emit(customEvent);
+  }
+
+  protected handleonAfterConfirm(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.afterConfirm.emit(customEvent);
   }
 
   protected handleonCancel(event: Event): void {
@@ -145,5 +439,29 @@ export class WarAlertDialog {
     const customEvent = event as CustomEvent<unknown>;
 
     this.confirmError.emit(customEvent);
+  }
+
+  protected handleonSecondary(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.secondary.emit(customEvent);
+  }
+
+  protected handleonExtend(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.extend.emit(customEvent);
+  }
+
+  protected handleonUndo(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.undo.emit(customEvent);
+  }
+
+  protected handleonCommit(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.commit.emit(customEvent);
   }
 }

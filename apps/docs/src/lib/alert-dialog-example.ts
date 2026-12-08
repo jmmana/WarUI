@@ -20,7 +20,11 @@ interface AlertDialogDemo extends Pick<
   attributes?: readonly Attribute[];
   /** Framework sources that replace the generic ones. */
   sources?: Partial<Record<string, string>>;
-  configure?: (dialog: WarAlertDialog, status: HTMLOutputElement) => void;
+  configure?: (
+    dialog: WarAlertDialog,
+    status: HTMLOutputElement,
+    stage: HTMLElement,
+  ) => void;
 }
 
 /** A trigger button, one dialog and a status line with the last close reason. */
@@ -46,12 +50,13 @@ export function alertDialogExample({
           dialog.setAttribute(name, value === true ? '' : value);
         const status = doc.createElement('output');
         status.setAttribute('aria-label', 'Dialog result');
-        trigger.addEventListener('click', () => (dialog.open = true));
+        trigger.addEventListener('click', () => void dialog.show());
         dialog.addEventListener('war-open-change', (event) => {
           status.value = `Closed by ${(event as CustomEvent<{ reason: string }>).detail.reason}`;
         });
-        configure?.(dialog, status);
-        target.append(trigger, dialog, status);
+        const stage = doc.createElement('div');
+        configure?.(dialog, status, stage);
+        target.append(trigger, dialog, status, stage);
       },
     },
     (frame) =>

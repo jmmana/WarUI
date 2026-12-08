@@ -1,11 +1,55 @@
-import { css, html, nothing, type PropertyValues } from 'lit';
+import { html, nothing, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
+import { styleMap } from 'lit/directives/style-map.js';
+import type { evaluateExpression } from './numeric-expression.js';
+import {
+  displayValue,
+  editText,
+  limitValue,
+  parseText,
+  separators,
+  type NumericHooks,
+} from './numeric-format.js';
+import { exactDecimal, pseudoLocalize } from './numeric-i18n.js';
+import { diagnose, numericReferenceStates } from './numeric-diagnostics.js';
+import { Repeater } from './numeric-repeat.js';
+import { matches, watchMedia, watchWidth } from './numeric-shared.js';
+import {
+  applyNumericTokens,
+  createNumericTheme,
+  exportNumericTokens,
+  scaleRatio,
+} from './numeric-theme.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { numericStyles } from './numeric-styles.js';
+
+/** Local usage counters of one field. */
+export interface NumericStats {
+  changes: number;
+  commits: number;
+  steps: number;
+  pastes: number;
+  undos: number;
+  rejected: number;
+}
+
+/** Typed events of WarNumericTextBox, keyed by event name. */
+export interface WarNumericEventMap {
+  'war-change': CustomEvent<WarNumericChangeDetail>;
+  'war-commit': CustomEvent<WarNumericChangeDetail>;
+  'war-input': CustomEvent<WarNumericChangeDetail>;
+  'war-cell-move': CustomEvent<{
+    direction: 'up' | 'down' | 'next' | 'previous';
+    value: number | null;
+  }>;
+}
 
 export interface WarNumericChangeDetail {
   value: number | null;
+  /** Exact decimal text when valueType is string or bigint. */
+  exact?: string | null;
 }
 
 /**
@@ -15,6 +59,24 @@ export interface WarNumericChangeDetail {
  * @csspart label - Field label.
  * @csspart input - Native field.
  * @csspart description - Helper text.
+ * @csspart row - Row holding the field and its buttons.
+ * @csspart spinner - Increase and decrease buttons (also spinner-up, spinner-down).
+ * @csspart spinners - Group of spin buttons.
+ * @csspart clear - Clear button.
+ * @csspart valid - Valid indicator.
+ * @csspart adornment-start - Content before the field.
+ * @csspart adornment-end - Content after the field.
+ * @csspart caption - Caption below the field.
+ * @csspart range-bar - Range bar.
+ * @csspart range - Range slider.
+ * @csspart converted - Converted amount.
+ * @csspart tooltip - Tooltip.
+ * @csspart empty - Content shown while empty.
+ * @slot start - Content before the field.
+ * @slot end - Content after the field.
+ * @slot caption - Caption content.
+ * @slot tooltip - Tooltip content.
+ * @slot empty - Content shown while the field is empty.
  */
 export class WarNumericTextBox extends WarElement {
   static readonly formAssociated = true;
@@ -34,6 +96,27 @@ export class WarNumericTextBox extends WarElement {
     max: { type: Number },
     step: { type: Number },
     integer: { type: Boolean },
+    valueType: { attribute: 'value-type' },
+    exact: {},
+    repeat: { type: Boolean },
+    acceleration: { type: Number },
+    paste: { converter: (text: string | null) => text !== 'false' },
+    pasteMode: { attribute: 'paste-mode' },
+    allowIntermediate: { type: Boolean, attribute: 'allow-intermediate' },
+    suggestions: {},
+    history: { type: Boolean },
+    maxPoints: { type: Number, attribute: 'max-points' },
+    allowExpressions: { type: Boolean, attribute: 'allow-expressions' },
+    rangeBar: { type: Boolean, attribute: 'range-bar' },
+    rangeBarEditable: { type: Boolean, attribute: 'range-bar-editable' },
+    link: {},
+    dependsOn: { attribute: 'depends-on' },
+    showValid: { type: Boolean, attribute: 'show-valid' },
+    asyncValidator: { attribute: false },
+    valid: { type: Boolean, reflect: true },
+    pending: { type: Boolean, reflect: true },
+    asyncError: { state: true },
+    recent: { state: true },
     label: {},
     description: {},
     accessibleName: { attribute: 'aria-label' },
@@ -87,97 +170,94 @@ export class WarNumericTextBox extends WarElement {
     align: { reflect: true },
     tabularNums: { type: Boolean, attribute: 'tabular-nums', reflect: true },
     draft: { state: true },
-    focused: { state: true },
+    focused: { type: Boolean, reflect: true },
     notice: { state: true },
     badInput: { state: true },
     dirty: { type: Boolean, reflect: true },
     touched: { type: Boolean, reflect: true },
     invalid: { type: Boolean, reflect: true },
     warning: { type: Boolean, reflect: true },
+    submitFormat: { attribute: 'submit-format' },
+    controlled: { type: Boolean },
+    cell: { type: Boolean, reflect: true },
+    formula: {},
+    linkedFields: { attribute: 'linked-fields' },
+    pairWith: { attribute: 'pair-with' },
+    convertTo: { attribute: 'convert-to' },
+    rates: {
+      converter: (text: string | null) => {
+        try {
+          return text
+            ? (JSON.parse(text) as Record<string, number>)
+            : undefined;
+        } catch {
+          return undefined;
+        }
+      },
+    },
+    persistKey: { attribute: 'persist-key' },
+    interaction: { type: Boolean },
+    testing: { type: Boolean, reflect: true },
+    labelPosition: { attribute: 'label-position', reflect: true },
+    startAdornment: { attribute: 'start-adornment' },
+    endAdornment: { attribute: 'end-adornment' },
+    spinnerStyle: { attribute: 'spinner-style', reflect: true },
+    width: { reflect: true },
+    digits: { type: Number },
+    inline: { type: Boolean, reflect: true },
+    signColors: { type: Boolean, attribute: 'sign-colors' },
+    sign: { reflect: true },
+    thresholds: {},
+    band: { type: Number, reflect: true },
+    animateChanges: { type: Boolean, attribute: 'animate' },
+    duration: { type: Number },
+    motion: {},
+    density: { reflect: true },
+    caption: {},
+    showRange: { type: Boolean, attribute: 'show-range' },
+    shown: { state: true },
+    announce: { type: Boolean },
+    announceLevel: { attribute: 'announce-level' },
+    textAlternative: { attribute: 'text-alternative' },
+    posInSet: { type: Number, attribute: 'aria-posinset' },
+    setSize: { type: Number, attribute: 'aria-setsize' },
+    keyboardAlternatives: { type: Boolean, attribute: 'keyboard-alternatives' },
+    tooltip: {},
+    showOnFocus: { type: Boolean, attribute: 'show-on-focus' },
+    forcedColors: { type: Boolean, attribute: 'forced-colors', reflect: true },
+    touchTargets: { attribute: 'touch-targets' },
+    touch: { type: Boolean, reflect: true },
+    clock: { attribute: false },
+    hovered: { state: true },
+    tokens: { attribute: false },
+    brand: {},
+    theme: { reflect: true },
+    colorScale: { attribute: 'color-scale' },
+    palette: {},
+    fontScale: { type: Number, attribute: 'font-scale' },
+    dateFormat: { attribute: 'date-format' },
+    calendar: {},
+    timeZone: { attribute: 'time-zone' },
+    bidi: {},
+    isolate: { type: Boolean, reflect: true },
+    messageFormat: { attribute: 'message-format' },
+    abbreviate: { type: Boolean },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale' },
+    writingMode: { attribute: 'writing-mode' },
+    lineHeight: { type: Number, attribute: 'line-height' },
+    fixedLocale: { type: Boolean, attribute: 'fixed-locale' },
+    adapter: { attribute: false },
+    perf: { type: Boolean },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    errorState: { attribute: false },
+    emptyContent: { attribute: 'empty-content' },
+    loading: { type: Boolean, reflect: true },
+    resizeMode: { attribute: 'resize-mode', reflect: true },
+    minSize: { type: Number, attribute: 'min-size' },
+    compact: { type: Boolean, reflect: true },
   };
 
-  static override styles = [
-    WarElement.styles,
-    css`
-      :host {
-        display: inline-block;
-      }
-      label {
-        display: block;
-      }
-      input {
-        font: inherit;
-        color: inherit;
-        background: var(--war-color-surface, Canvas);
-        border: 1px solid var(--war-color-border, GrayText);
-        border-radius: var(--war-radius-sm, 4px);
-        padding: 0.4em 0.55em;
-        inline-size: 100%;
-        min-block-size: 44px;
-      }
-      input:disabled {
-        opacity: 0.6;
-      }
-      :host([size='sm']) input {
-        min-block-size: 32px;
-        font-size: 0.875em;
-      }
-      :host([size='lg']) input {
-        min-block-size: 56px;
-        font-size: 1.2em;
-      }
-      :host([align='center']) input {
-        text-align: center;
-      }
-      :host([align='end']) input {
-        text-align: end;
-      }
-      :host([tabular-nums]) input {
-        font-variant-numeric: tabular-nums;
-      }
-      :host([invalid]) input {
-        border-color: var(--war-color-danger, currentColor);
-      }
-      :host([warning]) input {
-        border-color: var(--war-color-warning, currentColor);
-      }
-      .row {
-        display: flex;
-        align-items: stretch;
-        gap: 0.25em;
-      }
-      .row button {
-        font: inherit;
-        color: inherit;
-        background: var(--war-color-surface, Canvas);
-        border: 1px solid var(--war-color-border, GrayText);
-        border-radius: var(--war-radius-sm, 4px);
-        min-inline-size: 32px;
-        cursor: pointer;
-      }
-      .note {
-        font-size: 0.85em;
-      }
-      .note.error {
-        color: var(--war-color-danger, currentColor);
-      }
-      .note.warning {
-        color: var(--war-color-warning, currentColor);
-      }
-      .live {
-        position: absolute;
-        inline-size: 1px;
-        block-size: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-      }
-      :host([plaintext]) input {
-        border-color: transparent;
-        background: transparent;
-        padding-inline: 0;
-      }
-    `,
-  ];
+  static override styles = numericStyles;
 
   /** Key used in native form submission. */
   declare name: string;
@@ -186,6 +266,29 @@ export class WarNumericTextBox extends WarElement {
   declare max: number | undefined;
   declare step: number;
   declare integer: boolean;
+  /** How the value is kept: a double, or exact decimal text for large and precise numbers. */
+  declare valueType: 'number' | 'string' | 'bigint';
+  declare exact: string | null;
+  declare repeat: boolean;
+  declare acceleration: number;
+  declare paste: boolean;
+  declare pasteMode: 'parse' | 'digits' | 'plain';
+  declare allowIntermediate: boolean;
+  declare suggestions: string;
+  declare history: boolean;
+  declare maxPoints: number;
+  declare allowExpressions: boolean;
+  declare rangeBar: boolean;
+  declare rangeBarEditable: boolean;
+  declare link: string;
+  declare dependsOn: '' | 'gt' | 'gte' | 'lt' | 'lte' | 'eq';
+  declare showValid: boolean;
+  declare asyncValidator:
+    ((value: number | null) => Promise<string | null>) | undefined;
+  declare valid: boolean;
+  declare pending: boolean;
+  declare private asyncError: string;
+  declare private recent: number[];
   declare label: string;
   declare description: string;
   declare accessibleName: string;
@@ -202,7 +305,7 @@ export class WarNumericTextBox extends WarElement {
   declare showSpinners: boolean;
   declare clearable: boolean;
   declare locale: string;
-  declare format: '' | 'decimal' | 'currency' | 'percent' | 'unit';
+  declare format: '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date';
   declare currency: string;
   declare currencyDisplay: 'symbol' | 'code' | 'name' | 'narrowSymbol';
   declare unit: string;
@@ -235,8 +338,83 @@ export class WarNumericTextBox extends WarElement {
   declare touched: boolean;
   declare invalid: boolean;
   declare warning: boolean;
+  declare submitFormat: 'raw' | 'display' | 'minor';
+  declare controlled: boolean;
+  declare cell: boolean;
+  declare formula: string;
+  declare linkedFields: string;
+  declare pairWith: string;
+  declare convertTo: string;
+  declare rates: Record<string, number> | undefined;
+  declare persistKey: string;
+  declare interaction: boolean;
+  declare testing: boolean;
+  declare labelPosition: 'top' | 'start' | 'floating' | 'hidden';
+  declare startAdornment: string;
+  declare endAdornment: string;
+  declare spinnerStyle: 'inline' | 'stacked' | 'split';
+  declare width: 'auto' | 'content' | 'full';
+  declare digits: number;
+  declare inline: boolean;
+  declare signColors: boolean;
+  declare sign: '' | 'positive' | 'negative' | 'zero';
+  declare thresholds: string;
+  declare band: number;
+  declare animateChanges: boolean;
+  declare duration: number;
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare density: 'compact' | 'comfortable' | 'spacious';
+  declare caption: string;
+  declare showRange: boolean;
+  declare private shown: number | null;
+  declare announce: boolean;
+  declare announceLevel: 'polite' | 'assertive';
+  declare textAlternative: string;
+  declare posInSet: number | undefined;
+  declare setSize: number | undefined;
+  declare keyboardAlternatives: boolean;
+  declare tooltip: string;
+  declare showOnFocus: boolean;
+  declare forcedColors: boolean;
+  declare touchTargets: 'auto' | 'on' | 'off';
+  declare touch: boolean;
+  declare clock: (() => number) | undefined;
+  declare private hovered: boolean;
+  declare tokens: Record<string, string> | undefined;
+  declare brand: string;
+  declare theme: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  declare colorScale: '' | 'sequential' | 'diverging';
+  declare palette: 'primary' | 'success' | 'warning' | 'danger';
+  declare fontScale: number;
+  declare dateFormat: 'short' | 'medium' | 'long' | 'full';
+  declare calendar: string;
+  declare timeZone: string;
+  declare bidi: '' | 'auto' | 'ltr' | 'rtl';
+  declare isolate: boolean;
+  declare messageFormat: string;
+  declare abbreviate: boolean;
+  declare pseudoLocale: boolean;
+  declare writingMode: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  declare lineHeight: number;
+  declare fixedLocale: boolean;
+  /** Maps between the number and the shape of an application model. */
+  declare perf: boolean;
+  declare renderBudget: number;
+  /** Message of the last error thrown by a custom function; empty when healthy. */
+  declare errorState: string;
+  declare emptyContent: string;
+  declare loading: boolean;
+  declare resizeMode: 'fixed' | 'fluid';
+  declare minSize: number;
+  declare compact: boolean;
+  declare adapter:
+    | {
+        toModel(value: number | null): unknown;
+        fromModel(model: unknown): number | null;
+      }
+    | undefined;
   declare private draft: string | null;
-  declare private focused: boolean;
+  declare focused: boolean;
   declare private notice: string;
   declare private badInput: boolean;
 
@@ -246,6 +424,40 @@ export class WarNumericTextBox extends WarElement {
   private formDisabled = false;
   private keepDraft = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private asyncTimer: ReturnType<typeof setTimeout> | undefined;
+  private asyncRun = 0;
+  private features: Promise<void> | undefined;
+  private expression: typeof evaluateExpression | undefined;
+  private unlink: (() => void) | undefined;
+  private frame = 0;
+  private renderStart = 0;
+  private perfStats = { renders: 0, last: 0, over: 0 };
+  private events: { name: string; detail: unknown }[] = [];
+  private stopSize: (() => void) | undefined;
+  private paused = false;
+  private queued: { value: number | null } | undefined;
+  private destroyed = false;
+  private errorQueued = '';
+  private appliedTokens = new Set<string>();
+  private stopMedia: (() => void)[] = [];
+  private log: { from: number | null; to: number | null; at: number }[] = [];
+  private unformula: (() => void) | undefined;
+  private formulaKey = '';
+  private unpair: (() => void) | undefined;
+  private paired: Element | null = null;
+  private counts: NumericStats = {
+    changes: 0,
+    commits: 0,
+    steps: 0,
+    pastes: 0,
+    undos: 0,
+    rejected: 0,
+  };
+  private linked: Element | null = null;
+  private readonly repeater = new Repeater(
+    (count) => this.stepBy(count),
+    () => this.acceleration,
+  );
   private past: (number | null)[] = [];
   private future: (number | null)[] = [];
 
@@ -255,6 +467,26 @@ export class WarNumericTextBox extends WarElement {
     this.value = null;
     this.step = 1;
     this.integer = false;
+    this.valueType = 'number';
+    this.exact = null;
+    this.repeat = false;
+    this.acceleration = 1;
+    this.paste = true;
+    this.pasteMode = 'parse';
+    this.allowIntermediate = false;
+    this.suggestions = '';
+    this.history = false;
+    this.maxPoints = 100;
+    this.allowExpressions = false;
+    this.rangeBar = false;
+    this.rangeBarEditable = false;
+    this.link = '';
+    this.dependsOn = '';
+    this.showValid = false;
+    this.valid = false;
+    this.pending = false;
+    this.asyncError = '';
+    this.recent = [];
     this.label = '';
     this.description = '';
     this.accessibleName = '';
@@ -300,22 +532,300 @@ export class WarNumericTextBox extends WarElement {
     this.touched = false;
     this.invalid = false;
     this.warning = false;
+    this.submitFormat = 'raw';
+    this.controlled = false;
+    this.cell = false;
+    this.formula = '';
+    this.linkedFields = '';
+    this.pairWith = '';
+    this.convertTo = '';
+    this.interaction = false;
+    this.testing = false;
+    this.labelPosition = 'top';
+    this.startAdornment = '';
+    this.endAdornment = '';
+    this.spinnerStyle = 'inline';
+    this.width = 'auto';
+    this.digits = 0;
+    this.inline = false;
+    this.signColors = false;
+    this.sign = '';
+    this.thresholds = '';
+    this.band = 0;
+    this.animateChanges = false;
+    this.duration = 400;
+    this.motion = 'auto';
+    this.density = 'comfortable';
+    this.caption = '';
+    this.showRange = false;
+    this.shown = null;
+    this.announce = false;
+    this.announceLevel = 'polite';
+    this.textAlternative = '';
+    this.keyboardAlternatives = false;
+    this.tooltip = '';
+    this.showOnFocus = false;
+    this.forcedColors = false;
+    this.touchTargets = 'auto';
+    this.touch = false;
+    this.hovered = false;
+    this.brand = '';
+    this.theme = '';
+    this.colorScale = '';
+    this.palette = 'primary';
+    this.fontScale = 1;
+    this.dateFormat = 'medium';
+    this.calendar = '';
+    this.timeZone = '';
+    this.bidi = '';
+    this.isolate = false;
+    this.messageFormat = '';
+    this.abbreviate = false;
+    this.pseudoLocale = false;
+    this.writingMode = '';
+    this.lineHeight = 0;
+    this.fixedLocale = false;
+    this.perf = false;
+    this.renderBudget = 16;
+    this.errorState = '';
+    this.emptyContent = '';
+    this.loading = false;
+    this.resizeMode = 'fixed';
+    this.minSize = 0;
+    this.compact = false;
+    this.addEventListener('pointerenter', () => (this.hovered = true));
+    this.addEventListener('pointerleave', () => (this.hovered = false));
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    this.renderStart = performance.now();
     if (typeof this.value !== 'number' || !Number.isFinite(this.value))
       this.value = null;
     if (changed.has('value') && !this.keepDraft) this.draft = null;
     this.keepDraft = false;
+    if (this.valueType !== 'number') {
+      if (this.exact !== null && this.value === null)
+        this.value = Number(this.exact);
+      else if (
+        this.exact !== null &&
+        Number(Number(this.exact).toPrecision(15)) !== this.value
+      )
+        this.exact = null;
+    }
+    if (changed.has('value') && this.asyncValidator) this.runAsync();
+    this.sign =
+      this.signColors && this.value !== null
+        ? this.value > 0
+          ? 'positive'
+          : this.value < 0
+            ? 'negative'
+            : 'zero'
+        : '';
+    this.touch =
+      this.touchTargets === 'on' ||
+      (this.touchTargets === 'auto' && matches('(pointer: coarse)'));
+    const marks = this.thresholds
+      .split(',')
+      .map(Number)
+      .filter(Number.isFinite);
+    this.band =
+      this.value === null
+        ? 0
+        : marks.filter((mark) => this.value! >= mark).length;
+    if (changed.has('value') && this.animateChanges && this.draft === null)
+      this.animateTo(
+        changed.get('value') as number | null | undefined,
+        this.value,
+      );
+    if (this.allowExpressions || this.formula) void this.loadFeatures();
     const message = this.validationMessage();
     this.invalid = message !== '';
     this.warning = !this.invalid && this.warningMessage() !== '';
     this.dirty = this.value !== this.initialValue;
+    this.valid =
+      !this.invalid && this.value !== null && (this.touched || this.dirty);
+  }
+
+  /** Resolves when the lazily loaded parts the current options need are ready. */
+  get featuresReady(): Promise<void> {
+    return this.features ?? Promise.resolve();
+  }
+
+  private loadFeatures(): Promise<void> {
+    this.features ??= import('./numeric-expression.js').then((module) => {
+      this.expression = module.evaluateExpression;
+    });
+    return this.features;
+  }
+
+  private runAsync(): void {
+    clearTimeout(this.asyncTimer);
+    const validator = this.asyncValidator;
+    if (!validator) return;
+    this.pending = true;
+    this.asyncTimer = setTimeout(() => {
+      const id = ++this.asyncRun;
+      validator(this.value).then(
+        (message) => {
+          if (id !== this.asyncRun) return;
+          this.asyncError = message ?? '';
+          this.pending = false;
+        },
+        () => {
+          if (id !== this.asyncRun) return;
+          this.asyncError = '';
+          this.pending = false;
+        },
+      );
+    }, this.debounce);
+  }
+
+  private now(): number {
+    return this.clock ? this.clock() : Date.now();
+  }
+
+  /** Plain-language summary of the latest changes, newest last. */
+  describeChanges(limit = 3): string {
+    const show = (value: number | null) =>
+      value === null ? 'empty' : this.display(value);
+    const parts = this.log
+      .slice(-limit)
+      .map((entry) => `from ${show(entry.from)} to ${show(entry.to)}`);
+    if (!parts.length) return 'No changes yet.';
+    return `Changed ${parts.join(', then ')}.`;
+  }
+
+  get changeSummary(): string {
+    return this.describeChanges();
+  }
+
+  /** Text description of the current value, for assistive technology and tests. */
+  describe(): string {
+    const label = this.label || this.accessibleName;
+    const value = this.value === null ? 'empty' : this.display(this.value);
+    const bounds = [
+      typeof this.min === 'number' ? `minimum ${this.display(this.min)}` : '',
+      typeof this.max === 'number' ? `maximum ${this.display(this.max)}` : '',
+    ].filter(Boolean);
+    return [label ? `${label}: ${value}` : value, ...bounds].join(', ');
+  }
+
+  private valueText(): string | undefined {
+    if (this.value === null) return undefined;
+    const shown = this.display(this.value);
+    return this.textAlternative
+      ? this.textAlternative.replace('{value}', shown)
+      : shown;
+  }
+
+  /** True when motion should be skipped, by the motion option or the system setting. */
+  get reducedMotion(): boolean {
+    return (
+      this.motion === 'reduce' ||
+      (this.motion === 'auto' && matches('(prefers-reduced-motion: reduce)'))
+    );
+  }
+
+  private animateTo(from: number | null | undefined, to: number | null): void {
+    cancelAnimationFrame(this.frame);
+    if (
+      typeof from !== 'number' ||
+      to === null ||
+      this.reducedMotion ||
+      this.duration <= 0
+    ) {
+      this.shown = null;
+      return;
+    }
+    const places = String(to).split('.')[1]?.length ?? 0;
+    const start = performance.now();
+    const tick = (): void => {
+      const done = Math.min(1, (performance.now() - start) / this.duration);
+      this.shown =
+        done >= 1 ? null : Number((from + (to - from) * done).toFixed(places));
+      if (done < 1) this.frame = requestAnimationFrame(tick);
+    };
+    this.frame = requestAnimationFrame(tick);
+    this.shown = from;
+  }
+
+  private watchLink(): void {
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const other = this.link ? (root.getElementById?.(this.link) ?? null) : null;
+    if (other === this.linked) return;
+    this.unlink?.();
+    this.linked = other;
+    if (!other) return;
+    const refresh = () => this.requestUpdate();
+    other.addEventListener('war-change', refresh);
+    this.unlink = () => other.removeEventListener('war-change', refresh);
+  }
+
+  private linkMessage(): string {
+    const other = this.linked as WarNumericTextBox | null;
+    const mine = this.value;
+    if (!this.dependsOn || !other || mine === null || other.value === null)
+      return '';
+    const theirs = other.value;
+    const ok = {
+      gt: mine > theirs,
+      gte: mine >= theirs,
+      lt: mine < theirs,
+      lte: mine <= theirs,
+      eq: mine === theirs,
+    }[this.dependsOn];
+    return ok
+      ? ''
+      : this.text(
+          'link',
+          `Must be ${this.dependsOn} ${other.label || this.link}.`,
+        );
+  }
+
+  /** Every failing check of this field, for form-level summaries. */
+  get errors(): { name: string; message: string }[] {
+    const message = this.validationMessage();
+    return message ? [{ name: this.name || this.label, message }] : [];
+  }
+
+  /** Moves focus to this field when it is invalid; returns whether it did. */
+  focusFirstError(): boolean {
+    if (!this.invalid) return false;
+    this.focus();
+    return true;
+  }
+
+  private suggestionList(): number[] {
+    const limit = Math.max(1, this.maxPoints);
+    const range =
+      /^\s*(-?\d+(?:\.\d+)?)\s*\.\.\s*(-?\d+(?:\.\d+)?)(?:\s*\.\.\s*(\d+(?:\.\d+)?))?\s*$/.exec(
+        this.suggestions,
+      );
+    let list: number[] = [];
+    if (range) {
+      const from = Number(range[1]);
+      const to = Number(range[2]);
+      const by = Number(range[3] ?? 1) || 1;
+      const count = Math.floor((to - from) / by) + 1;
+      const every = Math.max(1, Math.ceil(count / limit));
+      for (let n = 0; n < count && list.length < limit; n += every)
+        list.push(Number((from + n * by).toPrecision(15)));
+    } else {
+      list = this.suggestions
+        .split(',')
+        .map((item) => Number(item.trim()))
+        .filter((n) => Number.isFinite(n))
+        .slice(0, limit);
+    }
+    return this.history
+      ? [...new Set([...this.recent, ...list])].slice(0, limit)
+      : list;
   }
 
   protected override firstUpdated(): void {
     if (this.value === null && this.defaultValue !== null)
       this.value = this.defaultValue;
+    this.restore();
     this.initialValue = this.value;
     this.dirty = false;
   }
@@ -324,7 +834,102 @@ export class WarNumericTextBox extends WarElement {
     this.shadowRoot?.querySelector('input')?.focus(options);
   }
 
+  /** Theme in effect: the theme property, else the nearest data-theme ancestor, else auto. */
+  get effectiveTheme(): string {
+    return (
+      this.theme ||
+      this.closest('[data-theme]')?.getAttribute('data-theme') ||
+      'auto'
+    );
+  }
+
+  /** All tokens in effect: brand-derived first, then the tokens property. */
+  get activeTokens(): Record<string, string> {
+    const scale = this.colorScale
+      ? scaleRatio(
+          this.value,
+          this.min,
+          this.max,
+          this.colorScale === 'diverging',
+        )
+      : 0;
+    const diverging =
+      this.colorScale === 'diverging' &&
+      this.value !== null &&
+      typeof this.min === 'number' &&
+      typeof this.max === 'number' &&
+      this.value < (this.min + this.max) / 2;
+    return {
+      ...(this.brand ? createNumericTheme(this.brand) : {}),
+      ...(this.colorScale
+        ? {
+            'scale-color': `var(--war-color-${diverging ? 'danger' : this.colorScale === 'diverging' ? 'success' : this.palette}, Highlight)`,
+            'scale-mix': `${Math.round(scale * 35)}%`,
+          }
+        : {}),
+      ...(this.fontScale !== 1 ? { 'font-scale': String(this.fontScale) } : {}),
+      ...this.tokens,
+    };
+  }
+
+  /** CSS text of the tokens in effect for this field. */
+  exportTokens(selector = ':root'): string {
+    return exportNumericTokens(this.activeTokens, selector);
+  }
+
+  /** CSS text of every token with its default, for a stylesheet. */
+  static exportTokens(selector = ':root'): string {
+    return exportNumericTokens({}, selector);
+  }
+
+  private get stateName(): string {
+    return this.disabled
+      ? 'disabled'
+      : this.readonly || this.plaintext
+        ? 'readonly'
+        : this.invalid
+          ? 'invalid'
+          : this.warning
+            ? 'warning'
+            : this.focused
+              ? 'focused'
+              : 'idle';
+  }
+
   protected override updated(): void {
+    if (this.perf) {
+      const duration = performance.now() - this.renderStart;
+      this.perfStats.renders++;
+      this.perfStats.last = duration;
+      if (duration > this.renderBudget) {
+        this.perfStats.over++;
+        this.emit('perf', { duration, budget: this.renderBudget });
+      }
+    }
+    applyNumericTokens(this, this.activeTokens, this.appliedTokens);
+    this.setAttribute('data-effective-theme', this.effectiveTheme);
+    this.setAttribute('data-state', this.stateName);
+    const states = this.internals?.states;
+    if (states) {
+      for (const name of [
+        'invalid',
+        'warning',
+        'focused',
+        'dirty',
+        'touched',
+      ] as const) {
+        const on = this[name];
+        try {
+          if (on) states.add(name);
+          else states.delete(name);
+        } catch {
+          // Custom states are not supported by this browser.
+        }
+      }
+    }
+    this.watchLink();
+    this.watchFormula();
+    this.watchPair();
     this.syncForm();
     this.internals?.setValidity?.(
       this.invalid ? { customError: true } : {},
@@ -332,13 +937,256 @@ export class WarNumericTextBox extends WarElement {
     );
   }
 
-  override disconnectedCallback(): void {
+  override connectedCallback(): void {
+    super.connectedCallback();
+    const sync = () => {
+      this.forcedColors = matches('(forced-colors: active)');
+      this.requestUpdate();
+    };
+    this.stopMedia = [
+      watchMedia('(forced-colors: active)', sync),
+      watchMedia('(pointer: coarse)', sync),
+      watchMedia('(prefers-reduced-motion: reduce)', sync),
+    ];
+    sync();
+    this.destroyed = false;
+    this.requestUpdate();
+    this.stopSize = watchWidth(this, (width) => {
+      this.compact = this.minSize > 0 && width < this.minSize;
+    });
+  }
+
+  /** Renders measured so far: count, last duration and how many went over the budget. */
+  getPerf(): Readonly<{ renders: number; last: number; over: number }> {
+    return { ...this.perfStats };
+  }
+
+  /** Applies a value from a data stream (named pushUpdate because update is a Lit method) without history or change events; queued while paused. */
+  pushUpdate(value: number | null): void {
+    if (this.paused) {
+      this.queued = { value };
+      return;
+    }
+    this.draft = null;
+    this.value = value === null ? null : this.limit(value);
+    this.emit('update', { value: this.value });
+  }
+
+  /** Holds incoming update() values until resume(). */
+  pause(): void {
+    this.paused = true;
+  }
+
+  /** Applies the latest value queued while paused. */
+  resume(): void {
+    this.paused = false;
+    if (this.queued) {
+      const { value } = this.queued;
+      this.queued = undefined;
+      this.pushUpdate(value);
+    }
+  }
+
+  /** Releases timers, frames, observers and listeners; the element can be connected again. */
+  destroy(): void {
+    this.destroyed = true;
     clearTimeout(this.timer);
+    clearTimeout(this.asyncTimer);
+    cancelAnimationFrame(this.frame);
+    this.repeater.stop();
+    this.stopMedia.forEach((stop) => stop());
+    this.stopMedia = [];
+    this.stopSize?.();
+    this.stopSize = undefined;
+    this.unlink?.();
+    this.unformula?.();
+    this.unpair?.();
+    this.linked = null;
+    this.paired = null;
+    this.formulaKey = '';
+  }
+
+  /** True once destroy() ran and the element has not been connected again. */
+  get isDestroyed(): boolean {
+    return this.destroyed;
+  }
+
+  /** True once a lazily loaded part (expressions) has been loaded. */
+  get featuresLoaded(): boolean {
+    return this.expression !== undefined;
+  }
+
+  private guard<T>(run: () => T, fallback: T): T {
+    try {
+      return run();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (this.errorState !== message && this.errorQueued !== message) {
+        this.errorQueued = message;
+        queueMicrotask(() => {
+          this.errorState = message;
+          this.emit('error', { message });
+        });
+      }
+      return fallback;
+    }
+  }
+
+  /** Clears a custom-function error and renders again. */
+  retry(): void {
+    this.errorState = '';
+    this.errorQueued = '';
+    this.requestUpdate();
+  }
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    if (this.testing) this.events.push({ name: `war-${name}`, detail });
+    return super.emit(name, detail, options);
+  }
+
+  /** Events fired while testing is on, oldest first. */
+  get eventLog(): readonly { name: string; detail: unknown }[] {
+    return [...this.events];
+  }
+
+  /** Forgets the recorded events. */
+  clearEventLog(): void {
+    this.events = [];
+  }
+
+  /** Small stable summary of what the user sees, for assertions. */
+  getState() {
+    return {
+      value: this.value,
+      text: this.draft ?? this.display(this.value),
+      state: this.stateName,
+      focused: this.focused,
+      message: this.validationMessage(),
+    };
+  }
+
+  /** Timestamped changes, using the clock option when given. */
+  get changes(): readonly {
+    from: number | null;
+    to: number | null;
+    at: number;
+  }[] {
+    return [...this.log];
+  }
+
+  /** Named configurations used for visual regression and documentation. */
+  static readonly referenceStates = numericReferenceStates;
+
+  /** Configuration problems of this field, in plain language; empty when healthy. */
+  diagnostics(): string[] {
+    return diagnose(this);
+  }
+
+  override disconnectedCallback(): void {
+    this.destroy();
+    clearTimeout(this.timer);
+    this.repeater.stop();
+    cancelAnimationFrame(this.frame);
+    clearTimeout(this.asyncTimer);
+    this.unlink?.();
+    this.unformula?.();
+    this.unpair?.();
+    this.formulaKey = '';
+    this.paired = null;
+    this.linked = null;
     super.disconnectedCallback();
   }
 
   private text(key: string, fallback: string): string {
-    return this.messages?.[key] ?? fallback;
+    const message = this.messages?.[key] ?? fallback;
+    return this.pseudoLocale ? pseudoLocalize(message) : message;
+  }
+
+  /** Locale used for formatting; a fixed locale keeps output the same on every machine. */
+  get activeLocale(): string | undefined {
+    return this.locale || (this.fixedLocale ? 'en-US' : undefined);
+  }
+
+  /** The value as an application model, through the adapter (the number itself without one). */
+  get model(): unknown {
+    return this.adapter ? this.adapter.toModel(this.value) : this.value;
+  }
+
+  set model(model: unknown) {
+    this.setValue(
+      this.adapter
+        ? this.adapter.fromModel(model)
+        : typeof model === 'number'
+          ? model
+          : null,
+    );
+  }
+
+  /** The value as a number, NaN when empty, like a native number input. */
+  get valueAsNumber(): number {
+    return this.value ?? Number.NaN;
+  }
+
+  set valueAsNumber(value: number) {
+    this.setValue(Number.isNaN(value) ? null : value);
+  }
+
+  /** Sets a custom error message; an empty text clears it. */
+  setCustomValidity(message: string): void {
+    this.error = message;
+  }
+
+  /** Whether the value is valid; fires a cancelable invalid event when it is not. */
+  checkValidity(): boolean {
+    const ok = this.validate();
+    if (!ok) this.dispatchEvent(new Event('invalid', { cancelable: true }));
+    return ok;
+  }
+
+  /** Like checkValidity, and moves focus to the field when it is invalid. */
+  reportValidity(): boolean {
+    const ok = this.checkValidity();
+    if (!ok) this.focus();
+    return ok;
+  }
+
+  /** Defines this component under another tag, for micro-frontends and namespaced pages. */
+  static registerAs(tag: string): string {
+    if (!customElements.get(tag))
+      customElements.define(tag, class extends WarNumericTextBox {});
+    return tag;
+  }
+
+  /** Defines this component as `<prefix>-numeric-text-box`. */
+  static registerWithPrefix(prefix: string): string {
+    return WarNumericTextBox.registerAs(`${prefix}-numeric-text-box`);
+  }
+
+  override addEventListener<K extends keyof WarNumericEventMap>(
+    type: K,
+    listener: (this: WarNumericTextBox, event: WarNumericEventMap[K]) => void,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): void {
+    super.addEventListener(type, listener, options);
+  }
+
+  /** Sorts numbers by value, so abbreviated or localized labels stay in order. */
+  sortValues(values: readonly number[]): number[] {
+    return [...values].sort((a, b) => a - b);
   }
 
   /** Validity flags of the current value, in the shape of ValidityState. */
@@ -358,10 +1206,10 @@ export class WarNumericTextBox extends WarElement {
   private customMessage(): string {
     if (this.error) return this.error;
     for (const validator of this.validators ?? []) {
-      const result = validator(this.value);
+      const result = this.guard(() => validator(this.value), null);
       if (result) return result;
     }
-    return '';
+    return this.asyncError || this.linkMessage();
   }
 
   private validationMessage(): string {
@@ -396,9 +1244,228 @@ export class WarNumericTextBox extends WarElement {
     return this.validationMessage();
   }
 
+  /** Text sent when the surrounding form is submitted, per submitFormat. */
+  get formValue(): string {
+    const value = this.value;
+    if (value === null) return '';
+    if (this.submitFormat === 'display') return this.display(value);
+    if (this.submitFormat === 'minor')
+      return String(Math.round(value * 10 ** (this.decimals ?? 2)));
+    return this.exact ?? String(value);
+  }
+
+  private count(key: keyof NumericStats): void {
+    if (this.interaction) this.counts[key]++;
+  }
+
+  /** Local usage counters, kept only in memory and never sent anywhere. */
+  getStats(): Readonly<NumericStats> {
+    return { ...this.counts };
+  }
+
+  /** Zeroes the usage counters. */
+  resetStats(): void {
+    for (const key of Object.keys(this.counts) as (keyof typeof this.counts)[])
+      this.counts[key] = 0;
+  }
+
+  private save(draft?: string | null): void {
+    if (!this.persistKey) return;
+    try {
+      localStorage.setItem(
+        this.persistKey,
+        JSON.stringify({
+          value: this.value,
+          draft: draft === undefined ? this.draft : draft,
+        }),
+      );
+    } catch {
+      // Storage is unavailable: nothing is kept.
+    }
+  }
+
+  private restore(): void {
+    if (!this.persistKey) return;
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(this.persistKey) ?? 'null',
+      ) as {
+        value: number | null;
+        draft: string | null;
+      } | null;
+      if (!saved) return;
+      this.value = saved.value;
+      this.draft = saved.draft;
+    } catch {
+      // Unreadable data is ignored.
+    }
+  }
+
+  /** Forgets the saved value and draft. */
+  forget(): void {
+    if (this.persistKey) localStorage.removeItem(this.persistKey);
+  }
+
+  private watchFormula(): void {
+    const key = `${this.formula}|${this.linkedFields}`;
+    if (key === this.formulaKey) return;
+    this.unformula?.();
+    this.formulaKey = key;
+    if (!this.formula) return;
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const ids = this.linkedFields
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean);
+    const sources = ids
+      .map((id) => root.getElementById?.(id))
+      .filter((node): node is HTMLElement => !!node);
+    const run = () => {
+      void this.loadFeatures().then(() => {
+        const variables: Record<string, number> = {};
+        for (const node of sources) {
+          const other = (node as unknown as Partial<WarNumericTextBox>).value;
+          variables[node.id.replace(/\W/g, '_')] =
+            typeof other === 'number' ? other : 0;
+        }
+        const result = this.expression?.(this.formula, variables) ?? null;
+        if (result !== this.value) {
+          this.value = result;
+          this.emit<WarNumericChangeDetail>('change', { value: result });
+        }
+      });
+    };
+    for (const node of sources) node.addEventListener('war-change', run);
+    this.unformula = () =>
+      sources.forEach((node) => node.removeEventListener('war-change', run));
+    run();
+  }
+
+  private watchPair(): void {
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const other = this.pairWith
+      ? (root.getElementById?.(this.pairWith) ?? null)
+      : null;
+    if (other === this.paired) return;
+    this.unpair?.();
+    this.paired = other;
+    if (!other) return;
+    const follow = () =>
+      this.setValue(Number((other as HTMLInputElement).value));
+    other.addEventListener('input', follow);
+    this.unpair = () => other.removeEventListener('input', follow);
+    this.pushPair();
+  }
+
+  private pushPair(): void {
+    const other = this.paired as HTMLInputElement | null;
+    if (other && this.value !== null && Number(other.value) !== this.value)
+      other.value = String(this.value);
+  }
+
+  /** The value in another currency or unit, using the given rates; null when it cannot be converted. */
+  get convertedValue(): number | null {
+    const from = this.format === 'unit' ? this.unit : this.currency;
+    const rates = this.rates;
+    const a = rates?.[from];
+    const b = rates?.[this.convertTo];
+    if (this.value === null || !a || !b) return null;
+    return Number(((this.value / a) * b).toPrecision(12));
+  }
+
+  private convertedText(): string {
+    const converted = this.convertedValue;
+    if (converted === null) return '';
+    try {
+      return (
+        new Intl.NumberFormat(this.activeLocale, {
+          ...(this.format === 'currency'
+            ? { style: 'currency', currency: this.convertTo }
+            : { maximumFractionDigits: 6 }),
+        }).format(converted) +
+        (this.format === 'currency' ? '' : ` ${this.convertTo}`)
+      );
+    } catch {
+      return `${converted} ${this.convertTo}`;
+    }
+  }
+
+  private static readonly definitionKeys = [
+    'value',
+    'exact',
+    'valueType',
+    'min',
+    'max',
+    'step',
+    'integer',
+    'decimals',
+    'roundingMode',
+    'clamp',
+    'allowNegative',
+    'allowedValues',
+    'locale',
+    'format',
+    'currency',
+    'currencyDisplay',
+    'unit',
+    'unitDisplay',
+    'notation',
+    'numberingSystem',
+    'prefix',
+    'suffix',
+    'label',
+    'description',
+    'placeholder',
+    'required',
+    'warnAbove',
+    'warnBelow',
+    'hint',
+    'size',
+    'align',
+    'tabularNums',
+    'submitFormat',
+    'convertTo',
+    'rates',
+  ] as const;
+
+  /** Plain JSON description of the field, the same on server and client. */
+  toDefinition(): Record<string, unknown> {
+    const definition: Record<string, unknown> = {};
+    for (const key of WarNumericTextBox.definitionKeys) {
+      const item = this[key];
+      if (item !== undefined) definition[key] = item;
+    }
+    return definition;
+  }
+
+  /** Applies a definition made by toDefinition; unknown keys are ignored. */
+  fromDefinition(definition: Record<string, unknown>): this {
+    for (const key of WarNumericTextBox.definitionKeys)
+      if (key in definition) Object.assign(this, { [key]: definition[key] });
+    return this;
+  }
+
+  /** Snapshot of the field for tests and bug reports. */
+  getDiagnostics() {
+    return {
+      value: this.value,
+      exact: this.exact,
+      draft: this.draft,
+      text: this.draft ?? this.display(this.value),
+      message: this.validationMessage(),
+      invalid: this.invalid,
+      warning: this.warning,
+      dirty: this.dirty,
+      touched: this.touched,
+      focused: this.focused,
+      definition: this.toDefinition(),
+      stats: this.getStats(),
+    };
+  }
+
   private syncForm(): void {
     const off = this.disabled || this.formDisabled || this.value === null;
-    this.internals?.setFormValue?.(off ? null : String(this.value));
+    this.internals?.setFormValue?.(off ? null : this.formValue);
   }
 
   formResetCallback(): void {
@@ -413,162 +1480,32 @@ export class WarNumericTextBox extends WarElement {
   }
 
   private separators(): { decimal: string; group: string } {
-    try {
-      const parts = new Intl.NumberFormat(this.locale || undefined, {
-        useGrouping: true,
-      }).formatToParts(11111.1);
-      return {
-        decimal: parts.find((part) => part.type === 'decimal')?.value ?? '.',
-        group: parts.find((part) => part.type === 'group')?.value ?? ',',
-      };
-    } catch {
-      return { decimal: '.', group: ',' };
-    }
-  }
-
-  private round(value: number): number {
-    const places =
-      typeof this.decimals === 'number'
-        ? this.decimals
-        : this.integer
-          ? 0
-          : undefined;
-    if (places === undefined) return value;
-    const factor = 10 ** places;
-    const scaled = Number((value * factor).toPrecision(15));
-    const mode = {
-      round: Math.round,
-      floor: Math.floor,
-      ceil: Math.ceil,
-      trunc: Math.trunc,
-    }[this.roundingMode];
-    return (mode ?? Math.round)(scaled) / factor;
+    return separators(this);
   }
 
   private limit(value: number): number {
-    let next = this.round(value);
-    if (!this.allowNegative && next < 0) next = Math.abs(next);
-    const allowed = this.allowedValues;
-    if (allowed && allowed.length > 0)
-      next = allowed.reduce((best, item) =>
-        Math.abs(item - next) < Math.abs(best - next) ? item : best,
-      );
-    if (this.clamp) {
-      if (typeof this.min === 'number') next = Math.max(this.min, next);
-      if (typeof this.max === 'number') next = Math.min(this.max, next);
-    }
-    return next;
+    return limitValue(this, value);
+  }
+
+  private hooks(): NumericHooks {
+    return {
+      guard: (run, fallback) => this.guard(run, fallback),
+      expression: this.expression,
+    };
   }
 
   /** Reads typed text into a number using the locale; null when it is not a number. */
   parse(input: string): number | null {
-    if (this.parser) return this.parser(input);
-    let text = input.trim();
-    if (this.prefix && text.startsWith(this.prefix))
-      text = text.slice(this.prefix.length);
-    if (this.suffix && text.endsWith(this.suffix))
-      text = text.slice(0, -this.suffix.length);
-    text = text.replace(/[\u0660-\u0669]/g, (d) =>
-      String(d.charCodeAt(0) - 0x660),
-    );
-    text = text.replace(/[\u06f0-\u06f9]/g, (d) =>
-      String(d.charCodeAt(0) - 0x6f0),
-    );
-    text = text.replace(/\u2212/g, '-');
-    if (this.numberingSystem) {
-      try {
-        const digits = new Intl.NumberFormat(
-          `en-u-nu-${this.numberingSystem}`,
-          {
-            useGrouping: false,
-          },
-        );
-        for (let n = 0; n < 10; n++)
-          text = text.split(digits.format(n)).join(String(n));
-      } catch {
-        // Unknown numbering system: the text is parsed as typed.
-      }
-    }
-    let factor = 1;
-    if (this.shortcuts) {
-      const match = /^(.*?)([kmb])$/i.exec(text);
-      if (match?.[1] && match[2]) {
-        factor = { k: 1e3, m: 1e6, b: 1e9 }[match[2].toLowerCase()] ?? 1;
-        text = match[1].trim();
-      }
-    }
-    text = text.replace(/[%\p{Sc}\s\u00a0\u202f\p{L}]/gu, '');
-    if (!text) return null;
-    const { decimal, group } = this.separators();
-    const hasDot = text.includes('.');
-    const hasComma = text.includes(',');
-    if (hasDot && hasComma) {
-      const last = Math.max(text.lastIndexOf('.'), text.lastIndexOf(','));
-      const point = text[last] ?? '.';
-      text = text.split(point === '.' ? ',' : '.').join('');
-      text = text.replace(point, '.');
-    } else if (hasDot || hasComma) {
-      const mark = hasDot ? '.' : ',';
-      const count = text.split(mark).length - 1;
-      if (count > 1 || (mark === group && this.locale && mark !== decimal))
-        text = text.split(mark).join('');
-      else text = text.replace(mark, '.');
-    }
-    if (!this.allowNegative) text = text.replace(/^-/, '');
-    if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(text)) return null;
-    let parsed = Number(text) * factor;
-    if (this.format === 'percent') parsed /= 100;
-    return Number(parsed.toPrecision(15));
+    return parseText(this, this.hooks(), input);
   }
 
   private editText(value: number | null): string {
-    if (value === null) return '';
-    const shown =
-      this.format === 'percent' ? Number((value * 100).toPrecision(15)) : value;
-    const text = String(shown);
-    return this.locale ? text.replace('.', this.separators().decimal) : text;
+    return editText(this, value);
   }
 
   /** Formats a number the way the field shows it when it is not focused. */
   display(value: number | null): string {
-    if (value === null) return '';
-    if (this.formatter) return this.formatter(value);
-    const styled =
-      this.format || this.locale || this.notation || this.numberingSystem;
-    let text = String(value);
-    if (styled) {
-      try {
-        const style = this.format || 'decimal';
-        const digits =
-          typeof this.decimals === 'number'
-            ? {
-                minimumFractionDigits: this.decimals,
-                maximumFractionDigits: this.decimals,
-              }
-            : this.format === 'currency'
-              ? {}
-              : { maximumFractionDigits: 20 };
-        text = new Intl.NumberFormat(this.locale || undefined, {
-          style,
-          ...(style === 'currency'
-            ? { currency: this.currency, currencyDisplay: this.currencyDisplay }
-            : {}),
-          ...(style === 'unit'
-            ? { unit: this.unit, unitDisplay: this.unitDisplay }
-            : {}),
-          ...(this.notation ? { notation: this.notation } : {}),
-          ...(this.numberingSystem
-            ? { numberingSystem: this.numberingSystem }
-            : {}),
-          ...digits,
-        }).format(value);
-      } catch {
-        text = String(value);
-      }
-    } else if (typeof this.decimals === 'number') {
-      text = value.toFixed(this.decimals);
-    }
-    return `${this.prefix}${text}${this.suffix}`;
+    return displayValue(this, this.hooks(), value);
   }
 
   private change(value: number | null, history = true): void {
@@ -576,19 +1513,47 @@ export class WarNumericTextBox extends WarElement {
     this.badInput = false;
     this.requestUpdate();
     if (value === this.value) return;
+    if (this.controlled) {
+      this.emit<WarNumericChangeDetail>('change', { value });
+      return;
+    }
+    if (value === null) this.exact = null;
     if (history) {
       this.past.push(this.value);
       this.future = [];
     }
     this.value = value;
+    if (value !== null && this.history)
+      this.recent = [value, ...this.recent.filter((n) => n !== value)].slice(
+        0,
+        10,
+      );
+    this.log.push({
+      from: this.past.at(-1) ?? null,
+      to: value,
+      at: this.now(),
+    });
+    if (this.log.length > 20) this.log.shift();
+    if (this.announce)
+      this.notice = this.text(
+        'announce',
+        `Value ${this.display(value) || 'cleared'}`,
+      );
     this.syncForm();
-    this.emit<WarNumericChangeDetail>('change', { value });
+    this.count('changes');
+    this.save();
+    this.pushPair();
+    this.emit<WarNumericChangeDetail>(
+      'change',
+      this.exact === null ? { value } : { value, exact: this.exact },
+    );
   }
 
   private commit(): void {
     if (this.draft === null || this.disabled || this.readonly) return;
     clearTimeout(this.timer);
     const text = this.draft.trim();
+    this.count('commits');
     if (!text) {
       this.change(null);
       this.emit<WarNumericChangeDetail>('commit', { value: this.value });
@@ -597,10 +1562,28 @@ export class WarNumericTextBox extends WarElement {
     const parsed = this.parse(text);
     if (parsed === null || !Number.isFinite(parsed)) {
       this.draft = null;
-      this.badInput = true;
+      this.badInput = !(this.allowIntermediate && /^[+-]?[.,]?$/.test(text));
       this.requestUpdate();
     } else {
       const next = this.limit(parsed);
+      if (this.valueType !== 'number') {
+        const digits = exactDecimal(
+          text,
+          this.separators().decimal,
+          this.valueType === 'bigint',
+        );
+        if (digits === null && this.valueType === 'bigint') {
+          this.draft = null;
+          this.badInput = true;
+          this.requestUpdate();
+          this.emit<WarNumericChangeDetail>('commit', { value: this.value });
+          return;
+        }
+        this.exact =
+          digits !== null && next === parsed && !this.prefix && !this.suffix
+            ? digits
+            : String(next);
+      }
       if (next !== parsed)
         this.notice = this.text('corrected', `Adjusted to ${next}.`);
       this.change(next);
@@ -631,6 +1614,7 @@ export class WarNumericTextBox extends WarElement {
   /** Reverts the last committed change. */
   undo(): void {
     if (!this.past.length) return;
+    this.count('undos');
     this.future.push(this.value);
     this.change(this.past.pop() ?? null, false);
   }
@@ -646,8 +1630,10 @@ export class WarNumericTextBox extends WarElement {
   stepBy(count: number): void {
     if (this.disabled || this.readonly || this.plaintext) return;
     this.commit();
+    this.count('steps');
     const step = this.step > 0 ? this.step : 1;
-    const decimals = String(step).split('.')[1]?.length ?? 0;
+    const decimals =
+      String(Number((count * step).toPrecision(12))).split('.')[1]?.length ?? 0;
     const current = this.value ?? 0;
     const places = Math.max(
       decimals,
@@ -671,6 +1657,26 @@ export class WarNumericTextBox extends WarElement {
     }, this.debounce);
   }
 
+  private readonly handlePaste = (event: ClipboardEvent): void => {
+    if (this.disabled || this.readonly || this.plaintext) return;
+    if (!this.paste) {
+      event.preventDefault();
+      return;
+    }
+    if (this.pasteMode === 'plain') return;
+    const raw = event.clipboardData?.getData('text') ?? '';
+    const cleaned =
+      this.pasteMode === 'digits' ? raw.replace(/[^\d.,\-+]/g, '') : raw.trim();
+    event.preventDefault();
+    if (this.parse(cleaned) === null) {
+      this.notice = this.text('rejected', `"${raw}" is not a number.`);
+      return;
+    }
+    this.count('pastes');
+    this.draft = cleaned;
+    this.commit();
+  };
+
   private readonly handleKey = (event: KeyboardEvent): void => {
     if (event.isComposing) return;
     if ((event.ctrlKey || event.metaKey) && !event.altKey) {
@@ -680,6 +1686,16 @@ export class WarNumericTextBox extends WarElement {
         if (key === 'y' || event.shiftKey) this.redo();
         else this.undo();
       }
+      return;
+    }
+    if (
+      this.keyboardAlternatives &&
+      (event.shiftKey || event.altKey) &&
+      (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+    ) {
+      event.preventDefault();
+      const size = event.shiftKey ? 10 : 0.1;
+      this.stepBy(event.key === 'ArrowUp' ? size : -size);
       return;
     }
     if (event.altKey) return;
@@ -692,6 +1708,7 @@ export class WarNumericTextBox extends WarElement {
         this.integer;
       if (!allowed.includes(event.key) || point) {
         event.preventDefault();
+        this.count('rejected');
         this.notice = this.text('rejected', `"${event.key}" is not allowed.`);
         return;
       }
@@ -706,6 +1723,18 @@ export class WarNumericTextBox extends WarElement {
     if (count) {
       event.preventDefault();
       this.stepBy(count);
+    } else if (this.cell && (event.key === 'Enter' || event.key === 'Tab')) {
+      this.commit();
+      const direction =
+        event.key === 'Enter'
+          ? event.shiftKey
+            ? 'up'
+            : 'down'
+          : event.shiftKey
+            ? 'previous'
+            : 'next';
+      if (event.key === 'Enter') event.preventDefault();
+      this.emit('cell-move', { direction, value: this.value });
     } else if (event.key === 'Enter') {
       this.commit();
       this.internals?.form?.requestSubmit();
@@ -720,21 +1749,121 @@ export class WarNumericTextBox extends WarElement {
     }
   };
 
+  private hasSuggestions(): boolean {
+    return this.suggestions !== '' || (this.history && this.recent.length > 0);
+  }
+
+  private renderRange() {
+    const { min, max, value } = this;
+    if (
+      !(this.rangeBar || this.rangeBarEditable) ||
+      typeof min !== 'number' ||
+      typeof max !== 'number' ||
+      max <= min
+    )
+      return nothing;
+    const ratio = Math.min(
+      1,
+      Math.max(0, ((value ?? min) - min) / (max - min)),
+    );
+    if (this.rangeBarEditable)
+      return html`<input
+        type="range"
+        part="range"
+        class="range"
+        tabindex="-1"
+        aria-hidden="true"
+        min=${min}
+        max=${max}
+        step=${this.step || 1}
+        .value=${String(value ?? min)}
+        ?disabled=${this.disabled || this.readonly}
+        @input=${(event: Event) =>
+          this.setValue(
+            Number((event.currentTarget as HTMLInputElement).value),
+          )}
+      />`;
+    return html`<div part="range-bar" class="bar" aria-hidden="true">
+      <div
+        class="fill"
+        style=${styleMap({ inlineSize: `${ratio * 100}%` })}
+      ></div>
+    </div>`;
+  }
+
+  private spinner(direction: 1 | -1) {
+    const up = direction === 1;
+    const stacked = this.spinnerStyle === 'stacked';
+    return html`<button
+      type="button"
+      part="spinner spinner-${up ? 'up' : 'down'}"
+      data-testid="numeric-${up ? 'up' : 'down'}"
+      tabindex="-1"
+      aria-label=${up ? this.text('increase', 'Increase') : this.text('decrease', 'Decrease')}
+      @mousedown=${(e: Event) => e.preventDefault()}
+      @click=${() => !this.repeat && this.stepBy(direction)}
+      @pointerdown=${() => this.repeat && this.repeater.start(direction)}
+      @pointerup=${() => this.repeater.stop()}
+      @pointerleave=${() => this.repeater.stop()}
+      @pointercancel=${() => this.repeater.stop()}
+    >
+      ${stacked ? (up ? html`▲` : html`▼`) : up ? html`+` : html`&minus;`}
+    </button>`;
+  }
+
+  private captionText(): string {
+    const range =
+      this.showRange &&
+      typeof this.min === 'number' &&
+      typeof this.max === 'number'
+        ? `${this.display(this.min)} – ${this.display(this.max)}`
+        : '';
+    return [this.caption, range].filter(Boolean).join(' · ');
+  }
+
   override render() {
     const text =
       this.draft ??
-      (this.focused ? this.editText(this.value) : this.display(this.value));
+      (this.shown !== null
+        ? this.display(this.shown)
+        : this.focused
+          ? this.editText(this.value)
+          : this.display(this.value));
     const message = this.validationMessage();
     const warn = this.warningMessage();
-    const note = message || warn || this.hint;
-    const noteKind = message ? 'error' : warn ? 'warning' : 'hint';
+    const failure = this.errorState
+      ? this.text('failure', `Something went wrong: ${this.errorState}`)
+      : '';
+    const note = failure || message || warn || this.hint;
+    const noteKind = message || failure ? 'error' : warn ? 'warning' : 'hint';
     const canEdit = !this.disabled && !this.readonly && !this.plaintext;
+    const canSpin = this.showSpinners && canEdit;
     const mode = this.inputMode || (this.integer ? 'numeric' : 'decimal');
+    const raised = this.focused || this.value !== null || this.draft !== null;
+    const width =
+      this.digits > 0
+        ? { inlineSize: `calc(${this.digits}ch + 1.4em)` }
+        : this.width === 'content'
+          ? { inlineSize: `calc(${Math.max(text.length, 1)}ch + 1.4em)` }
+          : undefined;
+    const caption = this.captionText();
     return html`
-      ${this.label ? html`<label for="field" part="label">${this.label}</label>` : nothing}
+      ${
+        this.label
+          ? html`<label
+              for="field"
+              part="label"
+              class=${this.labelPosition === 'floating' && !raised ? 'low' : ''}
+              >${this.label}</label
+            >`
+          : nothing
+      }
       <div class="row" part="row">
+        ${canSpin && this.spinnerStyle === 'split' ? this.spinner(-1) : nothing}
+        <slot name="start" part="adornment-start">${this.startAdornment}</slot>
         <input
           id="field"
+          data-testid="numeric-input"
           part="input"
           type="text"
           role="spinbutton"
@@ -742,30 +1871,49 @@ export class WarNumericTextBox extends WarElement {
           enterkeyhint=${ifDefined(this.enterKeyHint || undefined)}
           placeholder=${ifDefined(this.placeholder || undefined)}
           autocomplete="off"
+          dir=${ifDefined(this.bidi || undefined)}
+          style=${styleMap({
+            ...width,
+            ...(this.writingMode ? { writingMode: this.writingMode } : {}),
+            ...(this.lineHeight ? { lineHeight: String(this.lineHeight) } : {}),
+          })}
+          list=${ifDefined(this.hasSuggestions() ? 'suggestions' : undefined)}
+          aria-busy=${ifDefined(this.pending || this.loading ? 'true' : undefined)}
+          @paste=${this.handlePaste}
           .value=${live(text)}
           ?disabled=${this.disabled || this.formDisabled}
-          ?readonly=${this.readonly || this.plaintext}
+          ?readonly=${this.readonly || this.plaintext || this.loading}
           ?required=${this.required}
           aria-label=${ifDefined(this.accessibleName || undefined)}
           aria-invalid=${ifDefined(message ? 'true' : undefined)}
-          aria-describedby=${ifDefined(note || this.description ? 'description' : undefined)}
+          aria-describedby=${ifDefined([note || this.description ? 'description' : '', this.tooltip || this.querySelector('[slot="tooltip"]') ? 'tip' : ''].filter(Boolean).join(' ') || undefined)}
           aria-valuemin=${ifDefined(this.min)}
           aria-valuemax=${ifDefined(this.max)}
           aria-valuenow=${ifDefined(this.value ?? undefined)}
-          aria-valuetext=${ifDefined(this.value === null ? undefined : this.display(this.value))}
+          aria-valuetext=${ifDefined(this.valueText())}
+          aria-posinset=${ifDefined(this.posInSet)}
+          aria-setsize=${ifDefined(this.setSize)}
           @input=${(event: Event) => {
             // Native input events stay internal; consumers read war-change.
             this.badInput = false;
             this.notice = '';
             this.draft = (event.currentTarget as HTMLInputElement).value;
+            this.save();
             this.liveInput(this.draft);
           }}
           @focus=${(event: FocusEvent) => {
+            const field = event.currentTarget as HTMLInputElement;
+            // Tabbing in selects all; swapping to the edit text would lose it.
+            const all =
+              field.value !== '' &&
+              field.selectionStart === 0 &&
+              field.selectionEnd === field.value.length;
             this.focused = true;
-            if (this.selectOnFocus) {
-              const field = event.currentTarget as HTMLInputElement;
+            // Swap now, so a selection made right after focus() survives.
+            this.performUpdate();
+            if (all) field.select();
+            if (this.selectOnFocus || this.cell)
               setTimeout(() => field.select(), 0);
-            }
           }}
           @blur=${() => {
             this.commit();
@@ -779,6 +1927,7 @@ export class WarNumericTextBox extends WarElement {
           }}
           @keydown=${this.handleKey}
         />
+        <slot name="end" part="adornment-end">${this.endAdornment}</slot>
         ${
           this.clearable && canEdit && this.value !== null
             ? html`<button
@@ -794,29 +1943,69 @@ export class WarNumericTextBox extends WarElement {
             : nothing
         }
         ${
-          this.showSpinners && canEdit
-            ? html`<button
-                  type="button"
-                  part="spinner"
-                  tabindex="-1"
-                  aria-label=${this.text('decrease', 'Decrease')}
-                  @mousedown=${(e: Event) => e.preventDefault()}
-                  @click=${() => this.stepBy(-1)}
-                >
-                  &minus;</button
-                ><button
-                  type="button"
-                  part="spinner"
-                  tabindex="-1"
-                  aria-label=${this.text('increase', 'Increase')}
-                  @mousedown=${(e: Event) => e.preventDefault()}
-                  @click=${() => this.stepBy(1)}
-                >
-                  +
-                </button>`
+          this.loading
+            ? html`<span
+                part="loading"
+                class="loading"
+                aria-hidden="true"
+              ></span>`
             : nothing
         }
+        ${
+          this.showValid && this.valid
+            ? html`<span part="valid" class="valid" aria-hidden="true"
+                >&check;</span
+              >`
+            : nothing
+        }
+        ${
+          canSpin && this.spinnerStyle === 'split'
+            ? this.spinner(1)
+            : canSpin
+              ? html`<span class="spin" part="spinners"
+                  >${
+                    this.spinnerStyle === 'stacked'
+                      ? html`${this.spinner(1)}${this.spinner(-1)}`
+                      : html`${this.spinner(-1)}${this.spinner(1)}`
+                  }</span
+                >`
+              : nothing
+        }
       </div>
+      ${
+        caption
+          ? html`<div part="caption" class="caption">
+              <slot name="caption">${caption}</slot>
+            </div>`
+          : nothing
+      }
+      ${
+        this.value === null && !this.focused && this.draft === null
+          ? html`<div part="empty" class="empty">
+              <slot name="empty">${this.emptyContent}</slot>
+            </div>`
+          : nothing
+      }
+      ${this.renderRange()}
+      ${
+        this.convertTo && this.convertedValue !== null
+          ? html`<div part="converted" class="converted">
+              &asymp; ${this.convertedText()}
+            </div>`
+          : nothing
+      }
+      ${
+        this.hasSuggestions()
+          ? html`<datalist id="suggestions">
+              ${this.suggestionList().map(
+                (n) =>
+                  html`<option value=${this.editText(n)}>
+                    ${this.display(n)}
+                  </option>`,
+              )}
+            </datalist>`
+          : nothing
+      }
       ${
         note || this.description
           ? html`<div
@@ -829,7 +2018,26 @@ export class WarNumericTextBox extends WarElement {
             </div>`
           : nothing
       }
-      <div class="live" role="status" aria-live="polite">${this.notice}</div>
+      ${
+        this.tooltip || this.querySelector('[slot="tooltip"]')
+          ? html`<div
+              id="tip"
+              part="tooltip"
+              class="tip"
+              role="tooltip"
+              ?hidden=${!(this.hovered || (this.focused && this.showOnFocus))}
+            >
+              <slot name="tooltip">${this.tooltip}</slot>
+            </div>`
+          : nothing
+      }
+      <div
+        class="live"
+        role=${this.announceLevel === 'assertive' ? 'alert' : 'status'}
+        aria-live=${this.announceLevel}
+      >
+        ${this.notice}
+      </div>
     `;
   }
 }

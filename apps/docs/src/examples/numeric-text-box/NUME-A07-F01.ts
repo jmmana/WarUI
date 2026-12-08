@@ -1,11 +1,17 @@
-import { warNumericTextBoxExample } from '../../lib/numeric-text-box-example.js';
+import { warNumericTextBoxDemo } from '../../lib/numeric-text-box-demo.js';
 
-export default warNumericTextBoxExample(
+export default warNumericTextBoxDemo(
   'NUME-A07-F01',
   'Role and accessible name',
   'A spin button named by its label.',
-  [
-    ['label', 'Quantity'],
-    ['description', 'Whole units'],
-  ],
+  {
+    fields: [
+      [
+        ['label', 'Quantity'],
+        ['description', 'Whole units'],
+      ],
+    ],
+    readout: (f) =>
+      `role=${f[0]!.shadowRoot?.querySelector('input')?.getAttribute('role')}, name: Quantity, description: Whole units`,
+  },
 );

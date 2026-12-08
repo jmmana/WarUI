@@ -1622,6 +1622,17 @@ export class WarModal extends WarElement {
     if (this.open && this.unlock && dialog && !dialog.open) dialog.showModal();
   };
 
+  /** The backdrop belongs to the dialog box; hovering it must not pause. */
+  private readonly onPointer = (event: Event): void => {
+    const { clientX: x, clientY: y } = event as PointerEvent;
+    const box = this.dialog?.getBoundingClientRect();
+    this.hold(
+      x === undefined ||
+        !box ||
+        (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom),
+    );
+  };
+
   private readonly onPointerDown = (event: Event): void => {
     this.pressedBackdrop = event.target === this.dialog;
   };
@@ -2159,7 +2170,8 @@ export class WarModal extends WarElement {
       @close=${this.onNativeClose}
       @pointerdown=${this.onPointerDown}
       @click=${this.onBackdropClick}
-      @pointerenter=${() => this.hold(true)}
+      @pointerenter=${this.onPointer}
+      @pointermove=${this.onPointer}
       @pointerleave=${() => this.hold(false)}
       @focusin=${this.onFocusIn}
       @focusout=${() => this.hold(false)}

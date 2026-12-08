@@ -11,6 +11,11 @@ async function mount(props: Partial<WarAlertDialog> = {}) {
   Object.assign(dialog, { heading: 'Delete?', open: true, ...props });
   document.body.append(dialog);
   await dialog.updateComplete;
+  await flush();
+  const native = () =>
+    dialog
+      .shadowRoot!.querySelector('war-modal')!
+      .shadowRoot!.querySelector('dialog')!;
   const part = (name: string) =>
     dialog.shadowRoot!.querySelector<HTMLElement>(`[part=${name}]`)!;
   const focused = () => dialog.shadowRoot!.activeElement;
@@ -23,7 +28,7 @@ async function mount(props: Partial<WarAlertDialog> = {}) {
         ...init,
       }),
     );
-  return { trigger, dialog, part, focused, key };
+  return { trigger, dialog, part, focused, key, native };
 }
 
 describe('war-alert-dialog', () => {
@@ -46,11 +51,15 @@ describe('war-alert-dialog', () => {
   });
 
   it('ALERT-A01-F03 ignores the backdrop unless enabled', async () => {
-    const { dialog, part } = await mount();
-    part('backdrop').click();
+    const { dialog, native } = await mount();
+    const backdrop = () => {
+      native().dispatchEvent(new Event('pointerdown'));
+      native().click();
+    };
+    backdrop();
     expect(dialog.open).toBe(true);
     dialog.closeOnBackdrop = true;
-    part('backdrop').click();
+    backdrop();
     expect(dialog.open).toBe(false);
   });
 
@@ -64,7 +73,7 @@ describe('war-alert-dialog', () => {
   });
 
   it('ALERT-A02-F01, F03, A03-F01, A05-F01 exposes intent, text and roles', async () => {
-    const { dialog, part } = await mount({
+    const { dialog, part, native } = await mount({
       intent: 'danger',
       subtitle: 'Permanent',
       description: 'All data is removed.',
@@ -72,26 +81,27 @@ describe('war-alert-dialog', () => {
       confirmVariant: 'ghost',
     });
     expect(dialog.getAttribute('intent')).toBe('danger');
-    const panel = part('panel');
+    const panel = native();
     expect(panel.getAttribute('role')).toBe('alertdialog');
     expect(panel.getAttribute('aria-modal')).toBe('true');
-    expect(panel.textContent).toContain('Permanent');
-    expect(panel.textContent).toContain('All data is removed.');
+    const body = dialog.shadowRoot!.querySelector('war-modal')!.textContent;
+    expect(body).toContain('Permanent');
+    expect(body).toContain('All data is removed.');
     expect(part('confirm').textContent?.trim()).toBe('Delete');
     expect(part('confirm').dataset.variant).toBe('ghost');
   });
 
   it('ALERT-A03-F02 locks while confirming and stays open on failure', async () => {
     let finish!: (error?: Error) => void;
-    const { dialog, part, key } = await mount({
+    const { dialog, part, key, native } = await mount({
       confirmAction: () =>
         new Promise<void>((resolve, reject) => {
           finish = (error) => (error ? reject(error) : resolve());
         }),
     });
     part('confirm').click();
-    await dialog.updateComplete;
-    expect(part('panel').getAttribute('aria-busy')).toBe('true');
+    await flush();
+    expect(native().getAttribute('aria-busy')).toBe('true');
     part('cancel').click();
     key({ key: 'Escape' });
     expect(dialog.open).toBe(true);
