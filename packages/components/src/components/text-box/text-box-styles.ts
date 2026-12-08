@@ -183,6 +183,42 @@ export const textBoxStyles = css`
     color: var(--war-color-danger, Mark);
     font-weight: 600;
   }
+  .group {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+  }
+
+  .group > .field {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .field input {
+    min-width: var(--war-textbox-min-input-width, 4ch);
+    scroll-margin-block: var(--war-textbox-scroll-margin, 4rem);
+  }
+
+  .field {
+    flex-wrap: nowrap;
+    cursor: text;
+  }
+
+  ::slotted([slot='before']) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  ::slotted([slot='after']) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+
+  .action {
+    min-inline-size: var(--war-textbox-adornment-size, 1.5rem);
+    min-block-size: var(--war-textbox-adornment-size, 1.5rem);
+  }
+
   .action {
     font: inherit;
     color: inherit;

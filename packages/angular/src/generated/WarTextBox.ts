@@ -11,7 +11,10 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarTextBoxAction,
   WarTextBoxAsyncValidator,
+  WarTextBoxMaskTokens,
+  WarTextBoxMaskType,
   WarTextBoxMessageFormatter,
   WarTextBoxMessages,
   WarTextBoxRule,
@@ -75,6 +78,28 @@ type NativeElement = HTMLElement & {
   autocomplete?: string;
   inputMode?: string;
   theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | (string & {});
+  cols?: number | undefined;
+  actions?: readonly WarTextBoxAction[] | undefined;
+  searchable?: boolean;
+  statusIcons?: boolean;
+  escapeClears?: boolean;
+  maskType?: WarTextBoxMaskType;
+  maskTokens?: WarTextBoxMaskTokens | undefined;
+  masks?: readonly string[] | undefined;
+  formatOnBlur?: ((value: string) => string) | undefined;
+  parseOnFocus?: ((value: string) => string) | undefined;
+  cleanPaste?: boolean;
+  pasteTransform?: ((text: string) => string) | undefined;
+  rejectFeedback?: boolean;
+  counterFormatter?:
+    ((used: number, max: number | undefined) => string) | undefined;
+  counterThreshold?: number;
+  unicodeForm?: '' | 'NFC' | 'NFD' | 'NFKC';
+  ignoreWhitespace?: boolean;
+  announceDelay?: number;
+  localizedCounter?: boolean;
+  textDirection?: '' | 'auto' | 'ltr' | 'rtl';
+  normalizeDigits?: boolean;
   multiline?: boolean;
   rows?: number;
   autoGrow?: boolean;
@@ -135,6 +160,9 @@ type NativeElement = HTMLElement & {
       (war-debounced-value-change)="handleonDebouncedValueChange($event)"
       (war-throttled-value-change)="handleonThrottledValueChange($event)"
       (war-autofill)="handleonAutofill($event)"
+      (war-action)="handleonAction($event)"
+      (war-reject)="handleonReject($event)"
+      (war-length-change)="handleonLengthChange($event)"
       (war-input)="handleonInput($event)"
       (war-value-change)="handleonValueChange($event)"
       (war-change)="handleonChange($event)"
@@ -143,6 +171,8 @@ type NativeElement = HTMLElement & {
     >
       <ng-content select="[slot='prefix']"></ng-content>
       <ng-content select="[slot='suffix']"></ng-content>
+      <ng-content select="[slot='before']"></ng-content>
+      <ng-content select="[slot='after']"></ng-content>
     </war-text-box>
   `,
 })
@@ -211,6 +241,29 @@ export class WarTextBox implements ControlValueAccessor {
   readonly theme = input<
     'light' | 'dark' | 'auto' | 'high-contrast' | (string & {})
   >();
+  readonly cols = input<number | undefined>();
+  readonly actions = input<readonly WarTextBoxAction[] | undefined>();
+  readonly searchable = input<boolean>();
+  readonly statusIcons = input<boolean>();
+  readonly escapeClears = input<boolean>();
+  readonly maskType = input<WarTextBoxMaskType>();
+  readonly maskTokens = input<WarTextBoxMaskTokens | undefined>();
+  readonly masks = input<readonly string[] | undefined>();
+  readonly formatOnBlur = input<((value: string) => string) | undefined>();
+  readonly parseOnFocus = input<((value: string) => string) | undefined>();
+  readonly cleanPaste = input<boolean>();
+  readonly pasteTransform = input<((text: string) => string) | undefined>();
+  readonly rejectFeedback = input<boolean>();
+  readonly counterFormatter = input<
+    ((used: number, max: number | undefined) => string) | undefined
+  >();
+  readonly counterThreshold = input<number>();
+  readonly unicodeForm = input<'' | 'NFC' | 'NFD' | 'NFKC'>();
+  readonly ignoreWhitespace = input<boolean>();
+  readonly announceDelay = input<number>();
+  readonly localizedCounter = input<boolean>();
+  readonly textDirection = input<'' | 'auto' | 'ltr' | 'rtl'>();
+  readonly normalizeDigits = input<boolean>();
   readonly multiline = input<boolean>();
   readonly rows = input<number>();
   readonly autoGrow = input<boolean>();
@@ -256,6 +309,9 @@ export class WarTextBox implements ControlValueAccessor {
   readonly debouncedValueChange = output<CustomEvent<unknown>>();
   readonly throttledValueChange = output<CustomEvent<unknown>>();
   readonly autofill = output<CustomEvent<unknown>>();
+  readonly action = output<CustomEvent<unknown>>();
+  readonly reject = output<CustomEvent<unknown>>();
+  readonly lengthChange = output<CustomEvent<unknown>>();
   readonly input = output<CustomEvent<unknown>>();
   readonly valueChange = output<CustomEvent<unknown>>();
   readonly change = output<CustomEvent<unknown>>();
@@ -383,6 +439,53 @@ export class WarTextBox implements ControlValueAccessor {
       if (inputMode !== undefined) control.inputMode = inputMode;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
+      const cols = this.cols();
+      if (cols !== undefined) control.cols = cols;
+      const actions = this.actions();
+      if (actions !== undefined) control.actions = actions;
+      const searchable = this.searchable();
+      if (searchable !== undefined) control.searchable = searchable;
+      const statusIcons = this.statusIcons();
+      if (statusIcons !== undefined) control.statusIcons = statusIcons;
+      const escapeClears = this.escapeClears();
+      if (escapeClears !== undefined) control.escapeClears = escapeClears;
+      const maskType = this.maskType();
+      if (maskType !== undefined) control.maskType = maskType;
+      const maskTokens = this.maskTokens();
+      if (maskTokens !== undefined) control.maskTokens = maskTokens;
+      const masks = this.masks();
+      if (masks !== undefined) control.masks = masks;
+      const formatOnBlur = this.formatOnBlur();
+      if (formatOnBlur !== undefined) control.formatOnBlur = formatOnBlur;
+      const parseOnFocus = this.parseOnFocus();
+      if (parseOnFocus !== undefined) control.parseOnFocus = parseOnFocus;
+      const cleanPaste = this.cleanPaste();
+      if (cleanPaste !== undefined) control.cleanPaste = cleanPaste;
+      const pasteTransform = this.pasteTransform();
+      if (pasteTransform !== undefined) control.pasteTransform = pasteTransform;
+      const rejectFeedback = this.rejectFeedback();
+      if (rejectFeedback !== undefined) control.rejectFeedback = rejectFeedback;
+      const counterFormatter = this.counterFormatter();
+      if (counterFormatter !== undefined)
+        control.counterFormatter = counterFormatter;
+      const counterThreshold = this.counterThreshold();
+      if (counterThreshold !== undefined)
+        control.counterThreshold = counterThreshold;
+      const unicodeForm = this.unicodeForm();
+      if (unicodeForm !== undefined) control.unicodeForm = unicodeForm;
+      const ignoreWhitespace = this.ignoreWhitespace();
+      if (ignoreWhitespace !== undefined)
+        control.ignoreWhitespace = ignoreWhitespace;
+      const announceDelay = this.announceDelay();
+      if (announceDelay !== undefined) control.announceDelay = announceDelay;
+      const localizedCounter = this.localizedCounter();
+      if (localizedCounter !== undefined)
+        control.localizedCounter = localizedCounter;
+      const textDirection = this.textDirection();
+      if (textDirection !== undefined) control.textDirection = textDirection;
+      const normalizeDigits = this.normalizeDigits();
+      if (normalizeDigits !== undefined)
+        control.normalizeDigits = normalizeDigits;
       const multiline = this.multiline();
       if (multiline !== undefined) control.multiline = multiline;
       const rows = this.rows();
@@ -526,6 +629,24 @@ export class WarTextBox implements ControlValueAccessor {
     const customEvent = event as CustomEvent<unknown>;
 
     this.autofill.emit(customEvent);
+  }
+
+  protected handleonAction(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.action.emit(customEvent);
+  }
+
+  protected handleonReject(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.reject.emit(customEvent);
+  }
+
+  protected handleonLengthChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.lengthChange.emit(customEvent);
   }
 
   protected handleonInput(event: Event): void {

@@ -11,6 +11,12 @@ export const en = {
   textBoxCopied: 'Copied',
   textBoxOptional: '(optional)',
   textBoxLoading: 'Loading',
+  textBoxSearch: 'Search',
+  textBoxRejected: 'Character not allowed.',
+  textBoxRemainingOne: '{count} character left.',
+  textBoxRemainingOther: '{count} characters left.',
+  textBoxOverOne: '{count} character over the limit.',
+  textBoxOverOther: '{count} characters over the limit.',
 };
 
 export const es = {
@@ -26,4 +32,10 @@ export const es = {
   textBoxCopied: 'Copiado',
   textBoxOptional: '(opcional)',
   textBoxLoading: 'Cargando',
+  textBoxSearch: 'Buscar',
+  textBoxRejected: 'Carácter no permitido.',
+  textBoxRemainingOne: 'Queda {count} carácter.',
+  textBoxRemainingOther: 'Quedan {count} caracteres.',
+  textBoxOverOne: 'Sobra {count} carácter.',
+  textBoxOverOther: 'Sobran {count} caracteres.',
 };

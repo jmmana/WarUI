@@ -73,6 +73,27 @@ public partial class WarTextBox : IAsyncDisposable
     [Parameter] public string? Autocomplete { get; set; }
     [Parameter] public string? InputMode { get; set; }
     [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Cols { get; set; }
+    [Parameter] public JsonElement? Actions { get; set; }
+    [Parameter] public bool? Searchable { get; set; }
+    [Parameter] public bool? StatusIcons { get; set; }
+    [Parameter] public bool? EscapeClears { get; set; }
+    [Parameter] public JsonElement? MaskType { get; set; }
+    [Parameter] public JsonElement? MaskTokens { get; set; }
+    [Parameter] public JsonElement? Masks { get; set; }
+    [Parameter] public JsonElement? FormatOnBlur { get; set; }
+    [Parameter] public JsonElement? ParseOnFocus { get; set; }
+    [Parameter] public bool? CleanPaste { get; set; }
+    [Parameter] public JsonElement? PasteTransform { get; set; }
+    [Parameter] public bool? RejectFeedback { get; set; }
+    [Parameter] public JsonElement? CounterFormatter { get; set; }
+    [Parameter] public double? CounterThreshold { get; set; }
+    [Parameter] public JsonElement? UnicodeForm { get; set; }
+    [Parameter] public bool? IgnoreWhitespace { get; set; }
+    [Parameter] public double? AnnounceDelay { get; set; }
+    [Parameter] public bool? LocalizedCounter { get; set; }
+    [Parameter] public JsonElement? TextDirection { get; set; }
+    [Parameter] public bool? NormalizeDigits { get; set; }
     [Parameter] public bool? Multiline { get; set; }
     [Parameter] public double? Rows { get; set; }
     [Parameter] public bool? AutoGrow { get; set; }
@@ -116,12 +137,17 @@ public partial class WarTextBox : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnDebouncedValueChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnThrottledValueChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAutofill { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnReject { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLengthChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
     [Parameter] public RenderFragment? PrefixContent { get; set; }
     [Parameter] public RenderFragment? SuffixContent { get; set; }
+    [Parameter] public RenderFragment? BeforeContent { get; set; }
+    [Parameter] public RenderFragment? AfterContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -173,6 +199,16 @@ public partial class WarTextBox : IAsyncDisposable
         ["max-length-mode"] = MaxLengthMode,
         ["autocomplete"] = Autocomplete,
         ["inputmode"] = InputMode,
+        ["searchable"] = Searchable,
+        ["status-icons"] = StatusIcons,
+        ["escape-clears"] = EscapeClears,
+        ["clean-paste"] = CleanPaste,
+        ["reject-feedback"] = RejectFeedback,
+        ["counter-threshold"] = CounterThreshold,
+        ["ignore-whitespace"] = IgnoreWhitespace,
+        ["announce-delay"] = AnnounceDelay,
+        ["localized-counter"] = LocalizedCounter,
+        ["normalize-digits"] = NormalizeDigits,
         ["multiline"] = Multiline,
         ["rows"] = Rows,
         ["auto-grow"] = AutoGrow,
@@ -218,6 +254,9 @@ public partial class WarTextBox : IAsyncDisposable
                 ["war-debounced-value-change"] = nameof(ReceiveOnDebouncedValueChange),
                 ["war-throttled-value-change"] = nameof(ReceiveOnThrottledValueChange),
                 ["war-autofill"] = nameof(ReceiveOnAutofill),
+                ["war-action"] = nameof(ReceiveOnAction),
+                ["war-reject"] = nameof(ReceiveOnReject),
+                ["war-length-change"] = nameof(ReceiveOnLengthChange),
                 ["war-input"] = nameof(ReceiveOnInput),
                 ["war-value-change"] = nameof(ReceiveOnValueChange),
                 ["war-change"] = nameof(ReceiveOnChange),
@@ -284,6 +323,27 @@ public partial class WarTextBox : IAsyncDisposable
             ["autocomplete"] = Autocomplete,
             ["inputMode"] = InputMode,
             ["theme"] = Theme,
+            ["cols"] = Cols,
+            ["actions"] = Actions,
+            ["searchable"] = Searchable,
+            ["statusIcons"] = StatusIcons,
+            ["escapeClears"] = EscapeClears,
+            ["maskType"] = MaskType,
+            ["maskTokens"] = MaskTokens,
+            ["masks"] = Masks,
+            ["formatOnBlur"] = FormatOnBlur,
+            ["parseOnFocus"] = ParseOnFocus,
+            ["cleanPaste"] = CleanPaste,
+            ["pasteTransform"] = PasteTransform,
+            ["rejectFeedback"] = RejectFeedback,
+            ["counterFormatter"] = CounterFormatter,
+            ["counterThreshold"] = CounterThreshold,
+            ["unicodeForm"] = UnicodeForm,
+            ["ignoreWhitespace"] = IgnoreWhitespace,
+            ["announceDelay"] = AnnounceDelay,
+            ["localizedCounter"] = LocalizedCounter,
+            ["textDirection"] = TextDirection,
+            ["normalizeDigits"] = NormalizeDigits,
             ["multiline"] = Multiline,
             ["rows"] = Rows,
             ["autoGrow"] = AutoGrow,
@@ -368,6 +428,24 @@ public partial class WarTextBox : IAsyncDisposable
     public async Task ReceiveOnAutofill(JsonElement detail)
     {
         await OnAutofill.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAction(JsonElement detail)
+    {
+        await OnAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnReject(JsonElement detail)
+    {
+        await OnReject.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLengthChange(JsonElement detail)
+    {
+        await OnLengthChange.InvokeAsync(detail);
     }
 
     [JSInvokable]
