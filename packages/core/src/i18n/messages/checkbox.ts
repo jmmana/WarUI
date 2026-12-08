@@ -52,6 +52,9 @@ export const es = {
   checkboxGroupSelected: {
     type: 'plural',
     argument: 'count',
-    variants: { one: '# opción seleccionada', other: '# opciones seleccionadas' },
+    variants: {
+      one: '# opción seleccionada',
+      other: '# opciones seleccionadas',
+    },
   },
 } as const;
