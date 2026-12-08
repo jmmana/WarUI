@@ -20,8 +20,14 @@ export abstract class SelectPopup extends SelectQuery {
     this.scrolled = 0;
     this.draft = this.multiple && this.confirmSelection ? this.list : undefined;
     if (!this.keepQuery) this.typedQuery = this.appliedQuery = '';
+    this.snapshot = this.multiple
+      ? this.list
+      : this.empty
+        ? []
+        : [this.getValue()];
     this.computeView();
     this.resetActive(false);
+    this.checkAvailability();
     document.addEventListener('pointerdown', this.onOutside, true);
     window.addEventListener('blur', this.onWindowBlur);
     window.addEventListener('resize', this.place);

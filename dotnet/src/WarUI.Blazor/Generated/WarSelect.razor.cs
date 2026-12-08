@@ -9,6 +9,9 @@ using Microsoft.JSInterop;
 namespace WarUI.Blazor.Generated;
 
 public sealed record WarSelectBeforeCreateDetail([property: JsonPropertyName("text")] string Text);
+public sealed record WarSelectScrollEndDetail([property: JsonPropertyName("page")] double Page);
+public sealed record WarSelectAvailabilityResolvedDetail([property: JsonPropertyName("count")] double Count);
+public sealed record WarSelectSortChangeDetail([property: JsonPropertyName("id")] string Id);
 public sealed record WarSelectSearchDetail([property: JsonPropertyName("query")] string Query);
 public sealed record WarSelectLoadDetail([property: JsonPropertyName("query")] string Query, [property: JsonPropertyName("count")] double Count);
 
@@ -20,6 +23,61 @@ public partial class WarSelect : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public bool? HasMore { get; set; }
+    [Parameter] public double? ScrollEndThreshold { get; set; }
+    [Parameter] public JsonElement? SortBy { get; set; }
+    [Parameter] public JsonElement? SortComparator { get; set; }
+    [Parameter] public string? SortNulls { get; set; }
+    [Parameter] public JsonElement? GroupSort { get; set; }
+    [Parameter] public string? SortMode { get; set; }
+    [Parameter] public string? DisabledPosition { get; set; }
+    [Parameter] public string? SelectedFirst { get; set; }
+    [Parameter] public JsonElement? PinnedValues { get; set; }
+    [Parameter] public bool? ShowPinnedInList { get; set; }
+    [Parameter] public bool? AllowPinning { get; set; }
+    [Parameter] public double? MaxPinned { get; set; }
+    [Parameter] public bool? ShowRecent { get; set; }
+    [Parameter] public double? RecentLimit { get; set; }
+    [Parameter] public JsonElement? RecentValues { get; set; }
+    [Parameter] public JsonElement? RecentStorage { get; set; }
+    [Parameter] public string? RecentStorageKey { get; set; }
+    [Parameter] public bool? RecentClearable { get; set; }
+    [Parameter] public JsonElement? SectionOrder { get; set; }
+    [Parameter] public bool? RepeatInSections { get; set; }
+    [Parameter] public string? SearchRanking { get; set; }
+    [Parameter] public JsonElement? SearchScorer { get; set; }
+    [Parameter] public double? SearchMinScore { get; set; }
+    [Parameter] public JsonElement? SearchTieBreaker { get; set; }
+    [Parameter] public JsonElement? SearchBoost { get; set; }
+    [Parameter] public JsonElement? SortMenu { get; set; }
+    [Parameter] public string? ActiveSort { get; set; }
+    [Parameter] public bool? ResetActiveOnReorder { get; set; }
+    [Parameter] public bool? ReorderableValues { get; set; }
+    [Parameter] public JsonElement? IsOptionDisabled { get; set; }
+    [Parameter] public JsonElement? IsOptionHidden { get; set; }
+    [Parameter] public string? DisabledReasonField { get; set; }
+    [Parameter] public string? DisabledReasonDisplay { get; set; }
+    [Parameter] public string? DisabledFocusMode { get; set; }
+    [Parameter] public string? HiddenSelectedDisplay { get; set; }
+    [Parameter] public bool? LockDisabledSelected { get; set; }
+    [Parameter] public JsonElement? GroupStates { get; set; }
+    [Parameter] public string? EmptyGroupBehavior { get; set; }
+    [Parameter] public JsonElement? OptionRules { get; set; }
+    [Parameter] public JsonElement? Conflicts { get; set; }
+    [Parameter] public string? ConflictPolicy { get; set; }
+    [Parameter] public string? ExclusiveBehavior { get; set; }
+    [Parameter] public string? RequiresPolicy { get; set; }
+    [Parameter] public JsonElement? FormValues { get; set; }
+    [Parameter] public JsonElement? WatchFields { get; set; }
+    [Parameter] public JsonElement? ParentValue { get; set; }
+    [Parameter] public JsonElement? OptionsFrom { get; set; }
+    [Parameter] public string? OnParentChange { get; set; }
+    [Parameter] public string? StaleSelectionPolicy { get; set; }
+    [Parameter] public bool? SearchExcludesDisabled { get; set; }
+    [Parameter] public bool? ShowUnavailableToggle { get; set; }
+    [Parameter] public JsonElement? ResolveAvailability { get; set; }
+    [Parameter] public double? AvailabilityTtl { get; set; }
+    [Parameter] public bool? DevInspector { get; set; }
     [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public JsonElement? DefaultValue { get; set; }
@@ -89,7 +147,7 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public double? MaxTags { get; set; }
     [Parameter] public string? TagDisplay { get; set; }
     [Parameter] public double? SummaryThreshold { get; set; }
-    [Parameter] public string? TagOrder { get; set; }
+    [Parameter] public JsonElement? TagOrder { get; set; }
     [Parameter] public JsonElement? TagLabel { get; set; }
     [Parameter] public JsonElement? RenderTag { get; set; }
     [Parameter] public bool? ConfirmSelection { get; set; }
@@ -118,9 +176,26 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public string? Density { get; set; }
     [Parameter] public string? MobileMode { get; set; }
     [Parameter] public double? MobileBreakpoint { get; set; }
+    [Parameter] public double? PendingTimeout { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeRemove { get; set; }
     [Parameter] public EventCallback<WarSelectBeforeCreateDetail> OnBeforeCreate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCreate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRemove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFocus { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBlur { get; set; }
+    [Parameter] public EventCallback<WarSelectScrollEndDetail> OnScrollEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnHighlightChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnReady { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDestroy { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSelectionRejected { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSelectionReplaced { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnOptionStateChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDependencyChange { get; set; }
+    [Parameter] public EventCallback<WarSelectAvailabilityResolvedDetail> OnAvailabilityResolved { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRecentChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPinChange { get; set; }
+    [Parameter] public EventCallback<WarSelectSortChangeDetail> OnSortChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnReorder { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
@@ -140,6 +215,40 @@ public partial class WarSelect : IAsyncDisposable
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["has-more"] = HasMore,
+        ["scroll-end-threshold"] = ScrollEndThreshold,
+        ["sort-nulls"] = SortNulls,
+        ["sort-mode"] = SortMode,
+        ["disabled-position"] = DisabledPosition,
+        ["selected-first"] = SelectedFirst,
+        ["show-pinned-in-list"] = ShowPinnedInList,
+        ["allow-pinning"] = AllowPinning,
+        ["max-pinned"] = MaxPinned,
+        ["show-recent"] = ShowRecent,
+        ["recent-limit"] = RecentLimit,
+        ["recent-storage-key"] = RecentStorageKey,
+        ["recent-clearable"] = RecentClearable,
+        ["repeat-in-sections"] = RepeatInSections,
+        ["search-ranking"] = SearchRanking,
+        ["search-min-score"] = SearchMinScore,
+        ["active-sort"] = ActiveSort,
+        ["reset-active-on-reorder"] = ResetActiveOnReorder,
+        ["reorderable-values"] = ReorderableValues,
+        ["disabled-reason-field"] = DisabledReasonField,
+        ["disabled-reason-display"] = DisabledReasonDisplay,
+        ["disabled-focus-mode"] = DisabledFocusMode,
+        ["hidden-selected-display"] = HiddenSelectedDisplay,
+        ["lock-disabled-selected"] = LockDisabledSelected,
+        ["empty-group-behavior"] = EmptyGroupBehavior,
+        ["conflict-policy"] = ConflictPolicy,
+        ["exclusive-behavior"] = ExclusiveBehavior,
+        ["requires-policy"] = RequiresPolicy,
+        ["on-parent-change"] = OnParentChange,
+        ["stale-selection-policy"] = StaleSelectionPolicy,
+        ["search-excludes-disabled"] = SearchExcludesDisabled,
+        ["show-unavailable-toggle"] = ShowUnavailableToggle,
+        ["availability-ttl"] = AvailabilityTtl,
+        ["dev-inspector"] = DevInspector,
         ["placeholder"] = Placeholder,
         ["label"] = Label,
         ["hint"] = Hint,
@@ -189,7 +298,6 @@ public partial class WarSelect : IAsyncDisposable
         ["max-tags"] = MaxTags,
         ["tag-display"] = TagDisplay,
         ["summary-threshold"] = SummaryThreshold,
-        ["tag-order"] = TagOrder,
         ["confirm-selection"] = ConfirmSelection,
         ["creatable"] = Creatable,
         ["free-text"] = FreeText,
@@ -206,6 +314,7 @@ public partial class WarSelect : IAsyncDisposable
         ["density"] = Density,
         ["mobile-mode"] = MobileMode,
         ["mobile-breakpoint"] = MobileBreakpoint,
+        ["pending-timeout"] = PendingTimeout,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -219,6 +328,22 @@ public partial class WarSelect : IAsyncDisposable
                 ["war-before-remove"] = nameof(ReceiveOnBeforeRemove),
                 ["war-before-create"] = nameof(ReceiveOnBeforeCreate),
                 ["war-create"] = nameof(ReceiveOnCreate),
+                ["war-remove"] = nameof(ReceiveOnRemove),
+                ["war-focus"] = nameof(ReceiveOnFocus),
+                ["war-blur"] = nameof(ReceiveOnBlur),
+                ["war-scroll-end"] = nameof(ReceiveOnScrollEnd),
+                ["war-highlight-change"] = nameof(ReceiveOnHighlightChange),
+                ["war-ready"] = nameof(ReceiveOnReady),
+                ["war-destroy"] = nameof(ReceiveOnDestroy),
+                ["war-selection-rejected"] = nameof(ReceiveOnSelectionRejected),
+                ["war-selection-replaced"] = nameof(ReceiveOnSelectionReplaced),
+                ["war-option-state-change"] = nameof(ReceiveOnOptionStateChange),
+                ["war-dependency-change"] = nameof(ReceiveOnDependencyChange),
+                ["war-availability-resolved"] = nameof(ReceiveOnAvailabilityResolved),
+                ["war-recent-change"] = nameof(ReceiveOnRecentChange),
+                ["war-pin-change"] = nameof(ReceiveOnPinChange),
+                ["war-sort-change"] = nameof(ReceiveOnSortChange),
+                ["war-reorder"] = nameof(ReceiveOnReorder),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-before-change"] = nameof(ReceiveOnBeforeChange),
                 ["war-before-open"] = nameof(ReceiveOnBeforeOpen),
@@ -234,6 +359,61 @@ public partial class WarSelect : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["hasMore"] = HasMore,
+            ["scrollEndThreshold"] = ScrollEndThreshold,
+            ["sortBy"] = SortBy,
+            ["sortComparator"] = SortComparator,
+            ["sortNulls"] = SortNulls,
+            ["groupSort"] = GroupSort,
+            ["sortMode"] = SortMode,
+            ["disabledPosition"] = DisabledPosition,
+            ["selectedFirst"] = SelectedFirst,
+            ["pinnedValues"] = PinnedValues,
+            ["showPinnedInList"] = ShowPinnedInList,
+            ["allowPinning"] = AllowPinning,
+            ["maxPinned"] = MaxPinned,
+            ["showRecent"] = ShowRecent,
+            ["recentLimit"] = RecentLimit,
+            ["recentValues"] = RecentValues,
+            ["recentStorage"] = RecentStorage,
+            ["recentStorageKey"] = RecentStorageKey,
+            ["recentClearable"] = RecentClearable,
+            ["sectionOrder"] = SectionOrder,
+            ["repeatInSections"] = RepeatInSections,
+            ["searchRanking"] = SearchRanking,
+            ["searchScorer"] = SearchScorer,
+            ["searchMinScore"] = SearchMinScore,
+            ["searchTieBreaker"] = SearchTieBreaker,
+            ["searchBoost"] = SearchBoost,
+            ["sortMenu"] = SortMenu,
+            ["activeSort"] = ActiveSort,
+            ["resetActiveOnReorder"] = ResetActiveOnReorder,
+            ["reorderableValues"] = ReorderableValues,
+            ["isOptionDisabled"] = IsOptionDisabled,
+            ["isOptionHidden"] = IsOptionHidden,
+            ["disabledReasonField"] = DisabledReasonField,
+            ["disabledReasonDisplay"] = DisabledReasonDisplay,
+            ["disabledFocusMode"] = DisabledFocusMode,
+            ["hiddenSelectedDisplay"] = HiddenSelectedDisplay,
+            ["lockDisabledSelected"] = LockDisabledSelected,
+            ["groupStates"] = GroupStates,
+            ["emptyGroupBehavior"] = EmptyGroupBehavior,
+            ["optionRules"] = OptionRules,
+            ["conflicts"] = Conflicts,
+            ["conflictPolicy"] = ConflictPolicy,
+            ["exclusiveBehavior"] = ExclusiveBehavior,
+            ["requiresPolicy"] = RequiresPolicy,
+            ["formValues"] = FormValues,
+            ["watchFields"] = WatchFields,
+            ["parentValue"] = ParentValue,
+            ["optionsFrom"] = OptionsFrom,
+            ["onParentChange"] = OnParentChange,
+            ["staleSelectionPolicy"] = StaleSelectionPolicy,
+            ["searchExcludesDisabled"] = SearchExcludesDisabled,
+            ["showUnavailableToggle"] = ShowUnavailableToggle,
+            ["resolveAvailability"] = ResolveAvailability,
+            ["availabilityTtl"] = AvailabilityTtl,
+            ["devInspector"] = DevInspector,
             ["options"] = Options,
             ["value"] = Value,
             ["defaultValue"] = DefaultValue,
@@ -332,6 +512,7 @@ public partial class WarSelect : IAsyncDisposable
             ["density"] = Density,
             ["mobileMode"] = MobileMode,
             ["mobileBreakpoint"] = MobileBreakpoint,
+            ["pendingTimeout"] = PendingTimeout,
         });
     }
 
@@ -351,6 +532,102 @@ public partial class WarSelect : IAsyncDisposable
     public async Task ReceiveOnCreate(JsonElement detail)
     {
         await OnCreate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRemove(JsonElement detail)
+    {
+        await OnRemove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFocus(JsonElement detail)
+    {
+        await OnFocus.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBlur(JsonElement detail)
+    {
+        await OnBlur.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnScrollEnd(WarSelectScrollEndDetail detail)
+    {
+        await OnScrollEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHighlightChange(JsonElement detail)
+    {
+        await OnHighlightChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnReady(JsonElement detail)
+    {
+        await OnReady.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDestroy(JsonElement detail)
+    {
+        await OnDestroy.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectionRejected(JsonElement detail)
+    {
+        await OnSelectionRejected.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectionReplaced(JsonElement detail)
+    {
+        await OnSelectionReplaced.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOptionStateChange(JsonElement detail)
+    {
+        await OnOptionStateChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDependencyChange(JsonElement detail)
+    {
+        await OnDependencyChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAvailabilityResolved(WarSelectAvailabilityResolvedDetail detail)
+    {
+        await OnAvailabilityResolved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRecentChange(JsonElement detail)
+    {
+        await OnRecentChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPinChange(JsonElement detail)
+    {
+        await OnPinChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSortChange(WarSelectSortChangeDetail detail)
+    {
+        await OnSortChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnReorder(JsonElement detail)
+    {
+        await OnReorder.InvokeAsync(detail);
     }
 
     [JSInvokable]

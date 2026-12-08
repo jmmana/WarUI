@@ -6,7 +6,7 @@ import {
   type WarSelectMessageOverrides,
   type WarSelectMessages,
 } from './select-messages.js';
-import { add, without } from './select-multi.js';
+import {} from './select-multi.js';
 import { type WarSelectFilter } from './select-search.js';
 import { reveal as revealRow } from './select-virtual.js';
 
@@ -16,7 +16,7 @@ import {
   type WarSelectOptionState,
   type WarSelectValidator,
 } from './select-types.js';
-import { SelectRender } from './select-render.js';
+import { SelectApi } from './select-api.js';
 
 export type {
   WarSelectAccessor,
@@ -48,6 +48,27 @@ export type {
  * @fires {CustomEvent<{ value: unknown, option: unknown }>} war-before-remove - Cancelable, before a tag is removed.
  * @fires {CustomEvent<{ text: string }>} war-before-create - Cancelable, before an option is created.
  * @fires {CustomEvent<{ value: unknown, option: unknown }>} war-create - An option was created.
+ * @fires {CustomEvent<{ value: unknown, option: unknown, method: string }>} war-remove - A value was removed from a multiple selection.
+ * @fires {CustomEvent<{ relatedTarget: EventTarget | null }>} war-focus - Focus entered the control.
+ * @fires {CustomEvent<{ relatedTarget: EventTarget | null }>} war-blur - Focus left the control.
+ * @fires {CustomEvent<{ page: number }>} war-scroll-end - The list was scrolled near its end.
+ * @fires {CustomEvent<{ value: unknown }>} war-highlight-change - Another option became active.
+ * @fires {CustomEvent<void>} war-ready - The first render and load finished.
+ * @fires {CustomEvent<void>} war-destroy - The element was removed.
+ * @fires {CustomEvent<{ value: unknown, reason: string }>} war-selection-rejected - A choice was refused.
+ * @fires {CustomEvent<{ value: unknown, replaced: unknown[] }>} war-selection-replaced - A choice removed others.
+ * @fires {CustomEvent<{ value: unknown }>} war-option-state-change - An option state changed from code.
+ * @fires {CustomEvent<{ parent: unknown, count: number }>} war-dependency-change - A dependent select was filled again.
+ * @fires {CustomEvent<{ count: number }>} war-availability-resolved - `resolveAvailability` answered.
+ * @fires {CustomEvent<{ values: unknown[] }>} war-recent-change - The recent choices changed.
+ * @fires {CustomEvent<{ values: unknown[] }>} war-pin-change - The pinned options changed.
+ * @fires {CustomEvent<{ id: string }>} war-sort-change - Another sort was chosen.
+ * @fires {CustomEvent<{ value: unknown, from: number, to: number }>} war-reorder - A chosen value was moved.
+ * @csspart reason - Why an option is disabled.
+ * @csspart pin - Pin toggle of an option.
+ * @csspart sort-menu - Sort switcher.
+ * @csspart unavailable - Show-unavailable toggle.
+ * @csspart inspector - Availability trace.
  * @csspart tags - Chips of a multiple selection.
  * @csspart tag - One chip.
  * @csspart tag-remove - Remove button of a chip.
@@ -82,28 +103,7 @@ export type {
  * @csspart hint - Helper text.
  * @csspart error - Error message.
  */
-export class WarSelect extends SelectRender {
-  /** Adds values to a multiple selection, up to `maxSelected`. */
-  selectValues(values: readonly unknown[]): void {
-    this.setValue(add(this.list, values, this.maxSelected, this.equal));
-  }
-
-  /** Removes values from a multiple selection; locked ones stay. */
-  deselectValues(values: readonly unknown[]): void {
-    this.setValue(without(this.list, this.removable(values), this.equal));
-  }
-
-  /** Selects every listed option that is enabled. */
-  selectAllOptions(): void {
-    this.selectValues(this.scope());
-  }
-
-  /** Scrolls the open list to a value and makes it active. */
-  scrollToValue(value: unknown): void {
-    const index = this.view.findIndex((item) => this.isSame(item.value, value));
-    if (index >= 0) this.active = index;
-  }
-
+export class WarSelect extends SelectApi {
   /** Applies a pending multiple selection and closes. */
   done(): void {
     const draft = this.draft;
@@ -124,13 +124,6 @@ export class WarSelect extends SelectRender {
   setValue(value: unknown): void {
     if (!this.isSame(value, this.getValue()))
       this.commit(value, 'api', 'programmatic');
-  }
-
-  /** Clears the selection to `clearValue`. */
-  clear(): void {
-    const next = this.cleared;
-    if (!this.isSame(next, this.getValue()))
-      this.commit(next, 'clear', 'programmatic');
   }
 
   /** Restores the default value and the pristine validation state. */
@@ -173,18 +166,6 @@ export class WarSelect extends SelectRender {
   reportValidity(): boolean {
     this.syncForm();
     return this.internals?.reportValidity?.() ?? !this.problem;
-  }
-
-  /** Opens the list unless disabled, read-only or vetoed. */
-  show(): void {
-    if (this.locked || this.shown) return;
-    if (!this.emit('before-open', undefined, { cancelable: true })) {
-      this.open = false;
-      return;
-    }
-    this.open = true;
-    this.apply(true);
-    this.emit('open', undefined);
   }
 
   /** Closes the list unless vetoed. */
@@ -239,6 +220,8 @@ export class WarSelect extends SelectRender {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    const saved = this.storage?.get();
+    if (saved) this.recentValues = saved;
     this.disposables.add(() => {
       clearTimeout(this.typedTimer);
       clearTimeout(this.searchTimer);
@@ -265,6 +248,7 @@ export class WarSelect extends SelectRender {
       this.open = false;
     } else if (this.open !== this.shown) this.apply(this.open);
     this.resolveMissing();
+    this.settleSelection();
   }
 
   protected resolveMissing(): void {

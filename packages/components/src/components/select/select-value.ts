@@ -70,6 +70,27 @@ export abstract class SelectValue extends SelectElement {
     );
   }
 
+  /** Hook: rules that change or refuse a multiple choice. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected constrain(next: unknown[], _before: unknown[]): unknown[] | null {
+    return next;
+  }
+
+  /** Hook: order of the values of a multiple selection. */
+  protected arrangeValues(values: unknown[]): unknown[] {
+    return values;
+  }
+
+  protected removed(value: unknown, method: 'chip' | 'backspace' | 'api') {
+    const option = this.itemOf(value)?.option ?? null;
+    if (!has(this.list, value, this.equal))
+      this.emit('remove', { value, option, method });
+  }
+
+  /** Hook: keeps a history of the user's choices. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected remember(_values: readonly unknown[]): void {}
+
   protected removable(values: readonly unknown[]): unknown[] {
     return values.filter((value) => {
       const item = this.itemOf(value);
@@ -110,6 +131,10 @@ export abstract class SelectValue extends SelectElement {
   ): void {
     const before = this.working;
     this.notice = '';
+    const allowed = this.constrain(next, before);
+    if (!allowed) return;
+    next = this.arrangeValues(allowed);
+    const gone = without(before, next, this.equal);
     if (
       this.minSelected > 0 &&
       next.length < this.minSelected &&
@@ -122,6 +147,10 @@ export abstract class SelectValue extends SelectElement {
       this.draft = next;
       this.announcement = this.text('summary', next.length);
     } else this.setList(next, reason, source);
+    this.remember(without(next, before, this.equal));
+    if (reason === 'deselect' && !this.confirmSelection)
+      for (const value of gone)
+        this.removed(value, source === 'pointer' ? 'chip' : 'backspace');
     if (this.maxSelected > 0 && next.length >= this.maxSelected)
       this.say(this.text('maxReached', this.maxSelected));
   }
@@ -181,8 +210,9 @@ export abstract class SelectValue extends SelectElement {
   protected removeTag(value: unknown, source: 'pointer' | 'keyboard'): void {
     if (this.locked || !this.removable([value]).length) return;
     const detail = { value, option: this.itemOf(value)?.option ?? null };
-    if (!this.emit('before-remove', detail, { cancelable: true })) return;
-    this.pick(without(this.working, [value], this.equal), 'deselect', source);
+    this.guard('before-remove', detail, () =>
+      this.pick(without(this.working, [value], this.equal), 'deselect', source),
+    );
   }
 
   protected isSame(a: unknown, b: unknown): boolean {
@@ -277,11 +307,45 @@ export abstract class SelectValue extends SelectElement {
       reason,
       source,
     };
-    if (
-      reason !== 'reset' &&
-      !this.emit('before-change', detail, { cancelable: true })
-    )
-      return;
+    const proceed = () => this.finishCommit(detail, nextItem);
+    if (reason === 'reset') return proceed();
+    this.guard('before-change', detail, proceed);
+  }
+
+  /**
+   * Emits a cancelable event. Listeners may call `detail.waitUntil(promise)`;
+   * resolving to `false`, rejecting or timing out refuses the action.
+   */
+  protected guard(name: string, detail: object, proceed: () => void): void {
+    const waits: PromiseLike<unknown>[] = [];
+    Object.defineProperty(detail, 'waitUntil', {
+      value: (promise: PromiseLike<unknown>) => waits.push(promise),
+      configurable: true,
+    });
+    if (!this.emit(name, detail, { cancelable: true })) return;
+    if (!waits.length) return proceed();
+    this.vetoPending = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<boolean>((resolve) => {
+      if (this.pendingTimeout > 0)
+        timer = setTimeout(() => resolve(false), this.pendingTimeout);
+    });
+    const done = (allowed: boolean) => {
+      clearTimeout(timer);
+      this.vetoPending = false;
+      if (allowed) proceed();
+    };
+    void Promise.race([
+      Promise.all(waits).then((results) => !results.includes(false)),
+      ...(this.pendingTimeout > 0 ? [limit] : []),
+    ]).then(done, () => done(false));
+  }
+
+  private finishCommit(
+    detail: WarSelectChangeDetail,
+    nextItem: Item | undefined,
+  ): void {
+    const { value: next, previousValue, source } = detail;
     if (this.multiple) {
       const values = toList(next);
       detail.added = without(values, toList(previousValue), this.equal);
@@ -296,6 +360,8 @@ export abstract class SelectValue extends SelectElement {
     if (source !== 'programmatic' && this.validateOn === 'change')
       this.reveal = true;
     this.emit('change', detail);
+    if (!this.multiple && source !== 'programmatic' && nextItem)
+      this.remember([next]);
   }
 
   protected userClear(source: 'pointer' | 'keyboard'): void {

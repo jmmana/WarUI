@@ -20,6 +20,8 @@ export interface ChipSettings {
   remove: (value: unknown, source: 'pointer' | 'keyboard') => void;
   expand: () => void;
   focusTrigger: () => void;
+  /** Present when chips can be reordered. */
+  move?: (from: number, to: number) => void;
 }
 
 /** Arrows walk the chips, Delete and Backspace remove the focused one. */
@@ -33,6 +35,30 @@ function onKey(event: KeyboardEvent, chip: Chip, settings: ChipSettings) {
   const at = buttons.indexOf(button);
   const back = settings.rtl ? 'ArrowRight' : 'ArrowLeft';
   const forward = settings.rtl ? 'ArrowLeft' : 'ArrowRight';
+  if (settings.move && event.altKey) {
+    const from = settings.chips.indexOf(chip);
+    const to =
+      event.key === back
+        ? from - 1
+        : event.key === forward
+          ? from + 1
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? settings.chips.length - 1
+              : undefined;
+    if (to === undefined) return;
+    event.preventDefault();
+    settings.move(from, to);
+    const root = button.getRootNode() as ShadowRoot;
+    // The chips re-render first; focus then follows the moved one.
+    setTimeout(() =>
+      root
+        .querySelectorAll<HTMLElement>('[part=tag-remove]')
+        [Math.max(0, Math.min(settings.chips.length - 1, to))]?.focus(),
+    );
+    return;
+  }
   if (event.key === back) buttons[at - 1]?.focus();
   else if (event.key === forward) {
     if (buttons[at + 1]) buttons[at + 1]!.focus();
@@ -53,7 +79,25 @@ export function renderChips(settings: ChipSettings) {
   return html`<span part="tags" role="list">
     ${shown.map(
       (chip) =>
-        html`<span part="tag" role="listitem" title=${chip.label}>
+        html`<span
+          part="tag"
+          role="listitem"
+          title=${chip.label}
+          draggable=${settings.move ? 'true' : nothing}
+          @dragstart=${(event: DragEvent) =>
+            event.dataTransfer?.setData(
+              'text/plain',
+              String(chips.indexOf(chip)),
+            )}
+          @dragover=${(event: DragEvent) =>
+            settings.move && event.preventDefault()}
+          @drop=${(event: DragEvent) => {
+            const from = event.dataTransfer?.getData('text/plain');
+            if (!settings.move || !from) return;
+            event.preventDefault();
+            settings.move(Number(from), chips.indexOf(chip));
+          }}
+        >
           <span class="tag-text" dir="auto"
             >${
               settings.render

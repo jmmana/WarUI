@@ -54,6 +54,12 @@ export abstract class SelectRender extends SelectInput {
           : nothing
       }<span class="text" dir="auto"
         >${parts}${
+          item.reason &&
+          (this.disabledReasonDisplay === 'inline' ||
+            this.disabledReasonDisplay === 'both')
+            ? html`<span part="reason">${item.reason}</span>`
+            : nothing
+        }${
           description
             ? html`<span part="description">${description}</span>`
             : nothing
@@ -83,6 +89,18 @@ export abstract class SelectRender extends SelectInput {
       aria-setsize=${virtual ? this.view.length : nothing}
       aria-posinset=${virtual ? index + 1 : nothing}
       style=${virtual ? `block-size: ${this.rowHeight}px` : nothing}
+      title=${
+        item.reason &&
+        (this.disabledReasonDisplay === 'tooltip' ||
+          this.disabledReasonDisplay === 'both')
+          ? item.reason
+          : nothing
+      }
+      aria-description=${
+        item.reason && this.disabledReasonDisplay !== 'none'
+          ? item.reason
+          : nothing
+      }
       ?data-selected=${selected}
       ?data-disabled=${item.disabled || full}
       ?data-active=${index === this.active}
@@ -98,8 +116,133 @@ export abstract class SelectRender extends SelectInput {
             >`
           : nothing
       }
-      ${this.renderLabel(item)}
+      ${this.renderLabel(item)} ${this.renderRowActions(item)}
     </div>`;
+  }
+
+  private rowButton(
+    part: string,
+    label: string,
+    text: string,
+    run: () => void,
+  ) {
+    // Options cannot hold focusable controls; the keyboard has shortcuts.
+    return html`<span
+      part=${part}
+      title=${label}
+      aria-hidden="true"
+      @mousedown=${(event: Event) => event.preventDefault()}
+      @click=${(event: Event) => {
+        event.stopPropagation();
+        run();
+      }}
+      >${text}</span
+    >`;
+  }
+
+  private renderRowActions(item: Item) {
+    if (item.value === CREATE) return nothing;
+    const pinned = this.pinnedValues.some((v) => this.equal(v, item.value));
+    return [
+      this.allowPinning
+        ? this.rowButton(
+            'pin',
+            this.text(pinned ? 'unpin' : 'pin', item.label),
+            pinned ? '★' : '☆',
+            () => this.togglePin(item.value),
+          )
+        : nothing,
+      this.recentClearable && item.section === 'recent'
+        ? this.rowButton(
+            'recent-remove',
+            this.text('removeRecent', item.label),
+            '×',
+            () => this.removeRecent(item.value),
+          )
+        : nothing,
+    ];
+  }
+
+  protected renderTools() {
+    const recent =
+      this.recentClearable && this.view.some((i) => i.section === 'recent');
+    return [
+      this.sortMenu.length
+        ? html`<div
+            part="sort-menu"
+            role="group"
+            aria-label=${this.text('sortMenu')}
+          >
+            ${this.sortMenu.map(
+              (choice) =>
+                html`<button
+                  type="button"
+                  data-sort=${choice.id}
+                  aria-pressed=${this.activeSort === choice.id}
+                  @click=${() => this.setActiveSort(choice.id)}
+                >
+                  ${choice.label}
+                </button>`,
+            )}
+          </div>`
+        : nothing,
+      recent
+        ? html`<button
+            part="recent-clear"
+            type="button"
+            @click=${() => this.clearRecent()}
+          >
+            ${this.text('clearRecent')}
+          </button>`
+        : nothing,
+      this.checkingAvailability
+        ? html`<div part="notice">${this.text('checking')}</div>`
+        : nothing,
+    ];
+  }
+
+  protected renderUnavailable() {
+    if (!this.showUnavailableToggle) return nothing;
+    return html`<label part="unavailable">
+      <input
+        type="checkbox"
+        .checked=${this.revealUnavailable}
+        @change=${(event: Event) =>
+          (this.revealUnavailable = (event.target as HTMLInputElement).checked)}
+      />
+      ${this.text('showUnavailable')}
+      (${this.text('unavailableCount', this.unavailableCount)})
+    </label>`;
+  }
+
+  protected renderInspector() {
+    if (!this.devInspector) return nothing;
+    const item = this.view[this.active];
+    const state = item && this.states.get(item.value);
+    return html`<pre part="inspector">
+${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
+  }
+
+  /** Groups that lost every option still say so, if asked to. */
+  private renderEmptyGroups() {
+    if (this.emptyGroupBehavior === 'remove' || this.appliedQuery) return [];
+    const listed = new Set(this.view.map((item) => item.group));
+    return [...new Set(this.items.map((item) => item.group))]
+      .filter(
+        (group) =>
+          group && !listed.has(group) && !this.groupStates[group]?.hidden,
+      )
+      .map(
+        (group) =>
+          html`<div role="group" aria-label=${group}>
+            <div part="group-label" role="presentation">${group}</div>
+            ${
+              this.emptyGroupBehavior === 'placeholder'
+                ? html`<div part="group-empty">${this.text('groupEmpty')}</div>`
+                : nothing
+            }
+          </div>`,
+      );
   }
 
   protected renderList() {
@@ -125,7 +268,7 @@ export abstract class SelectRender extends SelectInput {
       ];
     }
     const groups = [...new Set(this.view.map((item) => item.group))];
-    return groups.map((group, g) => {
+    const sections = groups.map((group, g) => {
       const rows = this.view.map((item, index) =>
         item.group === group ? this.renderItem(item, index) : nothing,
       );
@@ -156,6 +299,7 @@ export abstract class SelectRender extends SelectInput {
         ${rows}
       </div>`;
     });
+    return [...sections, ...this.renderEmptyGroups()];
   }
 
   protected get statusText(): string {
@@ -164,6 +308,7 @@ export abstract class SelectRender extends SelectInput {
     if (this.loadFailed) return this.text('loadError');
     if (this.typedQuery.length < this.minQueryLength)
       return this.text('minQuery', this.minQueryLength);
+    if (this.waitingForParent) return this.text('parentEmpty');
     if (this.view.length) return '';
     const bare = !this.items.length && !this.typedQuery && !this.loader;
     return this.text(bare ? 'noOptions' : 'empty');
@@ -180,12 +325,7 @@ export abstract class SelectRender extends SelectInput {
   }
 
   protected get chips(): Chip[] {
-    let values = this.list;
-    if (this.tagOrder === 'list') {
-      const at = (v: unknown) =>
-        this.items.findIndex((item) => this.equal(item.value, v));
-      values = [...values].sort((a, b) => at(a) - at(b));
-    }
+    const values = this.arrangeValues(this.list);
     return values.map((value) => {
       const item = this.itemOf(value);
       const option = item?.option ?? value;
@@ -220,6 +360,10 @@ export abstract class SelectRender extends SelectInput {
       remove: (value, source) => this.removeTag(value, source),
       expand: () => (this.expandedTags = true),
       focusTrigger: () => this.focusTrigger(),
+      move:
+        this.reorderableValues && !this.locked
+          ? (from, to) => this.reorderValues(from, to)
+          : undefined,
     });
   }
 
@@ -240,6 +384,9 @@ export abstract class SelectRender extends SelectInput {
     </button>`;
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected onListScroll(_list: HTMLElement): void {}
+
   override render() {
     const selected = this.selected;
     const value = this.getValue();
@@ -255,7 +402,7 @@ export abstract class SelectRender extends SelectInput {
       .filter(Boolean)
       .join(' ');
     const name = this.accessibleName;
-    const busy = this.pending || this.loading;
+    const busy = this.pending || this.loading || this.vetoPending;
     const status = this.shown ? this.statusText : '';
     const descendant =
       this.shown && this.active >= 0 && this.view[this.active]
@@ -269,7 +416,11 @@ export abstract class SelectRender extends SelectInput {
             >`
           : nothing
       }
-      <div class="control" @focusout=${this.onFocusOut}>
+      <div
+        class="control"
+        @focusin=${this.onFocusIn}
+        @focusout=${this.onFocusOut}
+      >
         <div class="box">
           ${this.renderTags()}
           <button
@@ -374,7 +525,7 @@ export abstract class SelectRender extends SelectInput {
                 />`
               : nothing
           }
-          ${this.renderSelectAll()}
+          ${this.renderTools()} ${this.renderSelectAll()}
           ${
             this.notice
               ? html`<div part="notice">${this.notice}</div>`
@@ -393,7 +544,10 @@ export abstract class SelectRender extends SelectInput {
                       ? html`<button
                           part="retry"
                           type="button"
-                          @click=${() => this.reload()}
+                          @click=${() =>
+                            this.optionsFrom
+                              ? this.retryChildren()
+                              : this.reload()}
                         >
                           ${this.text('retry')}
                         </button>`
@@ -412,12 +566,14 @@ export abstract class SelectRender extends SelectInput {
             aria-multiselectable=${this.multiple ? 'true' : nothing}
             ?hidden=${!this.shown}
             @scroll=${(event: Event) => {
+              this.onListScroll(event.target as HTMLElement);
               if (this.virtualised)
                 this.scrolled = (event.target as HTMLElement).scrollTop;
             }}
           >
             ${this.renderList()}
           </div>
+          ${this.renderUnavailable()} ${this.renderInspector()}
           <slot name="footer"></slot>
           ${
             this.multiple && this.confirmSelection

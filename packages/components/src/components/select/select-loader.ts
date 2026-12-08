@@ -1,7 +1,7 @@
 /** Fetches the options for a query. Honour `signal` to cancel stale requests. */
 export type WarSelectLoader = (
   query: string,
-  context: { signal: AbortSignal },
+  context: { signal: AbortSignal; sort?: string },
 ) => Promise<readonly unknown[]>;
 
 export interface LoadSettings {
@@ -10,6 +10,8 @@ export interface LoadSettings {
   retryDelay: number;
   timeout: number;
   cache: boolean;
+  /** Sort id handed to a server that orders the results. */
+  sort?: string;
 }
 
 export interface LoadHooks {
@@ -28,7 +30,8 @@ export class SelectRequests {
 
   request(query: string, settings: LoadSettings, wait = 0): void {
     this.cancel();
-    const cached = settings.cache ? this.cache.get(query) : undefined;
+    const key = JSON.stringify([query, settings.sort ?? '']);
+    const cached = settings.cache ? this.cache.get(key) : undefined;
     if (cached) {
       this.hooks.done(query, cached);
       return;
@@ -63,10 +66,15 @@ export class SelectRequests {
           failed(new Error('timeout'));
         }, settings.timeout);
       new Promise<readonly unknown[]>((resolve) =>
-        resolve(settings.loader(query, { signal: own.signal })),
+        resolve(
+          settings.loader(query, {
+            signal: own.signal,
+            ...(settings.sort === undefined ? {} : { sort: settings.sort }),
+          }),
+        ),
       ).then((options) => {
         if (!settle()) return;
-        if (settings.cache) this.cache.set(query, options);
+        if (settings.cache) this.cache.set(key, options);
         this.hooks.done(query, options);
       }, failed);
     };

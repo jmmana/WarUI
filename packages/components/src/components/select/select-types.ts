@@ -4,7 +4,7 @@ export interface WarSelectChangeDetail {
   previousValue: unknown;
   option: unknown;
   previousOption: unknown;
-  reason: 'select' | 'reset' | 'clear' | 'deselect' | 'api';
+  reason: 'select' | 'reset' | 'clear' | 'deselect' | 'api' | 'reorder';
   source: 'pointer' | 'keyboard' | 'programmatic';
   /** Values added by a multiple selection change. */
   added?: unknown[];
@@ -41,3 +41,24 @@ export interface WarSelectOptionState {
 
 /** Value of the row that creates an option from the query. */
 export const CREATE = Symbol('create');
+
+/** What a method did, or why it did nothing. */
+export interface WarSelectResult {
+  ok: boolean;
+  reason?: 'disabled' | 'readonly' | 'vetoed' | 'limit';
+  /** Values that match no option. */
+  notFound?: unknown[];
+  /** Values left out by `maxSelected`. */
+  overflow?: unknown[];
+}
+
+/** Thrown for invalid method arguments. */
+export class WarSelectError extends Error {
+  constructor(
+    readonly code: 'invalid-argument' | 'not-found',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'WarSelectError';
+  }
+}

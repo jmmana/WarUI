@@ -11,7 +11,8 @@ export abstract class SelectInput extends SelectPopup {
     event?: MouseEvent | KeyboardEvent,
   ): void {
     const item = this.view[index];
-    if (!item || item.disabled || this.locked) return;
+    if (!item || this.locked) return;
+    if (item.disabled) return this.reject(item);
     if (item.value === CREATE) return this.createFrom(this.typedQuery, source);
     if (this.multiple) return this.chooseMany(index, source, event);
     const again = this.isSame(item.value, this.getValue());
@@ -27,6 +28,21 @@ export abstract class SelectInput extends SelectPopup {
     if (this.locked || event.isComposing || this.composing) return;
     const { key } = event;
     const inSearch = (event.target as Element).matches('[part=search]');
+    const current = this.shown ? this.view[this.active] : undefined;
+    if (current && event.altKey && event.code === 'KeyP' && this.allowPinning) {
+      event.preventDefault();
+      this.togglePin(current.value);
+      return;
+    }
+    if (
+      current?.section === 'recent' &&
+      this.recentClearable &&
+      key === 'Delete'
+    ) {
+      event.preventDefault();
+      this.removeRecent(current.value);
+      return;
+    }
     if (this.multiple && this.multipleKey(event, inSearch)) {
       event.preventDefault();
       return;
@@ -129,10 +145,20 @@ export abstract class SelectInput extends SelectPopup {
     return false;
   }
 
+  private focused = false;
+
+  protected readonly onFocusIn = (event: FocusEvent): void => {
+    if (this.focused) return;
+    this.focused = true;
+    this.emit('focus', { relatedTarget: event.relatedTarget });
+  };
+
   protected readonly onFocusOut = (event: FocusEvent): void => {
     const next = event.relatedTarget as Node | null;
     if (next && (this.contains(next) || this.renderRoot.contains(next))) return;
     this.touchedState = true;
+    this.focused = false;
+    this.emit('blur', { relatedTarget: next });
     if (this.validateOn === 'blur') this.reveal = true;
     if (next) this.hide('blur');
   };

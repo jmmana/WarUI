@@ -1,3 +1,5 @@
+import type { PropertyDeclarations } from 'lit';
+import type { WarSelectSearchField } from './select-rank.js';
 import { type CSSResultGroup } from 'lit';
 import { forcedColors, reducedMotion } from '../../base/styles.js';
 import { WarElement } from '../../base/war-element.js';
@@ -22,7 +24,7 @@ export abstract class SelectElement extends WarElement {
     mode: 'open',
     delegatesFocus: true,
   };
-  static override properties = {
+  static override properties: PropertyDeclarations = {
     options: { attribute: false },
     value: { attribute: false },
     defaultValue: { attribute: 'default-value' },
@@ -141,6 +143,8 @@ export abstract class SelectElement extends WarElement {
     draft: { state: true },
     creating: { state: true },
     scrolled: { state: true },
+    vetoPending: { state: true },
+    pendingTimeout: { type: Number, attribute: 'pending-timeout' },
   };
 
   static override styles: CSSResultGroup = [
@@ -197,7 +201,7 @@ export abstract class SelectElement extends WarElement {
   declare accentSensitive: boolean;
   declare locale: string | undefined;
   /** Option fields searched, most important first. Defaults to the label. */
-  declare searchFields: readonly WarSelectAccessor[];
+  declare searchFields: readonly (WarSelectAccessor | WarSelectSearchField)[];
   declare fuzzyThreshold: number;
   declare filter: WarSelectFilter | undefined;
   declare noHighlight: boolean;
@@ -245,7 +249,8 @@ export abstract class SelectElement extends WarElement {
   declare tagDisplay: 'chips' | 'summary';
   /** Switches to the summary above this many values. */
   declare summaryThreshold: number;
-  declare tagOrder: 'selection' | 'list';
+  declare tagOrder:
+    'selection' | 'list' | 'label' | ((a: unknown, b: unknown) => number);
   declare tagLabel: ((option: unknown, label: string) => string) | undefined;
   declare renderTag: ((option: unknown, label: string) => unknown) | undefined;
   /** Multiple choices apply with Done and are dropped by Cancel or Escape. */
@@ -287,6 +292,9 @@ export abstract class SelectElement extends WarElement {
   /** Presentation on viewports narrower than `mobileBreakpoint`. */
   declare mobileMode: 'dropdown' | 'sheet' | 'fullscreen';
   declare mobileBreakpoint: number;
+  /** Longest wait for `detail.waitUntil`; 0 waits for ever. */
+  declare pendingTimeout: number;
+  declare protected vetoPending: boolean;
   declare protected notice: string;
   declare protected expandedTags: boolean;
   declare protected created: readonly unknown[];
@@ -307,6 +315,34 @@ export abstract class SelectElement extends WarElement {
   declare protected reveal: boolean;
   declare protected resolved: unknown;
   declare protected formDisabled: boolean;
+
+  private sequence = 0;
+  protected readonly listeners = new Set<
+    [name: string, handler: (event: CustomEvent) => void]
+  >();
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    if (typeof detail === 'object' && detail !== null) {
+      Object.defineProperties(detail, {
+        sequence: { value: ++this.sequence, configurable: true },
+        timestamp: { value: Date.now(), configurable: true },
+      });
+    }
+    const event = new CustomEvent<T>(`war-${name}`, {
+      detail,
+      bubbles: true,
+      composed: true,
+      cancelable: options.cancelable ?? false,
+    });
+    const allowed = this.dispatchEvent(event);
+    for (const [wanted, handler] of this.listeners)
+      if (wanted === '*' || wanted === name) handler(event);
+    return allowed && !event.defaultPrevented;
+  }
 
   protected readonly internals =
     typeof this.attachInternals === 'function'
@@ -417,6 +453,8 @@ export abstract class SelectElement extends WarElement {
       draft: undefined,
       creating: false,
       scrolled: 0,
+      vetoPending: false,
+      pendingTimeout: 0,
       hostLabel: null,
       labelledBy: null,
       describedBy: null,

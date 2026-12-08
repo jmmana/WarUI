@@ -4,10 +4,11 @@ import { collectItems, type Item } from './select-model.js';
 import { filterItems, type SearchSettings } from './select-search.js';
 
 import { CREATE, type WarSelectCloseDetail } from './select-types.js';
-import { SelectValue } from './select-value.js';
+import { weighted } from './select-rank.js';
+import { SelectOrder } from './select-order.js';
 
 /** Internal layer of `war-select`. */
-export abstract class SelectQuery extends SelectValue {
+export abstract class SelectQuery extends SelectOrder {
   abstract hide(reason?: WarSelectCloseDetail['reason']): void;
   abstract show(): void;
   protected readonly requests = new SelectRequests({
@@ -55,7 +56,12 @@ export abstract class SelectQuery extends SelectValue {
       if (this.working.length >= this.maxSelected)
         return this.say(this.text('maxReached', this.maxSelected));
     if (this.canCreate && !this.canCreate(text)) return;
-    if (!this.emit('before-create', { text }, { cancelable: true })) return;
+    const before = { text };
+    let wanted = text;
+    Object.defineProperty(before, 'setText', {
+      value: (next: string) => (wanted = next),
+    });
+    if (!this.emit('before-create', before, { cancelable: true })) return;
     const fail = () => {
       this.creating = false;
       this.say(this.text('createError', text));
@@ -80,7 +86,7 @@ export abstract class SelectQuery extends SelectValue {
         this.creating = false;
         return this.say(error);
       }
-      const option = this.createOption ? this.createOption(text) : text;
+      const option = this.createOption ? this.createOption(wanted) : wanted;
       if (!isThenable(option)) return finish(option);
       this.creating = true;
       void option.then(finish, fail);
@@ -132,17 +138,26 @@ export abstract class SelectQuery extends SelectValue {
         retryDelay: this.retryDelay,
         timeout: this.loadTimeout,
         cache: this.cacheResults,
+        sort: this.sortMode === 'server' ? this.activeSort : undefined,
       },
       wait,
     );
   }
+
+  private searchAbort: AbortController | undefined;
 
   protected setQuery(query: string): void {
     this.typedQuery = query;
     clearTimeout(this.searchTimer);
     const run = () => {
       this.appliedQuery = query;
-      this.emit('search', { query });
+      this.searchAbort?.abort();
+      this.searchAbort = new AbortController();
+      const detail = { query };
+      Object.defineProperty(detail, 'signal', {
+        value: this.searchAbort.signal,
+      });
+      this.emit('search', detail);
       if (this.loader) this.load(query);
       else {
         this.computeView();
@@ -163,7 +178,10 @@ export abstract class SelectQuery extends SelectValue {
       caseSensitive: this.caseSensitive,
       accentSensitive: this.accentSensitive,
       locale: this.locale,
-      fields: this.searchFields,
+      fields: this.searchFields
+        .map(weighted)
+        .filter((field) => field.weight > 0)
+        .map((field) => field.key),
       threshold: this.fuzzyThreshold,
       filter: this.filter,
     };
@@ -171,12 +189,15 @@ export abstract class SelectQuery extends SelectValue {
 
   protected computeView(): void {
     const source =
-      (this.loader ? (this.loaded ?? this.options) : this.options) ?? [];
-    this.items = this.sorted(
-      collectItems(
-        this.created.length ? [...source, ...this.created] : source,
-        this,
-      ),
+      (this.optionsFrom
+        ? this.children_
+        : this.loader
+          ? (this.loaded ?? this.options)
+          : this.options) ?? [];
+    const all = this.created.length ? [...source, ...this.created] : source;
+    const keep = this.view[this.active];
+    this.items = this.applyAvailability(
+      this.sorted(all, collectItems(all, this)),
     );
     if (this.multiple)
       this.known = this.list
@@ -186,10 +207,19 @@ export abstract class SelectQuery extends SelectValue {
       const [item] = collectItems([this.resolved], this);
       if (item) this.remembered = item;
     }
-    if (!this.searching || this.loader) this.view = this.items;
-    else if (this.appliedQuery.length < this.minQueryLength) this.view = [];
-    else this.view = filterItems(this.items, this.appliedQuery, this.settings);
+    const listed = this.visible(this.items);
     const text = this.appliedQuery.trim();
+    const local = this.searching && !this.loader;
+    const pool =
+      local && text && this.searchExcludesDisabled
+        ? listed.filter((item) => !item.disabled)
+        : listed;
+    let found: Item[];
+    if (!local) found = pool;
+    else if (this.appliedQuery.length < this.minQueryLength) found = [];
+    else if (this.searchScorer && text) found = pool;
+    else found = filterItems(pool, this.appliedQuery, this.settings);
+    this.view = this.arrange(found, local ? text : '', this.settings);
     if (
       this.creatable &&
       text &&
@@ -207,19 +237,15 @@ export abstract class SelectQuery extends SelectValue {
           group: '',
         },
       ];
-  }
-
-  /** Orders options and groups with the locale's collation. */
-  protected sorted(items: Item[]): Item[] {
-    if (this.sort === 'none') return items;
-    const collator = new Intl.Collator(this.locale, this.collation);
-    const way = this.sort === 'desc' ? -1 : 1;
-    return [...items].sort(
-      (a, b) =>
-        way *
-        (collator.compare(a.group, b.group) ||
-          collator.compare(a.label, b.label)),
-    );
+    if (this.shown && keep) {
+      const moved = this.resetActiveOnReorder
+        ? this.edge(1)
+        : this.view.findIndex(
+            (item) => item.key === keep.key && item.section === keep.section,
+          );
+      if (this.view[this.active]?.key !== keep.key && moved >= 0)
+        this.active = moved;
+    }
   }
 
   protected resetActive(first: boolean): void {
@@ -234,9 +260,13 @@ export abstract class SelectQuery extends SelectValue {
     return this.next(step === 1 ? -1 : this.view.length, step, false);
   }
 
+  protected reachable(item: Item): boolean {
+    return !item.disabled || this.disabledFocusMode === 'focusable';
+  }
+
   protected next(from: number, step: 1 | -1, wrap = this.wrap): number {
     for (let i = from + step; i >= 0 && i < this.view.length; i += step)
-      if (!this.view[i]!.disabled) return i;
+      if (this.reachable(this.view[i]!)) return i;
     if (wrap) return this.edge(step);
     return from >= 0 && from < this.view.length ? from : -1;
   }

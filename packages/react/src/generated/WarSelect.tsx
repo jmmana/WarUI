@@ -2,12 +2,24 @@
 import '@warlockcode/warui/components/select/war-select';
 import type {
   WarSelectAccessor,
+  WarSelectBoost,
   WarSelectChangeDetail,
   WarSelectCloseDetail,
+  WarSelectComparator,
+  WarSelectContext,
   WarSelectFilter,
+  WarSelectGroupState,
   WarSelectLoader,
   WarSelectMessageOverrides,
   WarSelectOptionState,
+  WarSelectPredicate,
+  WarSelectRecentStorage,
+  WarSelectRule,
+  WarSelectScorer,
+  WarSelectSearchField,
+  WarSelectSection,
+  WarSelectSortChoice,
+  WarSelectTieBreaker,
   WarSelectValidator,
 } from '@warlockcode/warui';
 import {
@@ -20,6 +32,68 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  hasMore?: boolean;
+  scrollEndThreshold?: number;
+  sortBy?: WarSelectAccessor | undefined;
+  sortComparator?: WarSelectComparator | undefined;
+  sortNulls?: 'first' | 'last';
+  groupSort?: 'source' | 'asc' | 'desc' | ((a: string, b: string) => number);
+  sortMode?: 'client' | 'server';
+  disabledPosition?: 'inline' | 'end';
+  selectedFirst?: 'off' | 'open' | 'live';
+  pinnedValues?: readonly unknown[];
+  showPinnedInList?: boolean;
+  allowPinning?: boolean;
+  maxPinned?: number;
+  showRecent?: boolean;
+  recentLimit?: number;
+  recentValues?: readonly unknown[];
+  recentStorage?: 'memory' | 'local' | WarSelectRecentStorage;
+  recentStorageKey?: string;
+  recentClearable?: boolean;
+  sectionOrder?: readonly WarSelectSection[];
+  repeatInSections?: boolean;
+  searchRanking?: 'none' | 'relevance';
+  searchScorer?: WarSelectScorer | undefined;
+  searchMinScore?: number;
+  searchTieBreaker?: WarSelectTieBreaker;
+  searchBoost?: WarSelectBoost | undefined;
+  sortMenu?: readonly WarSelectSortChoice[];
+  activeSort?: string;
+  resetActiveOnReorder?: boolean;
+  reorderableValues?: boolean;
+  isOptionDisabled?: WarSelectPredicate | undefined;
+  isOptionHidden?:
+    ((option: unknown, context: WarSelectContext) => boolean) | undefined;
+  disabledReasonField?: string;
+  disabledReasonDisplay?: 'tooltip' | 'inline' | 'both' | 'none';
+  disabledFocusMode?: 'skip' | 'focusable';
+  hiddenSelectedDisplay?: 'trigger' | 'list' | 'clear';
+  lockDisabledSelected?: boolean;
+  groupStates?: Readonly<Record<string, WarSelectGroupState>>;
+  emptyGroupBehavior?: 'remove' | 'placeholder' | 'keep-header';
+  optionRules?: readonly WarSelectRule[];
+  conflicts?: readonly (readonly [unknown, unknown])[];
+  conflictPolicy?: 'disable' | 'replace';
+  exclusiveBehavior?: 'clear-others' | 'disable-others';
+  requiresPolicy?: 'select' | 'block';
+  formValues?: Readonly<Record<string, unknown>>;
+  watchFields?: readonly string[];
+  parentValue?: unknown;
+  optionsFrom?:
+    | ((parent: unknown) => readonly unknown[] | Promise<readonly unknown[]>)
+    | undefined;
+  onParentChange?: 'clear' | 'keep' | 'first';
+  staleSelectionPolicy?: 'keep' | 'remove' | 'flag';
+  searchExcludesDisabled?: boolean;
+  showUnavailableToggle?: boolean;
+  resolveAvailability?:
+    | ((
+        values: readonly unknown[],
+      ) => Promise<ReadonlyMap<unknown, string | undefined>>)
+    | undefined;
+  availabilityTtl?: number;
+  devInspector?: boolean;
   options?: readonly unknown[];
   value?: unknown;
   defaultValue?: unknown;
@@ -54,7 +128,7 @@ type NativeElement = HTMLElement & {
   caseSensitive?: boolean;
   accentSensitive?: boolean;
   locale?: string | undefined;
-  searchFields?: readonly WarSelectAccessor[];
+  searchFields?: readonly (WarSelectAccessor | WarSelectSearchField)[];
   fuzzyThreshold?: number;
   filter?: WarSelectFilter | undefined;
   noHighlight?: boolean;
@@ -92,7 +166,8 @@ type NativeElement = HTMLElement & {
   maxTags?: number;
   tagDisplay?: 'chips' | 'summary';
   summaryThreshold?: number;
-  tagOrder?: 'selection' | 'list';
+  tagOrder?:
+    'selection' | 'list' | 'label' | ((a: unknown, b: unknown) => number);
   tagLabel?: ((option: unknown, label: string) => string) | undefined;
   renderTag?: ((option: unknown, label: string) => unknown) | undefined;
   confirmSelection?: boolean;
@@ -125,10 +200,66 @@ type NativeElement = HTMLElement & {
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
+  pendingTimeout?: number;
 };
 
 export interface WarSelectProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'hasMore'
+  | 'scrollEndThreshold'
+  | 'sortBy'
+  | 'sortComparator'
+  | 'sortNulls'
+  | 'groupSort'
+  | 'sortMode'
+  | 'disabledPosition'
+  | 'selectedFirst'
+  | 'pinnedValues'
+  | 'showPinnedInList'
+  | 'allowPinning'
+  | 'maxPinned'
+  | 'showRecent'
+  | 'recentLimit'
+  | 'recentValues'
+  | 'recentStorage'
+  | 'recentStorageKey'
+  | 'recentClearable'
+  | 'sectionOrder'
+  | 'repeatInSections'
+  | 'searchRanking'
+  | 'searchScorer'
+  | 'searchMinScore'
+  | 'searchTieBreaker'
+  | 'searchBoost'
+  | 'sortMenu'
+  | 'activeSort'
+  | 'resetActiveOnReorder'
+  | 'reorderableValues'
+  | 'isOptionDisabled'
+  | 'isOptionHidden'
+  | 'disabledReasonField'
+  | 'disabledReasonDisplay'
+  | 'disabledFocusMode'
+  | 'hiddenSelectedDisplay'
+  | 'lockDisabledSelected'
+  | 'groupStates'
+  | 'emptyGroupBehavior'
+  | 'optionRules'
+  | 'conflicts'
+  | 'conflictPolicy'
+  | 'exclusiveBehavior'
+  | 'requiresPolicy'
+  | 'formValues'
+  | 'watchFields'
+  | 'parentValue'
+  | 'optionsFrom'
+  | 'onParentChange'
+  | 'staleSelectionPolicy'
+  | 'searchExcludesDisabled'
+  | 'showUnavailableToggle'
+  | 'resolveAvailability'
+  | 'availabilityTtl'
+  | 'devInspector'
   | 'options'
   | 'value'
   | 'defaultValue'
@@ -227,9 +358,26 @@ export interface WarSelectProps extends Omit<
   | 'density'
   | 'mobileMode'
   | 'mobileBreakpoint'
+  | 'pendingTimeout'
   | 'onBeforeRemove'
   | 'onBeforeCreate'
   | 'onCreate'
+  | 'onRemove'
+  | 'onFocus'
+  | 'onBlur'
+  | 'onScrollEnd'
+  | 'onHighlightChange'
+  | 'onReady'
+  | 'onDestroy'
+  | 'onSelectionRejected'
+  | 'onSelectionReplaced'
+  | 'onOptionStateChange'
+  | 'onDependencyChange'
+  | 'onAvailabilityResolved'
+  | 'onRecentChange'
+  | 'onPinChange'
+  | 'onSortChange'
+  | 'onReorder'
   | 'onChange'
   | 'onBeforeChange'
   | 'onBeforeOpen'
@@ -240,6 +388,68 @@ export interface WarSelectProps extends Omit<
   | 'onLoad'
   | 'onLoadError'
 > {
+  hasMore?: boolean;
+  scrollEndThreshold?: number;
+  sortBy?: WarSelectAccessor | undefined;
+  sortComparator?: WarSelectComparator | undefined;
+  sortNulls?: 'first' | 'last';
+  groupSort?: 'source' | 'asc' | 'desc' | ((a: string, b: string) => number);
+  sortMode?: 'client' | 'server';
+  disabledPosition?: 'inline' | 'end';
+  selectedFirst?: 'off' | 'open' | 'live';
+  pinnedValues?: readonly unknown[];
+  showPinnedInList?: boolean;
+  allowPinning?: boolean;
+  maxPinned?: number;
+  showRecent?: boolean;
+  recentLimit?: number;
+  recentValues?: readonly unknown[];
+  recentStorage?: 'memory' | 'local' | WarSelectRecentStorage;
+  recentStorageKey?: string;
+  recentClearable?: boolean;
+  sectionOrder?: readonly WarSelectSection[];
+  repeatInSections?: boolean;
+  searchRanking?: 'none' | 'relevance';
+  searchScorer?: WarSelectScorer | undefined;
+  searchMinScore?: number;
+  searchTieBreaker?: WarSelectTieBreaker;
+  searchBoost?: WarSelectBoost | undefined;
+  sortMenu?: readonly WarSelectSortChoice[];
+  activeSort?: string;
+  resetActiveOnReorder?: boolean;
+  reorderableValues?: boolean;
+  isOptionDisabled?: WarSelectPredicate | undefined;
+  isOptionHidden?:
+    ((option: unknown, context: WarSelectContext) => boolean) | undefined;
+  disabledReasonField?: string;
+  disabledReasonDisplay?: 'tooltip' | 'inline' | 'both' | 'none';
+  disabledFocusMode?: 'skip' | 'focusable';
+  hiddenSelectedDisplay?: 'trigger' | 'list' | 'clear';
+  lockDisabledSelected?: boolean;
+  groupStates?: Readonly<Record<string, WarSelectGroupState>>;
+  emptyGroupBehavior?: 'remove' | 'placeholder' | 'keep-header';
+  optionRules?: readonly WarSelectRule[];
+  conflicts?: readonly (readonly [unknown, unknown])[];
+  conflictPolicy?: 'disable' | 'replace';
+  exclusiveBehavior?: 'clear-others' | 'disable-others';
+  requiresPolicy?: 'select' | 'block';
+  formValues?: Readonly<Record<string, unknown>>;
+  watchFields?: readonly string[];
+  parentValue?: unknown;
+  optionsFrom?:
+    | ((parent: unknown) => readonly unknown[] | Promise<readonly unknown[]>)
+    | undefined;
+  onParentChange?: 'clear' | 'keep' | 'first';
+  staleSelectionPolicy?: 'keep' | 'remove' | 'flag';
+  searchExcludesDisabled?: boolean;
+  showUnavailableToggle?: boolean;
+  resolveAvailability?:
+    | ((
+        values: readonly unknown[],
+      ) => Promise<ReadonlyMap<unknown, string | undefined>>)
+    | undefined;
+  availabilityTtl?: number;
+  devInspector?: boolean;
   options?: readonly unknown[];
   value?: unknown;
   defaultValue?: unknown;
@@ -274,7 +484,7 @@ export interface WarSelectProps extends Omit<
   caseSensitive?: boolean;
   accentSensitive?: boolean;
   locale?: string | undefined;
-  searchFields?: readonly WarSelectAccessor[];
+  searchFields?: readonly (WarSelectAccessor | WarSelectSearchField)[];
   fuzzyThreshold?: number;
   filter?: WarSelectFilter | undefined;
   noHighlight?: boolean;
@@ -312,7 +522,8 @@ export interface WarSelectProps extends Omit<
   maxTags?: number;
   tagDisplay?: 'chips' | 'summary';
   summaryThreshold?: number;
-  tagOrder?: 'selection' | 'list';
+  tagOrder?:
+    'selection' | 'list' | 'label' | ((a: unknown, b: unknown) => number);
   tagLabel?: ((option: unknown, label: string) => string) | undefined;
   renderTag?: ((option: unknown, label: string) => unknown) | undefined;
   confirmSelection?: boolean;
@@ -345,11 +556,38 @@ export interface WarSelectProps extends Omit<
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
+  pendingTimeout?: number;
   onBeforeRemove?: (
     event: CustomEvent<{ value: unknown; option: unknown }>,
   ) => void;
   onBeforeCreate?: (event: CustomEvent<{ text: string }>) => void;
   onCreate?: (event: CustomEvent<{ value: unknown; option: unknown }>) => void;
+  onRemove?: (
+    event: CustomEvent<{ value: unknown; option: unknown; method: string }>,
+  ) => void;
+  onFocus?: (event: CustomEvent<{ relatedTarget: EventTarget | null }>) => void;
+  onBlur?: (event: CustomEvent<{ relatedTarget: EventTarget | null }>) => void;
+  onScrollEnd?: (event: CustomEvent<{ page: number }>) => void;
+  onHighlightChange?: (event: CustomEvent<{ value: unknown }>) => void;
+  onReady?: (event: CustomEvent<void>) => void;
+  onDestroy?: (event: CustomEvent<void>) => void;
+  onSelectionRejected?: (
+    event: CustomEvent<{ value: unknown; reason: string }>,
+  ) => void;
+  onSelectionReplaced?: (
+    event: CustomEvent<{ value: unknown; replaced: unknown[] }>,
+  ) => void;
+  onOptionStateChange?: (event: CustomEvent<{ value: unknown }>) => void;
+  onDependencyChange?: (
+    event: CustomEvent<{ parent: unknown; count: number }>,
+  ) => void;
+  onAvailabilityResolved?: (event: CustomEvent<{ count: number }>) => void;
+  onRecentChange?: (event: CustomEvent<{ values: unknown[] }>) => void;
+  onPinChange?: (event: CustomEvent<{ values: unknown[] }>) => void;
+  onSortChange?: (event: CustomEvent<{ id: string }>) => void;
+  onReorder?: (
+    event: CustomEvent<{ value: unknown; from: number; to: number }>,
+  ) => void;
   onChange?: (event: CustomEvent<WarSelectChangeDetail>) => void;
   onBeforeChange?: (event: CustomEvent<WarSelectChangeDetail>) => void;
   onBeforeOpen?: (event: CustomEvent<void>) => void;
@@ -364,6 +602,61 @@ export interface WarSelectProps extends Omit<
 export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
   function WarSelect(
     {
+      hasMore,
+      scrollEndThreshold,
+      sortBy,
+      sortComparator,
+      sortNulls,
+      groupSort,
+      sortMode,
+      disabledPosition,
+      selectedFirst,
+      pinnedValues,
+      showPinnedInList,
+      allowPinning,
+      maxPinned,
+      showRecent,
+      recentLimit,
+      recentValues,
+      recentStorage,
+      recentStorageKey,
+      recentClearable,
+      sectionOrder,
+      repeatInSections,
+      searchRanking,
+      searchScorer,
+      searchMinScore,
+      searchTieBreaker,
+      searchBoost,
+      sortMenu,
+      activeSort,
+      resetActiveOnReorder,
+      reorderableValues,
+      isOptionDisabled,
+      isOptionHidden,
+      disabledReasonField,
+      disabledReasonDisplay,
+      disabledFocusMode,
+      hiddenSelectedDisplay,
+      lockDisabledSelected,
+      groupStates,
+      emptyGroupBehavior,
+      optionRules,
+      conflicts,
+      conflictPolicy,
+      exclusiveBehavior,
+      requiresPolicy,
+      formValues,
+      watchFields,
+      parentValue,
+      optionsFrom,
+      onParentChange,
+      staleSelectionPolicy,
+      searchExcludesDisabled,
+      showUnavailableToggle,
+      resolveAvailability,
+      availabilityTtl,
+      devInspector,
       options,
       value,
       defaultValue,
@@ -462,9 +755,26 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       density,
       mobileMode,
       mobileBreakpoint,
+      pendingTimeout,
       onBeforeRemove,
       onBeforeCreate,
       onCreate,
+      onRemove,
+      onFocus,
+      onBlur,
+      onScrollEnd,
+      onHighlightChange,
+      onReady,
+      onDestroy,
+      onSelectionRejected,
+      onSelectionReplaced,
+      onOptionStateChange,
+      onDependencyChange,
+      onAvailabilityResolved,
+      onRecentChange,
+      onPinChange,
+      onSortChange,
+      onReorder,
       onChange,
       onBeforeChange,
       onBeforeOpen,
@@ -484,6 +794,81 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (hasMore !== undefined) node.hasMore = hasMore;
+      if (scrollEndThreshold !== undefined)
+        node.scrollEndThreshold = scrollEndThreshold;
+      if (sortBy !== undefined) node.sortBy = sortBy;
+      if (sortComparator !== undefined) node.sortComparator = sortComparator;
+      if (sortNulls !== undefined) node.sortNulls = sortNulls;
+      if (groupSort !== undefined) node.groupSort = groupSort;
+      if (sortMode !== undefined) node.sortMode = sortMode;
+      if (disabledPosition !== undefined)
+        node.disabledPosition = disabledPosition;
+      if (selectedFirst !== undefined) node.selectedFirst = selectedFirst;
+      if (pinnedValues !== undefined) node.pinnedValues = pinnedValues;
+      if (showPinnedInList !== undefined)
+        node.showPinnedInList = showPinnedInList;
+      if (allowPinning !== undefined) node.allowPinning = allowPinning;
+      if (maxPinned !== undefined) node.maxPinned = maxPinned;
+      if (showRecent !== undefined) node.showRecent = showRecent;
+      if (recentLimit !== undefined) node.recentLimit = recentLimit;
+      if (recentValues !== undefined) node.recentValues = recentValues;
+      if (recentStorage !== undefined) node.recentStorage = recentStorage;
+      if (recentStorageKey !== undefined)
+        node.recentStorageKey = recentStorageKey;
+      if (recentClearable !== undefined) node.recentClearable = recentClearable;
+      if (sectionOrder !== undefined) node.sectionOrder = sectionOrder;
+      if (repeatInSections !== undefined)
+        node.repeatInSections = repeatInSections;
+      if (searchRanking !== undefined) node.searchRanking = searchRanking;
+      if (searchScorer !== undefined) node.searchScorer = searchScorer;
+      if (searchMinScore !== undefined) node.searchMinScore = searchMinScore;
+      if (searchTieBreaker !== undefined)
+        node.searchTieBreaker = searchTieBreaker;
+      if (searchBoost !== undefined) node.searchBoost = searchBoost;
+      if (sortMenu !== undefined) node.sortMenu = sortMenu;
+      if (activeSort !== undefined) node.activeSort = activeSort;
+      if (resetActiveOnReorder !== undefined)
+        node.resetActiveOnReorder = resetActiveOnReorder;
+      if (reorderableValues !== undefined)
+        node.reorderableValues = reorderableValues;
+      if (isOptionDisabled !== undefined)
+        node.isOptionDisabled = isOptionDisabled;
+      if (isOptionHidden !== undefined) node.isOptionHidden = isOptionHidden;
+      if (disabledReasonField !== undefined)
+        node.disabledReasonField = disabledReasonField;
+      if (disabledReasonDisplay !== undefined)
+        node.disabledReasonDisplay = disabledReasonDisplay;
+      if (disabledFocusMode !== undefined)
+        node.disabledFocusMode = disabledFocusMode;
+      if (hiddenSelectedDisplay !== undefined)
+        node.hiddenSelectedDisplay = hiddenSelectedDisplay;
+      if (lockDisabledSelected !== undefined)
+        node.lockDisabledSelected = lockDisabledSelected;
+      if (groupStates !== undefined) node.groupStates = groupStates;
+      if (emptyGroupBehavior !== undefined)
+        node.emptyGroupBehavior = emptyGroupBehavior;
+      if (optionRules !== undefined) node.optionRules = optionRules;
+      if (conflicts !== undefined) node.conflicts = conflicts;
+      if (conflictPolicy !== undefined) node.conflictPolicy = conflictPolicy;
+      if (exclusiveBehavior !== undefined)
+        node.exclusiveBehavior = exclusiveBehavior;
+      if (requiresPolicy !== undefined) node.requiresPolicy = requiresPolicy;
+      if (formValues !== undefined) node.formValues = formValues;
+      if (watchFields !== undefined) node.watchFields = watchFields;
+      if (parentValue !== undefined) node.parentValue = parentValue;
+      if (optionsFrom !== undefined) node.optionsFrom = optionsFrom;
+      if (onParentChange !== undefined) node.onParentChange = onParentChange;
+      if (staleSelectionPolicy !== undefined)
+        node.staleSelectionPolicy = staleSelectionPolicy;
+      if (searchExcludesDisabled !== undefined)
+        node.searchExcludesDisabled = searchExcludesDisabled;
+      if (showUnavailableToggle !== undefined)
+        node.showUnavailableToggle = showUnavailableToggle;
+      if (resolveAvailability !== undefined)
+        node.resolveAvailability = resolveAvailability;
+      if (availabilityTtl !== undefined) node.availabilityTtl = availabilityTtl;
+      if (devInspector !== undefined) node.devInspector = devInspector;
       if (options !== undefined) node.options = options;
       if (value !== undefined) node.value = value;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
@@ -590,6 +975,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (mobileMode !== undefined) node.mobileMode = mobileMode;
       if (mobileBreakpoint !== undefined)
         node.mobileBreakpoint = mobileBreakpoint;
+      if (pendingTimeout !== undefined) node.pendingTimeout = pendingTimeout;
       const handleonBeforeRemove = (event: Event) => {
         onBeforeRemove?.(
           event as CustomEvent<{ value: unknown; option: unknown }>,
@@ -604,6 +990,96 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         onCreate?.(event as CustomEvent<{ value: unknown; option: unknown }>);
       };
       node.addEventListener('war-create', handleonCreate);
+      const handleonRemove = (event: Event) => {
+        onRemove?.(
+          event as CustomEvent<{
+            value: unknown;
+            option: unknown;
+            method: string;
+          }>,
+        );
+      };
+      node.addEventListener('war-remove', handleonRemove);
+      const handleonFocus = (event: Event) => {
+        onFocus?.(event as CustomEvent<{ relatedTarget: EventTarget | null }>);
+      };
+      node.addEventListener('war-focus', handleonFocus);
+      const handleonBlur = (event: Event) => {
+        onBlur?.(event as CustomEvent<{ relatedTarget: EventTarget | null }>);
+      };
+      node.addEventListener('war-blur', handleonBlur);
+      const handleonScrollEnd = (event: Event) => {
+        onScrollEnd?.(event as CustomEvent<{ page: number }>);
+      };
+      node.addEventListener('war-scroll-end', handleonScrollEnd);
+      const handleonHighlightChange = (event: Event) => {
+        onHighlightChange?.(event as CustomEvent<{ value: unknown }>);
+      };
+      node.addEventListener('war-highlight-change', handleonHighlightChange);
+      const handleonReady = (event: Event) => {
+        onReady?.(event as CustomEvent<void>);
+      };
+      node.addEventListener('war-ready', handleonReady);
+      const handleonDestroy = (event: Event) => {
+        onDestroy?.(event as CustomEvent<void>);
+      };
+      node.addEventListener('war-destroy', handleonDestroy);
+      const handleonSelectionRejected = (event: Event) => {
+        onSelectionRejected?.(
+          event as CustomEvent<{ value: unknown; reason: string }>,
+        );
+      };
+      node.addEventListener(
+        'war-selection-rejected',
+        handleonSelectionRejected,
+      );
+      const handleonSelectionReplaced = (event: Event) => {
+        onSelectionReplaced?.(
+          event as CustomEvent<{ value: unknown; replaced: unknown[] }>,
+        );
+      };
+      node.addEventListener(
+        'war-selection-replaced',
+        handleonSelectionReplaced,
+      );
+      const handleonOptionStateChange = (event: Event) => {
+        onOptionStateChange?.(event as CustomEvent<{ value: unknown }>);
+      };
+      node.addEventListener(
+        'war-option-state-change',
+        handleonOptionStateChange,
+      );
+      const handleonDependencyChange = (event: Event) => {
+        onDependencyChange?.(
+          event as CustomEvent<{ parent: unknown; count: number }>,
+        );
+      };
+      node.addEventListener('war-dependency-change', handleonDependencyChange);
+      const handleonAvailabilityResolved = (event: Event) => {
+        onAvailabilityResolved?.(event as CustomEvent<{ count: number }>);
+      };
+      node.addEventListener(
+        'war-availability-resolved',
+        handleonAvailabilityResolved,
+      );
+      const handleonRecentChange = (event: Event) => {
+        onRecentChange?.(event as CustomEvent<{ values: unknown[] }>);
+      };
+      node.addEventListener('war-recent-change', handleonRecentChange);
+      const handleonPinChange = (event: Event) => {
+        onPinChange?.(event as CustomEvent<{ values: unknown[] }>);
+      };
+      node.addEventListener('war-pin-change', handleonPinChange);
+      const handleonSortChange = (event: Event) => {
+        onSortChange?.(event as CustomEvent<{ id: string }>);
+      };
+      node.addEventListener('war-sort-change', handleonSortChange);
+      const handleonReorder = (event: Event) => {
+        onReorder?.(
+          event as CustomEvent<{ value: unknown; from: number; to: number }>,
+        );
+      };
+      node.addEventListener('war-reorder', handleonReorder);
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<WarSelectChangeDetail>);
         if (value !== undefined) node.value = value;
@@ -645,6 +1121,40 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         node.removeEventListener('war-before-remove', handleonBeforeRemove);
         node.removeEventListener('war-before-create', handleonBeforeCreate);
         node.removeEventListener('war-create', handleonCreate);
+        node.removeEventListener('war-remove', handleonRemove);
+        node.removeEventListener('war-focus', handleonFocus);
+        node.removeEventListener('war-blur', handleonBlur);
+        node.removeEventListener('war-scroll-end', handleonScrollEnd);
+        node.removeEventListener(
+          'war-highlight-change',
+          handleonHighlightChange,
+        );
+        node.removeEventListener('war-ready', handleonReady);
+        node.removeEventListener('war-destroy', handleonDestroy);
+        node.removeEventListener(
+          'war-selection-rejected',
+          handleonSelectionRejected,
+        );
+        node.removeEventListener(
+          'war-selection-replaced',
+          handleonSelectionReplaced,
+        );
+        node.removeEventListener(
+          'war-option-state-change',
+          handleonOptionStateChange,
+        );
+        node.removeEventListener(
+          'war-dependency-change',
+          handleonDependencyChange,
+        );
+        node.removeEventListener(
+          'war-availability-resolved',
+          handleonAvailabilityResolved,
+        );
+        node.removeEventListener('war-recent-change', handleonRecentChange);
+        node.removeEventListener('war-pin-change', handleonPinChange);
+        node.removeEventListener('war-sort-change', handleonSortChange);
+        node.removeEventListener('war-reorder', handleonReorder);
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-before-change', handleonBeforeChange);
         node.removeEventListener('war-before-open', handleonBeforeOpen);

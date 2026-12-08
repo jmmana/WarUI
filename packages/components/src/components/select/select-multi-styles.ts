@@ -148,4 +148,34 @@ export const selectMultiStyles = css`
     max-block-size: none;
     -webkit-overflow-scrolling: touch;
   }
+
+  [part='reason'] {
+    display: block;
+    font-size: 0.85em;
+    opacity: 0.75;
+  }
+  [part='pin'],
+  [part='recent-remove'] {
+    margin-inline-start: auto;
+    padding-inline: 0.5em;
+    cursor: pointer;
+  }
+  [part='sort-menu'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+  }
+  [part='sort-menu'] [aria-pressed='true'] {
+    font-weight: 700;
+  }
+  [part='unavailable'],
+  [part='group-empty'],
+  [part='inspector'] {
+    padding: 4px 8px;
+    font-size: 0.85em;
+  }
+  [part='inspector'] {
+    white-space: pre-wrap;
+  }
 `;

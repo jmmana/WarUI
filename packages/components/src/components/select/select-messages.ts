@@ -26,6 +26,27 @@ export interface WarSelectMessages {
   createError: string;
   tooShort: string;
   tooLong: string;
+  pinnedSection: string;
+  recentSection: string;
+  selectedSection: string;
+  allSection: string;
+  pin: string;
+  unpin: string;
+  pinLimit: string;
+  clearRecent: string;
+  removeRecent: string;
+  sortMenu: string;
+  moved: string;
+  incompatible: string;
+  requiredBy: string;
+  requires: string;
+  unavailable: string;
+  parentEmpty: string;
+  groupEmpty: string;
+  showUnavailable: string;
+  unavailableCount: string;
+  stale: string;
+  checking: string;
 }
 
 /** A text, plural forms keyed by `Intl.PluralRules`, or a function. */
@@ -65,6 +86,27 @@ export const defaultMessages: WarSelectMessages = {
   createError: 'Could not create "{label}"',
   tooShort: 'Type at least {count} characters to create',
   tooLong: 'At most {count} characters',
+  pinnedSection: 'Pinned',
+  recentSection: 'Recent',
+  selectedSection: 'Selected',
+  allSection: 'All',
+  pin: 'Pin {label}',
+  unpin: 'Unpin {label}',
+  pinLimit: 'At most {count} pinned options',
+  clearRecent: 'Clear recent',
+  removeRecent: 'Remove {label} from recent',
+  sortMenu: 'Sort options',
+  moved: '{label} moved',
+  incompatible: 'Incompatible with {label}',
+  requiredBy: 'Required by {label}',
+  requires: 'Requires {label}',
+  unavailable: 'Unavailable',
+  parentEmpty: 'Choose the parent field first',
+  groupEmpty: 'No available options',
+  showUnavailable: 'Show unavailable',
+  unavailableCount: '{count} unavailable',
+  stale: 'The selection is no longer available',
+  checking: 'Checking availability…',
 };
 
 export function format(
