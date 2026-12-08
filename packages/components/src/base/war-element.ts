@@ -26,8 +26,10 @@ export abstract class WarElement extends LitElement {
 
   /** Returns the current CSS direction, including the inherited direction. */
   protected get direction(): 'ltr' | 'rtl' {
-    return this.ownerDocument.defaultView?.getComputedStyle(this).direction ===
-      'rtl'
+    // Optional call: a pending update can run after a test environment has
+    // removed the DOM globals.
+    return this.ownerDocument.defaultView?.getComputedStyle?.(this)
+      .direction === 'rtl'
       ? 'rtl'
       : 'ltr';
   }

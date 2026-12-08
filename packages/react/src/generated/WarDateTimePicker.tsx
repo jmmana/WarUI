@@ -64,6 +64,11 @@ type NativeElement = HTMLElement & {
   normalizeOnReceive?: boolean;
   adapter?: object | string | undefined;
   parseValue?: ((raw: unknown) => unknown) | undefined;
+  valueFormat?: string | undefined;
+  openOnFocus?: boolean | undefined;
+  mask?: boolean | undefined;
+  lenient?: boolean | undefined;
+  partialDateCompletion?: boolean | undefined;
   serializeValue?: ((value: unknown) => unknown) | undefined;
   referenceDate?: Date | number | undefined;
   defaultTime?: string | undefined;
@@ -352,6 +357,11 @@ export interface WarDateTimePickerProps extends Omit<
   | 'normalizeOnReceive'
   | 'adapter'
   | 'parseValue'
+  | 'valueFormat'
+  | 'openOnFocus'
+  | 'mask'
+  | 'lenient'
+  | 'partialDateCompletion'
   | 'serializeValue'
   | 'referenceDate'
   | 'defaultTime'
@@ -615,6 +625,11 @@ export interface WarDateTimePickerProps extends Omit<
   normalizeOnReceive?: boolean;
   adapter?: object | string | undefined;
   parseValue?: ((raw: unknown) => unknown) | undefined;
+  valueFormat?: string | undefined;
+  openOnFocus?: boolean | undefined;
+  mask?: boolean | undefined;
+  lenient?: boolean | undefined;
+  partialDateCompletion?: boolean | undefined;
   serializeValue?: ((value: unknown) => unknown) | undefined;
   referenceDate?: Date | number | undefined;
   defaultTime?: string | undefined;
@@ -939,6 +954,11 @@ export const WarDateTimePicker = forwardRef<
     normalizeOnReceive,
     adapter,
     parseValue,
+    valueFormat,
+    openOnFocus,
+    mask,
+    lenient,
+    partialDateCompletion,
     serializeValue,
     referenceDate,
     defaultTime,
@@ -1195,6 +1215,12 @@ export const WarDateTimePicker = forwardRef<
       node.normalizeOnReceive = normalizeOnReceive;
     if (adapter !== undefined) node.adapter = adapter;
     if (parseValue !== undefined) node.parseValue = parseValue;
+    if (valueFormat !== undefined) node.valueFormat = valueFormat;
+    if (openOnFocus !== undefined) node.openOnFocus = openOnFocus;
+    if (mask !== undefined) node.mask = mask;
+    if (lenient !== undefined) node.lenient = lenient;
+    if (partialDateCompletion !== undefined)
+      node.partialDateCompletion = partialDateCompletion;
     if (serializeValue !== undefined) node.serializeValue = serializeValue;
     if (referenceDate !== undefined) node.referenceDate = referenceDate;
     if (defaultTime !== undefined) node.defaultTime = defaultTime;
