@@ -233,7 +233,10 @@ export class WarWindowManager extends EventTarget {
     container: Element = document.body,
   ): WarWindow {
     const template = typeof name === 'string' ? this.templates.get(name) : name;
-    if (!template) throw new Error(`Unknown window template: ${typeof name === 'string' ? name : 'none'}`);
+    if (!template)
+      throw new Error(
+        `Unknown window template: ${typeof name === 'string' ? name : 'none'}`,
+      );
     const element = document.createElement('war-window');
     const { content, ...properties } = template;
     Object.assign(element, properties);
