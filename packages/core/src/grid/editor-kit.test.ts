@@ -111,7 +111,7 @@ describe('editor kit (GRID-A14)', () => {
       batch.updated.length,
       batch.deleted.length,
     ]).toEqual([1, 1, 1]);
-    expect(await store.saveAll(async () => ['1'])).toEqual(['1']);
+    expect(await store.saveAll(() => Promise.resolve(['1']))).toEqual(['1']);
     expect(store.isDirty('1', 'name')).toBe(true);
     expect(store.rows()).toHaveLength(2);
     expect(store.clone('1', ['age'])).toEqual({ name: 'Al' });
@@ -138,16 +138,16 @@ describe('editor kit (GRID-A14)', () => {
     const settings = { rollback, onState: (s: string) => void states.push(s) };
     await saveEditChange(
       change,
-      async () => Promise.reject(new Error('no')),
+      () => Promise.reject(new Error('no')),
       settings,
     );
-    await saveEditChange(change, async () => ({ conflict: 3 }), settings);
+    await saveEditChange(change, () => Promise.resolve({ conflict: 3 }), settings);
     expect(rollback).toHaveBeenCalledWith(change);
     expect(states).toEqual(['pending', 'error', 'pending', 'conflict']);
   });
   it('F11/F43/F52 debounces and cancels suggestion requests', async () => {
     vi.useFakeTimers();
-    const fetch = vi.fn(async (q: string) => [q]);
+    const fetch = vi.fn((q: string) => Promise.resolve([q]));
     const seen: unknown[] = [];
     const loader = createSuggestionLoader(fetch, {
       debounceMs: 10,
