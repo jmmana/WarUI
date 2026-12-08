@@ -66,7 +66,12 @@ function sourceOf(frame: Framework, code: string): string {
 function decorate(
   chart: WarBarChart,
   target: HTMLElement,
-  extras: { onEvent?: unknown; actions?: unknown; resizable?: unknown },
+  extras: {
+    onEvent?: unknown;
+    actions?: unknown;
+    resizable?: unknown;
+    buttons?: unknown;
+  },
 ): void {
   const page = target.ownerDocument;
   if (extras.resizable) {
@@ -85,6 +90,16 @@ function decorate(
     button.type = 'button';
     button.textContent = text;
     button.addEventListener('click', () => chart[method](key ?? []));
+    target.append(button);
+  }
+  for (const [text, run] of (extras.buttons ?? []) as [
+    string,
+    (chart: WarBarChart) => void,
+  ][]) {
+    const button = page.createElement('button');
+    button.type = 'button';
+    button.textContent = text;
+    button.addEventListener('click', () => run(chart));
     target.append(button);
   }
   if (typeof extras.onEvent !== 'string') return;
@@ -114,7 +129,8 @@ export function barChartExample(demo: {
       controls: [],
       render(target) {
         const chart = create(target.ownerDocument, '') as WarBarChart;
-        const { style, onEvent, actions, resizable, ...rest } = props ?? {};
+        const { style, onEvent, actions, resizable, buttons, ...rest } =
+          props ?? {};
         for (const [name, value] of Object.entries(style ?? {}))
           chart.style.setProperty(name, String(value));
         Object.assign(chart, {
@@ -125,9 +141,44 @@ export function barChartExample(demo: {
           ...rest,
         });
         chart.style.width = '100%';
-        decorate(chart, target, { onEvent, actions, resizable });
+        decorate(chart, target, { onEvent, actions, resizable, buttons });
       },
     },
     (frame) => sourceOf(frame, code),
   );
 }
+
+/** Many categories, for zoom, scroll and large-data demos. */
+export const days = Array.from({ length: 36 }, (_, i) => ({
+  month: `D${i + 1}`,
+  sales: 20 + ((i * 37) % 80) + (i > 23 ? 60 : 0),
+  costs: 10 + ((i * 17) % 40),
+}));
+
+/** Region, country and city hierarchy. */
+export const regions = [
+  {
+    month: 'Europe',
+    sales: 90,
+    children: [
+      {
+        month: 'Spain',
+        sales: 50,
+        children: [
+          { month: 'Madrid', sales: 30 },
+          { month: 'Sevilla', sales: 20 },
+        ],
+      },
+      { month: 'France', sales: 40 },
+    ],
+  },
+  {
+    month: 'America',
+    sales: 120,
+    children: [
+      { month: 'Peru', sales: 45 },
+      { month: 'Chile', sales: 75 },
+    ],
+  },
+  { month: 'Asia', sales: 60 },
+];

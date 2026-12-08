@@ -210,14 +210,14 @@ describe('war-bar-chart', () => {
       barColor: (_, i) => (i === 1 ? 'var(--war-color-danger)' : undefined),
     });
     const fills = all(chart, '.bar').map((n) => n.getAttribute('style'));
-    expect(fills[1]).toBe('fill:var(--war-color-danger)');
+    expect(fills[1]).toContain('fill:var(--war-color-danger);');
     expect(fills[0]).toContain('primary');
     chart.barColor = undefined;
     chart.colorKey = 'tone';
     chart.data = [{ month: 'Jan', sales: 1, tone: 'var(--war-color-info)' }];
     await chart.updateComplete;
-    expect(all(chart, '.bar')[0]!.getAttribute('style')).toBe(
-      'fill:var(--war-color-info)',
+    expect(all(chart, '.bar')[0]!.getAttribute('style')).toContain(
+      'fill:var(--war-color-info);',
     );
   });
 

@@ -1,0 +1,130 @@
+/** Locale, direction and message catalogs of `war-bar-chart`. */
+import type { WarBarChartMessages } from './bar-chart-types.js';
+
+export const english: WarBarChartMessages = {
+  all: 'All',
+  back: 'Back',
+  breadcrumb: 'Drill path',
+  drilled: {
+    one: 'Showing {name}, {count} item',
+    other: 'Showing {name}, {count} items',
+  },
+  drilledUp: 'Back to {name}',
+  loading: 'Loading',
+  loadError: 'Could not load.',
+  retry: 'Retry',
+  scrollbar: 'Visible categories',
+  zoomHint: 'Hold Control and scroll to zoom',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  reset: 'Reset zoom',
+  previous: 'Previous view',
+  next: 'Next view',
+  showTable: 'Show data table',
+  hideTable: 'Hide data table',
+  png: 'PNG',
+  svg: 'SVG',
+  csv: 'CSV',
+  json: 'JSON',
+  copy: 'Copy image',
+  'copy-data': 'Copy data',
+  print: 'Print',
+  share: 'Share',
+  exported: 'Exported',
+  exportFailed: 'Export failed',
+};
+
+const spanish: WarBarChartMessages = {
+  all: 'Todo',
+  back: 'Volver',
+  breadcrumb: 'Ruta',
+  drilled: {
+    one: 'Mostrando {name}, {count} elemento',
+    other: 'Mostrando {name}, {count} elementos',
+  },
+  drilledUp: 'Volver a {name}',
+  loading: 'Cargando',
+  loadError: 'No se pudo cargar.',
+  retry: 'Reintentar',
+  scrollbar: 'Categorías visibles',
+  zoomHint: 'Mantén Control y desplaza para ampliar',
+  zoomIn: 'Ampliar',
+  zoomOut: 'Reducir',
+  reset: 'Restablecer',
+  previous: 'Vista anterior',
+  next: 'Vista siguiente',
+  showTable: 'Ver tabla de datos',
+  hideTable: 'Ocultar tabla de datos',
+  copy: 'Copiar imagen',
+  'copy-data': 'Copiar datos',
+  print: 'Imprimir',
+  share: 'Compartir',
+  exported: 'Exportado',
+  exportFailed: 'Falló la exportación',
+};
+
+/** Looks `key` up in the exact locale, its language, then English. */
+export function translate(
+  key: string,
+  values: Record<string, unknown>,
+  locale: string,
+  catalogs: Record<string, WarBarChartMessages> = {},
+  overrides: WarBarChartMessages = {},
+): string {
+  const language = locale.split('-')[0]!;
+  const found =
+    overrides[key] ??
+    catalogs[locale]?.[key] ??
+    catalogs[language]?.[key] ??
+    (language === 'es' ? spanish[key] : undefined) ??
+    english[key] ??
+    key;
+  const text =
+    typeof found === 'string'
+      ? found
+      : (found[
+          new Intl.PluralRules(locale || 'en').select(Number(values.count))
+        ] ??
+        found.other ??
+        key);
+  return text.replace(/\{(\w+)\}/g, (_, name: string) => {
+    const value = values[name];
+    return typeof value === 'number'
+      ? new Intl.NumberFormat(locale || undefined).format(value)
+      : `${(value ?? '') as string}`;
+  });
+}
+
+/** Accented, padded text that exposes hard-coded strings and tight layouts. */
+export function pseudo(text: string): string {
+  const accents: Record<string, string> = {
+    a: 'á',
+    e: 'é',
+    i: 'í',
+    o: 'ö',
+    u: 'ü',
+    c: 'ç',
+    n: 'ñ',
+  };
+  const marked = text.replace(/[aeioucn]/g, (c) => accents[c]!);
+  return `[${marked}${'~'.repeat(Math.ceil(text.length / 3))}]`;
+}
+
+export function isRtl(locale: string): boolean {
+  return /^(ar|he|fa|ur|ps|yi)\b/i.test(locale);
+}
+
+/** Formats an ISO date category; other text passes through. */
+export function dateLabel(
+  raw: string,
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  if (!/^\d{4}-\d{2}(-\d{2})?/.test(raw)) return raw;
+  const date = new Date(raw);
+  if (Number.isNaN(date.getTime())) return raw;
+  return new Intl.DateTimeFormat(locale || undefined, {
+    timeZone: 'UTC',
+    ...options,
+  }).format(date);
+}
