@@ -15,7 +15,12 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'toLinq', description: 'Emits the lambda form of the expression tree the .NET package builds.' },
+    {
+      kind: 'Function',
+      name: 'toLinq',
+      description:
+        'Emits the lambda form of the expression tree the .NET package builds.',
+    },
   ],
   sources: {
     html: source,
@@ -28,18 +33,46 @@ export default {
     const grid = createPeopleGrid(500);
     const demo = mountGridDemo(target, { grid });
     const filters = { name: '', minAge: 0, limit: 25 };
-    demo.input('Name contains', { type: 'search' }, (t) => { filters.name = t; refresh(); });
-    demo.select('Minimum age', [['0', 'any'], ['30', '30'], ['40', '40']], (v) => { filters.minAge = Number(v); refresh(); });
+    demo.input('Name contains', { type: 'search' }, (t) => {
+      filters.name = t;
+      refresh();
+    });
+    demo.select(
+      'Minimum age',
+      [
+        ['0', 'any'],
+        ['30', '30'],
+        ['40', '40'],
+      ],
+      (v) => {
+        filters.minAge = Number(v);
+        refresh();
+      },
+    );
     grid.on('sortChanged', () => refresh());
     let collation = false;
     const lambda = demo.code('Lambda');
     const constants = demo.output('Constants', '', 'Translator');
     function refresh() {
-      const r = toLinq({ request: requestFromGrid(grid, filters) }, { columnMap: { Name: 'Name', Age: 'Age', Company: 'Company', Registered: 'Registered' }, caseInsensitive: collation ? 'collation' : 'tolower' });
+      const r = toLinq(
+        { request: requestFromGrid(grid, filters) },
+        {
+          columnMap: {
+            Name: 'Name',
+            Age: 'Age',
+            Company: 'Company',
+            Registered: 'Registered',
+          },
+          caseInsensitive: collation ? 'collation' : 'tolower',
+        },
+      );
       lambda.textContent = `${r.lambda}\n${r.orderBy.join('.')}\nSkip(${r.skip}).Take(${r.take})`;
       constants.value = JSON.stringify(r.constants);
     }
-    demo.toggle('Case-insensitive collation strategy', false, (on) => { collation = on; refresh(); });
+    demo.toggle('Case-insensitive collation strategy', false, (on) => {
+      collation = on;
+      refresh();
+    });
     refresh();
   },
 } satisfies Example;

@@ -184,7 +184,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarPinInput | Form Inputs | [#2656](https://github.com/jmmana/warui/issues/2656) | 108 | 108 | ██████████ 100.0% |
 | WarInPlaceEditor | Form Inputs | [#1993](https://github.com/jmmana/warui/issues/1993) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarSlider | Form Inputs | [#67](https://github.com/jmmana/warui/issues/67) | 132 | 132 | ██████████ 100.0% |
-| WarRangeSlider | Form Inputs | [#2252](https://github.com/jmmana/warui/issues/2252) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarRangeSlider | Form Inputs | [#2252](https://github.com/jmmana/warui/issues/2252) | 132 | 129 | ██████████ 97.7% |
 | WarRating | Form Inputs | [#2264](https://github.com/jmmana/warui/issues/2264) | 108 | 108 | ██████████ 100.0% |
 | WarColorPicker | Form Inputs | [#1115](https://github.com/jmmana/warui/issues/1115) | 289 | 0 | ░░░░░░░░░░ 0.0% |
 | WarSignaturePad | Form Inputs | [#2326](https://github.com/jmmana/warui/issues/2326) | 132 | 0 | ░░░░░░░░░░ 0.0% |
@@ -202,7 +202,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarCascadingSelect | Selection & Pickers | [#1910](https://github.com/jmmana/warui/issues/1910) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarTransferList | Selection & Pickers | [#1136](https://github.com/jmmana/warui/issues/1136) | 267 | 0 | ░░░░░░░░░░ 0.0% |
 | WarListBox | Selection & Pickers | [#2080](https://github.com/jmmana/warui/issues/2080) | 132 | 0 | ░░░░░░░░░░ 0.0% |
-| WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 362 | █████░░░░░ 47.9% |
+| WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 370 | █████░░░░░ 48.9% |
 | WarDateRangePicker | Date & Time | [#272](https://github.com/jmmana/warui/issues/272) | 700 | 0 | ░░░░░░░░░░ 0.0% |
 | WarTimePicker | Date & Time | [#1131](https://github.com/jmmana/warui/issues/1131) | 292 | 0 | ░░░░░░░░░░ 0.0% |
 | WarDateTimePicker | Date & Time | [#276](https://github.com/jmmana/warui/issues/276) | 777 | 200 | ███░░░░░░░ 25.7% |
@@ -232,7 +232,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarGridSystem | Layout & Surfaces | [#2609](https://github.com/jmmana/warui/issues/2609) | 108 | 0 | ░░░░░░░░░░ 0.0% |
 | WarStack | Layout & Surfaces | [#2015](https://github.com/jmmana/warui/issues/2015) | 108 | 108 | ██████████ 100.0% |
 | WarDivider | Layout & Surfaces | [#2569](https://github.com/jmmana/warui/issues/2569) | 108 | 108 | ██████████ 100.0% |
-| WarScrollArea | Layout & Surfaces | [#1808](https://github.com/jmmana/warui/issues/1808) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarScrollArea | Layout & Surfaces | [#1808](https://github.com/jmmana/warui/issues/1808) | 108 | 106 | ██████████ 98.1% |
 | WarResizableBox | Layout & Surfaces | [#2233](https://github.com/jmmana/warui/issues/2233) | 107 | 0 | ░░░░░░░░░░ 0.0% |
 | WarMasonry | Layout & Surfaces | [#1655](https://github.com/jmmana/warui/issues/1655) | 121 | 0 | ░░░░░░░░░░ 0.0% |
 | WarModal | Overlays & Dialogs | [#88](https://github.com/jmmana/warui/issues/88) | 132 | 132 | ██████████ 100.0% |

@@ -138,17 +138,20 @@ export default {
     };
     // The helper's header click calls grid.toggleSort; read the result from the model.
     let previous = '';
-    grid.subscribe((s) => s.query.sort, () => {
-      const [key] = grid.getSortModel();
-      const id = key?.columnId ?? last;
-      if (key) last = id;
-      else if (previous) last = previous;
-      previous = key?.columnId ?? previous;
-      status.value = key
-        ? `${labels[id]}, sorted ${word(key.direction)}`
-        : `${labels[last]}, not sorted`;
-      show();
-    });
+    grid.subscribe(
+      (s) => s.query.sort,
+      () => {
+        const [key] = grid.getSortModel();
+        const id = key?.columnId ?? last;
+        if (key) last = id;
+        else if (previous) last = previous;
+        previous = key?.columnId ?? previous;
+        status.value = key
+          ? `${labels[id]}, sorted ${word(key.direction)}`
+          : `${labels[last]}, not sorted`;
+        show();
+      },
+    );
     show();
   },
 } satisfies Example;

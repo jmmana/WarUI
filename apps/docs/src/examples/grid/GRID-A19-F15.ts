@@ -1,9 +1,102 @@
 import { createBlockCache } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountPageDemo, pageRows } from './_demo/page-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "type Row = (typeof pageRows)[number];\nconst total = 10000;\nconst cache = createBlockCache<Row>({\n  blockSize: 100,\n  maxBlocksInCache: 4,\n  load: (start, end) =>\n    Promise.resolve(Array.from({ length: end - start }, (_, i) => ({ id: start + i + 1, subject: `Remote ${start + i + 1}`, owner: 'Server', amount: (start + i) % 900 }))),\n});\nconst view = () => Array.from({ length: total }, (_, i) => cache.getRow(i) ?? { id: i + 1, subject: 'Loading', owner: '', amount: 0 });\nconst { demo } = mountPageDemo(target, { view: { getRows: view } });\nconst blocks = demo.output('Cached blocks', '');\nconst load = (first: number) =>\n  void cache.ensure(first, first + 20).then(() => {\n    blocks.textContent = cache.getCachedBlocks().join(', ');\n    demo.refresh();\n  });\nconst scroller = demo.view.gridElement;\nscroller.addEventListener('scroll', () => load(Math.floor(scroller.scrollTop / 34)));\ndemo.button('Jump to row 5000', () => {\n  demo.view.scrollToRow(4999);\n  load(4999);\n});\nload(0);";
+const snippet = `import {
+  createBlockCache,
+  defineWarGrid,
+  type ColumnDef,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const pageRows = Array.from({ length: 500 }, (_, i) => ({
+  id: i + 1,
+  subject: \`Ticket \${i + 1}\`,
+  owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
+  amount: (i * 7919) % 900,
+}));
+const pageColumns: ColumnDef<any>[] = [
+  { id: 'id', header: 'Id', field: 'id', width: 80 },
+  { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
+  { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
+  { id: 'amount', header: 'Amount', field: 'amount', width: 120 },
+];
+const panel = target.appendChild(document.createElement('div'));
+const addOutput = (label: string, initial = '', _title?: string) => {
+  const result = panel.appendChild(document.createElement('output'));
+  result.setAttribute('aria-label', label);
+  result.value = initial;
+  return result;
+};
+const toolbar = target.appendChild(document.createElement('div'));
+const addButton = (
+  label: string,
+  run: () => void,
+  _options?: { primary?: boolean; pressed?: boolean },
+) => {
+  const element = toolbar.appendChild(document.createElement('button'));
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', run);
+  return element;
+};
+type Row = (typeof pageRows)[number];
+const total = 10000;
+const cache = createBlockCache<Row>({
+  blockSize: 100,
+  maxBlocksInCache: 4,
+  load: (start, end) =>
+    Promise.resolve(
+      Array.from({ length: end - start }, (_, i) => ({
+        id: start + i + 1,
+        subject: \`Remote \${start + i + 1}\`,
+        owner: 'Server',
+        amount: (start + i) % 900,
+      })),
+    ),
+});
+const view = () =>
+  Array.from(
+    { length: total },
+    (_, i) =>
+      cache.getRow(i) ?? {
+        id: i + 1,
+        subject: 'Loading',
+        owner: '',
+        amount: 0,
+      },
+  );
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+warGrid.label = 'Tickets';
+warGrid.rowData = pageRows;
+warGrid.columns = pageColumns;
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+warGrid.viewOptions = {
+  getRows: view,
+};
+target.append(warGrid, panel);
+const blocks = addOutput('Cached blocks', '');
+const load = (first: number) =>
+  void cache.ensure(first, first + 20).then(() => {
+    blocks.textContent = cache.getCachedBlocks().join(', ');
+    warGrid.refresh();
+  });
+const scroller = warGrid.view!.gridElement;
+scroller.addEventListener('scroll', () =>
+  load(Math.floor(scroller.scrollTop / 34)),
+);
+addButton('Jump to row 5000', () => {
+  warGrid.view!.scrollToRow(4999);
+  load(4999);
+});
+load(0);
+`;
 
 export default {
   featureId: 'GRID-A19-F15',
@@ -30,13 +123,7 @@ export default {
       description: 'Blocks in memory.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     type Row = (typeof pageRows)[number];
     const total = 10000;

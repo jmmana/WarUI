@@ -1,9 +1,137 @@
 import type { Example } from '../../lib/examples.js';
 import { createColumnSet, validateColumns } from '@warlockcode/warui-core';
 import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  'import { createColumnSet, validateColumns } from \'@warlockcode/warui-core\';\nimport { createPeopleGrid, mountGridDemo } from \'./_demo/index.js\';\n\n    const columns = createColumnSet({\n      columns: [\n        { id: \'name\', field: \'name\', header: \'Name\', sortable: true },\n        { id: \'age\', field: \'age\', header: \'Age\', sortable: true },\n        { id: \'company\', field: \'company\', header: \'Company\', sortable: true },\n      ],\n    });\n    const usable = () =>\n      columns.getColumns().map(({ resizable: _r, type: _t, ...c }) => c) as never;\n    const demo = mountGridDemo(target, { grid: createPeopleGrid(200, { columns: usable() }) });\n    const editor = document.createElement(\'textarea\');\n    editor.setAttribute(\'aria-label\', \'Column definitions\');\n    editor.rows = 6;\n    editor.style.width = \'100%\';\n    editor.value = \'[\\n {"id":"company","field":"company","header":"Employer","sortable":true},\\n {"id":"name","field":"name","header":"Name","sortable":true},\\n {"id":"email","field":"email","header":"Email","widht":220}\\n]\';\n    demo.panel.append(editor);\n    const problems = demo.code(\'Validator\');\n    demo.button(\'Apply definitions\', () => {\n      let next: { id: string }[];\n      try {\n        next = JSON.parse(editor.value) as { id: string }[];\n      } catch (error) {\n        problems.textContent = String(error);\n        return;\n      }\n      for (const column of demo.grid.getColumns())\n        columns.setState(column.id, { width: column.width ?? 150 });\n      const sort = demo.grid.getSortModel();\n      problems.textContent = validateColumns(next).map((p) => p.message).join(\'\\n\') || \'No problems\';\n      columns.setColumns(next);\n      const grid = createPeopleGrid(200, { columns: usable() });\n      grid.setSort(sort.filter((s) => next.some((c) => c.id === s.columnId)));\n      demo.setGrid(grid);\n    });';
+const snippet = `import {
+  createColumnSet,
+  createGrid,
+  defineWarGrid,
+  validateColumns,
+  type ColumnDef,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+function createPeople(count = 500, firstId = 0) {
+  const names = [
+    'Ada Abbott',
+    'Bruno Castillo',
+    'Carmen Moreno',
+    'Diego Pinto',
+    'Elena Tanaka',
+    'Farid Okafor',
+  ];
+  const companies = [
+    'Acme Labs',
+    'Brightwave',
+    'Cobalt Systems',
+    'Dunmore',
+    'Evergreen Co',
+  ];
+  return Array.from({ length: count }, (_, i) => i + firstId).map((id) => ({
+    id,
+    name: names[id % names.length]!,
+    age: 20 + ((id * 7) % 41),
+    gender: id % 2 ? 'male' : 'female',
+    company: companies[(id * 3) % companies.length]!,
+    registered: \`20\${10 + (id % 16)}-0\${1 + (id % 9)}-1\${id % 10}\`,
+    email: \`person\${id}@example.com\`,
+    phone: \`+1 555 \${String(1000 + id)}\`,
+    address: \`\${100 + id} Harbor Street\`,
+    balance: ((id * 7919) % 400000) / 100,
+    active: id % 3 !== 0,
+  }));
+}
+const peopleColumns: ColumnDef<any>[] = [
+  'id',
+  'name',
+  'age',
+  'gender',
+  'company',
+  'registered',
+  'email',
+  'phone',
+  'address',
+  'balance',
+  'active',
+].map((id) => ({
+  id,
+  field: id,
+  header: id[0]!.toUpperCase() + id.slice(1),
+  width: id === 'address' || id === 'email' ? 240 : 130,
+}));
+const createPeopleGrid = (count = 500, options: Record<string, unknown> = {}) =>
+  createGrid<any>({
+    getRowId: (row) => String(row.id),
+    defaultColDef: { sortable: true },
+    rows: createPeople(count),
+    columns: peopleColumns,
+    ...options,
+  });
+const panel = target.appendChild(document.createElement('div'));
+const addCode = (title: string, initial = '') => {
+  const pre = panel.appendChild(document.createElement('pre'));
+  pre.setAttribute('aria-label', title);
+  pre.textContent = initial;
+  return pre;
+};
+const toolbar = target.appendChild(document.createElement('div'));
+const addButton = (
+  label: string,
+  run: () => void,
+  _options?: { primary?: boolean; pressed?: boolean },
+) => {
+  const element = toolbar.appendChild(document.createElement('button'));
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', run);
+  return element;
+};
+const columns = createColumnSet({
+  columns: [
+    { id: 'name', field: 'name', header: 'Name', sortable: true },
+    { id: 'age', field: 'age', header: 'Age', sortable: true },
+    { id: 'company', field: 'company', header: 'Company', sortable: true },
+  ],
+});
+const usable = () =>
+  columns.getColumns().map(({ resizable: _r, type: _t, ...c }) => c) as never;
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+warGrid.grid = createPeopleGrid(200, { columns: usable() });
+warGrid.selectionMode = 'multiple';
+warGrid.label = 'People';
+target.append(warGrid, panel);
+const editor = document.createElement('textarea');
+editor.setAttribute('aria-label', 'Column definitions');
+editor.rows = 6;
+editor.style.width = '100%';
+editor.value =
+  '[\\n {"id":"company","field":"company","header":"Employer","sortable":true},\\n {"id":"name","field":"name","header":"Name","sortable":true},\\n {"id":"email","field":"email","header":"Email","widht":220}\\n]';
+panel.append(editor);
+const problems = addCode('Validator');
+addButton('Apply definitions', () => {
+  let next: { id: string }[];
+  try {
+    next = JSON.parse(editor.value) as { id: string }[];
+  } catch (error) {
+    problems.textContent = String(error);
+    return;
+  }
+  for (const column of warGrid.api!.getColumns())
+    columns.setState(column.id, { width: column.width ?? 150 });
+  const sort = warGrid.api!.getSortModel();
+  problems.textContent =
+    validateColumns(next)
+      .map((p) => p.message)
+      .join('\\n') || 'No problems';
+  columns.setColumns(next);
+  const grid = createPeopleGrid(200, { columns: usable() });
+  grid.setSort(sort.filter((s) => next.some((c) => c.id === s.columnId)));
+  warGrid.grid = grid;
+});
+`;
 
 export default {
   featureId: 'GRID-A07-F28',
@@ -36,13 +164,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const columns = createColumnSet({
       columns: [

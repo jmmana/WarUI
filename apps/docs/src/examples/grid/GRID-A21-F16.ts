@@ -1,7 +1,12 @@
 import { createUrlSync } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountGridDemo } from './_demo/index.js';
-import { createDemoBridges, createDemoKit, createStateGrid, type FilterModelHolder,  } from './_demo/state-demo.js';
+import {
+  createDemoBridges,
+  createDemoKit,
+  createStateGrid,
+  type FilterModelHolder,
+} from './_demo/state-demo.js';
 
 const source = `const sync = createUrlSync({ kit, include: ["sort", "filter", "pagination"], history: "replace" });
 sync.applyFromUrl();
@@ -17,7 +22,11 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'createUrlSync', description: 'Writes and applies URL state with a length limit.' },
+    {
+      kind: 'Function',
+      name: 'createUrlSync',
+      description: 'Writes and applies URL state with a length limit.',
+    },
   ],
   sources: {
     html: source,
@@ -39,11 +48,40 @@ export default {
     const warnings = demo.log('URL warnings');
     let encoding: 'readable' | 'compressed' = 'readable';
     let maxLength = 2000;
-    const env = { getUrl: () => url, write: (u: string) => { url = u; address.value = u; } };
-    const sync = () => createUrlSync({ kit, env, encoding, maxLength, onWarning: (m) => warnings.add(m) });
+    const env = {
+      getUrl: () => url,
+      write: (u: string) => {
+        url = u;
+        address.value = u;
+      },
+    };
+    const sync = () =>
+      createUrlSync({
+        kit,
+        env,
+        encoding,
+        maxLength,
+        onWarning: (m) => warnings.add(m),
+      });
     grid.on('sortChanged', () => sync().write());
-    demo.select('Encoding', [['readable', 'Readable'], ['compressed', 'Compressed base64url']], (v) => { encoding = v as typeof encoding; sync().write(); });
-    demo.toggle('Tiny length limit', false, (on) => { maxLength = on ? 20 : 2000; sync().write(); });
-    demo.input('Paste parameter', { type: 'text' }, (text) => { url = `https://app.test/orders?tab=open&gs=${text}`; sync().applyFromUrl(); });
+    demo.select(
+      'Encoding',
+      [
+        ['readable', 'Readable'],
+        ['compressed', 'Compressed base64url'],
+      ],
+      (v) => {
+        encoding = v as typeof encoding;
+        sync().write();
+      },
+    );
+    demo.toggle('Tiny length limit', false, (on) => {
+      maxLength = on ? 20 : 2000;
+      sync().write();
+    });
+    demo.input('Paste parameter', { type: 'text' }, (text) => {
+      url = `https://app.test/orders?tab=open&gs=${text}`;
+      sync().applyFromUrl();
+    });
   },
 } satisfies Example;
