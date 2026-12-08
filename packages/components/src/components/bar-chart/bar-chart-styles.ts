@@ -143,6 +143,56 @@ export const barChartStyles = css`
     stroke: var(--war-color-on-surface);
     stroke-width: 2;
   }
+  .handle {
+    cursor: ns-resize;
+    touch-action: none;
+  }
+  .handle.sideways {
+    cursor: ew-resize;
+  }
+  .handle-hit {
+    fill: transparent;
+  }
+  .handle-mark {
+    fill: var(--war-bar-handle-color, var(--war-color-on-surface));
+    opacity: 0.6;
+  }
+  .handle:hover .handle-mark,
+  .handle.active .handle-mark {
+    opacity: 1;
+  }
+  .ghost {
+    stroke: var(--war-color-on-surface);
+    stroke-dasharray: 3 2;
+    stroke-width: 2;
+    pointer-events: none;
+  }
+  .drag-value {
+    fill: var(--war-color-on-surface);
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .insertion {
+    fill: var(--war-color-primary);
+    fill-opacity: 0.15;
+    pointer-events: none;
+  }
+  .category-tick.movable {
+    cursor: grab;
+    touch-action: none;
+  }
+  .category-tick.picked {
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  .bar.pending {
+    opacity: 0.5;
+    stroke: var(--war-color-primary);
+    stroke-dasharray: 4 2;
+  }
+  .validation {
+    color: var(--war-color-danger);
+  }
   .threshold-line {
     stroke: var(--war-color-on-surface);
     stroke-dasharray: 6 3;

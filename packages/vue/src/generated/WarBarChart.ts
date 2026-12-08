@@ -13,6 +13,7 @@ import type {
   WarBarChartColorRule,
   WarBarChartDataLabels,
   WarBarChartDrilldown,
+  WarBarChartEditing,
   WarBarChartEncoding,
   WarBarChartExport,
   WarBarChartFilterRule,
@@ -41,15 +42,17 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  gridLines?: Notes.WarBarChartGridLines | undefined;
-  referenceLines?: Notes.WarBarChartReferenceLine[] | undefined;
-  bands?: Notes.WarBarChartBand[] | undefined;
-  valueAxes?: Notes.WarBarChartValueAxisRef[] | undefined;
-  statLines?: Notes.WarBarChartStatLine[] | undefined;
-  statBands?: Notes.WarBarChartStatBand[] | undefined;
-  annotations?: Notes.WarBarChartAnnotation[] | undefined;
-  annotationMode?: Notes.WarBarChartAnnotationMode | undefined;
-  annotationOptions?: Notes.WarBarChartAnnotationOptions | undefined;
+  editing?: WarBarChartEditing | undefined;
+  defaultData?: unknown;
+  gridLines?: WarBarChartGridLines | undefined;
+  referenceLines?: WarBarChartReferenceLine[] | undefined;
+  bands?: WarBarChartBand[] | undefined;
+  valueAxes?: WarBarChartValueAxisRef[] | undefined;
+  statLines?: WarBarChartStatLine[] | undefined;
+  statBands?: WarBarChartStatBand[] | undefined;
+  annotations?: WarBarChartAnnotation[] | undefined;
+  annotationMode?: WarBarChartAnnotationMode | undefined;
+  annotationOptions?: WarBarChartAnnotationOptions | undefined;
   data?: unknown;
   series?: {
     key: WarBarChartAccessor;
@@ -66,6 +69,8 @@ type NativeElement = HTMLElement & {
     legendGroup?: string;
     /** False hides the value labels of this series. */
     dataLabels?: boolean;
+    /** False makes the series read-only while editing. */
+    editable?: boolean;
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
@@ -177,45 +182,35 @@ export const WarBarChart = defineComponent({
   name: 'WarBarChart',
   inheritAttrs: false,
   props: {
+    editing: {
+      type: null as unknown as PropType<WarBarChartEditing | undefined>,
+    },
+    defaultData: { type: null as unknown as PropType<unknown> },
     gridLines: {
-      type: null as unknown as PropType<Notes.WarBarChartGridLines | undefined>,
+      type: null as unknown as PropType<WarBarChartGridLines | undefined>,
     },
     referenceLines: {
-      type: null as unknown as PropType<
-        Notes.WarBarChartReferenceLine[] | undefined
-      >,
+      type: null as unknown as PropType<WarBarChartReferenceLine[] | undefined>,
     },
-    bands: {
-      type: null as unknown as PropType<Notes.WarBarChartBand[] | undefined>,
-    },
+    bands: { type: null as unknown as PropType<WarBarChartBand[] | undefined> },
     valueAxes: {
-      type: null as unknown as PropType<
-        Notes.WarBarChartValueAxisRef[] | undefined
-      >,
+      type: null as unknown as PropType<WarBarChartValueAxisRef[] | undefined>,
     },
     statLines: {
-      type: null as unknown as PropType<
-        Notes.WarBarChartStatLine[] | undefined
-      >,
+      type: null as unknown as PropType<WarBarChartStatLine[] | undefined>,
     },
     statBands: {
-      type: null as unknown as PropType<
-        Notes.WarBarChartStatBand[] | undefined
-      >,
+      type: null as unknown as PropType<WarBarChartStatBand[] | undefined>,
     },
     annotations: {
-      type: null as unknown as PropType<
-        Notes.WarBarChartAnnotation[] | undefined
-      >,
+      type: null as unknown as PropType<WarBarChartAnnotation[] | undefined>,
     },
     annotationMode: {
-      type: null as unknown as PropType<
-        Notes.WarBarChartAnnotationMode | undefined
-      >,
+      type: null as unknown as PropType<WarBarChartAnnotationMode | undefined>,
     },
     annotationOptions: {
       type: null as unknown as PropType<
-        Notes.WarBarChartAnnotationOptions | undefined
+        WarBarChartAnnotationOptions | undefined
       >,
     },
     data: { type: null as unknown as PropType<unknown> },
@@ -236,6 +231,8 @@ export const WarBarChart = defineComponent({
           legendGroup?: string;
           /** False hides the value labels of this series. */
           dataLabels?: boolean;
+          /** False makes the series read-only while editing. */
+          editable?: boolean;
         }[]
       >,
     },
@@ -501,6 +498,9 @@ export const WarBarChart = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.editing !== undefined) node.editing = props.editing;
+        if (props.defaultData !== undefined)
+          node.defaultData = props.defaultData;
         if (props.gridLines !== undefined) node.gridLines = props.gridLines;
         if (props.referenceLines !== undefined)
           node.referenceLines = props.referenceLines;

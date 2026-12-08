@@ -14,6 +14,7 @@ import type {
   WarBarChartColorRule,
   WarBarChartDataLabels,
   WarBarChartDrilldown,
+  WarBarChartEditing,
   WarBarChartEncoding,
   WarBarChartExport,
   WarBarChartFilterRule,
@@ -43,15 +44,17 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  gridLines?: Notes.WarBarChartGridLines | undefined;
-  referenceLines?: Notes.WarBarChartReferenceLine[] | undefined;
-  bands?: Notes.WarBarChartBand[] | undefined;
-  valueAxes?: Notes.WarBarChartValueAxisRef[] | undefined;
-  statLines?: Notes.WarBarChartStatLine[] | undefined;
-  statBands?: Notes.WarBarChartStatBand[] | undefined;
-  annotations?: Notes.WarBarChartAnnotation[] | undefined;
-  annotationMode?: Notes.WarBarChartAnnotationMode | undefined;
-  annotationOptions?: Notes.WarBarChartAnnotationOptions | undefined;
+  editing?: WarBarChartEditing | undefined;
+  defaultData?: unknown;
+  gridLines?: WarBarChartGridLines | undefined;
+  referenceLines?: WarBarChartReferenceLine[] | undefined;
+  bands?: WarBarChartBand[] | undefined;
+  valueAxes?: WarBarChartValueAxisRef[] | undefined;
+  statLines?: WarBarChartStatLine[] | undefined;
+  statBands?: WarBarChartStatBand[] | undefined;
+  annotations?: WarBarChartAnnotation[] | undefined;
+  annotationMode?: WarBarChartAnnotationMode | undefined;
+  annotationOptions?: WarBarChartAnnotationOptions | undefined;
   data?: unknown;
   series?: {
     key: WarBarChartAccessor;
@@ -68,6 +71,8 @@ type NativeElement = HTMLElement & {
     legendGroup?: string;
     /** False hides the value labels of this series. */
     dataLabels?: boolean;
+    /** False makes the series read-only while editing. */
+    editable?: boolean;
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
@@ -177,6 +182,8 @@ type NativeElement = HTMLElement & {
 
 export interface WarBarChartProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'editing'
+  | 'defaultData'
   | 'gridLines'
   | 'referenceLines'
   | 'bands'
@@ -297,15 +304,17 @@ export interface WarBarChartProps extends Omit<
   | 'onDrillError'
   | 'onDrillThrough'
 > {
-  gridLines?: Notes.WarBarChartGridLines | undefined;
-  referenceLines?: Notes.WarBarChartReferenceLine[] | undefined;
-  bands?: Notes.WarBarChartBand[] | undefined;
-  valueAxes?: Notes.WarBarChartValueAxisRef[] | undefined;
-  statLines?: Notes.WarBarChartStatLine[] | undefined;
-  statBands?: Notes.WarBarChartStatBand[] | undefined;
-  annotations?: Notes.WarBarChartAnnotation[] | undefined;
-  annotationMode?: Notes.WarBarChartAnnotationMode | undefined;
-  annotationOptions?: Notes.WarBarChartAnnotationOptions | undefined;
+  editing?: WarBarChartEditing | undefined;
+  defaultData?: unknown;
+  gridLines?: WarBarChartGridLines | undefined;
+  referenceLines?: WarBarChartReferenceLine[] | undefined;
+  bands?: WarBarChartBand[] | undefined;
+  valueAxes?: WarBarChartValueAxisRef[] | undefined;
+  statLines?: WarBarChartStatLine[] | undefined;
+  statBands?: WarBarChartStatBand[] | undefined;
+  annotations?: WarBarChartAnnotation[] | undefined;
+  annotationMode?: WarBarChartAnnotationMode | undefined;
+  annotationOptions?: WarBarChartAnnotationOptions | undefined;
   data?: unknown;
   series?: {
     key: WarBarChartAccessor;
@@ -322,6 +331,8 @@ export interface WarBarChartProps extends Omit<
     legendGroup?: string;
     /** False hides the value labels of this series. */
     dataLabels?: boolean;
+    /** False makes the series read-only while editing. */
+    editable?: boolean;
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
@@ -453,6 +464,8 @@ export interface WarBarChartProps extends Omit<
 export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
   function WarBarChart(
     {
+      editing,
+      defaultData,
       gridLines,
       referenceLines,
       bands,
@@ -582,6 +595,8 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (editing !== undefined) node.editing = editing;
+      if (defaultData !== undefined) node.defaultData = defaultData;
       if (gridLines !== undefined) node.gridLines = gridLines;
       if (referenceLines !== undefined) node.referenceLines = referenceLines;
       if (bands !== undefined) node.bands = bands;

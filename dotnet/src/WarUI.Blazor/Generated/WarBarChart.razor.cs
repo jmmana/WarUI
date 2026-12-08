@@ -17,6 +17,8 @@ public partial class WarBarChart : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? Editing { get; set; }
+    [Parameter] public JsonElement? DefaultData { get; set; }
     [Parameter] public JsonElement? GridLines { get; set; }
     [Parameter] public JsonElement? ReferenceLines { get; set; }
     [Parameter] public JsonElement? Bands { get; set; }
@@ -214,6 +216,8 @@ public partial class WarBarChart : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["editing"] = Editing,
+            ["defaultData"] = DefaultData,
             ["gridLines"] = GridLines,
             ["referenceLines"] = ReferenceLines,
             ["bands"] = Bands,

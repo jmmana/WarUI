@@ -22,6 +22,7 @@ import type {
   WarBarChartColorRule,
   WarBarChartDataLabels,
   WarBarChartDrilldown,
+  WarBarChartEditing,
   WarBarChartEncoding,
   WarBarChartExport,
   WarBarChartFilterRule,
@@ -43,15 +44,17 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  gridLines?: Notes.WarBarChartGridLines | undefined;
-  referenceLines?: Notes.WarBarChartReferenceLine[] | undefined;
-  bands?: Notes.WarBarChartBand[] | undefined;
-  valueAxes?: Notes.WarBarChartValueAxisRef[] | undefined;
-  statLines?: Notes.WarBarChartStatLine[] | undefined;
-  statBands?: Notes.WarBarChartStatBand[] | undefined;
-  annotations?: Notes.WarBarChartAnnotation[] | undefined;
-  annotationMode?: Notes.WarBarChartAnnotationMode | undefined;
-  annotationOptions?: Notes.WarBarChartAnnotationOptions | undefined;
+  editing?: WarBarChartEditing | undefined;
+  defaultData?: unknown;
+  gridLines?: WarBarChartGridLines | undefined;
+  referenceLines?: WarBarChartReferenceLine[] | undefined;
+  bands?: WarBarChartBand[] | undefined;
+  valueAxes?: WarBarChartValueAxisRef[] | undefined;
+  statLines?: WarBarChartStatLine[] | undefined;
+  statBands?: WarBarChartStatBand[] | undefined;
+  annotations?: WarBarChartAnnotation[] | undefined;
+  annotationMode?: WarBarChartAnnotationMode | undefined;
+  annotationOptions?: WarBarChartAnnotationOptions | undefined;
   data?: unknown;
   series?: {
     key: WarBarChartAccessor;
@@ -68,6 +71,8 @@ type NativeElement = HTMLElement & {
     legendGroup?: string;
     /** False hides the value labels of this series. */
     dataLabels?: boolean;
+    /** False makes the series read-only while editing. */
+    editable?: boolean;
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
@@ -209,20 +214,18 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarBarChart {
-  readonly gridLines = input<Notes.WarBarChartGridLines | undefined>();
-  readonly referenceLines = input<
-    Notes.WarBarChartReferenceLine[] | undefined
-  >();
-  readonly bands = input<Notes.WarBarChartBand[] | undefined>();
-  readonly valueAxes = input<Notes.WarBarChartValueAxisRef[] | undefined>();
-  readonly statLines = input<Notes.WarBarChartStatLine[] | undefined>();
-  readonly statBands = input<Notes.WarBarChartStatBand[] | undefined>();
-  readonly annotations = input<Notes.WarBarChartAnnotation[] | undefined>();
-  readonly annotationMode = input<
-    Notes.WarBarChartAnnotationMode | undefined
-  >();
+  readonly editing = input<WarBarChartEditing | undefined>();
+  readonly defaultData = input<unknown>();
+  readonly gridLines = input<WarBarChartGridLines | undefined>();
+  readonly referenceLines = input<WarBarChartReferenceLine[] | undefined>();
+  readonly bands = input<WarBarChartBand[] | undefined>();
+  readonly valueAxes = input<WarBarChartValueAxisRef[] | undefined>();
+  readonly statLines = input<WarBarChartStatLine[] | undefined>();
+  readonly statBands = input<WarBarChartStatBand[] | undefined>();
+  readonly annotations = input<WarBarChartAnnotation[] | undefined>();
+  readonly annotationMode = input<WarBarChartAnnotationMode | undefined>();
   readonly annotationOptions = input<
-    Notes.WarBarChartAnnotationOptions | undefined
+    WarBarChartAnnotationOptions | undefined
   >();
   readonly data = input<unknown>();
   readonly series = input<
@@ -241,6 +244,8 @@ export class WarBarChart {
       legendGroup?: string;
       /** False hides the value labels of this series. */
       dataLabels?: boolean;
+      /** False makes the series read-only while editing. */
+      editable?: boolean;
     }[]
   >();
   readonly categoryKey = input<WarBarChartAccessor>();
@@ -396,6 +401,10 @@ export class WarBarChart {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const editing = this.editing();
+      if (editing !== undefined) control.editing = editing;
+      const defaultData = this.defaultData();
+      if (defaultData !== undefined) control.defaultData = defaultData;
       const gridLines = this.gridLines();
       if (gridLines !== undefined) control.gridLines = gridLines;
       const referenceLines = this.referenceLines();
