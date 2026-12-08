@@ -81,7 +81,7 @@ type NativeElement = HTMLElement & {
   storageType?: WarSplitButtonStorage;
   actionCompleteHook?: ((id: string) => void) | undefined;
   actionErrorHook?: ((id: string, error: unknown) => void) | undefined;
-  onTrack?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
+  trackHook?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
   primaryShortcut?: string;
   showShortcut?: boolean;
   platformOverride?: 'mac' | 'other' | undefined;
@@ -354,7 +354,7 @@ export class WarSplitButton implements ControlValueAccessor {
   readonly actionErrorHook = input<
     ((id: string, error: unknown) => void) | undefined
   >();
-  readonly onTrack = input<
+  readonly trackHook = input<
     ((detail: WarSplitButtonTrackDetail) => void) | undefined
   >();
   readonly primaryShortcut = input<string>();
@@ -650,8 +650,8 @@ export class WarSplitButton implements ControlValueAccessor {
       const actionErrorHook = this.actionErrorHook();
       if (actionErrorHook !== undefined)
         control.actionErrorHook = actionErrorHook;
-      const onTrack = this.onTrack();
-      if (onTrack !== undefined) control.onTrack = onTrack;
+      const trackHook = this.trackHook();
+      if (trackHook !== undefined) control.trackHook = trackHook;
       const primaryShortcut = this.primaryShortcut();
       if (primaryShortcut !== undefined)
         control.primaryShortcut = primaryShortcut;

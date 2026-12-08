@@ -76,7 +76,7 @@ type NativeElement = HTMLElement & {
   storageType?: WarSplitButtonStorage;
   actionCompleteHook?: ((id: string) => void) | undefined;
   actionErrorHook?: ((id: string, error: unknown) => void) | undefined;
-  onTrack?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
+  trackHook?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
   primaryShortcut?: string;
   showShortcut?: boolean;
   platformOverride?: 'mac' | 'other' | undefined;
@@ -309,7 +309,7 @@ export const WarSplitButton = defineComponent({
         ((id: string, error: unknown) => void) | undefined
       >,
     },
-    onTrack: {
+    trackHook: {
       type: null as unknown as PropType<
         ((detail: WarSplitButtonTrackDetail) => void) | undefined
       >,
@@ -699,7 +699,7 @@ export const WarSplitButton = defineComponent({
           node.actionCompleteHook = props.actionCompleteHook;
         if (props.actionErrorHook !== undefined)
           node.actionErrorHook = props.actionErrorHook;
-        if (props.onTrack !== undefined) node.onTrack = props.onTrack;
+        if (props.trackHook !== undefined) node.trackHook = props.trackHook;
         if (props.primaryShortcut !== undefined)
           node.primaryShortcut = props.primaryShortcut;
         if (props.showShortcut !== undefined)

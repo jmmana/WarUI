@@ -59,7 +59,7 @@ public partial class WarSplitButton : IAsyncDisposable
     [Parameter] public JsonElement? StorageType { get; set; }
     [Parameter] public JsonElement? ActionCompleteHook { get; set; }
     [Parameter] public JsonElement? ActionErrorHook { get; set; }
-    [Parameter] public JsonElement? OnTrack { get; set; }
+    [Parameter] public JsonElement? TrackHook { get; set; }
     [Parameter] public string? PrimaryShortcut { get; set; }
     [Parameter] public bool? ShowShortcut { get; set; }
     [Parameter] public string? PlatformOverride { get; set; }
@@ -479,7 +479,7 @@ public partial class WarSplitButton : IAsyncDisposable
             ["storageType"] = StorageType,
             ["actionCompleteHook"] = ActionCompleteHook,
             ["actionErrorHook"] = ActionErrorHook,
-            ["onTrack"] = OnTrack,
+            ["trackHook"] = TrackHook,
             ["primaryShortcut"] = PrimaryShortcut,
             ["showShortcut"] = ShowShortcut,
             ["platformOverride"] = PlatformOverride,

@@ -78,7 +78,7 @@ type NativeElement = HTMLElement & {
   storageType?: WarSplitButtonStorage;
   actionCompleteHook?: ((id: string) => void) | undefined;
   actionErrorHook?: ((id: string, error: unknown) => void) | undefined;
-  onTrack?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
+  trackHook?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
   primaryShortcut?: string;
   showShortcut?: boolean;
   platformOverride?: 'mac' | 'other' | undefined;
@@ -289,7 +289,7 @@ export interface WarSplitButtonProps extends Omit<
   | 'storageType'
   | 'actionCompleteHook'
   | 'actionErrorHook'
-  | 'onTrack'
+  | 'trackHook'
   | 'primaryShortcut'
   | 'showShortcut'
   | 'platformOverride'
@@ -515,7 +515,7 @@ export interface WarSplitButtonProps extends Omit<
   storageType?: WarSplitButtonStorage;
   actionCompleteHook?: ((id: string) => void) | undefined;
   actionErrorHook?: ((id: string, error: unknown) => void) | undefined;
-  onTrack?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
+  trackHook?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
   primaryShortcut?: string;
   showShortcut?: boolean;
   platformOverride?: 'mac' | 'other' | undefined;
@@ -756,7 +756,7 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
       storageType,
       actionCompleteHook,
       actionErrorHook,
-      onTrack,
+      trackHook,
       primaryShortcut,
       showShortcut,
       platformOverride,
@@ -993,7 +993,7 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
       if (actionCompleteHook !== undefined)
         node.actionCompleteHook = actionCompleteHook;
       if (actionErrorHook !== undefined) node.actionErrorHook = actionErrorHook;
-      if (onTrack !== undefined) node.onTrack = onTrack;
+      if (trackHook !== undefined) node.trackHook = trackHook;
       if (primaryShortcut !== undefined) node.primaryShortcut = primaryShortcut;
       if (showShortcut !== undefined) node.showShortcut = showShortcut;
       if (platformOverride !== undefined)
