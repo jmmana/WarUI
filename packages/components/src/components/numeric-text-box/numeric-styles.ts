@@ -13,11 +13,21 @@ export const numericStyles = [
     }
     input {
       font: inherit;
-      color: inherit;
-      background: var(--war-color-surface, Canvas);
-      border: 1px solid var(--war-color-border, GrayText);
-      border-radius: var(--war-radius-sm, 4px);
-      padding: 0.4em 0.55em;
+      font-size: calc(1em * var(--war-numeric-text-box-font-scale, 1));
+      color: var(--war-numeric-text-box-color, inherit);
+      background: color-mix(
+        in srgb,
+        var(--war-numeric-text-box-scale-color, transparent)
+          var(--war-numeric-text-box-scale-mix, 0%),
+        var(--war-numeric-text-box-background, var(--war-color-surface, Canvas))
+      );
+      border: 1px solid
+        var(--war-numeric-text-box-border, var(--war-color-border, GrayText));
+      border-radius: var(
+        --war-numeric-text-box-radius,
+        var(--war-radius-sm, 4px)
+      );
+      padding: var(--war-numeric-text-box-padding, 0.4em 0.55em);
       inline-size: 100%;
       min-block-size: 44px;
     }
@@ -208,7 +218,11 @@ export const numericStyles = [
       caret-color: var(--war-numeric-text-box-caret-color, auto);
     }
     :host([focused]) input {
-      outline: 2px solid var(--war-numeric-text-box-focus-ring, Highlight);
+      outline: 2px solid
+        var(
+          --war-numeric-text-box-focus-ring,
+          var(--war-numeric-text-box-accent, Highlight)
+        );
       outline-offset: 1px;
       background: var(
         --war-numeric-text-box-focus-background,
@@ -269,6 +283,24 @@ export const numericStyles = [
       label {
         transition: none;
       }
+    }
+    :host([data-effective-theme='high-contrast']) input,
+    :host([data-effective-theme='high-contrast']) .row button {
+      color: CanvasText;
+      background: Canvas;
+      border: 2px solid CanvasText;
+      forced-color-adjust: none;
+    }
+    :host([data-effective-theme='high-contrast'][focused]) input {
+      outline: 3px solid Highlight;
+    }
+    :host([data-effective-theme='high-contrast']) .note {
+      color: CanvasText;
+      text-decoration: underline;
+    }
+    .empty {
+      font-size: 0.85em;
+      opacity: 0.7;
     }
   `,
 ];

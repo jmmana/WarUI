@@ -125,7 +125,7 @@ it('NUME-A06-F12 shows a caption and the range', async () => {
     min: 1,
     max: 9,
   });
-  expect(part(field.shadowRoot!, 'caption')?.textContent).toBe(
+  expect(part(field.shadowRoot!, 'caption')?.textContent?.trim()).toBe(
     'Per person · 1 – 9',
   );
 });

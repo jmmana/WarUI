@@ -1,10 +1,17 @@
 import { html, nothing, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
+import { styleMap } from 'lit/directives/style-map.js';
 import { evaluateExpression } from './numeric-expression.js';
 import { exactDecimal } from './numeric-i18n.js';
 import { Repeater } from './numeric-repeat.js';
 import { matches, watchMedia } from './numeric-shared.js';
+import {
+  applyNumericTokens,
+  createNumericTheme,
+  exportNumericTokens,
+  scaleRatio,
+} from './numeric-theme.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { numericStyles } from './numeric-styles.js';
@@ -32,6 +39,24 @@ export interface WarNumericChangeDetail {
  * @csspart label - Field label.
  * @csspart input - Native field.
  * @csspart description - Helper text.
+ * @csspart row - Row holding the field and its buttons.
+ * @csspart spinner - Increase and decrease buttons (also spinner-up, spinner-down).
+ * @csspart spinners - Group of spin buttons.
+ * @csspart clear - Clear button.
+ * @csspart valid - Valid indicator.
+ * @csspart adornment-start - Content before the field.
+ * @csspart adornment-end - Content after the field.
+ * @csspart caption - Caption below the field.
+ * @csspart range-bar - Range bar.
+ * @csspart range - Range slider.
+ * @csspart converted - Converted amount.
+ * @csspart tooltip - Tooltip.
+ * @csspart empty - Content shown while empty.
+ * @slot start - Content before the field.
+ * @slot end - Content after the field.
+ * @slot caption - Caption content.
+ * @slot tooltip - Tooltip content.
+ * @slot empty - Content shown while the field is empty.
  */
 export class WarNumericTextBox extends WarElement {
   static readonly formAssociated = true;
@@ -184,6 +209,12 @@ export class WarNumericTextBox extends WarElement {
     touch: { type: Boolean, reflect: true },
     clock: { attribute: false },
     hovered: { state: true },
+    tokens: { attribute: false },
+    brand: {},
+    theme: { reflect: true },
+    colorScale: { attribute: 'color-scale' },
+    palette: {},
+    fontScale: { type: Number, attribute: 'font-scale' },
   };
 
   static override styles = numericStyles;
@@ -309,6 +340,12 @@ export class WarNumericTextBox extends WarElement {
   declare touch: boolean;
   declare clock: (() => number) | undefined;
   declare private hovered: boolean;
+  declare tokens: Record<string, string> | undefined;
+  declare brand: string;
+  declare theme: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  declare colorScale: '' | 'sequential' | 'diverging';
+  declare palette: 'primary' | 'success' | 'warning' | 'danger';
+  declare fontScale: number;
   declare private draft: string | null;
   declare focused: boolean;
   declare private notice: string;
@@ -326,6 +363,7 @@ export class WarNumericTextBox extends WarElement {
   private expression: typeof evaluateExpression | undefined;
   private unlink: (() => void) | undefined;
   private frame = 0;
+  private appliedTokens = new Set<string>();
   private stopMedia: (() => void)[] = [];
   private log: { from: number | null; to: number | null; at: number }[] = [];
   private unformula: (() => void) | undefined;
@@ -456,6 +494,11 @@ export class WarNumericTextBox extends WarElement {
     this.touchTargets = 'auto';
     this.touch = false;
     this.hovered = false;
+    this.brand = '';
+    this.theme = '';
+    this.colorScale = '';
+    this.palette = 'primary';
+    this.fontScale = 1;
     this.addEventListener('pointerenter', () => (this.hovered = true));
     this.addEventListener('pointerleave', () => (this.hovered = false));
   }
@@ -696,7 +739,90 @@ export class WarNumericTextBox extends WarElement {
     this.shadowRoot?.querySelector('input')?.focus(options);
   }
 
+  /** Theme in effect: the theme property, else the nearest data-theme ancestor, else auto. */
+  get effectiveTheme(): string {
+    return (
+      this.theme ||
+      this.closest('[data-theme]')?.getAttribute('data-theme') ||
+      'auto'
+    );
+  }
+
+  /** All tokens in effect: brand-derived first, then the tokens property. */
+  get activeTokens(): Record<string, string> {
+    const scale = this.colorScale
+      ? scaleRatio(
+          this.value,
+          this.min,
+          this.max,
+          this.colorScale === 'diverging',
+        )
+      : 0;
+    const diverging =
+      this.colorScale === 'diverging' &&
+      this.value !== null &&
+      typeof this.min === 'number' &&
+      typeof this.max === 'number' &&
+      this.value < (this.min + this.max) / 2;
+    return {
+      ...(this.brand ? createNumericTheme(this.brand) : {}),
+      ...(this.colorScale
+        ? {
+            'scale-color': `var(--war-color-${diverging ? 'danger' : this.colorScale === 'diverging' ? 'success' : this.palette}, Highlight)`,
+            'scale-mix': `${Math.round(scale * 35)}%`,
+          }
+        : {}),
+      ...(this.fontScale !== 1 ? { 'font-scale': String(this.fontScale) } : {}),
+      ...this.tokens,
+    };
+  }
+
+  /** CSS text of the tokens in effect for this field. */
+  exportTokens(selector = ':root'): string {
+    return exportNumericTokens(this.activeTokens, selector);
+  }
+
+  /** CSS text of every token with its default, for a stylesheet. */
+  static exportTokens(selector = ':root'): string {
+    return exportNumericTokens({}, selector);
+  }
+
+  private get stateName(): string {
+    return this.disabled
+      ? 'disabled'
+      : this.readonly || this.plaintext
+        ? 'readonly'
+        : this.invalid
+          ? 'invalid'
+          : this.warning
+            ? 'warning'
+            : this.focused
+              ? 'focused'
+              : 'idle';
+  }
+
   protected override updated(): void {
+    applyNumericTokens(this, this.activeTokens, this.appliedTokens);
+    this.setAttribute('data-effective-theme', this.effectiveTheme);
+    this.setAttribute('data-state', this.stateName);
+    const states = this.internals?.states;
+    if (states) {
+      for (const name of [
+        'invalid',
+        'warning',
+        'focused',
+        'dirty',
+        'touched',
+      ] as const) {
+        const on = this[name];
+        try {
+          if (on) states.add(name);
+          else states.delete(name);
+        } catch {
+          // Custom states are not supported by this browser.
+        }
+      }
+    }
     this.watchLink();
     this.watchFormula();
     this.watchPair();
@@ -1474,7 +1600,10 @@ export class WarNumericTextBox extends WarElement {
           )}
       />`;
     return html`<div part="range-bar" class="bar" aria-hidden="true">
-      <div class="fill" style="inline-size:${ratio * 100}%"></div>
+      <div
+        class="fill"
+        style=${styleMap({ inlineSize: `${ratio * 100}%` })}
+      ></div>
     </div>`;
   }
 
@@ -1526,9 +1655,9 @@ export class WarNumericTextBox extends WarElement {
     const raised = this.focused || this.value !== null || this.draft !== null;
     const width =
       this.digits > 0
-        ? `inline-size:calc(${this.digits}ch + 1.4em)`
+        ? { inlineSize: `calc(${this.digits}ch + 1.4em)` }
         : this.width === 'content'
-          ? `inline-size:calc(${Math.max(text.length, 1)}ch + 1.4em)`
+          ? { inlineSize: `calc(${Math.max(text.length, 1)}ch + 1.4em)` }
           : undefined;
     const caption = this.captionText();
     return html`
@@ -1555,7 +1684,7 @@ export class WarNumericTextBox extends WarElement {
           enterkeyhint=${ifDefined(this.enterKeyHint || undefined)}
           placeholder=${ifDefined(this.placeholder || undefined)}
           autocomplete="off"
-          style=${ifDefined(width)}
+          style=${styleMap(width ?? {})}
           list=${ifDefined(this.hasSuggestions() ? 'suggestions' : undefined)}
           aria-busy=${ifDefined(this.pending ? 'true' : undefined)}
           @paste=${this.handlePaste}
@@ -1565,7 +1694,7 @@ export class WarNumericTextBox extends WarElement {
           ?required=${this.required}
           aria-label=${ifDefined(this.accessibleName || undefined)}
           aria-invalid=${ifDefined(message ? 'true' : undefined)}
-          aria-describedby=${ifDefined([note || this.description ? 'description' : '', this.tooltip ? 'tip' : ''].filter(Boolean).join(' ') || undefined)}
+          aria-describedby=${ifDefined([note || this.description ? 'description' : '', this.tooltip || this.querySelector('[slot="tooltip"]') ? 'tip' : ''].filter(Boolean).join(' ') || undefined)}
           aria-valuemin=${ifDefined(this.min)}
           aria-valuemax=${ifDefined(this.max)}
           aria-valuenow=${ifDefined(this.value ?? undefined)}
@@ -1635,7 +1764,20 @@ export class WarNumericTextBox extends WarElement {
               : nothing
         }
       </div>
-      ${caption ? html`<div part="caption" class="caption">${caption}</div>` : nothing}
+      ${
+        caption
+          ? html`<div part="caption" class="caption">
+              <slot name="caption">${caption}</slot>
+            </div>`
+          : nothing
+      }
+      ${
+        this.value === null && !this.focused && this.draft === null
+          ? html`<div part="empty" class="empty">
+              <slot name="empty"></slot>
+            </div>`
+          : nothing
+      }
       ${this.renderRange()}
       ${
         this.convertTo && this.convertedValue !== null
@@ -1669,7 +1811,7 @@ export class WarNumericTextBox extends WarElement {
           : nothing
       }
       ${
-        this.tooltip
+        this.tooltip || this.querySelector('[slot="tooltip"]')
           ? html`<div
               id="tip"
               part="tooltip"
@@ -1677,7 +1819,7 @@ export class WarNumericTextBox extends WarElement {
               role="tooltip"
               ?hidden=${!(this.hovered || (this.focused && this.showOnFocus))}
             >
-              ${this.tooltip}
+              <slot name="tooltip">${this.tooltip}</slot>
             </div>`
           : nothing
       }
