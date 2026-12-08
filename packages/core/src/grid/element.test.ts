@@ -268,3 +268,100 @@ it('moves focus into the grid', () => {
   expect(el.contains(document.activeElement)).toBe(true);
   expect(document.activeElement?.getAttribute('role')).toBe('gridcell');
 });
+
+const people = Array.from({ length: 23 }, (_, id) => ({
+  id,
+  name: id % 2 ? `Odd ${id}` : `Even ${id}`,
+  city: ['Lima', 'Quito', 'Bogota'][id % 3],
+}));
+const peopleGrid = () => {
+  const el = document.createElement(tag) as El;
+  el.columns = [
+    { id: 'id', field: 'id', header: 'Id' },
+    { id: 'name', field: 'name', header: 'Name' },
+    { id: 'city', field: 'city', header: 'City' },
+  ];
+  el.config = { getRowId: (row) => String(row['id']) };
+  el.rowData = people;
+  return el;
+};
+
+it('pages rows with page-size and reports page changes', async () => {
+  const el = peopleGrid();
+  el.setAttribute('page-size', '10');
+  document.body.append(el);
+  const paged = vi.fn();
+  el.addEventListener('war-page-change', paged);
+  expect(el.pageSize).toBe(10);
+  await flush();
+  expect(el.querySelectorAll('.wg-body [role=row]')).toHaveLength(10);
+  const nav = el.querySelector('nav[aria-label="Pagination"]');
+  expect(nav?.textContent).toContain('Page 1 of 3');
+  nav?.querySelector<HTMLElement>('button[aria-label="Next page"]')?.click();
+  await flush();
+  expect(el.pageIndex).toBe(1);
+  expect(el.querySelector('[role=gridcell]')?.textContent).toBe('10');
+  expect((paged.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({
+    pageIndex: 1,
+    pageSize: 10,
+    pageCount: 3,
+  });
+  el.pageIndex = 2;
+  await flush();
+  expect(el.querySelectorAll('.wg-body [role=row]')).toHaveLength(3);
+  el.pageSize = undefined;
+  await flush();
+  expect(el.querySelector('nav')).toBeNull();
+  expect(el.api?.getVisibleRows()).toHaveLength(23);
+});
+
+it('filters with a box per column and keeps typing focus', async () => {
+  const el = peopleGrid();
+  el.filterable = true;
+  document.body.append(el);
+  const changed = vi.fn();
+  el.addEventListener('war-filter-change', changed);
+  const box = el.querySelector<HTMLInputElement>(
+    'input[aria-label="Filter City"]',
+  );
+  if (!box) throw new Error('no filter box');
+  box.focus();
+  box.value = 'lim';
+  box.dispatchEvent(new Event('input', { bubbles: true }));
+  await flush();
+  expect(el.api?.getVisibleRows()).toHaveLength(8);
+  expect(el.filterModel).toEqual({ city: 'lim' });
+  expect((changed.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({
+    filterModel: { city: 'lim' },
+    quickFilter: '',
+    rowCount: 8,
+  });
+  expect(el.querySelector('input[aria-label="Filter City"]')).toBe(box);
+  expect(document.activeElement).toBe(box);
+  // Clicking or typing in a filter box never sorts the column.
+  box.click();
+  expect(el.api?.getSortModel()).toEqual([]);
+  el.filterModel = {};
+  await flush();
+  expect(box.value).toBe('');
+  expect(el.api?.getVisibleRows()).toHaveLength(23);
+});
+
+it('combines the quick filter, column filters and paging', async () => {
+  const el = peopleGrid();
+  el.pageSize = 5;
+  el.quickFilter = 'odd';
+  el.filterModel = { city: 'quito' };
+  document.body.append(el);
+  await flush();
+  // Odd ids with id % 3 === 1: 1, 7, 13, 19.
+  expect(
+    [...el.querySelectorAll('.wg-body [role=row]')].map(
+      (row) => row.firstElementChild?.textContent,
+    ),
+  ).toEqual(['1', '7', '13', '19']);
+  expect(el.querySelector('nav')?.textContent).toContain('Page 1 of 1');
+  el.setAttribute('quick-filter', '');
+  await flush();
+  expect(el.querySelector('nav')?.textContent).toContain('Page 1 of 2');
+});
