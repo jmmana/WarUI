@@ -23,6 +23,11 @@ export const en = {
   fileInvalid: '{name}: failed validation',
   fileChecking: 'Checking',
   filePaused: 'Paused',
+  fileLost: 'Select the file again',
+  fileMoveUp: 'Move {name} up',
+  fileMoveDown: 'Move {name} down',
+  fileSelect: 'Select {name}',
+  fileTotal: '{done} of {total} done',
   fileWarn: '{name}: large file, continue?',
 };
 
@@ -51,5 +56,10 @@ export const es = {
   fileInvalid: '{name}: no pasó la validación',
   fileChecking: 'Verificando',
   filePaused: 'En pausa',
+  fileLost: 'Vuelve a elegir el archivo',
+  fileMoveUp: 'Subir {name}',
+  fileMoveDown: 'Bajar {name}',
+  fileSelect: 'Seleccionar {name}',
+  fileTotal: '{done} de {total} listos',
   fileWarn: '{name}: archivo grande, ¿continuar?',
 };

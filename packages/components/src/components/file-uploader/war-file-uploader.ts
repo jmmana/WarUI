@@ -1,8 +1,9 @@
-import { css, html, nothing, type CSSResultGroup } from 'lit';
+import { html, nothing, type CSSResultGroup } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { uploaderStyles } from './styles.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import {
   accepts,
@@ -15,6 +16,15 @@ import {
   sniffType,
   uniqueName,
 } from './logic.js';
+import {
+  moveItem,
+  restore,
+  serialize,
+  sortItems,
+  summarize,
+  type QueueSummary,
+  type SortKey,
+} from './queue.js';
 import {
   UploadError,
   checksum as digest,
@@ -42,6 +52,11 @@ export interface WarFileUploaderItem {
   checksum?: string;
   /** Retries used by the last attempt. */
   attempts?: number;
+  group?: string;
+  /** Values of `metadataFields`, sent with the file. */
+  meta?: Record<string, string>;
+  selected?: boolean;
+  hidden?: boolean;
   /** Path relative to a dropped or picked folder. */
   path?: string;
   /** Percent from 0 to 100; omit while uploading for an indeterminate bar. */
@@ -140,77 +155,21 @@ export class WarFileUploader extends WarElement {
     resumeKey: {},
     networkAware: { type: Boolean },
     offline: { type: Boolean, reflect: true },
+    summary: { type: Boolean },
+    sortBy: {},
+    sortable: { type: Boolean },
+    groups: { attribute: false },
+    metadataFields: { attribute: false },
+    selectable: { type: Boolean },
+    layout: { reflect: true },
+    hideAfter: { type: Number },
+    persistQueue: {},
     rejected: { state: true },
     dragging: { state: true },
     pageDragging: { state: true },
   };
 
-  static override styles: CSSResultGroup = [
-    WarElement.styles,
-    css`
-      :host {
-        display: block;
-      }
-      :host([hidden]) {
-        display: none;
-      }
-      .dropzone {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: var(--war-space-xs);
-        inline-size: 100%;
-        min-block-size: 6rem;
-        justify-content: center;
-        padding: var(--war-control-padding-inline);
-        border: var(--war-border-width) dashed var(--war-color-border);
-        border-radius: var(--war-radius-md);
-        background: var(--war-color-surface);
-        color: inherit;
-        font: inherit;
-        cursor: pointer;
-      }
-      .dropzone[data-dragging] {
-        border-style: solid;
-        border-color: var(--war-color-focus-ring);
-      }
-      .dropzone:disabled {
-        background: var(--war-color-disabled);
-        color: var(--war-color-on-disabled);
-        cursor: default;
-      }
-      ul {
-        list-style: none;
-        margin: var(--war-space-xs) 0;
-        padding: 0;
-      }
-      li {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: var(--war-space-xs);
-        padding-block: var(--war-space-xs);
-      }
-      .overlay {
-        position: fixed;
-        inset: 0;
-        z-index: 1;
-        display: grid;
-        place-items: center;
-        background: var(--war-color-surface);
-        opacity: 0.92;
-        border: var(--war-border-width) dashed var(--war-color-focus-ring);
-        pointer-events: none;
-      }
-      progress {
-        flex: 1;
-        accent-color: var(--war-color-focus-ring);
-      }
-      [part='error'] {
-        color: var(--war-color-danger);
-      }
-    `,
-  ];
+  static override styles: CSSResultGroup = [WarElement.styles, uploaderStyles];
 
   declare accept: string;
   declare multiple: boolean;
@@ -291,6 +250,25 @@ export class WarFileUploader extends WarElement {
   /** Pauses uploads while `offline` and resumes them when it clears. */
   declare networkAware: boolean;
   declare offline: boolean;
+  /** Shows the total progress bar and counts. */
+  declare summary: boolean;
+  declare sortBy: SortKey;
+  /** Shows move up and move down buttons. */
+  declare sortable: boolean;
+  declare groups: {
+    id: string;
+    label: string;
+    accept?: string;
+    required?: boolean;
+  }[];
+  declare metadataFields: { name: string; label: string }[];
+  declare selectable: boolean;
+  declare layout: 'list' | 'grid' | 'compact' | 'button';
+  /** Milliseconds after which finished rows disappear; 0 keeps them. */
+  declare hideAfter: number;
+  /** Storage key; when set the queue survives a reload. */
+  declare persistQueue: string;
+  declare private pendingGroup: string | undefined;
   declare private rejected: WarFileUploaderReject[];
   declare private dragging: boolean;
   declare private pageDragging: boolean;
@@ -358,6 +336,16 @@ export class WarFileUploader extends WarElement {
     this.resumeKey = '';
     this.networkAware = false;
     this.offline = false;
+    this.summary = false;
+    this.sortBy = '';
+    this.sortable = false;
+    this.groups = [];
+    this.metadataFields = [];
+    this.selectable = false;
+    this.layout = 'list';
+    this.hideAfter = 0;
+    this.persistQueue = '';
+    this.pendingGroup = undefined;
     this.rejected = [];
     this.dragging = false;
     this.pageDragging = false;
@@ -411,7 +399,18 @@ export class WarFileUploader extends WarElement {
     });
   }
 
+  override updated(changed: Map<string, unknown>): void {
+    if (this.persistQueue && changed.has('items'))
+      localStorage.setItem(this.persistQueue, serialize(this.items));
+    if (changed.has('sortBy') && this.sortBy) this.sort();
+  }
+
   protected override firstUpdated(): void {
+    if (this.persistQueue && this.items.length === 0)
+      this.items = restore(
+        localStorage.getItem(this.persistQueue),
+        this.i18n.message('fileLost'),
+      );
     if (this.initialFiles.length > 0) this.addFiles(this.initialFiles);
   }
 
@@ -420,13 +419,14 @@ export class WarFileUploader extends WarElement {
   }
 
   /** Opens the system file dialog. */
-  browse(): void {
+  browse(group?: string): void {
+    this.pendingGroup = group;
     if (!this.disabled)
       this.shadowRoot?.querySelector<HTMLInputElement>('input')?.click();
   }
 
   /** Validates and adds files, as the picker and the drop zone do. */
-  addFiles(files: readonly File[]): void {
+  addFiles(files: readonly File[], group?: string): void {
     if (this.disabled || files.length === 0) return;
     const base = this.multiple ? this.items : [];
     const rejected: WarFileUploaderReject[] = [];
@@ -455,7 +455,9 @@ export class WarFileUploader extends WarElement {
         ? renameFile(original, sanitizeName(original.name))
         : original;
       const limit = this.limitFor(file);
-      if (!accepts(file, this.accept)) reject(file, 'type', 'fileBadType');
+      const accept =
+        this.groups.find((g) => g.id === group)?.accept ?? this.accept;
+      if (!accepts(file, accept)) reject(file, 'type', 'fileBadType');
       else if (!this.multiple && added.length > 0)
         reject(file, 'count', 'fileOnlyOne');
       else if (this.maxFiles > 0 && base.length + added.length >= this.maxFiles)
@@ -502,6 +504,7 @@ export class WarFileUploader extends WarElement {
         file,
         status: checks[i] ? 'checking' : 'pending',
       };
+      if (group) item.group = group;
       const path = (file as File & { webkitRelativePath?: string })
         .webkitRelativePath;
       if (path) item.path = path;
@@ -630,6 +633,9 @@ export class WarFileUploader extends WarElement {
     const transport = this.transport ?? xhrTransport;
     try {
       const fields: Record<string, string> = { ...this.fields };
+      for (const [k, v] of Object.entries(first.meta ?? {}))
+        fields[`meta.${k}`] = v;
+      if (first.group) fields.group = first.group;
       if (this.checksum) {
         const sum = await digest(file, this.checksum);
         fields.checksum = sum;
@@ -718,6 +724,12 @@ export class WarFileUploader extends WarElement {
       if (this.resumable) localStorage.removeItem(key);
       this.updateItem(id, { status: 'done', progress: 100, response });
       this.emit('file-uploaded', { id, response });
+      if (this.hideAfter > 0)
+        setTimeout(() => {
+          this.updateItem(id, { hidden: true });
+        }, this.hideAfter);
+      if (this.items.every((i) => i.status === 'done'))
+        this.emit('complete', this.summaryData);
     } catch (error) {
       const stop = state.stop;
       if (stop === 'pause') this.updateItem(id, { status: 'paused' });
@@ -888,6 +900,67 @@ export class WarFileUploader extends WarElement {
     this.emit('file-replace', { id, file });
   }
 
+  /** Totals over the whole list. */
+  get summaryData(): QueueSummary {
+    return summarize(this.items);
+  }
+
+  /** Rows that are ticked. */
+  get selection(): WarFileUploaderItem[] {
+    return this.items.filter((i) => i.selected);
+  }
+
+  /** Orders the list by `sortBy` and reports the new order. */
+  sort(key: SortKey = this.sortBy): void {
+    this.items = sortItems(this.items, key);
+    this.emit('files-reorder', { order: this.items.map((i) => i.id) });
+  }
+
+  moveUp(id: string): void {
+    this.move(id, -1);
+  }
+
+  moveDown(id: string): void {
+    this.move(id, 1);
+  }
+
+  private move(id: string, delta: number): void {
+    const from = this.items.findIndex((i) => i.id === id);
+    if (from < 0 || from + delta < 0 || from + delta >= this.items.length)
+      return;
+    this.items = moveItem(this.items, from, from + delta);
+    this.emit('files-reorder', { order: this.items.map((i) => i.id) });
+  }
+
+  selectAll(selected = true): void {
+    this.items = this.items.map((i) => ({ ...i, selected }));
+  }
+
+  /** Removes every ticked row. */
+  removeSelected(): void {
+    for (const item of this.selection) this.removeItem(item.id);
+  }
+
+  retrySelected(): void {
+    for (const item of this.selection)
+      if (item.status === 'error') this.retry(item.id);
+  }
+
+  /** Sets metadata on several rows at once; all rows when `ids` is omitted. */
+  bulkEdit(patch: Record<string, string>, ids?: readonly string[]): void {
+    this.items = this.items.map((i) =>
+      !ids || ids.includes(i.id) ? { ...i, meta: { ...i.meta, ...patch } } : i,
+    );
+    this.emit('files-meta', { patch, ids: ids ?? this.items.map((i) => i.id) });
+  }
+
+  /** Group ids that are required and still empty. */
+  get missingGroups(): string[] {
+    return this.groups
+      .filter((g) => g.required && !this.items.some((i) => i.group === g.id))
+      .map((g) => g.id);
+  }
+
   /** Changes the status, progress or error of one row. */
   updateItem(id: string, patch: Partial<WarFileUploaderItem>): void {
     this.items = this.items.map((item) =>
@@ -929,7 +1002,7 @@ export class WarFileUploader extends WarElement {
 
   private readonly onChange = (event: Event): void => {
     const input = event.target as HTMLInputElement;
-    this.addFiles(Array.from(input.files ?? []));
+    this.addFiles(Array.from(input.files ?? []), this.pendingGroup);
     // Lets the same file be picked again.
     input.value = '';
   };
@@ -961,7 +1034,61 @@ export class WarFileUploader extends WarElement {
       error: 'fileError',
     }[item.status];
     return html`<li part="item" data-status=${item.status}>
-      <span>${item.name}</span>
+      ${
+        this.selectable
+          ? html`<input
+              type="checkbox"
+              data-action="select"
+              aria-label=${t('fileSelect')}
+              .checked=${item.selected === true}
+              @change=${(e: Event) => {
+                this.updateItem(item.id, {
+                  selected: (e.target as HTMLInputElement).checked,
+                });
+              }}
+            />`
+          : nothing
+      }
+      <span part="name">${item.path ?? item.name}</span>
+      ${this.metadataFields.map(
+        (field) =>
+          html`<input
+            data-field=${field.name}
+            aria-label=${`${field.label}: ${item.name}`}
+            .value=${item.meta?.[field.name] ?? ''}
+            @input=${(e: Event) => {
+              this.updateItem(item.id, {
+                meta: {
+                  ...item.meta,
+                  [field.name]: (e.target as HTMLInputElement).value,
+                },
+              });
+            }}
+          />`,
+      )}
+      ${
+        this.sortable
+          ? html`<button
+                type="button"
+                data-action="up"
+                aria-label=${t('fileMoveUp')}
+                @click=${() => {
+                  this.moveUp(item.id);
+                }}
+              >
+                ↑</button
+              ><button
+                type="button"
+                data-action="down"
+                aria-label=${t('fileMoveDown')}
+                @click=${() => {
+                  this.moveDown(item.id);
+                }}
+              >
+                ↓
+              </button>`
+          : nothing
+      }
       <span role="status">${t(status)}</span>
       ${
         item.status === 'uploading'
@@ -1041,6 +1168,50 @@ export class WarFileUploader extends WarElement {
     </li>`;
   }
 
+  private renderSummary() {
+    const sum = this.summaryData;
+    return html`<div part="summary" data-summary>
+      <progress
+        max="100"
+        value=${sum.progress}
+        aria-label=${this.i18n.message('fileTotal', { done: String(sum.done), total: String(sum.total) })}
+      ></progress>
+      <span role="status"
+        >${this.i18n.message('fileTotal', { done: String(sum.done), total: String(sum.total) })}</span
+      >
+    </div>`;
+  }
+
+  private renderLists() {
+    const visible = this.items.filter((i) => !i.hidden);
+    const list = (items: WarFileUploaderItem[]) =>
+      html`<ul aria-label=${this.i18n.message('fileList')}>
+        ${repeat(
+          items,
+          (item) => item.id,
+          (item) => this.renderItem(item),
+        )}
+      </ul>`;
+    if (this.groups.length === 0) return list(visible);
+    return html`${this.groups.map(
+      (g) =>
+        html`<section data-group=${g.id}>
+          <h3>${g.label}${g.required ? ' *' : ''}</h3>
+          <button
+            type="button"
+            data-action="browse-group"
+            ?disabled=${this.disabled}
+            @click=${() => {
+              this.browse(g.id);
+            }}
+          >
+            ${this.i18n.message('fileBrowse')}
+          </button>
+          ${list(visible.filter((i) => i.group === g.id))}
+        </section>`,
+    )}`;
+  }
+
   override render() {
     const labelId = `${this.uid}-label`;
     const textId = `${this.uid}-text`;
@@ -1086,13 +1257,8 @@ export class WarFileUploader extends WarElement {
       </div>
       ${
         this.items.length > 0
-          ? html`<ul aria-label=${this.i18n.message('fileList')}>
-                ${repeat(
-                  this.items,
-                  (item) => item.id,
-                  (item) => this.renderItem(item),
-                )}
-              </ul>
+          ? html`${this.summary ? this.renderSummary() : nothing}
+              ${this.renderLists()}
               <button
                 type="button"
                 data-action="clear"

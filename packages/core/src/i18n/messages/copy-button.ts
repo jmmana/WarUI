@@ -36,8 +36,7 @@ export const en = {
   copyButtonCopiedValue: 'Copied {value}',
   copyButtonPosition: 'item {position} of {size}',
   copyButtonKeyCopy: 'Copy the target content to the clipboard',
-  copyButtonKeyDismiss:
-    'Dismiss the tooltip, feedback or manual copy prompt',
+  copyButtonKeyDismiss: 'Dismiss the tooltip, feedback or manual copy prompt',
   copyButtonAltClick: 'Press Enter or Space to copy',
   copyButtonAltHover:
     'Focus the button with Tab to reveal it or show its tooltip',
