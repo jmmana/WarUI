@@ -95,6 +95,8 @@ export const WarGrid = forwardRef<NativeWarGrid, WarGridProps>(
   ) {
     const elementRef = useRef<NativeWarGrid>(null);
 
+    const assigned = useRef<readonly unknown[]>([]);
+
     // Expose the native element via ref; callers read .api for the headless GridApi.
     useImperativeHandle(ref, () => elementRef.current as NativeWarGrid);
 
@@ -123,7 +125,14 @@ export const WarGrid = forwardRef<NativeWarGrid, WarGridProps>(
         cfg['getRowId'] = getRowId;
         hasCfg = true;
       }
-      if (hasCfg) node.config = cfg;
+      const next = [node, columns, rowData, getRowId];
+      if (
+        hasCfg &&
+        next.some((value, index) => value !== assigned.current[index])
+      ) {
+        assigned.current = next;
+        node.config = cfg;
+      }
 
       // ── simple props ─────────────────────────────────────────────────────
       if (rowHeight !== undefined) node.rowHeight = rowHeight;

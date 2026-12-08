@@ -20,6 +20,8 @@ export interface ElementModel {
   slots: string[];
   formAssociated: boolean;
   nativeModule?: string;
+  /** Package subpath whose import registers the element. */
+  registration?: string;
   eventMap?: string;
 }
 
@@ -72,7 +74,7 @@ interface Declaration {
 }
 
 export interface Manifest {
-  modules: { declarations?: Declaration[] }[];
+  modules: { path?: string; declarations?: Declaration[] }[];
 }
 
 function upperCamel(name: string): string {
@@ -130,6 +132,11 @@ export function readElements(manifest: Manifest): ElementModel[] {
         {
           name: upperCamel(tag),
           tag,
+          ...(module.path?.startsWith('src/components/')
+            ? {
+                registration: `@warlockcode/warui/${module.path.slice(4).replace(/\.ts$/, '')}`,
+              }
+            : {}),
           ...(tag === 'war-empty-state'
             ? {
                 nativeModule:
