@@ -3,14 +3,18 @@ import type {
   WarRangeSliderAdapter,
   WarRangeSliderBounds,
   WarRangeSliderCrossing,
+  WarRangeSliderDateFormat,
   WarRangeSliderGapMode,
   WarRangeSliderMarker,
   WarRangeSliderMode,
+  WarRangeSliderNumberFormat,
+  WarRangeSliderPalette,
   WarRangeSliderPreset,
   WarRangeSliderScale,
   WarRangeSliderScaleFn,
   WarRangeSliderSegment,
   WarRangeSliderTextFormat,
+  WarRangeSliderThumbTemplate,
   WarRangeSliderType,
   WarRangeSliderValidator,
   WarRangeSliderValue,
@@ -25,7 +29,7 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  value?: WarRangeSliderValue | null;
+  value?: readonly (number | string | Date | null)[] | null;
   defaultValue?: WarRangeSliderValue | null;
   min?: number | string | null;
   max?: number | string | null;
@@ -63,8 +67,8 @@ type NativeElement = HTMLElement & {
   tooltip?: 'auto' | 'always' | 'never';
   tooltipFormat?: WarRangeSliderTextFormat | null;
   format?: string;
-  numberFormat?: WarSliderNumberFormat;
-  dateFormat?: WarSliderDateFormat;
+  numberFormat?: WarRangeSliderNumberFormat;
+  dateFormat?: WarRangeSliderDateFormat;
   unit?: string;
   unitSystem?: 'auto' | 'metric' | 'imperial' | 'us' | 'uk';
   currency?: string;
@@ -89,8 +93,7 @@ type NativeElement = HTMLElement & {
   size?: 'sm' | 'md' | 'lg';
   density?: 'compact' | 'comfortable' | 'spacious';
   thumbShape?: 'circle' | 'square' | 'bar' | 'pill';
-  thumbTemplate?:
-    ((index: number, text: string) => TemplateResult | string) | null;
+  thumbTemplate?: WarRangeSliderThumbTemplate | null;
   variant?: 'filled' | 'outlined' | 'minimal';
   labelPosition?: 'top' | 'bottom' | 'start' | 'inline';
   resizeMode?: 'auto' | 'none';
@@ -122,7 +125,7 @@ type NativeElement = HTMLElement & {
   warnMessage?: string;
   syncUrl?: string;
   persistKey?: string;
-  onSubmit?: ((value: WarRangeSliderValue) => unknown) | null | undefined;
+  submitHandler?: ((value: WarRangeSliderValue) => unknown) | null | undefined;
   busy?: boolean;
   resetButton?: boolean;
   clearButton?: boolean;
@@ -157,7 +160,7 @@ type NativeElement = HTMLElement & {
   touchTargets?: 'auto' | 'comfortable' | 'large';
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   brand?: string;
-  palette?: PaletteName | '';
+  palette?: WarRangeSliderPalette;
   fontScale?: number | null;
   nonce?: string;
   adapter?: WarRangeSliderAdapter<never> | null;
@@ -175,7 +178,9 @@ export const WarRangeSlider = defineComponent({
   inheritAttrs: false,
   props: {
     modelValue: {
-      type: null as unknown as PropType<WarRangeSliderValue | null>,
+      type: null as unknown as PropType<
+        readonly (number | string | Date | null)[] | null
+      >,
     },
     defaultValue: {
       type: null as unknown as PropType<WarRangeSliderValue | null>,
@@ -236,8 +241,10 @@ export const WarRangeSlider = defineComponent({
       type: null as unknown as PropType<WarRangeSliderTextFormat | null>,
     },
     format: String,
-    numberFormat: { type: null as unknown as PropType<WarSliderNumberFormat> },
-    dateFormat: { type: null as unknown as PropType<WarSliderDateFormat> },
+    numberFormat: {
+      type: null as unknown as PropType<WarRangeSliderNumberFormat>,
+    },
+    dateFormat: { type: null as unknown as PropType<WarRangeSliderDateFormat> },
     unit: String,
     unitSystem: {
       type: null as unknown as PropType<
@@ -285,9 +292,7 @@ export const WarRangeSlider = defineComponent({
       type: null as unknown as PropType<'circle' | 'square' | 'bar' | 'pill'>,
     },
     thumbTemplate: {
-      type: null as unknown as PropType<
-        ((index: number, text: string) => TemplateResult | string) | null
-      >,
+      type: null as unknown as PropType<WarRangeSliderThumbTemplate | null>,
     },
     variant: {
       type: null as unknown as PropType<'filled' | 'outlined' | 'minimal'>,
@@ -332,7 +337,7 @@ export const WarRangeSlider = defineComponent({
     warnMessage: String,
     syncUrl: String,
     persistKey: String,
-    onSubmit: {
+    submitHandler: {
       type: null as unknown as PropType<
         ((value: WarRangeSliderValue) => unknown) | null | undefined
       >,
@@ -397,7 +402,7 @@ export const WarRangeSlider = defineComponent({
       >,
     },
     brand: String,
-    palette: { type: null as unknown as PropType<PaletteName | ''> },
+    palette: { type: null as unknown as PropType<WarRangeSliderPalette> },
     fontScale: { type: null as unknown as PropType<number | null> },
     nonce: String,
     adapter: {
@@ -549,7 +554,8 @@ export const WarRangeSlider = defineComponent({
           node.warnMessage = props.warnMessage;
         if (props.syncUrl !== undefined) node.syncUrl = props.syncUrl;
         if (props.persistKey !== undefined) node.persistKey = props.persistKey;
-        if (props.onSubmit !== undefined) node.onSubmit = props.onSubmit;
+        if (props.submitHandler !== undefined)
+          node.submitHandler = props.submitHandler;
         if (props.busy !== undefined) node.busy = props.busy;
         if (props.resetButton !== undefined)
           node.resetButton = props.resetButton;

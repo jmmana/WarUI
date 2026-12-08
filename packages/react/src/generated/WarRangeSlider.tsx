@@ -4,14 +4,18 @@ import type {
   WarRangeSliderAdapter,
   WarRangeSliderBounds,
   WarRangeSliderCrossing,
+  WarRangeSliderDateFormat,
   WarRangeSliderGapMode,
   WarRangeSliderMarker,
   WarRangeSliderMode,
+  WarRangeSliderNumberFormat,
+  WarRangeSliderPalette,
   WarRangeSliderPreset,
   WarRangeSliderScale,
   WarRangeSliderScaleFn,
   WarRangeSliderSegment,
   WarRangeSliderTextFormat,
+  WarRangeSliderThumbTemplate,
   WarRangeSliderType,
   WarRangeSliderValidator,
   WarRangeSliderValue,
@@ -27,7 +31,7 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  value?: WarRangeSliderValue | null;
+  value?: readonly (number | string | Date | null)[] | null;
   defaultValue?: WarRangeSliderValue | null;
   min?: number | string | null;
   max?: number | string | null;
@@ -65,8 +69,8 @@ type NativeElement = HTMLElement & {
   tooltip?: 'auto' | 'always' | 'never';
   tooltipFormat?: WarRangeSliderTextFormat | null;
   format?: string;
-  numberFormat?: WarSliderNumberFormat;
-  dateFormat?: WarSliderDateFormat;
+  numberFormat?: WarRangeSliderNumberFormat;
+  dateFormat?: WarRangeSliderDateFormat;
   unit?: string;
   unitSystem?: 'auto' | 'metric' | 'imperial' | 'us' | 'uk';
   currency?: string;
@@ -91,8 +95,7 @@ type NativeElement = HTMLElement & {
   size?: 'sm' | 'md' | 'lg';
   density?: 'compact' | 'comfortable' | 'spacious';
   thumbShape?: 'circle' | 'square' | 'bar' | 'pill';
-  thumbTemplate?:
-    ((index: number, text: string) => TemplateResult | string) | null;
+  thumbTemplate?: WarRangeSliderThumbTemplate | null;
   variant?: 'filled' | 'outlined' | 'minimal';
   labelPosition?: 'top' | 'bottom' | 'start' | 'inline';
   resizeMode?: 'auto' | 'none';
@@ -124,7 +127,7 @@ type NativeElement = HTMLElement & {
   warnMessage?: string;
   syncUrl?: string;
   persistKey?: string;
-  onSubmit?: ((value: WarRangeSliderValue) => unknown) | null | undefined;
+  submitHandler?: ((value: WarRangeSliderValue) => unknown) | null | undefined;
   busy?: boolean;
   resetButton?: boolean;
   clearButton?: boolean;
@@ -159,7 +162,7 @@ type NativeElement = HTMLElement & {
   touchTargets?: 'auto' | 'comfortable' | 'large';
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   brand?: string;
-  palette?: PaletteName | '';
+  palette?: WarRangeSliderPalette;
   fontScale?: number | null;
   nonce?: string;
   adapter?: WarRangeSliderAdapter<never> | null;
@@ -270,7 +273,7 @@ export interface WarRangeSliderProps extends Omit<
   | 'warnMessage'
   | 'syncUrl'
   | 'persistKey'
-  | 'onSubmit'
+  | 'submitHandler'
   | 'busy'
   | 'resetButton'
   | 'clearButton'
@@ -328,7 +331,7 @@ export interface WarRangeSliderProps extends Omit<
   | 'onBounds'
   | 'onError'
 > {
-  value?: WarRangeSliderValue | null;
+  value?: readonly (number | string | Date | null)[] | null;
   defaultValue?: WarRangeSliderValue | null;
   min?: number | string | null;
   max?: number | string | null;
@@ -366,8 +369,8 @@ export interface WarRangeSliderProps extends Omit<
   tooltip?: 'auto' | 'always' | 'never';
   tooltipFormat?: WarRangeSliderTextFormat | null;
   format?: string;
-  numberFormat?: WarSliderNumberFormat;
-  dateFormat?: WarSliderDateFormat;
+  numberFormat?: WarRangeSliderNumberFormat;
+  dateFormat?: WarRangeSliderDateFormat;
   unit?: string;
   unitSystem?: 'auto' | 'metric' | 'imperial' | 'us' | 'uk';
   currency?: string;
@@ -392,8 +395,7 @@ export interface WarRangeSliderProps extends Omit<
   size?: 'sm' | 'md' | 'lg';
   density?: 'compact' | 'comfortable' | 'spacious';
   thumbShape?: 'circle' | 'square' | 'bar' | 'pill';
-  thumbTemplate?:
-    ((index: number, text: string) => TemplateResult | string) | null;
+  thumbTemplate?: WarRangeSliderThumbTemplate | null;
   variant?: 'filled' | 'outlined' | 'minimal';
   labelPosition?: 'top' | 'bottom' | 'start' | 'inline';
   resizeMode?: 'auto' | 'none';
@@ -425,7 +427,7 @@ export interface WarRangeSliderProps extends Omit<
   warnMessage?: string;
   syncUrl?: string;
   persistKey?: string;
-  onSubmit?: ((value: WarRangeSliderValue) => unknown) | null | undefined;
+  submitHandler?: ((value: WarRangeSliderValue) => unknown) | null | undefined;
   busy?: boolean;
   resetButton?: boolean;
   clearButton?: boolean;
@@ -460,7 +462,7 @@ export interface WarRangeSliderProps extends Omit<
   touchTargets?: 'auto' | 'comfortable' | 'large';
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   brand?: string;
-  palette?: PaletteName | '';
+  palette?: WarRangeSliderPalette;
   fontScale?: number | null;
   nonce?: string;
   adapter?: WarRangeSliderAdapter<never> | null;
@@ -583,7 +585,7 @@ export const WarRangeSlider = forwardRef<HTMLElement, WarRangeSliderProps>(
       warnMessage,
       syncUrl,
       persistKey,
-      onSubmit,
+      submitHandler,
       busy,
       resetButton,
       clearButton,
@@ -746,7 +748,7 @@ export const WarRangeSlider = forwardRef<HTMLElement, WarRangeSliderProps>(
       if (warnMessage !== undefined) node.warnMessage = warnMessage;
       if (syncUrl !== undefined) node.syncUrl = syncUrl;
       if (persistKey !== undefined) node.persistKey = persistKey;
-      if (onSubmit !== undefined) node.onSubmit = onSubmit;
+      if (submitHandler !== undefined) node.submitHandler = submitHandler;
       if (busy !== undefined) node.busy = busy;
       if (resetButton !== undefined) node.resetButton = resetButton;
       if (clearButton !== undefined) node.clearButton = clearButton;

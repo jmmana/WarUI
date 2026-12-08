@@ -14,14 +14,18 @@ import type {
   WarRangeSliderAdapter,
   WarRangeSliderBounds,
   WarRangeSliderCrossing,
+  WarRangeSliderDateFormat,
   WarRangeSliderGapMode,
   WarRangeSliderMarker,
   WarRangeSliderMode,
+  WarRangeSliderNumberFormat,
+  WarRangeSliderPalette,
   WarRangeSliderPreset,
   WarRangeSliderScale,
   WarRangeSliderScaleFn,
   WarRangeSliderSegment,
   WarRangeSliderTextFormat,
+  WarRangeSliderThumbTemplate,
   WarRangeSliderType,
   WarRangeSliderValidator,
   WarRangeSliderValue,
@@ -30,7 +34,7 @@ import type {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
-  value?: WarRangeSliderValue | null;
+  value?: readonly (number | string | Date | null)[] | null;
   defaultValue?: WarRangeSliderValue | null;
   min?: number | string | null;
   max?: number | string | null;
@@ -68,8 +72,8 @@ type NativeElement = HTMLElement & {
   tooltip?: 'auto' | 'always' | 'never';
   tooltipFormat?: WarRangeSliderTextFormat | null;
   format?: string;
-  numberFormat?: WarSliderNumberFormat;
-  dateFormat?: WarSliderDateFormat;
+  numberFormat?: WarRangeSliderNumberFormat;
+  dateFormat?: WarRangeSliderDateFormat;
   unit?: string;
   unitSystem?: 'auto' | 'metric' | 'imperial' | 'us' | 'uk';
   currency?: string;
@@ -94,8 +98,7 @@ type NativeElement = HTMLElement & {
   size?: 'sm' | 'md' | 'lg';
   density?: 'compact' | 'comfortable' | 'spacious';
   thumbShape?: 'circle' | 'square' | 'bar' | 'pill';
-  thumbTemplate?:
-    ((index: number, text: string) => TemplateResult | string) | null;
+  thumbTemplate?: WarRangeSliderThumbTemplate | null;
   variant?: 'filled' | 'outlined' | 'minimal';
   labelPosition?: 'top' | 'bottom' | 'start' | 'inline';
   resizeMode?: 'auto' | 'none';
@@ -127,7 +130,7 @@ type NativeElement = HTMLElement & {
   warnMessage?: string;
   syncUrl?: string;
   persistKey?: string;
-  onSubmit?: ((value: WarRangeSliderValue) => unknown) | null | undefined;
+  submitHandler?: ((value: WarRangeSliderValue) => unknown) | null | undefined;
   busy?: boolean;
   resetButton?: boolean;
   clearButton?: boolean;
@@ -162,7 +165,7 @@ type NativeElement = HTMLElement & {
   touchTargets?: 'auto' | 'comfortable' | 'large';
   theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
   brand?: string;
-  palette?: PaletteName | '';
+  palette?: WarRangeSliderPalette;
   fontScale?: number | null;
   nonce?: string;
   adapter?: WarRangeSliderAdapter<never> | null;
@@ -208,7 +211,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarRangeSlider implements ControlValueAccessor {
-  readonly value = input<WarRangeSliderValue | null>();
+  readonly value = input<readonly (number | string | Date | null)[] | null>();
   readonly defaultValue = input<WarRangeSliderValue | null>();
   readonly min = input<number | string | null>();
   readonly max = input<number | string | null>();
@@ -248,8 +251,8 @@ export class WarRangeSlider implements ControlValueAccessor {
   readonly tooltip = input<'auto' | 'always' | 'never'>();
   readonly tooltipFormat = input<WarRangeSliderTextFormat | null>();
   readonly format = input<string>();
-  readonly numberFormat = input<WarSliderNumberFormat>();
-  readonly dateFormat = input<WarSliderDateFormat>();
+  readonly numberFormat = input<WarRangeSliderNumberFormat>();
+  readonly dateFormat = input<WarRangeSliderDateFormat>();
   readonly unit = input<string>();
   readonly unitSystem = input<'auto' | 'metric' | 'imperial' | 'us' | 'uk'>();
   readonly currency = input<string>();
@@ -274,9 +277,7 @@ export class WarRangeSlider implements ControlValueAccessor {
   readonly size = input<'sm' | 'md' | 'lg'>();
   readonly density = input<'compact' | 'comfortable' | 'spacious'>();
   readonly thumbShape = input<'circle' | 'square' | 'bar' | 'pill'>();
-  readonly thumbTemplate = input<
-    ((index: number, text: string) => TemplateResult | string) | null
-  >();
+  readonly thumbTemplate = input<WarRangeSliderThumbTemplate | null>();
   readonly variant = input<'filled' | 'outlined' | 'minimal'>();
   readonly labelPosition = input<'top' | 'bottom' | 'start' | 'inline'>();
   readonly resizeMode = input<'auto' | 'none'>();
@@ -308,7 +309,7 @@ export class WarRangeSlider implements ControlValueAccessor {
   readonly warnMessage = input<string>();
   readonly syncUrl = input<string>();
   readonly persistKey = input<string>();
-  readonly onSubmit = input<
+  readonly submitHandler = input<
     ((value: WarRangeSliderValue) => unknown) | null | undefined
   >();
   readonly busy = input<boolean>();
@@ -349,7 +350,7 @@ export class WarRangeSlider implements ControlValueAccessor {
   readonly touchTargets = input<'auto' | 'comfortable' | 'large'>();
   readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
   readonly brand = input<string>();
-  readonly palette = input<PaletteName | ''>();
+  readonly palette = input<WarRangeSliderPalette>();
   readonly fontScale = input<number | null>();
   readonly nonce = input<string>();
   readonly adapter = input<WarRangeSliderAdapter<never> | null>();
@@ -572,8 +573,8 @@ export class WarRangeSlider implements ControlValueAccessor {
       if (syncUrl !== undefined) control.syncUrl = syncUrl;
       const persistKey = this.persistKey();
       if (persistKey !== undefined) control.persistKey = persistKey;
-      const onSubmit = this.onSubmit();
-      if (onSubmit !== undefined) control.onSubmit = onSubmit;
+      const submitHandler = this.submitHandler();
+      if (submitHandler !== undefined) control.submitHandler = submitHandler;
       const busy = this.busy();
       if (busy !== undefined) control.busy = busy;
       const resetButton = this.resetButton();
@@ -670,16 +671,24 @@ export class WarRangeSlider implements ControlValueAccessor {
     });
   }
 
-  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formValue = signal<
+    readonly (number | string | Date | null)[] | null | undefined
+  >(undefined);
   private readonly formDisabled = signal(false);
-  private onChange: (value: string) => void = () => undefined;
+  private onChange: (
+    value: readonly (number | string | Date | null)[] | null,
+  ) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
 
-  writeValue(value: string | null): void {
-    this.formValue.set(value ?? '');
+  writeValue(value: readonly (number | string | Date | null)[] | null): void {
+    this.formValue.set(value);
   }
 
-  registerOnChange(callback: (value: string) => void): void {
+  registerOnChange(
+    callback: (
+      value: readonly (number | string | Date | null)[] | null,
+    ) => void,
+  ): void {
     this.onChange = callback;
   }
 

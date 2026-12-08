@@ -81,6 +81,14 @@ export interface WarRangeSliderChangeDetail {
   programmatic: boolean;
 }
 
+export type WarRangeSliderNumberFormat = WarSliderNumberFormat;
+export type WarRangeSliderDateFormat = WarSliderDateFormat;
+export type WarRangeSliderPalette = PaletteName | '';
+export type WarRangeSliderThumbTemplate = (
+  index: number,
+  text: string,
+) => TemplateResult | string;
+
 export interface WarRangeSliderBounds {
   min: number | string;
   max: number | string;
@@ -274,7 +282,7 @@ export class WarRangeSlider extends WarElement {
     warnMessage: { attribute: 'warn-message' },
     syncUrl: { attribute: 'sync-url' },
     persistKey: { attribute: 'persist-key' },
-    onSubmit: { attribute: false },
+    submitHandler: { attribute: false },
     busy: { type: Boolean, reflect: true },
     resetButton: { type: Boolean, attribute: 'reset-button' },
     clearButton: { type: Boolean, attribute: 'clear-button' },
@@ -321,7 +329,7 @@ export class WarRangeSlider extends WarElement {
     clock: { attribute: false },
   };
 
-  declare value: WarRangeSliderValue | null;
+  declare value: readonly (number | string | Date | null)[] | null;
   declare defaultValue: WarRangeSliderValue | null;
   declare min: number | string | null;
   declare max: number | string | null;
@@ -359,8 +367,8 @@ export class WarRangeSlider extends WarElement {
   declare tooltip: 'auto' | 'always' | 'never';
   declare tooltipFormat: WarRangeSliderTextFormat | null;
   declare format: string;
-  declare numberFormat: WarSliderNumberFormat;
-  declare dateFormat: WarSliderDateFormat;
+  declare numberFormat: WarRangeSliderNumberFormat;
+  declare dateFormat: WarRangeSliderDateFormat;
   declare unit: string;
   declare unitSystem: 'auto' | 'metric' | 'imperial' | 'us' | 'uk';
   declare currency: string;
@@ -385,8 +393,7 @@ export class WarRangeSlider extends WarElement {
   declare size: 'sm' | 'md' | 'lg';
   declare density: 'compact' | 'comfortable' | 'spacious';
   declare thumbShape: 'circle' | 'square' | 'bar' | 'pill';
-  declare thumbTemplate:
-    ((index: number, text: string) => TemplateResult | string) | null;
+  declare thumbTemplate: WarRangeSliderThumbTemplate | null;
   declare variant: 'filled' | 'outlined' | 'minimal';
   declare labelPosition: 'top' | 'bottom' | 'start' | 'inline';
   declare resizeMode: 'auto' | 'none';
@@ -418,7 +425,7 @@ export class WarRangeSlider extends WarElement {
   declare warnMessage: string;
   declare syncUrl: string;
   declare persistKey: string;
-  declare onSubmit:
+  declare submitHandler:
     ((value: WarRangeSliderValue) => unknown) | null | undefined;
   declare busy: boolean;
   declare resetButton: boolean;
@@ -455,7 +462,7 @@ export class WarRangeSlider extends WarElement {
   declare touchTargets: 'auto' | 'comfortable' | 'large';
   declare theme: 'auto' | 'light' | 'dark' | 'high-contrast';
   declare brand: string;
-  declare palette: PaletteName | '';
+  declare palette: WarRangeSliderPalette;
   declare fontScale: number | null;
   declare nonce: string;
   declare adapter: WarRangeSliderAdapter<never> | null;
@@ -582,7 +589,7 @@ export class WarRangeSlider extends WarElement {
     this.warn = null;
     this.warnMessage = '';
     this.syncUrl = this.persistKey = '';
-    this.onSubmit = null;
+    this.submitHandler = null;
     this.busy = this.resetButton = this.clearButton = false;
     this.loadBounds = null;
     this.boundsKey = '';
@@ -684,7 +691,7 @@ export class WarRangeSlider extends WarElement {
   // ---- model ---------------------------------------------------------------
 
   private get stopList() {
-    return normalizeStops(this.stops as never, this.labelField);
+    return normalizeStops(this.stops, this.labelField);
   }
 
   private get bounds(): { min: number; max: number } {
@@ -1288,7 +1295,7 @@ export class WarRangeSlider extends WarElement {
     this.send('zoom', { view: null });
   }
 
-  /** Commits the pending range and awaits `onSubmit`, showing a busy state. */
+  /** Commits the pending range and awaits `submitHandler`, showing a busy state. */
   async submit(): Promise<void> {
     if (this.busy) return;
     this.touchedFlag = true;
@@ -1297,7 +1304,7 @@ export class WarRangeSlider extends WarElement {
     this.busy = true;
     try {
       this.send('submit', this.detail(this.active, 'button'));
-      await this.onSubmit?.(this.externalOf(this.points));
+      await this.submitHandler?.(this.externalOf(this.points));
       this.popoverOpen = false;
     } catch (error) {
       this.fail(error);

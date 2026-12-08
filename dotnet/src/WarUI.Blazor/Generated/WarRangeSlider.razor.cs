@@ -113,7 +113,7 @@ public partial class WarRangeSlider : IAsyncDisposable
     [Parameter] public string? WarnMessage { get; set; }
     [Parameter] public string? SyncUrl { get; set; }
     [Parameter] public string? PersistKey { get; set; }
-    [Parameter] public JsonElement? OnSubmit { get; set; }
+    [Parameter] public JsonElement? SubmitHandler { get; set; }
     [Parameter] public bool? Busy { get; set; }
     [Parameter] public bool? ResetButton { get; set; }
     [Parameter] public bool? ClearButton { get; set; }
@@ -395,7 +395,7 @@ public partial class WarRangeSlider : IAsyncDisposable
             ["warnMessage"] = WarnMessage,
             ["syncUrl"] = SyncUrl,
             ["persistKey"] = PersistKey,
-            ["onSubmit"] = OnSubmit,
+            ["submitHandler"] = SubmitHandler,
             ["busy"] = Busy,
             ["resetButton"] = ResetButton,
             ["clearButton"] = ClearButton,

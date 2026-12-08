@@ -26,7 +26,7 @@ const rules: WarRangeSliderRules = {
 async function mount(
   attributes: Record<string, string> = {},
 ): Promise<WarRangeSlider> {
-  const element = document.createElement('war-range-slider');
+  const element = document.createElement('war-range-slider') as WarRangeSlider;
   for (const [name, value] of Object.entries(attributes))
     element.setAttribute(name, value);
   document.body.append(element);
