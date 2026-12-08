@@ -5283,6 +5283,7 @@ export class WarDateTimePicker extends WarElement {
       part=${['day', custom?.part].filter(Boolean).join(' ')}
       style=${ifDefined(custom?.style)}
       ?data-weekend=${weekend}
+      ?data-badged=${view === 'day' && !!this.dayBadges?.length}
       @pointerdown=${() => {
         this.dragStart(view, wall);
       }}

@@ -103,6 +103,10 @@ export const cellContentStyles = css`
   .cell {
     position: relative;
   }
+  /* Room above every number, so a badge never covers one. */
+  .cell[data-badged] {
+    padding-block-start: 0.8em;
+  }
   .badge {
     position: absolute;
     inset-block-start: 0;
