@@ -1,3 +1,4 @@
+import { registerTextBoxTheme } from '@warlockcode/warui';
 import { demoTools } from '../../lib/text-box-tools.js';
 import { textBoxExample } from '../../lib/text-box-example.js';
 
