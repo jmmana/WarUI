@@ -151,7 +151,12 @@ export class WarSearchBox extends WarElement {
   declare scopes: string;
   declare scope: string;
   /** `label|group|detail; label2` or an array of strings or objects. */
-  declare suggestions: string | readonly (string | Suggestion)[];
+  declare suggestions:
+    | string
+    | readonly (
+        | string
+        | { label: string; value?: string; group?: string; detail?: string }
+      )[];
   declare popular: string;
   /** `car=auto|vehicle; tv=television`. */
   declare synonyms: string;
@@ -191,11 +196,23 @@ export class WarSearchBox extends WarElement {
     | ((
         query: string,
         signal: AbortSignal,
-      ) => Promise<readonly (string | Suggestion)[]>)
+      ) => Promise<
+        readonly (
+          | string
+          | { label: string; value?: string; group?: string; detail?: string }
+        )[]
+      >)
     | undefined;
   /** Number of provider answers to cache. */
   declare cache: number;
-  declare suggestionTemplate: ((suggestion: Suggestion) => unknown) | undefined;
+  declare suggestionTemplate:
+    | ((suggestion: {
+        label: string;
+        value?: string;
+        group?: string;
+        detail?: string;
+      }) => unknown)
+    | undefined;
   declare private expanded: boolean;
   declare private menuOpen: boolean;
   declare private activeIndex: number;

@@ -23,9 +23,52 @@ public partial class WarSearchBox : IAsyncDisposable
     [Parameter] public string? AccessibleName { get; set; }
     [Parameter] public string? ClearLabel { get; set; }
     [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public bool? SubmitButton { get; set; }
+    [Parameter] public double? Debounce { get; set; }
+    [Parameter] public double? MinLength { get; set; }
+    [Parameter] public string? NormalizeSteps { get; set; }
+    [Parameter] public string? Scopes { get; set; }
+    [Parameter] public string? Scope { get; set; }
+    [Parameter] public JsonElement? Suggestions { get; set; }
+    [Parameter] public string? Popular { get; set; }
+    [Parameter] public string? Synonyms { get; set; }
+    [Parameter] public bool? Fuzzy { get; set; }
+    [Parameter] public bool? Inline { get; set; }
+    [Parameter] public bool? NoHighlight { get; set; }
+    [Parameter] public double? MaxSuggestions { get; set; }
+    [Parameter] public string? Recent { get; set; }
+    [Parameter] public double? RecentLimit { get; set; }
+    [Parameter] public string? Saved { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? EmptyText { get; set; }
+    [Parameter] public JsonElement? ResultCount { get; set; }
+    [Parameter] public string? Filters { get; set; }
+    [Parameter] public string? Sorts { get; set; }
+    [Parameter] public string? Sort { get; set; }
+    [Parameter] public string? FindIn { get; set; }
+    [Parameter] public string? FilterIn { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Popup { get; set; }
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public bool? Open { get; set; }
+    [Parameter] public bool? Expandable { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public string? SyncUrl { get; set; }
+    [Parameter] public JsonElement? Provider { get; set; }
+    [Parameter] public double? Cache { get; set; }
+    [Parameter] public JsonElement? SuggestionTemplate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSearch { get; set; }
-
+    [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnScope { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSort { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFilterRemove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnOpen { get; set; }
+    [Parameter] public RenderFragment? PrefixContent { get; set; }
+    [Parameter] public RenderFragment? SuffixContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -35,6 +78,39 @@ public partial class WarSearchBox : IAsyncDisposable
         ["aria-label"] = AccessibleName,
         ["clear-label"] = ClearLabel,
         ["disabled"] = Disabled,
+        ["name"] = Name,
+        ["submit-button"] = SubmitButton,
+        ["debounce"] = Debounce,
+        ["min-length"] = MinLength,
+        ["normalize"] = NormalizeSteps,
+        ["scopes"] = Scopes,
+        ["scope"] = Scope,
+        ["popular"] = Popular,
+        ["synonyms"] = Synonyms,
+        ["fuzzy"] = Fuzzy,
+        ["inline"] = Inline,
+        ["no-highlight"] = NoHighlight,
+        ["max-suggestions"] = MaxSuggestions,
+        ["recent"] = Recent,
+        ["recent-limit"] = RecentLimit,
+        ["saved"] = Saved,
+        ["loading"] = Loading,
+        ["error"] = Error,
+        ["empty-text"] = EmptyText,
+        ["filters"] = Filters,
+        ["sorts"] = Sorts,
+        ["sort"] = Sort,
+        ["find-in"] = FindIn,
+        ["filter-in"] = FilterIn,
+        ["variant"] = Variant,
+        ["size"] = Size,
+        ["popup"] = Popup,
+        ["mode"] = Mode,
+        ["open"] = Open,
+        ["expandable"] = Expandable,
+        ["shortcut"] = Shortcut,
+        ["sync-url"] = SyncUrl,
+        ["cache"] = Cache,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -47,6 +123,11 @@ public partial class WarSearchBox : IAsyncDisposable
             {
                 ["war-input"] = nameof(ReceiveOnInput),
                 ["war-search"] = nameof(ReceiveOnSearch),
+                ["war-select"] = nameof(ReceiveOnSelect),
+                ["war-scope"] = nameof(ReceiveOnScope),
+                ["war-sort"] = nameof(ReceiveOnSort),
+                ["war-filter-remove"] = nameof(ReceiveOnFilterRemove),
+                ["war-open"] = nameof(ReceiveOnOpen),
             });
         }
 
@@ -59,6 +140,43 @@ public partial class WarSearchBox : IAsyncDisposable
             ["accessibleName"] = AccessibleName,
             ["clearLabel"] = ClearLabel,
             ["disabled"] = Disabled,
+            ["name"] = Name,
+            ["submitButton"] = SubmitButton,
+            ["debounce"] = Debounce,
+            ["minLength"] = MinLength,
+            ["normalizeSteps"] = NormalizeSteps,
+            ["scopes"] = Scopes,
+            ["scope"] = Scope,
+            ["suggestions"] = Suggestions,
+            ["popular"] = Popular,
+            ["synonyms"] = Synonyms,
+            ["fuzzy"] = Fuzzy,
+            ["inline"] = Inline,
+            ["noHighlight"] = NoHighlight,
+            ["maxSuggestions"] = MaxSuggestions,
+            ["recent"] = Recent,
+            ["recentLimit"] = RecentLimit,
+            ["saved"] = Saved,
+            ["loading"] = Loading,
+            ["error"] = Error,
+            ["emptyText"] = EmptyText,
+            ["resultCount"] = ResultCount,
+            ["filters"] = Filters,
+            ["sorts"] = Sorts,
+            ["sort"] = Sort,
+            ["findIn"] = FindIn,
+            ["filterIn"] = FilterIn,
+            ["variant"] = Variant,
+            ["size"] = Size,
+            ["popup"] = Popup,
+            ["mode"] = Mode,
+            ["open"] = Open,
+            ["expandable"] = Expandable,
+            ["shortcut"] = Shortcut,
+            ["syncUrl"] = SyncUrl,
+            ["provider"] = Provider,
+            ["cache"] = Cache,
+            ["suggestionTemplate"] = SuggestionTemplate,
         });
     }
 
@@ -72,6 +190,36 @@ public partial class WarSearchBox : IAsyncDisposable
     public async Task ReceiveOnSearch(JsonElement detail)
     {
         await OnSearch.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelect(JsonElement detail)
+    {
+        await OnSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnScope(JsonElement detail)
+    {
+        await OnScope.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSort(JsonElement detail)
+    {
+        await OnSort.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFilterRemove(JsonElement detail)
+    {
+        await OnFilterRemove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOpen(JsonElement detail)
+    {
+        await OnOpen.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
