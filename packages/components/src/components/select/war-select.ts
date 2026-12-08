@@ -981,8 +981,8 @@ export class WarSelect extends WarElement {
   /** Creates every complete token and keeps the unfinished rest. */
   private onType(text: string, paste = false): void {
     const parts = this.creatable ? tokens(text, this.tokenSeparators) : [text];
-    const rest = paste || parts.length === 1 ? '' : parts.pop()!;
     if (parts.length === 1 && !paste) return this.setQuery(text);
+    const rest = paste ? '' : parts.pop()!;
     for (const part of parts) this.createFrom(part, 'keyboard');
     this.setQuery(rest);
   }
