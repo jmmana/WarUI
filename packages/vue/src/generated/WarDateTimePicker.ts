@@ -2,10 +2,17 @@
 import type {
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerDisabledRange,
+  WarDateTimePickerDisabledTime,
+  WarDateTimePickerFormatStyle,
+  WarDateTimePickerHeaderFormats,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
+  WarDateTimePickerRangeValidator,
+  WarDateTimePickerReversePolicy,
+  WarDateTimePickerShorthands,
+  WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
 } from '@warlockcode/warui';
 import {
@@ -209,6 +216,45 @@ type NativeElement = HTMLElement & {
   ariaLabels?:
     | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
     | undefined;
+  minTime?: string | undefined;
+  maxTime?: string | undefined;
+  minDateTime?: string | undefined;
+  maxDateTime?: string | undefined;
+  disabledTimes?: WarDateTimePickerDisabledTime[] | undefined;
+  isTimeDisabled?:
+    | ((unit: WarDateTimePickerTimeUnit, value: number, date: Date) => boolean)
+    | undefined;
+  disablePast?: boolean | undefined;
+  disableFuture?: boolean | undefined;
+  enabledDates?: string[] | undefined;
+  clampDisabled?: boolean | undefined;
+  showDisabledReason?: boolean | undefined;
+  shorthand?: boolean | undefined;
+  shorthands?: WarDateTimePickerShorthands | undefined;
+  formatStyle?: WarDateTimePickerFormatStyle | undefined;
+  formatValue?: ((date: Date, text: string) => string) | undefined;
+  headerFormats?: WarDateTimePickerHeaderFormats | undefined;
+  zoneDisplay?: 'offset' | 'name' | undefined;
+  parsePreview?: boolean | undefined;
+  popupOffset?: number | undefined;
+  keepOnOutside?: boolean | undefined;
+  keepOnEscape?: boolean | undefined;
+  outsideIgnore?: string | undefined;
+  closeOnTabOut?: boolean | undefined;
+  noReturnFocus?: boolean | undefined;
+  scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
+  popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
+  modalPopup?: boolean | undefined;
+  reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  showRangeEnds?: boolean | undefined;
+  noSameDay?: boolean | undefined;
+  rangeMonths?: number | undefined;
+  rangeSummary?: boolean | undefined;
+  rangeValidator?: WarDateTimePickerRangeValidator | undefined;
+  rangeTimes?: boolean | undefined;
+  defaultStartTime?: string | undefined;
+  defaultEndTime?: string | undefined;
+  rangeInputs?: boolean | undefined;
   disabledDates?: string[] | undefined;
   disabledWeekdays?: number[] | undefined;
   disabledRanges?: WarDateTimePickerDisabledRange[] | undefined;
@@ -652,6 +698,90 @@ export const WarDateTimePicker = defineComponent({
         | undefined
       >,
     },
+    minTime: { type: null as unknown as PropType<string | undefined> },
+    maxTime: { type: null as unknown as PropType<string | undefined> },
+    minDateTime: { type: null as unknown as PropType<string | undefined> },
+    maxDateTime: { type: null as unknown as PropType<string | undefined> },
+    disabledTimes: {
+      type: null as unknown as PropType<
+        WarDateTimePickerDisabledTime[] | undefined
+      >,
+    },
+    isTimeDisabled: {
+      type: null as unknown as PropType<
+        | ((
+            unit: WarDateTimePickerTimeUnit,
+            value: number,
+            date: Date,
+          ) => boolean)
+        | undefined
+      >,
+    },
+    disablePast: { type: null as unknown as PropType<boolean | undefined> },
+    disableFuture: { type: null as unknown as PropType<boolean | undefined> },
+    enabledDates: { type: null as unknown as PropType<string[] | undefined> },
+    clampDisabled: { type: null as unknown as PropType<boolean | undefined> },
+    showDisabledReason: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    shorthand: { type: null as unknown as PropType<boolean | undefined> },
+    shorthands: {
+      type: null as unknown as PropType<
+        WarDateTimePickerShorthands | undefined
+      >,
+    },
+    formatStyle: {
+      type: null as unknown as PropType<
+        WarDateTimePickerFormatStyle | undefined
+      >,
+    },
+    formatValue: {
+      type: null as unknown as PropType<
+        ((date: Date, text: string) => string) | undefined
+      >,
+    },
+    headerFormats: {
+      type: null as unknown as PropType<
+        WarDateTimePickerHeaderFormats | undefined
+      >,
+    },
+    zoneDisplay: {
+      type: null as unknown as PropType<'offset' | 'name' | undefined>,
+    },
+    parsePreview: { type: null as unknown as PropType<boolean | undefined> },
+    popupOffset: { type: null as unknown as PropType<number | undefined> },
+    keepOnOutside: { type: null as unknown as PropType<boolean | undefined> },
+    keepOnEscape: { type: null as unknown as PropType<boolean | undefined> },
+    outsideIgnore: { type: null as unknown as PropType<string | undefined> },
+    closeOnTabOut: { type: null as unknown as PropType<boolean | undefined> },
+    noReturnFocus: { type: null as unknown as PropType<boolean | undefined> },
+    scrollPolicy: {
+      type: null as unknown as PropType<
+        'reposition' | 'close' | 'block' | undefined
+      >,
+    },
+    popupAnimation: {
+      type: null as unknown as PropType<'fade' | 'scale' | 'slide' | undefined>,
+    },
+    modalPopup: { type: null as unknown as PropType<boolean | undefined> },
+    reversePolicy: {
+      type: null as unknown as PropType<
+        WarDateTimePickerReversePolicy | undefined
+      >,
+    },
+    showRangeEnds: { type: null as unknown as PropType<boolean | undefined> },
+    noSameDay: { type: null as unknown as PropType<boolean | undefined> },
+    rangeMonths: { type: null as unknown as PropType<number | undefined> },
+    rangeSummary: { type: null as unknown as PropType<boolean | undefined> },
+    rangeValidator: {
+      type: null as unknown as PropType<
+        WarDateTimePickerRangeValidator | undefined
+      >,
+    },
+    rangeTimes: { type: null as unknown as PropType<boolean | undefined> },
+    defaultStartTime: { type: null as unknown as PropType<string | undefined> },
+    defaultEndTime: { type: null as unknown as PropType<string | undefined> },
+    rangeInputs: { type: null as unknown as PropType<boolean | undefined> },
     disabledDates: { type: null as unknown as PropType<string[] | undefined> },
     disabledWeekdays: {
       type: null as unknown as PropType<number[] | undefined>,
@@ -1077,6 +1207,73 @@ export const WarDateTimePicker = defineComponent({
         if (props.fiscalYearLabel !== undefined)
           node.fiscalYearLabel = props.fiscalYearLabel;
         if (props.ariaLabels !== undefined) node.ariaLabels = props.ariaLabels;
+        if (props.minTime !== undefined) node.minTime = props.minTime;
+        if (props.maxTime !== undefined) node.maxTime = props.maxTime;
+        if (props.minDateTime !== undefined)
+          node.minDateTime = props.minDateTime;
+        if (props.maxDateTime !== undefined)
+          node.maxDateTime = props.maxDateTime;
+        if (props.disabledTimes !== undefined)
+          node.disabledTimes = props.disabledTimes;
+        if (props.isTimeDisabled !== undefined)
+          node.isTimeDisabled = props.isTimeDisabled;
+        if (props.disablePast !== undefined)
+          node.disablePast = props.disablePast;
+        if (props.disableFuture !== undefined)
+          node.disableFuture = props.disableFuture;
+        if (props.enabledDates !== undefined)
+          node.enabledDates = props.enabledDates;
+        if (props.clampDisabled !== undefined)
+          node.clampDisabled = props.clampDisabled;
+        if (props.showDisabledReason !== undefined)
+          node.showDisabledReason = props.showDisabledReason;
+        if (props.shorthand !== undefined) node.shorthand = props.shorthand;
+        if (props.shorthands !== undefined) node.shorthands = props.shorthands;
+        if (props.formatStyle !== undefined)
+          node.formatStyle = props.formatStyle;
+        if (props.formatValue !== undefined)
+          node.formatValue = props.formatValue;
+        if (props.headerFormats !== undefined)
+          node.headerFormats = props.headerFormats;
+        if (props.zoneDisplay !== undefined)
+          node.zoneDisplay = props.zoneDisplay;
+        if (props.parsePreview !== undefined)
+          node.parsePreview = props.parsePreview;
+        if (props.popupOffset !== undefined)
+          node.popupOffset = props.popupOffset;
+        if (props.keepOnOutside !== undefined)
+          node.keepOnOutside = props.keepOnOutside;
+        if (props.keepOnEscape !== undefined)
+          node.keepOnEscape = props.keepOnEscape;
+        if (props.outsideIgnore !== undefined)
+          node.outsideIgnore = props.outsideIgnore;
+        if (props.closeOnTabOut !== undefined)
+          node.closeOnTabOut = props.closeOnTabOut;
+        if (props.noReturnFocus !== undefined)
+          node.noReturnFocus = props.noReturnFocus;
+        if (props.scrollPolicy !== undefined)
+          node.scrollPolicy = props.scrollPolicy;
+        if (props.popupAnimation !== undefined)
+          node.popupAnimation = props.popupAnimation;
+        if (props.modalPopup !== undefined) node.modalPopup = props.modalPopup;
+        if (props.reversePolicy !== undefined)
+          node.reversePolicy = props.reversePolicy;
+        if (props.showRangeEnds !== undefined)
+          node.showRangeEnds = props.showRangeEnds;
+        if (props.noSameDay !== undefined) node.noSameDay = props.noSameDay;
+        if (props.rangeMonths !== undefined)
+          node.rangeMonths = props.rangeMonths;
+        if (props.rangeSummary !== undefined)
+          node.rangeSummary = props.rangeSummary;
+        if (props.rangeValidator !== undefined)
+          node.rangeValidator = props.rangeValidator;
+        if (props.rangeTimes !== undefined) node.rangeTimes = props.rangeTimes;
+        if (props.defaultStartTime !== undefined)
+          node.defaultStartTime = props.defaultStartTime;
+        if (props.defaultEndTime !== undefined)
+          node.defaultEndTime = props.defaultEndTime;
+        if (props.rangeInputs !== undefined)
+          node.rangeInputs = props.rangeInputs;
         if (props.disabledDates !== undefined)
           node.disabledDates = props.disabledDates;
         if (props.disabledWeekdays !== undefined)
