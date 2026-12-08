@@ -17,7 +17,8 @@ export const uploaderStyles = css`
     min-block-size: 6rem;
     justify-content: center;
     padding: var(--war-control-padding-inline);
-    border: var(--war-border-width) dashed var(--war-color-border);
+    border: var(--war-border-width) dashed
+      var(--war-uploader-border-color, var(--war-color-border));
     border-radius: var(--war-radius-md);
     background: var(--war-color-surface);
     color: inherit;
@@ -58,7 +59,7 @@ export const uploaderStyles = css`
   }
   progress {
     flex: 1;
-    accent-color: var(--war-color-focus-ring);
+    accent-color: var(--war-uploader-accent, var(--war-color-focus-ring));
   }
   [part='error'] {
     color: var(--war-color-danger);

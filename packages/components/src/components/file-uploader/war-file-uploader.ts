@@ -17,6 +17,13 @@ import {
   uniqueName,
 } from './logic.js';
 import {
+  formatBytes,
+  formatDate,
+  pseudo,
+  truncateMiddle,
+  typeLabels,
+} from './format.js';
+import {
   moveItem,
   restore,
   serialize,
@@ -84,6 +91,25 @@ export interface WarFileUploaderReject {
 }
 
 let nextId = 0;
+
+/** Custom properties the uploader reads. */
+const STATUS_KEYS = {
+  checking: 'fileChecking',
+  paused: 'filePaused',
+  pending: 'filePending',
+  uploading: 'fileUploading',
+  done: 'fileDone',
+  error: 'fileError',
+} as const;
+
+export const TOKENS = [
+  '--war-uploader-radius',
+  '--war-uploader-border-color',
+  '--war-uploader-accent',
+  '--war-uploader-surface',
+  '--war-uploader-row-gap',
+  '--war-uploader-font-size',
+];
 
 /**
  * File picker with a drop zone and a file list. It does not upload: the
@@ -164,6 +190,30 @@ export class WarFileUploader extends WarElement {
     layout: { reflect: true },
     hideAfter: { type: Number },
     persistQueue: {},
+    density: { reflect: true },
+    size: { reflect: true },
+    theme: { reflect: true },
+    dropzoneStyle: { attribute: 'dropzone-style', reflect: true },
+    progressStyle: { attribute: 'progress-style', reflect: true },
+    itemTemplate: { attribute: false },
+    messages: { attribute: false },
+    locale: {},
+    sizeUnits: { attribute: 'size-units' },
+    numberingSystem: { attribute: 'numbering-system' },
+    dateFormat: { attribute: 'date-format' },
+    timeZone: { attribute: 'time-zone' },
+    truncate: {},
+    maxNameLength: { type: Number },
+    normalizeName: { type: Boolean },
+    pseudoLocale: { type: Boolean },
+    typeNames: { attribute: false },
+    showTypes: { type: Boolean },
+    showDates: { type: Boolean },
+    motion: { reflect: true },
+    touchTargets: { type: Boolean, reflect: true, attribute: 'touch-targets' },
+    announce: { type: Boolean },
+    announceLevel: { attribute: 'announce-level' },
+    announcement: { state: true },
     rejected: { state: true },
     dragging: { state: true },
     pageDragging: { state: true },
@@ -269,11 +319,71 @@ export class WarFileUploader extends WarElement {
   /** Storage key; when set the queue survives a reload. */
   declare persistQueue: string;
   declare private pendingGroup: string | undefined;
+  declare density: 'compact' | 'comfortable' | 'spacious';
+  declare size: 'sm' | 'md' | 'lg';
+  declare theme: '' | 'high-contrast';
+  declare dropzoneStyle: 'dashed' | 'solid' | 'filled';
+  declare progressStyle: 'bar' | 'thin' | 'segmented';
+  /** Replaces the content of a row; the buttons stay. */
+  declare itemTemplate:
+    | ((item: WarFileUploaderItem) => import('lit').TemplateResult | string)
+    | undefined;
+  /** Texts that replace the built-in ones, by key. */
+  declare messages: Record<string, string>;
+  declare locale: string;
+  declare sizeUnits: 'si' | 'binary';
+  declare numberingSystem: string;
+  declare dateFormat: 'short' | 'medium' | 'long' | 'relative';
+  declare timeZone: string;
+  declare truncate: '' | 'middle';
+  declare maxNameLength: number;
+  declare normalizeName: boolean;
+  declare pseudoLocale: boolean;
+  declare typeNames: Record<string, string>;
+  declare showTypes: boolean;
+  declare showDates: boolean;
+  /** Writes status changes to a live region. */
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare touchTargets: boolean;
+  declare announce: boolean;
+  declare announceLevel: 'all' | 'errors';
+  declare private announcement: string;
   declare private rejected: WarFileUploaderReject[];
   declare private dragging: boolean;
   declare private pageDragging: boolean;
 
   private readonly i18n = new LocalizeController(this);
+
+  /** Message lookup: overrides, then built-ins, then the pseudo-locale. */
+  private t(key: string, params: Record<string, string> = {}): string {
+    const own = this.messages[key];
+    const text =
+      own === undefined
+        ? this.i18n.message(key, params)
+        : own.replace(/\{(\w+)\}/g, (m, k: string) => params[k] ?? m);
+    return this.pseudoLocale ? pseudo(text) : text;
+  }
+
+  /** Replaces texts at run time. */
+  setMessages(messages: Record<string, string>): void {
+    this.messages = { ...this.messages, ...messages };
+  }
+
+  /** Style tokens this component reads, with their current values. */
+  exportTokens(): Record<string, string> {
+    const style = getComputedStyle(this);
+    return Object.fromEntries(
+      TOKENS.map((t) => [t, style.getPropertyValue(t).trim()]),
+    );
+  }
+
+  private displayName(item: WarFileUploaderItem): string {
+    let name = item.path ?? item.name;
+    if (this.normalizeName) name = name.normalize('NFC');
+    if (this.maxNameLength > 0 || this.truncate === 'middle')
+      name = truncateMiddle(name, this.maxNameLength || 24);
+    return name;
+  }
   private readonly runs = new Map<
     string,
     {
@@ -346,6 +456,30 @@ export class WarFileUploader extends WarElement {
     this.hideAfter = 0;
     this.persistQueue = '';
     this.pendingGroup = undefined;
+    this.density = 'comfortable';
+    this.size = 'md';
+    this.theme = '';
+    this.dropzoneStyle = 'dashed';
+    this.progressStyle = 'bar';
+    this.itemTemplate = undefined;
+    this.messages = {};
+    this.locale = '';
+    this.sizeUnits = 'si';
+    this.numberingSystem = '';
+    this.dateFormat = 'medium';
+    this.timeZone = '';
+    this.truncate = '';
+    this.maxNameLength = 0;
+    this.normalizeName = false;
+    this.pseudoLocale = false;
+    this.typeNames = {};
+    this.showTypes = false;
+    this.showDates = false;
+    this.motion = 'auto';
+    this.touchTargets = false;
+    this.announce = false;
+    this.announceLevel = 'all';
+    this.announcement = '';
     this.rejected = [];
     this.dragging = false;
     this.pageDragging = false;
@@ -409,7 +543,7 @@ export class WarFileUploader extends WarElement {
     if (this.persistQueue && this.items.length === 0)
       this.items = restore(
         localStorage.getItem(this.persistQueue),
-        this.i18n.message('fileLost'),
+        this.t('fileLost'),
       );
     if (this.initialFiles.length > 0) this.addFiles(this.initialFiles);
   }
@@ -417,6 +551,38 @@ export class WarFileUploader extends WarElement {
   override focus(options?: FocusOptions): void {
     this.shadowRoot?.querySelector<HTMLElement>('.dropzone')?.focus(options);
   }
+
+  /** Moves focus to the first message about a refused file. */
+  focusFirstError(): void {
+    this.shadowRoot
+      ?.querySelector<HTMLElement>('[role="alert"] [part="error"]')
+      ?.focus();
+  }
+
+  private readonly onListKey = (event: KeyboardEvent): void => {
+    const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    const rows = Array.from(
+      this.shadowRoot?.querySelectorAll<HTMLElement>('li') ?? [],
+    );
+    const own = (event.target as HTMLElement).closest('li');
+    const current = own ? rows.indexOf(own) : -1;
+    if (rows.length === 0) return;
+    event.preventDefault();
+    const next =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? rows.length - 1
+          : Math.max(
+              0,
+              Math.min(
+                rows.length - 1,
+                current + (event.key === 'ArrowDown' ? 1 : -1),
+              ),
+            );
+    rows[next]?.focus();
+  };
 
   /** Opens the system file dialog. */
   browse(group?: string): void {
@@ -445,7 +611,7 @@ export class WarFileUploader extends WarElement {
       rejected.push({
         file,
         reason,
-        message: this.i18n.message(key, { name: file.name, ...params }),
+        message: this.t(key, { name: file.name, ...params }),
       });
     };
     for (const original of files) {
@@ -531,6 +697,19 @@ export class WarFileUploader extends WarElement {
   }
 
   override willUpdate(changed: Map<string, unknown>): void {
+    if (changed.has('items') && this.announce)
+      this.announceChange(
+        changed.get('items') as WarFileUploaderItem[] | undefined,
+      );
+    this.dataset.state = this.items.some((i) => i.status === 'uploading')
+      ? 'uploading'
+      : this.items.some((i) => i.status === 'error')
+        ? 'error'
+        : this.dragging
+          ? 'dragging'
+          : this.items.length > 0
+            ? 'has-files'
+            : 'idle';
     if (changed.has('offline') && this.networkAware) {
       if (this.offline) {
         for (const [id, run] of this.runs) {
@@ -540,6 +719,22 @@ export class WarFileUploader extends WarElement {
         }
       } else this.pump();
     }
+  }
+
+  private announceChange(before: WarFileUploaderItem[] | undefined): void {
+    const prev = new Map((before ?? []).map((i) => [i.id, i.status]));
+    const lines: string[] = [];
+    for (const item of this.items) {
+      if (prev.get(item.id) === item.status) continue;
+      if (this.announceLevel === 'errors' && item.status !== 'error') continue;
+      lines.push(`${item.name}: ${this.t(STATUS_KEYS[item.status])}`);
+    }
+    // Bursts become one message instead of one per file.
+    if (lines.length > 0)
+      this.announcement =
+        lines.length > 3
+          ? `${String(lines.length)} ${this.t('fileList')}`
+          : lines.join('. ');
   }
 
   private get uploads(): boolean {
@@ -778,7 +973,7 @@ export class WarFileUploader extends WarElement {
       params: Record<string, string> = {},
     ) => ({
       reason,
-      message: this.i18n.message(key, { name: file.name, ...params }),
+      message: this.t(key, { name: file.name, ...params }),
     });
     const steps: (() => Promise<
       Omit<WarFileUploaderReject, 'file'> | undefined
@@ -786,10 +981,7 @@ export class WarFileUploader extends WarElement {
     const confirm = this.confirm;
     if (this.warnSize > 0 && file.size > this.warnSize && confirm) {
       steps.push(async () =>
-        (await confirm(
-          this.i18n.message('fileWarn', { name: file.name }),
-          file,
-        ))
+        (await confirm(this.t('fileWarn', { name: file.name }), file))
           ? undefined
           : fail('custom', 'fileInvalid'),
       );
@@ -1024,7 +1216,7 @@ export class WarFileUploader extends WarElement {
   };
 
   private renderItem(item: WarFileUploaderItem) {
-    const t = (key: string) => this.i18n.message(key, { name: item.name });
+    const t = (key: string) => this.t(key, { name: item.name });
     const status = {
       checking: 'fileChecking',
       paused: 'filePaused',
@@ -1033,7 +1225,7 @@ export class WarFileUploader extends WarElement {
       done: 'fileDone',
       error: 'fileError',
     }[item.status];
-    return html`<li part="item" data-status=${item.status}>
+    return html`<li part="item" tabindex="-1" data-status=${item.status}>
       ${
         this.selectable
           ? html`<input
@@ -1049,7 +1241,27 @@ export class WarFileUploader extends WarElement {
             />`
           : nothing
       }
-      <span part="name">${item.path ?? item.name}</span>
+      ${
+        this.itemTemplate
+          ? this.itemTemplate(item)
+          : html`<span part="name" title=${item.name}
+              ><bdi>${this.displayName(item)}</bdi></span
+            >`
+      }
+      ${
+        item.size === undefined
+          ? nothing
+          : html`<span part="size"
+              >${formatBytes(item.size, { locale: this.locale, units: this.sizeUnits, numberingSystem: this.numberingSystem })}</span
+            >`
+      }
+      ${
+        this.showDates && item.file
+          ? html`<span part="date"
+              >${formatDate(item.file.lastModified, { locale: this.locale, timeZone: this.timeZone, style: this.dateFormat })}</span
+            >`
+          : nothing
+      }
       ${this.metadataFields.map(
         (field) =>
           html`<input
@@ -1174,10 +1386,10 @@ export class WarFileUploader extends WarElement {
       <progress
         max="100"
         value=${sum.progress}
-        aria-label=${this.i18n.message('fileTotal', { done: String(sum.done), total: String(sum.total) })}
+        aria-label=${this.t('fileTotal', { done: String(sum.done), total: String(sum.total) })}
       ></progress>
       <span role="status"
-        >${this.i18n.message('fileTotal', { done: String(sum.done), total: String(sum.total) })}</span
+        >${this.t('fileTotal', { done: String(sum.done), total: String(sum.total) })}</span
       >
     </div>`;
   }
@@ -1185,7 +1397,7 @@ export class WarFileUploader extends WarElement {
   private renderLists() {
     const visible = this.items.filter((i) => !i.hidden);
     const list = (items: WarFileUploaderItem[]) =>
-      html`<ul aria-label=${this.i18n.message('fileList')}>
+      html`<ul aria-label=${this.t('fileList')} @keydown=${this.onListKey}>
         ${repeat(
           items,
           (item) => item.id,
@@ -1205,7 +1417,7 @@ export class WarFileUploader extends WarElement {
               this.browse(g.id);
             }}
           >
-            ${this.i18n.message('fileBrowse')}
+            ${this.t('fileBrowse')}
           </button>
           ${list(visible.filter((i) => i.group === g.id))}
         </section>`,
@@ -1216,7 +1428,7 @@ export class WarFileUploader extends WarElement {
     const labelId = `${this.uid}-label`;
     const textId = `${this.uid}-text`;
     const hintId = `${this.uid}-hint`;
-    const browse = this.i18n.message('fileBrowse');
+    const browse = this.t('fileBrowse');
     return html`${
         this.label ? html`<div id=${labelId}>${this.label}</div>` : nothing
       }
@@ -1226,6 +1438,8 @@ export class WarFileUploader extends WarElement {
         part="dropzone"
         aria-labelledby=${this.label ? `${labelId} ${textId}` : textId}
         aria-describedby=${ifDefined(this.hint ? hintId : undefined)}
+        aria-invalid=${this.rejected.length > 0 ? 'true' : 'false'}
+        aria-errormessage=${ifDefined(this.rejected.length > 0 ? `${this.uid}-errors` : undefined)}
         ?data-dragging=${this.dragging}
         ?disabled=${this.disabled}
         @click=${() => {
@@ -1236,7 +1450,7 @@ export class WarFileUploader extends WarElement {
         @drop=${this.onDrop}
       >
         <strong id=${textId}>${browse}</strong>
-        <span>${this.i18n.message('fileDrop')}</span>
+        <span>${this.t('fileDrop')}</span>
       </button>
       <input
         type="file"
@@ -1248,11 +1462,14 @@ export class WarFileUploader extends WarElement {
         ?disabled=${this.disabled}
         @change=${this.onChange}
       />
+      ${this.showTypes && this.accept ? html`<div part="types">${typeLabels(this.accept, this.typeNames)}</div>` : nothing}
+      ${this.announce ? html`<div class="sr" role="status" aria-live="polite">${this.announcement}</div>` : nothing}
       ${this.hint ? html`<div part="hint" id=${hintId}>${this.hint}</div>` : nothing}
-      ${this.pageDragging ? html`<div class="overlay" part="overlay">${this.i18n.message('fileDrop')}</div>` : nothing}
-      <div role="alert">
+      ${this.pageDragging ? html`<div class="overlay" part="overlay">${this.t('fileDrop')}</div>` : nothing}
+      <div role="alert" id=${`${this.uid}-errors`}>
         ${this.rejected.map(
-          (entry) => html`<div part="error">${entry.message}</div>`,
+          (entry) =>
+            html`<div part="error" tabindex="-1">${entry.message}</div>`,
         )}
       </div>
       ${
@@ -1267,7 +1484,7 @@ export class WarFileUploader extends WarElement {
                   this.clear();
                 }}
               >
-                ${this.i18n.message('fileClear')}
+                ${this.t('fileClear')}
               </button>`
           : nothing
       }`;
