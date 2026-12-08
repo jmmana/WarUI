@@ -7,8 +7,12 @@ import {
   type WarGridFilterModel,
   type WarGridDetailOptions,
   type WarGridDetailPanels,
+  type WarGridFilterOptions,
+  type WarGridPaginationOptions,
   type WarGridGroupingOptions,
   type WarGridGrouping,
+  type FilterStore,
+  type Pagination,
   type WarGridTree,
   type WarGridTreeOptions,
   type WarGridOptions,
@@ -24,6 +28,8 @@ export type {
   WarGridColumn,
   WarGridFilterChangeDetail,
   WarGridFilterModel,
+  WarGridFilterOptions,
+  WarGridPaginationOptions,
   WarGridDetailOptions,
   WarGridDetailPanels,
   WarGridGroupChangeDetail,
@@ -119,6 +125,14 @@ export class WarGrid extends WarGridBase {
   declare pageSize: number | undefined;
   /** Zero-based page shown when `pageSize` is set. */
   declare pageIndex: number;
+  /** Pagination options; setting them turns paging on. */
+  declare pagination: WarGridPaginationOptions | undefined;
+  /** Typed filters (operators, groups, set, fuzzy search) applied to the rows. */
+  declare filters: WarGridFilterOptions | undefined;
+  /** The pagination kit while paging is on. */
+  declare readonly paginationApi: Pagination | undefined;
+  /** The filter store while `filters` is set. */
+  declare readonly filterApi: FilterStore<WarGridRow> | undefined;
   /** Shows a filter box under every column header. */
   declare filterable: boolean;
   /** Filter text per column id. */

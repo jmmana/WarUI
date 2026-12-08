@@ -25,6 +25,8 @@ export type {
   WarGridElement,
   WarGridFilterChangeDetail,
   WarGridFilterModel,
+  WarGridFilterOptions,
+  WarGridPaginationOptions,
   WarGridOptions,
   WarGridPageChangeDetail,
   WarGridSelectionChangeDetail,
