@@ -7,7 +7,6 @@ import {
 export function renderAngular(element: ElementModel): string {
   const model = element.model;
   const isForm = element.formAssociated || model?.property === 'value';
-  const modelType = model?.property === 'open' ? 'boolean' : 'string';
   const untyped = element.properties.some(
     ({ name, type }) => name === 'value' && type === 'unknown',
   );
@@ -18,6 +17,7 @@ export function renderAngular(element: ElementModel): string {
     ({ name, type }) => name === 'value' && type === 'string[]',
   );
   const formType = numeric ? numeric.type : list ? 'string[]' : 'string';
+  const modelType = model?.property === 'open' ? 'boolean' : formType;
   const writeType = numeric ? numeric.type : `${formType} | null`;
   const writeFallback = numeric ? '' : list ? ' ?? []' : " ?? ''";
   const inputs = element.properties
@@ -78,7 +78,7 @@ export function renderAngular(element: ElementModel): string {
         ? `
     // Ignore events of nested elements and cancelled changes.
     if (event.target !== event.currentTarget || event.defaultPrevented) return;
-    const next = (event as CustomEvent<${model.property === 'open' ? '{ open: boolean }' : 'string'}>).detail${model.property === 'open' ? '.open' : ''};
+    const next = (event as CustomEvent<${model.property === 'open' ? '{ open: boolean }' : formType}>).detail${model.property === 'open' ? '.open' : ''};
 ${model.property === 'value' ? '    this.formValue.set(next);\n    this.onChange(next);\n' : ''}    this.${model.property}Change.emit(next);`
         : ''
     }

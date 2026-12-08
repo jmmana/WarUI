@@ -31,8 +31,13 @@ const vueModels: Readonly<
 };
 
 export function renderVue(element: ElementModel): string {
+  const numericValue = element.properties.find(
+    ({ name, type }) => name === 'value' && type.includes('number'),
+  );
+  // An element with its own two-way `value` model binds through that instead.
   const modelsValue =
     element.formAssociated &&
+    element.model?.property !== 'value' &&
     element.events.some(({ name }) => name === 'war-change');
   const bindingName = (name: string) =>
     modelsValue && name === 'value' ? 'modelValue' : name;
@@ -45,7 +50,8 @@ export function renderVue(element: ElementModel): string {
   const props = element.properties.map((property) =>
     propDeclaration({ ...property, name: bindingName(property.name) }),
   );
-  if (model?.property === 'value') props.push('    modelValue: String,');
+  if (model?.property === 'value')
+    props.push(`    modelValue: ${numericValue ? 'Number' : 'String'},`);
   const eventName = (name: string) => name.slice(4);
   const emitDeclarations = element.events.map(
     ({ name, type }) =>
@@ -62,7 +68,7 @@ export function renderVue(element: ElementModel): string {
     );
   if (model)
     emitDeclarations.push(
-      `    'update:${modelProp}': (value: ${model.property === 'open' ? 'boolean' : 'string'}) => value !== undefined,`,
+      `    'update:${modelProp}': (value: ${model.property === 'open' ? 'boolean' : (numericValue?.type ?? 'string')}) => value !== undefined,`,
     );
   const extra = vueModels[element.tag];
   if (extra)
