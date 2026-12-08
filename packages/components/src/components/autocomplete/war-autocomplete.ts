@@ -16,7 +16,6 @@ import {
   VirtualAxis,
   type GroupHeaderRow,
   type GroupRow,
-  type DataSourceFn,
   ValueModel,
   type OptionItem,
   type ValueChangeDetail,
@@ -231,13 +230,11 @@ export class WarAutocomplete extends WarElement {
   declare descriptionField: string | undefined;
   declare disabledField: string | undefined;
   declare minLength: number;
-  // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- generated wrappers copy this type text
   declare match: import('@warlockcode/warui-core').SearchStrategy;
   declare ignoreDiacritics: boolean;
   declare autoHighlight: boolean;
   declare noResultsText: string;
   /** Function that loads options for the typed text. When set, `options` is ignored. */
-  // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- generated wrappers copy this type text
   declare dataSource:
     import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   declare debounce: number;
