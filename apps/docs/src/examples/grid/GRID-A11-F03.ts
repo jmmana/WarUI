@@ -88,7 +88,7 @@ export default {
       isRowSelected: (id) => selection.isSelected(id),
       rowClass: (row) =>
         values.anchor && selection.getSelectionAnchor() === row.id
-          ? 'wgd-anchor'
+          ? 'wg-anchor'
           : undefined,
       onRowActivate: (id, _row, event) => {
         const shift = event.shiftKey;

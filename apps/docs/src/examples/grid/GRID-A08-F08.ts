@@ -115,7 +115,7 @@ export default {
       },
       decorateHeader: (cell, id) => {
         cell.dataset.column = id;
-        cell.querySelector('.wgd-resize')?.remove();
+        cell.querySelector('.wg-resize')?.remove();
         cell.style.cursor =
           model.isColumnMovable(id) && !model.isColumnMoveSuppressed()
             ? 'grab'
