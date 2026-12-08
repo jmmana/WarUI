@@ -12,6 +12,7 @@ import type {
   WarBarChartCategoryAxis,
   WarBarChartColorRule,
   WarBarChartDataLabels,
+  WarBarChartDataPipeline,
   WarBarChartDrilldown,
   WarBarChartEditing,
   WarBarChartEncoding,
@@ -24,6 +25,7 @@ import type {
   WarBarChartLiveRender,
   WarBarChartMessages,
   WarBarChartPadding,
+  WarBarChartPerformance,
   WarBarChartPlayback,
   WarBarChartRace,
   WarBarChartReferenceLine,
@@ -47,6 +49,8 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  performance?: WarBarChartPerformance | undefined;
+  pipeline?: WarBarChartDataPipeline | undefined;
   streaming?: WarBarChartStreaming | undefined;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -192,6 +196,12 @@ export const WarBarChart = defineComponent({
   name: 'WarBarChart',
   inheritAttrs: false,
   props: {
+    performance: {
+      type: null as unknown as PropType<WarBarChartPerformance | undefined>,
+    },
+    pipeline: {
+      type: null as unknown as PropType<WarBarChartDataPipeline | undefined>,
+    },
     streaming: {
       type: null as unknown as PropType<WarBarChartStreaming | undefined>,
     },
@@ -521,6 +531,9 @@ export const WarBarChart = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.performance !== undefined)
+          node.performance = props.performance;
+        if (props.pipeline !== undefined) node.pipeline = props.pipeline;
         if (props.streaming !== undefined) node.streaming = props.streaming;
         if (props.liveRender !== undefined) node.liveRender = props.liveRender;
         if (props.race !== undefined) node.race = props.race;

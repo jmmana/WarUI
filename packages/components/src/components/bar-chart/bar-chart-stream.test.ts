@@ -92,7 +92,7 @@ describe('live data', () => {
   it('F08 freezes while paused and catches up', async () => {
     const chart = await mount({ streaming: { pauseButton: true } });
     const resumed = events(chart, 'war-resumed');
-    all(chart, '.pause-toggle')[0]!.click();
+    (all(chart, '.pause-toggle')[0] as unknown as HTMLElement).click();
     chart.appendData(apr);
     expect(chart.isPaused()).toBe(true);
     expect(names(chart)).toHaveLength(3);

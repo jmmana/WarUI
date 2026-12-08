@@ -61,7 +61,19 @@ export function trim(
         : Math.max(...kept.map((r) => time(r[span.timeField])));
     kept = kept.filter((r) => end - time(r[span.timeField]) <= span.duration);
   }
-  if (maxPoints && kept.length > maxPoints) kept = kept.slice(-maxPoints);
+  if (maxPoints && kept.length > maxPoints) {
+    if (options.dropPolicy === 'smallest') {
+      const size = (r: WarBarChartRecord) =>
+        Object.values(r).reduce<number>(
+          (sum, v) => sum + (typeof v === 'number' ? v : 0),
+          0,
+        );
+      const keep = new Set(
+        [...kept].sort((a, b) => size(b) - size(a)).slice(0, maxPoints),
+      );
+      kept = kept.filter((r) => keep.has(r));
+    } else kept = kept.slice(-maxPoints);
+  }
   return { kept, removed: rows.filter((r) => !kept.includes(r)) };
 }
 

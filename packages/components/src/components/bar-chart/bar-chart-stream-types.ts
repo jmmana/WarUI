@@ -6,6 +6,8 @@ export interface WarBarChartStreaming {
   keyField?: string;
   /** Largest number of records kept. */
   maxPoints?: number;
+  /** Which record leaves when `maxPoints` is exceeded. */
+  dropPolicy?: 'oldest' | 'smallest';
   window?: {
     duration: number;
     timeField: string;

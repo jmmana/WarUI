@@ -13,6 +13,7 @@ import type {
   WarBarChartCategoryAxis,
   WarBarChartColorRule,
   WarBarChartDataLabels,
+  WarBarChartDataPipeline,
   WarBarChartDrilldown,
   WarBarChartEditing,
   WarBarChartEncoding,
@@ -25,6 +26,7 @@ import type {
   WarBarChartLiveRender,
   WarBarChartMessages,
   WarBarChartPadding,
+  WarBarChartPerformance,
   WarBarChartPlayback,
   WarBarChartRace,
   WarBarChartReferenceLine,
@@ -49,6 +51,8 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  performance?: WarBarChartPerformance | undefined;
+  pipeline?: WarBarChartDataPipeline | undefined;
   streaming?: WarBarChartStreaming | undefined;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -192,6 +196,8 @@ type NativeElement = HTMLElement & {
 
 export interface WarBarChartProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'performance'
+  | 'pipeline'
   | 'streaming'
   | 'liveRender'
   | 'race'
@@ -319,6 +325,8 @@ export interface WarBarChartProps extends Omit<
   | 'onDrillError'
   | 'onDrillThrough'
 > {
+  performance?: WarBarChartPerformance | undefined;
+  pipeline?: WarBarChartDataPipeline | undefined;
   streaming?: WarBarChartStreaming | undefined;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -484,6 +492,8 @@ export interface WarBarChartProps extends Omit<
 export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
   function WarBarChart(
     {
+      performance,
+      pipeline,
       streaming,
       liveRender,
       race,
@@ -620,6 +630,8 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (performance !== undefined) node.performance = performance;
+      if (pipeline !== undefined) node.pipeline = pipeline;
       if (streaming !== undefined) node.streaming = streaming;
       if (liveRender !== undefined) node.liveRender = liveRender;
       if (race !== undefined) node.race = race;

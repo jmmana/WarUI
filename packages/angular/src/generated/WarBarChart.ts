@@ -21,6 +21,7 @@ import type {
   WarBarChartCategoryAxis,
   WarBarChartColorRule,
   WarBarChartDataLabels,
+  WarBarChartDataPipeline,
   WarBarChartDrilldown,
   WarBarChartEditing,
   WarBarChartEncoding,
@@ -33,6 +34,7 @@ import type {
   WarBarChartLiveRender,
   WarBarChartMessages,
   WarBarChartPadding,
+  WarBarChartPerformance,
   WarBarChartPlayback,
   WarBarChartRace,
   WarBarChartReferenceLine,
@@ -49,6 +51,8 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  performance?: WarBarChartPerformance | undefined;
+  pipeline?: WarBarChartDataPipeline | undefined;
   streaming?: WarBarChartStreaming | undefined;
   liveRender?: WarBarChartLiveRender | undefined;
   race?: WarBarChartRace | undefined;
@@ -224,6 +228,8 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarBarChart {
+  readonly performance = input<WarBarChartPerformance | undefined>();
+  readonly pipeline = input<WarBarChartDataPipeline | undefined>();
   readonly streaming = input<WarBarChartStreaming | undefined>();
   readonly liveRender = input<WarBarChartLiveRender | undefined>();
   readonly race = input<WarBarChartRace | undefined>();
@@ -416,6 +422,10 @@ export class WarBarChart {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const performance = this.performance();
+      if (performance !== undefined) control.performance = performance;
+      const pipeline = this.pipeline();
+      if (pipeline !== undefined) control.pipeline = pipeline;
       const streaming = this.streaming();
       if (streaming !== undefined) control.streaming = streaming;
       const liveRender = this.liveRender();

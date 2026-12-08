@@ -200,3 +200,12 @@ export const ticker = (push: (value: unknown) => void) => {
   }, 1000);
   return () => clearInterval(timer);
 };
+
+/** `count` rows, for large-data demos. */
+export const many = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    month: `C${i + 1}`,
+    sales: 10 + ((i * 37) % 91) + Math.round(40 * Math.sin(i / 50) + 40),
+  }));
+
+export { regressions, runBenchmark } from '@warlockcode/warui';

@@ -207,6 +207,16 @@ export const barChartStyles = css`
     color: var(--war-color-danger);
     font-weight: 600;
   }
+  .paint {
+    display: block;
+  }
+  .perf-overlay {
+    display: block;
+    font-family: monospace;
+  }
+  .virtual-scroll {
+    width: 100%;
+  }
   .threshold-line {
     stroke: var(--war-color-on-surface);
     stroke-dasharray: 6 3;
