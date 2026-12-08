@@ -7,7 +7,7 @@ test('drives <war-grid> attributes, properties, events and reconnect', async ({
 }) => {
   await page.goto('/components/grid/GRID-A02-F03/');
   const grid = page.getByRole('grid', { name: 'Products' });
-  const host = page.locator('war-grid');
+  const host = page.locator('war-grid[aria-label="Products"]');
   await expect(grid.getByRole('gridcell', { name: 'Product 1' })).toBeVisible();
   await page.getByRole('button', { name: 'Switch theme' }).click();
   await expect(host).toHaveAttribute('theme', 'dark');

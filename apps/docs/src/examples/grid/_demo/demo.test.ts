@@ -19,7 +19,8 @@ describe('WarGrid demo helper', () => {
     document.body.append(target);
     const demo = mountGridDemo(target);
     await flush();
-    const grid = target.querySelector('[role=grid]');
+    // The grid is the published element, not a docs-only renderer.
+    const grid = target.querySelector('war-grid > .wg-frame > [role=grid]');
     expect(grid?.getAttribute('aria-label')).toBe('People');
     expect(grid?.getAttribute('aria-rowcount')).toBe('501');
     expect(grid?.querySelectorAll('[role=columnheader]').length).toBe(11);
