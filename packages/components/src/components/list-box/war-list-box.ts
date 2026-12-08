@@ -1563,13 +1563,13 @@ export class WarListBox extends WarElement {
     const options = [...this.querySelectorAll(':scope > option')];
     if (!options.length || this.items.length) return;
     this.items = options.map((o) => ({
-      [this.valueField]: o.getAttribute('value') ?? o.textContent!.trim(),
-      [this.textField]: o.textContent!.trim(),
+      [this.valueField]: o.getAttribute('value') ?? o.textContent.trim(),
+      [this.textField]: o.textContent.trim(),
       disabled: o.hasAttribute('disabled'),
     }));
     const selected = options
       .filter((o) => o.hasAttribute('selected'))
-      .map((o) => o.getAttribute('value') ?? o.textContent!.trim());
+      .map((o) => o.getAttribute('value') ?? o.textContent.trim());
     if (selected.length && !this.value.length) this.value = selected;
   }
 

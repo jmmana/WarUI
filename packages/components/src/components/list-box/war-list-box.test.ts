@@ -117,12 +117,12 @@ describe('<war-list-box>', () => {
   it('shows a service error and recovers on retry', async () => {
     const element = await mount();
     let fail = true;
-    element.loadItems = async () => {
+    element.loadItems = () => {
       if (fail) {
         fail = false;
-        throw new Error('down');
+        return Promise.reject(new Error('down'));
       }
-      return ['ok'];
+      return Promise.resolve(['ok']);
     };
     await new Promise((done) => setTimeout(done, 10));
     expect(element.shadowRoot!.textContent).toContain('down');
