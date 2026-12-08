@@ -119,6 +119,15 @@ public partial class WarButton : IAsyncDisposable
     [Parameter] public string? Motion { get; set; }
     [Parameter] public string? FocusFallback { get; set; }
     [Parameter] public string? SuccessText { get; set; }
+    [Parameter] public JsonElement? Labels { get; set; }
+    [Parameter] public JsonElement? Classes { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public bool? KeepFocusRing { get; set; }
+    [Parameter] public JsonElement? I18nProvider { get; set; }
+    [Parameter] public string? SanitizeBidi { get; set; }
+    [Parameter] public string? CopyText { get; set; }
+    [Parameter] public bool? AnnounceLoaded { get; set; }
+    [Parameter] public string? TextOrientation { get; set; }
     [Parameter] public JsonElement? ErrorText { get; set; }
     [Parameter] public double? FeedbackDuration { get; set; }
     [Parameter] public JsonElement? OnActivate { get; set; }
@@ -131,6 +140,10 @@ public partial class WarButton : IAsyncDisposable
     [Parameter] public double? TouchSlop { get; set; }
     [Parameter] public bool? DisarmOnBlur { get; set; }
     [Parameter] public bool? Ripple { get; set; }
+    [Parameter] public double? RippleMaxConcurrent { get; set; }
+    [Parameter] public double? RipplePoolSize { get; set; }
+    [Parameter] public bool? PerfMarks { get; set; }
+    [Parameter] public double? CooldownMs { get; set; }
     [Parameter] public bool? Haptic { get; set; }
     [Parameter] public bool? RearmOnReenter { get; set; }
     [Parameter] public bool? SubmitGuard { get; set; }
@@ -292,6 +305,12 @@ public partial class WarButton : IAsyncDisposable
         ["motion"] = Motion,
         ["focus-fallback"] = FocusFallback,
         ["success-text"] = SuccessText,
+        ["unstyled"] = Unstyled,
+        ["keep-focus-ring"] = KeepFocusRing,
+        ["sanitize-bidi"] = SanitizeBidi,
+        ["copy-text"] = CopyText,
+        ["announce-loaded"] = AnnounceLoaded,
+        ["text-orientation"] = TextOrientation,
         ["feedback-duration"] = FeedbackDuration,
         ["double-click-guard"] = DoubleClickGuard,
         ["throttle-ms"] = ThrottleMs,
@@ -302,6 +321,10 @@ public partial class WarButton : IAsyncDisposable
         ["touch-slop"] = TouchSlop,
         ["disarm-on-blur"] = DisarmOnBlur,
         ["ripple"] = Ripple,
+        ["ripple-max-concurrent"] = RippleMaxConcurrent,
+        ["ripple-pool-size"] = RipplePoolSize,
+        ["perf-marks"] = PerfMarks,
+        ["cooldown-ms"] = CooldownMs,
         ["haptic"] = Haptic,
         ["rearm-on-reenter"] = RearmOnReenter,
         ["submit-guard"] = SubmitGuard,
@@ -467,6 +490,15 @@ public partial class WarButton : IAsyncDisposable
             ["motion"] = Motion,
             ["focusFallback"] = FocusFallback,
             ["successText"] = SuccessText,
+            ["labels"] = Labels,
+            ["classes"] = Classes,
+            ["unstyled"] = Unstyled,
+            ["keepFocusRing"] = KeepFocusRing,
+            ["i18nProvider"] = I18nProvider,
+            ["sanitizeBidi"] = SanitizeBidi,
+            ["copyText"] = CopyText,
+            ["announceLoaded"] = AnnounceLoaded,
+            ["textOrientation"] = TextOrientation,
             ["errorText"] = ErrorText,
             ["feedbackDuration"] = FeedbackDuration,
             ["onActivate"] = OnActivate,
@@ -479,6 +511,10 @@ public partial class WarButton : IAsyncDisposable
             ["touchSlop"] = TouchSlop,
             ["disarmOnBlur"] = DisarmOnBlur,
             ["ripple"] = Ripple,
+            ["rippleMaxConcurrent"] = RippleMaxConcurrent,
+            ["ripplePoolSize"] = RipplePoolSize,
+            ["perfMarks"] = PerfMarks,
+            ["cooldownMs"] = CooldownMs,
             ["haptic"] = Haptic,
             ["rearmOnReenter"] = RearmOnReenter,
             ["submitGuard"] = SubmitGuard,

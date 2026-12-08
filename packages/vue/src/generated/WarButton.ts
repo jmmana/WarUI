@@ -2,10 +2,12 @@
 import type {
   WarButtonActivateEvent,
   WarButtonBreakpointMap,
+  WarButtonClasses,
   WarButtonContrastWarning,
   WarButtonCustomSize,
   WarButtonDevWarning,
   WarButtonIgnoredEvent,
+  WarButtonLabels,
   WarButtonPressEvent,
   WarButtonVetoEvent,
 } from '@warlockcode/warui';
@@ -171,6 +173,15 @@ type NativeElement = HTMLElement & {
   motion?: 'auto' | 'reduce' | undefined;
   focusFallback?: string | undefined;
   successText?: string | undefined;
+  labels?: WarButtonLabels | undefined;
+  classes?: WarButtonClasses | undefined;
+  unstyled?: boolean;
+  keepFocusRing?: boolean;
+  i18nProvider?: WarI18nProvider | undefined;
+  sanitizeBidi?: 'strip' | 'balance' | 'off';
+  copyText?: string | undefined;
+  announceLoaded?: boolean;
+  textOrientation?: 'mixed' | 'upright' | 'sideways' | undefined;
   errorText?: string | ((error: unknown) => string) | undefined;
   feedbackDuration?: number;
   onActivate?: ((event: WarButtonActivateEvent) => unknown) | undefined;
@@ -183,6 +194,10 @@ type NativeElement = HTMLElement & {
   touchSlop?: number;
   disarmOnBlur?: boolean;
   ripple?: boolean;
+  rippleMaxConcurrent?: number;
+  ripplePoolSize?: number;
+  perfMarks?: boolean;
+  cooldownMs?: number;
   haptic?: boolean;
   rearmOnReenter?: boolean;
   submitGuard?: boolean;
@@ -518,6 +533,25 @@ export const WarButton = defineComponent({
     },
     focusFallback: { type: null as unknown as PropType<string | undefined> },
     successText: { type: null as unknown as PropType<string | undefined> },
+    labels: { type: null as unknown as PropType<WarButtonLabels | undefined> },
+    classes: {
+      type: null as unknown as PropType<WarButtonClasses | undefined>,
+    },
+    unstyled: { type: Boolean, default: undefined },
+    keepFocusRing: { type: Boolean, default: undefined },
+    i18nProvider: {
+      type: null as unknown as PropType<WarI18nProvider | undefined>,
+    },
+    sanitizeBidi: {
+      type: null as unknown as PropType<'strip' | 'balance' | 'off'>,
+    },
+    copyText: { type: null as unknown as PropType<string | undefined> },
+    announceLoaded: { type: Boolean, default: undefined },
+    textOrientation: {
+      type: null as unknown as PropType<
+        'mixed' | 'upright' | 'sideways' | undefined
+      >,
+    },
     errorText: {
       type: null as unknown as PropType<
         string | ((error: unknown) => string) | undefined
@@ -538,6 +572,10 @@ export const WarButton = defineComponent({
     touchSlop: Number,
     disarmOnBlur: { type: Boolean, default: undefined },
     ripple: { type: Boolean, default: undefined },
+    rippleMaxConcurrent: Number,
+    ripplePoolSize: Number,
+    perfMarks: { type: Boolean, default: undefined },
+    cooldownMs: Number,
     haptic: { type: Boolean, default: undefined },
     rearmOnReenter: { type: Boolean, default: undefined },
     submitGuard: { type: Boolean, default: undefined },
@@ -884,6 +922,20 @@ export const WarButton = defineComponent({
           node.focusFallback = props.focusFallback;
         if (props.successText !== undefined)
           node.successText = props.successText;
+        if (props.labels !== undefined) node.labels = props.labels;
+        if (props.classes !== undefined) node.classes = props.classes;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.keepFocusRing !== undefined)
+          node.keepFocusRing = props.keepFocusRing;
+        if (props.i18nProvider !== undefined)
+          node.i18nProvider = props.i18nProvider;
+        if (props.sanitizeBidi !== undefined)
+          node.sanitizeBidi = props.sanitizeBidi;
+        if (props.copyText !== undefined) node.copyText = props.copyText;
+        if (props.announceLoaded !== undefined)
+          node.announceLoaded = props.announceLoaded;
+        if (props.textOrientation !== undefined)
+          node.textOrientation = props.textOrientation;
         if (props.errorText !== undefined) node.errorText = props.errorText;
         if (props.feedbackDuration !== undefined)
           node.feedbackDuration = props.feedbackDuration;
@@ -902,6 +954,12 @@ export const WarButton = defineComponent({
         if (props.disarmOnBlur !== undefined)
           node.disarmOnBlur = props.disarmOnBlur;
         if (props.ripple !== undefined) node.ripple = props.ripple;
+        if (props.rippleMaxConcurrent !== undefined)
+          node.rippleMaxConcurrent = props.rippleMaxConcurrent;
+        if (props.ripplePoolSize !== undefined)
+          node.ripplePoolSize = props.ripplePoolSize;
+        if (props.perfMarks !== undefined) node.perfMarks = props.perfMarks;
+        if (props.cooldownMs !== undefined) node.cooldownMs = props.cooldownMs;
         if (props.haptic !== undefined) node.haptic = props.haptic;
         if (props.rearmOnReenter !== undefined)
           node.rearmOnReenter = props.rearmOnReenter;

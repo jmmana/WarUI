@@ -3,10 +3,12 @@ import '@warlockcode/warui/components/button/war-button';
 import type {
   WarButtonActivateEvent,
   WarButtonBreakpointMap,
+  WarButtonClasses,
   WarButtonContrastWarning,
   WarButtonCustomSize,
   WarButtonDevWarning,
   WarButtonIgnoredEvent,
+  WarButtonLabels,
   WarButtonPressEvent,
   WarButtonVetoEvent,
 } from '@warlockcode/warui';
@@ -173,6 +175,15 @@ type NativeElement = HTMLElement & {
   motion?: 'auto' | 'reduce' | undefined;
   focusFallback?: string | undefined;
   successText?: string | undefined;
+  labels?: WarButtonLabels | undefined;
+  classes?: WarButtonClasses | undefined;
+  unstyled?: boolean;
+  keepFocusRing?: boolean;
+  i18nProvider?: WarI18nProvider | undefined;
+  sanitizeBidi?: 'strip' | 'balance' | 'off';
+  copyText?: string | undefined;
+  announceLoaded?: boolean;
+  textOrientation?: 'mixed' | 'upright' | 'sideways' | undefined;
   errorText?: string | ((error: unknown) => string) | undefined;
   feedbackDuration?: number;
   onActivate?: ((event: WarButtonActivateEvent) => unknown) | undefined;
@@ -185,6 +196,10 @@ type NativeElement = HTMLElement & {
   touchSlop?: number;
   disarmOnBlur?: boolean;
   ripple?: boolean;
+  rippleMaxConcurrent?: number;
+  ripplePoolSize?: number;
+  perfMarks?: boolean;
+  cooldownMs?: number;
   haptic?: boolean;
   rearmOnReenter?: boolean;
   submitGuard?: boolean;
@@ -371,6 +386,15 @@ export interface WarButtonProps extends Omit<
   | 'motion'
   | 'focusFallback'
   | 'successText'
+  | 'labels'
+  | 'classes'
+  | 'unstyled'
+  | 'keepFocusRing'
+  | 'i18nProvider'
+  | 'sanitizeBidi'
+  | 'copyText'
+  | 'announceLoaded'
+  | 'textOrientation'
   | 'errorText'
   | 'feedbackDuration'
   | 'onActivate'
@@ -383,6 +407,10 @@ export interface WarButtonProps extends Omit<
   | 'touchSlop'
   | 'disarmOnBlur'
   | 'ripple'
+  | 'rippleMaxConcurrent'
+  | 'ripplePoolSize'
+  | 'perfMarks'
+  | 'cooldownMs'
   | 'haptic'
   | 'rearmOnReenter'
   | 'submitGuard'
@@ -612,6 +640,15 @@ export interface WarButtonProps extends Omit<
   motion?: 'auto' | 'reduce' | undefined;
   focusFallback?: string | undefined;
   successText?: string | undefined;
+  labels?: WarButtonLabels | undefined;
+  classes?: WarButtonClasses | undefined;
+  unstyled?: boolean;
+  keepFocusRing?: boolean;
+  i18nProvider?: WarI18nProvider | undefined;
+  sanitizeBidi?: 'strip' | 'balance' | 'off';
+  copyText?: string | undefined;
+  announceLoaded?: boolean;
+  textOrientation?: 'mixed' | 'upright' | 'sideways' | undefined;
   errorText?: string | ((error: unknown) => string) | undefined;
   feedbackDuration?: number;
   onActivate?: ((event: WarButtonActivateEvent) => unknown) | undefined;
@@ -624,6 +661,10 @@ export interface WarButtonProps extends Omit<
   touchSlop?: number;
   disarmOnBlur?: boolean;
   ripple?: boolean;
+  rippleMaxConcurrent?: number;
+  ripplePoolSize?: number;
+  perfMarks?: boolean;
+  cooldownMs?: number;
   haptic?: boolean;
   rearmOnReenter?: boolean;
   submitGuard?: boolean;
@@ -833,6 +874,15 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       motion,
       focusFallback,
       successText,
+      labels,
+      classes,
+      unstyled,
+      keepFocusRing,
+      i18nProvider,
+      sanitizeBidi,
+      copyText,
+      announceLoaded,
+      textOrientation,
       errorText,
       feedbackDuration,
       onActivate,
@@ -845,6 +895,10 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       touchSlop,
       disarmOnBlur,
       ripple,
+      rippleMaxConcurrent,
+      ripplePoolSize,
+      perfMarks,
+      cooldownMs,
       haptic,
       rearmOnReenter,
       submitGuard,
@@ -1036,6 +1090,15 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       if (motion !== undefined) node.motion = motion;
       if (focusFallback !== undefined) node.focusFallback = focusFallback;
       if (successText !== undefined) node.successText = successText;
+      if (labels !== undefined) node.labels = labels;
+      if (classes !== undefined) node.classes = classes;
+      if (unstyled !== undefined) node.unstyled = unstyled;
+      if (keepFocusRing !== undefined) node.keepFocusRing = keepFocusRing;
+      if (i18nProvider !== undefined) node.i18nProvider = i18nProvider;
+      if (sanitizeBidi !== undefined) node.sanitizeBidi = sanitizeBidi;
+      if (copyText !== undefined) node.copyText = copyText;
+      if (announceLoaded !== undefined) node.announceLoaded = announceLoaded;
+      if (textOrientation !== undefined) node.textOrientation = textOrientation;
       if (errorText !== undefined) node.errorText = errorText;
       if (feedbackDuration !== undefined)
         node.feedbackDuration = feedbackDuration;
@@ -1050,6 +1113,11 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       if (touchSlop !== undefined) node.touchSlop = touchSlop;
       if (disarmOnBlur !== undefined) node.disarmOnBlur = disarmOnBlur;
       if (ripple !== undefined) node.ripple = ripple;
+      if (rippleMaxConcurrent !== undefined)
+        node.rippleMaxConcurrent = rippleMaxConcurrent;
+      if (ripplePoolSize !== undefined) node.ripplePoolSize = ripplePoolSize;
+      if (perfMarks !== undefined) node.perfMarks = perfMarks;
+      if (cooldownMs !== undefined) node.cooldownMs = cooldownMs;
       if (haptic !== undefined) node.haptic = haptic;
       if (rearmOnReenter !== undefined) node.rearmOnReenter = rearmOnReenter;
       if (submitGuard !== undefined) node.submitGuard = submitGuard;
