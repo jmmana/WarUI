@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 
 const planned = JSON.parse(readFileSync('docs/progress/planned.json', 'utf8'));
-const FOLDER = { grid: 'WarGrid', button: 'WarButton', calendar: 'WarCalendar', dashboard: 'WarDashboardLayout', 'date-time-picker': 'WarDateTimePicker', dock: 'WarDockManager' };
+const FOLDER = { grid: 'WarGrid', button: 'WarButton', calendar: 'WarCalendar', dashboard: 'WarDashboardLayout', 'date-time-picker': 'WarDateTimePicker', dock: 'WarDockManager', fab: 'WarFAB', kanban: 'WarKanbanBoard' };
 const pascal = (s) => 'War' + s.split('-').map((p) => p[0].toUpperCase() + p.slice(1)).join('');
 const done = new Map();
 const root = 'apps/docs/src/examples';
