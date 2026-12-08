@@ -66,10 +66,18 @@ export abstract class SelectValue extends SelectElement {
     return this.draft ?? this.list;
   }
 
+  private chosenCache?: { list: unknown[]; size: number; set: Set<unknown> };
+
   protected chosen(value: unknown): boolean {
-    return this.multiple
-      ? has(this.working, value, this.equal)
-      : this.isSame(value, this.getValue());
+    if (!this.multiple) return this.isSame(value, this.getValue());
+    const list = this.working;
+    if (this.isValueEqual || list.length < 32)
+      return has(list, value, this.equal);
+    // Long selections: one Set lookup per option instead of a list scan.
+    let cache = this.chosenCache;
+    if (!cache || cache.list !== list || cache.size !== list.length)
+      cache = this.chosenCache = { list, size: list.length, set: new Set(list) };
+    return cache.set.has(value);
   }
 
   protected itemOf(value: unknown): Item | undefined {
