@@ -12,7 +12,7 @@ const modules = import.meta.glob<{ default: Example }>(
 
 afterEach(() => document.body.replaceChildren());
 
-describe('column presentation examples', () => {
+describe('column presentation and grouping examples', () => {
   for (const [path, module] of Object.entries(modules)) {
     it(`${module.default.featureId} renders a grid and its controls work`, async () => {
       const target = document.createElement('div');
