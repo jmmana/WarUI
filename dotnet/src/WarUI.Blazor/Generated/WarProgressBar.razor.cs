@@ -24,9 +24,88 @@ public partial class WarProgressBar : IAsyncDisposable
     [Parameter] public string? Status { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? ErrorMessage { get; set; }
-    [Parameter] public string? Announcement { get; set; }
-
-
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public double? PercentPrecision { get; set; }
+    [Parameter] public string? RoundMode { get; set; }
+    [Parameter] public JsonElement? Steps { get; set; }
+    [Parameter] public JsonElement? CurrentStep { get; set; }
+    [Parameter] public double? AutoReset { get; set; }
+    [Parameter] public double? Throttle { get; set; }
+    [Parameter] public bool? Monotonic { get; set; }
+    [Parameter] public JsonElement? Buffer { get; set; }
+    [Parameter] public JsonElement? Segments { get; set; }
+    [Parameter] public JsonElement? Zones { get; set; }
+    [Parameter] public JsonElement? Markers { get; set; }
+    [Parameter] public JsonElement? Target { get; set; }
+    [Parameter] public JsonElement? Limit { get; set; }
+    [Parameter] public JsonElement? RangeStart { get; set; }
+    [Parameter] public JsonElement? RangeEnd { get; set; }
+    [Parameter] public JsonElement? Previous { get; set; }
+    [Parameter] public string? Semantics { get; set; }
+    [Parameter] public bool? Legend { get; set; }
+    [Parameter] public bool? SortLegend { get; set; }
+    [Parameter] public bool? ShowValue { get; set; }
+    [Parameter] public string? ValueFormat { get; set; }
+    [Parameter] public JsonElement? FormatOptions { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? Heading { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? Caption { get; set; }
+    [Parameter] public string? StatusText { get; set; }
+    [Parameter] public bool? ShowEta { get; set; }
+    [Parameter] public bool? ShowElapsed { get; set; }
+    [Parameter] public bool? ShowStateIcon { get; set; }
+    [Parameter] public string? TextPosition { get; set; }
+    [Parameter] public bool? Minimal { get; set; }
+    [Parameter] public JsonElement? RemainingItems { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Shape { get; set; }
+    [Parameter] public double? Blocks { get; set; }
+    [Parameter] public string? Color { get; set; }
+    [Parameter] public bool? Striped { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public bool? Gradient { get; set; }
+    [Parameter] public bool? Shimmer { get; set; }
+    [Parameter] public bool? Pattern { get; set; }
+    [Parameter] public string? IndeterminateStyle { get; set; }
+    [Parameter] public string? Orientation { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Contrast { get; set; }
+    [Parameter] public double? ShowDelay { get; set; }
+    [Parameter] public double? MinVisible { get; set; }
+    [Parameter] public double? AutoHide { get; set; }
+    [Parameter] public bool? Celebrate { get; set; }
+    [Parameter] public bool? PauseWhenHidden { get; set; }
+    [Parameter] public bool? Loop { get; set; }
+    [Parameter] public bool? Pulse { get; set; }
+    [Parameter] public bool? FrameSync { get; set; }
+    [Parameter] public double? CountUp { get; set; }
+    [Parameter] public bool? Interactive { get; set; }
+    [Parameter] public double? Step { get; set; }
+    [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public bool? Controls { get; set; }
+    [Parameter] public bool? TextAlternative { get; set; }
+    [Parameter] public bool? DescribeChanges { get; set; }
+    [Parameter] public double? AnnounceEvery { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public JsonElement? Storage { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public JsonElement? OnUsage { get; set; }
+    [Parameter] public JsonElement? Announcement { get; set; }
+    [Parameter] public JsonElement? ShownValue { get; set; }
+    [Parameter] public JsonElement? Counted { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnComplete { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnStateChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSeek { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRangeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLoop { get; set; }
+    [Parameter] public RenderFragment? LabelContent { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? IconContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -37,7 +116,57 @@ public partial class WarProgressBar : IAsyncDisposable
         ["status"] = Status,
         ["label"] = Label,
         ["error-message"] = ErrorMessage,
-        ["announcement"] = Announcement,
+        ["name"] = Name,
+        ["percent-precision"] = PercentPrecision,
+        ["round-mode"] = RoundMode,
+        ["auto-reset"] = AutoReset,
+        ["throttle"] = Throttle,
+        ["monotonic"] = Monotonic,
+        ["semantics"] = Semantics,
+        ["legend"] = Legend,
+        ["sort-legend"] = SortLegend,
+        ["show-value"] = ShowValue,
+        ["value-format"] = ValueFormat,
+        ["unit"] = Unit,
+        ["heading"] = Heading,
+        ["description"] = Description,
+        ["caption"] = Caption,
+        ["status-text"] = StatusText,
+        ["show-eta"] = ShowEta,
+        ["show-elapsed"] = ShowElapsed,
+        ["show-state-icon"] = ShowStateIcon,
+        ["text-position"] = TextPosition,
+        ["minimal"] = Minimal,
+        ["size"] = Size,
+        ["shape"] = Shape,
+        ["blocks"] = Blocks,
+        ["color"] = Color,
+        ["striped"] = Striped,
+        ["animated"] = Animated,
+        ["gradient"] = Gradient,
+        ["shimmer"] = Shimmer,
+        ["pattern"] = Pattern,
+        ["indeterminate-style"] = IndeterminateStyle,
+        ["orientation"] = Orientation,
+        ["density"] = Density,
+        ["contrast"] = Contrast,
+        ["show-delay"] = ShowDelay,
+        ["min-visible"] = MinVisible,
+        ["auto-hide"] = AutoHide,
+        ["celebrate"] = Celebrate,
+        ["pause-when-hidden"] = PauseWhenHidden,
+        ["loop"] = Loop,
+        ["pulse"] = Pulse,
+        ["frame-sync"] = FrameSync,
+        ["count-up"] = CountUp,
+        ["interactive"] = Interactive,
+        ["step"] = Step,
+        ["disabled"] = Disabled,
+        ["controls"] = Controls,
+        ["text-alternative"] = TextAlternative,
+        ["describe-changes"] = DescribeChanges,
+        ["announce-every"] = AnnounceEvery,
+        ["persist-key"] = PersistKey,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -48,7 +177,13 @@ public partial class WarProgressBar : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
-
+                ["war-change"] = nameof(ReceiveOnChange),
+                ["war-complete"] = nameof(ReceiveOnComplete),
+                ["war-state-change"] = nameof(ReceiveOnStateChange),
+                ["war-seek"] = nameof(ReceiveOnSeek),
+                ["war-range-change"] = nameof(ReceiveOnRangeChange),
+                ["war-action"] = nameof(ReceiveOnAction),
+                ["war-loop"] = nameof(ReceiveOnLoop),
             });
         }
 
@@ -62,11 +197,122 @@ public partial class WarProgressBar : IAsyncDisposable
             ["status"] = Status,
             ["label"] = Label,
             ["errorMessage"] = ErrorMessage,
+            ["name"] = Name,
+            ["percentPrecision"] = PercentPrecision,
+            ["roundMode"] = RoundMode,
+            ["steps"] = Steps,
+            ["currentStep"] = CurrentStep,
+            ["autoReset"] = AutoReset,
+            ["throttle"] = Throttle,
+            ["monotonic"] = Monotonic,
+            ["buffer"] = Buffer,
+            ["segments"] = Segments,
+            ["zones"] = Zones,
+            ["markers"] = Markers,
+            ["target"] = Target,
+            ["limit"] = Limit,
+            ["rangeStart"] = RangeStart,
+            ["rangeEnd"] = RangeEnd,
+            ["previous"] = Previous,
+            ["semantics"] = Semantics,
+            ["legend"] = Legend,
+            ["sortLegend"] = SortLegend,
+            ["showValue"] = ShowValue,
+            ["valueFormat"] = ValueFormat,
+            ["formatOptions"] = FormatOptions,
+            ["formatter"] = Formatter,
+            ["unit"] = Unit,
+            ["heading"] = Heading,
+            ["description"] = Description,
+            ["caption"] = Caption,
+            ["statusText"] = StatusText,
+            ["showEta"] = ShowEta,
+            ["showElapsed"] = ShowElapsed,
+            ["showStateIcon"] = ShowStateIcon,
+            ["textPosition"] = TextPosition,
+            ["minimal"] = Minimal,
+            ["remainingItems"] = RemainingItems,
+            ["size"] = Size,
+            ["shape"] = Shape,
+            ["blocks"] = Blocks,
+            ["color"] = Color,
+            ["striped"] = Striped,
+            ["animated"] = Animated,
+            ["gradient"] = Gradient,
+            ["shimmer"] = Shimmer,
+            ["pattern"] = Pattern,
+            ["indeterminateStyle"] = IndeterminateStyle,
+            ["orientation"] = Orientation,
+            ["density"] = Density,
+            ["contrast"] = Contrast,
+            ["showDelay"] = ShowDelay,
+            ["minVisible"] = MinVisible,
+            ["autoHide"] = AutoHide,
+            ["celebrate"] = Celebrate,
+            ["pauseWhenHidden"] = PauseWhenHidden,
+            ["loop"] = Loop,
+            ["pulse"] = Pulse,
+            ["frameSync"] = FrameSync,
+            ["countUp"] = CountUp,
+            ["interactive"] = Interactive,
+            ["step"] = Step,
+            ["disabled"] = Disabled,
+            ["controls"] = Controls,
+            ["textAlternative"] = TextAlternative,
+            ["describeChanges"] = DescribeChanges,
+            ["announceEvery"] = AnnounceEvery,
+            ["messages"] = Messages,
+            ["persistKey"] = PersistKey,
+            ["storage"] = Storage,
+            ["clock"] = Clock,
+            ["onUsage"] = OnUsage,
             ["announcement"] = Announcement,
+            ["shownValue"] = ShownValue,
+            ["counted"] = Counted,
         });
     }
 
+    [JSInvokable]
+    public async Task ReceiveOnChange(JsonElement detail)
+    {
+        await OnChange.InvokeAsync(detail);
+    }
 
+    [JSInvokable]
+    public async Task ReceiveOnComplete(JsonElement detail)
+    {
+        await OnComplete.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnStateChange(JsonElement detail)
+    {
+        await OnStateChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSeek(JsonElement detail)
+    {
+        await OnSeek.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRangeChange(JsonElement detail)
+    {
+        await OnRangeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAction(JsonElement detail)
+    {
+        await OnAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLoop(JsonElement detail)
+    {
+        await OnLoop.InvokeAsync(detail);
+    }
 
     public async ValueTask DisposeAsync()
     {
