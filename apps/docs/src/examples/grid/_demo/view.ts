@@ -61,6 +61,12 @@ export interface GridViewOptions<TRow extends object> {
     readonly columnId: string;
     readonly text: string;
   }) => void;
+  /** Per-row height in px. Rows without it use the density height. */
+  readonly rowHeight?: (row: TRow, index: number) => number;
+  /** Rows kept under the header while the body scrolls. */
+  readonly pinnedTopRows?: () => readonly TRow[];
+  /** Rows kept at the bottom of the grid, such as totals. */
+  readonly pinnedBottomRows?: () => readonly TRow[];
   /** Text shown over the body when there are no rows. */
   readonly emptyText?: string;
   /** Called when an edit is refused because the view is busy (see setBusy). */
@@ -174,7 +180,21 @@ export function mountGridView<TRow extends object>(
   body.setAttribute('role', 'rowgroup');
   // Firefox puts scrollable containers in the tab order; the cells own the tab stop.
   body.tabIndex = -1;
-  gridEl.append(head, body);
+  const pinnedBand = (side: 'top' | 'bottom') => {
+    const band = doc.createElement('div');
+    band.className = `wgd-pinned-rows wgd-pinned-${side}`;
+    band.setAttribute('role', 'rowgroup');
+    band.setAttribute('aria-label', `Pinned ${side} rows`);
+    return band;
+  };
+  const pinnedTop = options.pinnedTopRows && pinnedBand('top');
+  const pinnedBottom = options.pinnedBottomRows && pinnedBand('bottom');
+  gridEl.append(
+    head,
+    ...(pinnedTop ? [pinnedTop] : []),
+    body,
+    ...(pinnedBottom ? [pinnedBottom] : []),
+  );
   const overlay = doc.createElement('div');
   overlay.className = 'wgd-overlay';
   overlay.hidden = true;
@@ -559,7 +579,11 @@ export function mountGridView<TRow extends object>(
     line.setAttribute('aria-rowindex', String(index + 2));
     line.dataset.row = String(index);
     line.style.inlineSize = `${totalWidth()}px`;
-    line.style.insetBlockStart = `${index * rowH}px`;
+    line.style.insetBlockStart = `${offsetOf(index)}px`;
+    line.style.blockSize = offsets
+      ? `${offsetOf(index + 1) - offsetOf(index)}px`
+      : '';
+    line.dataset.rowId = ids[index] ?? '';
     if (mode !== 'none' || options.isRowSelected)
       line.setAttribute('aria-selected', String(isSelected(index)));
     else line.removeAttribute('aria-selected');
@@ -586,14 +610,65 @@ export function mountGridView<TRow extends object>(
   let winEnd = -1;
   const rendered = new Map<number, HTMLElement>();
 
+  /** Row offsets when heights vary, otherwise undefined. */
+  let offsets: number[] | undefined;
+  const offsetOf = (index: number) => offsets?.[index] ?? index * rowH;
+  const indexAt = (position: number) => {
+    if (!offsets) return Math.floor(position / rowH);
+    let low = 0;
+    let high = rows.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (offsetOf(mid + 1) <= position) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  };
+  const measureRows = () => {
+    const height = options.rowHeight;
+    if (!height) return;
+    offsets = [0];
+    rows.forEach((row, index) =>
+      offsets?.push(offsetOf(index) + height(row, index)),
+    );
+  };
+
+  const renderPinned = (
+    band: HTMLElement,
+    list: readonly TRow[],
+    side: string,
+  ) => {
+    band.style.inlineSize = `${totalWidth()}px`;
+    if (side === 'top') band.style.insetBlockStart = `${headH}px`;
+    band.replaceChildren(
+      ...list.map((row) => {
+        const line = doc.createElement('div');
+        line.className = 'wgd-row wgd-pinned-row';
+        line.setAttribute('role', 'row');
+        columns.forEach((column) => {
+          const cell = doc.createElement('div');
+          cell.className = 'wgd-cell';
+          cell.setAttribute('role', 'gridcell');
+          cell.style.inlineSize = `${widthOf(column)}px`;
+          const raw = column.valueGetter
+            ? column.valueGetter(row)
+            : (row as Record<string, unknown>)[column.field ?? column.id];
+          cell.textContent =
+            raw === undefined || raw === null
+              ? ''
+              : (column.valueFormatter?.(raw, row) ?? String(raw));
+          line.append(cell);
+        });
+        return line;
+      }),
+    );
+  };
+
   const renderRows = (force: boolean) => {
     const top = gridEl.scrollTop;
     const view = Math.max(gridEl.clientHeight - headH, rowH * 8);
-    const start = Math.max(0, Math.floor(top / rowH) - OVERSCAN);
-    const end = Math.min(
-      rows.length,
-      Math.ceil((top + view) / rowH) + OVERSCAN,
-    );
+    const start = Math.max(0, indexAt(top) - OVERSCAN);
+    const end = Math.min(rows.length, indexAt(top + view) + 1 + OVERSCAN);
     if (!force && start === winStart && end === winEnd) return;
     winStart = start;
     winEnd = end;
@@ -603,7 +678,7 @@ export function mountGridView<TRow extends object>(
     for (let index = start; index < end; index++) indices.add(index);
     // Keep the active row in the DOM even when it scrolls out of view, so the grid keeps one tab stop.
     if (active.row >= 0 && active.row < rows.length) indices.add(active.row);
-    body.style.blockSize = `${rows.length * rowH}px`;
+    body.style.blockSize = `${offsetOf(rows.length)}px`;
     body.style.inlineSize = `${totalWidth()}px`;
     for (const [index, line] of rendered)
       if (!indices.has(index)) {
@@ -620,10 +695,12 @@ export function mountGridView<TRow extends object>(
       }
       fillRow(line, index, allowed);
     }
-    const first = rows.length
-      ? Math.min(rows.length, Math.floor(top / rowH) + 1)
-      : 0;
-    const last = Math.min(rows.length, Math.floor((top + view) / rowH));
+    const first = rows.length ? Math.min(rows.length, indexAt(top) + 1) : 0;
+    const last = Math.min(rows.length, indexAt(top + view));
+    if (pinnedTop)
+      renderPinned(pinnedTop, options.pinnedTopRows?.() ?? [], 'top');
+    if (pinnedBottom)
+      renderPinned(pinnedBottom, options.pinnedBottomRows?.() ?? [], 'bottom');
     range.textContent = rows.length
       ? `Rows ${first}–${Math.max(first, last)} of ${rows.length}`
       : 'No rows';
@@ -645,6 +722,7 @@ export function mountGridView<TRow extends object>(
     gridEl.setAttribute('aria-colcount', String(columns.length));
     renderHead();
     measure();
+    measureRows();
     renderRows(true);
     showOverlay();
     if (inExtras?.isConnected) {
@@ -697,11 +775,11 @@ export function mountGridView<TRow extends object>(
 
   const ensureVisible = () => {
     if (active.row >= 0) {
-      const top = active.row * rowH;
+      const top = offsetOf(active.row);
       const view = gridEl.clientHeight - headH;
       if (top < gridEl.scrollTop) gridEl.scrollTop = top;
       else if (top + rowH > gridEl.scrollTop + view)
-        gridEl.scrollTop = top + rowH - view;
+        gridEl.scrollTop = offsetOf(active.row + 1) - view;
     }
     let left = 0;
     for (let index = 0; index < active.col; index++)
@@ -1159,7 +1237,7 @@ export function mountGridView<TRow extends object>(
       showOverlay();
     },
     scrollToRow(index) {
-      gridEl.scrollTop = Math.max(0, index * rowH);
+      gridEl.scrollTop = Math.max(0, offsetOf(index));
       renderRows(false);
     },
     focus: focusActive,
