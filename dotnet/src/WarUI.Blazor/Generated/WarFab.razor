@@ -3,6 +3,14 @@
 @using Microsoft.AspNetCore.Components.Forms
 
 <war-fab @ref="element" @attributes="ElementAttributes">
+    @if (TooltipContent is not null)
+    {
+        <span slot="tooltip">@TooltipContent</span>
+    }
+    @if (LabelContent is not null)
+    {
+        <span slot="label">@LabelContent</span>
+    }
     @ChildContent
     @if (IconContent is not null)
     {
