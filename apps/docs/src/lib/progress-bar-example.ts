@@ -21,7 +21,7 @@ interface Feature {
 }
 
 function button(target: HTMLElement, label: string, action: () => void) {
-  const node = target.ownerDocument.createElement('button');
+  const node = target.ownerDocument.createElement('war-button');
   node.type = 'button';
   node.textContent = label;
   node.addEventListener('click', action);

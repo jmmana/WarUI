@@ -270,9 +270,11 @@ export class WarModal extends WarElement {
           visit(child);
         return;
       }
-      if (node.matches(focusable) || node.shadowRoot?.delegatesFocus)
-        found.push(node as HTMLElement);
-      for (const child of node.children) visit(child);
+      const delegates = node.shadowRoot?.delegatesFocus;
+      if (node.matches(focusable) || delegates) found.push(node as HTMLElement);
+      // Components such as war-button keep their control inside a shadow root.
+      const inner = delegates ? undefined : node.shadowRoot;
+      for (const child of (inner ?? node).children) visit(child);
     };
     const dialog = this.dialog;
     if (dialog) visit(dialog);
@@ -310,7 +312,7 @@ export class WarModal extends WarElement {
         ? this.querySelector<HTMLElement>(this.initialFocus)
         : null) ??
       this.querySelector<HTMLElement>('[autofocus]') ??
-      stops.find((item) => this.contains(item)) ??
+      stops.find((item) => item.getRootNode() !== this.shadowRoot) ??
       stops[0] ??
       dialog;
     target.focus();

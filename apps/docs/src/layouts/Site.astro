@@ -7,11 +7,14 @@ interface Props {
   title: string;
   description?: string;
   current?: 'home' | 'components' | 'grid';
+  /** 'none' drops the top bar and footer for pages that bring their own navigation. */
+  chrome?: 'top' | 'none';
 }
 const {
   title,
   description = 'WarUI: free, open-source components for data-heavy applications in React, Angular, Vue, Blazor and JavaScript.',
   current,
+  chrome = 'top',
 } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
 ---
@@ -31,6 +34,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
   </head>
   <body>
     <a class="skip" href="#main">Skip to main content</a>
+    {chrome === 'top' && (
     <header class="topbar">
       <div class="wrap">
         <a class="brand" href={href('/')} aria-label="WarUI home">
@@ -68,9 +72,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
         </div>
       </div>
     </header>
+    )}
 
     <slot />
 
+    {chrome === 'top' && (
     <footer class="site-foot">
       <div class="wrap">
         <div>
@@ -102,6 +108,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href;
         </nav>
       </div>
     </footer>
+    )}
 
     <script>
       for (const control of document.querySelectorAll<HTMLSelectElement>('[data-preference]')) {

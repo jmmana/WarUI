@@ -14,7 +14,7 @@ interface Feature {
 }
 
 const button = (target: HTMLElement, label: string, run: () => void) => {
-  const b = target.ownerDocument.createElement('button');
+  const b = target.ownerDocument.createElement('war-button');
   b.type = 'button';
   b.textContent = label;
   b.addEventListener('click', run);
@@ -29,7 +29,8 @@ const log = (target: HTMLElement) => {
 };
 const listen = (alert: HTMLElement, target: HTMLElement, events: string[]) => {
   const write = log(target);
-  for (const name of events) alert.addEventListener(`war-${name}`, () => write(name));
+  for (const name of events)
+    alert.addEventListener(`war-${name}`, () => write(name));
 };
 
 const features: Feature[] = [
@@ -47,8 +48,13 @@ const features: Feature[] = [
     title: 'Timed auto-dismissal',
     text: 'The alert closes by itself after the duration.',
     message: 'I will close in a few seconds.',
-    attrs: [['auto-close', true], ['duration', '4000']],
-    controls: [choice('duration', 'Duration (ms)', '4000', ['2000', '4000', '8000'])],
+    attrs: [
+      ['auto-close', true],
+      ['duration', '4000'],
+    ],
+    controls: [
+      choice('duration', 'Duration (ms)', '4000', ['2000', '4000', '8000']),
+    ],
     configure: (alert, target, v) => {
       alert.setAttribute('duration', String(v.duration));
       listen(alert, target, ['close']);
@@ -59,8 +65,15 @@ const features: Feature[] = [
     title: 'Pause on hover and focus',
     text: 'Hovering or focusing the alert pauses the timer; remainingTime shows what is left.',
     message: 'Hover me to pause.',
-    attrs: [['auto-close', true], ['duration', '8000'], ['closable', true]],
-    controls: [check('pauseOnHover', 'Pause on hover', true), check('pauseOnFocus', 'Pause on focus', true)],
+    attrs: [
+      ['auto-close', true],
+      ['duration', '8000'],
+      ['closable', true],
+    ],
+    controls: [
+      check('pauseOnHover', 'Pause on hover', true),
+      check('pauseOnFocus', 'Pause on focus', true),
+    ],
     configure: (alert, target, v) => {
       alert.setAttribute('pause-on-hover', String(v.pauseOnHover));
       alert.setAttribute('pause-on-focus', String(v.pauseOnFocus));
@@ -88,9 +101,17 @@ const features: Feature[] = [
     title: 'Enter and exit transition hooks',
     text: 'Enter and exit events fire around the transition.',
     message: 'Watch the lifecycle events.',
-    attrs: [['transition-duration', '400'], ['closable', true]],
+    attrs: [
+      ['transition-duration', '400'],
+      ['closable', true],
+    ],
     configure: (alert, target) => {
-      listen(alert, target, ['enter-start', 'enter-end', 'exit-start', 'exit-end']);
+      listen(alert, target, [
+        'enter-start',
+        'enter-end',
+        'exit-start',
+        'exit-end',
+      ]);
       button(target, 'toggle()', () => alert.toggle());
     },
   },
@@ -98,7 +119,10 @@ const features: Feature[] = [
     title: 'Prevent close under conditions',
     text: 'A war-dismiss listener can call preventDefault to keep the alert open.',
     message: 'Unsaved changes: closing is blocked.',
-    attrs: [['closable', true], ['severity', 'warning']],
+    attrs: [
+      ['closable', true],
+      ['severity', 'warning'],
+    ],
     controls: [check('block', 'Block closing', true)],
     configure: (alert, target, v) => {
       alert.addEventListener('war-dismiss', (e) => {
@@ -111,7 +135,11 @@ const features: Feature[] = [
     title: 'Persistent alerts',
     text: 'A persistent alert with an id stays dismissed after reload.',
     message: 'Dismiss me once; I stay gone after reload.',
-    attrs: [['persistent', true], ['id', 'alert-persist-demo'], ['closable', true]],
+    attrs: [
+      ['persistent', true],
+      ['id', 'alert-persist-demo'],
+      ['closable', true],
+    ],
     configure: (alert, target) => {
       button(target, 'Reset', () => {
         localStorage.removeItem('war-alert:dismissed:alert-persist-demo');
@@ -123,7 +151,10 @@ const features: Feature[] = [
     title: 'Queue and sequential display',
     text: 'Alerts in one queue show one at a time, highest priority first.',
     message: 'First (low priority).',
-    attrs: [['queue', 'demo'], ['closable', true]],
+    attrs: [
+      ['queue', 'demo'],
+      ['closable', true],
+    ],
     configure: (alert, target) => {
       const other = target.ownerDocument.createElement('war-alert');
       other.textContent = 'Second (high priority) shows first.';
@@ -137,7 +168,11 @@ const features: Feature[] = [
     title: 'Auto-close progress indicator',
     text: 'A bar shows how long is left and pauses with the timer.',
     message: 'Progress shrinks as time runs out.',
-    attrs: [['auto-close', true], ['duration', '6000'], ['show-progress', true]],
+    attrs: [
+      ['auto-close', true],
+      ['duration', '6000'],
+      ['show-progress', true],
+    ],
     controls: [choice('progressType', 'Type', 'bar', ['bar', 'thin'])],
     configure: (alert, target, v) => {
       alert.setAttribute('progress-type', String(v.progressType));
@@ -148,7 +183,10 @@ const features: Feature[] = [
     title: 'Restore dismissed alerts',
     text: 'restoreLast() reopens the most recently dismissed alert.',
     message: 'Close me, then restore me.',
-    attrs: [['closable', true], ['history-size', '5']],
+    attrs: [
+      ['closable', true],
+      ['history-size', '5'],
+    ],
     configure: (alert, target) => {
       button(target, 'restoreLast()', () => alert.restoreLast());
     },
@@ -157,11 +195,26 @@ const features: Feature[] = [
     title: 'Conditional auto-close by severity',
     text: 'Errors stay open while info alerts close quickly.',
     message: 'The duration depends on the severity.',
-    attrs: [['auto-close', true], ['duration', '5000']],
-    controls: [choice('severity', 'Severity', 'info', ['info', 'success', 'warning', 'error'])],
+    attrs: [
+      ['auto-close', true],
+      ['duration', '5000'],
+    ],
+    controls: [
+      choice('severity', 'Severity', 'info', [
+        'info',
+        'success',
+        'warning',
+        'error',
+      ]),
+    ],
     configure: (alert, target, v) => {
       alert.setAttribute('severity', String(v.severity));
-      alert.durationBySeverity = { info: 2000, success: 2000, warning: 6000, error: 0 };
+      alert.durationBySeverity = {
+        info: 2000,
+        success: 2000,
+        warning: 6000,
+        error: 0,
+      };
       button(target, 'Show again', () => alert.show());
     },
   },
@@ -169,7 +222,10 @@ const features: Feature[] = [
     title: 'Lifecycle state machine',
     text: 'state moves through closed, entering, open and exiting; war-state-change reports it.',
     message: 'Watch the state.',
-    attrs: [['transition-duration', '300'], ['closable', true]],
+    attrs: [
+      ['transition-duration', '300'],
+      ['closable', true],
+    ],
     configure: (alert, target) => {
       const write = log(target);
       alert.addEventListener('war-state-change', (e) => {

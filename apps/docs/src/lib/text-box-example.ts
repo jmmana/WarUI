@@ -64,7 +64,7 @@ export function textBoxExample(
         const form = doc.createElement('form');
         form.append(field);
         for (const kind of ['submit', 'reset'] as const) {
-          const button = doc.createElement('button');
+          const button = doc.createElement('war-button');
           button.type = kind;
           button.textContent = kind;
           form.append(button);

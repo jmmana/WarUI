@@ -1,0 +1,31 @@
+---
+import { thumbOf } from '../../lib/library-thumbs.js';
+
+interface Props {
+  name: string;
+}
+const shapes = thumbOf(Astro.props.name)
+  .split(';')
+  .map((entry) => {
+    const code = entry.charAt(0);
+    const rest = entry.slice(2);
+    const [a, b, c, d, e] = rest.split(' ').map(Number);
+    return {
+      kind: code.toLowerCase(),
+      accent: code !== code.toLowerCase(),
+      rest,
+      a, b, c, d, e,
+    };
+  });
+---
+<svg class="thumb" viewBox="0 0 144 72" aria-hidden="true" focusable="false">
+  {shapes.map(({ kind, accent, rest, a, b, c, d, e }) => {
+    const tone = accent ? 'accent' : '';
+    if (kind === 'r') return <rect class={tone} x={a} y={b} width={c} height={d} rx={e ?? 2} />;
+    if (kind === 't') return <rect class={`bar ${tone}`} x={a} y={b} width={c} height={d} rx={e ?? 1.5} />;
+    if (kind === 'c') return <circle class={tone} cx={a} cy={b} r={c} />;
+    if (kind === 'l') return <path class={`stroke ${tone}`} d={`M${a} ${b}L${c} ${d}`} />;
+    if (kind === 'p') return <path class={`stroke ${tone}`} d={rest} />;
+    return <path class={tone} d={rest} />;
+  })}
+</svg>
