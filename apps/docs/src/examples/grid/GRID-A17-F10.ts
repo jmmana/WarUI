@@ -91,22 +91,26 @@ export default {
     {
       kind: 'Option',
       name: 'rowSelection',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: "treeSelectionMode ('cascade' | 'independent' | 'leavesOnly')",
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'getSelectedRows',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'getSelectedLeafRows',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
   ],
   sources: gridSources(snippet),

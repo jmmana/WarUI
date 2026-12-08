@@ -121,22 +121,26 @@ export default {
     {
       kind: 'Option',
       name: 'api.applyTransaction({add, update, remove})',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
     {
       kind: 'Option',
       name: 'options.grouping.recalcMode (incremental | full)',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
     {
       kind: 'Option',
       name: 'events.aggregatesUpdated',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
     {
       kind: 'Option',
       name: 'options.grouping.flashChangedAggregates',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
   ],
   sources: gridSources(snippet),
