@@ -85,7 +85,9 @@ describe('WarTabs selection', () => {
     document.body.innerHTML = '';
     const tabs = document.createElement('war-tabs');
     tabs.addEventListener('war-error', (e) =>
-      seen.push((e as CustomEvent<{ source: string }>).detail.source),
+      seen.push(
+        (e as unknown as CustomEvent<{ source: string }>).detail.source,
+      ),
     );
     tabs.items = [
       { value: { id: 7 }, label: 'Seven' },

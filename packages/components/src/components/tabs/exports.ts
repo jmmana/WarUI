@@ -2,6 +2,7 @@ export { WarTabs, tabsProgressiveCss } from './war-tabs.js';
 export {
   tabKey,
   type WarTabsAdapter,
+  type WarTabsBrand,
   type WarTabsCause,
   type WarTabsChangeDetail,
   type WarTabsEventMap,

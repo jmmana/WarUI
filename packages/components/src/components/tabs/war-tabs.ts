@@ -8,12 +8,7 @@ import {
   Messages,
   type Message,
 } from '@warlockcode/warui-core';
-import {
-  createTheme,
-  paletteTokens,
-  type BrandInput,
-  type PaletteName,
-} from '@warlockcode/warui-themes';
+import { createTheme, paletteTokens } from '@warlockcode/warui-themes';
 import { html, nothing } from 'lit';
 import { watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
@@ -23,6 +18,7 @@ import { tabsStyles } from './tabs-styles.js';
 import {
   tabKey,
   type WarTabsAdapter,
+  type WarTabsBrand,
   type WarTabsCause,
   type WarTabsChangeDetail,
   type WarTabsGroup,
@@ -32,6 +28,7 @@ import {
 
 export type {
   WarTabsAdapter,
+  WarTabsBrand,
   WarTabsCause,
   WarTabsChangeDetail,
   WarTabsEventMap,
@@ -136,6 +133,7 @@ export class WarTabs extends WarElement {
     controls: { type: Boolean },
     loop: { type: Boolean },
     shortcuts: { type: Boolean },
+    shortcutKeys: { attribute: false },
     historyLimit: { type: Number, attribute: 'history-limit' },
     position: { type: String, reflect: true },
     scrollButtons: { type: Boolean, attribute: 'scroll-buttons' },
@@ -297,6 +295,8 @@ export class WarTabs extends WarElement {
   declare loop: boolean;
   /** Alt plus a number selects that tab. */
   declare shortcuts: boolean;
+  /** Extra shortcuts: `KeyboardEvent.code` (with Alt) to tab value. */
+  declare shortcutKeys: Record<string, string>;
   /** Number of recent tabs kept for `back()`. */
   declare historyLimit: number;
   /** Side of the content that holds the list. */
@@ -413,9 +413,9 @@ export class WarTabs extends WarElement {
   /** Always use finger sized targets. */
   declare touchTargets: boolean;
   /** Brand values turned into theme tokens on the element. */
-  declare brand: BrandInput | undefined;
+  declare brand: WarTabsBrand | undefined;
   /** Palette used by tab groups. */
-  declare palette: PaletteName;
+  declare palette: 'blues' | 'orange-blue' | 'okabe-ito' | 'brand';
   /** Multiplier of the font size. */
   declare fontScale: number;
   /** Replacements of built-in texts, by key. */
@@ -471,7 +471,11 @@ export class WarTabs extends WarElement {
   declare private shown: number;
 
   /** Duration of the last update in milliseconds. */
-  lastRenderMs = 0;
+  get lastRenderMs(): number {
+    return this.renderMs;
+  }
+
+  private renderMs = 0;
 
   private readonly live = new LiveRegionController(this);
   private readonly seen = new Set<string>();
@@ -528,6 +532,7 @@ export class WarTabs extends WarElement {
     this.controls = false;
     this.loop = false;
     this.shortcuts = false;
+    this.shortcutKeys = {};
     this.historyLimit = 20;
     this.position = 'top';
     this.scrollButtons = false;
@@ -1786,7 +1791,13 @@ export class WarTabs extends WarElement {
     if (this.shortcuts && event.altKey && /^Digit[1-9]$/.test(event.code)) {
       const tab = this.enabled()[Number(event.code.slice(5)) - 1];
       if (tab) this.choose(tab.value, 'keyboard');
-    } else if (this.undoable && control && key === 'z') this.undo();
+    } else if (event.altKey && this.shortcutKeys[event.code]) {
+      this.choose(this.shortcutKeys[event.code]!, 'keyboard');
+    } else if (this.shortcuts && event.altKey && event.code === 'PageDown')
+      this.next();
+    else if (this.shortcuts && event.altKey && event.code === 'PageUp')
+      this.previous();
+    else if (this.undoable && control && key === 'z') this.undo();
     else if (this.undoable && control && key === 'y') this.redo();
     else if (event.altKey && event.shiftKey && event.code === 'KeyT')
       this.restore();
@@ -1911,7 +1922,7 @@ export class WarTabs extends WarElement {
     for (const [key, panel] of this.detachedPanels())
       this.detachedNodes.set(key, panel);
     this.applyShared();
-    this.lastRenderMs = performance.now() - this.started;
+    this.renderMs = performance.now() - this.started;
     if (this.renderBudget && this.lastRenderMs > this.renderBudget)
       this.fire('budget', { ms: this.lastRenderMs });
   }
@@ -2190,8 +2201,15 @@ export class WarTabs extends WarElement {
       role="presentation"
       data-item=${tab.value}
       data-color=${group ? (group.color ?? position + 1) : nothing}
-      draggable=${this.reorderable || this.workspace ? 'true' : 'false'}
+      draggable=${
+        this.reorderable || this.workspace || this.detachable ? 'true' : 'false'
+      }
       @dragstart=${() => (this.dragged = tab.value)}
+      @dragend=${(event: DragEvent) => {
+        // Dropped outside every tab: the user dragged it out.
+        if (this.detachable && event.dataTransfer?.dropEffect === 'none')
+          this.detach(tab.value);
+      }}
       @dragover=${(event: Event) => event.preventDefault()}
       @drop=${(event: Event) => {
         event.preventDefault();

@@ -92,3 +92,11 @@ export function tabKey(value: WarTabsItem['value'], valueField = 'id'): string {
     ? String(field)
     : JSON.stringify(value);
 }
+
+/** Brand values accepted by `brand`; see `createTheme` in the themes package. */
+export interface WarTabsBrand {
+  color: string;
+  radius?: string;
+  font?: string;
+  scheme?: 'light' | 'dark';
+}
