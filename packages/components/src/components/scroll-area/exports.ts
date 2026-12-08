@@ -55,3 +55,4 @@ export {
   warScrollAreaLocales,
   type WarScrollAreaMessages,
 } from './scroll-area-messages.js';
+export { createScrollAreaDriver, type WarScrollAreaDriverState } from './scroll-area-driver.js';
