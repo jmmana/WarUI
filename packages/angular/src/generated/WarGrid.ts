@@ -32,6 +32,7 @@ import type {
   WarGridSelectionChangeDetail,
   WarGridSortChangeDetail,
   WarGridStatusBarOptions,
+  WarGridTexts,
   WarGridToolbarOptions,
   WarGridTreeExpandChangeDetail,
   WarGridTreeOptions,
@@ -65,6 +66,8 @@ type NativeElement = HTMLElement & {
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
   headerMenu?: WarGridHeaderMenu | undefined;
   contextMenu?: WarGridContextMenu | undefined;
+  locale?: string | undefined;
+  localeText?: Partial<WarGridTexts> | undefined;
   label?: string | undefined;
   theme?: string | undefined;
 };
@@ -118,6 +121,8 @@ export class WarGrid {
   readonly statusBar = input<boolean | WarGridStatusBarOptions | undefined>();
   readonly headerMenu = input<WarGridHeaderMenu | undefined>();
   readonly contextMenu = input<WarGridContextMenu | undefined>();
+  readonly locale = input<string | undefined>();
+  readonly localeText = input<Partial<WarGridTexts> | undefined>();
   readonly label = input<string | undefined>();
   readonly theme = input<string | undefined>();
   readonly cellClick = output<CustomEvent<WarGridCellClickDetail>>();
@@ -192,6 +197,10 @@ export class WarGrid {
       if (headerMenu !== undefined) control.headerMenu = headerMenu;
       const contextMenu = this.contextMenu();
       if (contextMenu !== undefined) control.contextMenu = contextMenu;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const localeText = this.localeText();
+      if (localeText !== undefined) control.localeText = localeText;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const theme = this.theme();

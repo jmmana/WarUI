@@ -176,9 +176,7 @@ export function mountChrome(
       host.append(list);
     }
     if (bar.columns)
-      button(words.columns, (self) =>
-        open(self, columnItems(), words.columns),
-      );
+      button(words.columns, (self) => open(self, columnItems(), words.columns));
     for (const item of bar.items ?? [])
       button(item.label, () => item.run(element)).dataset['item'] = item.id;
     view.element.prepend(host);

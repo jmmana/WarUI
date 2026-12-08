@@ -341,9 +341,7 @@ function createClass(): CustomElementConstructor {
 
     private activeLocale(): string {
       return (
-        this.language ??
-        this.closest('[lang]')?.getAttribute('lang') ??
-        'en'
+        this.language ?? this.closest('[lang]')?.getAttribute('lang') ?? 'en'
       );
     }
 

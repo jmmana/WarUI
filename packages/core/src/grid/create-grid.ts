@@ -585,9 +585,7 @@ export interface GridApi<TRow extends object> {
     options?: Pick<ServerExportOptions, 'mode' | 'filter' | 'maxRows'>,
   ): ServerExportState;
   /** GRID-A20-F52: posts the view state to `url`, delivers the file the server returns, emits `serverExportStart` and `serverExportEnd`. */
-  exportOnServer(
-    options: ServerExportOptions,
-  ): Promise<{
+  exportOnServer(options: ServerExportOptions): Promise<{
     readonly blob: Blob;
     readonly fileName: string;
     readonly status: number;
