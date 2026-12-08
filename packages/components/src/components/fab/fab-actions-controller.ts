@@ -5,6 +5,7 @@ import {
   detectPlatform,
   parseShortcut,
 } from '../../controllers/platform.js';
+import { fabSystemClock } from './fab-platform.js';
 import type { WarFab } from './war-fab.js';
 
 const PERSIST_KEY = /^[\w.:-]{1,100}$/;
@@ -50,7 +51,7 @@ export class FabActions implements ReactiveController {
   permissionHidden = false;
   private last: Target | undefined;
   private abort: AbortController | undefined;
-  private undoTimer: ReturnType<typeof setTimeout> | undefined;
+  private undoTimer: unknown;
   private permissionRun = 0;
   private listening = false;
 
@@ -183,10 +184,11 @@ export class FabActions implements ReactiveController {
     this.pending = true;
     this.host.announceKey('working', {}, 'verbose');
     this.host.requestUpdate();
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: unknown;
+    const clock = this.host.clock ?? fabSystemClock;
     const limit = Number(this.host.actionTimeout);
     const settle = (): boolean => {
-      clearTimeout(timer);
+      clock.clearTimeout(timer);
       if (abort !== this.abort || abort.signal.aborted) return false;
       this.abort = undefined;
       this.pending = false;
@@ -194,7 +196,7 @@ export class FabActions implements ReactiveController {
       return true;
     };
     if (limit > 0)
-      timer = setTimeout(() => {
+      timer = clock.setTimeout(() => {
         if (!settle()) return;
         abort.abort();
         this.fail(target, 'timedOut', new Error('timeout'));
@@ -216,7 +218,10 @@ export class FabActions implements ReactiveController {
     const ms = Number(this.host.undo);
     if (ms > 0) {
       this.undoable = target;
-      this.undoTimer = setTimeout(() => this.commit(), Math.min(ms, 60000));
+      this.undoTimer = (this.host.clock ?? fabSystemClock).setTimeout(
+        () => this.commit(),
+        Math.min(ms, 60000),
+      );
     }
     this.host.requestUpdate();
   }
@@ -234,7 +239,7 @@ export class FabActions implements ReactiveController {
 
   /** Ends the undo window: the action is final. */
   commit(): void {
-    clearTimeout(this.undoTimer);
+    (this.host.clock ?? fabSystemClock).clearTimeout(this.undoTimer);
     const target = this.undoable;
     if (!target) return;
     this.undoable = undefined;
@@ -243,7 +248,7 @@ export class FabActions implements ReactiveController {
   }
 
   undo(): boolean {
-    clearTimeout(this.undoTimer);
+    (this.host.clock ?? fabSystemClock).clearTimeout(this.undoTimer);
     const target = this.undoable;
     if (!target) return false;
     this.undoable = undefined;

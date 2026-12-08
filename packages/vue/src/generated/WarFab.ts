@@ -2,6 +2,7 @@
 import type {
   WarFabActionHandler,
   WarFabAnnounceLevel,
+  WarFabClock,
   WarFabContext,
   WarFabDensity,
   WarFabMessages,
@@ -120,6 +121,23 @@ type NativeElement = HTMLElement & {
   palette?: string | readonly string[] | undefined;
   fontScale?: number | undefined;
   messages?: Partial<WarFabMessages> | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  numberingSystem?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  timestamp?: string | Date | undefined;
+  timeZone?: string | undefined;
+  calendar?: string | undefined;
+  sortActions?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: string | undefined;
+  adapter?: ((entry: unknown) => object) | undefined;
+  maxActions?: number | undefined;
+  lazyParts?: boolean;
+  loadActions?: (() => Promise<readonly object[]>) | undefined;
+  collapseBelow?: number | undefined;
+  testId?: string | undefined;
+  clock?: WarFabClock | undefined;
 };
 
 export const WarFab = defineComponent({
@@ -271,6 +289,33 @@ export const WarFab = defineComponent({
     messages: {
       type: null as unknown as PropType<Partial<WarFabMessages> | undefined>,
     },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions | undefined>,
+    },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    currency: { type: null as unknown as PropType<string | undefined> },
+    unit: { type: null as unknown as PropType<string | undefined> },
+    timestamp: { type: null as unknown as PropType<string | Date | undefined> },
+    timeZone: { type: null as unknown as PropType<string | undefined> },
+    calendar: { type: null as unknown as PropType<string | undefined> },
+    sortActions: { type: Boolean, default: undefined },
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: { type: null as unknown as PropType<string | undefined> },
+    adapter: {
+      type: null as unknown as PropType<
+        ((entry: unknown) => object) | undefined
+      >,
+    },
+    maxActions: { type: null as unknown as PropType<number | undefined> },
+    lazyParts: { type: Boolean, default: undefined },
+    loadActions: {
+      type: null as unknown as PropType<
+        (() => Promise<readonly object[]>) | undefined
+      >,
+    },
+    collapseBelow: { type: null as unknown as PropType<number | undefined> },
+    testId: { type: null as unknown as PropType<string | undefined> },
+    clock: { type: null as unknown as PropType<WarFabClock | undefined> },
   },
   emits: {
     'action-success': (
@@ -303,6 +348,10 @@ export const WarFab = defineComponent({
       event: CustomEvent<{ type: string; id: string; timestamp: number }>,
     ) => event instanceof CustomEvent,
     'change-summary': (event: CustomEvent<{ summary: string }>) =>
+      event instanceof CustomEvent,
+    'locale-change': (event: CustomEvent<{ locale: string }>) =>
+      event instanceof CustomEvent,
+    error: (event: CustomEvent<{ error: unknown; source: string }>) =>
       event instanceof CustomEvent,
     click: (event: CustomEvent<{ href: string | undefined }>) =>
       event instanceof CustomEvent,
@@ -454,6 +503,30 @@ export const WarFab = defineComponent({
         if (props.palette !== undefined) node.palette = props.palette;
         if (props.fontScale !== undefined) node.fontScale = props.fontScale;
         if (props.messages !== undefined) node.messages = props.messages;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.timestamp !== undefined) node.timestamp = props.timestamp;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.sortActions !== undefined)
+          node.sortActions = props.sortActions;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.adapter !== undefined) node.adapter = props.adapter;
+        if (props.maxActions !== undefined) node.maxActions = props.maxActions;
+        if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+        if (props.loadActions !== undefined)
+          node.loadActions = props.loadActions;
+        if (props.collapseBelow !== undefined)
+          node.collapseBelow = props.collapseBelow;
+        if (props.testId !== undefined) node.testId = props.testId;
+        if (props.clock !== undefined) node.clock = props.clock;
       },
       { flush: 'post' },
     );
@@ -516,6 +589,14 @@ export const WarFab = defineComponent({
             event: CustomEvent<{ summary: string }>,
           ) => {
             emit('change-summary', event);
+          },
+          'on:war-locale-change': (event: CustomEvent<{ locale: string }>) => {
+            emit('locale-change', event);
+          },
+          'on:war-error': (
+            event: CustomEvent<{ error: unknown; source: string }>,
+          ) => {
+            emit('error', event);
           },
           'on:war-click': (
             event: CustomEvent<{ href: string | undefined }>,
