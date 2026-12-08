@@ -4,6 +4,18 @@
 
 <war-radio-group @ref="element" @attributes="ElementAttributes">
     @ChildContent
+    @if (HintContent is not null)
+    {
+        <span slot="hint">@HintContent</span>
+    }
+    @if (EmptyContent is not null)
+    {
+        <span slot="empty">@EmptyContent</span>
+    }
+    @if (FooterContent is not null)
+    {
+        <span slot="footer">@FooterContent</span>
+    }
 </war-radio-group>
 
 @if (ValueExpression is { } expression && EditContext is not null)
