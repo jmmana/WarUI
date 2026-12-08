@@ -5,6 +5,8 @@ import {
   type GridView,
   type WarGridColumn,
   type WarGridFilterModel,
+  type WarGridGroupingOptions,
+  type WarGridGrouping,
   type WarGridOptions,
   type WarGridSelectionMode,
   type WarGridViewOptions,
@@ -18,6 +20,12 @@ export type {
   WarGridColumn,
   WarGridFilterChangeDetail,
   WarGridFilterModel,
+  WarGridGroupChangeDetail,
+  WarGridGroupDisplayRow,
+  WarGridGroupExpandChangeDetail,
+  WarGridGrouping,
+  WarGridGroupingOptions,
+  WarGridGroupingTexts,
   WarGridOptions,
   WarGridPageChangeDetail,
   WarGridSelectionChangeDetail,
@@ -62,6 +70,8 @@ const WarGridBase = getWarGridClass();
  * @fires {CustomEvent<WarGridPageChangeDetail>} war-page-change - Another page is shown.
  * @fires {CustomEvent<WarGridCellEditDetail>} war-cell-edit - An inline edit was committed.
  * @fires {CustomEvent<WarGridActiveCellChangeDetail>} war-active-cell-change - The focused cell moved.
+ * @fires {CustomEvent<WarGridGroupChangeDetail>} war-group-change - The grouping columns changed.
+ * @fires {CustomEvent<WarGridGroupExpandChangeDetail>} war-group-expand-change - A group opened or closed.
  * @fires {CustomEvent<WarGridErrorDetail>} war-error - The grid could not be built.
  * @cssprop --war-grid-bg - Background of the grid.
  * @cssprop --war-grid-fg - Text color.
@@ -103,6 +113,10 @@ export class WarGrid extends WarGridBase {
   declare filterModel: WarGridFilterModel;
   /** Keeps the rows where any cell contains this text. */
   declare quickFilter: string;
+  /** Groups the rows: group by, display mode, subtotals, aggregates, group rows. */
+  declare grouping: WarGridGroupingOptions | undefined;
+  /** The grouping kit while grouping is on: expand, collapse, group by, selection. */
+  declare readonly groupingApi: WarGridGrouping | undefined;
   /** Accessible name of the grid. */
   declare label: string | undefined;
   /** `light`, `dark` or `high-contrast`; `undefined` follows the page. */

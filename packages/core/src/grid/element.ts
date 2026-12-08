@@ -5,9 +5,20 @@ import {
   type GridApi,
   type GridOptions,
 } from './create-grid.js';
+import {
+  attachGroupKeys,
+  createGroupedGrid,
+  groupingHooks,
+  type GroupedGrid,
+  type WarGridGroupChangeDetail,
+  type WarGridGroupExpandChangeDetail,
+  type WarGridGrouping,
+  type WarGridGroupingOptions,
+} from './element-grouping.js';
 import { formatCellText } from './local-data.js';
 import { mountGridPager } from './pager-view.js';
 import { createPagination, type Pagination } from './pagination.js';
+import type { AggregateSpec, GroupDisplayRow } from './row-grouping.js';
 import type { GridSort } from './state.js';
 import {
   defaultGridViewTexts,
@@ -27,6 +38,10 @@ export type WarGridColumn<TRow extends object = Row> = ColumnDef<TRow> & {
   readonly editable?: boolean;
   /** Keeps the column visible while the grid scrolls sideways. */
   readonly pinned?: 'left' | 'right';
+  /** Aggregate shown on group rows when `grouping` is set: `sum`, `avg`, `min`, `max`, `count`, `first`, `last`... */
+  readonly aggregate?: AggregateSpec;
+  /** Set false to keep the column out of grouping (no menu entry). */
+  readonly groupable?: boolean;
 };
 
 /**
@@ -145,6 +160,10 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   quickFilter: string;
   /** `light`, `dark` or `high-contrast`; omit it to follow the page. Attribute: `theme`. */
   theme: string | undefined;
+  /** Groups the rows: group by, display mode, subtotals, aggregates, group rows. */
+  grouping: WarGridGroupingOptions<TRow> | undefined;
+  /** The grouping kit (expand, collapse, group by, filter, selection), while grouping is on. */
+  readonly groupingApi: WarGridGrouping<TRow> | undefined;
   /** The headless grid behind the element, while connected. */
   readonly api: GridApi<TRow> | undefined;
   /** The renderer, while connected. */
@@ -199,6 +218,8 @@ function createClass(): CustomElementConstructor {
     private model: Record<string, string> = {};
     private quick = '';
     private boxes = new Map<string, HTMLInputElement>();
+    private groupOpts: WarGridGroupingOptions<Row> | undefined;
+    private grouped: GroupedGrid<Row> | undefined;
 
     get config(): Partial<GridConfig<Row>> | undefined {
       return this.cfg;
@@ -359,6 +380,17 @@ function createClass(): CustomElementConstructor {
       this.reflect('quick-filter', next || undefined);
       this.applyFilter(true);
     }
+    get grouping(): WarGridGroupingOptions<Row> | undefined {
+      return this.groupOpts;
+    }
+    set grouping(value: WarGridGroupingOptions<Row> | undefined | null) {
+      if (sameShallow(this.groupOpts, value ?? undefined)) return;
+      this.groupOpts = value ?? undefined;
+      this.rebuild();
+    }
+    get groupingApi(): WarGridGrouping<Row> | undefined {
+      return this.grouped?.kit;
+    }
     get selectionMode(): WarGridSelectionMode {
       if (this.mode === '') return 'single';
       return this.mode === 'single' || this.mode === 'multiple'
@@ -436,6 +468,7 @@ function createClass(): CustomElementConstructor {
         'filterable',
         'filterModel',
         'quickFilter',
+        'grouping',
       ]) {
         if (Object.prototype.hasOwnProperty.call(this, name)) {
           const holder = this as unknown as Record<string, unknown>;
@@ -569,6 +602,11 @@ function createClass(): CustomElementConstructor {
             item.column !== undefined && item.text !== '',
         );
       const quick = this.quick.trim().toLowerCase();
+      if (this.grouped) {
+        this.filterGroups(byColumn, quick);
+        if (notify) this.emitFilter(grid);
+        return;
+      }
       const pipeline: Record<string, unknown> = {
         ...grid.getState().query.pipeline,
       };
@@ -584,13 +622,44 @@ function createClass(): CustomElementConstructor {
             columns.some((column) => this.textOf(row, column).includes(quick)));
       else delete pipeline['filter'];
       grid.setPipeline(pipeline);
-      if (!notify) return;
+      if (notify) this.emitFilter(grid);
+    }
+
+    private emitFilter(grid: GridApi<Row>): void {
       const detail: WarGridFilterChangeDetail = {
         filterModel: { ...this.model },
         quickFilter: this.quick,
         rowCount: grid.getRowCount(),
       };
       this.emit('war-filter-change', detail);
+    }
+
+    /** With grouping, the kit filters the leaf rows and rebuilds the groups. */
+    private filterGroups(
+      byColumn: { column: ColumnDef<Row>; text: string }[],
+      quick: string,
+    ): void {
+      const kit = this.grouped?.kit;
+      if (!kit) return;
+      const defs = this.definitions();
+      const text = (row: Row, id: string): string => {
+        const def = defs.find((item) => item.id === id);
+        const value = def?.valueGetter
+          ? def.valueGetter(row)
+          : row[typeof def?.field === 'string' ? def.field : id];
+        return (def?.valueFormatter?.(value, row) ?? formatCellText(value))
+          .toLowerCase();
+      };
+      this.filtering = byColumn.length > 0 || quick !== '';
+      kit.setFilter(
+        byColumn.length
+          ? (row) =>
+              byColumn.every(({ column, text: wanted }) =>
+                text(row, column.id).includes(wanted),
+              )
+          : undefined,
+      );
+      kit.setQuickFilter(quick);
     }
 
     /** The filter box of a column; the same node on every redraw, so typing keeps focus. */
@@ -688,6 +757,17 @@ function createClass(): CustomElementConstructor {
 
     private create(): GridApi<Row> {
       const definitions = this.definitions();
+      this.grouped = undefined;
+      if (this.groupOpts) {
+        const getRowId = this.cfg?.getRowId;
+        this.grouped = createGroupedGrid<Row>({
+          rows: this.rows(),
+          columns: definitions,
+          getRowId,
+          options: this.groupOpts,
+        });
+        return this.grouped.grid as unknown as GridApi<Row>;
+      }
       if (this.cfg) {
         const checked = validateConfig({
           ...this.cfg,
@@ -780,10 +860,21 @@ function createClass(): CustomElementConstructor {
       const hasPinned = Object.keys(pinned).length > 0;
       const texts = { ...defaultGridViewTexts, ...hooks.texts };
       if (!this.filters) this.boxes.clear();
+      const group = this.grouped;
+      const merged = (
+        group && this.groupOpts
+          ? groupingHooks(
+              this.ownerDocument,
+              group.kit,
+              this.groupOpts,
+              hooks as never,
+            )
+          : hooks
+      ) as WarGridViewOptions<Row>;
       const view = mountGridView<Row>(this, grid, {
         ...(editable.length > 0 && { editable }),
         ...(hasPinned && { pinned: () => pinned }),
-        ...hooks,
+        ...merged,
         ...(this.filters && {
           headerExtras: (columnId: string, index: number) => {
             const own = hooks.headerExtras?.(columnId, index);
@@ -810,6 +901,7 @@ function createClass(): CustomElementConstructor {
         },
       });
       this.currentView = view;
+      if (group) this.bindGroups(group, view);
       const onClick = (event: Event) => this.onClick(event);
       view.gridElement.addEventListener('click', onClick);
       this.releases.push(() =>
@@ -819,6 +911,47 @@ function createClass(): CustomElementConstructor {
       this.mountPager(grid, view);
       this.watch(grid);
       this.look();
+    }
+
+    /** Keeps the grid in step with the kit and reports its changes as events. */
+    private bindGroups(group: GroupedGrid<Row>, view: GridView<Row>): void {
+      const kit = group.kit;
+      const offs = [
+        kit.on('changed', () => {
+          const before = this.current;
+          if (!before || before.isDisposed() || this.currentView !== view)
+            return;
+          const next = group.sync(
+            before as unknown as GridApi<GroupDisplayRow<Row>>,
+          ) as unknown as GridApi<Row>;
+          if (next === before) return;
+          this.unwatch();
+          this.current = next;
+          view.setGrid(next);
+          this.watch(next);
+          before.dispose();
+        }),
+        kit.on('groupingChanged', (event) => {
+          if (!event.groupBy) return;
+          queueMicrotask(() => {
+            const detail: WarGridGroupChangeDetail = {
+              groupBy: kit.getGroupBy(),
+            };
+            this.emit('war-group-change', detail);
+          });
+        }),
+        kit.on('groupExpandedChanged', (event) => {
+          const detail: WarGridGroupExpandChangeDetail = {
+            path: event.path,
+            expanded: event.expanded,
+          };
+          this.emit('war-group-expand-change', detail);
+        }),
+        attachGroupKeys(view.gridElement, kit, () => view.getActiveCell()),
+      ];
+      this.releases.push(() => {
+        for (const off of offs) off();
+      });
     }
 
     private indexOf(rowId: string): number {
@@ -878,6 +1011,8 @@ function sameColumns(
 /** Drops what only the element understands before the core validates the column. */
 function coreColumn(column: WarGridColumn<Row>): ColumnDef<Row> {
   const copy: Record<string, unknown> = { ...column };
+  delete copy['aggregate'];
+  delete copy['groupable'];
   delete copy['editable'];
   delete copy['pinned'];
   return copy as unknown as ColumnDef<Row>;

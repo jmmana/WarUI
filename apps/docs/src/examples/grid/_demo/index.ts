@@ -44,6 +44,8 @@ export interface GridDemoOptions<TRow extends object> extends Omit<
   GridViewOptions<TRow>,
   'label' | 'onEdit'
 > {
+  /** Properties of the `<war-grid>` element (`grouping`, `rowData`, `columns`...). The element then owns the grid. */
+  readonly props?: Readonly<Record<string, unknown>>;
   /** Accessible name of the grid. Defaults to 'People'. */
   readonly label?: string;
   /** Show this existing instance. Omit it and the helper creates one from `data` and `columns`. */
@@ -165,10 +167,14 @@ export function mountGridDemo<TRow extends object = Person>(
   root.append(status, toolbar, host, panel);
   target.append(root);
 
-  const usePeople = options.data === undefined && options.columns === undefined;
-  const ownGrid = options.grid === undefined;
-  const grid: GridApi<TRow> =
-    options.grid ??
+  const usePeople =
+    options.data === undefined &&
+    options.columns === undefined &&
+    options.props === undefined;
+  const ownGrid = options.grid === undefined && options.props === undefined;
+  const grid: GridApi<TRow> | undefined = options.props
+    ? options.grid
+    : (options.grid ??
     createGrid<TRow>({
       batching: 'sync',
       ...(usePeople && {
@@ -179,7 +185,7 @@ export function mountGridDemo<TRow extends object = Person>(
       rows: options.data ?? (createPeople() as unknown as TRow[]),
       columns:
         options.columns ?? (peopleColumns as unknown as ColumnDef<TRow>[]),
-    } as GridOptions<TRow>);
+    } as GridOptions<TRow>));
 
   const stat = (label: string, initial = '') => {
     const item = doc.createElement('span');
@@ -199,7 +205,7 @@ export function mountGridDemo<TRow extends object = Person>(
     };
   };
 
-  let current = grid;
+  let current = grid as GridApi<TRow>;
   const length = options.hideStatus ? undefined : stat('Data Length');
   let edited: HTMLOutputElement | undefined;
   if (!options.hideStatus) {
@@ -218,7 +224,8 @@ export function mountGridDemo<TRow extends object = Person>(
   const updateStatus = () => {
     if (!length) return;
     try {
-      length.set(current.isDisposed() ? '—' : String(current.getRowCount()));
+      const live = view.getGrid() ?? current;
+      length.set(live.isDisposed() ? '—' : String(live.getRowCount()));
     } catch {
       length.set('—');
     }
@@ -245,7 +252,8 @@ export function mountGridDemo<TRow extends object = Person>(
     },
   });
 
-  let unsubscribe = watch(grid);
+  let unsubscribe = grid ? watch(grid) : () => undefined;
+  if (!grid) current = view.getGrid() as GridApi<TRow>;
   function watch(instance: GridApi<TRow>) {
     if (instance.isDisposed()) return () => undefined;
     try {
@@ -290,7 +298,7 @@ export function mountGridDemo<TRow extends object = Person>(
   return {
     root,
     get grid() {
-      return current;
+      return view.getGrid() ?? current;
     },
     view,
     toolbar,
@@ -389,7 +397,7 @@ export function mountGridDemo<TRow extends object = Person>(
     destroy() {
       unsubscribe();
       view.destroy();
-      if (ownGrid && !grid.isDisposed()) grid.dispose();
+      if (ownGrid && grid && !grid.isDisposed()) grid.dispose();
       root.remove();
     },
   };

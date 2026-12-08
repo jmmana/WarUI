@@ -18,21 +18,26 @@ export type {
   GridViewSelectionMode as DemoSelectionMode,
 } from '@warlockcode/warui-core';
 
+/** Renderer options plus properties assigned to the element itself (`grouping`, `rowData`...). */
+export type MountGridViewOptions<TRow extends object> =
+  GridViewOptions<TRow> & { readonly props?: Readonly<Record<string, unknown>> };
+
 /** Mounts `<war-grid>` over a headless grid and returns its view. */
 export function mountGridView<TRow extends object>(
   container: HTMLElement,
   initial: GridApi<TRow> | undefined,
-  options: GridViewOptions<TRow>,
+  options: MountGridViewOptions<TRow>,
 ): GridView<TRow> {
   const tag = defineWarGrid();
   const element = container.ownerDocument.createElement(
     tag,
   ) as WarGridElement<TRow>;
-  const { label, selection, height, ...hooks } = options;
+  const { label, selection, height, props, ...hooks } = options;
   element.label = label;
   element.selectionMode = selection ?? 'multiple';
   element.height = height;
   element.viewOptions = hooks;
+  Object.assign(element, props);
   element.grid = initial;
   container.append(element);
   // Timers of an example may still call the view after the element left the page.
