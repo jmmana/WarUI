@@ -12,6 +12,8 @@ export interface Item {
   key: unknown;
   disabled: boolean;
   group: string;
+  /** Id of a command row, which is run instead of chosen. */
+  action?: string;
   /** Why the option is disabled. */
   reason?: string;
   /** Group the option had before it was moved to a section. */

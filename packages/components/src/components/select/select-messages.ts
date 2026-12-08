@@ -47,6 +47,15 @@ export interface WarSelectMessages {
   unavailableCount: string;
   stale: string;
   checking: string;
+  clearAll: string;
+  selectedOnly: string;
+  countOf: string;
+  selectAllCount: string;
+  selectResults: string;
+  emptySelected: string;
+  emptySelectedQuery: string;
+  changes: string;
+  pending: string;
 }
 
 /** A text, plural forms keyed by `Intl.PluralRules`, or a function. */
@@ -107,6 +116,15 @@ export const defaultMessages: WarSelectMessages = {
   unavailableCount: '{count} unavailable',
   stale: 'The selection is no longer available',
   checking: 'Checking availability…',
+  clearAll: 'Clear all',
+  selectedOnly: 'Selected only',
+  countOf: '{count} of {total} selected',
+  selectAllCount: 'Select all {count}',
+  selectResults: 'Select {count} results',
+  emptySelected: 'No options selected',
+  emptySelectedQuery: 'No selected options match "{label}"',
+  changes: 'Unapplied changes: {count}',
+  pending: 'Unapplied changes',
 };
 
 export function format(

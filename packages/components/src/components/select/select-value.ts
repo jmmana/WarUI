@@ -7,6 +7,15 @@ import { SelectElement } from './select-element.js';
 
 /** Internal layer of `war-select`. */
 export abstract class SelectValue extends SelectElement {
+  /** The bulk action behind the change being made. */
+  protected actionName: 'option' | 'selectAll' | 'clearAll' | 'apply' =
+    'option';
+
+  /** Rows that are not the create row or a command. */
+  protected isOption(item: Item): boolean {
+    return item.value !== CREATE && !item.action;
+  }
+
   /** The selected value, or `null`. */
   getValue(): unknown {
     const value =
@@ -104,7 +113,7 @@ export abstract class SelectValue extends SelectElement {
       .filter(
         (item) =>
           !item.disabled &&
-          item.value !== CREATE &&
+          this.isOption(item) &&
           (group === undefined || item.group === group),
       )
       .map((item) => item.value);
@@ -187,7 +196,7 @@ export abstract class SelectValue extends SelectElement {
     if (event?.shiftKey && from >= 0) {
       const values = this.view
         .slice(Math.min(from, index), Math.max(from, index) + 1)
-        .filter((entry) => !entry.disabled && entry.value !== CREATE)
+        .filter((entry) => !entry.disabled && this.isOption(entry))
         .map((entry) => entry.value);
       this.pick(
         add(this.working, values, this.maxSelected, this.equal),
@@ -306,6 +315,7 @@ export abstract class SelectValue extends SelectElement {
       previousOption: this.selected?.option ?? null,
       reason,
       source,
+      action: this.actionName,
     };
     const proceed = () => this.finishCommit(detail, nextItem);
     if (reason === 'reset') return proceed();

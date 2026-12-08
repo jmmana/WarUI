@@ -2,16 +2,20 @@
 import '@warlockcode/warui/components/select/war-select';
 import type {
   WarSelectAccessor,
+  WarSelectActionItem,
+  WarSelectActionName,
   WarSelectBoost,
   WarSelectChangeDetail,
   WarSelectCloseDetail,
   WarSelectComparator,
   WarSelectContext,
+  WarSelectCounts,
   WarSelectFilter,
   WarSelectGroupState,
   WarSelectLoader,
   WarSelectMessageOverrides,
   WarSelectOptionState,
+  WarSelectPanelContext,
   WarSelectPredicate,
   WarSelectRecentStorage,
   WarSelectRule,
@@ -34,6 +38,27 @@ import {
 type NativeElement = HTMLElement & {
   hasMore?: boolean;
   scrollEndThreshold?: number;
+  hidePanelHeader?: boolean;
+  hidePanelFooter?: boolean;
+  renderPanelHeader?: ((context: WarSelectPanelContext) => unknown) | undefined;
+  renderPanelFooter?: ((context: WarSelectPanelContext) => unknown) | undefined;
+  selectAllControl?: 'checkbox' | 'button';
+  selectAllScope?: 'filtered' | 'all';
+  selectAllOverflow?: 'fill' | 'disable';
+  showClearAll?: boolean;
+  showSelectedCount?: boolean;
+  selectedCountFormat?:
+    'selected' | 'of' | ((counts: WarSelectCounts) => string);
+  actionsPosition?: 'header' | 'footer';
+  showSelectedOnly?: boolean;
+  selectedOnly?: boolean;
+  keepSelectedOnly?: boolean;
+  disableApplyWhenPristine?: boolean;
+  showPendingChanges?: boolean;
+  pendingDismiss?: 'discard' | 'apply' | 'keep';
+  actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
+  disableShortcuts?: boolean;
+  actionItems?: readonly WarSelectActionItem[];
   sortBy?: WarSelectAccessor | undefined;
   sortComparator?: WarSelectComparator | undefined;
   sortNulls?: 'first' | 'last';
@@ -207,6 +232,26 @@ export interface WarSelectProps extends Omit<
   HTMLAttributes<HTMLElement>,
   | 'hasMore'
   | 'scrollEndThreshold'
+  | 'hidePanelHeader'
+  | 'hidePanelFooter'
+  | 'renderPanelHeader'
+  | 'renderPanelFooter'
+  | 'selectAllControl'
+  | 'selectAllScope'
+  | 'selectAllOverflow'
+  | 'showClearAll'
+  | 'showSelectedCount'
+  | 'selectedCountFormat'
+  | 'actionsPosition'
+  | 'showSelectedOnly'
+  | 'selectedOnly'
+  | 'keepSelectedOnly'
+  | 'disableApplyWhenPristine'
+  | 'showPendingChanges'
+  | 'pendingDismiss'
+  | 'actionShortcuts'
+  | 'disableShortcuts'
+  | 'actionItems'
   | 'sortBy'
   | 'sortComparator'
   | 'sortNulls'
@@ -359,6 +404,18 @@ export interface WarSelectProps extends Omit<
   | 'mobileMode'
   | 'mobileBreakpoint'
   | 'pendingTimeout'
+  | 'onBeforeSelectAll'
+  | 'onSelectAll'
+  | 'onBeforeClearAll'
+  | 'onClearAll'
+  | 'onLimitReached'
+  | 'onGroupSelectAll'
+  | 'onSelectedOnlyChange'
+  | 'onBeforeApply'
+  | 'onApply'
+  | 'onCancel'
+  | 'onDismiss'
+  | 'onAction'
   | 'onBeforeRemove'
   | 'onBeforeCreate'
   | 'onCreate'
@@ -390,6 +447,27 @@ export interface WarSelectProps extends Omit<
 > {
   hasMore?: boolean;
   scrollEndThreshold?: number;
+  hidePanelHeader?: boolean;
+  hidePanelFooter?: boolean;
+  renderPanelHeader?: ((context: WarSelectPanelContext) => unknown) | undefined;
+  renderPanelFooter?: ((context: WarSelectPanelContext) => unknown) | undefined;
+  selectAllControl?: 'checkbox' | 'button';
+  selectAllScope?: 'filtered' | 'all';
+  selectAllOverflow?: 'fill' | 'disable';
+  showClearAll?: boolean;
+  showSelectedCount?: boolean;
+  selectedCountFormat?:
+    'selected' | 'of' | ((counts: WarSelectCounts) => string);
+  actionsPosition?: 'header' | 'footer';
+  showSelectedOnly?: boolean;
+  selectedOnly?: boolean;
+  keepSelectedOnly?: boolean;
+  disableApplyWhenPristine?: boolean;
+  showPendingChanges?: boolean;
+  pendingDismiss?: 'discard' | 'apply' | 'keep';
+  actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
+  disableShortcuts?: boolean;
+  actionItems?: readonly WarSelectActionItem[];
   sortBy?: WarSelectAccessor | undefined;
   sortComparator?: WarSelectComparator | undefined;
   sortNulls?: 'first' | 'last';
@@ -557,6 +635,26 @@ export interface WarSelectProps extends Omit<
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
   pendingTimeout?: number;
+  onBeforeSelectAll?: (event: CustomEvent<{ values: unknown[] }>) => void;
+  onSelectAll?: (
+    event: CustomEvent<{ values: unknown[]; selected: boolean }>,
+  ) => void;
+  onBeforeClearAll?: (event: CustomEvent<{ values: unknown[] }>) => void;
+  onClearAll?: (event: CustomEvent<{ value: unknown[] }>) => void;
+  onLimitReached?: (event: CustomEvent<{ max: number }>) => void;
+  onGroupSelectAll?: (
+    event: CustomEvent<{ group: string; selected: boolean }>,
+  ) => void;
+  onSelectedOnlyChange?: (
+    event: CustomEvent<{ selectedOnly: boolean }>,
+  ) => void;
+  onBeforeApply?: (event: CustomEvent<{ value: unknown }>) => void;
+  onApply?: (
+    event: CustomEvent<{ value: unknown; previousValue: unknown }>,
+  ) => void;
+  onCancel?: (event: CustomEvent<{ value: unknown }>) => void;
+  onDismiss?: (event: CustomEvent<{ reason: string; action: string }>) => void;
+  onAction?: (event: CustomEvent<{ id: string; query: string }>) => void;
   onBeforeRemove?: (
     event: CustomEvent<{ value: unknown; option: unknown }>,
   ) => void;
@@ -604,6 +702,26 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
     {
       hasMore,
       scrollEndThreshold,
+      hidePanelHeader,
+      hidePanelFooter,
+      renderPanelHeader,
+      renderPanelFooter,
+      selectAllControl,
+      selectAllScope,
+      selectAllOverflow,
+      showClearAll,
+      showSelectedCount,
+      selectedCountFormat,
+      actionsPosition,
+      showSelectedOnly,
+      selectedOnly,
+      keepSelectedOnly,
+      disableApplyWhenPristine,
+      showPendingChanges,
+      pendingDismiss,
+      actionShortcuts,
+      disableShortcuts,
+      actionItems,
       sortBy,
       sortComparator,
       sortNulls,
@@ -756,6 +874,18 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       mobileMode,
       mobileBreakpoint,
       pendingTimeout,
+      onBeforeSelectAll,
+      onSelectAll,
+      onBeforeClearAll,
+      onClearAll,
+      onLimitReached,
+      onGroupSelectAll,
+      onSelectedOnlyChange,
+      onBeforeApply,
+      onApply,
+      onCancel,
+      onDismiss,
+      onAction,
       onBeforeRemove,
       onBeforeCreate,
       onCreate,
@@ -797,6 +927,37 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (hasMore !== undefined) node.hasMore = hasMore;
       if (scrollEndThreshold !== undefined)
         node.scrollEndThreshold = scrollEndThreshold;
+      if (hidePanelHeader !== undefined) node.hidePanelHeader = hidePanelHeader;
+      if (hidePanelFooter !== undefined) node.hidePanelFooter = hidePanelFooter;
+      if (renderPanelHeader !== undefined)
+        node.renderPanelHeader = renderPanelHeader;
+      if (renderPanelFooter !== undefined)
+        node.renderPanelFooter = renderPanelFooter;
+      if (selectAllControl !== undefined)
+        node.selectAllControl = selectAllControl;
+      if (selectAllScope !== undefined) node.selectAllScope = selectAllScope;
+      if (selectAllOverflow !== undefined)
+        node.selectAllOverflow = selectAllOverflow;
+      if (showClearAll !== undefined) node.showClearAll = showClearAll;
+      if (showSelectedCount !== undefined)
+        node.showSelectedCount = showSelectedCount;
+      if (selectedCountFormat !== undefined)
+        node.selectedCountFormat = selectedCountFormat;
+      if (actionsPosition !== undefined) node.actionsPosition = actionsPosition;
+      if (showSelectedOnly !== undefined)
+        node.showSelectedOnly = showSelectedOnly;
+      if (selectedOnly !== undefined) node.selectedOnly = selectedOnly;
+      if (keepSelectedOnly !== undefined)
+        node.keepSelectedOnly = keepSelectedOnly;
+      if (disableApplyWhenPristine !== undefined)
+        node.disableApplyWhenPristine = disableApplyWhenPristine;
+      if (showPendingChanges !== undefined)
+        node.showPendingChanges = showPendingChanges;
+      if (pendingDismiss !== undefined) node.pendingDismiss = pendingDismiss;
+      if (actionShortcuts !== undefined) node.actionShortcuts = actionShortcuts;
+      if (disableShortcuts !== undefined)
+        node.disableShortcuts = disableShortcuts;
+      if (actionItems !== undefined) node.actionItems = actionItems;
       if (sortBy !== undefined) node.sortBy = sortBy;
       if (sortComparator !== undefined) node.sortComparator = sortComparator;
       if (sortNulls !== undefined) node.sortNulls = sortNulls;
@@ -976,6 +1137,63 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (mobileBreakpoint !== undefined)
         node.mobileBreakpoint = mobileBreakpoint;
       if (pendingTimeout !== undefined) node.pendingTimeout = pendingTimeout;
+      const handleonBeforeSelectAll = (event: Event) => {
+        onBeforeSelectAll?.(event as CustomEvent<{ values: unknown[] }>);
+      };
+      node.addEventListener('war-before-select-all', handleonBeforeSelectAll);
+      const handleonSelectAll = (event: Event) => {
+        onSelectAll?.(
+          event as CustomEvent<{ values: unknown[]; selected: boolean }>,
+        );
+      };
+      node.addEventListener('war-select-all', handleonSelectAll);
+      const handleonBeforeClearAll = (event: Event) => {
+        onBeforeClearAll?.(event as CustomEvent<{ values: unknown[] }>);
+      };
+      node.addEventListener('war-before-clear-all', handleonBeforeClearAll);
+      const handleonClearAll = (event: Event) => {
+        onClearAll?.(event as CustomEvent<{ value: unknown[] }>);
+      };
+      node.addEventListener('war-clear-all', handleonClearAll);
+      const handleonLimitReached = (event: Event) => {
+        onLimitReached?.(event as CustomEvent<{ max: number }>);
+      };
+      node.addEventListener('war-limit-reached', handleonLimitReached);
+      const handleonGroupSelectAll = (event: Event) => {
+        onGroupSelectAll?.(
+          event as CustomEvent<{ group: string; selected: boolean }>,
+        );
+      };
+      node.addEventListener('war-group-select-all', handleonGroupSelectAll);
+      const handleonSelectedOnlyChange = (event: Event) => {
+        onSelectedOnlyChange?.(event as CustomEvent<{ selectedOnly: boolean }>);
+      };
+      node.addEventListener(
+        'war-selected-only-change',
+        handleonSelectedOnlyChange,
+      );
+      const handleonBeforeApply = (event: Event) => {
+        onBeforeApply?.(event as CustomEvent<{ value: unknown }>);
+      };
+      node.addEventListener('war-before-apply', handleonBeforeApply);
+      const handleonApply = (event: Event) => {
+        onApply?.(
+          event as CustomEvent<{ value: unknown; previousValue: unknown }>,
+        );
+      };
+      node.addEventListener('war-apply', handleonApply);
+      const handleonCancel = (event: Event) => {
+        onCancel?.(event as CustomEvent<{ value: unknown }>);
+      };
+      node.addEventListener('war-cancel', handleonCancel);
+      const handleonDismiss = (event: Event) => {
+        onDismiss?.(event as CustomEvent<{ reason: string; action: string }>);
+      };
+      node.addEventListener('war-dismiss', handleonDismiss);
+      const handleonAction = (event: Event) => {
+        onAction?.(event as CustomEvent<{ id: string; query: string }>);
+      };
+      node.addEventListener('war-action', handleonAction);
       const handleonBeforeRemove = (event: Event) => {
         onBeforeRemove?.(
           event as CustomEvent<{ value: unknown; option: unknown }>,
@@ -1118,6 +1336,30 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       };
       node.addEventListener('war-load-error', handleonLoadError);
       return () => {
+        node.removeEventListener(
+          'war-before-select-all',
+          handleonBeforeSelectAll,
+        );
+        node.removeEventListener('war-select-all', handleonSelectAll);
+        node.removeEventListener(
+          'war-before-clear-all',
+          handleonBeforeClearAll,
+        );
+        node.removeEventListener('war-clear-all', handleonClearAll);
+        node.removeEventListener('war-limit-reached', handleonLimitReached);
+        node.removeEventListener(
+          'war-group-select-all',
+          handleonGroupSelectAll,
+        );
+        node.removeEventListener(
+          'war-selected-only-change',
+          handleonSelectedOnlyChange,
+        );
+        node.removeEventListener('war-before-apply', handleonBeforeApply);
+        node.removeEventListener('war-apply', handleonApply);
+        node.removeEventListener('war-cancel', handleonCancel);
+        node.removeEventListener('war-dismiss', handleonDismiss);
+        node.removeEventListener('war-action', handleonAction);
         node.removeEventListener('war-before-remove', handleonBeforeRemove);
         node.removeEventListener('war-before-create', handleonBeforeCreate);
         node.removeEventListener('war-create', handleonCreate);
