@@ -1,9 +1,92 @@
 import { createIncrementalRows } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountPageDemo, pageRows } from './_demo/page-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "const { grid, demo } = mountPageDemo(target, { rows: [] });\nconst size = 30;\nlet page = 0;\nconst feed = createIncrementalRows((cursor) => {\n  const start = Number(cursor ?? 0);\n  return Promise.resolve({ rows: pageRows.slice(start, start + size), nextCursor: start + size >= 150 ? null : String(start + size) });\n});\nconst where = demo.stat('Page', '1 (total unknown)');\nconst show = () => {\n  grid.setRows(feed.getState().rows.slice(page * size, (page + 1) * size));\n  where.set(`${page + 1} (total unknown)`);\n  previous.disabled = page === 0;\n  next.disabled = feed.getState().done && (page + 1) * size >= feed.getState().rows.length;\n};\nconst previous = demo.button('Previous', () => {\n  page -= 1;\n  show();\n});\nconst next = demo.button('Next', () => {\n  const ready = (page + 2) * size <= feed.getState().rows.length ? Promise.resolve() : feed.loadMore();\n  void ready.then(() => {\n    page += 1;\n    show();\n  });\n});\nvoid feed.loadMore().then(show);";
+const snippet = `import {
+  createIncrementalRows,
+  defineWarGrid,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const pageColumns = [
+  { id: 'id', header: 'Id', field: 'id', width: 80 },
+  { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
+  { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
+  { id: 'amount', header: 'Amount', field: 'amount', width: 120 },
+];
+const pageRows = Array.from({ length: 500 }, (_, i) => ({
+  id: i + 1,
+  subject: \`Ticket \${i + 1}\`,
+  owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
+  amount: (i * 7919) % 900,
+}));
+const toolbar = target.appendChild(document.createElement('div'));
+const addStat = (label: string, initial = '') => {
+  const element = toolbar.appendChild(document.createElement('span'));
+  const set = (text: string) => (element.textContent = label + ': ' + text);
+  set(initial);
+  return { element, set };
+};
+const addButton = (
+  label: string,
+  run: () => void,
+  _options?: { primary?: boolean; pressed?: boolean },
+) => {
+  const element = toolbar.appendChild(document.createElement('button'));
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', run);
+  return element;
+};
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Tickets',
+  rowData: [],
+  columns: pageColumns,
+  gridOptions: {
+    getRowId: (row: any) => row.id,
+    defaultColDef: { sortable: true },
+  },
+});
+target.append(warGrid);
+const size = 30;
+let page = 0;
+const feed = createIncrementalRows((cursor) => {
+  const start = Number(cursor ?? 0);
+  return Promise.resolve({
+    rows: pageRows.slice(start, start + size),
+    nextCursor: start + size >= 150 ? null : String(start + size),
+  });
+});
+const where = addStat('Page', '1 (total unknown)');
+const show = () => {
+  warGrid.api!.setRows(
+    feed.getState().rows.slice(page * size, (page + 1) * size),
+  );
+  where.set(\`\${page + 1} (total unknown)\`);
+  previous.disabled = page === 0;
+  next.disabled =
+    feed.getState().done && (page + 1) * size >= feed.getState().rows.length;
+};
+const previous = addButton('Previous', () => {
+  page -= 1;
+  show();
+});
+const next = addButton('Next', () => {
+  const ready =
+    (page + 2) * size <= feed.getState().rows.length
+      ? Promise.resolve()
+      : feed.loadMore();
+  void ready.then(() => {
+    page += 1;
+    show();
+  });
+});
+void feed.loadMore().then(show);
+`;
 
 export default {
   featureId: 'GRID-A19-F14',
@@ -22,13 +105,7 @@ export default {
     },
     { kind: 'Option', name: 'nextCursor', description: 'null ends the data.' },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const { grid, demo } = mountPageDemo(target, { rows: [] });
     const size = 30;

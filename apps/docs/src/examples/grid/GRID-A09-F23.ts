@@ -1,9 +1,76 @@
 import { sortRowsInChunks } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountSortDemo } from './_demo/sort-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "const big = Array.from({ length: 200000 }, (_, i) => ({ id: i + 1, score: (i * 7919) % 100003 }));\nlet shown = big;\nconst { demo } = mountSortDemo(target, big, [\n  { id: 'id', header: 'Id', field: 'id' },\n  { id: 'score', header: 'Score', field: 'score' },\n], {}, { getRows: () => shown });\nconst progress = demo.output('Progress', 'Idle');\ndemo.button('Sort 200,000 rows', () => {\n  void sortRowsInChunks(big, (a, b) => a.score - b.score, {\n    onSortProgress: (f) => (progress.textContent = `${Math.round(f * 100)}%`),\n  }).then((rows) => {\n    shown = rows;\n    demo.refresh();\n  });\n});";
+const snippet = `import {
+  createGrid,
+  createSortController,
+  defineWarGrid,
+  sortRowsInChunks,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const panel = target.appendChild(document.createElement('div'));
+const addOutput = (label: string, initial = '', _title?: string) => {
+  const result = panel.appendChild(document.createElement('output'));
+  result.setAttribute('aria-label', label);
+  result.value = initial;
+  return result;
+};
+const toolbar = target.appendChild(document.createElement('div'));
+const addButton = (
+  label: string,
+  run: () => void,
+  _options?: { primary?: boolean; pressed?: boolean },
+) => {
+  const element = toolbar.appendChild(document.createElement('button'));
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', run);
+  return element;
+};
+const big = Array.from({ length: 200000 }, (_, i) => ({
+  id: i + 1,
+  score: (i * 7919) % 100003,
+}));
+let shown = big;
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+const sortGrid = createGrid({
+  manualSorting: true,
+  maxSortKeys: 6,
+  defaultColDef: { sortable: true },
+  rows: big,
+  columns: [
+    { id: 'id', header: 'Id', field: 'id' },
+    { id: 'score', header: 'Score', field: 'score' },
+  ],
+  getRowId: (row: any) => row.id,
+});
+const sort = createSortController(sortGrid, {
+  onSortChanged: () => warGrid.refresh(),
+});
+Object.assign(warGrid, {
+  label: 'Rows',
+  grid: sortGrid,
+  viewOptions: {
+    getRows: () => sort.rows(),
+    getRows: () => shown,
+  },
+});
+target.append(warGrid);
+const progress = addOutput('Progress', 'Idle');
+addButton('Sort 200,000 rows', () => {
+  void sortRowsInChunks(big, (a, b) => a.score - b.score, {
+    onSortProgress: (f) => (progress.textContent = \`\${Math.round(f * 100)}%\`),
+  }).then((rows) => {
+    shown = rows;
+    warGrid.refresh();
+  });
+});
+`;
 
 export default {
   featureId: 'GRID-A09-F23',
@@ -22,13 +89,7 @@ export default {
     },
     { kind: 'Event', name: 'onSortProgress', description: 'Fraction done.' },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const big = Array.from({ length: 200000 }, (_, i) => ({
       id: i + 1,

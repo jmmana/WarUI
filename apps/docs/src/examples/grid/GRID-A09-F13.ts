@@ -1,8 +1,92 @@
 import type { Example } from '../../lib/examples.js';
 import { mountSortDemo, sortSamples, sortColumns } from './_demo/sort-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "let byId = false;\nconst { sort, demo } = mountSortDemo(target, sortSamples, sortColumns, {\n  sortTieBreaker: (a, b) => (byId ? b.id - a.id : 0),\n});\nsort.sortColumn('priority');\ndemo.toggle('Tie-break by id descending', false, (on) => {\n  byId = on;\n  sort.refreshSort();\n  demo.refresh();\n});";
+const snippet = `import {
+  createGrid,
+  createSortController,
+  defineWarGrid,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const sortSamples = Array.from({ length: 120 }, (_, i) => ({
+  id: i + 1,
+  name:
+    ['Åsa', 'Zoe', 'Émile', 'adam', 'Örjan', 'Noah', '', null][(i * 3) % 8] ??
+    null,
+  file: \`file\${(i * 37) % 120}\`,
+  amount: i % 11 === 5 ? NaN : (i * 7919) % 500,
+  due: new Date(2024, (i * 5) % 12, ((i * 11) % 27) + 1),
+  done: i % 3 === 0,
+  priority: ['High', 'Low', 'Medium'][i % 3]!,
+}));
+const sortColumns = [
+  { id: 'id', header: 'Id', field: 'id', width: 70 },
+  { id: 'name', header: 'Name', field: 'name' },
+  { id: 'file', header: 'File', field: 'file' },
+  { id: 'amount', header: 'Amount', field: 'amount' },
+  {
+    id: 'due',
+    header: 'Due',
+    field: 'due',
+    valueFormatter: (value: unknown) =>
+      (value as Date).toLocaleDateString('en', {
+        month: 'short',
+        year: 'numeric',
+      }),
+  },
+  { id: 'done', header: 'Done', field: 'done', width: 90 },
+  { id: 'priority', header: 'Priority', field: 'priority' },
+];
+const toolbar = target.appendChild(document.createElement('div'));
+const addField = (label: string, control: HTMLElement) => {
+  const wrapper = toolbar.appendChild(document.createElement('label'));
+  wrapper.append(label + ' ', control);
+  return control;
+};
+const addToggle = (
+  label: string,
+  checked: boolean,
+  onChange: (checked: boolean) => void,
+) => {
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = checked;
+  box.addEventListener('input', () => onChange(box.checked));
+  addField(label, box);
+  return box;
+};
+let byId = false;
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+const sortGrid = createGrid({
+  manualSorting: true,
+  maxSortKeys: 6,
+  defaultColDef: { sortable: true },
+  rows: sortSamples,
+  columns: sortColumns,
+  getRowId: (row: any) => row.id,
+});
+const sort = createSortController(sortGrid, {
+  sortTieBreaker: (a, b) => (byId ? b.id - a.id : 0),
+  onSortChanged: () => warGrid.refresh(),
+});
+Object.assign(warGrid, {
+  label: 'Rows',
+  grid: sortGrid,
+  viewOptions: {
+    getRows: () => sort.rows(),
+  },
+});
+target.append(warGrid);
+sort.sortColumn('priority');
+addToggle('Tie-break by id descending', false, (on) => {
+  byId = on;
+  sort.refreshSort();
+  warGrid.refresh();
+});
+`;
 
 export default {
   featureId: 'GRID-A09-F13',
@@ -20,13 +104,7 @@ export default {
       description: 'Orders rows that are equal on every key.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     let byId = false;
     const { sort, demo } = mountSortDemo(target, sortSamples, sortColumns, {

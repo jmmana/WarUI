@@ -1,9 +1,95 @@
 import { findGridCell, restoreFocusPosition } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountPageDemo, pageRows } from './_demo/page-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "let focused = { rowId: '1', rowIndex: 0, col: 1 };\nconst { grid, demo } = mountPageDemo(target, {\n  view: {\n    onActiveCellChange: (cell) => {\n      if (cell?.rowId) focused = { rowId: cell.rowId, rowIndex: cell.rowIndex, col: cell.colIndex };\n    },\n  },\n});\nconst where = demo.output('Restored focus', 'Focus a cell, then press a button');\nconst apply = (rows: readonly (typeof pageRows)[number][]) => {\n  grid.setRows(rows);\n  demo.refresh();\n  const next = restoreFocusPosition(focused, rows.map((row) => String(row.id)));\n  if (!next) return;\n  demo.view.scrollToRow(next.row);\n  demo.refresh();\n  findGridCell(demo.view.gridElement, next)?.focus();\n  where.textContent = `row ${next.row + 1} (id ${rows[next.row]?.id})`;\n};\ndemo.button('Reverse rows', () => apply([...grid.getVisibleRows()].reverse()));\ndemo.button('Delete focused row', () => apply(grid.getVisibleRows().filter((row) => String(row.id) !== focused.rowId)));";
+const snippet = `import {
+  defineWarGrid,
+  findGridCell,
+  restoreFocusPosition,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const pageRows = Array.from({ length: 500 }, (_, i) => ({
+  id: i + 1,
+  subject: \`Ticket \${i + 1}\`,
+  owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
+  amount: (i * 7919) % 900,
+}));
+const pageColumns = [
+  { id: 'id', header: 'Id', field: 'id', width: 80 },
+  { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
+  { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
+  { id: 'amount', header: 'Amount', field: 'amount', width: 120 },
+];
+const panel = target.appendChild(document.createElement('div'));
+const addOutput = (label: string, initial = '', _title?: string) => {
+  const result = panel.appendChild(document.createElement('output'));
+  result.setAttribute('aria-label', label);
+  result.value = initial;
+  return result;
+};
+const toolbar = target.appendChild(document.createElement('div'));
+const addButton = (
+  label: string,
+  run: () => void,
+  _options?: { primary?: boolean; pressed?: boolean },
+) => {
+  const element = toolbar.appendChild(document.createElement('button'));
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', run);
+  return element;
+};
+let focused = { rowId: '1', rowIndex: 0, col: 1 };
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Tickets',
+  rowData: pageRows,
+  columns: pageColumns,
+  gridOptions: {
+    getRowId: (row: any) => row.id,
+    defaultColDef: { sortable: true },
+  },
+  viewOptions: {
+    onActiveCellChange: (cell) => {
+      if (cell?.rowId)
+        focused = {
+          rowId: cell.rowId,
+          rowIndex: cell.rowIndex,
+          col: cell.colIndex,
+        };
+    },
+  },
+});
+target.append(warGrid);
+const where = addOutput('Restored focus', 'Focus a cell, then press a button');
+const apply = (rows: readonly (typeof pageRows)[number][]) => {
+  warGrid.api!.setRows(rows);
+  warGrid.refresh();
+  const next = restoreFocusPosition(
+    focused,
+    rows.map((row) => String(row.id)),
+  );
+  if (!next) return;
+  warGrid.view!.scrollToRow(next.row);
+  warGrid.refresh();
+  findGridCell(warGrid.view!.gridElement, next)?.focus();
+  where.textContent = \`row \${next.row + 1} (id \${rows[next.row]?.id})\`;
+};
+addButton('Reverse rows', () =>
+  apply([...warGrid.api!.getVisibleRows()].reverse()),
+);
+addButton('Delete focused row', () =>
+  apply(
+    warGrid
+      .api!.getVisibleRows()
+      .filter((row) => String(row.id) !== focused.rowId),
+  ),
+);
+`;
 
 export default {
   featureId: 'GRID-A11-F22',
@@ -21,13 +107,7 @@ export default {
       description: 'Same row and column after an update, or the nearest row.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     let focused = { rowId: '1', rowIndex: 0, col: 1 };
     const { grid, demo } = mountPageDemo(target, {

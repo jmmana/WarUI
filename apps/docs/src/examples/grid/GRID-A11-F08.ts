@@ -1,8 +1,114 @@
 import type { Example } from '../../lib/examples.js';
 import { mountSelectDemo } from './_demo/select-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "let limit = true;\nlet log = (_: string) => {};\nconst { selection, ids, demo } = mountSelectDemo(target, {\n  selection: {\n    onSelectionChanging: (change) => {\n      if (!limit || change.next.length <= 3) return true;\n      log(`vetoed ${change.next.length} rows`);\n      return false;\n    },\n    onSelectionChanged: (change) => log(`+${change.added.join(',') || '-'} -${change.removed.join(',') || '-'}`),\n  },\n});\nconst events = demo.log('Selection events');\nlog = (message) => events.add(message);\ndemo.toggle('Limit to 3', true, (on) => (limit = on));\ndemo.button('Select all', () => selection.toggleScope(ids()));";
+const snippet = `import {
+  createKitSelection,
+  defineWarGrid,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const pageRows = Array.from({ length: 500 }, (_, i) => ({
+  id: i + 1,
+  subject: \`Ticket \${i + 1}\`,
+  owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
+  amount: (i * 7919) % 900,
+}));
+const pageColumns = [
+  { id: 'id', header: 'Id', field: 'id', width: 80 },
+  { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
+  { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
+  { id: 'amount', header: 'Amount', field: 'amount', width: 120 },
+];
+const panel = target.appendChild(document.createElement('div'));
+const addLog = (label = 'Event log', _title?: string) => {
+  const list = panel.appendChild(document.createElement('ol'));
+  list.setAttribute('aria-label', label);
+  return {
+    element: list,
+    add: (message: string) =>
+      (list.appendChild(document.createElement('li')).textContent = message),
+    clear: () => list.replaceChildren(),
+    get size() {
+      return list.children.length;
+    },
+  };
+};
+const toolbar = target.appendChild(document.createElement('div'));
+const addField = (label: string, control: HTMLElement) => {
+  const wrapper = toolbar.appendChild(document.createElement('label'));
+  wrapper.append(label + ' ', control);
+  return control;
+};
+const addToggle = (
+  label: string,
+  checked: boolean,
+  onChange: (checked: boolean) => void,
+) => {
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = checked;
+  box.addEventListener('input', () => onChange(box.checked));
+  addField(label, box);
+  return box;
+};
+const addButton = (
+  label: string,
+  run: () => void,
+  _options?: { primary?: boolean; pressed?: boolean },
+) => {
+  const element = toolbar.appendChild(document.createElement('button'));
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', run);
+  return element;
+};
+let limit = true;
+let log = (_: string) => {};
+const selection = createKitSelection({
+  onSelectionChanging: (change) => {
+    if (!limit || change.next.length <= 3) return true;
+    log(\`vetoed \${change.next.length} rows\`);
+    return false;
+  },
+  onSelectionChanged: (value) => {
+    ((change) =>
+      log(
+        \`+\${change.added.join(',') || '-'} -\${change.removed.join(',') || '-'}\`,
+      ))?.(value);
+    warGrid.refresh();
+  },
+});
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Tickets',
+  rowData: pageRows,
+  columns: pageColumns,
+  gridOptions: {
+    getRowId: (row: any) => row.id,
+    defaultColDef: { sortable: true },
+  },
+  selectionMode: 'multiple',
+  viewOptions: {
+    isRowSelected: (id) => selection.isSelected(id),
+    onRowActivate: (id, _row, event) => {
+      if (event.shiftKey) selection.extendTo(id, ids());
+      else if (event.ctrlKey || event.metaKey || event.type === 'keydown')
+        selection.toggle(id, 'ui');
+      else selection.set([id], 'ui');
+    },
+  },
+});
+target.append(warGrid);
+const ids = (): string[] =>
+  warGrid.api!.getVisibleRows().map((row: any) => String(row.id));
+const events = addLog('Selection events');
+log = (message) => events.add(message);
+addToggle('Limit to 3', true, (on) => (limit = on));
+addButton('Select all', () => selection.toggleScope(ids()));
+`;
 
 export default {
   featureId: 'GRID-A11-F08',
@@ -25,13 +131,7 @@ export default {
       description: 'Reports added and removed ids.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     let limit = true;
     let log = (_: string) => {};

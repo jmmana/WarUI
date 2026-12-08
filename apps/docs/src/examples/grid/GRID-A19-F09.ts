@@ -1,8 +1,68 @@
 import type { Example } from '../../lib/examples.js';
 import { mountPageDemo } from './_demo/page-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "const goal = { id: 0, subject: 'Monthly target', owner: 'Team', amount: 450 };\nlet pinned = true;\nconst { demo } = mountPageDemo(target, {\n  paging: { paginationPageSize: 50 },\n  view: { pinnedTopRows: () => (pinned ? [goal] : []) },\n});\ndemo.toggle('Pin target row', true, (on) => {\n  pinned = on;\n  demo.refresh();\n});";
+const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const pageRows = Array.from({ length: 500 }, (_, i) => ({
+  id: i + 1,
+  subject: \`Ticket \${i + 1}\`,
+  owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
+  amount: (i * 7919) % 900,
+}));
+const pageColumns = [
+  { id: 'id', header: 'Id', field: 'id', width: 80 },
+  { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
+  { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
+  { id: 'amount', header: 'Amount', field: 'amount', width: 120 },
+];
+const toolbar = target.appendChild(document.createElement('div'));
+const addField = (label: string, control: HTMLElement) => {
+  const wrapper = toolbar.appendChild(document.createElement('label'));
+  wrapper.append(label + ' ', control);
+  return control;
+};
+const addToggle = (
+  label: string,
+  checked: boolean,
+  onChange: (checked: boolean) => void,
+) => {
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = checked;
+  box.addEventListener('input', () => onChange(box.checked));
+  addField(label, box);
+  return box;
+};
+const goal = {
+  id: 0,
+  subject: 'Monthly target',
+  owner: 'Team',
+  amount: 450,
+};
+let pinned = true;
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Tickets',
+  rowData: pageRows,
+  columns: pageColumns,
+  gridOptions: {
+    getRowId: (row: any) => row.id,
+    defaultColDef: { sortable: true },
+  },
+  pagination: { paginationPageSize: 50 },
+  viewOptions: {
+    pinnedTopRows: () => (pinned ? [goal] : []),
+  },
+});
+target.append(warGrid);
+addToggle('Pin target row', true, (on) => {
+  pinned = on;
+  warGrid.refresh();
+});
+`;
 
 export default {
   featureId: 'GRID-A19-F09',
@@ -20,13 +80,7 @@ export default {
       description: 'Rows kept under the header.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const goal = {
       id: 0,

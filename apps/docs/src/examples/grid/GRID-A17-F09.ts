@@ -1,8 +1,94 @@
 import type { Example } from '../../lib/examples.js';
 import { mountTreeDemo } from './_demo/tree-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { mountTreeDemo } from './_demo/tree-demo.js';\n\n    const { kit, demo } = mountTreeDemo(target, {\n      tree: {\n        columns: [\n          { id: 'name', header: 'Name' },\n          { id: 'owner', header: 'Owner', aggFunc: (_values, rows) => `${new Set(rows.map((r) => r.owner)).size} owners` },\n          { id: 'size', header: 'Size', aggFunc: 'sum' },\n        ],\n      },\n    });\n    const total = demo.output('Grand total', String(kit.getGrandTotal().size));\n    demo.button('Add 10 to first person', () => {\n      const row = kit.getRow('d0t0p0')!;\n      kit.applyTransaction({ update: [{ ...row, size: row.size + 10 }] });\n      total.value = String(kit.getGrandTotal().size);\n    });";
+const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const createTree = () =>
+  ['Engineering', 'Sales', 'Support'].flatMap((department, d) => [
+    {
+      id: \`d\${d}\`,
+      parentId: undefined as string | undefined,
+      name: department,
+      owner: 'Ada',
+      size: 0,
+    },
+    ...[0, 1, 2].flatMap((t) => [
+      {
+        id: \`d\${d}t\${t}\`,
+        parentId: \`d\${d}\`,
+        name: \`\${department} team \${t + 1}\`,
+        owner: 'Bruno',
+        size: 0,
+      },
+      ...[0, 1, 2, 3].map((p) => ({
+        id: \`d\${d}t\${t}p\${p}\`,
+        parentId: \`d\${d}t\${t}\`,
+        name: \`Person \${d + 1}.\${t + 1}.\${p + 1}\`,
+        owner: ['Ada', 'Bruno', 'Celia', 'Diego'][p]!,
+        size: 1 + ((d * 7 + t * 5 + p * 3) % 17),
+      })),
+    ]),
+  ]);
+const treeColumns = [
+  { id: 'name', header: 'Name', width: 320 },
+  { id: 'owner', header: 'Owner', width: 160 },
+  { id: 'size', header: 'Size', width: 120, aggregate: 'sum' },
+];
+const panel = target.appendChild(document.createElement('div'));
+const addOutput = (label: string, initial = '', _title?: string) => {
+  const result = panel.appendChild(document.createElement('output'));
+  result.setAttribute('aria-label', label);
+  result.value = initial;
+  return result;
+};
+const toolbar = target.appendChild(document.createElement('div'));
+const addButton = (
+  label: string,
+  run: () => void,
+  _options?: { primary?: boolean; pressed?: boolean },
+) => {
+  const element = toolbar.appendChild(document.createElement('button'));
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', run);
+  return element;
+};
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Organization',
+  rowData: createTree(),
+  columns: treeColumns,
+  treeData: {
+    getParentId: (row: any) => row.parentId,
+    defaultExpandedLevel: 2,
+    columns: [
+      { id: 'name', header: 'Name' },
+      {
+        id: 'owner',
+        header: 'Owner',
+        aggFunc: (_values, rows) =>
+          \`\${new Set(rows.map((r) => r.owner)).size} owners\`,
+      },
+      { id: 'size', header: 'Size', aggFunc: 'sum' },
+    ],
+  },
+});
+target.append(warGrid);
+const total = addOutput(
+  'Grand total',
+  String(warGrid.treeApi!.getGrandTotal().size),
+);
+addButton('Add 10 to first person', () => {
+  const row = warGrid.treeApi!.getRow('d0t0p0')!;
+  warGrid.treeApi!.applyTransaction({
+    update: [{ ...row, size: row.size + 10 }],
+  });
+  total.value = String(warGrid.treeApi!.getGrandTotal().size);
+});
+`;
 
 export default {
   featureId: 'GRID-A17-F09',
@@ -35,13 +121,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const { kit, demo } = mountTreeDemo(target, {
       tree: {

@@ -1,9 +1,96 @@
 import type { Example } from '../../lib/examples.js';
 import { attachTooltips } from '@warlockcode/warui-core';
 import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { attachTooltips } from '@warlockcode/warui-core';\nimport { createPeopleGrid, mountGridDemo } from './_demo/index.js';\n\n    const grid = createPeopleGrid(200);\n    grid.setColumnWidth('address', 120);\n    const demo = mountGridDemo(target, { grid });\n    attachTooltips(demo.view.element, {\n      selector: '[role=gridcell], [role=columnheader]',\n      resolve(element) {\n        const column = grid.getColumns()[Number(element.dataset.col)];\n        if (element.getAttribute('role') === 'columnheader')\n          return column?.id === 'balance' ? { content: 'Balance in US dollars, updated nightly' } : undefined;\n        return column?.id === 'address'\n          ? { content: element.textContent ?? '', overflowOnly: true }\n          : undefined;\n      },\n    });";
+const snippet = `import {
+  attachTooltips,
+  createGrid,
+  defineWarGrid,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+function createPeople(count = 500) {
+  const names = [
+    'Ada Abbott',
+    'Bruno Castillo',
+    'Carmen Moreno',
+    'Diego Pinto',
+    'Elena Tanaka',
+    'Farid Okafor',
+  ];
+  const companies = [
+    'Acme Labs',
+    'Brightwave',
+    'Cobalt Systems',
+    'Dunmore',
+    'Evergreen Co',
+  ];
+  return Array.from({ length: count }, (_, id) => ({
+    id,
+    name: names[id % names.length]!,
+    age: 20 + ((id * 7) % 41),
+    gender: id % 2 ? 'male' : 'female',
+    company: companies[(id * 3) % companies.length]!,
+    registered: \`20\${10 + (id % 16)}-0\${1 + (id % 9)}-1\${id % 10}\`,
+    email: \`person\${id}@example.com\`,
+    phone: \`+1 555 \${String(1000 + id)}\`,
+    address: \`\${100 + id} Harbor Street\`,
+    balance: ((id * 7919) % 400000) / 100,
+    active: id % 3 !== 0,
+  }));
+}
+const peopleColumns = [
+  'id',
+  'name',
+  'age',
+  'gender',
+  'company',
+  'registered',
+  'email',
+  'phone',
+  'address',
+  'balance',
+  'active',
+].map((id) => ({
+  id,
+  field: id,
+  header: id[0]!.toUpperCase() + id.slice(1),
+  width: id === 'address' || id === 'email' ? 240 : 130,
+}));
+const createPeopleGrid = (count = 500, options: Record<string, unknown> = {}) =>
+  createGrid<any>({
+    getRowId: (row) => String(row.id),
+    defaultColDef: { sortable: true },
+    rows: createPeople(count),
+    columns: peopleColumns,
+    ...options,
+  });
+const grid = createPeopleGrid(200);
+grid.setColumnWidth('address', 120);
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  grid,
+  selectionMode: 'multiple',
+  label: 'People',
+});
+target.append(warGrid);
+attachTooltips(warGrid.view!.element, {
+  selector: '[role=gridcell], [role=columnheader]',
+  resolve(element) {
+    const column = grid.getColumns()[Number(element.dataset.col)];
+    if (element.getAttribute('role') === 'columnheader')
+      return column?.id === 'balance'
+        ? { content: 'Balance in US dollars, updated nightly' }
+        : undefined;
+    return column?.id === 'address'
+      ? { content: element.textContent ?? '', overflowOnly: true }
+      : undefined;
+  },
+});
+`;
 
 export default {
   featureId: 'GRID-A07-F22',
@@ -36,13 +123,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const grid = createPeopleGrid(200);
     grid.setColumnWidth('address', 120);

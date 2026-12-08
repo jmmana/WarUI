@@ -1,7 +1,11 @@
 import { createStateKit } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountGridDemo } from './_demo/index.js';
-import { createDemoKit, createStateGrid, type FilterModelHolder } from './_demo/state-demo.js';
+import {
+  createDemoKit,
+  createStateGrid,
+  type FilterModelHolder,
+} from './_demo/state-demo.js';
 
 const source = `kit.getState({ include: ["selection", "expansion"] });`;
 
@@ -15,7 +19,11 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'getState', description: 'Stores selection as {mode:some,ids} or {mode:all,except}.' },
+    {
+      kind: 'Function',
+      name: 'getState',
+      description: 'Stores selection as {mode:some,ids} or {mode:all,except}.',
+    },
   ],
   sources: {
     html: source,
@@ -29,15 +37,39 @@ export default {
     const demo = mountGridDemo(target, { grid });
     const holder: FilterModelHolder = { model: {}, quick: '' };
     let kit = createDemoKit(grid, holder);
-    const remount = () => { kit.dispose(); grid = createStateGrid(); demo.setGrid(grid); holder.model = {}; holder.quick = ''; kit = createDemoKit(grid, holder); };
+    const remount = () => {
+      kit.dispose();
+      grid = createStateGrid();
+      demo.setGrid(grid);
+      holder.model = {};
+      holder.quick = '';
+      kit = createDemoKit(grid, holder);
+    };
     void remount;
     const raw = demo.code('Selection state');
     const result = demo.output('Selection restore result', '', 'Selection');
-    const show = () => { raw.textContent = JSON.stringify(kit.getState({ include: ['selection', 'expansion'] }), null, 1); };
-    demo.button('Select first three', () => { grid.deselectAll?.(); grid.selectRows(['1', '2', '3']); show(); });
-    demo.button('Select all except one', () => { grid.selectAll(); grid.deselectRows(['4']); show(); });
+    const show = () => {
+      raw.textContent = JSON.stringify(
+        kit.getState({ include: ['selection', 'expansion'] }),
+        null,
+        1,
+      );
+    };
+    demo.button('Select first three', () => {
+      grid.deselectAll?.();
+      grid.selectRows(['1', '2', '3']);
+      show();
+    });
+    demo.button('Select all except one', () => {
+      grid.selectAll();
+      grid.deselectRows(['4']);
+      show();
+    });
     demo.button('Restore with stale id', () => {
-      const r = kit.validateState({ ...kit.getState(), selection: { mode: 'some', ids: ['1', 'gone'] } });
+      const r = kit.validateState({
+        ...kit.getState(),
+        selection: { mode: 'some', ids: ['1', 'gone'] },
+      });
       result.value = `${r.staleIds} stale`;
     });
     show();

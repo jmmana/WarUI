@@ -1,9 +1,80 @@
 import type { Example } from '../../lib/examples.js';
 import { groupBuckets } from '@warlockcode/warui-core';
 import { mountGroupingDemo } from './_demo/grouping-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { groupBuckets } from '@warlockcode/warui-core';\nimport { mountGroupingDemo } from './_demo/grouping-demo.js';\n\n    mountGroupingDemo(target, {\n      grouping: {\n        groupBy: [\n          { columnId: 'date', id: 'year', header: 'Year', groupKeyGetter: groupBuckets.dateYear((row: { date: string }) => row.date) },\n          { columnId: 'date', id: 'quarter', header: 'Quarter', groupKeyGetter: groupBuckets.dateQuarter((row: { date: string }) => row.date) },\n          {\n            columnId: 'revenue',\n            id: 'band',\n            header: 'Band',\n            groupKeyGetter: groupBuckets.numericRange((row: { revenue: number }) => row.revenue, [0, 200, 500]),\n            groupKeyFormatter: (key) => `from ${String(key)}`,\n          },\n        ],\n      },\n    });";
+const snippet = `import {
+  defineWarGrid,
+  groupBuckets,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const createSales = (count = 240) =>
+  Array.from({ length: count }, (_, i) => {
+    const units = 1 + ((i * 7) % 23);
+    const price = 10 + ((i * 13) % 40);
+    return {
+      id: i,
+      region: ['North', 'South', 'East', 'West'][(i * 5) % 4]!,
+      rep: ['Ada', 'Bruno', 'Celia', 'Diego', 'Elena'][(i * 3) % 5]!,
+      product: ['Anvil', 'Bolt', 'Crate'][i % 3]!,
+      date: new Date(Date.UTC(2025, i % 18, 1 + (i % 27)))
+        .toISOString()
+        .slice(0, 10),
+      units,
+      price,
+      revenue: units * price,
+    };
+  });
+const salesColumns = [
+  { id: 'region', header: 'Region' },
+  { id: 'rep', header: 'Rep' },
+  { id: 'product', header: 'Product' },
+  { id: 'date', header: 'Date' },
+  { id: 'units', header: 'Units', aggregate: 'sum' },
+  { id: 'revenue', header: 'Revenue', aggregate: 'sum' },
+];
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Sales',
+  rowData: createSales(),
+  columns: salesColumns,
+  grouping: {
+    defaultExpanded: 1,
+    groupBy: [
+      {
+        columnId: 'date',
+        id: 'year',
+        header: 'Year',
+        groupKeyGetter: groupBuckets.dateYear(
+          (row: { date: string }) => row.date,
+        ),
+      },
+      {
+        columnId: 'date',
+        id: 'quarter',
+        header: 'Quarter',
+        groupKeyGetter: groupBuckets.dateQuarter(
+          (row: { date: string }) => row.date,
+        ),
+      },
+      {
+        columnId: 'revenue',
+        id: 'band',
+        header: 'Band',
+        groupKeyGetter: groupBuckets.numericRange(
+          (row: { revenue: number }) => row.revenue,
+          [0, 200, 500],
+        ),
+        groupKeyFormatter: (key) => \`from \${String(key)}\`,
+      },
+    ],
+  },
+});
+target.append(warGrid);
+`;
 
 export default {
   featureId: 'GRID-A16-F18',
@@ -31,13 +102,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     mountGroupingDemo(target, {
       grouping: {

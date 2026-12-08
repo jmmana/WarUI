@@ -1,8 +1,119 @@
 import type { Example } from '../../lib/examples.js';
 import { mountTreeDemo } from './_demo/tree-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { mountTreeDemo } from './_demo/tree-demo.js';\n\n    let mode: 'ancestors' | 'ancestorsAndDescendants' | 'leavesOnly' | 'strict' = 'ancestors';\n    let query = '';\n    const frame = document.createElement('div');\n    target.append(frame);\n    const build = () => {\n      frame.replaceChildren();\n      const { kit, demo } = mountTreeDemo(frame, { tree: { treeFilterMode: mode, defaultExpandedLevel: 1 } });\n      kit.setQuickFilter(query);\n      demo.input('Filter', { type: 'search', value: query }, (value) => {\n        query = value;\n        kit.setQuickFilter(value);\n      });\n      demo.select('Mode', [['ancestors', 'Ancestors'], ['ancestorsAndDescendants', 'Ancestors and descendants'], ['leavesOnly', 'Leaves only'], ['strict', 'Strict']], (value) => {\n        mode = value as typeof mode;\n        build();\n      });\n    };\n    build();";
+const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const createTree = () =>
+  ['Engineering', 'Sales', 'Support'].flatMap((department, d) => [
+    {
+      id: \`d\${d}\`,
+      parentId: undefined as string | undefined,
+      name: department,
+      owner: 'Ada',
+      size: 0,
+    },
+    ...[0, 1, 2].flatMap((t) => [
+      {
+        id: \`d\${d}t\${t}\`,
+        parentId: \`d\${d}\`,
+        name: \`\${department} team \${t + 1}\`,
+        owner: 'Bruno',
+        size: 0,
+      },
+      ...[0, 1, 2, 3].map((p) => ({
+        id: \`d\${d}t\${t}p\${p}\`,
+        parentId: \`d\${d}t\${t}\`,
+        name: \`Person \${d + 1}.\${t + 1}.\${p + 1}\`,
+        owner: ['Ada', 'Bruno', 'Celia', 'Diego'][p]!,
+        size: 1 + ((d * 7 + t * 5 + p * 3) % 17),
+      })),
+    ]),
+  ]);
+const treeColumns = [
+  { id: 'name', header: 'Name', width: 320 },
+  { id: 'owner', header: 'Owner', width: 160 },
+  { id: 'size', header: 'Size', width: 120, aggregate: 'sum' },
+];
+const toolbar = target.appendChild(document.createElement('div'));
+const addField = (label: string, control: HTMLElement) => {
+  const wrapper = toolbar.appendChild(document.createElement('label'));
+  wrapper.append(label + ' ', control);
+  return control;
+};
+const addInput = (
+  label: string,
+  attributes: Record<string, string>,
+  onInput: (value: string, box: HTMLInputElement) => void,
+) => {
+  const box = document.createElement('input');
+  for (const [name, value] of Object.entries(attributes))
+    box.setAttribute(name, value);
+  box.addEventListener('input', () => onInput(box.value, box));
+  addField(label, box);
+  return box;
+};
+const addSelect = (
+  label: string,
+  choices: readonly (readonly [string, string])[],
+  onChange: (value: string) => void,
+  initial?: string,
+) => {
+  const list = document.createElement('select');
+  for (const [value, text] of choices)
+    list.appendChild(
+      Object.assign(document.createElement('option'), {
+        value,
+        textContent: text,
+      }),
+    );
+  if (initial !== undefined) list.value = initial;
+  list.addEventListener('change', () => onChange(list.value));
+  addField(label, list);
+  return list;
+};
+let mode: 'ancestors' | 'ancestorsAndDescendants' | 'leavesOnly' | 'strict' =
+  'ancestors';
+let query = '';
+const frame = document.createElement('div');
+target.append(frame);
+const build = () => {
+  frame.replaceChildren();
+  const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+  Object.assign(warGrid, {
+    label: 'Organization',
+    rowData: createTree(),
+    columns: treeColumns,
+    treeData: {
+      getParentId: (row: any) => row.parentId,
+      treeFilterMode: mode,
+      defaultExpandedLevel: 1,
+    },
+  });
+  frame.append(warGrid);
+  warGrid.treeApi!.setQuickFilter(query);
+  addInput('Filter', { type: 'search', value: query }, (value) => {
+    query = value;
+    warGrid.treeApi!.setQuickFilter(value);
+  });
+  addSelect(
+    'Mode',
+    [
+      ['ancestors', 'Ancestors'],
+      ['ancestorsAndDescendants', 'Ancestors and descendants'],
+      ['leavesOnly', 'Leaves only'],
+      ['strict', 'Strict'],
+    ],
+    (value) => {
+      mode = value as typeof mode;
+      build();
+    },
+  );
+};
+build();
+`;
 
 export default {
   featureId: 'GRID-A17-F07',
@@ -35,13 +146,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     let mode:
       'ancestors' | 'ancestorsAndDescendants' | 'leavesOnly' | 'strict' =

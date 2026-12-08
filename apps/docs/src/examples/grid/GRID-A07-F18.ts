@@ -5,9 +5,138 @@ import {
   createPeopleGrid,
   mountGridDemo,
 } from './_demo/index.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { createColumnSummaries } from '@warlockcode/warui-core';\nimport { createPeople, createPeopleGrid, mountGridDemo } from './_demo/index.js';\n\n    const all = createPeople(300);\n    const grid = createPeopleGrid(300);\n    const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });\n    let rows = all;\n    const summaries = createColumnSummaries<(typeof all)[number]>({\n      getRows: () => rows,\n      getAllRows: () => all,\n      columns: [\n        { id: 'name', footerRenderer: ({ rows: shown }) => `${shown.length} people` },\n        { id: 'age', footerAggregate: 'avg', footerLabel: 'avg' },\n        { id: 'balance', footerAggregate: 'sum', footerLabel: 'sum', valueFormatter: (v) => usd.format(v as number) },\n        { id: 'active', footerRenderer: ({ rows: shown }) => `${shown.filter((p) => !p.active).length} inactive` },\n      ],\n    });\n    const demo = mountGridDemo(target, {\n      grid,\n      pinnedBottomRows: () => [{ footer: true } as never],\n      pinnedText: (_row, columnId) => summaries.text(columnId),\n    });\n    demo.input('Company contains', { type: 'search' }, (text) => {\n      rows = all.filter((p) => p.company.toLowerCase().includes(text.toLowerCase()));\n      grid.setRows(rows);\n    });";
+const snippet = `import {
+  createColumnSummaries,
+  createGrid,
+  defineWarGrid,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+function createPeople(count = 500) {
+  const names = [
+    'Ada Abbott',
+    'Bruno Castillo',
+    'Carmen Moreno',
+    'Diego Pinto',
+    'Elena Tanaka',
+    'Farid Okafor',
+  ];
+  const companies = [
+    'Acme Labs',
+    'Brightwave',
+    'Cobalt Systems',
+    'Dunmore',
+    'Evergreen Co',
+  ];
+  return Array.from({ length: count }, (_, id) => ({
+    id,
+    name: names[id % names.length]!,
+    age: 20 + ((id * 7) % 41),
+    gender: id % 2 ? 'male' : 'female',
+    company: companies[(id * 3) % companies.length]!,
+    registered: \`20\${10 + (id % 16)}-0\${1 + (id % 9)}-1\${id % 10}\`,
+    email: \`person\${id}@example.com\`,
+    phone: \`+1 555 \${String(1000 + id)}\`,
+    address: \`\${100 + id} Harbor Street\`,
+    balance: ((id * 7919) % 400000) / 100,
+    active: id % 3 !== 0,
+  }));
+}
+const peopleColumns = [
+  'id',
+  'name',
+  'age',
+  'gender',
+  'company',
+  'registered',
+  'email',
+  'phone',
+  'address',
+  'balance',
+  'active',
+].map((id) => ({
+  id,
+  field: id,
+  header: id[0]!.toUpperCase() + id.slice(1),
+  width: id === 'address' || id === 'email' ? 240 : 130,
+}));
+const createPeopleGrid = (count = 500, options: Record<string, unknown> = {}) =>
+  createGrid<any>({
+    getRowId: (row) => String(row.id),
+    defaultColDef: { sortable: true },
+    rows: createPeople(count),
+    columns: peopleColumns,
+    ...options,
+  });
+const toolbar = target.appendChild(document.createElement('div'));
+const addField = (label: string, control: HTMLElement) => {
+  const wrapper = toolbar.appendChild(document.createElement('label'));
+  wrapper.append(label + ' ', control);
+  return control;
+};
+const addInput = (
+  label: string,
+  attributes: Record<string, string>,
+  onInput: (value: string, box: HTMLInputElement) => void,
+) => {
+  const box = document.createElement('input');
+  for (const [name, value] of Object.entries(attributes))
+    box.setAttribute(name, value);
+  box.addEventListener('input', () => onInput(box.value, box));
+  addField(label, box);
+  return box;
+};
+const all = createPeople(300);
+const grid = createPeopleGrid(300);
+const usd = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+});
+let rows = all;
+const summaries = createColumnSummaries<(typeof all)[number]>({
+  getRows: () => rows,
+  getAllRows: () => all,
+  columns: [
+    {
+      id: 'name',
+      footerRenderer: ({ rows: shown }) => \`\${shown.length} people\`,
+    },
+    { id: 'age', footerAggregate: 'avg', footerLabel: 'avg' },
+    {
+      id: 'balance',
+      footerAggregate: 'sum',
+      footerLabel: 'sum',
+      valueFormatter: (v) => usd.format(v as number),
+    },
+    {
+      id: 'active',
+      footerRenderer: ({ rows: shown }) =>
+        \`\${shown.filter((p) => !p.active).length} inactive\`,
+    },
+  ],
+});
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  grid,
+  selectionMode: 'multiple',
+  label: 'People',
+  viewOptions: {
+    pinnedBottomRows: () => [{ footer: true } as never],
+    pinnedText: (_row, columnId) => summaries.text(columnId),
+  },
+});
+target.append(warGrid);
+addInput('Company contains', { type: 'search' }, (text) => {
+  rows = all.filter((p) =>
+    p.company.toLowerCase().includes(text.toLowerCase()),
+  );
+  grid.setRows(rows);
+});
+`;
 
 export default {
   featureId: 'GRID-A07-F18',
@@ -40,13 +169,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const all = createPeople(300);
     const grid = createPeopleGrid(300);

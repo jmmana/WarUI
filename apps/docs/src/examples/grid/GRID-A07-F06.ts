@@ -1,4 +1,8 @@
-import { createDateColumn, createGrid, type DateStyle } from '@warlockcode/warui-core';
+import {
+  createDateColumn,
+  createGrid,
+  type DateStyle,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountGridDemo } from './_demo/index.js';
 
@@ -109,7 +113,9 @@ export default {
       ...Array.from({ length: 496 }, (_, i) => ({
         event: `Job ${i + 5}`,
         at: new Date(Date.UTC(2024, 2, 11, 0, i * 7)).toISOString(),
-        day: new Date(Date.UTC(2024, 2, 11, 0, i * 7)).toISOString().slice(0, 10),
+        day: new Date(Date.UTC(2024, 2, 11, 0, i * 7))
+          .toISOString()
+          .slice(0, 10),
       })),
     ];
     const grid = createGrid<(typeof events)[number]>({

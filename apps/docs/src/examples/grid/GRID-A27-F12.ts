@@ -14,7 +14,12 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'ai.translate', description: 'Calls the adapter and validates its output through the command schemas.' },
+    {
+      kind: 'Function',
+      name: 'ai.translate',
+      description:
+        'Calls the adapter and validates its output through the command schemas.',
+    },
   ],
   sources: {
     html: source,
@@ -30,13 +35,59 @@ export default {
     void calls;
     void delay;
     void confirmations;
-    const { grid, kit } = createCommandDemo({ ai: { enabled: true, dataBoundary: { columns: ['name', 'age'] }, provider: { translate: (_p, signal) => new Promise((resolve, reject) => { signal.addEventListener('abort', () => reject(new Error('aborted'))); setTimeout(() => resolve({ commands: [{ op: 'sort', columns: [{ columnId: 'age', direction: 'asc' }] }, { op: 'dropEverything' }] }), delay); }) } } });
+    const { grid, kit } = createCommandDemo({
+      ai: {
+        enabled: true,
+        dataBoundary: { columns: ['name', 'age'] },
+        provider: {
+          translate: (_p, signal) =>
+            new Promise((resolve, reject) => {
+              signal.addEventListener('abort', () =>
+                reject(new Error('aborted')),
+              );
+              setTimeout(
+                () =>
+                  resolve({
+                    commands: [
+                      {
+                        op: 'sort',
+                        columns: [{ columnId: 'age', direction: 'asc' }],
+                      },
+                      { op: 'dropEverything' },
+                    ],
+                  }),
+                delay,
+              );
+            }),
+        },
+      },
+    });
     const demo = mountGridDemo(target, { grid });
     void pretty;
     const out = demo.code('Translated commands');
     const status = demo.output('Translation status', '', 'Adapter');
-    demo.select('Provider latency', [['0', 'instant'], ['200', '200 ms']], (v) => { delay = Number(v); });
-    demo.button('Translate prompt', async () => { const r = await kit.ai.translate('sort by age'); status.value = r.ok ? `${r.commands.length} accepted, ${r.rejected.length} rejected` : String(r.code); out.textContent = pretty(r.commands); });
-    demo.button('Translate twice quickly', async () => { const first = kit.ai.translate('a'); const second = kit.ai.translate('b'); const [a, b] = await Promise.all([first, second]); status.value = `first ${a.code ?? 'ok'}, second ${b.code ?? 'ok'}`; });
+    demo.select(
+      'Provider latency',
+      [
+        ['0', 'instant'],
+        ['200', '200 ms'],
+      ],
+      (v) => {
+        delay = Number(v);
+      },
+    );
+    demo.button('Translate prompt', async () => {
+      const r = await kit.ai.translate('sort by age');
+      status.value = r.ok
+        ? `${r.commands.length} accepted, ${r.rejected.length} rejected`
+        : String(r.code);
+      out.textContent = pretty(r.commands);
+    });
+    demo.button('Translate twice quickly', async () => {
+      const first = kit.ai.translate('a');
+      const second = kit.ai.translate('b');
+      const [a, b] = await Promise.all([first, second]);
+      status.value = `first ${a.code ?? 'ok'}, second ${b.code ?? 'ok'}`;
+    });
   },
 } satisfies Example;

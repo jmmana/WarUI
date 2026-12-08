@@ -25,14 +25,50 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'createExportMenu', type: '(grid, options?) => ExportMenu', description: 'Returns { element, open, close, update, destroy }.' },
-    { kind: 'Property', name: 'formats', type: 'string[]', description: 'Adapter ids to show, in order.' },
-    { kind: 'Property', name: 'showScope', type: 'boolean', description: 'Scope menuitemradio group.' },
-    { kind: 'Property', name: 'showImport', type: 'boolean', description: 'Import entry.' },
-    { kind: 'Property', name: 'showPrint', type: 'boolean', description: 'Print entry.' },
-    { kind: 'Property', name: 'renderItem', type: '(item, element) => void', description: 'Customizes each entry.' },
+    {
+      kind: 'Function',
+      name: 'createExportMenu',
+      type: '(grid, options?) => ExportMenu',
+      description: 'Returns { element, open, close, update, destroy }.',
+    },
+    {
+      kind: 'Property',
+      name: 'formats',
+      type: 'string[]',
+      description: 'Adapter ids to show, in order.',
+    },
+    {
+      kind: 'Property',
+      name: 'showScope',
+      type: 'boolean',
+      description: 'Scope menuitemradio group.',
+    },
+    {
+      kind: 'Property',
+      name: 'showImport',
+      type: 'boolean',
+      description: 'Import entry.',
+    },
+    {
+      kind: 'Property',
+      name: 'showPrint',
+      type: 'boolean',
+      description: 'Print entry.',
+    },
+    {
+      kind: 'Property',
+      name: 'renderItem',
+      type: '(item, element) => void',
+      description: 'Customizes each entry.',
+    },
   ],
-  sources: { html: source, react: source, angular: source, vue: source, blazor: source },
+  sources: {
+    html: source,
+    react: source,
+    angular: source,
+    vue: source,
+    blazor: source,
+  },
   render(target) {
     const grid = createPeopleGrid(500);
     const demo = mountGridDemo(target, { grid });
@@ -40,21 +76,27 @@ export default {
     const enabled = new Set(getExportAdapters().map((a) => a.id));
     const state = { showScope: true, showImport: true, showPrint: true };
     const formats = () =>
-      getExportAdapters().map((a) => a.id).filter((id) => enabled.has(id));
-    const menu: ExportMenu = createExportMenu(grid, {
-      ...state,
-      formats: formats(),
-      output: 'string',
-      onEvent(event) {
-        if (event.type === 'export')
-          result.textContent = `Exported ${event.rowCount} rows as ${event.format} (${event.scope}): ${event.fileName}`;
-        else if (event.type === 'import')
-          result.textContent = `Imported ${event.rows} rows from ${event.fileName}`;
-        else if (event.type === 'print')
-          result.textContent = `Printed scope ${event.scope}`;
-        else result.textContent = `Error: ${String(event.error)}`;
+      getExportAdapters()
+        .map((a) => a.id)
+        .filter((id) => enabled.has(id));
+    const menu: ExportMenu = createExportMenu(
+      grid,
+      {
+        ...state,
+        formats: formats(),
+        output: 'string',
+        onEvent(event) {
+          if (event.type === 'export')
+            result.textContent = `Exported ${event.rowCount} rows as ${event.format} (${event.scope}): ${event.fileName}`;
+          else if (event.type === 'import')
+            result.textContent = `Imported ${event.rows} rows from ${event.fileName}`;
+          else if (event.type === 'print')
+            result.textContent = `Printed scope ${event.scope}`;
+          else result.textContent = `Error: ${String(event.error)}`;
+        },
       },
-    }, target.ownerDocument);
+      target.ownerDocument,
+    );
     demo.toolbar.append(menu.element);
     for (const adapter of getExportAdapters())
       demo.toggle(`Format ${adapter.label}`, true, (on) => {
@@ -62,7 +104,9 @@ export default {
         else enabled.delete(adapter.id);
         menu.update({ formats: formats() });
       });
-    demo.toggle('Show scope submenu', true, (on) => menu.update({ showScope: on }));
+    demo.toggle('Show scope submenu', true, (on) =>
+      menu.update({ showScope: on }),
+    );
     demo.toggle('Show import', true, (on) => menu.update({ showImport: on }));
     demo.toggle('Show print', true, (on) => menu.update({ showPrint: on }));
     return () => {

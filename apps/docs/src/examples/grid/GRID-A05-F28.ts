@@ -14,7 +14,12 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'projectionToOData', description: 'Maps selectFields and expandRelations to $select and $expand.' },
+    {
+      kind: 'Function',
+      name: 'projectionToOData',
+      description:
+        'Maps selectFields and expandRelations to $select and $expand.',
+    },
   ],
   sources: {
     html: source,
@@ -38,17 +43,34 @@ export default {
         ...(forbidden ? [{ path: 'payroll', select: ['salary'] }] : []),
       ];
       try {
-        const o = projectionToOData({ selectFields: ['total'], keyFields: ['id'], allowedFields: ['id', 'total', 'status'], allowedRelations: ['customer', 'customer/address'], expandRelations });
-        query.textContent = Object.entries(o).map(([k, v]) => `${k}=${v}`).join('\n');
+        const o = projectionToOData({
+          selectFields: ['total'],
+          keyFields: ['id'],
+          allowedFields: ['id', 'total', 'status'],
+          allowedRelations: ['customer', 'customer/address'],
+          expandRelations,
+        });
+        query.textContent = Object.entries(o)
+          .map(([k, v]) => `${k}=${v}`)
+          .join('\n');
         status.value = 'Ready';
       } catch (e) {
         query.textContent = '';
         status.value = e instanceof TranslationError ? e.message : 'error';
       }
     };
-    demo.toggle('Select customer name', false, (on) => { customer = on; run(); });
-    demo.toggle('Add nested relation', false, (on) => { nested = on; run(); });
-    demo.toggle('Request forbidden relation', false, (on) => { forbidden = on; run(); });
+    demo.toggle('Select customer name', false, (on) => {
+      customer = on;
+      run();
+    });
+    demo.toggle('Add nested relation', false, (on) => {
+      nested = on;
+      run();
+    });
+    demo.toggle('Request forbidden relation', false, (on) => {
+      forbidden = on;
+      run();
+    });
     run();
   },
 } satisfies Example;

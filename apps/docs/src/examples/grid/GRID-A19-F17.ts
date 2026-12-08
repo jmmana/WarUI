@@ -1,9 +1,70 @@
 import { animateRowMoves } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountPageDemo, pageRows } from './_demo/page-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "let rows = pageRows.slice(0, 12);\nconst { demo } = mountPageDemo(target, { view: { getRows: () => rows } });\nconst moved = demo.output('Rows animated', '0');\ndemo.button('Shuffle', () => {\n  rows = [...rows].sort(() => Math.random() - 0.5);\n  moved.textContent = String(animateRowMoves(demo.view.gridElement, () => demo.refresh()));\n});";
+const snippet = `import {
+  animateRowMoves,
+  defineWarGrid,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const pageRows = Array.from({ length: 500 }, (_, i) => ({
+  id: i + 1,
+  subject: \`Ticket \${i + 1}\`,
+  owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
+  amount: (i * 7919) % 900,
+}));
+const pageColumns = [
+  { id: 'id', header: 'Id', field: 'id', width: 80 },
+  { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
+  { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
+  { id: 'amount', header: 'Amount', field: 'amount', width: 120 },
+];
+const panel = target.appendChild(document.createElement('div'));
+const addOutput = (label: string, initial = '', _title?: string) => {
+  const result = panel.appendChild(document.createElement('output'));
+  result.setAttribute('aria-label', label);
+  result.value = initial;
+  return result;
+};
+const toolbar = target.appendChild(document.createElement('div'));
+const addButton = (
+  label: string,
+  run: () => void,
+  _options?: { primary?: boolean; pressed?: boolean },
+) => {
+  const element = toolbar.appendChild(document.createElement('button'));
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', run);
+  return element;
+};
+let rows = pageRows.slice(0, 12);
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Tickets',
+  rowData: pageRows,
+  columns: pageColumns,
+  gridOptions: {
+    getRowId: (row: any) => row.id,
+    defaultColDef: { sortable: true },
+  },
+  viewOptions: {
+    getRows: () => rows,
+  },
+});
+target.append(warGrid);
+const moved = addOutput('Rows animated', '0');
+addButton('Shuffle', () => {
+  rows = [...rows].sort(() => Math.random() - 0.5);
+  moved.textContent = String(
+    animateRowMoves(warGrid.view!.gridElement, () => warGrid.refresh()),
+  );
+});
+`;
 
 export default {
   featureId: 'GRID-A19-F17',
@@ -26,13 +87,7 @@ export default {
       description: '',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     let rows = pageRows.slice(0, 12);
     const { demo } = mountPageDemo(target, { view: { getRows: () => rows } });

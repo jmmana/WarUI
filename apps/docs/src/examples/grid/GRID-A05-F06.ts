@@ -16,8 +16,16 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'validateGroupSpec', description: 'Checks type compatibility, aliases and date buckets.' },
-    { kind: 'Function', name: 'evaluateGroups', description: 'Reference evaluator with a dedicated null group.' },
+    {
+      kind: 'Function',
+      name: 'validateGroupSpec',
+      description: 'Checks type compatibility, aliases and date buckets.',
+    },
+    {
+      kind: 'Function',
+      name: 'evaluateGroups',
+      description: 'Reference evaluator with a dedicated null group.',
+    },
   ],
   sources: {
     html: source,
@@ -29,23 +37,71 @@ export default {
   render(target) {
     const grid = createPeopleGrid(500);
     const demo = mountGridDemo(target, { grid });
-    const fields = { company: 'text', age: 'number', registered: 'date', name: 'text' } as const;
+    const fields = {
+      company: 'text',
+      age: 'number',
+      registered: 'date',
+      name: 'text',
+    } as const;
     let fn: 'sum' | 'avg' | 'min' | 'max' | 'count' | 'countDistinct' = 'avg';
     let field = 'age';
     let bucket: 'month' | 'year' | undefined;
     const result = demo.output('Group result', '', 'Groups');
     const json = demo.code('AST group nodes');
     const run = () => {
-      const spec = { groupBy: [{ field: 'registered', ...(bucket && { dateBucket: bucket }) }], aggregates: [{ aggFn: fn, field, aggAlias: `${fn}_${field}` }] };
+      const spec = {
+        groupBy: [
+          { field: 'registered', ...(bucket && { dateBucket: bucket }) },
+        ],
+        aggregates: [{ aggFn: fn, field, aggAlias: `${fn}_${field}` }],
+      };
       const v = validateGroupSpec(spec, fields);
       json.textContent = JSON.stringify(spec, null, 2);
-      if (!v.ok || !v.spec) { result.value = `Invalid: ${v.issues[0]?.message ?? ''}`; return; }
-      const rows = grid.getVisibleRows().map((r) => ({ registered: String(r.registered ?? ''), age: Number(r.age) }));
+      if (!v.ok || !v.spec) {
+        result.value = `Invalid: ${v.issues[0]?.message ?? ''}`;
+        return;
+      }
+      const rows = grid
+        .getVisibleRows()
+        .map((r) => ({
+          registered: String(r.registered ?? ''),
+          age: Number(r.age),
+        }));
       result.value = `${evaluateGroups(rows as never, v.spec).length} groups`;
     };
-    demo.select('Aggregate function', ['sum', 'avg', 'min', 'max', 'count', 'countDistinct'].map((x) => [x, x] as [string, string]), (v) => { fn = v as typeof fn; run(); });
-    demo.select('Aggregate field', [['age', 'age'], ['name', 'name']], (v) => { field = v; run(); });
-    demo.select('Date bucket', [['', 'none'], ['month', 'month'], ['year', 'year']], (v) => { bucket = (v || undefined) as typeof bucket; run(); });
+    demo.select(
+      'Aggregate function',
+      ['sum', 'avg', 'min', 'max', 'count', 'countDistinct'].map(
+        (x) => [x, x] as [string, string],
+      ),
+      (v) => {
+        fn = v as typeof fn;
+        run();
+      },
+    );
+    demo.select(
+      'Aggregate field',
+      [
+        ['age', 'age'],
+        ['name', 'name'],
+      ],
+      (v) => {
+        field = v;
+        run();
+      },
+    );
+    demo.select(
+      'Date bucket',
+      [
+        ['', 'none'],
+        ['month', 'month'],
+        ['year', 'year'],
+      ],
+      (v) => {
+        bucket = (v || undefined) as typeof bucket;
+        run();
+      },
+    );
     run();
   },
 } satisfies Example;

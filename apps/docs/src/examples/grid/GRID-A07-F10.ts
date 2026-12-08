@@ -1,9 +1,48 @@
 import type { Example } from '../../lib/examples.js';
 import { renderImageCell } from '@warlockcode/warui-core';
 import { mountGridDemo } from './_demo/index.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { renderImageCell } from '@warlockcode/warui-core';\nimport { mountGridDemo } from './_demo/index.js';\n\n    const rows = Array.from({ length: 60 }, (_, i) => ({\n      id: i,\n      photo: i === 1 || i === 3 ? '/grid-demo/missing.svg' : `/grid-demo/${(i % 4) + 1}.svg`,\n      product: `Product ${i + 1}`,\n    }));\n    mountGridDemo(target, {\n      label: 'Products',\n      data: rows,\n      columns: [\n        { id: 'photo', field: 'photo', header: 'Photo', width: 90 },\n        { id: 'product', field: 'product', header: 'Product', width: 220 },\n      ],\n      rowHeight: () => 48,\n      renderCell(host, row, columnId) {\n        if (columnId !== 'photo') return false;\n        renderImageCell(host, row.photo, {\n          alt: row.product,\n          shape: 'rounded',\n          fallbackSrc: '/grid-demo/fallback.svg',\n        });\n        return true;\n      },\n    });";
+const snippet = `import {
+  defineWarGrid,
+  renderImageCell,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const rows = Array.from({ length: 60 }, (_, i) => ({
+  id: i,
+  photo:
+    i === 1 || i === 3
+      ? '/grid-demo/missing.svg'
+      : \`/grid-demo/\${(i % 4) + 1}.svg\`,
+  product: \`Product \${i + 1}\`,
+}));
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Products',
+  rowData: rows,
+  columns: [
+    { id: 'photo', field: 'photo', header: 'Photo', width: 90 },
+    { id: 'product', field: 'product', header: 'Product', width: 220 },
+  ],
+  selectionMode: 'multiple',
+  viewOptions: {
+    rowHeight: () => 48,
+    renderCell(host, row, columnId) {
+      if (columnId !== 'photo') return false;
+      renderImageCell(host, row.photo, {
+        alt: row.product,
+        shape: 'rounded',
+        fallbackSrc: '/grid-demo/fallback.svg',
+      });
+      return true;
+    },
+  },
+});
+target.append(warGrid);
+`;
 
 export default {
   featureId: 'GRID-A07-F10',
@@ -36,13 +75,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const rows = Array.from({ length: 60 }, (_, i) => ({
       id: i,

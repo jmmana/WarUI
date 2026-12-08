@@ -2,9 +2,84 @@ import type { Example } from '../../lib/examples.js';
 import { createRowGrouping } from '@warlockcode/warui-core';
 import { mountGridDemo } from './_demo/index.js';
 import { createSales, salesColumns } from './_demo/grouping-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { createRowGrouping } from '@warlockcode/warui-core';\nimport { mountGridDemo } from './_demo/index.js';\nimport { createSales, salesColumns } from './_demo/grouping-demo.js';\n\n    const rows = createSales();\n    const total = createRowGrouping({ rows, getRowId: (r) => String(r.id), columns: salesColumns });\n    const average = createRowGrouping({\n      rows,\n      getRowId: (r) => String(r.id),\n      columns: salesColumns.map((c) => (c.aggregate ? { ...c, aggregate: 'avg' } : c)),\n    });\n    mountGridDemo(target, {\n      label: 'Sales',\n      data: rows,\n      columns: salesColumns.map((c) => ({ id: c.id, field: c.id as 'region', header: c.header ?? c.id, width: 190 })),\n      pinnedBottomRows: () => [{ id: -1 } as never, { id: -2 } as never],\n      pinnedText(row, columnId) {\n        const isTotal = row.id === -1;\n        if (columnId === 'region') return isTotal ? 'Total' : 'Average';\n        const kit = isTotal ? total : average;\n        const value = kit.getGrandTotal()[columnId];\n        return value === undefined ? '' : kit.formatAggregate(columnId, value, { level: 0, path: [], count: rows.length });\n      },\n    });";
+const snippet = `import {
+  createRowGrouping,
+  defineWarGrid,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const createSales = (count = 240) =>
+  Array.from({ length: count }, (_, i) => {
+    const units = 1 + ((i * 7) % 23);
+    const price = 10 + ((i * 13) % 40);
+    return {
+      id: i,
+      region: ['North', 'South', 'East', 'West'][(i * 5) % 4]!,
+      rep: ['Ada', 'Bruno', 'Celia', 'Diego', 'Elena'][(i * 3) % 5]!,
+      product: ['Anvil', 'Bolt', 'Crate'][i % 3]!,
+      date: new Date(Date.UTC(2025, i % 18, 1 + (i % 27)))
+        .toISOString()
+        .slice(0, 10),
+      units,
+      price,
+      revenue: units * price,
+    };
+  });
+const salesColumns = [
+  { id: 'region', header: 'Region' },
+  { id: 'rep', header: 'Rep' },
+  { id: 'product', header: 'Product' },
+  { id: 'date', header: 'Date' },
+  { id: 'units', header: 'Units', aggregate: 'sum' },
+  { id: 'revenue', header: 'Revenue', aggregate: 'sum' },
+];
+const rows = createSales();
+const total = createRowGrouping({
+  rows,
+  getRowId: (r) => String(r.id),
+  columns: salesColumns,
+});
+const average = createRowGrouping({
+  rows,
+  getRowId: (r) => String(r.id),
+  columns: salesColumns.map((c) =>
+    c.aggregate ? { ...c, aggregate: 'avg' } : c,
+  ),
+});
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Sales',
+  rowData: rows,
+  columns: salesColumns.map((c) => ({
+    id: c.id,
+    field: c.id as 'region',
+    header: c.header ?? c.id,
+    width: 190,
+  })),
+  selectionMode: 'multiple',
+  viewOptions: {
+    pinnedBottomRows: () => [{ id: -1 } as never, { id: -2 } as never],
+    pinnedText(row, columnId) {
+      const isTotal = row.id === -1;
+      if (columnId === 'region') return isTotal ? 'Total' : 'Average';
+      const kit = isTotal ? total : average;
+      const value = kit.getGrandTotal()[columnId];
+      return value === undefined
+        ? ''
+        : kit.formatAggregate(columnId, value, {
+            level: 0,
+            path: [],
+            count: rows.length,
+          });
+    },
+  },
+});
+target.append(warGrid);
+`;
 
 export default {
   featureId: 'GRID-A16-F13',
@@ -37,13 +112,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const rows = createSales();
     const total = createRowGrouping({

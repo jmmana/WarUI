@@ -1,8 +1,75 @@
 import type { Example } from '../../lib/examples.js';
 import { mountFilterDemo } from './_demo/filter-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "const { filters, demo } = mountFilterDemo(target);\nfor (const [label, op] of [['Blank products', 'blank'], ['Not blank', 'notBlank']])\n  demo.button(label!, () => filters.setColumn('product', { field: 'product', type: 'text', op: op! }));\ndemo.button('Clear', () => filters.clear());";
+const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const filterRows = Array.from({ length: 300 }, (_, i) => ({
+  id: i + 1,
+  product:
+    [
+      'Monitor',
+      'Keyboard',
+      'Café grinder',
+      'Cable',
+      'Écran',
+      'Chair',
+      'Desk lamp',
+      '',
+      null,
+    ][(i * 5) % 9] ?? null,
+  category: ['Office', 'Hardware', 'Kitchen'][i % 3]!,
+  price: (i * 7919) % 500,
+  shipped: new Date(
+    Date.UTC(2024, i % 12, (i % 27) + 1, (i * 7) % 24),
+  ).toISOString(),
+}));
+const filterColumns = [
+  { id: 'id', header: 'Id', field: 'id', width: 70 },
+  { id: 'product', header: 'Product', field: 'product', width: 180 },
+  { id: 'category', header: 'Category', field: 'category', width: 130 },
+  { id: 'price', header: 'Price', field: 'price', width: 110 },
+  { id: 'shipped', header: 'Shipped (UTC)', field: 'shipped', width: 220 },
+];
+const toolbar = target.appendChild(document.createElement('div'));
+const addButton = (
+  label: string,
+  run: () => void,
+  _options?: { primary?: boolean; pressed?: boolean },
+) => {
+  const element = toolbar.appendChild(document.createElement('button'));
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', run);
+  return element;
+};
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Products',
+  rowData: filterRows,
+  columns: filterColumns,
+  gridOptions: {
+    getRowId: (row: any) => row.id,
+    defaultColDef: { sortable: true },
+  },
+  filters: {},
+});
+target.append(warGrid);
+for (const [label, op] of [
+  ['Blank products', 'blank'],
+  ['Not blank', 'notBlank'],
+])
+  addButton(label!, () =>
+    warGrid.filterApi!.setColumn('product', {
+      field: 'product',
+      type: 'text',
+      op: op!,
+    }),
+  );
+addButton('Clear', () => warGrid.filterApi!.clear());
+`;
 
 export default {
   featureId: 'GRID-A10-F05',
@@ -25,13 +92,7 @@ export default {
       description: 'null, undefined, NaN or spaces.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const { filters, demo } = mountFilterDemo(target);
     for (const [label, op] of [

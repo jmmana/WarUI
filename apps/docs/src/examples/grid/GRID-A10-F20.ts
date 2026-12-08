@@ -1,9 +1,103 @@
 import { parseQuickSyntax } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountFilterDemo } from './_demo/filter-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "let draw = () => {};\nconst { filters, demo } = mountFilterDemo(target, { onChange: () => draw() });\nconst bar = demo.box('Active filters');\ndraw = () =>\n  bar.replaceChildren(\n    ...filters.getChips().map((chip) => {\n      const button = document.createElement('button');\n      button.type = 'button';\n      button.className = 'wgd-btn';\n      button.textContent = `${chip.label} ×`;\n      button.setAttribute('aria-label', `Remove filter ${chip.label}`);\n      button.addEventListener('click', () => filters.removeChip(chip.key));\n      return button;\n    }),\n  );\nconst add = () => {\n  filters.setColumn('price', parseQuickSyntax('price', 'number', '>100'));\n  filters.setQuick('office');\n};\ndemo.button('Add filters', add);\ndemo.button('Clear all', () => filters.clear());\nadd();";
+const snippet = `import {
+  defineWarGrid,
+  parseQuickSyntax,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const filterRows = Array.from({ length: 300 }, (_, i) => ({
+  id: i + 1,
+  product:
+    [
+      'Monitor',
+      'Keyboard',
+      'Café grinder',
+      'Cable',
+      'Écran',
+      'Chair',
+      'Desk lamp',
+      '',
+      null,
+    ][(i * 5) % 9] ?? null,
+  category: ['Office', 'Hardware', 'Kitchen'][i % 3]!,
+  price: (i * 7919) % 500,
+  shipped: new Date(
+    Date.UTC(2024, i % 12, (i % 27) + 1, (i * 7) % 24),
+  ).toISOString(),
+}));
+const filterColumns = [
+  { id: 'id', header: 'Id', field: 'id', width: 70 },
+  { id: 'product', header: 'Product', field: 'product', width: 180 },
+  { id: 'category', header: 'Category', field: 'category', width: 130 },
+  { id: 'price', header: 'Price', field: 'price', width: 110 },
+  { id: 'shipped', header: 'Shipped (UTC)', field: 'shipped', width: 220 },
+];
+const panel = target.appendChild(document.createElement('div'));
+const addBox = (title: string) => {
+  const section = panel.appendChild(document.createElement('section'));
+  section.setAttribute('aria-label', title);
+  section.appendChild(document.createElement('h3')).textContent = title;
+  return section;
+};
+const toolbar = target.appendChild(document.createElement('div'));
+const addButton = (
+  label: string,
+  run: () => void,
+  _options?: { primary?: boolean; pressed?: boolean },
+) => {
+  const element = toolbar.appendChild(document.createElement('button'));
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', run);
+  return element;
+};
+let draw = () => {};
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Products',
+  rowData: filterRows,
+  columns: filterColumns,
+  gridOptions: {
+    getRowId: (row: any) => row.id,
+    defaultColDef: { sortable: true },
+  },
+  filters: {
+    onChange: () => draw(),
+  },
+});
+target.append(warGrid);
+const bar = addBox('Active filters');
+draw = () =>
+  bar.replaceChildren(
+    ...warGrid.filterApi!.getChips().map((chip) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'wgd-btn';
+      button.textContent = \`\${chip.label} ×\`;
+      button.setAttribute('aria-label', \`Remove filter \${chip.label}\`);
+      button.addEventListener('click', () =>
+        warGrid.filterApi!.removeChip(chip.key),
+      );
+      return button;
+    }),
+  );
+const add = () => {
+  warGrid.filterApi!.setColumn(
+    'price',
+    parseQuickSyntax('price', 'number', '>100'),
+  );
+  warGrid.filterApi!.setQuick('office');
+};
+addButton('Add filters', add);
+addButton('Clear all', () => warGrid.filterApi!.clear());
+add();
+`;
 
 export default {
   featureId: 'GRID-A10-F20',
@@ -23,13 +117,7 @@ export default {
     { kind: 'Method', name: 'removeChip', description: 'Removes one.' },
     { kind: 'Method', name: 'clear', description: 'Removes all.' },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     let draw = () => {};
     const { filters, demo } = mountFilterDemo(target, {

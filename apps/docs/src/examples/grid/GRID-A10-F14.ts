@@ -1,9 +1,113 @@
 import { calendarDay } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountFilterDemo, filterRows } from './_demo/filter-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "const options = { timeZone: 'UTC' };\nconst { filters, demo, redraw } = mountFilterDemo(target, options);\nconst shown = demo.output('First shipment day', '');\nconst show = () => (shown.textContent = `${calendarDay(filterRows[0]!.shipped, options.timeZone)} in ${options.timeZone}`);\nfilters.setColumn('shipped', { field: 'shipped', type: 'date', op: 'before', value: '2024-01-15' });\ndemo.select('Time zone', [['UTC', 'UTC'], ['Asia/Tokyo', 'Tokyo'], ['America/Los_Angeles', 'Los Angeles']], (value) => {\n  options.timeZone = value;\n  // Evaluation options are read on every pass.\n  redraw();\n  show();\n});\nshow();";
+const snippet = `import {
+  calendarDay,
+  defineWarGrid,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const filterRows = Array.from({ length: 300 }, (_, i) => ({
+  id: i + 1,
+  product:
+    [
+      'Monitor',
+      'Keyboard',
+      'Café grinder',
+      'Cable',
+      'Écran',
+      'Chair',
+      'Desk lamp',
+      '',
+      null,
+    ][(i * 5) % 9] ?? null,
+  category: ['Office', 'Hardware', 'Kitchen'][i % 3]!,
+  price: (i * 7919) % 500,
+  shipped: new Date(
+    Date.UTC(2024, i % 12, (i % 27) + 1, (i * 7) % 24),
+  ).toISOString(),
+}));
+const filterColumns = [
+  { id: 'id', header: 'Id', field: 'id', width: 70 },
+  { id: 'product', header: 'Product', field: 'product', width: 180 },
+  { id: 'category', header: 'Category', field: 'category', width: 130 },
+  { id: 'price', header: 'Price', field: 'price', width: 110 },
+  { id: 'shipped', header: 'Shipped (UTC)', field: 'shipped', width: 220 },
+];
+const panel = target.appendChild(document.createElement('div'));
+const addOutput = (label: string, initial = '', _title?: string) => {
+  const result = panel.appendChild(document.createElement('output'));
+  result.setAttribute('aria-label', label);
+  result.value = initial;
+  return result;
+};
+const toolbar = target.appendChild(document.createElement('div'));
+const addField = (label: string, control: HTMLElement) => {
+  const wrapper = toolbar.appendChild(document.createElement('label'));
+  wrapper.append(label + ' ', control);
+  return control;
+};
+const addSelect = (
+  label: string,
+  choices: readonly (readonly [string, string])[],
+  onChange: (value: string) => void,
+  initial?: string,
+) => {
+  const list = document.createElement('select');
+  for (const [value, text] of choices)
+    list.appendChild(
+      Object.assign(document.createElement('option'), {
+        value,
+        textContent: text,
+      }),
+    );
+  if (initial !== undefined) list.value = initial;
+  list.addEventListener('change', () => onChange(list.value));
+  addField(label, list);
+  return list;
+};
+const options = { timeZone: 'UTC' };
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Products',
+  rowData: filterRows,
+  columns: filterColumns,
+  gridOptions: {
+    getRowId: (row: any) => row.id,
+    defaultColDef: { sortable: true },
+  },
+  filters: options,
+});
+target.append(warGrid);
+const shown = addOutput('First shipment day', '');
+const show = () =>
+  (shown.textContent = \`\${calendarDay(filterRows[0]!.shipped, options.timeZone)} in \${options.timeZone}\`);
+warGrid.filterApi!.setColumn('shipped', {
+  field: 'shipped',
+  type: 'date',
+  op: 'before',
+  value: '2024-01-15',
+});
+addSelect(
+  'Time zone',
+  [
+    ['UTC', 'UTC'],
+    ['Asia/Tokyo', 'Tokyo'],
+    ['America/Los_Angeles', 'Los Angeles'],
+  ],
+  (value) => {
+    options.timeZone = value;
+    // Evaluation options are read on every pass.
+    warGrid.refresh();
+    show();
+  },
+);
+show();
+`;
 
 export default {
   featureId: 'GRID-A10-F14',
@@ -26,13 +130,7 @@ export default {
       description: 'YYYY-MM-DD in a zone.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const options = { timeZone: 'UTC' };
     const { filters, demo, redraw } = mountFilterDemo(target, options);

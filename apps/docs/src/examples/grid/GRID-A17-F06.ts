@@ -1,8 +1,84 @@
 import type { Example } from '../../lib/examples.js';
 import { mountTreeDemo } from './_demo/tree-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { mountTreeDemo } from './_demo/tree-demo.js';\n\n    let fail = false;\n    const { demo } = mountTreeDemo(target, {\n      tree: {\n        rows: ['Documents', 'Pictures', 'Empty'].map((name) => ({ id: name, name, owner: 'Ada', size: 0, folder: true })),\n        defaultExpandedLevel: 1,\n        isRowExpandable: (row) => row.folder === true,\n        loadChildren: (row) =>\n          new Promise((resolve, reject) =>\n            setTimeout(() => {\n              log?.add(`loadChildren(${row.name})`);\n              if (fail) {\n                fail = false;\n                reject(new Error('offline'));\n              } else\n                resolve(row.name === 'Empty' ? [] : [1, 2, 3].map((n) => ({ id: `${row.id}/${n}`, name: `${row.name} file ${n}`, owner: 'Bruno', size: n * 4 })));\n            }, 300),\n          ),\n      },\n    });\n    const log = demo.log('Requests');\n    demo.button('Fail the next request', () => (fail = true));";
+const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const treeColumns = [
+  { id: 'name', header: 'Name', width: 320 },
+  { id: 'owner', header: 'Owner', width: 160 },
+  { id: 'size', header: 'Size', width: 120, aggregate: 'sum' },
+];
+const panel = target.appendChild(document.createElement('div'));
+const addLog = (label = 'Event log', _title?: string) => {
+  const list = panel.appendChild(document.createElement('ol'));
+  list.setAttribute('aria-label', label);
+  return {
+    element: list,
+    add: (message: string) =>
+      (list.appendChild(document.createElement('li')).textContent = message),
+    clear: () => list.replaceChildren(),
+    get size() {
+      return list.children.length;
+    },
+  };
+};
+const toolbar = target.appendChild(document.createElement('div'));
+const addButton = (
+  label: string,
+  run: () => void,
+  _options?: { primary?: boolean; pressed?: boolean },
+) => {
+  const element = toolbar.appendChild(document.createElement('button'));
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', run);
+  return element;
+};
+let fail = false;
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Organization',
+  rowData: ['Documents', 'Pictures', 'Empty'].map((name) => ({
+    id: name,
+    name,
+    owner: 'Ada',
+    size: 0,
+    folder: true,
+  })),
+  columns: treeColumns,
+  treeData: {
+    getParentId: (row: any) => row.parentId,
+    defaultExpandedLevel: 1,
+    isRowExpandable: (row) => row.folder === true,
+    loadChildren: (row) =>
+      new Promise((resolve, reject) =>
+        setTimeout(() => {
+          log?.add(\`loadChildren(\${row.name})\`);
+          if (fail) {
+            fail = false;
+            reject(new Error('offline'));
+          } else
+            resolve(
+              row.name === 'Empty'
+                ? []
+                : [1, 2, 3].map((n) => ({
+                    id: \`\${row.id}/\${n}\`,
+                    name: \`\${row.name} file \${n}\`,
+                    owner: 'Bruno',
+                    size: n * 4,
+                  })),
+            );
+        }, 300),
+      ),
+  },
+});
+target.append(warGrid);
+const log = addLog('Requests');
+addButton('Fail the next request', () => (fail = true));
+`;
 
 export default {
   featureId: 'GRID-A17-F06',
@@ -35,13 +111,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     let fail = false;
     const { demo } = mountTreeDemo(target, {

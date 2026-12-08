@@ -1,8 +1,77 @@
 import type { Example } from '../../lib/examples.js';
 import { createTree, mountTreeDemo } from './_demo/tree-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { createTree, mountTreeDemo } from './_demo/tree-demo.js';\n\n    const { kit, demo } = mountTreeDemo(target, { checkboxes: true });\n    let round = 0;\n    demo.button('Refresh all data', () => {\n      round++;\n      kit.setRows(createTree().map((row) => ({ ...row, name: `${row.name} v${round}` })));\n    });\n    demo.button('Remove first team', () => kit.applyTransaction({ remove: ['d0t0'] }));";
+const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const createTree = () =>
+  ['Engineering', 'Sales', 'Support'].flatMap((department, d) => [
+    {
+      id: \`d\${d}\`,
+      parentId: undefined as string | undefined,
+      name: department,
+      owner: 'Ada',
+      size: 0,
+    },
+    ...[0, 1, 2].flatMap((t) => [
+      {
+        id: \`d\${d}t\${t}\`,
+        parentId: \`d\${d}\`,
+        name: \`\${department} team \${t + 1}\`,
+        owner: 'Bruno',
+        size: 0,
+      },
+      ...[0, 1, 2, 3].map((p) => ({
+        id: \`d\${d}t\${t}p\${p}\`,
+        parentId: \`d\${d}t\${t}\`,
+        name: \`Person \${d + 1}.\${t + 1}.\${p + 1}\`,
+        owner: ['Ada', 'Bruno', 'Celia', 'Diego'][p]!,
+        size: 1 + ((d * 7 + t * 5 + p * 3) % 17),
+      })),
+    ]),
+  ]);
+const treeColumns = [
+  { id: 'name', header: 'Name', width: 320 },
+  { id: 'owner', header: 'Owner', width: 160 },
+  { id: 'size', header: 'Size', width: 120, aggregate: 'sum' },
+];
+const toolbar = target.appendChild(document.createElement('div'));
+const addButton = (
+  label: string,
+  run: () => void,
+  _options?: { primary?: boolean; pressed?: boolean },
+) => {
+  const element = toolbar.appendChild(document.createElement('button'));
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', run);
+  return element;
+};
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Organization',
+  rowData: createTree(),
+  columns: treeColumns,
+  treeData: {
+    getParentId: (row: any) => row.parentId,
+    defaultExpandedLevel: 2,
+    checkboxes: true,
+  },
+});
+target.append(warGrid);
+let round = 0;
+addButton('Refresh all data', () => {
+  round++;
+  warGrid.treeApi!.setRows(
+    createTree().map((row) => ({ ...row, name: \`\${row.name} v\${round}\` })),
+  );
+});
+addButton('Remove first team', () =>
+  warGrid.treeApi!.applyTransaction({ remove: ['d0t0'] }),
+);
+`;
 
 export default {
   featureId: 'GRID-A17-F16',
@@ -35,13 +104,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const { kit, demo } = mountTreeDemo(target, { checkboxes: true });
     let round = 0;

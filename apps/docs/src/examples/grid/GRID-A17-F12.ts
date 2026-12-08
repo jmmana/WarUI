@@ -1,8 +1,79 @@
 import type { Example } from '../../lib/examples.js';
 import { mountTreeDemo } from './_demo/tree-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { mountTreeDemo } from './_demo/tree-demo.js';\n\n    mountTreeDemo(target, {\n      detail: {\n        maxHeight: 180,\n        render(container, { rowId, resized }) {\n          const list = document.createElement('ul');\n          const count = 1 + (rowId.length % 5);\n          for (let i = 0; i < count; i++) list.append(Object.assign(document.createElement('li'), { textContent: `Note ${i + 1} of ${rowId}` }));\n          const add = document.createElement('button');\n          add.type = 'button';\n          add.textContent = 'Add a note';\n          add.addEventListener('click', () => {\n            list.append(Object.assign(document.createElement('li'), { textContent: 'New note' }));\n            resized();\n          });\n          container.append(list, add);\n        },\n      },\n    });";
+const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const createTree = () =>
+  ['Engineering', 'Sales', 'Support'].flatMap((department, d) => [
+    {
+      id: \`d\${d}\`,
+      parentId: undefined as string | undefined,
+      name: department,
+      owner: 'Ada',
+      size: 0,
+    },
+    ...[0, 1, 2].flatMap((t) => [
+      {
+        id: \`d\${d}t\${t}\`,
+        parentId: \`d\${d}\`,
+        name: \`\${department} team \${t + 1}\`,
+        owner: 'Bruno',
+        size: 0,
+      },
+      ...[0, 1, 2, 3].map((p) => ({
+        id: \`d\${d}t\${t}p\${p}\`,
+        parentId: \`d\${d}t\${t}\`,
+        name: \`Person \${d + 1}.\${t + 1}.\${p + 1}\`,
+        owner: ['Ada', 'Bruno', 'Celia', 'Diego'][p]!,
+        size: 1 + ((d * 7 + t * 5 + p * 3) % 17),
+      })),
+    ]),
+  ]);
+const treeColumns = [
+  { id: 'name', header: 'Name', width: 320 },
+  { id: 'owner', header: 'Owner', width: 160 },
+  { id: 'size', header: 'Size', width: 120, aggregate: 'sum' },
+];
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Organization',
+  rowData: createTree(),
+  columns: treeColumns,
+  treeData: {
+    getParentId: (row: any) => row.parentId,
+    defaultExpandedLevel: 2,
+  },
+  detail: {
+    maxHeight: 180,
+    render(container, { rowId, resized }) {
+      const list = document.createElement('ul');
+      const count = 1 + (rowId.length % 5);
+      for (let i = 0; i < count; i++)
+        list.append(
+          Object.assign(document.createElement('li'), {
+            textContent: \`Note \${i + 1} of \${rowId}\`,
+          }),
+        );
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.textContent = 'Add a note';
+      add.addEventListener('click', () => {
+        list.append(
+          Object.assign(document.createElement('li'), {
+            textContent: 'New note',
+          }),
+        );
+        resized();
+      });
+      container.append(list, add);
+    },
+  },
+});
+target.append(warGrid);
+`;
 
 export default {
   featureId: 'GRID-A17-F12',
@@ -35,13 +106,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     mountTreeDemo(target, {
       detail: {

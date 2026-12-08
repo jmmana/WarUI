@@ -106,7 +106,11 @@ export default {
     });
     const counter = demo.output('Selection count', '0 selected', 'Selection');
     demo.stat('Modifier', selection.getModifierLabel());
-    demo.output('Modifier label', `Modifier: ${selection.getModifierLabel()}`, 'Modifier');
+    demo.output(
+      'Modifier label',
+      `Modifier: ${selection.getModifierLabel()}`,
+      'Modifier',
+    );
     const update = () => {
       counter.value = `${selection.getSelectedCount()} selected`;
       demo.refresh();

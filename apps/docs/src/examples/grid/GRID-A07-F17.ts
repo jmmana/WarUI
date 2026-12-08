@@ -4,9 +4,123 @@ import {
   type HeaderRenderer,
 } from '@warlockcode/warui-core';
 import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { createHeaderTemplates } from '@warlockcode/warui-core';\nimport { createPeopleGrid, mountGridDemo } from './_demo/index.js';\n\n    const grid = createPeopleGrid(200);\n    grid.setColumnWidth('age', 190);\n    grid.setColumnWidth('balance', 200);\n    let say = (_text: string) => {};\n    const header = (subtitle: string): HeaderRenderer => (host, props) => {\n      const title = document.createElement('strong');\n      title.textContent = props.header + (props.sortState ? ` (${props.sortState})` : '');\n      const small = document.createElement('small');\n      small.textContent = ` ${subtitle} `;\n      const button = document.createElement('button');\n      button.type = 'button';\n      button.textContent = 'i';\n      button.dataset.warNoSort = '';\n      button.setAttribute('aria-label', `About ${props.header}`);\n      button.addEventListener('click', () => say(`${props.header}: ${subtitle}`));\n      host.append(title, small, button);\n    };\n    const templates = createHeaderTemplates({\n      renderers: { age: header('years'), balance: header('USD') },\n      getHeader: (id) => grid.getColumns().find((c) => c.id === id)?.header ?? id,\n      getSort: (id) => grid.getSortModel().find((s) => s.columnId === id)?.direction ?? null,\n      toggleSort: (id) => grid.toggleSort(id),\n    });\n    const demo = mountGridDemo(target, {\n      grid,\n      decorateHeader: (cell, columnId) => void templates(cell, columnId),\n    });\n    const out = demo.output('Header info', 'Press an info button');\n    say = (text) => {\n      out.value = text;\n    };";
+const snippet = `import {
+  createGrid,
+  createHeaderTemplates,
+  defineWarGrid,
+  type HeaderRenderer,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+function createPeople(count = 500) {
+  const names = [
+    'Ada Abbott',
+    'Bruno Castillo',
+    'Carmen Moreno',
+    'Diego Pinto',
+    'Elena Tanaka',
+    'Farid Okafor',
+  ];
+  const companies = [
+    'Acme Labs',
+    'Brightwave',
+    'Cobalt Systems',
+    'Dunmore',
+    'Evergreen Co',
+  ];
+  return Array.from({ length: count }, (_, id) => ({
+    id,
+    name: names[id % names.length]!,
+    age: 20 + ((id * 7) % 41),
+    gender: id % 2 ? 'male' : 'female',
+    company: companies[(id * 3) % companies.length]!,
+    registered: \`20\${10 + (id % 16)}-0\${1 + (id % 9)}-1\${id % 10}\`,
+    email: \`person\${id}@example.com\`,
+    phone: \`+1 555 \${String(1000 + id)}\`,
+    address: \`\${100 + id} Harbor Street\`,
+    balance: ((id * 7919) % 400000) / 100,
+    active: id % 3 !== 0,
+  }));
+}
+const peopleColumns = [
+  'id',
+  'name',
+  'age',
+  'gender',
+  'company',
+  'registered',
+  'email',
+  'phone',
+  'address',
+  'balance',
+  'active',
+].map((id) => ({
+  id,
+  field: id,
+  header: id[0]!.toUpperCase() + id.slice(1),
+  width: id === 'address' || id === 'email' ? 240 : 130,
+}));
+const createPeopleGrid = (count = 500, options: Record<string, unknown> = {}) =>
+  createGrid<any>({
+    getRowId: (row) => String(row.id),
+    defaultColDef: { sortable: true },
+    rows: createPeople(count),
+    columns: peopleColumns,
+    ...options,
+  });
+const panel = target.appendChild(document.createElement('div'));
+const addOutput = (label: string, initial = '', _title?: string) => {
+  const result = panel.appendChild(document.createElement('output'));
+  result.setAttribute('aria-label', label);
+  result.value = initial;
+  return result;
+};
+const grid = createPeopleGrid(200);
+grid.setColumnWidth('age', 190);
+grid.setColumnWidth('balance', 200);
+let say = (_text: string) => {};
+const header =
+  (subtitle: string): HeaderRenderer =>
+  (host, props) => {
+    const title = document.createElement('strong');
+    title.textContent =
+      props.header + (props.sortState ? \` (\${props.sortState})\` : '');
+    const small = document.createElement('small');
+    small.textContent = \` \${subtitle} \`;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'i';
+    button.dataset.warNoSort = '';
+    button.setAttribute('aria-label', \`About \${props.header}\`);
+    button.addEventListener('click', () => say(\`\${props.header}: \${subtitle}\`));
+    host.append(title, small, button);
+  };
+const templates = createHeaderTemplates({
+  renderers: { age: header('years'), balance: header('USD') },
+  getHeader: (id) => grid.getColumns().find((c) => c.id === id)?.header ?? id,
+  getSort: (id) =>
+    grid.getSortModel().find((s) => s.columnId === id)?.direction ?? null,
+  toggleSort: (id) => grid.toggleSort(id),
+});
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  grid,
+  selectionMode: 'multiple',
+  label: 'People',
+  viewOptions: {
+    decorateHeader: (cell, columnId) => void templates(cell, columnId),
+  },
+});
+target.append(warGrid);
+const out = addOutput('Header info', 'Press an info button');
+say = (text) => {
+  out.value = text;
+};
+`;
 
 export default {
   featureId: 'GRID-A07-F17',
@@ -39,13 +153,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const grid = createPeopleGrid(200);
     grid.setColumnWidth('age', 190);

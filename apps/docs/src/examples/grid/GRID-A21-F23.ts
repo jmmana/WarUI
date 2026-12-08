@@ -1,7 +1,12 @@
 import { mountStateInspector } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountGridDemo } from './_demo/index.js';
-import { createDemoKit, createStateGrid, createDemoBridges, type FilterModelHolder } from './_demo/state-demo.js';
+import {
+  createDemoKit,
+  createStateGrid,
+  createDemoBridges,
+  type FilterModelHolder,
+} from './_demo/state-demo.js';
 
 const source = `mountStateInspector(container, kit, { redact: policy });`;
 
@@ -15,9 +20,21 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'mountStateInspector', description: 'Inspector with export, preview and apply controls.' },
-    { kind: 'Function', name: 'exportStateFile', description: 'Exports envelope plus checksum.' },
-    { kind: 'Function', name: 'importStateFile', description: 'Preview mode changes nothing until confirmed.' },
+    {
+      kind: 'Function',
+      name: 'mountStateInspector',
+      description: 'Inspector with export, preview and apply controls.',
+    },
+    {
+      kind: 'Function',
+      name: 'exportStateFile',
+      description: 'Exports envelope plus checksum.',
+    },
+    {
+      kind: 'Function',
+      name: 'importStateFile',
+      description: 'Preview mode changes nothing until confirmed.',
+    },
   ],
   sources: {
     html: source,
@@ -35,6 +52,8 @@ export default {
     const kit = createDemoKit(grid, holder, { bridges: kitBridges.bridges });
     void kit;
     const host = demo.box('State inspector');
-    mountStateInspector(host, kit, { redact: { sensitiveColumns: ['balance'], redactFilterValues: 'remove' } });
+    mountStateInspector(host, kit, {
+      redact: { sensitiveColumns: ['balance'], redactFilterValues: 'remove' },
+    });
   },
 } satisfies Example;

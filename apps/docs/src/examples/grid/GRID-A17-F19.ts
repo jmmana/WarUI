@@ -1,8 +1,66 @@
 import type { Example } from '../../lib/examples.js';
 import { mountTreeDemo } from './_demo/tree-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { mountTreeDemo } from './_demo/tree-demo.js';\n\n    mountTreeDemo(target, {\n      detail: {\n        focusMode: 'manual',\n        height: 110,\n        render(container, { rowId }) {\n          for (const label of ['Comment', 'Follow up']) {\n            const input = document.createElement('input');\n            input.setAttribute('aria-label', `${label} for ${rowId}`);\n            input.placeholder = label;\n            container.append(input, ' ');\n          }\n        },\n      },\n    });";
+const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const createTree = () =>
+  ['Engineering', 'Sales', 'Support'].flatMap((department, d) => [
+    {
+      id: \`d\${d}\`,
+      parentId: undefined as string | undefined,
+      name: department,
+      owner: 'Ada',
+      size: 0,
+    },
+    ...[0, 1, 2].flatMap((t) => [
+      {
+        id: \`d\${d}t\${t}\`,
+        parentId: \`d\${d}\`,
+        name: \`\${department} team \${t + 1}\`,
+        owner: 'Bruno',
+        size: 0,
+      },
+      ...[0, 1, 2, 3].map((p) => ({
+        id: \`d\${d}t\${t}p\${p}\`,
+        parentId: \`d\${d}t\${t}\`,
+        name: \`Person \${d + 1}.\${t + 1}.\${p + 1}\`,
+        owner: ['Ada', 'Bruno', 'Celia', 'Diego'][p]!,
+        size: 1 + ((d * 7 + t * 5 + p * 3) % 17),
+      })),
+    ]),
+  ]);
+const treeColumns = [
+  { id: 'name', header: 'Name', width: 320 },
+  { id: 'owner', header: 'Owner', width: 160 },
+  { id: 'size', header: 'Size', width: 120, aggregate: 'sum' },
+];
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Organization',
+  rowData: createTree(),
+  columns: treeColumns,
+  treeData: {
+    getParentId: (row: any) => row.parentId,
+    defaultExpandedLevel: 2,
+  },
+  detail: {
+    focusMode: 'manual',
+    height: 110,
+    render(container, { rowId }) {
+      for (const label of ['Comment', 'Follow up']) {
+        const input = document.createElement('input');
+        input.setAttribute('aria-label', \`\${label} for \${rowId}\`);
+        input.placeholder = label;
+        container.append(input, ' ');
+      }
+    },
+  },
+});
+target.append(warGrid);
+`;
 
 export default {
   featureId: 'GRID-A17-F19',
@@ -35,13 +93,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     mountTreeDemo(target, {
       detail: {

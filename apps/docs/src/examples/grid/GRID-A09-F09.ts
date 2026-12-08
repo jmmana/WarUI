@@ -1,9 +1,124 @@
 import { createRowSorter } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountSortDemo, sortSamples, sortColumns } from './_demo/sort-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "const options = { sortLocale: 'en' };\nconst { sort, demo } = mountSortDemo(target, sortSamples, sortColumns, options);\nsort.sortColumn('name');\ndemo.select('Locale', [['en', 'English'], ['sv', 'Swedish']], (value) => {\n  options.sortLocale = value;\n  const live = createRowSorter<(typeof sortSamples)[number]>((row) => row.name, options);\n  demo.output('First and last', '', 'Order').textContent = [...new Set(live(sortSamples, [{ columnId: 'name', direction: 'asc' }]).map((r) => r.name).filter(Boolean))].join(' < ');\n});";
+const snippet = `import {
+  createGrid,
+  createRowSorter,
+  createSortController,
+  defineWarGrid,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const sortSamples = Array.from({ length: 120 }, (_, i) => ({
+  id: i + 1,
+  name:
+    ['Åsa', 'Zoe', 'Émile', 'adam', 'Örjan', 'Noah', '', null][(i * 3) % 8] ??
+    null,
+  file: \`file\${(i * 37) % 120}\`,
+  amount: i % 11 === 5 ? NaN : (i * 7919) % 500,
+  due: new Date(2024, (i * 5) % 12, ((i * 11) % 27) + 1),
+  done: i % 3 === 0,
+  priority: ['High', 'Low', 'Medium'][i % 3]!,
+}));
+const sortColumns = [
+  { id: 'id', header: 'Id', field: 'id', width: 70 },
+  { id: 'name', header: 'Name', field: 'name' },
+  { id: 'file', header: 'File', field: 'file' },
+  { id: 'amount', header: 'Amount', field: 'amount' },
+  {
+    id: 'due',
+    header: 'Due',
+    field: 'due',
+    valueFormatter: (value: unknown) =>
+      (value as Date).toLocaleDateString('en', {
+        month: 'short',
+        year: 'numeric',
+      }),
+  },
+  { id: 'done', header: 'Done', field: 'done', width: 90 },
+  { id: 'priority', header: 'Priority', field: 'priority' },
+];
+const toolbar = target.appendChild(document.createElement('div'));
+const addField = (label: string, control: HTMLElement) => {
+  const wrapper = toolbar.appendChild(document.createElement('label'));
+  wrapper.append(label + ' ', control);
+  return control;
+};
+const addSelect = (
+  label: string,
+  choices: readonly (readonly [string, string])[],
+  onChange: (value: string) => void,
+  initial?: string,
+) => {
+  const list = document.createElement('select');
+  for (const [value, text] of choices)
+    list.appendChild(
+      Object.assign(document.createElement('option'), {
+        value,
+        textContent: text,
+      }),
+    );
+  if (initial !== undefined) list.value = initial;
+  list.addEventListener('change', () => onChange(list.value));
+  addField(label, list);
+  return list;
+};
+const panel = target.appendChild(document.createElement('div'));
+const addOutput = (label: string, initial = '', _title?: string) => {
+  const result = panel.appendChild(document.createElement('output'));
+  result.setAttribute('aria-label', label);
+  result.value = initial;
+  return result;
+};
+const options = { sortLocale: 'en' };
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+const sortGrid = createGrid({
+  manualSorting: true,
+  maxSortKeys: 6,
+  defaultColDef: { sortable: true },
+  rows: sortSamples,
+  columns: sortColumns,
+  getRowId: (row: any) => row.id,
+});
+const sort = createSortController(sortGrid, {
+  ...options,
+  onSortChanged: () => warGrid.refresh(),
+});
+Object.assign(warGrid, {
+  label: 'Rows',
+  grid: sortGrid,
+  viewOptions: {
+    getRows: () => sort.rows(),
+  },
+});
+target.append(warGrid);
+sort.sortColumn('name');
+addSelect(
+  'Locale',
+  [
+    ['en', 'English'],
+    ['sv', 'Swedish'],
+  ],
+  (value) => {
+    options.sortLocale = value;
+    const live = createRowSorter<(typeof sortSamples)[number]>(
+      (row) => row.name,
+      options,
+    );
+    addOutput('First and last', '', 'Order').textContent = [
+      ...new Set(
+        live(sortSamples, [{ columnId: 'name', direction: 'asc' }])
+          .map((r) => r.name)
+          .filter(Boolean),
+      ),
+    ].join(' < ');
+  },
+);
+`;
 
 export default {
   featureId: 'GRID-A09-F09',
@@ -26,13 +141,7 @@ export default {
       description: 'Intl.Collator options.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const options = { sortLocale: 'en' };
     const { sort, demo } = mountSortDemo(

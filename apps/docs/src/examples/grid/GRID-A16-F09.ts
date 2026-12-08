@@ -1,8 +1,76 @@
 import type { Example } from '../../lib/examples.js';
 import { mountGroupingDemo } from './_demo/grouping-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { mountGroupingDemo } from './_demo/grouping-demo.js';\n\n    const { kit } = mountGroupingDemo(target, {\n      grouping: {\n        groupBy: ['region'],\n        columns: [\n          { id: 'region', header: 'Region' },\n          { id: 'date', header: 'Date', aggregate: 'last', aggregateLabel: 'last' },\n          { id: 'rep', header: 'Rep', aggregate: 'first', aggregateLabel: 'first' },\n          { id: 'units', header: 'Units', aggregate: 'first', aggregateLabel: 'opening' },\n          { id: 'revenue', header: 'Revenue', aggregate: 'last', aggregateLabel: 'closing' },\n        ],\n      },\n    });\n    kit.setSort([{ columnId: 'date', direction: 'asc' }]);";
+const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const createSales = (count = 240) =>
+  Array.from({ length: count }, (_, i) => {
+    const units = 1 + ((i * 7) % 23);
+    const price = 10 + ((i * 13) % 40);
+    return {
+      id: i,
+      region: ['North', 'South', 'East', 'West'][(i * 5) % 4]!,
+      rep: ['Ada', 'Bruno', 'Celia', 'Diego', 'Elena'][(i * 3) % 5]!,
+      product: ['Anvil', 'Bolt', 'Crate'][i % 3]!,
+      date: new Date(Date.UTC(2025, i % 18, 1 + (i % 27)))
+        .toISOString()
+        .slice(0, 10),
+      units,
+      price,
+      revenue: units * price,
+    };
+  });
+const salesColumns = [
+  { id: 'region', header: 'Region' },
+  { id: 'rep', header: 'Rep' },
+  { id: 'product', header: 'Product' },
+  { id: 'date', header: 'Date' },
+  { id: 'units', header: 'Units', aggregate: 'sum' },
+  { id: 'revenue', header: 'Revenue', aggregate: 'sum' },
+];
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+Object.assign(warGrid, {
+  label: 'Sales',
+  rowData: createSales(),
+  columns: salesColumns,
+  grouping: {
+    defaultExpanded: 1,
+    groupBy: ['region'],
+    columns: [
+      { id: 'region', header: 'Region' },
+      {
+        id: 'date',
+        header: 'Date',
+        aggregate: 'last',
+        aggregateLabel: 'last',
+      },
+      {
+        id: 'rep',
+        header: 'Rep',
+        aggregate: 'first',
+        aggregateLabel: 'first',
+      },
+      {
+        id: 'units',
+        header: 'Units',
+        aggregate: 'first',
+        aggregateLabel: 'opening',
+      },
+      {
+        id: 'revenue',
+        header: 'Revenue',
+        aggregate: 'last',
+        aggregateLabel: 'closing',
+      },
+    ],
+  },
+});
+target.append(warGrid);
+warGrid.groupingApi!.setSort([{ columnId: 'date', direction: 'asc' }]);
+`;
 
 export default {
   featureId: 'GRID-A16-F09',
@@ -25,13 +93,7 @@ export default {
       description: 'Specified surface; shown here with the headless kit.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const { kit } = mountGroupingDemo(target, {
       grouping: {
