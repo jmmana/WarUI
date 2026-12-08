@@ -127,20 +127,22 @@ export const inputGroupStyles = css`
     border: 1px solid var(--_border);
     border-radius: var(--_radius);
   }
-  [part='group'] > * + * {
+  [part='group'] > :not(slot) ~ :not(slot) {
     border-inline-start: var(
       --war-input-group-divider,
       1px solid var(--_border)
     );
   }
-  :host([no-dividers]) [part='group'] > * + * {
+  :host([no-dividers]) [part='group'] > :not(slot) ~ :not(slot) {
     border-inline-start: 0;
   }
-  [part='group'] > :first-child {
+  [part='group'] > :first-child,
+  [part='group'] > slot:first-child + * {
     border-start-start-radius: var(--_radius);
     border-end-start-radius: var(--_radius);
   }
-  [part='group'] > :last-child {
+  [part='group'] > :last-child,
+  [part='group'] > :has(+ slot:last-child) {
     border-start-end-radius: var(--_radius);
     border-end-end-radius: var(--_radius);
   }
@@ -220,8 +222,8 @@ export const inputGroupStyles = css`
     flex-direction: column;
     --_radius: var(--war-input-group-radius, 0.4rem);
   }
-  :host([orientation='vertical']) [part='group'] > * + *,
-  :host([data-narrow]) [part='group'] > * + * {
+  :host([orientation='vertical']) [part='group'] > :not(slot) ~ :not(slot),
+  :host([data-narrow]) [part='group'] > :not(slot) ~ :not(slot) {
     border-inline-start: 0;
     border-block-start: var(
       --war-input-group-divider,
