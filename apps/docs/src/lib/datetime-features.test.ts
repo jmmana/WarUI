@@ -420,11 +420,11 @@ const checks: Record<string, (c: Ctx) => Promise<void> | void> = {
   'DATE-A20-F13': async (c) => {
     c.el.formDisabledCallback(true);
     await c.settle();
-    expect(c.el.disabled).toBe(true);
+    expect(c.$<HTMLInputElement>('input').disabled).toBe(true);
     expect(await c.sent()).toBe('sent: ');
     c.el.formDisabledCallback(false);
     await c.settle();
-    expect(c.el.disabled).toBe(false);
+    expect(c.$<HTMLInputElement>('input').disabled).toBe(false);
   },
   'DATE-A20-F14': async (c) => {
     await c.click('2024-03-20');

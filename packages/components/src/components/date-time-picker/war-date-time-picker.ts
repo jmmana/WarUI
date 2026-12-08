@@ -1097,14 +1097,10 @@ export class WarDateTimePicker extends WarElement {
   }
 
   formDisabledCallback(disabled: boolean): void {
-    // A fieldset must be able to hand the control back when it is enabled again.
-    if (disabled && !this.disabled) {
-      this.formDisabled = true;
-      this.disabled = true;
-    } else if (!disabled && this.formDisabled) {
-      this.formDisabled = false;
-      this.disabled = false;
-    }
+    // Kept apart from `disabled`: reflecting it would keep the control disabled for good.
+    this.formDisabled = disabled;
+    this.requestUpdate();
+    this.syncForm();
   }
 
   /** Calendar days (`yyyy-mm-dd`) that cannot be chosen. */
@@ -1611,8 +1607,12 @@ export class WarDateTimePicker extends WarElement {
     return this.renderRoot.querySelector<HTMLInputElement>('[part=input]');
   }
 
+  private get off(): boolean {
+    return this.disabled || this.formDisabled;
+  }
+
   private get locked(): boolean {
-    return this.disabled || this.readonly;
+    return this.off || this.readonly;
   }
 
   private refresh(): void {
@@ -2335,11 +2335,7 @@ export class WarDateTimePicker extends WarElement {
     const range =
       this.selection === 'range' ? (this.rangeValue ?? EMPTY_RANGE) : undefined;
     const empty = range ? !range.start : model.isEmpty;
-    if (
-      this.disabled ||
-      this.name === '' ||
-      (empty && this.emptySubmit === 'omit')
-    )
+    if (this.off || this.name === '' || (empty && this.emptySubmit === 'omit'))
       internals.setFormValue(null);
     else if (this.serializeForm)
       internals.setFormValue(
@@ -2822,7 +2818,7 @@ export class WarDateTimePicker extends WarElement {
 
   private readonly onSegmentKey = (event: KeyboardEvent): void => {
     const e = this.ensureEditor();
-    if (!e || this.disabled) return;
+    if (!e || this.off) return;
     const index = Number((event.currentTarget as HTMLElement).dataset['index']);
     if (!Number.isNaN(index) && e.active !== index) e.focus(index);
     const key = event.key;
@@ -3006,7 +3002,7 @@ export class WarDateTimePicker extends WarElement {
 
   private readonly onKeydown = (event: KeyboardEvent): void => {
     const model = this.model;
-    if (this.disabled || !model) return;
+    if (this.off || !model) return;
     const editable = !this.locked && this.inputEditable && this.allowTyping;
     const opens =
       !this.readonly &&
@@ -3017,6 +3013,7 @@ export class WarDateTimePicker extends WarElement {
         : !editable && (event.key === 'Enter' || event.key === ' '));
     if (opens) {
       event.preventDefault();
+      this.pendingFocus = true;
       this.show();
       return;
     }
@@ -3056,7 +3053,7 @@ export class WarDateTimePicker extends WarElement {
   };
 
   private readonly onInputClick = (): void => {
-    if (this.openOnInputClick && !this.readonly && !this.disabled) this.show();
+    if (this.openOnInputClick && !this.readonly && !this.off) this.show();
   };
 
   private readonly onClear = (): void => {
@@ -4084,14 +4081,14 @@ export class WarDateTimePicker extends WarElement {
           data-kind=${ifDefined(s.kind)}
           ?data-active=${active}
           ?data-empty=${value === undefined}
-          tabindex=${tabbable && !this.disabled ? '0' : '-1'}
+          tabindex=${tabbable && !this.off ? '0' : '-1'}
           aria-label=${this.segmentName(s.kind)}
           aria-valuemin=${s.min}
           aria-valuemax=${s.max}
           aria-valuenow=${ifDefined(value)}
           aria-valuetext=${aria}
           aria-readonly=${ifDefined(editable ? undefined : 'true')}
-          aria-disabled=${ifDefined(this.disabled ? 'true' : undefined)}
+          aria-disabled=${ifDefined(this.off ? 'true' : undefined)}
           @keydown=${this.onSegmentKey}
           @focus=${() => {
             if (e.active !== i) {
@@ -4164,7 +4161,7 @@ export class WarDateTimePicker extends WarElement {
             aria-label=${ifDefined(this.label || undefined)}
             aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
             .value=${this.nativeValue(model?.displayMs ?? null)}
-            ?disabled=${this.disabled}
+            ?disabled=${this.off}
             ?readonly=${this.readonly}
             @change=${this.onNativeChange}
           />`
@@ -4182,7 +4179,7 @@ export class WarDateTimePicker extends WarElement {
             aria-describedby=${ifDefined(describedBy)}
             placeholder=${this.placeholder === 'auto' ? this.autoPlaceholder() : this.placeholder}
             .value=${text}
-            ?disabled=${this.disabled}
+            ?disabled=${this.off}
             ?readonly=${this.readonly || !this.allowTyping || !this.inputEditable}
             @input=${this.onInput}
             @keydown=${this.onKeydown}
@@ -4237,7 +4234,7 @@ export class WarDateTimePicker extends WarElement {
                 aria-haspopup="dialog"
                 aria-expanded=${this.open ? 'true' : 'false'}
                 aria-controls=${panelId}
-                ?disabled=${this.disabled || this.readonly}
+                ?disabled=${this.off || this.readonly}
                 @click=${() => {
                   this.pendingFocus = !this.open;
                   this.toggle();
