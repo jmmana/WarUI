@@ -9,6 +9,8 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarSidebarAction,
+  WarSidebarChangeDetail,
   WarSidebarItem,
   WarSidebarNavigateDetail,
   WarSidebarToggleDetail,
@@ -24,7 +26,89 @@ type NativeElement = HTMLElement & {
   overlay?: boolean;
   open?: boolean;
   breakpoint?: number;
-  narrow?: boolean;
+  expanded?: readonly string[];
+  accordion?: boolean;
+  collapsibleGroups?: boolean;
+  controlled?: boolean;
+  closable?: boolean;
+  closed?: boolean;
+  hoverExpand?: boolean;
+  hoverDelay?: number;
+  pinnable?: boolean;
+  pinned?: boolean;
+  resizable?: boolean;
+  width?: number;
+  minWidth?: number;
+  maxWidth?: number;
+  side?: 'start' | 'end';
+  motion?: 'auto' | 'reduce' | 'full';
+  duration?: number;
+  shortcut?: string;
+  autoCollapse?: number;
+  resizeMode?: 'viewport' | 'container';
+  persistKey?: string;
+  position?: 'static' | 'sticky' | 'fixed';
+  mobileMode?: 'drawer' | 'bottom';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  size?: 'small' | 'medium' | 'large';
+  variant?: 'bordered' | 'filled' | 'transparent';
+  theme?: '' | 'high-contrast';
+  wrap?: boolean;
+  scrollIndicators?: boolean;
+  priority?: number;
+  minContentWidth?: number;
+  searchable?: boolean;
+  query?: string;
+  workspaces?: readonly WarSidebarAction[] | undefined;
+  workspace?: string;
+  permissions?: readonly string[] | undefined;
+  quickActions?: readonly WarSidebarAction[] | undefined;
+  itemActions?: readonly WarSidebarAction[] | undefined;
+  favorites?: boolean;
+  recentLimit?: number;
+  adaptive?: boolean;
+  sortable?: boolean;
+  customizable?: boolean;
+  editing?: boolean;
+  notifications?:
+    | readonly { id: string; text: string; href?: string; read?: boolean }[]
+    | undefined;
+  helpHref?: string;
+  tour?: readonly { item: string; text: string }[] | undefined;
+  promoDismissible?: boolean;
+  tagFilter?: boolean;
+  tag?: string;
+  dirty?: boolean;
+  beforeNavigate?:
+    ((item: WarSidebarItem) => boolean | Promise<boolean>) | undefined;
+  loadChildren?:
+    ((item: WarSidebarItem) => Promise<readonly WarSidebarItem[]>) | undefined;
+  itemTemplate?:
+    | ((
+        item: WarSidebarItem,
+        state: { active: boolean; collapsed: boolean },
+      ) => unknown)
+    | undefined;
+  data?: unknown;
+  adapter?: ((data: unknown) => readonly WarSidebarItem[]) | undefined;
+  configVersion?: number;
+  loading?: boolean;
+  error?: string;
+  virtual?: boolean;
+  messages?: Readonly<Record<string, string>> | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  numberingSystem?: string;
+  maxBadge?: number;
+  dateFormat?: Intl.DateTimeFormatOptions | 'relative' | undefined;
+  timeZone?: string;
+  calendar?: string;
+  sortLabels?: boolean;
+  maxLabel?: number;
+  pseudoLocale?: boolean;
+  writing?: '' | 'vertical';
+  announce?: 'off' | 'polite' | 'assertive';
+  textAlternative?: boolean;
+  clock?: (() => number) | undefined;
 };
 
 @Component({
@@ -37,10 +121,21 @@ type NativeElement = HTMLElement & {
       #control
       (war-navigate)="handleonNavigate($event)"
       (war-toggle)="handleonToggle($event)"
+      (war-expand)="handleonExpand($event)"
+      (war-active-change)="handleonActiveChange($event)"
+      (war-action)="handleonAction($event)"
+      (war-change)="handleonChange($event)"
+      (war-resize)="handleonResize($event)"
+      (war-error)="handleonError($event)"
+      (war-retry)="handleonRetry($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='header']"></ng-content>
       <ng-content select="[slot='footer']"></ng-content>
+      <ng-content select="[slot='promo']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
+      <ng-content select="[slot='error']"></ng-content>
+      <ng-content select="[slot='loading']"></ng-content>
     </war-sidebar>
   `,
 })
@@ -54,9 +149,108 @@ export class WarSidebar {
   readonly overlay = input<boolean>();
   readonly open = input<boolean>();
   readonly breakpoint = input<number>();
-  readonly narrow = input<boolean>();
+  readonly expanded = input<readonly string[]>();
+  readonly accordion = input<boolean>();
+  readonly collapsibleGroups = input<boolean>();
+  readonly controlled = input<boolean>();
+  readonly closable = input<boolean>();
+  readonly closed = input<boolean>();
+  readonly hoverExpand = input<boolean>();
+  readonly hoverDelay = input<number>();
+  readonly pinnable = input<boolean>();
+  readonly pinned = input<boolean>();
+  readonly resizable = input<boolean>();
+  readonly width = input<number>();
+  readonly minWidth = input<number>();
+  readonly maxWidth = input<number>();
+  readonly side = input<'start' | 'end'>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly duration = input<number>();
+  readonly shortcut = input<string>();
+  readonly autoCollapse = input<number>();
+  readonly resizeMode = input<'viewport' | 'container'>();
+  readonly persistKey = input<string>();
+  readonly position = input<'static' | 'sticky' | 'fixed'>();
+  readonly mobileMode = input<'drawer' | 'bottom'>();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly size = input<'small' | 'medium' | 'large'>();
+  readonly variant = input<'bordered' | 'filled' | 'transparent'>();
+  readonly theme = input<'' | 'high-contrast'>();
+  readonly wrap = input<boolean>();
+  readonly scrollIndicators = input<boolean>();
+  readonly priority = input<number>();
+  readonly minContentWidth = input<number>();
+  readonly searchable = input<boolean>();
+  readonly query = input<string>();
+  readonly workspaces = input<readonly WarSidebarAction[] | undefined>();
+  readonly workspace = input<string>();
+  readonly permissions = input<readonly string[] | undefined>();
+  readonly quickActions = input<readonly WarSidebarAction[] | undefined>();
+  readonly itemActions = input<readonly WarSidebarAction[] | undefined>();
+  readonly favorites = input<boolean>();
+  readonly recentLimit = input<number>();
+  readonly adaptive = input<boolean>();
+  readonly sortable = input<boolean>();
+  readonly customizable = input<boolean>();
+  readonly editing = input<boolean>();
+  readonly notifications = input<
+    | readonly { id: string; text: string; href?: string; read?: boolean }[]
+    | undefined
+  >();
+  readonly helpHref = input<string>();
+  readonly tour = input<
+    readonly { item: string; text: string }[] | undefined
+  >();
+  readonly promoDismissible = input<boolean>();
+  readonly tagFilter = input<boolean>();
+  readonly tag = input<string>();
+  readonly dirty = input<boolean>();
+  readonly beforeNavigate = input<
+    ((item: WarSidebarItem) => boolean | Promise<boolean>) | undefined
+  >();
+  readonly loadChildren = input<
+    ((item: WarSidebarItem) => Promise<readonly WarSidebarItem[]>) | undefined
+  >();
+  readonly itemTemplate = input<
+    | ((
+        item: WarSidebarItem,
+        state: { active: boolean; collapsed: boolean },
+      ) => unknown)
+    | undefined
+  >();
+  readonly data = input<unknown>();
+  readonly adapter = input<
+    ((data: unknown) => readonly WarSidebarItem[]) | undefined
+  >();
+  readonly configVersion = input<number>();
+  readonly loading = input<boolean>();
+  readonly error = input<string>();
+  readonly virtual = input<boolean>();
+  readonly messages = input<Readonly<Record<string, string>> | undefined>();
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly numberingSystem = input<string>();
+  readonly maxBadge = input<number>();
+  readonly dateFormat = input<
+    Intl.DateTimeFormatOptions | 'relative' | undefined
+  >();
+  readonly timeZone = input<string>();
+  readonly calendar = input<string>();
+  readonly sortLabels = input<boolean>();
+  readonly maxLabel = input<number>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writing = input<'' | 'vertical'>();
+  readonly announce = input<'off' | 'polite' | 'assertive'>();
+  readonly textAlternative = input<boolean>();
+  readonly clock = input<(() => number) | undefined>();
   readonly navigate = output<CustomEvent<WarSidebarNavigateDetail>>();
   readonly toggle = output<CustomEvent<WarSidebarToggleDetail>>();
+  readonly expand = output<CustomEvent<WarSidebarChangeDetail>>();
+  readonly activeChange = output<CustomEvent<WarSidebarChangeDetail>>();
+  readonly action = output<CustomEvent<WarSidebarChangeDetail>>();
+  readonly change = output<CustomEvent<WarSidebarChangeDetail>>();
+  readonly resize = output<CustomEvent<WarSidebarChangeDetail>>();
+  readonly errorEvent = output<CustomEvent<WarSidebarChangeDetail>>();
+  readonly retry = output<CustomEvent<WarSidebarChangeDetail>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -82,8 +276,160 @@ export class WarSidebar {
       if (open !== undefined) control.open = open;
       const breakpoint = this.breakpoint();
       if (breakpoint !== undefined) control.breakpoint = breakpoint;
-      const narrow = this.narrow();
-      if (narrow !== undefined) control.narrow = narrow;
+      const expanded = this.expanded();
+      if (expanded !== undefined) control.expanded = expanded;
+      const accordion = this.accordion();
+      if (accordion !== undefined) control.accordion = accordion;
+      const collapsibleGroups = this.collapsibleGroups();
+      if (collapsibleGroups !== undefined)
+        control.collapsibleGroups = collapsibleGroups;
+      const controlled = this.controlled();
+      if (controlled !== undefined) control.controlled = controlled;
+      const closable = this.closable();
+      if (closable !== undefined) control.closable = closable;
+      const closed = this.closed();
+      if (closed !== undefined) control.closed = closed;
+      const hoverExpand = this.hoverExpand();
+      if (hoverExpand !== undefined) control.hoverExpand = hoverExpand;
+      const hoverDelay = this.hoverDelay();
+      if (hoverDelay !== undefined) control.hoverDelay = hoverDelay;
+      const pinnable = this.pinnable();
+      if (pinnable !== undefined) control.pinnable = pinnable;
+      const pinned = this.pinned();
+      if (pinned !== undefined) control.pinned = pinned;
+      const resizable = this.resizable();
+      if (resizable !== undefined) control.resizable = resizable;
+      const width = this.width();
+      if (width !== undefined) control.width = width;
+      const minWidth = this.minWidth();
+      if (minWidth !== undefined) control.minWidth = minWidth;
+      const maxWidth = this.maxWidth();
+      if (maxWidth !== undefined) control.maxWidth = maxWidth;
+      const side = this.side();
+      if (side !== undefined) control.side = side;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const duration = this.duration();
+      if (duration !== undefined) control.duration = duration;
+      const shortcut = this.shortcut();
+      if (shortcut !== undefined) control.shortcut = shortcut;
+      const autoCollapse = this.autoCollapse();
+      if (autoCollapse !== undefined) control.autoCollapse = autoCollapse;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const position = this.position();
+      if (position !== undefined) control.position = position;
+      const mobileMode = this.mobileMode();
+      if (mobileMode !== undefined) control.mobileMode = mobileMode;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const wrap = this.wrap();
+      if (wrap !== undefined) control.wrap = wrap;
+      const scrollIndicators = this.scrollIndicators();
+      if (scrollIndicators !== undefined)
+        control.scrollIndicators = scrollIndicators;
+      const priority = this.priority();
+      if (priority !== undefined) control.priority = priority;
+      const minContentWidth = this.minContentWidth();
+      if (minContentWidth !== undefined)
+        control.minContentWidth = minContentWidth;
+      const searchable = this.searchable();
+      if (searchable !== undefined) control.searchable = searchable;
+      const query = this.query();
+      if (query !== undefined) control.query = query;
+      const workspaces = this.workspaces();
+      if (workspaces !== undefined) control.workspaces = workspaces;
+      const workspace = this.workspace();
+      if (workspace !== undefined) control.workspace = workspace;
+      const permissions = this.permissions();
+      if (permissions !== undefined) control.permissions = permissions;
+      const quickActions = this.quickActions();
+      if (quickActions !== undefined) control.quickActions = quickActions;
+      const itemActions = this.itemActions();
+      if (itemActions !== undefined) control.itemActions = itemActions;
+      const favorites = this.favorites();
+      if (favorites !== undefined) control.favorites = favorites;
+      const recentLimit = this.recentLimit();
+      if (recentLimit !== undefined) control.recentLimit = recentLimit;
+      const adaptive = this.adaptive();
+      if (adaptive !== undefined) control.adaptive = adaptive;
+      const sortable = this.sortable();
+      if (sortable !== undefined) control.sortable = sortable;
+      const customizable = this.customizable();
+      if (customizable !== undefined) control.customizable = customizable;
+      const editing = this.editing();
+      if (editing !== undefined) control.editing = editing;
+      const notifications = this.notifications();
+      if (notifications !== undefined) control.notifications = notifications;
+      const helpHref = this.helpHref();
+      if (helpHref !== undefined) control.helpHref = helpHref;
+      const tour = this.tour();
+      if (tour !== undefined) control.tour = tour;
+      const promoDismissible = this.promoDismissible();
+      if (promoDismissible !== undefined)
+        control.promoDismissible = promoDismissible;
+      const tagFilter = this.tagFilter();
+      if (tagFilter !== undefined) control.tagFilter = tagFilter;
+      const tag = this.tag();
+      if (tag !== undefined) control.tag = tag;
+      const dirty = this.dirty();
+      if (dirty !== undefined) control.dirty = dirty;
+      const beforeNavigate = this.beforeNavigate();
+      if (beforeNavigate !== undefined) control.beforeNavigate = beforeNavigate;
+      const loadChildren = this.loadChildren();
+      if (loadChildren !== undefined) control.loadChildren = loadChildren;
+      const itemTemplate = this.itemTemplate();
+      if (itemTemplate !== undefined) control.itemTemplate = itemTemplate;
+      const data = this.data();
+      if (data !== undefined) control.data = data;
+      const adapter = this.adapter();
+      if (adapter !== undefined) control.adapter = adapter;
+      const configVersion = this.configVersion();
+      if (configVersion !== undefined) control.configVersion = configVersion;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const error = this.error();
+      if (error !== undefined) control.error = error;
+      const virtual = this.virtual();
+      if (virtual !== undefined) control.virtual = virtual;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const maxBadge = this.maxBadge();
+      if (maxBadge !== undefined) control.maxBadge = maxBadge;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const sortLabels = this.sortLabels();
+      if (sortLabels !== undefined) control.sortLabels = sortLabels;
+      const maxLabel = this.maxLabel();
+      if (maxLabel !== undefined) control.maxLabel = maxLabel;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writing = this.writing();
+      if (writing !== undefined) control.writing = writing;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
     });
   }
 
@@ -97,5 +443,47 @@ export class WarSidebar {
     const customEvent = event as CustomEvent<WarSidebarToggleDetail>;
 
     this.toggle.emit(customEvent);
+  }
+
+  protected handleonExpand(event: Event): void {
+    const customEvent = event as CustomEvent<WarSidebarChangeDetail>;
+
+    this.expand.emit(customEvent);
+  }
+
+  protected handleonActiveChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarSidebarChangeDetail>;
+
+    this.activeChange.emit(customEvent);
+  }
+
+  protected handleonAction(event: Event): void {
+    const customEvent = event as CustomEvent<WarSidebarChangeDetail>;
+
+    this.action.emit(customEvent);
+  }
+
+  protected handleonChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarSidebarChangeDetail>;
+
+    this.change.emit(customEvent);
+  }
+
+  protected handleonResize(event: Event): void {
+    const customEvent = event as CustomEvent<WarSidebarChangeDetail>;
+
+    this.resize.emit(customEvent);
+  }
+
+  protected handleonError(event: Event): void {
+    const customEvent = event as CustomEvent<WarSidebarChangeDetail>;
+
+    this.errorEvent.emit(customEvent);
+  }
+
+  protected handleonRetry(event: Event): void {
+    const customEvent = event as CustomEvent<WarSidebarChangeDetail>;
+
+    this.retry.emit(customEvent);
   }
 }
