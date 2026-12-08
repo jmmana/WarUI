@@ -31,6 +31,17 @@ export interface NumericStats {
   rejected: number;
 }
 
+/** Typed events of WarNumericTextBox, keyed by event name. */
+export interface WarNumericEventMap {
+  'war-change': CustomEvent<WarNumericChangeDetail>;
+  'war-commit': CustomEvent<WarNumericChangeDetail>;
+  'war-input': CustomEvent<WarNumericChangeDetail>;
+  'war-cell-move': CustomEvent<{
+    direction: 'up' | 'down' | 'next' | 'previous';
+    value: number | null;
+  }>;
+}
+
 export interface WarNumericChangeDetail {
   value: number | null;
   /** Exact decimal text when valueType is string or bigint. */
@@ -231,6 +242,7 @@ export class WarNumericTextBox extends WarElement {
     writingMode: { attribute: 'writing-mode' },
     lineHeight: { type: Number, attribute: 'line-height' },
     fixedLocale: { type: Boolean, attribute: 'fixed-locale' },
+    adapter: { attribute: false },
   };
 
   static override styles = numericStyles;
@@ -373,6 +385,13 @@ export class WarNumericTextBox extends WarElement {
   declare writingMode: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
   declare lineHeight: number;
   declare fixedLocale: boolean;
+  /** Maps between the number and the shape of an application model. */
+  declare adapter:
+    | {
+        toModel(value: number | null): unknown;
+        fromModel(model: unknown): number | null;
+      }
+    | undefined;
   declare private draft: string | null;
   declare focused: boolean;
   declare private notice: string;
@@ -909,6 +928,79 @@ export class WarNumericTextBox extends WarElement {
   /** Locale used for formatting; a fixed locale keeps output the same on every machine. */
   get activeLocale(): string | undefined {
     return this.locale || (this.fixedLocale ? 'en-US' : undefined);
+  }
+
+  /** The value as an application model, through the adapter (the number itself without one). */
+  get model(): unknown {
+    return this.adapter ? this.adapter.toModel(this.value) : this.value;
+  }
+
+  set model(model: unknown) {
+    this.setValue(
+      this.adapter
+        ? this.adapter.fromModel(model)
+        : typeof model === 'number'
+          ? model
+          : null,
+    );
+  }
+
+  /** The value as a number, NaN when empty, like a native number input. */
+  get valueAsNumber(): number {
+    return this.value ?? Number.NaN;
+  }
+
+  set valueAsNumber(value: number) {
+    this.setValue(Number.isNaN(value) ? null : value);
+  }
+
+  /** Sets a custom error message; an empty text clears it. */
+  setCustomValidity(message: string): void {
+    this.error = message;
+  }
+
+  /** Whether the value is valid; fires a cancelable invalid event when it is not. */
+  checkValidity(): boolean {
+    const ok = this.validate();
+    if (!ok) this.dispatchEvent(new Event('invalid', { cancelable: true }));
+    return ok;
+  }
+
+  /** Like checkValidity, and moves focus to the field when it is invalid. */
+  reportValidity(): boolean {
+    const ok = this.checkValidity();
+    if (!ok) this.focus();
+    return ok;
+  }
+
+  /** Defines this component under another tag, for micro-frontends and namespaced pages. */
+  static registerAs(tag: string): string {
+    if (!customElements.get(tag))
+      customElements.define(tag, class extends WarNumericTextBox {});
+    return tag;
+  }
+
+  /** Defines this component as `<prefix>-numeric-text-box`. */
+  static registerWithPrefix(prefix: string): string {
+    return WarNumericTextBox.registerAs(`${prefix}-numeric-text-box`);
+  }
+
+  override addEventListener<K extends keyof WarNumericEventMap>(
+    type: K,
+    listener: (this: WarNumericTextBox, event: WarNumericEventMap[K]) => void,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  override addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): void {
+    super.addEventListener(type, listener, options);
   }
 
   /** Sorts numbers by how this field displays them, with locale-aware rules. */
