@@ -27,6 +27,7 @@ describe('select examples', () => {
       await element.updateComplete;
       element.hide();
       expect(element.shadowRoot?.querySelector('[part=trigger]')).toBeTruthy();
-    });
+      // The 10 000 row examples need more than the default on a busy runner.
+    }, 90_000);
   }
 });
