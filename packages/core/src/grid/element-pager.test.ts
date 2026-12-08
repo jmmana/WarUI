@@ -16,7 +16,6 @@ const make = (props: Partial<WarGridElement> = {}) => {
   document.body.append(el);
   return el;
 };
-const lines = (el: Element) => el.querySelectorAll('[role=row][data-row]');
 
 afterEach(() => document.body.replaceChildren());
 
