@@ -1,4 +1,8 @@
-type Equal = (a: unknown, b: unknown) => boolean;
+/** `exact` tells that plain identity is the comparison, so a Set can stand in for a scan. */
+type Equal = ((a: unknown, b: unknown) => boolean) & { exact?: () => boolean };
+
+const lookup = (list: readonly unknown[], equal: Equal) =>
+  list.length >= 32 && equal.exact?.() ? new Set(list) : undefined;
 
 /** The value of a multiple select is always a list. */
 export const toList = (value: unknown): unknown[] =>
@@ -15,7 +19,12 @@ export const without = (
   list: readonly unknown[],
   values: readonly unknown[],
   equal: Equal,
-) => list.filter((entry) => !has(values, entry, equal));
+) => {
+  const set = lookup(values, equal);
+  return list.filter(
+    (entry) => !(set ? set.has(entry) : has(values, entry, equal)),
+  );
+};
 
 /** Appends what is missing, in order, until `max` entries (0 means no limit). */
 export function add(
@@ -25,9 +34,13 @@ export function add(
   equal: Equal,
 ): unknown[] {
   const next = [...list];
+  const set =
+    equal.exact?.() && values.length >= 32 ? new Set(next) : undefined;
   for (const value of values) {
     if (max > 0 && next.length >= max) break;
-    if (!has(next, value, equal)) next.push(value);
+    if (set ? set.has(value) : has(next, value, equal)) continue;
+    next.push(value);
+    set?.add(value);
   }
   return next;
 }
@@ -38,7 +51,10 @@ export function triState(
   scope: readonly unknown[],
   equal: Equal,
 ): 'true' | 'false' | 'mixed' {
-  const count = scope.filter((value) => has(list, value, equal)).length;
+  const set = lookup(list, equal);
+  const count = scope.filter((value) =>
+    set ? set.has(value) : has(list, value, equal),
+  ).length;
   if (!count) return 'false';
   return count === scope.length ? 'true' : 'mixed';
 }

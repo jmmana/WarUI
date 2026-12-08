@@ -1,0 +1,123 @@
+import type { Feature } from './datetime-feature.js';
+import type { Harness } from './datetime-example.js';
+
+const watch = (h: Harness, names: readonly string[]) => {
+  for (const name of names)
+    h.el.addEventListener(`war-${name}`, (e) => {
+      h.log(`${name} ${JSON.stringify((e as CustomEvent).detail)}`);
+    });
+};
+const range = (extra: Record<string, unknown> = {}) => ({
+  selection: 'range',
+  defaultValue: undefined,
+  viewDate: Date.UTC(2024, 2, 15),
+  ...extra,
+});
+const now = () => Date.UTC(2024, 2, 21, 12);
+
+export const selectionDemos: Record<string, Feature> = {
+  'DATE-A05-F01': {
+    title: 'Single date selection',
+    behaviour:
+      'Click a day: it becomes the value and the previous one is released.',
+    setup: (h) => watch(h, ['value-change']),
+  },
+  'DATE-A05-F04': {
+    title: 'Contiguous range selection',
+    behaviour:
+      'Click a first day and then a second one; the range value is { start, end } and both ends are marked.',
+    props: range(),
+    setup: (h) => watch(h, ['range-change']),
+  },
+  'DATE-A05-F07': {
+    title: 'Range with partial value',
+    behaviour:
+      'After the first click the range has only a start (complete: false); the second click completes it.',
+    props: range(),
+    setup: (h) => watch(h, ['range-change']),
+  },
+  'DATE-A05-F09': {
+    title: 'Range length limits',
+    behaviour:
+      'A range must span 3 to 7 days; shorter or longer picks are refused with a range-invalid event.',
+    props: range({ minRangeLength: 3, maxRangeLength: 7 }),
+    setup: (h) => watch(h, ['range-change', 'range-invalid']),
+  },
+  'DATE-A05-F10': {
+    title: 'Ranges across disabled dates',
+    behaviour:
+      'March 14 is disabled. By default a range cannot cross it; allowDisabledInRange lets it through.',
+    props: range({ disabledDates: ['2024-03-14'] }),
+    setup: (h) => {
+      watch(h, ['range-change', 'range-invalid']);
+      h.button('Allow disabled in range', () => {
+        h.el.allowDisabledInRange = true;
+        h.el.clearRange();
+      });
+    },
+  },
+  'DATE-A05-F11': {
+    title: 'Week selection',
+    behaviour: 'Click any day: the whole week containing it is the value.',
+    props: { mode: 'week', defaultValue: undefined, now },
+    setup: (h) => watch(h, ['value-change']),
+  },
+  'DATE-A05-F13': {
+    title: 'Month selection',
+    behaviour: 'Pick a month; the value is that month.',
+    props: { mode: 'month', defaultValue: undefined, now },
+    setup: (h) => watch(h, ['value-change']),
+  },
+  'DATE-A05-F14': {
+    title: 'Quarter selection',
+    behaviour:
+      'Pick a quarter. fiscalYearStartMonth 4 starts the fiscal year in April.',
+    props: {
+      mode: 'quarter',
+      defaultValue: undefined,
+      fiscalYearStartMonth: 4,
+      now,
+    },
+    setup: (h) => watch(h, ['value-change']),
+  },
+  'DATE-A05-F15': {
+    title: 'Year selection',
+    behaviour: 'Pick a year from the page of years.',
+    props: { mode: 'year', defaultValue: undefined, now },
+    setup: (h) => watch(h, ['value-change']),
+  },
+  'DATE-A05-F19': {
+    title: 'Switching the selection mode at runtime',
+    behaviour:
+      'setMode() converts the current value: the day becomes its month or year, and mode-change is logged.',
+    props: { now },
+    setup: (h) => {
+      watch(h, ['mode-change']);
+      for (const m of ['date', 'month', 'year'] as const)
+        h.button(m, () => void h.el.setMode(m));
+    },
+  },
+  'DATE-A05-F21': {
+    title: 'Programmatic selection',
+    behaviour:
+      'selectDate() picks a day, clear() empties the value, getValue() reads it.',
+    setup: (h) => {
+      watch(h, ['value-change', 'cleared']);
+      h.button('selectDate 2024-03-25', () =>
+        h.el.selectDate({ year: 2024, month: 3, day: 25 }),
+      );
+      h.button('clear()', () => void h.el.clear());
+      h.button('getValue()', () =>
+        h.log(`getValue ${String(h.el.getValue())}`),
+      );
+    },
+  },
+  'DATE-A05-F24': {
+    title: 'Native form submission',
+    behaviour: 'Submit the form: the value is sent under the field name.',
+    props: { name: 'date', required: true },
+    setup: (h) => {
+      h.button('Report validity', () => h.log(`valid ${h.el.checkValidity()}`));
+    },
+  },
+};

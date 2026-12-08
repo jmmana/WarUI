@@ -19,6 +19,9 @@ public partial class WarWindowTaskbar : IAsyncDisposable
 
     [Parameter] public bool? Switcher { get; set; }
     [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public string? Sort { get; set; }
+    [Parameter] public double? Short { get; set; }
+    [Parameter] public double? MaxEntries { get; set; }
 
 
 
@@ -26,6 +29,9 @@ public partial class WarWindowTaskbar : IAsyncDisposable
     {
         ["switcher"] = Switcher,
         ["shortcut"] = Shortcut,
+        ["sort"] = Sort,
+        ["short"] = Short,
+        ["max-entries"] = MaxEntries,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -45,6 +51,9 @@ public partial class WarWindowTaskbar : IAsyncDisposable
         {
             ["switcher"] = Switcher,
             ["shortcut"] = Shortcut,
+            ["sort"] = Sort,
+            ["short"] = Short,
+            ["maxEntries"] = MaxEntries,
         });
     }
 

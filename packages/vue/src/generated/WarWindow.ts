@@ -3,9 +3,13 @@ import type {
   WarWindowArea,
   WarWindowBoundsDetail,
   WarWindowChangeRequestDetail,
+  WarWindowCommand,
   WarWindowDropDetail,
+  WarWindowErrorDetail,
+  WarWindowInteractionDetail,
   WarWindowLayer,
   WarWindowLifecycleDetail,
+  WarWindowLocaleDetail,
   WarWindowOpenChangeDetail,
   WarWindowSize,
   WarWindowState,
@@ -71,6 +75,49 @@ type NativeElement = HTMLElement & {
   buttons?: string;
   closeOnEscape?: boolean;
   label?: string;
+  frameless?: boolean;
+  opacity?: number;
+  backgroundBlur?: number;
+  density?: 'compact' | 'normal' | 'spacious';
+  grips?: boolean;
+  animation?: 'none' | 'fade' | 'scale';
+  busy?: boolean;
+  busyMessage?: string;
+  badge?: string;
+  dirty?: boolean;
+  dirtyMessage?: string;
+  timeout?: number;
+  collapsed?: boolean;
+  dock?: '' | 'start' | 'end';
+  src?: string;
+  sandbox?: string;
+  allowedOrigins?: string;
+  syncUrl?: string;
+  sheetBelow?: number;
+  shortcuts?: Record<string, WarWindowCommand>;
+  history?: boolean;
+  historyLimit?: number;
+  description?: string;
+  announceLevel?: 'off' | 'state' | 'all';
+  textAlternative?: 'hidden' | 'visible' | 'none';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  size?: '' | 'small' | 'medium' | 'large';
+  messages?: Record<string, string>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  unit?: '' | 'inch' | 'centimeter';
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  clock?: () => Date;
+  renderBudget?: number;
+  testHooks?: boolean;
+  diagnosticsPanel?: boolean;
+  openedAt?: Date | null;
+  beforeClose?: (() => boolean | Promise<boolean>) | null;
 };
 
 export const WarWindow = defineComponent({
@@ -130,6 +177,75 @@ export const WarWindow = defineComponent({
     buttons: String,
     closeOnEscape: { type: Boolean, default: undefined },
     label: String,
+    frameless: { type: Boolean, default: undefined },
+    opacity: Number,
+    backgroundBlur: Number,
+    density: {
+      type: null as unknown as PropType<'compact' | 'normal' | 'spacious'>,
+    },
+    grips: { type: Boolean, default: undefined },
+    animation: { type: null as unknown as PropType<'none' | 'fade' | 'scale'> },
+    busy: { type: Boolean, default: undefined },
+    busyMessage: String,
+    badge: String,
+    dirty: { type: Boolean, default: undefined },
+    dirtyMessage: String,
+    timeout: Number,
+    collapsed: { type: Boolean, default: undefined },
+    dock: { type: null as unknown as PropType<'' | 'start' | 'end'> },
+    src: String,
+    sandbox: String,
+    allowedOrigins: String,
+    syncUrl: String,
+    sheetBelow: Number,
+    shortcuts: {
+      type: null as unknown as PropType<Record<string, WarWindowCommand>>,
+    },
+    history: { type: Boolean, default: undefined },
+    historyLimit: Number,
+    description: String,
+    announceLevel: {
+      type: null as unknown as PropType<'off' | 'state' | 'all'>,
+    },
+    textAlternative: {
+      type: null as unknown as PropType<'hidden' | 'visible' | 'none'>,
+    },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    theme: {
+      type: null as unknown as PropType<
+        '' | 'light' | 'dark' | 'auto' | 'high-contrast'
+      >,
+    },
+    size: {
+      type: null as unknown as PropType<'' | 'small' | 'medium' | 'large'>,
+    },
+    messages: { type: null as unknown as PropType<Record<string, string>> },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions>,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<Intl.DateTimeFormatOptions>,
+    },
+    calendar: String,
+    timeZone: String,
+    numberingSystem: String,
+    unit: { type: null as unknown as PropType<'' | 'inch' | 'centimeter'> },
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: {
+      type: null as unknown as PropType<
+        '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+      >,
+    },
+    clock: { type: null as unknown as PropType<() => Date> },
+    renderBudget: Number,
+    testHooks: { type: Boolean, default: undefined },
+    diagnosticsPanel: { type: Boolean, default: undefined },
+    openedAt: { type: null as unknown as PropType<Date | null> },
+    beforeClose: {
+      type: null as unknown as PropType<
+        (() => boolean | Promise<boolean>) | null
+      >,
+    },
   },
   emits: {
     create: (event: CustomEvent<WarWindowLifecycleDetail>) =>
@@ -161,6 +277,20 @@ export const WarWindow = defineComponent({
     'content-load': (event: CustomEvent<WarWindowLifecycleDetail>) =>
       event instanceof CustomEvent,
     transfer: (event: CustomEvent<WarWindowTransferDetail>) =>
+      event instanceof CustomEvent,
+    error: (event: CustomEvent<WarWindowErrorDetail>) =>
+      event instanceof CustomEvent,
+    interaction: (event: CustomEvent<WarWindowInteractionDetail>) =>
+      event instanceof CustomEvent,
+    'busy-cancel': (event: CustomEvent<WarWindowLifecycleDetail>) =>
+      event instanceof CustomEvent,
+    retry: (event: CustomEvent<WarWindowLifecycleDetail>) =>
+      event instanceof CustomEvent,
+    'popup-blocked': (event: CustomEvent<WarWindowLifecycleDetail>) =>
+      event instanceof CustomEvent,
+    'frame-load': (event: CustomEvent<WarWindowLifecycleDetail>) =>
+      event instanceof CustomEvent,
+    'locale-change': (event: CustomEvent<WarWindowLocaleDetail>) =>
       event instanceof CustomEvent,
     drop: (event: CustomEvent<WarWindowDropDetail>) =>
       event instanceof CustomEvent,
@@ -231,6 +361,64 @@ export const WarWindow = defineComponent({
         if (props.closeOnEscape !== undefined)
           node.closeOnEscape = props.closeOnEscape;
         if (props.label !== undefined) node.label = props.label;
+        if (props.frameless !== undefined) node.frameless = props.frameless;
+        if (props.opacity !== undefined) node.opacity = props.opacity;
+        if (props.backgroundBlur !== undefined)
+          node.backgroundBlur = props.backgroundBlur;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.grips !== undefined) node.grips = props.grips;
+        if (props.animation !== undefined) node.animation = props.animation;
+        if (props.busy !== undefined) node.busy = props.busy;
+        if (props.busyMessage !== undefined)
+          node.busyMessage = props.busyMessage;
+        if (props.badge !== undefined) node.badge = props.badge;
+        if (props.dirty !== undefined) node.dirty = props.dirty;
+        if (props.dirtyMessage !== undefined)
+          node.dirtyMessage = props.dirtyMessage;
+        if (props.timeout !== undefined) node.timeout = props.timeout;
+        if (props.collapsed !== undefined) node.collapsed = props.collapsed;
+        if (props.dock !== undefined) node.dock = props.dock;
+        if (props.src !== undefined) node.src = props.src;
+        if (props.sandbox !== undefined) node.sandbox = props.sandbox;
+        if (props.allowedOrigins !== undefined)
+          node.allowedOrigins = props.allowedOrigins;
+        if (props.syncUrl !== undefined) node.syncUrl = props.syncUrl;
+        if (props.sheetBelow !== undefined) node.sheetBelow = props.sheetBelow;
+        if (props.shortcuts !== undefined) node.shortcuts = props.shortcuts;
+        if (props.history !== undefined) node.history = props.history;
+        if (props.historyLimit !== undefined)
+          node.historyLimit = props.historyLimit;
+        if (props.description !== undefined)
+          node.description = props.description;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.testHooks !== undefined) node.testHooks = props.testHooks;
+        if (props.diagnosticsPanel !== undefined)
+          node.diagnosticsPanel = props.diagnosticsPanel;
+        if (props.openedAt !== undefined) node.openedAt = props.openedAt;
+        if (props.beforeClose !== undefined)
+          node.beforeClose = props.beforeClose;
       },
       { flush: 'post' },
     );
@@ -309,6 +497,37 @@ export const WarWindow = defineComponent({
           'on:war-transfer': (event: CustomEvent<WarWindowTransferDetail>) => {
             emit('transfer', event);
           },
+          'on:war-error': (event: CustomEvent<WarWindowErrorDetail>) => {
+            emit('error', event);
+          },
+          'on:war-interaction': (
+            event: CustomEvent<WarWindowInteractionDetail>,
+          ) => {
+            emit('interaction', event);
+          },
+          'on:war-busy-cancel': (
+            event: CustomEvent<WarWindowLifecycleDetail>,
+          ) => {
+            emit('busy-cancel', event);
+          },
+          'on:war-retry': (event: CustomEvent<WarWindowLifecycleDetail>) => {
+            emit('retry', event);
+          },
+          'on:war-popup-blocked': (
+            event: CustomEvent<WarWindowLifecycleDetail>,
+          ) => {
+            emit('popup-blocked', event);
+          },
+          'on:war-frame-load': (
+            event: CustomEvent<WarWindowLifecycleDetail>,
+          ) => {
+            emit('frame-load', event);
+          },
+          'on:war-locale-change': (
+            event: CustomEvent<WarWindowLocaleDetail>,
+          ) => {
+            emit('locale-change', event);
+          },
           'on:war-drop': (event: CustomEvent<WarWindowDropDetail>) => {
             emit('drop', event);
           },
@@ -341,6 +560,13 @@ export const WarWindow = defineComponent({
                 'span',
                 { slot: 'footer', style: 'display: contents' },
                 slots['footer']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
               )
             : null,
         ],
