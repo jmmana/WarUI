@@ -104,6 +104,7 @@ import {
   type WarButtonStableWidth,
   type WarButtonTextAlign,
 } from './button-layout.js';
+import { applyPartClasses, type WarButtonClasses } from './button-parts.js';
 import { buttonStyles } from './button-styles.js';
 import {
   onButtonStringsChange,
@@ -606,6 +607,13 @@ export class WarButton extends WarElement {
     focusFallback: { attribute: 'focus-fallback' },
     successText: { attribute: 'success-text' },
     labels: { attribute: false },
+    classes: { attribute: false },
+    unstyled: { type: Boolean, reflect: true },
+    keepFocusRing: {
+      type: Boolean,
+      reflect: true,
+      attribute: 'keep-focus-ring',
+    },
     i18nProvider: { attribute: false },
     sanitizeBidi: { attribute: 'sanitize-bidi' },
     copyText: { attribute: 'copy-text' },
@@ -894,6 +902,13 @@ export class WarButton extends WarElement {
   declare successText: string | undefined;
   /** Overrides individual catalogue strings; beats every provider. */
   declare labels: WarButtonLabels | undefined;
+  /** Classes merged onto the internal parts. */
+  declare classes: WarButtonClasses | undefined;
+  /** Drops every library style; behaviour and ARIA stay. */
+  declare unstyled: boolean;
+  /** Keeps a focus ring while unstyled. */
+  declare keepFocusRing: boolean;
+  private appliedClasses?: WarButtonClasses;
   /** Provider for this button; beats scoped and global providers. */
   declare i18nProvider: WarI18nProvider | undefined;
   /** Neutralises bidi controls in the slotted label. */
@@ -1155,6 +1170,8 @@ export class WarButton extends WarElement {
     this.autoDirFromLocale = false;
     this.isolateLabel = true;
     this.sanitizeBidi = 'off';
+    this.unstyled = false;
+    this.keepFocusRing = false;
     this.announceLoaded = false;
     this.deferAction = false;
   }
@@ -2136,6 +2153,10 @@ export class WarButton extends WarElement {
       this.syncDirection();
     } else if (this.getAttribute('dir') === 'auto') this.syncDirection();
     this.syncTestId();
+    if (this.shadowRoot) {
+      applyPartClasses(this.shadowRoot, this.classes, this.appliedClasses);
+      this.appliedClasses = this.classes;
+    }
     if (changed.has('textOrientation'))
       this.style.textOrientation = this.textOrientation ?? '';
     if (changed.has('sanitizeBidi') && this.sanitizeBidi !== 'off')
