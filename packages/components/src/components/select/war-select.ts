@@ -677,6 +677,8 @@ export class WarSelect extends WarElement {
     if (open === this.shown) return;
     this.shown = open;
     if (!open) {
+      const panel = this.renderRoot.querySelector<HTMLElement>('[part=panel]');
+      if (panel?.popover && panel.matches(':popover-open')) panel.hidePopover();
       this.unlisten();
       clearTimeout(this.searchTimer);
       this.composing = false;
@@ -895,13 +897,24 @@ export class WarSelect extends WarElement {
     if (!panel || !list || !box) return;
     list.style.maxBlockSize = '';
     panel.style.translate = '';
+    // The top layer keeps scrolling or clipping ancestors from cutting the list.
+    const layered = typeof panel.showPopover === 'function';
+    if (layered) {
+      panel.popover = 'manual';
+      if (!panel.matches(':popover-open')) panel.showPopover();
+      const width = `${box.getBoundingClientRect().width}px`;
+      panel.style.inlineSize = this.panelWidth === 'auto' ? '' : width;
+      panel.style.minInlineSize = width;
+    }
     const [side, align] = this.placement.split('-') as [
       'top' | 'bottom',
       'start' | 'end',
     ];
     const view = document.documentElement;
+    const anchor = box.getBoundingClientRect();
+    const rtl = getComputedStyle(this).direction === 'rtl';
     const result = position({
-      anchor: box.getBoundingClientRect(),
+      anchor,
       panel: { width: panel.offsetWidth, height: panel.offsetHeight },
       viewport: {
         width: view.clientWidth || window.innerWidth,
@@ -910,14 +923,26 @@ export class WarSelect extends WarElement {
       side,
       align,
       offset: this.panelOffset,
-      rtl: getComputedStyle(this).direction === 'rtl',
+      rtl,
     });
     panel.dataset.side = result.side;
     if (panel.offsetHeight > result.available) {
       const chrome = panel.offsetHeight - list.offsetHeight;
       list.style.maxBlockSize = `${Math.max(48, result.available - chrome)}px`;
     }
-    if (result.shift) panel.style.translate = `${result.shift}px 0`;
+    if (!layered) {
+      if (result.shift) panel.style.translate = `${result.shift}px 0`;
+      return;
+    }
+    const left =
+      (align === 'start') !== rtl
+        ? anchor.left
+        : anchor.right - panel.offsetWidth;
+    const top =
+      result.side === 'bottom'
+        ? anchor.bottom + this.panelOffset
+        : anchor.top - this.panelOffset - panel.offsetHeight;
+    panel.style.inset = `${top}px auto auto ${left + result.shift}px`;
   };
 
   /** Text of light-DOM elements referenced by id, which shadow ARIA cannot point at. */

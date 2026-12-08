@@ -127,6 +127,11 @@ export const selectStyles = css`
     box-shadow: var(--war-elevation-md);
     animation: war-select-in 120ms ease-out;
   }
+  [part='panel']:popover-open {
+    position: fixed;
+    margin: 0;
+    padding: 0;
+  }
   @keyframes war-select-in {
     from {
       opacity: 0;
