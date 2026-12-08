@@ -172,11 +172,24 @@ const coerce = (
   return { value: text };
 };
 
+let dialogs = 0;
+
+/** Empties a live options object and fills it again, keeping its identity. */
+const refill = (target: object, source: object) => {
+  for (const key of Object.keys(target))
+    delete (target as Record<string, unknown>)[key];
+  Object.assign(target, source);
+};
+
 export function createElementChanges(
-  options: WarGridChangesOptions,
+  initial: WarGridChangesOptions,
   host: ChangesHost,
   words: () => WarGridTexts,
 ) {
+  // Options can be replaced while changes are pending (see `update`).
+  let options = initial;
+  const storeOptions: ChangeStoreOptions = {};
+  const syncOptions = { ...initial.sync } as WarGridSyncOptions;
   let draw: (() => void) | undefined;
   let ask:
     ((preview: GridPastePreview) => Promise<PastePolicy | false>) | undefined;
@@ -196,18 +209,36 @@ export function createElementChanges(
       host.redraw();
     });
   };
-  const store: ChangeStore = createChangeStore(host, {
-    ...options,
-    onTrimmed: (dropped) => options.onHistoryTrimmed?.(dropped),
-    onWarning: options.onWarning ?? ((message) => console.warn(message)),
-    onChange: publish,
-  });
+  const fill = () =>
+    refill(storeOptions, {
+      ...options,
+      onTrimmed: (dropped: readonly GridHistoryEntry[]) =>
+        options.onHistoryTrimmed?.(dropped),
+      onWarning: options.onWarning ?? ((message) => console.warn(message)),
+      onChange: publish,
+    } satisfies ChangeStoreOptions);
+  fill();
+  const store: ChangeStore = createChangeStore(
+    {
+      rows: () => host.rows(),
+      setRows: (rows) => host.setRows(rows),
+      idOf: (row, index) => host.idOf(row, index),
+      label: (kind) =>
+        kind === 'edit'
+          ? words().editRowLabel
+          : kind === 'add'
+            ? words().addRowLabel
+            : words().deleteRowsLabel,
+    },
+    storeOptions,
+  );
   const rowOf = (rowId: string) =>
     host.rows().find((row, index) => host.idOf(row, index) === rowId);
   const sync =
     options.sync &&
-    createChangeSync(options.sync, {
+    createChangeSync(syncOptions, {
       store,
+      resolveLabel: () => words().conflictResolve,
       invalid: (rowId) =>
         host
           .checking()
@@ -219,29 +250,39 @@ export function createElementChanges(
       write: (rowId, row) => {
         const rows = host.rows().slice();
         const at = rows.findIndex((item, i) => host.idOf(item, i) === rowId);
-        if (at < 0) return;
+        if (at < 0) return undefined;
         if (row) rows[at] = row;
         else rows.splice(at, 1);
         host.setRows(rows);
+        return row && host.idOf(row, at);
       },
       rowOf,
       changed: publish,
       failed: (rowId, message) => host.saveFailed(rowId, message),
     });
 
-  /** Checks the cells an operation touched and tells the server layer. */
+  /**
+   * Checks the cells an operation touched, then tells the server layer: an
+   * automatic save must not send a value its validators have not seen yet.
+   */
   const touched = (cells: readonly { rowId: string; columnId?: string }[]) => {
     const checking = host.checking();
     const columns = host.columns();
-    for (const rowId of new Set(cells.map((cell) => cell.rowId)))
-      sync?.edited(rowId, rowOf(rowId));
-    if (!checking) return;
-    for (const { rowId, columnId } of cells) {
-      const row = rowOf(rowId);
-      const column = columns.find((item) => item.id === columnId);
-      if (row && column)
-        void checking.edited(rowId, column.id, row[column.field]);
-    }
+    const tell = () => {
+      for (const rowId of new Set(cells.map((cell) => cell.rowId)))
+        sync?.edited(rowId, rowOf(rowId));
+    };
+    const checks = checking
+      ? cells.flatMap(({ rowId, columnId }) => {
+          const row = rowOf(rowId);
+          const column = columns.find((item) => item.id === columnId);
+          return row && column
+            ? [checking.edited(rowId, column.id, row[column.field])]
+            : [];
+        })
+      : [];
+    if (checks.length) void Promise.all(checks).then(tell, tell);
+    else tell();
   };
   const columnOfField = (field: string) =>
     host.columns().find((column) => column.field === field)?.id;
@@ -467,6 +508,19 @@ export function createElementChanges(
       marks = undefined;
       store.reset();
     },
+    /**
+     * Takes new options and keeps the pending changes and the history, so a
+     * framework that builds the object on every render loses nothing. False
+     * when `sync` appeared or went away, which needs a new instance.
+     */
+    update(next: WarGridChangesOptions): boolean {
+      if (Boolean(next.sync) !== Boolean(options.sync)) return false;
+      options = next;
+      fill();
+      if (next.sync) refill(syncOptions, next.sync);
+      draw?.();
+      return true;
+    },
     /** A committed inline edit, already written by the renderer. */
     edited(rowId: string, columnId: string, before: unknown, after: unknown) {
       const column = host.columns().find((item) => item.id === columnId);
@@ -475,7 +529,7 @@ export function createElementChanges(
         { type: 'set', rowId, field: column.field, before, after },
         words().editLabel(column.header),
       );
-      sync?.edited(rowId, rowOf(rowId));
+      touched([{ rowId, columnId }]);
     },
     cellClass(rowId: string, columnId: string): string | undefined {
       if (options.indicator === false) return undefined;
@@ -548,12 +602,17 @@ export function createElementChanges(
         return node;
       };
       let dialog: HTMLElement | undefined;
+      let opener: Element | null = null;
       const close = () => {
-        dialog?.remove();
+        if (!dialog) return;
+        dialog.remove();
         dialog = undefined;
+        if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+        else grid.focus();
       };
       const open = (title: string, body: Node[], actions: Node[]) => {
         close();
+        opener = doc.activeElement;
         const box = make('div', 'wg-dialog');
         box.setAttribute('role', 'dialog');
         box.setAttribute('aria-label', title);
@@ -604,6 +663,7 @@ export function createElementChanges(
           api.resolveConflict(rowId, resolution);
         };
         const choices: Record<string, 'mine' | 'theirs'> = {};
+        const group = `wg-conflict-${++dialogs}`;
         const body = conflict.fields.map((item) => {
           const set = make('fieldset');
           set.append(
@@ -618,7 +678,7 @@ export function createElementChanges(
             const label = make('label');
             const radio = make('input');
             radio.type = 'radio';
-            radio.name = `wg-conflict-${item.field}`;
+            radio.name = `${group}-${item.field}`;
             radio.value = side;
             radio.checked = choices[item.field] === side;
             radio.addEventListener(
@@ -765,7 +825,8 @@ export function createElementChanges(
               );
               link.download = 'transaction-log.json';
               link.click();
-              URL.revokeObjectURL(link.href);
+              // Some browsers start the download after the click returns.
+              setTimeout(() => URL.revokeObjectURL(link.href), 1000);
             }),
             list,
           );

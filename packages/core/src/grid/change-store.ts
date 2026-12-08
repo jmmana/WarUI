@@ -68,6 +68,8 @@ export interface ChangeStoreHost {
   rows(): readonly Row[];
   setRows(rows: readonly Row[]): void;
   idOf(row: Row, index: number): string;
+  /** History label of the built-in operations. Defaults to English. */
+  label?(kind: 'edit' | 'add' | 'remove'): string;
 }
 
 const same = (a: unknown, b: unknown): boolean =>
@@ -105,6 +107,9 @@ export function createChangeStore(
   const ids = () => host.rows().map((row, index) => host.idOf(row, index));
   const find = (rowId: string) => ids().indexOf(rowId);
   const changed = () => options.onChange?.();
+  const labelOf = (kind: 'edit' | 'add' | 'remove') =>
+    host.label?.(kind) ??
+    { edit: 'Edit', add: 'Add row', remove: 'Delete rows' }[kind];
 
   const reset = () => {
     order = ids();
@@ -237,7 +242,7 @@ export function createChangeStore(
   };
 
   /** Applies and records new field values of one row. */
-  const setValues = (rowId: string, values: Row, label = 'Edit') => {
+  const setValues = (rowId: string, values: Row, label = labelOf('edit')) => {
     const at = find(rowId);
     if (at < 0) return false;
     const rows = host.rows().slice();
@@ -267,19 +272,19 @@ export function createChangeStore(
     host.setRows(rows);
     record(
       { type: 'add', rowId: host.idOf(row, index), row, index },
-      'Add row',
+      labelOf('add'),
     );
   };
 
   const removeRows = (rowIds: readonly string[]) => {
-    beginHistoryGroup('Delete rows');
+    beginHistoryGroup(labelOf('remove'));
     for (const rowId of rowIds) {
       const index = find(rowId);
       if (index < 0) continue;
       const rows = host.rows().slice();
       const [row] = rows.splice(index, 1);
       host.setRows(rows);
-      record({ type: 'remove', rowId, row: row!, index }, 'Delete rows');
+      record({ type: 'remove', rowId, row: row!, index }, labelOf('remove'));
     }
     endHistoryGroup();
   };
@@ -298,6 +303,18 @@ export function createChangeStore(
       if (entry.operations.every((operation) => !dirty.has(operation.rowId)))
         entry.syncState = 'saved';
     changed();
+  };
+
+  /** A saved row came back with another id: history follows it. */
+  const renameRow = (from: string, to: string) => {
+    const moved = (entry: GridHistoryEntry): GridHistoryEntry => ({
+      ...entry,
+      operations: entry.operations.map((operation) =>
+        operation.rowId === from ? { ...operation, rowId: to } : operation,
+      ),
+    });
+    undoStack = undoStack.map(moved);
+    redoStack = redoStack.map(moved);
   };
 
   /** Puts a row back to its confirmed value, without a history entry. */
@@ -333,6 +350,7 @@ export function createChangeStore(
     addRow,
     removeRows,
     confirm,
+    renameRow,
     revertRow,
     beginTransaction() {
       transaction = undoStack.at(-1)?.id ?? 0;

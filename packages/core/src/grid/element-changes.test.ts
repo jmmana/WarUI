@@ -103,6 +103,74 @@ describe('change tracking and history', () => {
   });
 });
 
+describe('review fixes', () => {
+  it('keeps pending changes when the options object is rebuilt', async () => {
+    const send = vi.fn(() => Promise.resolve());
+    const element = mount({ controls: true, sync: { send } });
+    const api = element.changesApi!;
+    type(element, '9');
+    // What a framework does on every render.
+    const later = vi.fn(() => Promise.resolve());
+    element.changes = { controls: true, sync: { send: later } };
+    expect(element.changesApi).toBe(api);
+    expect(api.getPendingChanges()).toHaveLength(1);
+    await api.save();
+    expect(send).not.toHaveBeenCalled();
+    expect(later).toHaveBeenCalledTimes(1);
+  });
+
+  it('follows a row whose id the server assigns', async () => {
+    const send = vi.fn((change: { row: object }) =>
+      Promise.resolve({ ...change.row, id: 77 }),
+    );
+    const element = mount({ sync: { send, undoSaved: 'on' } });
+    const api = element.changesApi!;
+    api.addRow({ id: -1, name: 'New', qty: 1 });
+    await api.save();
+    expect(rows(element).at(-1)).toEqual([77, 'New', 1]);
+    expect(api.hasChanges()).toBe(false);
+    await api.save();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(api.getHistory()[0]!.operations[0]!.rowId).toBe('77');
+  });
+
+  it('does not save automatically a value that fails validation', async () => {
+    const send = vi.fn(() => Promise.resolve());
+    const element = mount(
+      { sync: { mode: 'auto', send } },
+      {
+        validation: {
+          invalidEdit: 'keep',
+          validators: {
+            qty: [
+              (value) => Promise.resolve(Number(value) > 5 ? 'Too many' : ''),
+            ],
+          },
+        },
+      },
+    );
+    type(element, '9');
+    await tick(20);
+    expect(send).not.toHaveBeenCalled();
+    type(element, '3');
+    await tick(20);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('names history steps in the language of the grid', () => {
+    const element = mount({}, { locale: 'es' });
+    element.changesApi!.removeRows(['2']);
+    expect(element.changesApi!.getHistory()[0]!.label).toBe('Eliminar filas');
+  });
+
+  it('refuses grouping, which replaces the rows of the grid', () => {
+    const failed = vi.fn();
+    document.body.addEventListener('war-error', failed, { once: true });
+    mount({}, { grouping: { groupBy: ['name'] } });
+    expect(failed).toHaveBeenCalled();
+  });
+});
+
 describe('paste', () => {
   const rules = { qty: [{ rule: 'min', value: 1 } as const] };
 

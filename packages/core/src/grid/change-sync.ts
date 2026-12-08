@@ -118,7 +118,10 @@ export interface SyncHost {
   /** Validation messages of a row; a row with any is not sent. */
   invalid(rowId: string): boolean;
   serverErrors(errors: NonNullable<SaveFailure['errors']>): void;
-  write(rowId: string, row: Row | undefined): void;
+  /** Replaces or removes a row and returns the id the new row has. */
+  write(rowId: string, row: Row | undefined): string | undefined;
+  /** History label of a resolved conflict. */
+  resolveLabel?(): string;
   rowOf(rowId: string): Row | undefined;
   changed(): void;
   failed(rowId: string, message: string): void;
@@ -246,7 +249,11 @@ export function createChangeSync(options: WarGridSyncOptions, host: SyncHost) {
       const values = Object.fromEntries(
         diffFields(current, merged).map((item) => [item.field, item.current]),
       );
-      store.setValues(rowId, values, 'Resolve conflict');
+      store.setValues(
+        rowId,
+        values,
+        host.resolveLabel?.() ?? 'Resolve conflict',
+      );
     }
     note('resolution', 'resolved', rowId);
     host.changed();
@@ -260,6 +267,8 @@ export function createChangeSync(options: WarGridSyncOptions, host: SyncHost) {
       options.retry?.backoff ??
       ((attempt: number) =>
         Math.min(8000, 250 * 2 ** (attempt - 1)) * (0.75 + Math.random() / 2));
+    // A server that answers every merge with another conflict must not loop.
+    let merges = 0;
     for (let attempt = 1; ; attempt++) {
       await online(signal);
       const change = changeOf(rowId);
@@ -284,10 +293,16 @@ export function createChangeSync(options: WarGridSyncOptions, host: SyncHost) {
             const later = Object.fromEntries(
               diffFields(change.row, now).map((i) => [i.field, i.current]),
             );
-            host.write(rowId, { ...confirmed, ...later });
+            // The server may have given the row its real id.
+            const id = host.write(rowId, { ...confirmed, ...later }) ?? rowId;
+            if (id !== rowId) {
+              store.confirm(rowId, undefined);
+              store.renameRow(rowId, id);
+              states.set(id, 'synced');
+            }
             store.confirm(
-              rowId,
-              Object.keys(later).length ? confirmed : host.rowOf(rowId),
+              id,
+              Object.keys(later).length ? confirmed : host.rowOf(id),
             );
           } else store.confirm(rowId, confirmed);
         }
@@ -319,9 +334,13 @@ export function createChangeSync(options: WarGridSyncOptions, host: SyncHost) {
             (options.autoMerge &&
             conflict.server &&
             conflict.fields.every((item) => item.auto)
-              ? ({})
+              ? {}
               : undefined);
-          if (automatic !== undefined && resolve(rowId, automatic)) {
+          if (
+            automatic !== undefined &&
+            merges++ < 5 &&
+            resolve(rowId, automatic)
+          ) {
             attempt = 0;
             continue;
           }

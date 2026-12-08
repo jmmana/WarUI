@@ -48,6 +48,9 @@ export interface WarGridTexts {
   readonly saveProgress: (done: number, total: number) => string;
   readonly discardAll: string;
   readonly editLabel: (header: string) => string;
+  readonly editRowLabel: string;
+  readonly addRowLabel: string;
+  readonly deleteRowsLabel: string;
   readonly pasteLabel: (cells: number) => string;
   readonly pasteType: (header: string, type: 'number' | 'boolean') => string;
   readonly pasteSummary: (valid: number, invalid: number) => string;
@@ -119,6 +122,9 @@ const english: WarGridTexts = {
   saveProgress: (done, total) => `Saving ${done} of ${total}`,
   discardAll: 'Discard all',
   editLabel: (header) => `Edit ${header}`,
+  editRowLabel: 'Edit',
+  addRowLabel: 'Add row',
+  deleteRowsLabel: 'Delete rows',
   pasteLabel: (cells) => `Paste ${cells} cells`,
   pasteType: (header, type) =>
     `${header} must be ${type === 'number' ? 'a number' : 'true or false'}`,
@@ -189,6 +195,9 @@ const spanish: WarGridTexts = {
   saveProgress: (done, total) => `Guardando ${done} de ${total}`,
   discardAll: 'Descartar todo',
   editLabel: (header) => `Editar ${header}`,
+  editRowLabel: 'Editar',
+  addRowLabel: 'Agregar fila',
+  deleteRowsLabel: 'Eliminar filas',
   pasteLabel: (cells) => `Pegar ${cells} celdas`,
   pasteType: (header, type) =>
     `${header} debe ser ${type === 'number' ? 'un número' : 'true o false'}`,

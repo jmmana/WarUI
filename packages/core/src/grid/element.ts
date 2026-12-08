@@ -336,9 +336,25 @@ function createClass(): CustomElementConstructor {
       return this.trackOpts;
     }
     set changes(value: WarGridChangesOptions | undefined | null) {
-      if (sameShallow(this.trackOpts, value ?? undefined)) return;
-      this.trackOpts = value ?? undefined;
-      this.tracking = this.trackOpts && this.createTracking(this.trackOpts);
+      const next = value ?? undefined;
+      const before = this.trackOpts;
+      if (sameShallow(before, next)) return;
+      this.trackOpts = next;
+      // A new object with the same shape keeps the pending changes.
+      if (next && before && this.tracking?.update(next)) {
+        const chrome = (o: WarGridChangesOptions) =>
+          [
+            o.indicator !== false,
+            Boolean(o.controls),
+            Boolean(o.historyPanel),
+            Boolean(o.logPanel),
+            o.keyboard !== false,
+            Boolean(o.paste),
+          ].join();
+        if (chrome(next) !== chrome(before)) this.remount();
+        return;
+      }
+      this.tracking = next && this.createTracking(next);
       this.tracking?.reset();
       this.remount();
     }
@@ -1154,6 +1170,13 @@ function createClass(): CustomElementConstructor {
       this.treed = undefined;
       if (this.groupOpts && (this.treeOpts || this.detailOpts))
         throw new Error('grouping cannot be combined with treeData or detail');
+      if (
+        this.trackOpts &&
+        (this.groupOpts || this.treeOpts || this.detailOpts)
+      )
+        throw new Error(
+          'changes cannot be combined with grouping, treeData or detail',
+        );
       if (this.treeOpts || this.detailOpts) {
         this.treed = createTreeBinding<Row>({
           rows: this.rows(),
@@ -1375,7 +1398,9 @@ function createClass(): CustomElementConstructor {
             edit.oldValue,
             edit.newValue,
           );
-          void checking?.edited(edit.rowId, edit.columnId, edit.newValue);
+          // With `changes` the check runs there, before an automatic save.
+          if (!tracking)
+            void checking?.edited(edit.rowId, edit.columnId, edit.newValue);
         },
         onActiveCellChange: (cell) => {
           hooks.onActiveCellChange?.(cell);

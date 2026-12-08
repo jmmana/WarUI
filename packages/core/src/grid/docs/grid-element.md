@@ -83,7 +83,7 @@ Element, after `defineWarGrid()`:
 | `treeApi`, `detailApi`  |                  | The `createTreeGrid` kit and the `createDetailPanels` controller while set                                                                                                                                               |
 | `groupingApi`           |                  | The `createRowGrouping` kit while grouping is on: `expandAll`, `collapseAll`, `setGroupBy`, `setFilter`...                                                                                                               |
 | `validation`            |                  | `WarGridValidationOptions`: `rules`, `validators`, `warnings`, `rowValidators`, `gridValidators`, `trigger`, `invalidEdit`, `savePolicy`, `summary`. `validationApi`: `validate`, `save`, `setServerErrors`, `getIssues` |
-| `changes`               |                  | `WarGridChangesOptions`: pending changes, undo, validated paste, `sync` (rollback, retry, conflicts, log). `changesApi` while set |
+| `changes`               |                  | `WarGridChangesOptions`: pending changes, undo, validated paste, `sync` (rollback, retry, conflicts, log). `changesApi` while set                                                                                        |
 | `toolbar`               |                  | `WarGridToolbarOptions`: `search`, `density`, `columns` chooser, `items`                                                                                                                                                 |
 | `statusBar`             |                  | `true` or `WarGridStatusBarOptions`: row count, selection count, sum and average of selected rows, `custom` panels                                                                                                       |
 | `headerMenu`            |                  | `true`, or a function that edits the default sort and visibility items                                                                                                                                                   |
@@ -112,16 +112,25 @@ is clean again. A new `rowData` array is a new baseline. `sync.send(change,
 { signal, attempt, version })` stores one row; reject with `{ status, message,
 server, errors }`. The log stays in memory and is never sent anywhere.
 
+Rows need a stable id (`getRowId` or an `id` field): without one a row is known
+by its position, which a deletion shifts. When `send` resolves with a row that
+has another id (a key assigned by the server), the row and its history follow
+it. Assigning a new `changes` object with the same shape, as a framework does on
+every render, keeps the pending changes and the history; only adding or removing
+`sync` starts again. With `sync.mode: 'auto'` a value is sent after its
+validators ran. `changes` cannot be combined with `grouping`, `treeData` or
+`detail`, which replace the rows of the grid: the element reports `war-error`.
+
 `validationFromJsonSchema(schema)` and `validationFromAnnotations(metadata)`
 return parts of `validation`; Angular validators come from
 `@warlockcode/warui-angular/validators`.
 
-| JSON Schema keyword | Becomes |
-| --- | --- |
-| `type`, `minimum`, `maximum`, `minLength`, `maxLength`, `pattern`, `enum`, `format: email` | cell rules |
-| `required` | `required` rule |
-| `dependentRequired` | row validator |
-| anything else | listed in `unsupported` (`strict` throws) |
+| JSON Schema keyword                                                                        | Becomes                                   |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| `type`, `minimum`, `maximum`, `minLength`, `maxLength`, `pattern`, `enum`, `format: email` | cell rules                                |
+| `required`                                                                                 | `required` rule                           |
+| `dependentRequired`                                                                        | row validator                             |
+| anything else                                                                              | listed in `unsupported` (`strict` throws) |
 
 The DataAnnotations contract is `{ version: 1, fields: { name: [{ type,
 errorMessage, ...parameters }] } }` with `Required`, `Range` (`minimum`,
