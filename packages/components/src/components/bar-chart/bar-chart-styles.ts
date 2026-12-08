@@ -50,6 +50,12 @@ export const barChartStyles = css`
   .interactive:focus-visible {
     outline: 2px solid var(--war-color-focus-ring);
   }
+  .label.interactive {
+    cursor: pointer;
+  }
+  .label.emphasis text {
+    font-weight: 700;
+  }
   .bar {
     transform-box: view-box;
     transition: var(--war-bar-update, opacity 150ms);

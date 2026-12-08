@@ -136,7 +136,35 @@ export interface WarBarChartBaselineLine {
 }
 
 export interface WarBarChartDataLabels {
-  position?: 'outside' | 'inside-end' | 'center' | 'inside-base';
+  /** `auto` takes the first of `autoCandidates` that fits. */
+  position?: 'outside' | 'inside-end' | 'center' | 'inside-base' | 'auto';
+  autoCandidates?: ('outside' | 'inside-end' | 'center' | 'inside-base')[];
+  /** What a label that does not fit inside its bar does. */
+  overflow?: 'none' | 'hide' | 'outside' | 'truncate';
+  fitMargin?: number;
+  /** Hide or move labels that cover each other. */
+  collision?: 'none' | 'hide' | 'shift';
+  priority?: 'value' | 'order';
+  collisionPadding?: number;
+  /** Print values, shares of the stack or series, or both. */
+  valueType?: 'value' | 'percent' | 'both';
+  percentDecimals?: number;
+  /** False hides the labels of zero values. */
+  showZero?: boolean;
+  /** Text printed where a value is missing. */
+  nullText?: string;
+  /** Move labels that would leave the plot back inside it. */
+  keepInPlot?: boolean;
+  /** Cut labels at the plot edge. */
+  clip?: boolean;
+  /** Clickable labels that follow the hovered bar. */
+  interactive?: boolean;
+  /** Draw at most this many labels, the largest first. */
+  maxLabels?: number;
+  /** False removes the labels of this series or datum. */
+  enabled?: boolean;
+  /** Smallest contrast of `color: 'auto'` before a halo is added. */
+  minContrastRatio?: number;
   /** Position of the labels of negative bars; defaults to `position`. */
   negativePosition?: 'outside' | 'inside-end' | 'center' | 'inside-base';
   offset?: number;
@@ -147,16 +175,27 @@ export interface WarBarChartDataLabels {
     category: string;
     series: string;
     datum: unknown;
+    /** Share of the stack, or of the series when not stacked. */
+    percent: number;
   }) => string | string[];
   style?: {
     fontSize?: string;
     fontWeight?: string;
+    /** `auto` picks the theme color that contrasts best with the bar. */
     color?: string;
     background?: string;
   };
   /** Hide the labels of bars shorter than this, in pixels. */
   minBarLength?: number;
   rotation?: number;
+}
+
+export interface WarBarChartStackLabels {
+  formatter?: (value: number, category: string) => string;
+  format?: Intl.NumberFormatOptions;
+  /** Distance from the end of the stack. Default 4. */
+  offset?: number;
+  style?: { fontSize?: string; fontWeight?: string; color?: string };
 }
 
 export interface WarBarChartLegend {

@@ -30,6 +30,7 @@ import type {
   WarBarChartRace,
   WarBarChartReferenceLine,
   WarBarChartSort,
+  WarBarChartStackLabels,
   WarBarChartStatBand,
   WarBarChartStatLine,
   WarBarChartStreaming,
@@ -81,8 +82,8 @@ type NativeElement = HTMLElement & {
     visible?: boolean;
     /** Heading under which the legend lists the series. */
     legendGroup?: string;
-    /** False hides the value labels of this series. */
-    dataLabels?: boolean;
+    /** False hides the value labels of this series; options override. */
+    dataLabels?: boolean | WarBarChartDataLabels;
     /** False makes the series read-only while editing. */
     editable?: boolean;
   }[];
@@ -125,6 +126,7 @@ type NativeElement = HTMLElement & {
   baseline?: number;
   baselineLine?: WarBarChartBaselineLine | undefined;
   stackTotals?: boolean;
+  stackLabels?: WarBarChartStackLabels | undefined;
   stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
   collapseEmptySlots?: boolean;
   hover?: WarBarChartHover | undefined;
@@ -263,8 +265,8 @@ export const WarBarChart = defineComponent({
           visible?: boolean;
           /** Heading under which the legend lists the series. */
           legendGroup?: string;
-          /** False hides the value labels of this series. */
-          dataLabels?: boolean;
+          /** False hides the value labels of this series; options override. */
+          dataLabels?: boolean | WarBarChartDataLabels;
           /** False makes the series read-only while editing. */
           editable?: boolean;
         }[]
@@ -340,6 +342,9 @@ export const WarBarChart = defineComponent({
       type: null as unknown as PropType<WarBarChartBaselineLine | undefined>,
     },
     stackTotals: { type: Boolean, default: undefined },
+    stackLabels: {
+      type: null as unknown as PropType<WarBarChartStackLabels | undefined>,
+    },
     stackOrder: {
       type: null as unknown as PropType<
         'none' | 'reverse' | 'ascending' | 'descending'
@@ -513,6 +518,10 @@ export const WarBarChart = defineComponent({
       event instanceof CustomEvent,
     'group-toggle': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
+    'label-click': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'label-hover': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
     resize: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'data-warning': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
@@ -621,6 +630,8 @@ export const WarBarChart = defineComponent({
           node.baselineLine = props.baselineLine;
         if (props.stackTotals !== undefined)
           node.stackTotals = props.stackTotals;
+        if (props.stackLabels !== undefined)
+          node.stackLabels = props.stackLabels;
         if (props.stackOrder !== undefined) node.stackOrder = props.stackOrder;
         if (props.collapseEmptySlots !== undefined)
           node.collapseEmptySlots = props.collapseEmptySlots;
@@ -748,6 +759,12 @@ export const WarBarChart = defineComponent({
           },
           'on:war-group-toggle': (event: CustomEvent<unknown>) => {
             emit('group-toggle', event);
+          },
+          'on:war-label-click': (event: CustomEvent<unknown>) => {
+            emit('label-click', event);
+          },
+          'on:war-label-hover': (event: CustomEvent<unknown>) => {
+            emit('label-hover', event);
           },
           'on:war-resize': (event: CustomEvent<unknown>) => {
             emit('resize', event);
