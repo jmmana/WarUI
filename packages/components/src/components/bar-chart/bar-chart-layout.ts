@@ -100,6 +100,12 @@ export function barLayout(input: {
   horizontal: boolean;
   /** Category labels of horizontal bars sit on the right. */
   categoryEnd?: boolean;
+  /** Labels of vertical bars sit above the plot. */
+  categoryTop?: boolean;
+  /** Height of the labels of vertical bars. */
+  categoryRoom?: number;
+  /** Extra room for the labels of parent levels. */
+  levelRoom?: number;
   width: number;
   height: number;
   ratio: number;
@@ -202,14 +208,15 @@ export function barLayout(input: {
           left: input.padding,
         }
       : (input.padding ?? {});
-  const labels = Math.min(
-    width / 3,
+  const levelRoom = input.levelRoom ?? 0;
+  const labels =
     Math.min(
-      input.labelLength(ticks) * 7,
-      horizontal ? (categoryAxis.maxWidth ?? Infinity) : Infinity,
-    ) + 12,
-  );
-  const rotated = !horizontal && categoryAxis.rotation;
+      width / 3,
+      Math.min(
+        input.labelLength(ticks) * 7,
+        horizontal ? (categoryAxis.maxWidth ?? Infinity) : Infinity,
+      ) + 12,
+    ) + (horizontal ? levelRoom : 0);
   const valueTitle = valueAxis.title ? 18 : 0;
   const categoryTitle = categoryAxis.title ? 18 : 0;
   const atEnd = valueAxis.position === 'end';
@@ -228,10 +235,14 @@ export function barLayout(input: {
     : atEnd
       ? labels + valueTitle
       : 8;
-  const bottomRoom =
-    (rotated ? 64 : 24) + (horizontal ? valueTitle : categoryTitle);
+  const categoryRoom = horizontal ? 24 : (input.categoryRoom ?? 24) + levelRoom;
+  const onTop = !horizontal && input.categoryTop;
+  const bottomRoom = onTop
+    ? 12
+    : categoryRoom + (horizontal ? valueTitle : categoryTitle);
   const left = startRoom + (pad.left ?? 0);
-  const top = 16 + (pad.top ?? 0);
+  const top =
+    16 + (pad.top ?? 0) + (onTop ? categoryRoom + categoryTitle - 16 : 0);
   const plot = {
     x: left,
     y: top,

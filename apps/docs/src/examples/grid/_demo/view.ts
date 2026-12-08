@@ -2,6 +2,7 @@ import {
   createCellEditing,
   formatCellText,
   type CellEditing,
+  type CellSpan,
   type CellValueChanged,
   type ColumnDef,
   type GridApi,
@@ -67,6 +68,34 @@ export interface GridViewOptions<TRow extends object> {
   readonly pinnedTopRows?: () => readonly TRow[];
   /** Rows kept at the bottom of the grid, such as totals. */
   readonly pinnedBottomRows?: () => readonly TRow[];
+  /** Draws a cell into `host`; return false to keep the default text. */
+  readonly renderCell?: (
+    host: HTMLElement,
+    row: TRow,
+    columnId: string,
+    value: unknown,
+  ) => boolean | void;
+  /** Extra class names for a row. */
+  readonly rowClass?: (row: TRow) => string | undefined;
+  /** Pinned side per column id. */
+  readonly pinned?: () => Readonly<Record<string, 'left' | 'right'>>;
+  /** Extra controls under a header label. */
+  readonly headerExtras?: (columnId: string, index: number) => Node | undefined;
+  /** Last chance to change a header cell. */
+  readonly decorateHeader?: (
+    cell: HTMLElement,
+    columnId: string,
+    index: number,
+  ) => void;
+  /** Replaces the default cell editing engine. */
+  readonly createEditing?: (
+    grid: GridApi<TRow>,
+    columnIds: string[],
+  ) => CellEditing;
+  /** Ready-made text for a pinned cell, for example a footer summary. */
+  readonly pinnedText?: (row: TRow, columnId: string) => string | undefined;
+  /** Column and row spans, usually from `createCellSpans`. */
+  readonly cellSpan?: (rowIndex: number, colIndex: number) => CellSpan;
   /** Text shown over the body when there are no rows. */
   readonly emptyText?: string;
   /** Called when an edit is refused because the view is busy (see setBusy). */
@@ -514,6 +543,7 @@ export function mountGridView<TRow extends object>(
     cell.style.inlineSize = `${widthOf(column)}px`;
     cell.style.flexGrow = colIndex === columns.length - 1 ? '1' : '';
     cell.tabIndex = isActive ? 0 : -1;
+    applySpan(cell, rowIndex, column, colIndex);
     if (!grid || disposedGrid) {
       cell.className = classes.join(' ');
       pinCell(cell, colIndex);
@@ -571,6 +601,43 @@ export function mountGridView<TRow extends object>(
     next.dir = 'auto';
     next.textContent = text;
     cell.replaceChildren(next);
+  };
+
+  const applySpan = (
+    cell: HTMLElement,
+    rowIndex: number,
+    column: ColumnDef<TRow>,
+    colIndex: number,
+  ) => {
+    if (!options.cellSpan) return;
+    const span = options.cellSpan(rowIndex, colIndex);
+    const covered = span.anchor;
+    // Covered by a cell to the left: not rendered. Covered from above: keeps its width only.
+    cell.style.display = covered && covered.row === rowIndex ? 'none' : '';
+    cell.style.visibility = covered && covered.row !== rowIndex ? 'hidden' : '';
+    if (span.colSpan > 1) {
+      let width = 0;
+      for (let i = 0; i < span.colSpan; i++)
+        width += widthOf(columns[colIndex + i] ?? column);
+      cell.style.inlineSize = `${width}px`;
+      if (colIndex + span.colSpan === columns.length) cell.style.flexGrow = '1';
+      cell.setAttribute('aria-colspan', String(span.colSpan));
+    } else cell.removeAttribute('aria-colspan');
+    if (span.rowSpan > 1) {
+      cell.style.blockSize = `${span.rowSpan * rowH}px`;
+      cell.style.alignSelf = 'flex-start';
+      cell.style.position = 'relative';
+      cell.style.zIndex = '2';
+      cell.style.background = 'var(--wgd-bg)';
+      cell.setAttribute('aria-rowspan', String(span.rowSpan));
+    } else {
+      cell.style.blockSize = '';
+      cell.style.alignSelf = '';
+      cell.style.position = '';
+      cell.style.zIndex = '';
+      cell.style.background = '';
+      cell.removeAttribute('aria-rowspan');
+    }
   };
 
   const fillRow = (line: HTMLElement, index: number, allowed: Set<string>) => {
@@ -656,9 +723,10 @@ export function mountGridView<TRow extends object>(
             ? column.valueGetter(row)
             : (row as Record<string, unknown>)[column.field ?? column.id];
           cell.textContent =
-            raw === undefined || raw === null
+            options.pinnedText?.(row, column.id) ??
+            (raw === undefined || raw === null
               ? ''
-              : (column.valueFormatter?.(raw, row) ?? String(raw));
+              : (column.valueFormatter?.(raw, row) ?? String(raw)));
           line.append(cell);
         });
         return line;
@@ -669,8 +737,16 @@ export function mountGridView<TRow extends object>(
   const renderRows = (force: boolean) => {
     const top = gridEl.scrollTop;
     const view = Math.max(gridEl.clientHeight - headH, rowH * 8);
-    const start = Math.max(0, indexAt(top) - OVERSCAN);
+    let start = Math.max(0, indexAt(top) - OVERSCAN);
     const end = Math.min(rows.length, indexAt(top + view) + 1 + OVERSCAN);
+    // A merged cell that starts above the window must still be drawn.
+    if (options.cellSpan && start < rows.length) {
+      const first = start;
+      columns.forEach((_, col) => {
+        const anchor = options.cellSpan?.(first, col).anchor;
+        if (anchor) start = Math.min(start, anchor.row);
+      });
+    }
     if (!force && start === winStart && end === winEnd) return;
     winStart = start;
     winEnd = end;
@@ -799,13 +875,30 @@ export function mountGridView<TRow extends object>(
   const setActive = (row: number, col: number, focus = true) => {
     const nextRow = Math.max(-1, Math.min(row, rows.length - 1));
     const nextCol = Math.max(0, Math.min(col, columns.length - 1));
-    active = { row: nextRow, col: nextCol };
-    activeRowId = nextRow >= 0 ? ids[nextRow] : undefined;
+    active = skipCovered(nextRow, nextCol);
+    activeRowId = active.row >= 0 ? ids[active.row] : undefined;
     ensureVisible();
     renderHeadTabStops();
     renderRows(true);
     if (focus) focusActive();
     notifyActive();
+  };
+
+  /** Covered cells are not focusable: step past a span, or land on its anchor. */
+  const skipCovered = (row: number, col: number) => {
+    if (!options.cellSpan || row < 0) return { row, col };
+    const anchor = options.cellSpan(row, col).anchor;
+    if (!anchor) return { row, col };
+    if (anchor.row === active.row && anchor.col === active.col) {
+      const own = options.cellSpan(anchor.row, anchor.col);
+      const past =
+        col > active.col
+          ? { row, col: anchor.col + own.colSpan }
+          : { row: anchor.row + own.rowSpan, col };
+      if (past.col < columns.length && past.row < rows.length)
+        return options.cellSpan(past.row, past.col).anchor ?? past;
+    }
+    return { row: anchor.row, col: anchor.col };
   };
 
   const renderHeadTabStops = () => {
