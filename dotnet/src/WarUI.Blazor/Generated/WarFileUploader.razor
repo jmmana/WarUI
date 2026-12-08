@@ -5,3 +5,8 @@
 <war-file-uploader @ref="element" @attributes="ElementAttributes">
 
 </war-file-uploader>
+
+@if (ValueExpression is { } expression && EditContext is not null)
+{
+    <ValidationMessage For="expression" />
+}

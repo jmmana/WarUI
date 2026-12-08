@@ -15,6 +15,122 @@ type NativeElement = HTMLElement & {
   label?: string;
   hint?: string;
   items?: WarFileUploaderItem[];
+  maxSize?: number;
+  minSize?: number;
+  allowEmpty?: boolean;
+  maxFiles?: number;
+  maxTotalSize?: number;
+  maxSizeByType?: Record<string, number>;
+  sniffType?: boolean;
+  namePattern?: string;
+  sanitizeNames?: boolean;
+  duplicates?: 'allow' | 'skip' | 'rename' | 'ask';
+  pasteFiles?: boolean;
+  pageDrop?: boolean;
+  directory?: boolean;
+  ignorePatterns?: string[];
+  capture?: '' | 'user' | 'environment';
+  warnSize?: number;
+  validators?: ((
+    file: File,
+  ) => string | undefined | Promise<string | undefined>)[];
+  imageRules?: {
+    minWidth?: number;
+    maxWidth?: number;
+    minHeight?: number;
+    maxHeight?: number;
+    aspectRatio?: number;
+  };
+  mediaRules?: { maxDuration?: number };
+  documentRules?: { maxPages?: number; blockProtected?: boolean };
+  confirm?:
+    ((message: string, file: File) => boolean | Promise<boolean>) | undefined;
+  initialFiles?: File[];
+  action?: string;
+  method?: string;
+  headers?: Record<string, string>;
+  fields?: Record<string, string>;
+  transport?: Transport | undefined;
+  signer?:
+    | ((file: File) => Promise<{
+        url: string;
+        method?: string;
+        headers?: Record<string, string>;
+      }>)
+    | undefined;
+  chunked?: boolean;
+  chunkSize?: number;
+  retries?: number;
+  backoff?: number;
+  retryOn?: number[];
+  concurrency?: number;
+  autoUpload?: boolean;
+  timeout?: number;
+  stallTimeout?: number;
+  maxSpeed?: number;
+  checksum?: '' | 'sha-256' | 'sha-1' | 'sha-512';
+  resumable?: boolean;
+  resumeKey?: string;
+  networkAware?: boolean;
+  offline?: boolean;
+  summary?: boolean;
+  sortBy?: '' | 'name' | 'size' | 'status';
+  sortable?: boolean;
+  groups?: {
+    id: string;
+    label: string;
+    accept?: string;
+    required?: boolean;
+  }[];
+  metadataFields?: { name: string; label: string }[];
+  selectable?: boolean;
+  layout?: 'list' | 'grid' | 'compact' | 'button';
+  hideAfter?: number;
+  persistQueue?: string;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  size?: 'sm' | 'md' | 'lg';
+  theme?: '' | 'high-contrast';
+  dropzoneStyle?: 'dashed' | 'solid' | 'filled';
+  progressStyle?: 'bar' | 'thin' | 'segmented';
+  itemTemplate?:
+    | ((item: WarFileUploaderItem) => import('lit').TemplateResult | string)
+    | undefined;
+  messages?: Record<string, string>;
+  locale?: string;
+  sizeUnits?: 'si' | 'binary';
+  numberingSystem?: string;
+  dateFormat?: 'short' | 'medium' | 'long' | 'relative';
+  timeZone?: string;
+  truncate?: '' | 'middle';
+  maxNameLength?: number;
+  normalizeName?: boolean;
+  pseudoLocale?: boolean;
+  typeNames?: Record<string, string>;
+  showTypes?: boolean;
+  showDates?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  buildRequest?: ((request: UploadRequest) => UploadRequest) | undefined;
+  getToken?: ((refresh: boolean) => Promise<string>) | undefined;
+  responseMapper?: ((body: unknown) => MappedResult) | undefined;
+  onRemove?: ((item: WarFileUploaderItem) => void | Promise<void>) | undefined;
+  undoWindow?: number;
+  name?: string;
+  required?: boolean;
+  blockSubmit?: boolean;
+  security?: 'off' | 'strict';
+  scanHook?: ((file: File) => Promise<boolean>) | undefined;
+  requireConsent?: boolean;
+  consent?: boolean;
+  existingFiles?: WarFileUploaderItem[];
+  openMode?: 'download' | 'tab';
+  targets?: Record<string, string>;
+  route?: ((file: File) => string) | undefined;
+  quota?: number;
+  usedBytes?: number;
+  announce?: boolean;
+  announceLevel?: 'all' | 'errors';
+  value?: string;
 };
 
 export const WarFileUploader = defineComponent({
@@ -27,6 +143,189 @@ export const WarFileUploader = defineComponent({
     label: String,
     hint: String,
     items: { type: null as unknown as PropType<WarFileUploaderItem[]> },
+    maxSize: Number,
+    minSize: Number,
+    allowEmpty: { type: Boolean, default: undefined },
+    maxFiles: Number,
+    maxTotalSize: Number,
+    maxSizeByType: {
+      type: null as unknown as PropType<Record<string, number>>,
+    },
+    sniffType: { type: Boolean, default: undefined },
+    namePattern: String,
+    sanitizeNames: { type: Boolean, default: undefined },
+    duplicates: {
+      type: null as unknown as PropType<'allow' | 'skip' | 'rename' | 'ask'>,
+    },
+    pasteFiles: { type: Boolean, default: undefined },
+    pageDrop: { type: Boolean, default: undefined },
+    directory: { type: Boolean, default: undefined },
+    ignorePatterns: { type: null as unknown as PropType<string[]> },
+    capture: { type: null as unknown as PropType<'' | 'user' | 'environment'> },
+    warnSize: Number,
+    validators: {
+      type: null as unknown as PropType<
+        ((file: File) => string | undefined | Promise<string | undefined>)[]
+      >,
+    },
+    imageRules: {
+      type: null as unknown as PropType<{
+        minWidth?: number;
+        maxWidth?: number;
+        minHeight?: number;
+        maxHeight?: number;
+        aspectRatio?: number;
+      }>,
+    },
+    mediaRules: { type: null as unknown as PropType<{ maxDuration?: number }> },
+    documentRules: {
+      type: null as unknown as PropType<{
+        maxPages?: number;
+        blockProtected?: boolean;
+      }>,
+    },
+    confirm: {
+      type: null as unknown as PropType<
+        | ((message: string, file: File) => boolean | Promise<boolean>)
+        | undefined
+      >,
+    },
+    initialFiles: { type: null as unknown as PropType<File[]> },
+    action: String,
+    method: String,
+    headers: { type: null as unknown as PropType<Record<string, string>> },
+    fields: { type: null as unknown as PropType<Record<string, string>> },
+    transport: { type: null as unknown as PropType<Transport | undefined> },
+    signer: {
+      type: null as unknown as PropType<
+        | ((file: File) => Promise<{
+            url: string;
+            method?: string;
+            headers?: Record<string, string>;
+          }>)
+        | undefined
+      >,
+    },
+    chunked: { type: Boolean, default: undefined },
+    chunkSize: Number,
+    retries: Number,
+    backoff: Number,
+    retryOn: { type: null as unknown as PropType<number[]> },
+    concurrency: Number,
+    autoUpload: { type: Boolean, default: undefined },
+    timeout: Number,
+    stallTimeout: Number,
+    maxSpeed: Number,
+    checksum: {
+      type: null as unknown as PropType<'' | 'sha-256' | 'sha-1' | 'sha-512'>,
+    },
+    resumable: { type: Boolean, default: undefined },
+    resumeKey: String,
+    networkAware: { type: Boolean, default: undefined },
+    offline: { type: Boolean, default: undefined },
+    summary: { type: Boolean, default: undefined },
+    sortBy: {
+      type: null as unknown as PropType<'' | 'name' | 'size' | 'status'>,
+    },
+    sortable: { type: Boolean, default: undefined },
+    groups: {
+      type: null as unknown as PropType<
+        {
+          id: string;
+          label: string;
+          accept?: string;
+          required?: boolean;
+        }[]
+      >,
+    },
+    metadataFields: {
+      type: null as unknown as PropType<{ name: string; label: string }[]>,
+    },
+    selectable: { type: Boolean, default: undefined },
+    layout: {
+      type: null as unknown as PropType<'list' | 'grid' | 'compact' | 'button'>,
+    },
+    hideAfter: Number,
+    persistQueue: String,
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    theme: { type: null as unknown as PropType<'' | 'high-contrast'> },
+    dropzoneStyle: {
+      type: null as unknown as PropType<'dashed' | 'solid' | 'filled'>,
+    },
+    progressStyle: {
+      type: null as unknown as PropType<'bar' | 'thin' | 'segmented'>,
+    },
+    itemTemplate: {
+      type: null as unknown as PropType<
+        | ((item: WarFileUploaderItem) => import('lit').TemplateResult | string)
+        | undefined
+      >,
+    },
+    messages: { type: null as unknown as PropType<Record<string, string>> },
+    locale: String,
+    sizeUnits: { type: null as unknown as PropType<'si' | 'binary'> },
+    numberingSystem: String,
+    dateFormat: {
+      type: null as unknown as PropType<
+        'short' | 'medium' | 'long' | 'relative'
+      >,
+    },
+    timeZone: String,
+    truncate: { type: null as unknown as PropType<'' | 'middle'> },
+    maxNameLength: Number,
+    normalizeName: { type: Boolean, default: undefined },
+    pseudoLocale: { type: Boolean, default: undefined },
+    typeNames: { type: null as unknown as PropType<Record<string, string>> },
+    showTypes: { type: Boolean, default: undefined },
+    showDates: { type: Boolean, default: undefined },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    touchTargets: { type: Boolean, default: undefined },
+    buildRequest: {
+      type: null as unknown as PropType<
+        ((request: UploadRequest) => UploadRequest) | undefined
+      >,
+    },
+    getToken: {
+      type: null as unknown as PropType<
+        ((refresh: boolean) => Promise<string>) | undefined
+      >,
+    },
+    responseMapper: {
+      type: null as unknown as PropType<
+        ((body: unknown) => MappedResult) | undefined
+      >,
+    },
+    onRemove: {
+      type: null as unknown as PropType<
+        ((item: WarFileUploaderItem) => void | Promise<void>) | undefined
+      >,
+    },
+    undoWindow: Number,
+    name: String,
+    required: { type: Boolean, default: undefined },
+    blockSubmit: { type: Boolean, default: undefined },
+    security: { type: null as unknown as PropType<'off' | 'strict'> },
+    scanHook: {
+      type: null as unknown as PropType<
+        ((file: File) => Promise<boolean>) | undefined
+      >,
+    },
+    requireConsent: { type: Boolean, default: undefined },
+    consent: { type: Boolean, default: undefined },
+    existingFiles: { type: null as unknown as PropType<WarFileUploaderItem[]> },
+    openMode: { type: null as unknown as PropType<'download' | 'tab'> },
+    targets: { type: null as unknown as PropType<Record<string, string>> },
+    route: {
+      type: null as unknown as PropType<((file: File) => string) | undefined>,
+    },
+    quota: Number,
+    usedBytes: Number,
+    announce: { type: Boolean, default: undefined },
+    announceLevel: { type: null as unknown as PropType<'all' | 'errors'> },
+    value: String,
   },
   emits: {
     'files-add': (event: CustomEvent<{ files: File[]; items: object[] }>) =>
@@ -51,6 +350,126 @@ export const WarFileUploader = defineComponent({
         if (props.label !== undefined) node.label = props.label;
         if (props.hint !== undefined) node.hint = props.hint;
         if (props.items !== undefined) node.items = props.items;
+        if (props.maxSize !== undefined) node.maxSize = props.maxSize;
+        if (props.minSize !== undefined) node.minSize = props.minSize;
+        if (props.allowEmpty !== undefined) node.allowEmpty = props.allowEmpty;
+        if (props.maxFiles !== undefined) node.maxFiles = props.maxFiles;
+        if (props.maxTotalSize !== undefined)
+          node.maxTotalSize = props.maxTotalSize;
+        if (props.maxSizeByType !== undefined)
+          node.maxSizeByType = props.maxSizeByType;
+        if (props.sniffType !== undefined) node.sniffType = props.sniffType;
+        if (props.namePattern !== undefined)
+          node.namePattern = props.namePattern;
+        if (props.sanitizeNames !== undefined)
+          node.sanitizeNames = props.sanitizeNames;
+        if (props.duplicates !== undefined) node.duplicates = props.duplicates;
+        if (props.pasteFiles !== undefined) node.pasteFiles = props.pasteFiles;
+        if (props.pageDrop !== undefined) node.pageDrop = props.pageDrop;
+        if (props.directory !== undefined) node.directory = props.directory;
+        if (props.ignorePatterns !== undefined)
+          node.ignorePatterns = props.ignorePatterns;
+        if (props.capture !== undefined) node.capture = props.capture;
+        if (props.warnSize !== undefined) node.warnSize = props.warnSize;
+        if (props.validators !== undefined) node.validators = props.validators;
+        if (props.imageRules !== undefined) node.imageRules = props.imageRules;
+        if (props.mediaRules !== undefined) node.mediaRules = props.mediaRules;
+        if (props.documentRules !== undefined)
+          node.documentRules = props.documentRules;
+        if (props.confirm !== undefined) node.confirm = props.confirm;
+        if (props.initialFiles !== undefined)
+          node.initialFiles = props.initialFiles;
+        if (props.action !== undefined) node.action = props.action;
+        if (props.method !== undefined) node.method = props.method;
+        if (props.headers !== undefined) node.headers = props.headers;
+        if (props.fields !== undefined) node.fields = props.fields;
+        if (props.transport !== undefined) node.transport = props.transport;
+        if (props.signer !== undefined) node.signer = props.signer;
+        if (props.chunked !== undefined) node.chunked = props.chunked;
+        if (props.chunkSize !== undefined) node.chunkSize = props.chunkSize;
+        if (props.retries !== undefined) node.retries = props.retries;
+        if (props.backoff !== undefined) node.backoff = props.backoff;
+        if (props.retryOn !== undefined) node.retryOn = props.retryOn;
+        if (props.concurrency !== undefined)
+          node.concurrency = props.concurrency;
+        if (props.autoUpload !== undefined) node.autoUpload = props.autoUpload;
+        if (props.timeout !== undefined) node.timeout = props.timeout;
+        if (props.stallTimeout !== undefined)
+          node.stallTimeout = props.stallTimeout;
+        if (props.maxSpeed !== undefined) node.maxSpeed = props.maxSpeed;
+        if (props.checksum !== undefined) node.checksum = props.checksum;
+        if (props.resumable !== undefined) node.resumable = props.resumable;
+        if (props.resumeKey !== undefined) node.resumeKey = props.resumeKey;
+        if (props.networkAware !== undefined)
+          node.networkAware = props.networkAware;
+        if (props.offline !== undefined) node.offline = props.offline;
+        if (props.summary !== undefined) node.summary = props.summary;
+        if (props.sortBy !== undefined) node.sortBy = props.sortBy;
+        if (props.sortable !== undefined) node.sortable = props.sortable;
+        if (props.groups !== undefined) node.groups = props.groups;
+        if (props.metadataFields !== undefined)
+          node.metadataFields = props.metadataFields;
+        if (props.selectable !== undefined) node.selectable = props.selectable;
+        if (props.layout !== undefined) node.layout = props.layout;
+        if (props.hideAfter !== undefined) node.hideAfter = props.hideAfter;
+        if (props.persistQueue !== undefined)
+          node.persistQueue = props.persistQueue;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.dropzoneStyle !== undefined)
+          node.dropzoneStyle = props.dropzoneStyle;
+        if (props.progressStyle !== undefined)
+          node.progressStyle = props.progressStyle;
+        if (props.itemTemplate !== undefined)
+          node.itemTemplate = props.itemTemplate;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.sizeUnits !== undefined) node.sizeUnits = props.sizeUnits;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.truncate !== undefined) node.truncate = props.truncate;
+        if (props.maxNameLength !== undefined)
+          node.maxNameLength = props.maxNameLength;
+        if (props.normalizeName !== undefined)
+          node.normalizeName = props.normalizeName;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.typeNames !== undefined) node.typeNames = props.typeNames;
+        if (props.showTypes !== undefined) node.showTypes = props.showTypes;
+        if (props.showDates !== undefined) node.showDates = props.showDates;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.touchTargets !== undefined)
+          node.touchTargets = props.touchTargets;
+        if (props.buildRequest !== undefined)
+          node.buildRequest = props.buildRequest;
+        if (props.getToken !== undefined) node.getToken = props.getToken;
+        if (props.responseMapper !== undefined)
+          node.responseMapper = props.responseMapper;
+        if (props.onRemove !== undefined) node.onRemove = props.onRemove;
+        if (props.undoWindow !== undefined) node.undoWindow = props.undoWindow;
+        if (props.name !== undefined) node.name = props.name;
+        if (props.required !== undefined) node.required = props.required;
+        if (props.blockSubmit !== undefined)
+          node.blockSubmit = props.blockSubmit;
+        if (props.security !== undefined) node.security = props.security;
+        if (props.scanHook !== undefined) node.scanHook = props.scanHook;
+        if (props.requireConsent !== undefined)
+          node.requireConsent = props.requireConsent;
+        if (props.consent !== undefined) node.consent = props.consent;
+        if (props.existingFiles !== undefined)
+          node.existingFiles = props.existingFiles;
+        if (props.openMode !== undefined) node.openMode = props.openMode;
+        if (props.targets !== undefined) node.targets = props.targets;
+        if (props.route !== undefined) node.route = props.route;
+        if (props.quota !== undefined) node.quota = props.quota;
+        if (props.usedBytes !== undefined) node.usedBytes = props.usedBytes;
+        if (props.announce !== undefined) node.announce = props.announce;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.value !== undefined) node.value = props.value;
       },
       { flush: 'post' },
     );

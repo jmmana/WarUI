@@ -339,7 +339,7 @@ export class WarFileUploader extends WarElement {
   declare offline: boolean;
   /** Shows the total progress bar and counts. */
   declare summary: boolean;
-  declare sortBy: SortKey;
+  declare sortBy: '' | 'name' | 'size' | 'status';
   /** Shows move up and move down buttons. */
   declare sortable: boolean;
   declare groups: {
