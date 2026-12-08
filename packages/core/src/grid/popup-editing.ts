@@ -20,6 +20,9 @@ import type { WarGridElement } from './element.js';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type EditRow = Record<string, any> & { id: string };
 
+const text = (value: unknown): string =>
+  value === undefined || value === null ? '' : String(value as string);
+
 export interface EditField {
   readonly field: string;
   readonly header: string;
@@ -40,7 +43,7 @@ export type EditorKind = (context: {
   row: EditRow;
   label: string;
   /** Commit the current value now. */
-  commit(): void;
+  commit: () => void;
 }) => EditorHandle;
 
 /** A labelled input editor; `parse` turns its text into the stored value. */
@@ -51,7 +54,7 @@ export const createInputEditor =
       ok: true,
       value: text,
     }),
-    show: (value: unknown) => string = (value) => String(value ?? ''),
+    show: (value: unknown) => string = (value) => text(value),
   ): EditorKind =>
   ({ doc, value, row, label }) => {
     const input = doc.createElement('input');
@@ -78,7 +81,7 @@ export const createChoiceEditor =
     group.setAttribute('aria-label', label);
     const chosen = Array.isArray(value)
       ? [...(value as string[])]
-      : [String(value ?? '')];
+      : [text(value)];
     const boxes = options.map((option) => {
       const wrap = doc.createElement('label');
       const box = doc.createElement('input');
@@ -160,7 +163,7 @@ export function attachPopupEditing(
         id: f.field,
         header: f.header,
         width: f.width ?? 150,
-        valueGetter: (row: EditRow) => row[f.field],
+        valueGetter: (row: EditRow): unknown => row[f.field],
         ...(f.format
           ? { valueFormatter: (v: unknown, row: EditRow) => f.format!(v, row) }
           : {}),
@@ -291,7 +294,7 @@ export function attachPopupEditing(
             row: ids.indexOf(id),
             col: fields.findIndex((f) => f.field === field),
           },
-          event.key as 'Tab' | 'Enter',
+          event.key,
           {
             rows: ids.length,
             cols: fields.length,

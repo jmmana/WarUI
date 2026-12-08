@@ -145,7 +145,10 @@ export function attachColumnLayout<TRow extends object>(
             .slice(0, 100)
             .map(
               (row) =>
-                String((row as Record<string, unknown>)[id] ?? '').length,
+                String(
+                  ((row as Record<string, unknown>)[id] as
+                    string | undefined) ?? '',
+                ).length,
             );
     return Math.max(
       measureColumnWidth([column.header.length], { padding: 44 }),
