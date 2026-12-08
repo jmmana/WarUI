@@ -1,7 +1,8 @@
-import type {
-  ColumnDef,
-  Pagination,
-  PaginationOptions,
+import {
+  createGrid,
+  type ColumnDef,
+  type Pagination,
+  type PaginationOptions,
 } from '@warlockcode/warui-core';
 import { mountGridDemo, type GridDemoOptions } from './index.js';
 
@@ -41,13 +42,19 @@ export function mountPageDemo(
     readonly props?: Readonly<Record<string, unknown>>;
   } = {},
 ) {
+  // The example owns the grid: its timers may still call it after the element left.
+  const grid = createGrid<PageRow>({
+    batching: 'sync',
+    rows: config.rows ?? pageRows,
+    columns: config.columns ?? pageColumns,
+    getRowId: (row) => row.id,
+    defaultColDef: { sortable: true },
+  });
   const demo = mountGridDemo<PageRow>(target, {
+    grid,
     editable: [],
     ...config.view,
     props: {
-      rowData: config.rows ?? pageRows,
-      columns: config.columns ?? pageColumns,
-      config: { getRowId: (row: PageRow) => row.id },
       ...(config.paging && { pagination: config.paging }),
       ...config.props,
     },
@@ -56,9 +63,7 @@ export function mountPageDemo(
     paginationApi: Pagination | undefined;
   };
   return {
-    get grid() {
-      return demo.grid;
-    },
+    grid,
     get pager() {
       return element.paginationApi as Pagination;
     },
