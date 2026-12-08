@@ -192,6 +192,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ShowRangeEnds { get; set; }
     [Parameter] public JsonElement? NoSameDay { get; set; }
     [Parameter] public JsonElement? RangeMonths { get; set; }
+    [Parameter] public JsonElement? MonthDropdown { get; set; }
+    [Parameter] public JsonElement? YearDropdown { get; set; }
+    [Parameter] public JsonElement? YearRange { get; set; }
+    [Parameter] public string? YearOrder { get; set; }
     [Parameter] public JsonElement? RangeSummary { get; set; }
     [Parameter] public JsonElement? RangeValidator { get; set; }
     [Parameter] public JsonElement? RangeTimes { get; set; }
@@ -406,6 +410,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["outside-ignore"] = OutsideIgnore,
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
+        ["year-order"] = YearOrder,
         ["default-start-time"] = DefaultStartTime,
         ["default-end-time"] = DefaultEndTime,
         ["show-validation-on"] = ShowValidationOn,
@@ -632,6 +637,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["showRangeEnds"] = ShowRangeEnds,
             ["noSameDay"] = NoSameDay,
             ["rangeMonths"] = RangeMonths,
+            ["monthDropdown"] = MonthDropdown,
+            ["yearDropdown"] = YearDropdown,
+            ["yearRange"] = YearRange,
+            ["yearOrder"] = YearOrder,
             ["rangeSummary"] = RangeSummary,
             ["rangeValidator"] = RangeValidator,
             ["rangeTimes"] = RangeTimes,

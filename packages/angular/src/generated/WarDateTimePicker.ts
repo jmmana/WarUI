@@ -26,6 +26,7 @@ import type {
   WarDateTimePickerShorthands,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
+  WarDateTimePickerYearRange,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
@@ -260,6 +261,10 @@ type NativeElement = HTMLElement & {
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
+  monthDropdown?: boolean | undefined;
+  yearDropdown?: boolean | undefined;
+  yearRange?: WarDateTimePickerYearRange | undefined;
+  yearOrder?: 'asc' | 'desc' | undefined;
   rangeSummary?: boolean | undefined;
   rangeValidator?: WarDateTimePickerRangeValidator | undefined;
   rangeTimes?: boolean | undefined;
@@ -649,6 +654,10 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly showRangeEnds = input<boolean | undefined>();
   readonly noSameDay = input<boolean | undefined>();
   readonly rangeMonths = input<number | undefined>();
+  readonly monthDropdown = input<boolean | undefined>();
+  readonly yearDropdown = input<boolean | undefined>();
+  readonly yearRange = input<WarDateTimePickerYearRange | undefined>();
+  readonly yearOrder = input<'asc' | 'desc' | undefined>();
   readonly rangeSummary = input<boolean | undefined>();
   readonly rangeValidator = input<
     WarDateTimePickerRangeValidator | undefined
@@ -1196,6 +1205,14 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (noSameDay !== undefined) control.noSameDay = noSameDay;
       const rangeMonths = this.rangeMonths();
       if (rangeMonths !== undefined) control.rangeMonths = rangeMonths;
+      const monthDropdown = this.monthDropdown();
+      if (monthDropdown !== undefined) control.monthDropdown = monthDropdown;
+      const yearDropdown = this.yearDropdown();
+      if (yearDropdown !== undefined) control.yearDropdown = yearDropdown;
+      const yearRange = this.yearRange();
+      if (yearRange !== undefined) control.yearRange = yearRange;
+      const yearOrder = this.yearOrder();
+      if (yearOrder !== undefined) control.yearOrder = yearOrder;
       const rangeSummary = this.rangeSummary();
       if (rangeSummary !== undefined) control.rangeSummary = rangeSummary;
       const rangeValidator = this.rangeValidator();

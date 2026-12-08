@@ -15,6 +15,7 @@ import type {
   WarDateTimePickerShorthands,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
+  WarDateTimePickerYearRange,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -255,6 +256,10 @@ type NativeElement = HTMLElement & {
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
+  monthDropdown?: boolean | undefined;
+  yearDropdown?: boolean | undefined;
+  yearRange?: WarDateTimePickerYearRange | undefined;
+  yearOrder?: 'asc' | 'desc' | undefined;
   rangeSummary?: boolean | undefined;
   rangeValidator?: WarDateTimePickerRangeValidator | undefined;
   rangeTimes?: boolean | undefined;
@@ -798,6 +803,14 @@ export const WarDateTimePicker = defineComponent({
     showRangeEnds: { type: null as unknown as PropType<boolean | undefined> },
     noSameDay: { type: null as unknown as PropType<boolean | undefined> },
     rangeMonths: { type: null as unknown as PropType<number | undefined> },
+    monthDropdown: { type: null as unknown as PropType<boolean | undefined> },
+    yearDropdown: { type: null as unknown as PropType<boolean | undefined> },
+    yearRange: {
+      type: null as unknown as PropType<WarDateTimePickerYearRange | undefined>,
+    },
+    yearOrder: {
+      type: null as unknown as PropType<'asc' | 'desc' | undefined>,
+    },
     rangeSummary: { type: null as unknown as PropType<boolean | undefined> },
     rangeValidator: {
       type: null as unknown as PropType<
@@ -1348,6 +1361,12 @@ export const WarDateTimePicker = defineComponent({
         if (props.noSameDay !== undefined) node.noSameDay = props.noSameDay;
         if (props.rangeMonths !== undefined)
           node.rangeMonths = props.rangeMonths;
+        if (props.monthDropdown !== undefined)
+          node.monthDropdown = props.monthDropdown;
+        if (props.yearDropdown !== undefined)
+          node.yearDropdown = props.yearDropdown;
+        if (props.yearRange !== undefined) node.yearRange = props.yearRange;
+        if (props.yearOrder !== undefined) node.yearOrder = props.yearOrder;
         if (props.rangeSummary !== undefined)
           node.rangeSummary = props.rangeSummary;
         if (props.rangeValidator !== undefined)
