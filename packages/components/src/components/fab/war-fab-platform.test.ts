@@ -37,7 +37,7 @@ describe('WarFab localisation', () => {
     fab.currency = undefined;
     fab.numberingSystem = 'arab';
     await fab.updateComplete;
-    expect(part(fab, '[part=badge]').textContent!.trim()).toBe('٢٥');
+    expect(part(fab, '[part=badge]').textContent.trim()).toBe('٢٥');
     expect(normalizeFabDigits('٤٢ ९')).toBe('42 9');
   });
 

@@ -1270,7 +1270,7 @@ export class WarFab extends WarElement {
         ...this.numberFormat,
         ...options,
         ...(system ? { numberingSystem: system } : {}),
-      } as Intl.NumberFormatOptions).format(value);
+      }).format(value);
     } catch {
       return String(value);
     }
@@ -1305,7 +1305,7 @@ export class WarFab extends WarElement {
         timeZone: this.timeZone || undefined,
         calendar: this.calendar || undefined,
         numberingSystem: this.numberingSystem || undefined,
-      } as Intl.DateTimeFormatOptions).format(date);
+      }).format(date);
     } catch {
       return date.toISOString();
     }

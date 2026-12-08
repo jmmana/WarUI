@@ -11,6 +11,7 @@ import {
 import type {
   WarFabActionHandler,
   WarFabAnnounceLevel,
+  WarFabClock,
   WarFabContext,
   WarFabDensity,
   WarFabMessages,
@@ -122,6 +123,23 @@ type NativeElement = HTMLElement & {
   palette?: string | readonly string[] | undefined;
   fontScale?: number | undefined;
   messages?: Partial<WarFabMessages> | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  numberingSystem?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  timestamp?: string | Date | undefined;
+  timeZone?: string | undefined;
+  calendar?: string | undefined;
+  sortActions?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: string | undefined;
+  adapter?: ((entry: unknown) => object) | undefined;
+  maxActions?: number | undefined;
+  lazyParts?: boolean;
+  loadActions?: (() => Promise<readonly object[]>) | undefined;
+  collapseBelow?: number | undefined;
+  testId?: string | undefined;
+  clock?: WarFabClock | undefined;
 };
 
 @Component({
@@ -142,6 +160,8 @@ type NativeElement = HTMLElement & {
       (war-context-change)="handleonContextChange($event)"
       (war-interaction)="handleonInteraction($event)"
       (war-change-summary)="handleonChangeSummary($event)"
+      (war-locale-change)="handleonLocaleChange($event)"
+      (war-error)="handleonError($event)"
       (war-click)="handleonClick($event)"
       (war-open-change)="handleonOpenChange($event)"
       (war-action)="handleonAction($event)"
@@ -266,6 +286,25 @@ export class WarFab {
   readonly palette = input<string | readonly string[] | undefined>();
   readonly fontScale = input<number | undefined>();
   readonly messages = input<Partial<WarFabMessages> | undefined>();
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly currency = input<string | undefined>();
+  readonly unit = input<string | undefined>();
+  readonly timestamp = input<string | Date | undefined>();
+  readonly timeZone = input<string | undefined>();
+  readonly calendar = input<string | undefined>();
+  readonly sortActions = input<boolean>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<string | undefined>();
+  readonly adapter = input<((entry: unknown) => object) | undefined>();
+  readonly maxActions = input<number | undefined>();
+  readonly lazyParts = input<boolean>();
+  readonly loadActions = input<
+    (() => Promise<readonly object[]>) | undefined
+  >();
+  readonly collapseBelow = input<number | undefined>();
+  readonly testId = input<string | undefined>();
+  readonly clock = input<WarFabClock | undefined>();
   readonly actionSuccess =
     output<CustomEvent<{ id: string; label: string; source: string }>>();
   readonly actionError =
@@ -285,6 +324,8 @@ export class WarFab {
   readonly interaction =
     output<CustomEvent<{ type: string; id: string; timestamp: number }>>();
   readonly changeSummary = output<CustomEvent<{ summary: string }>>();
+  readonly localeChange = output<CustomEvent<{ locale: string }>>();
+  readonly error = output<CustomEvent<{ error: unknown; source: string }>>();
   readonly click = output<CustomEvent<{ href: string | undefined }>>();
   readonly openChange = output<
     CustomEvent<{
@@ -503,6 +544,41 @@ export class WarFab {
       if (fontScale !== undefined) control.fontScale = fontScale;
       const messages = this.messages();
       if (messages !== undefined) control.messages = messages;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const timestamp = this.timestamp();
+      if (timestamp !== undefined) control.timestamp = timestamp;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const sortActions = this.sortActions();
+      if (sortActions !== undefined) control.sortActions = sortActions;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const adapter = this.adapter();
+      if (adapter !== undefined) control.adapter = adapter;
+      const maxActions = this.maxActions();
+      if (maxActions !== undefined) control.maxActions = maxActions;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const loadActions = this.loadActions();
+      if (loadActions !== undefined) control.loadActions = loadActions;
+      const collapseBelow = this.collapseBelow();
+      if (collapseBelow !== undefined) control.collapseBelow = collapseBelow;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
     });
   }
 
@@ -593,6 +669,21 @@ export class WarFab {
     const customEvent = event as CustomEvent<{ summary: string }>;
 
     this.changeSummary.emit(customEvent);
+  }
+
+  protected handleonLocaleChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ locale: string }>;
+
+    this.localeChange.emit(customEvent);
+  }
+
+  protected handleonError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      error: unknown;
+      source: string;
+    }>;
+
+    this.error.emit(customEvent);
   }
 
   protected handleonClick(event: Event): void {
