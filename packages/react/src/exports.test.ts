@@ -2,6 +2,9 @@
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+// Static on purpose: loading the whole library is slow on a busy runner, and
+// time spent collecting a file does not count against the test timeout.
+import * as index from './index.js';
 
 const components = new URL('../../components/src/components/', import.meta.url);
 
@@ -21,7 +24,7 @@ const withoutWrapper = new Set([
 const pascal = (name: string) =>
   `War${name.replace(/(?:^|-)([a-z])/g, (_, c: string) => c.toUpperCase())}`;
 
-test('every published element is exported by the React package', async () => {
+test('every published element is exported by the React package', () => {
   const published = readdirSync(components, {
     recursive: true,
     encoding: 'utf8',
@@ -34,7 +37,7 @@ test('every published element is exported by the React package', async () => {
         ),
       ].map((match) => match[1] ?? ''),
     );
-  const api: Record<string, unknown> = await import('./index.js');
+  const api: Record<string, unknown> = index;
   const missing = [...new Set(published)].filter(
     (name) => !withoutWrapper.has(name) && !api[pascal(name)],
   );
