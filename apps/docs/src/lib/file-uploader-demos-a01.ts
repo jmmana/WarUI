@@ -70,47 +70,6 @@ export const demosA01: Record<string, Demo> = {
       },
     ],
   },
-  'FILEU-A01-F06': {
-    controls: [select('capture', 'Capture', ['environment', 'user'])],
-    props: (v) => ({
-      capture: v.capture as 'user' | 'environment',
-      accept: 'image/*',
-    }),
-    attrs: 'capture="environment" accept="image/*"',
-    actions: add('captured-photo.jpg'),
-  },
-  'FILEU-A01-F07': {
-    controls: [number('maxDuration', 'Max seconds', 5, 1, 60)],
-    actions: [
-      {
-        label: 'Record screen',
-        run: async ({ el, v, log }) => {
-          const stream = await navigator.mediaDevices.getDisplayMedia({
-            video: true,
-          });
-          const rec = new MediaRecorder(stream);
-          const chunks: Blob[] = [];
-          rec.ondataavailable = (e) => chunks.push(e.data);
-          rec.onstop = () => {
-            stream.getTracks().forEach((t) => {
-              t.stop();
-            });
-            el.addFiles([
-              new File(chunks, 'screen.webm', { type: 'video/webm' }),
-            ]);
-          };
-          rec.start();
-          log(`recording up to ${String(v.maxDuration)}s`);
-          setTimeout(
-            () => {
-              if (rec.state !== 'inactive') rec.stop();
-            },
-            Number(v.maxDuration) * 1000,
-          );
-        },
-      },
-    ],
-  },
   'FILEU-A01-F08': {
     controls: [
       {
