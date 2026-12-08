@@ -12,6 +12,17 @@ export const en = {
   fileError: 'Failed',
   fileBadType: '{name}: file type not accepted',
   fileOnlyOne: '{name}: only one file is allowed',
+  fileTooBig: '{name}: larger than {max}',
+  fileTooSmall: '{name}: smaller than {min}',
+  fileEmpty: '{name}: the file is empty',
+  fileTooMany: '{name}: no more than {max} files',
+  fileTotalBig: '{name}: total size over {max}',
+  fileDuplicate: '{name}: already added',
+  fileBadName: '{name}: file name not allowed',
+  fileMismatch: '{name}: content does not match its extension',
+  fileInvalid: '{name}: failed validation',
+  fileChecking: 'Checking',
+  fileWarn: '{name}: large file, continue?',
 };
 
 export const es = {
@@ -28,4 +39,15 @@ export const es = {
   fileError: 'Falló',
   fileBadType: '{name}: tipo de archivo no admitido',
   fileOnlyOne: '{name}: solo se permite un archivo',
+  fileTooBig: '{name}: supera {max}',
+  fileTooSmall: '{name}: menor que {min}',
+  fileEmpty: '{name}: el archivo está vacío',
+  fileTooMany: '{name}: máximo {max} archivos',
+  fileTotalBig: '{name}: el total supera {max}',
+  fileDuplicate: '{name}: ya fue agregado',
+  fileBadName: '{name}: nombre de archivo no permitido',
+  fileMismatch: '{name}: el contenido no coincide con la extensión',
+  fileInvalid: '{name}: no pasó la validación',
+  fileChecking: 'Verificando',
+  fileWarn: '{name}: archivo grande, ¿continuar?',
 };
