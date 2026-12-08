@@ -49,7 +49,7 @@ test('preview shows the full layout; Escape closes and focus returns', async ({
   await expect(dialog.locator('caption')).toHaveText('Stock');
   await expect(dialog.locator('thead')).toHaveCount(1);
   await page.keyboard.press('Escape');
-  await expect(page.locator('dialog')).toHaveCount(0);
+  await expect(page.locator('dialog:not([data-search-dialog])')).toHaveCount(0);
   await expect(opener).toBeFocused();
   await expect(
     page.getByRole('status', { name: 'Print status' }),

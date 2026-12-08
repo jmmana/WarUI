@@ -1,4 +1,5 @@
 ---
+import ThemeToggle from '../../components/ThemeToggle.astro';
 import Card from '../../components/library/Card.astro';
 import Controls from '../../components/library/Controls.astro';
 import Sidebar from '../../components/library/Sidebar.astro';
@@ -14,6 +15,7 @@ const sections = sectionsOf(progress);
   <div class="lib">
     <Sidebar />
     <main id="main" class="lib-main" tabindex="-1" data-layout="grid">
+      <div class="lib-topbar"><ThemeToggle /></div>
       <h1>Components Library</h1>
       <p class="lib-lead">Explore, search, and track development of {catalogTotals.components} WarUI components.</p>
       <Summary />
