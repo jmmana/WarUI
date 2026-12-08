@@ -188,7 +188,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarRating | Form Inputs | [#2264](https://github.com/jmmana/warui/issues/2264) | 108 | 108 | ██████████ 100.0% |
 | WarColorPicker | Form Inputs | [#1115](https://github.com/jmmana/warui/issues/1115) | 289 | 0 | ░░░░░░░░░░ 0.0% |
 | WarSignaturePad | Form Inputs | [#2326](https://github.com/jmmana/warui/issues/2326) | 132 | 0 | ░░░░░░░░░░ 0.0% |
-| WarInputGroup | Form Inputs | [#2056](https://github.com/jmmana/warui/issues/2056) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarInputGroup | Form Inputs | [#2056](https://github.com/jmmana/warui/issues/2056) | 132 | 128 | ██████████ 97.0% |
 | WarForm | Form Inputs | [#81](https://github.com/jmmana/warui/issues/81) | 735 | 0 | ░░░░░░░░░░ 0.0% |
 | WarCheckbox | Selection & Pickers | [#13](https://github.com/jmmana/warui/issues/13) | 132 | 132 | ██████████ 100.0% |
 | WarTriStateCheckbox | Selection & Pickers | [#2035](https://github.com/jmmana/warui/issues/2035) | 108 | 108 | ██████████ 100.0% |
@@ -241,7 +241,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarWindow | Overlays & Dialogs | [#2704](https://github.com/jmmana/warui/issues/2704) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarPopover | Overlays & Dialogs | [#2197](https://github.com/jmmana/warui/issues/2197) | 132 | 118 | █████████░ 89.4% |
 | WarTooltip | Overlays & Dialogs | [#91](https://github.com/jmmana/warui/issues/91) | 132 | 132 | ██████████ 100.0% |
-| WarDropdown | Overlays & Dialogs | [#1936](https://github.com/jmmana/warui/issues/1936) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDropdown | Overlays & Dialogs | [#1936](https://github.com/jmmana/warui/issues/1936) | 132 | 118 | █████████░ 89.4% |
 | WarLightbox | Overlays & Dialogs | [#2068](https://github.com/jmmana/warui/issues/2068) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarBottomSheet | Overlays & Dialogs | [#1832](https://github.com/jmmana/warui/issues/1832) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarBackdrop | Overlays & Dialogs | [#2479](https://github.com/jmmana/warui/issues/2479) | 108 | 108 | ██████████ 100.0% |
