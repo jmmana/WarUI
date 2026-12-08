@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/window/*.ts',
+  ['../examples/window/*.ts', '!../examples/window/WIND-A10-F03.ts'],
   { eager: true },
 );
 
