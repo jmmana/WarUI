@@ -88,6 +88,13 @@ Element, after `defineWarGrid()`:
 | `theme`                 | `theme`          | Sets `data-war-theme` on the host                                                                                                                                                  |
 | `api`, `view`           |                  | The `GridApi` and the `GridView`, while connected                                                                                                                                  |
 
+Two bindings connect kits that own their rows or columns:
+`attachColumnLayout(element, { rows, columnDefs, columns })` (widths, order,
+pinning, visibility, group headers over `createColumnLayout`) and
+`attachPopupEditing(element, { rows, fields })` (editors, validation messages,
+Tab/Enter over `createEditStore`, with `createInputEditor` and
+`createChoiceEditor`).
+
 Methods: `refresh()`, `startEditing(rowId, columnId)`, `stopEditing(cancel?)`,
 `scrollToRow(index)`, `focusRow(rowId, columnId?)`, `focus()`.
 

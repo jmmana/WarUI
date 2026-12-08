@@ -96,22 +96,26 @@ export default {
     {
       kind: 'Option',
       name: 'options.selection.mode',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
     {
       kind: 'Option',
       name: 'options.selection.groupSelects (descendants | filteredDescendants | none)',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
     {
       kind: 'Option',
       name: 'events.selectionChanged',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
     {
       kind: 'Option',
       name: 'api.getSelectedRows',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
   ],
   sources: gridSources(snippet),

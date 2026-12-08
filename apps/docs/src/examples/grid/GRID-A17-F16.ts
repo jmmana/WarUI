@@ -88,22 +88,26 @@ export default {
     {
       kind: 'Option',
       name: 'getRowId',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'applyTransaction',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'preserveExpansionOnUpdate',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'flashChangedRows',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
   ],
   sources: gridSources(snippet),

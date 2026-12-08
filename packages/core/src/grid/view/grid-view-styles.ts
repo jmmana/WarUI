@@ -106,6 +106,11 @@ export const gridViewCss = /* css */ `
 .wg-groups { overflow: hidden; background: var(--wg-head-bg); border-block-end: 1px solid var(--wg-line); }
 .wg-groups-track { display: flex; inline-size: max-content; }
 .wg-group { box-sizing: border-box; min-block-size: 34px; padding: 3px 6px; border-inline-end: 1px solid var(--wg-line); overflow: hidden; white-space: nowrap; }
+.wg-popup-editor { position: absolute; z-index: 6; display: grid; gap: 6px; padding: 8px; inline-size: max-content; block-size: max-content; max-inline-size: 360px; align-content: start; min-inline-size: 220px; max-block-size: 300px; overflow: auto; background: var(--wg-bg); color: var(--wg-fg); border: 2px solid var(--wg-accent); border-radius: 8px; }
+.wg-popup-editor input, .wg-popup-editor select, .wg-popup-editor textarea { font: inherit; color: var(--wg-fg); background: var(--wg-bg); border: 1px solid var(--wg-strong-line); border-radius: 6px; padding: 4px 8px; }
+.wg-popup-editor label { display: inline-flex; gap: 6px; align-items: center; }
+.wg-popup-editor input[type='checkbox'], .wg-popup-editor input[type='radio'] { inline-size: auto; margin: 0; }
+.wg-popup-editor [role='alert'] { font-weight: 600; }
 .wg-menu { position: absolute; inset-block-start: 40px; inset-inline-start: 12px; z-index: 5; display: grid; gap: 4px; padding: 8px; max-block-size: 260px; overflow: auto; min-inline-size: 200px; background: var(--wg-bg); border: 1px solid var(--wg-strong-line); border-radius: 10px; }
 .wg-cell.is-editable { background: color-mix(in srgb, var(--war-cell-editable-bg, var(--wg-accent)) 8%, transparent); }
 .wg-cell.is-readonly { background: color-mix(in srgb, var(--war-cell-readonly-bg, var(--wg-muted)) 14%, transparent); }

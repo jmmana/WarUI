@@ -112,17 +112,20 @@ export default {
     {
       kind: 'Option',
       name: 'options.grouping.groupSort [{column, by: key|aggregate, direction}]',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
     {
       kind: 'Option',
       name: 'options.sort',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
     {
       kind: 'Option',
       name: 'events.sortChanged',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
   ],
   sources: gridSources(snippet),
