@@ -445,59 +445,64 @@ export function renderAnnotations(
           collision.avoidBars ? g.shapes : [],
           collision.padding,
         );
-  return annotations.map((note) => {
-    const stroke = note.stroke ?? 'var(--war-color-on-surface)';
-    const fill = note.fill ?? 'none';
-    let body: unknown = nothing;
-    if (note.type === 'text' || note.type === 'callout') {
-      const at = anchorPoint(g, note.anchor);
-      if (!at) return nothing;
-      if (note.type === 'text')
-        body = svg`<text class="annotation-text" text-anchor="middle"
+  // Higher callouts first, so their leaders pass behind the lower boxes.
+  const height = (note: WarBarChartAnnotation) =>
+    boxes[callouts.indexOf(note)]?.y ?? Infinity;
+  return [...annotations]
+    .sort((a, b) => height(a) - height(b))
+    .map((note) => {
+      const stroke = note.stroke ?? 'var(--war-color-on-surface)';
+      const fill = note.fill ?? 'none';
+      let body: unknown = nothing;
+      if (note.type === 'text' || note.type === 'callout') {
+        const at = anchorPoint(g, note.anchor);
+        if (!at) return nothing;
+        if (note.type === 'text')
+          body = svg`<text class="annotation-text" text-anchor="middle"
           x=${at.x + (note.offset?.x ?? 0)} y=${at.y + (note.offset?.y ?? -6)}
           style=${note.fill ? `fill:${note.fill}` : ''}>${note.text}</text>`;
-      else {
-        const box = boxes[callouts.indexOf(note)]!;
-        body = svg`${
-          note.leader === false
-            ? nothing
-            : svg`<line class="leader" style="stroke:${stroke}" x1=${at.x} y1=${at.y}
+        else {
+          const box = boxes[callouts.indexOf(note)]!;
+          body = svg`${
+            note.leader === false
+              ? nothing
+              : svg`<line class="leader" style="stroke:${stroke}" x1=${at.x} y1=${at.y}
                 x2=${box.x + box.width / 2} y2=${box.y + box.height}></line>`
-        }<rect class="callout-box" x=${box.x} y=${box.y} width=${box.width} height=${box.height}
+          }<rect class="callout-box" x=${box.x} y=${box.y} width=${box.width} height=${box.height}
           rx="3" style="stroke:${stroke}"></rect>
         <text class="annotation-text" text-anchor="middle" x=${box.x + box.width / 2}
           y=${box.y + 13}>${note.text}</text>`;
-      }
-    } else {
-      const a = anchorPoint(g, note.start ?? note.anchor);
-      const b = anchorPoint(g, note.end);
-      if (!a || !b) return nothing;
-      const style = `stroke:${stroke};fill:${fill}`;
-      const x = Math.min(a.x, b.x);
-      const y = Math.min(a.y, b.y);
-      const width = Math.abs(a.x - b.x);
-      const height = Math.abs(a.y - b.y);
-      if (note.type === 'rect')
-        body = svg`<rect class="shape" style=${style} x=${x} y=${y} width=${width} height=${height}></rect>`;
-      else if (note.type === 'ellipse')
-        body = svg`<ellipse class="shape" style=${style} cx=${x + width / 2} cy=${y + height / 2}
+        }
+      } else {
+        const a = anchorPoint(g, note.start ?? note.anchor);
+        const b = anchorPoint(g, note.end);
+        if (!a || !b) return nothing;
+        const style = `stroke:${stroke};fill:${fill}`;
+        const x = Math.min(a.x, b.x);
+        const y = Math.min(a.y, b.y);
+        const width = Math.abs(a.x - b.x);
+        const height = Math.abs(a.y - b.y);
+        if (note.type === 'rect')
+          body = svg`<rect class="shape" style=${style} x=${x} y=${y} width=${width} height=${height}></rect>`;
+        else if (note.type === 'ellipse')
+          body = svg`<ellipse class="shape" style=${style} cx=${x + width / 2} cy=${y + height / 2}
           rx=${width / 2} ry=${height / 2}></ellipse>`;
-      else {
-        const angle = Math.atan2(b.y - a.y, b.x - a.x);
-        const wing = (turn: number) =>
-          `${b.x - 8 * Math.cos(angle + turn)},${b.y - 8 * Math.sin(angle + turn)}`;
-        const head = note.arrowHead ?? note.type === 'arrow';
-        body = svg`<line class="shape" style=${style} x1=${a.x} y1=${a.y} x2=${b.x} y2=${b.y}></line>${
-          head
-            ? svg`<polygon class="arrow-head" style="fill:${stroke}"
+        else {
+          const angle = Math.atan2(b.y - a.y, b.x - a.x);
+          const wing = (turn: number) =>
+            `${b.x - 8 * Math.cos(angle + turn)},${b.y - 8 * Math.sin(angle + turn)}`;
+          const head = note.arrowHead ?? note.type === 'arrow';
+          body = svg`<line class="shape" style=${style} x1=${a.x} y1=${a.y} x2=${b.x} y2=${b.y}></line>${
+            head
+              ? svg`<polygon class="arrow-head" style="fill:${stroke}"
                 points="${b.x},${b.y} ${wing(0.45)} ${wing(-0.45)}"></polygon>`
-            : nothing
-        }`;
+              : nothing
+          }`;
+        }
       }
-    }
-    return svg`<g class="annotation ${note.draggable ? 'draggable' : ''} ${
-      note.interactive === false ? 'passive' : ''
-    }" data-ref=${note.id}
+      return svg`<g class="annotation ${note.draggable ? 'draggable' : ''} ${
+        note.interactive === false ? 'passive' : ''
+      }" data-ref=${note.id}
       @pointerdown=${(e: PointerEvent) => handlers.down('annotation', note.id, e)}
       @pointerenter=${() => handlers.act('annotation', note.id, 'hover')}
       @click=${(e: Event) => {
@@ -508,5 +513,5 @@ export function renderAnnotations(
         e.stopPropagation();
         handlers.edit(note.id);
       }}>${note.tooltip ? svg`<title>${note.tooltip}</title>` : nothing}${body}</g>`;
-  });
+    });
 }

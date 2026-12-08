@@ -214,7 +214,8 @@ export class AnnotationController {
       .closest('svg')!
       .getBoundingClientRect();
     const name = kind === 'line' ? 'reference-line' : 'annotation';
-    let last = start;
+    // Offsets are measured from the press, so snapping cannot swallow them.
+    const initial = this.host.annotations;
     let value: number | undefined;
     this.host.emit(`${name}-drag-start`, { id });
     const move = (event: PointerEvent) => {
@@ -227,14 +228,14 @@ export class AnnotationController {
         value = this.setLine(id, this.invert(pixel, line.axisId));
         this.host.emit(`${name}-drag`, { id, value });
       } else {
+        this.host.annotations = initial;
         this.move(
           id,
-          event.clientX - last.clientX,
-          event.clientY - last.clientY,
+          event.clientX - start.clientX,
+          event.clientY - start.clientY,
         );
         this.host.emit(`${name}-drag`, { id });
       }
-      last = event;
     };
     const up = () => {
       window.removeEventListener('pointermove', move);

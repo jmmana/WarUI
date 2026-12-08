@@ -128,7 +128,9 @@ export class PerfController {
     );
     if (task) {
       const result = this.compute(task, rows.length);
-      if (result) {
+      // A short preview stands in while the worker runs.
+      if (!result) rows = rows.slice(0, 100);
+      else {
         if (task.op === 'group' && task.size !== this.level) {
           this.level = task.size;
           this.report('level-change', { size: task.size });
