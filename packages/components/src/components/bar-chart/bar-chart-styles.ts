@@ -17,6 +17,7 @@ export const barChartStyles = css`
     direction: ltr;
   }
   text {
+    unicode-bidi: plaintext;
     fill: var(--war-color-on-surface);
   }
   .grid-line {
@@ -36,8 +37,8 @@ export const barChartStyles = css`
   }
   .bar {
     transform-box: view-box;
-    transition: opacity 150ms;
-    animation: war-bar-in 300ms ease-out;
+    transition: var(--war-bar-update, opacity 150ms);
+    animation: var(--war-bar-motion, war-bar-in 300ms ease-out);
   }
   .bar:focus-visible {
     outline: none;
@@ -73,6 +74,45 @@ export const barChartStyles = css`
     from {
       opacity: 0;
     }
+  }
+  @keyframes war-grow-y {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  @keyframes war-grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes war-slide-y {
+    from {
+      transform: translateY(2rem);
+      opacity: 0;
+    }
+  }
+  @keyframes war-slide-x {
+    from {
+      transform: translateX(-2rem);
+      opacity: 0;
+    }
+  }
+  .threshold-line {
+    stroke: var(--war-color-on-surface);
+    stroke-dasharray: 6 3;
+    pointer-events: none;
+  }
+  .scale-key i {
+    display: block;
+    block-size: 0.5rem;
+  }
+  .scale-key span {
+    display: flex;
+    justify-content: space-between;
+  }
+  .class-key {
+    justify-content: center;
+    margin-top: 0.25rem;
   }
   :host([no-animation]) .bar {
     animation: none;
@@ -209,6 +249,62 @@ export const barChartStyles = css`
   }
   th:first-child {
     text-align: start;
+  }
+  .tools,
+  .crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+  .tools button,
+  .crumbs button,
+  .retry {
+    display: inline-flex;
+    justify-content: center;
+    min-inline-size: 1.75rem;
+    padding: 0.125rem 0.375rem;
+    border: 1px solid var(--war-color-border);
+    border-radius: 0.25rem;
+  }
+  svg.zoomable {
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .drillable {
+    cursor: pointer;
+  }
+  .brush {
+    fill: var(--war-color-primary);
+    opacity: 0.2;
+  }
+  .track {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 1px;
+    block-size: 0.75rem;
+    margin-top: 0.25rem;
+    border-radius: 0.25rem;
+    background: var(--war-color-border-subtle);
+    cursor: pointer;
+    touch-action: none;
+  }
+  .track.navigator {
+    block-size: 2.5rem;
+  }
+  .mini {
+    flex: 1;
+    background: var(--war-color-secondary);
+  }
+  .thumb {
+    position: absolute;
+    inset-block: 0;
+    min-inline-size: 16px;
+    border: 2px solid var(--war-color-primary);
+    border-radius: 0.25rem;
+    box-sizing: border-box;
   }
   .sr {
     position: absolute;

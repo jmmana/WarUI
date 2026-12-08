@@ -159,3 +159,173 @@ export interface WarBarChartColorRule {
   color: string;
   label?: string;
 }
+
+export interface WarBarChartViewport {
+  /** First visible category. */
+  start: number;
+  /** One past the last visible category. */
+  end: number;
+}
+
+export interface WarBarChartZoom {
+  enabled?: boolean;
+  /** Share of the span added or removed per wheel notch. Default 0.2. */
+  speed?: number;
+  anchor?: 'cursor' | 'center';
+  wheel?: boolean;
+  /** Key that must be held for the wheel to zoom. Default `ctrl`. */
+  wheelModifier?: 'ctrl' | 'alt' | 'shift' | 'none';
+  drag?: 'pan' | 'brush';
+  minSpan?: number;
+  maxSpan?: number;
+  visibleCategories?: number;
+  scrollbar?: boolean;
+  navigator?: boolean;
+  /** Zoom in, zoom out, reset, back and forward buttons. */
+  buttons?: boolean;
+  /** The value axis fits the visible bars. Default true. */
+  autoFitValue?: boolean;
+  /** Keep the newest categories in view when data is appended. */
+  follow?: boolean;
+  /** Only emit events; the `viewport` property is set by the host. */
+  controlled?: boolean;
+}
+
+export interface WarBarChartDrilldown {
+  enabled?: boolean;
+  /** Field holding the child rows. Default `children`. */
+  childrenKey?: string;
+  /** Field identifying a row. Default `id`. */
+  idKey?: string;
+  /** Set it for flat rows that point at their parent. */
+  parentKey?: string;
+  trigger?: 'click' | 'dblclick';
+  loadChildren?: (
+    datum: unknown,
+    context: { signal: AbortSignal },
+  ) => Promise<unknown[]>;
+  hasChildren?: (datum: unknown) => boolean;
+  cache?: boolean;
+  breadcrumb?: boolean;
+  rootLabel?: string;
+  maxCrumbs?: number;
+  /** Line of context about the parent of the level on screen. */
+  showParent?: (datum: unknown, name: string) => string;
+  /** Overrides applied while at depth 1, 2 and so on. */
+  levels?: {
+    orientation?: 'vertical' | 'horizontal';
+    valueKey?: string;
+    categoryKey?: string;
+  }[];
+}
+
+export interface WarBarChartAnimation {
+  enabled?: boolean;
+  /** Milliseconds of the enter motion. Default 400. */
+  duration?: number;
+  updateDuration?: number;
+  delay?: number;
+  /** `linear`, `easeIn`, `easeOut`, `easeInOut`, `backOut`, `elasticOut` or a CSS easing. */
+  easing?: string;
+  enter?: 'grow' | 'fade' | 'slide' | 'none';
+  /** Milliseconds between consecutive bars. */
+  stagger?: number;
+  order?: 'index' | 'reverse' | 'value' | 'center';
+  /** Animate value and position changes. Default true. */
+  update?: boolean;
+  /** Bar count above which motion is reduced. Default 300. */
+  threshold?: number;
+}
+
+export interface WarBarChartBarStyle {
+  color?: string;
+  pattern?:
+    'diagonal' | 'dots' | 'horizontal' | 'vertical' | 'backslash' | 'grid';
+  opacity?: number;
+  outline?: boolean;
+  filter?: string;
+}
+
+export interface WarBarChartEncoding {
+  threshold?: {
+    value: number;
+    inclusive?: boolean;
+    above?: string;
+    below?: string;
+    aboveLabel?: string;
+    belowLabel?: string;
+  };
+  /** Ranges include `from` and exclude `to`. */
+  bands?: { from?: number; to?: number; color: string; label?: string }[];
+  negative?: { color?: string; zeroColor?: string };
+  scale?: {
+    type?: 'sequential' | 'diverging' | 'quantize' | 'quantile';
+    colors?: string[];
+    domain?: [number, number];
+    mid?: number;
+    symmetric?: boolean;
+    steps?: number;
+    clamp?: boolean;
+    overflowColor?: string;
+    underflowColor?: string;
+  };
+  target?: { key: string; above?: string; below?: string };
+  rules?: (WarBarChartColorRule & {
+    label?: string;
+    pattern?: WarBarChartBarStyle['pattern'];
+  })[];
+  top?: { count: number; color?: string };
+  bottom?: { count: number; color?: string };
+  /** Rank whole stacks instead of segments. */
+  rankStacks?: boolean;
+  deemphasize?: 'opacity' | 'desaturate';
+  style?: (
+    datum: unknown,
+    context: { value: number; stackTotal: number },
+  ) => WarBarChartBarStyle | undefined;
+  /** One pattern per class, so color is not the only cue. */
+  patterns?: boolean;
+  /** Swatches of the classes, or the gradient of the scale. */
+  legend?: boolean;
+  /** Reference lines at the thresholds and band edges. */
+  lines?: boolean;
+}
+
+export type WarBarChartMessages = Record<
+  string,
+  string | Partial<Record<Intl.LDMLPluralRule, string>>
+>;
+
+export interface WarBarChartExport {
+  /** Buttons above the chart: built-in ids or custom actions. */
+  toolbar?: (
+    | 'png'
+    | 'svg'
+    | 'csv'
+    | 'json'
+    | 'copy'
+    | 'copy-data'
+    | 'print'
+    | 'share'
+    | { label: string; run: () => void }
+  )[];
+  /** `{title}` and `{date}` are replaced. */
+  fileName?: string;
+  /** Pixel ratio of PNG images. Default 2. */
+  scale?: number;
+  background?: string;
+  title?: string;
+  caption?: string;
+  /** `visible` exports the zoomed window. Default `all`. */
+  scope?: 'all' | 'visible';
+  delimiter?: string;
+  bom?: boolean;
+  escapeFormulas?: boolean;
+}
+
+export interface WarBarChartState {
+  viewport?: WarBarChartViewport;
+  drill?: string[];
+  hidden?: string[];
+  selected?: string[];
+}

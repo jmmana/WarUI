@@ -2,20 +2,27 @@
 import '@warlockcode/warui/components/bar-chart/war-bar-chart';
 import type {
   WarBarChartAccessor,
+  WarBarChartAnimation,
   WarBarChartBarEvent,
   WarBarChartBaselineLine,
   WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
   WarBarChartColorRule,
   WarBarChartDataLabels,
+  WarBarChartDrilldown,
+  WarBarChartEncoding,
+  WarBarChartExport,
   WarBarChartFilterRule,
   WarBarChartHover,
   WarBarChartLegend,
+  WarBarChartMessages,
   WarBarChartPadding,
   WarBarChartSort,
   WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
+  WarBarChartViewport,
+  WarBarChartZoom,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -131,6 +138,23 @@ type NativeElement = HTMLElement & {
   noAnimation?: boolean;
   label?: string;
   description?: string;
+  animation?: WarBarChartAnimation | false | undefined;
+  encoding?: WarBarChartEncoding | undefined;
+  numberOptions?: Intl.NumberFormatOptions | undefined;
+  dateOptions?: Intl.DateTimeFormatOptions | undefined;
+  numberingSystem?: string | undefined;
+  textDirection?: 'ltr' | 'rtl' | 'auto' | undefined;
+  messages?: WarBarChartMessages | undefined;
+  catalogs?: Record<string, WarBarChartMessages> | undefined;
+  pseudoLocale?: boolean;
+  localeSort?: 'asc' | 'desc' | undefined;
+  valueFormatter?:
+    ((value: number, context: { locale: string }) => string) | undefined;
+  exportOptions?: WarBarChartExport | undefined;
+  zoom?: WarBarChartZoom | undefined;
+  viewport?: WarBarChartViewport | undefined;
+  drilldown?: WarBarChartDrilldown | undefined;
+  notice?: string;
 };
 
 export interface WarBarChartProps extends Omit<
@@ -208,6 +232,22 @@ export interface WarBarChartProps extends Omit<
   | 'noAnimation'
   | 'label'
   | 'description'
+  | 'animation'
+  | 'encoding'
+  | 'numberOptions'
+  | 'dateOptions'
+  | 'numberingSystem'
+  | 'textDirection'
+  | 'messages'
+  | 'catalogs'
+  | 'pseudoLocale'
+  | 'localeSort'
+  | 'valueFormatter'
+  | 'exportOptions'
+  | 'zoom'
+  | 'viewport'
+  | 'drilldown'
+  | 'notice'
   | 'onSeriesVisibility'
   | 'onBarClick'
   | 'onBarDblclick'
@@ -217,6 +257,18 @@ export interface WarBarChartProps extends Omit<
   | 'onSelectionChange'
   | 'onResize'
   | 'onDataWarning'
+  | 'onAnimationStart'
+  | 'onAnimationEnd'
+  | 'onAnimationDegrade'
+  | 'onExport'
+  | 'onExportEnd'
+  | 'onExportError'
+  | 'onViewportChange'
+  | 'onBeforeDrillDown'
+  | 'onDrillDown'
+  | 'onDrillUp'
+  | 'onDrillError'
+  | 'onDrillThrough'
 > {
   data?: unknown;
   series?: {
@@ -322,6 +374,23 @@ export interface WarBarChartProps extends Omit<
   noAnimation?: boolean;
   label?: string;
   description?: string;
+  animation?: WarBarChartAnimation | false | undefined;
+  encoding?: WarBarChartEncoding | undefined;
+  numberOptions?: Intl.NumberFormatOptions | undefined;
+  dateOptions?: Intl.DateTimeFormatOptions | undefined;
+  numberingSystem?: string | undefined;
+  textDirection?: 'ltr' | 'rtl' | 'auto' | undefined;
+  messages?: WarBarChartMessages | undefined;
+  catalogs?: Record<string, WarBarChartMessages> | undefined;
+  pseudoLocale?: boolean;
+  localeSort?: 'asc' | 'desc' | undefined;
+  valueFormatter?:
+    ((value: number, context: { locale: string }) => string) | undefined;
+  exportOptions?: WarBarChartExport | undefined;
+  zoom?: WarBarChartZoom | undefined;
+  viewport?: WarBarChartViewport | undefined;
+  drilldown?: WarBarChartDrilldown | undefined;
+  notice?: string;
   onSeriesVisibility?: (event: CustomEvent<unknown>) => void;
   onBarClick?: (event: CustomEvent<unknown>) => void;
   onBarDblclick?: (event: CustomEvent<unknown>) => void;
@@ -331,6 +400,18 @@ export interface WarBarChartProps extends Omit<
   onSelectionChange?: (event: CustomEvent<unknown>) => void;
   onResize?: (event: CustomEvent<unknown>) => void;
   onDataWarning?: (event: CustomEvent<unknown>) => void;
+  onAnimationStart?: (event: CustomEvent<unknown>) => void;
+  onAnimationEnd?: (event: CustomEvent<unknown>) => void;
+  onAnimationDegrade?: (event: CustomEvent<unknown>) => void;
+  onExport?: (event: CustomEvent<unknown>) => void;
+  onExportEnd?: (event: CustomEvent<unknown>) => void;
+  onExportError?: (event: CustomEvent<unknown>) => void;
+  onViewportChange?: (event: CustomEvent<unknown>) => void;
+  onBeforeDrillDown?: (event: CustomEvent<unknown>) => void;
+  onDrillDown?: (event: CustomEvent<unknown>) => void;
+  onDrillUp?: (event: CustomEvent<unknown>) => void;
+  onDrillError?: (event: CustomEvent<unknown>) => void;
+  onDrillThrough?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
@@ -409,6 +490,22 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       noAnimation,
       label,
       description,
+      animation,
+      encoding,
+      numberOptions,
+      dateOptions,
+      numberingSystem,
+      textDirection,
+      messages,
+      catalogs,
+      pseudoLocale,
+      localeSort,
+      valueFormatter,
+      exportOptions,
+      zoom,
+      viewport,
+      drilldown,
+      notice,
       onSeriesVisibility,
       onBarClick,
       onBarDblclick,
@@ -418,6 +515,18 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       onSelectionChange,
       onResize,
       onDataWarning,
+      onAnimationStart,
+      onAnimationEnd,
+      onAnimationDegrade,
+      onExport,
+      onExportEnd,
+      onExportError,
+      onViewportChange,
+      onBeforeDrillDown,
+      onDrillDown,
+      onDrillUp,
+      onDrillError,
+      onDrillThrough,
       ...attributes
     },
     ref,
@@ -513,6 +622,22 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (noAnimation !== undefined) node.noAnimation = noAnimation;
       if (label !== undefined) node.label = label;
       if (description !== undefined) node.description = description;
+      if (animation !== undefined) node.animation = animation;
+      if (encoding !== undefined) node.encoding = encoding;
+      if (numberOptions !== undefined) node.numberOptions = numberOptions;
+      if (dateOptions !== undefined) node.dateOptions = dateOptions;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (textDirection !== undefined) node.textDirection = textDirection;
+      if (messages !== undefined) node.messages = messages;
+      if (catalogs !== undefined) node.catalogs = catalogs;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (localeSort !== undefined) node.localeSort = localeSort;
+      if (valueFormatter !== undefined) node.valueFormatter = valueFormatter;
+      if (exportOptions !== undefined) node.exportOptions = exportOptions;
+      if (zoom !== undefined) node.zoom = zoom;
+      if (viewport !== undefined) node.viewport = viewport;
+      if (drilldown !== undefined) node.drilldown = drilldown;
+      if (notice !== undefined) node.notice = notice;
       const handleonSeriesVisibility = (event: Event) => {
         onSeriesVisibility?.(event as CustomEvent<unknown>);
       };
@@ -549,6 +674,54 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
         onDataWarning?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-data-warning', handleonDataWarning);
+      const handleonAnimationStart = (event: Event) => {
+        onAnimationStart?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-animation-start', handleonAnimationStart);
+      const handleonAnimationEnd = (event: Event) => {
+        onAnimationEnd?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-animation-end', handleonAnimationEnd);
+      const handleonAnimationDegrade = (event: Event) => {
+        onAnimationDegrade?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-animation-degrade', handleonAnimationDegrade);
+      const handleonExport = (event: Event) => {
+        onExport?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-export', handleonExport);
+      const handleonExportEnd = (event: Event) => {
+        onExportEnd?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-export-end', handleonExportEnd);
+      const handleonExportError = (event: Event) => {
+        onExportError?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-export-error', handleonExportError);
+      const handleonViewportChange = (event: Event) => {
+        onViewportChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-viewport-change', handleonViewportChange);
+      const handleonBeforeDrillDown = (event: Event) => {
+        onBeforeDrillDown?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-before-drill-down', handleonBeforeDrillDown);
+      const handleonDrillDown = (event: Event) => {
+        onDrillDown?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-drill-down', handleonDrillDown);
+      const handleonDrillUp = (event: Event) => {
+        onDrillUp?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-drill-up', handleonDrillUp);
+      const handleonDrillError = (event: Event) => {
+        onDrillError?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-drill-error', handleonDrillError);
+      const handleonDrillThrough = (event: Event) => {
+        onDrillThrough?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-drill-through', handleonDrillThrough);
       return () => {
         node.removeEventListener(
           'war-series-visibility',
@@ -565,6 +738,24 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
         );
         node.removeEventListener('war-resize', handleonResize);
         node.removeEventListener('war-data-warning', handleonDataWarning);
+        node.removeEventListener('war-animation-start', handleonAnimationStart);
+        node.removeEventListener('war-animation-end', handleonAnimationEnd);
+        node.removeEventListener(
+          'war-animation-degrade',
+          handleonAnimationDegrade,
+        );
+        node.removeEventListener('war-export', handleonExport);
+        node.removeEventListener('war-export-end', handleonExportEnd);
+        node.removeEventListener('war-export-error', handleonExportError);
+        node.removeEventListener('war-viewport-change', handleonViewportChange);
+        node.removeEventListener(
+          'war-before-drill-down',
+          handleonBeforeDrillDown,
+        );
+        node.removeEventListener('war-drill-down', handleonDrillDown);
+        node.removeEventListener('war-drill-up', handleonDrillUp);
+        node.removeEventListener('war-drill-error', handleonDrillError);
+        node.removeEventListener('war-drill-through', handleonDrillThrough);
       };
     });
 

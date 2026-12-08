@@ -336,34 +336,31 @@ export class WarSwitch implements ControlValueAccessor {
     output<CustomEvent<{ source: string; message: string; error: unknown }>>();
   readonly resize = output<CustomEvent<{ compact: boolean; width: number }>>();
   readonly localechange = output<CustomEvent<{ locale: string }>>();
-  readonly change =
-    output<
-      CustomEvent<{
-        checked: boolean;
-        indeterminate: boolean;
-        state: 'on' | 'off' | 'mixed';
-        value: string;
-        mapped: unknown;
-        previousState: 'on' | 'off' | 'mixed';
-        cause: 'pointer' | 'keyboard' | 'programmatic' | 'reset';
-      }>
-    >();
-  readonly confirm =
-    output<
-      CustomEvent<{
-        status: 'requested' | 'confirmed' | 'canceled';
-        checked: boolean;
-        indeterminate: boolean;
-      }>
-    >();
-  readonly groupChange =
-    output<
-      CustomEvent<{
-        group: string;
-        values: string[];
-        cause: 'pointer' | 'keyboard' | 'programmatic' | 'reset';
-      }>
-    >();
+  readonly change = output<
+    CustomEvent<{
+      checked: boolean;
+      indeterminate: boolean;
+      state: 'on' | 'off' | 'mixed';
+      value: string;
+      mapped: unknown;
+      previousState: 'on' | 'off' | 'mixed';
+      cause: 'pointer' | 'keyboard' | 'programmatic' | 'reset';
+    }>
+  >();
+  readonly confirm = output<
+    CustomEvent<{
+      status: 'requested' | 'confirmed' | 'canceled';
+      checked: boolean;
+      indeterminate: boolean;
+    }>
+  >();
+  readonly groupChange = output<
+    CustomEvent<{
+      group: string;
+      values: string[];
+      cause: 'pointer' | 'keyboard' | 'programmatic' | 'reset';
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 

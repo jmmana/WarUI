@@ -132,58 +132,53 @@ export class WarCardGroup {
   >();
   readonly loading = input<boolean>();
   readonly emptyLabel = input<string>();
-  readonly groupExpansionChange =
-    output<
-      CustomEvent<{
-        id: string;
-        expanded: boolean;
-        expandedId: string;
-        expandedIds: string[];
-        controlled: boolean;
-      }>
-    >();
+  readonly groupExpansionChange = output<
+    CustomEvent<{
+      id: string;
+      expanded: boolean;
+      expandedId: string;
+      expandedIds: string[];
+      controlled: boolean;
+    }>
+  >();
   readonly groupSelectionChange =
     output<
       CustomEvent<{ selected: string[]; mode: 'none' | 'single' | 'multiple' }>
     >();
   readonly groupFilter =
     output<CustomEvent<{ filter: string; visible: number; total: number }>>();
-  readonly groupSort =
-    output<
-      CustomEvent<{
-        sortBy: string;
-        direction: 'asc' | 'desc';
-        order: string[];
-      }>
-    >();
+  readonly groupSort = output<
+    CustomEvent<{
+      sortBy: string;
+      direction: 'asc' | 'desc';
+      order: string[];
+    }>
+  >();
   readonly groupLayout =
     output<CustomEvent<{ reason: string; total: number; visible: number }>>();
-  readonly groupStagger =
-    output<
-      CustomEvent<{
-        phase: 'enter' | 'exit';
-        count: number;
-        delays: number[];
-        skipped: string;
-      }>
-    >();
-  readonly groupMove =
-    output<
-      CustomEvent<{
-        id: string;
-        via: 'pointer' | 'keyboard' | 'api';
-        index: number;
-        source: { id: string; label: string };
-        target: { id: string; label: string };
-      }>
-    >();
-  readonly groupPersist =
-    output<
-      CustomEvent<{
-        action: 'save' | 'restore' | 'clear' | 'error';
-        key: string;
-      }>
-    >();
+  readonly groupStagger = output<
+    CustomEvent<{
+      phase: 'enter' | 'exit';
+      count: number;
+      delays: number[];
+      skipped: string;
+    }>
+  >();
+  readonly groupMove = output<
+    CustomEvent<{
+      id: string;
+      via: 'pointer' | 'keyboard' | 'api';
+      index: number;
+      source: { id: string; label: string };
+      target: { id: string; label: string };
+    }>
+  >();
+  readonly groupPersist = output<
+    CustomEvent<{
+      action: 'save' | 'restore' | 'clear' | 'error';
+      key: string;
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 

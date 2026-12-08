@@ -10,20 +10,27 @@ import {
 } from '@angular/core';
 import type {
   WarBarChartAccessor,
+  WarBarChartAnimation,
   WarBarChartBarEvent,
   WarBarChartBaselineLine,
   WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
   WarBarChartColorRule,
   WarBarChartDataLabels,
+  WarBarChartDrilldown,
+  WarBarChartEncoding,
+  WarBarChartExport,
   WarBarChartFilterRule,
   WarBarChartHover,
   WarBarChartLegend,
+  WarBarChartMessages,
   WarBarChartPadding,
   WarBarChartSort,
   WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
+  WarBarChartViewport,
+  WarBarChartZoom,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -131,6 +138,23 @@ type NativeElement = HTMLElement & {
   noAnimation?: boolean;
   label?: string;
   description?: string;
+  animation?: WarBarChartAnimation | false | undefined;
+  encoding?: WarBarChartEncoding | undefined;
+  numberOptions?: Intl.NumberFormatOptions | undefined;
+  dateOptions?: Intl.DateTimeFormatOptions | undefined;
+  numberingSystem?: string | undefined;
+  textDirection?: 'ltr' | 'rtl' | 'auto' | undefined;
+  messages?: WarBarChartMessages | undefined;
+  catalogs?: Record<string, WarBarChartMessages> | undefined;
+  pseudoLocale?: boolean;
+  localeSort?: 'asc' | 'desc' | undefined;
+  valueFormatter?:
+    ((value: number, context: { locale: string }) => string) | undefined;
+  exportOptions?: WarBarChartExport | undefined;
+  zoom?: WarBarChartZoom | undefined;
+  viewport?: WarBarChartViewport | undefined;
+  drilldown?: WarBarChartDrilldown | undefined;
+  notice?: string;
 };
 
 @Component({
@@ -150,6 +174,18 @@ type NativeElement = HTMLElement & {
       (war-selection-change)="handleonSelectionChange($event)"
       (war-resize)="handleonResize($event)"
       (war-data-warning)="handleonDataWarning($event)"
+      (war-animation-start)="handleonAnimationStart($event)"
+      (war-animation-end)="handleonAnimationEnd($event)"
+      (war-animation-degrade)="handleonAnimationDegrade($event)"
+      (war-export)="handleonExport($event)"
+      (war-export-end)="handleonExportEnd($event)"
+      (war-export-error)="handleonExportError($event)"
+      (war-viewport-change)="handleonViewportChange($event)"
+      (war-before-drill-down)="handleonBeforeDrillDown($event)"
+      (war-drill-down)="handleonDrillDown($event)"
+      (war-drill-up)="handleonDrillUp($event)"
+      (war-drill-error)="handleonDrillError($event)"
+      (war-drill-through)="handleonDrillThrough($event)"
     >
     </war-bar-chart>
   `,
@@ -281,6 +317,24 @@ export class WarBarChart {
   readonly noAnimation = input<boolean>();
   readonly label = input<string>();
   readonly description = input<string>();
+  readonly animation = input<WarBarChartAnimation | false | undefined>();
+  readonly encoding = input<WarBarChartEncoding | undefined>();
+  readonly numberOptions = input<Intl.NumberFormatOptions | undefined>();
+  readonly dateOptions = input<Intl.DateTimeFormatOptions | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly textDirection = input<'ltr' | 'rtl' | 'auto' | undefined>();
+  readonly messages = input<WarBarChartMessages | undefined>();
+  readonly catalogs = input<Record<string, WarBarChartMessages> | undefined>();
+  readonly pseudoLocale = input<boolean>();
+  readonly localeSort = input<'asc' | 'desc' | undefined>();
+  readonly valueFormatter = input<
+    ((value: number, context: { locale: string }) => string) | undefined
+  >();
+  readonly exportOptions = input<WarBarChartExport | undefined>();
+  readonly zoom = input<WarBarChartZoom | undefined>();
+  readonly viewport = input<WarBarChartViewport | undefined>();
+  readonly drilldown = input<WarBarChartDrilldown | undefined>();
+  readonly notice = input<string>();
   readonly seriesVisibility = output<CustomEvent<unknown>>();
   readonly barClick = output<CustomEvent<unknown>>();
   readonly barDblclick = output<CustomEvent<unknown>>();
@@ -290,6 +344,18 @@ export class WarBarChart {
   readonly selectionChange = output<CustomEvent<unknown>>();
   readonly resize = output<CustomEvent<unknown>>();
   readonly dataWarning = output<CustomEvent<unknown>>();
+  readonly animationStart = output<CustomEvent<unknown>>();
+  readonly animationEnd = output<CustomEvent<unknown>>();
+  readonly animationDegrade = output<CustomEvent<unknown>>();
+  readonly export = output<CustomEvent<unknown>>();
+  readonly exportEnd = output<CustomEvent<unknown>>();
+  readonly exportError = output<CustomEvent<unknown>>();
+  readonly viewportChange = output<CustomEvent<unknown>>();
+  readonly beforeDrillDown = output<CustomEvent<unknown>>();
+  readonly drillDown = output<CustomEvent<unknown>>();
+  readonly drillUp = output<CustomEvent<unknown>>();
+  readonly drillError = output<CustomEvent<unknown>>();
+  readonly drillThrough = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -455,6 +521,39 @@ export class WarBarChart {
       if (label !== undefined) control.label = label;
       const description = this.description();
       if (description !== undefined) control.description = description;
+      const animation = this.animation();
+      if (animation !== undefined) control.animation = animation;
+      const encoding = this.encoding();
+      if (encoding !== undefined) control.encoding = encoding;
+      const numberOptions = this.numberOptions();
+      if (numberOptions !== undefined) control.numberOptions = numberOptions;
+      const dateOptions = this.dateOptions();
+      if (dateOptions !== undefined) control.dateOptions = dateOptions;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const textDirection = this.textDirection();
+      if (textDirection !== undefined) control.textDirection = textDirection;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const catalogs = this.catalogs();
+      if (catalogs !== undefined) control.catalogs = catalogs;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const localeSort = this.localeSort();
+      if (localeSort !== undefined) control.localeSort = localeSort;
+      const valueFormatter = this.valueFormatter();
+      if (valueFormatter !== undefined) control.valueFormatter = valueFormatter;
+      const exportOptions = this.exportOptions();
+      if (exportOptions !== undefined) control.exportOptions = exportOptions;
+      const zoom = this.zoom();
+      if (zoom !== undefined) control.zoom = zoom;
+      const viewport = this.viewport();
+      if (viewport !== undefined) control.viewport = viewport;
+      const drilldown = this.drilldown();
+      if (drilldown !== undefined) control.drilldown = drilldown;
+      const notice = this.notice();
+      if (notice !== undefined) control.notice = notice;
     });
   }
 
@@ -510,5 +609,77 @@ export class WarBarChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.dataWarning.emit(customEvent);
+  }
+
+  protected handleonAnimationStart(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.animationStart.emit(customEvent);
+  }
+
+  protected handleonAnimationEnd(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.animationEnd.emit(customEvent);
+  }
+
+  protected handleonAnimationDegrade(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.animationDegrade.emit(customEvent);
+  }
+
+  protected handleonExport(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.export.emit(customEvent);
+  }
+
+  protected handleonExportEnd(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.exportEnd.emit(customEvent);
+  }
+
+  protected handleonExportError(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.exportError.emit(customEvent);
+  }
+
+  protected handleonViewportChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.viewportChange.emit(customEvent);
+  }
+
+  protected handleonBeforeDrillDown(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.beforeDrillDown.emit(customEvent);
+  }
+
+  protected handleonDrillDown(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.drillDown.emit(customEvent);
+  }
+
+  protected handleonDrillUp(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.drillUp.emit(customEvent);
+  }
+
+  protected handleonDrillError(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.drillError.emit(customEvent);
+  }
+
+  protected handleonDrillThrough(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.drillThrough.emit(customEvent);
   }
 }

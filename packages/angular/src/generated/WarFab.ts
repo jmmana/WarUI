@@ -194,37 +194,34 @@ export class WarFab {
   readonly safeArea = input<boolean>();
   readonly printHidden = input<string | undefined>();
   readonly click = output<CustomEvent<{ href: string | undefined }>>();
-  readonly openChange =
-    output<
-      CustomEvent<{
-        open: boolean;
-        reason:
-          | 'click'
-          | 'hover'
-          | 'focus'
-          | 'blur'
-          | 'keyboard'
-          | 'escape'
-          | 'select'
-          | 'backdrop'
-          | 'outside';
-      }>
-    >();
-  readonly action =
-    output<
-      CustomEvent<{
-        id: string;
-        label: string;
-        action: Record<string, unknown>;
-      }>
-    >();
-  readonly visibilityChange =
-    output<
-      CustomEvent<{
-        visible: boolean;
-        reason: 'scroll' | 'route' | 'responsive' | 'embedded';
-      }>
-    >();
+  readonly openChange = output<
+    CustomEvent<{
+      open: boolean;
+      reason:
+        | 'click'
+        | 'hover'
+        | 'focus'
+        | 'blur'
+        | 'keyboard'
+        | 'escape'
+        | 'select'
+        | 'backdrop'
+        | 'outside';
+    }>
+  >();
+  readonly action = output<
+    CustomEvent<{
+      id: string;
+      label: string;
+      action: Record<string, unknown>;
+    }>
+  >();
+  readonly visibilityChange = output<
+    CustomEvent<{
+      visible: boolean;
+      reason: 'scroll' | 'route' | 'responsive' | 'embedded';
+    }>
+  >();
   readonly collapseChange = output<CustomEvent<{ collapsed: boolean }>>();
   readonly avoidChange = output<CustomEvent<{ inset: number }>>();
   readonly move =

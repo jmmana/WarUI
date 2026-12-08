@@ -4,6 +4,8 @@ import type {
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerKeyBindings,
+  WarDateTimePickerMessages,
+  WarDateTimePickerPreset,
   WarDateTimePickerRange,
   WarDateTimePickerValidator,
 } from '@warlockcode/warui';
@@ -237,6 +239,47 @@ type NativeElement = HTMLElement & {
   rangeUnit?: 'days' | 'nights' | undefined;
   allowDisabledInRange?: boolean | undefined;
   allowOpenRange?: boolean | undefined;
+  presets?: (string | WarDateTimePickerPreset)[] | undefined;
+  presetLayout?: 'side' | 'footer' | 'hidden' | undefined;
+  presetApply?: 'immediate' | 'staged' | undefined;
+  presetExcludeToday?: boolean | undefined;
+  presetCompact?: boolean | undefined;
+  presetBuilder?: boolean | undefined;
+  presetHints?: boolean | undefined;
+  presetValueMode?: 'absolute' | 'relative' | undefined;
+  relativeValue?: string | undefined;
+  presetUrlParam?: string | undefined;
+  uiLocale?: string | undefined;
+  fallbackLocale?: string | undefined;
+  messages?: WarDateTimePickerMessages | undefined;
+  loadMessages?:
+    ((locale: string) => Promise<WarDateTimePickerMessages>) | undefined;
+  numberingSystem?: string | undefined;
+  secondaryCalendar?: string | undefined;
+  highlightWeekends?: boolean | undefined;
+  relativeLabel?: boolean | undefined;
+  localizedUi?: boolean | undefined;
+  appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  density?: 'compact' | 'comfortable' | undefined;
+  colorScheme?: 'light' | 'dark' | 'auto' | undefined;
+  accent?: string | undefined;
+  unstyled?: boolean | undefined;
+  noAnimation?: boolean | undefined;
+  classNames?: Record<string, string> | undefined;
+  slotStyles?: Record<string, string> | undefined;
+  dayStyle?:
+    ((date: Date) => { part?: string; style?: string } | undefined) | undefined;
+  swipeNavigation?: boolean | undefined;
+  swipeDismiss?: boolean | undefined;
+  dragSelect?: boolean | undefined;
+  pickerStyle?: 'calendar' | 'wheel' | undefined;
+  wheelLoop?: boolean | undefined;
+  headerWheel?: boolean | undefined;
+  pickerOnly?: boolean | undefined;
+  nativeFallback?: 'auto' | 'never' | undefined;
+  backButtonCloses?: boolean | undefined;
+  mobileOverrides?: Record<string, unknown> | undefined;
   parsedWith?: string | undefined;
 };
 
@@ -403,6 +446,45 @@ export interface WarDateTimePickerProps extends Omit<
   | 'rangeUnit'
   | 'allowDisabledInRange'
   | 'allowOpenRange'
+  | 'presets'
+  | 'presetLayout'
+  | 'presetApply'
+  | 'presetExcludeToday'
+  | 'presetCompact'
+  | 'presetBuilder'
+  | 'presetHints'
+  | 'presetValueMode'
+  | 'relativeValue'
+  | 'presetUrlParam'
+  | 'uiLocale'
+  | 'fallbackLocale'
+  | 'messages'
+  | 'loadMessages'
+  | 'numberingSystem'
+  | 'secondaryCalendar'
+  | 'highlightWeekends'
+  | 'relativeLabel'
+  | 'localizedUi'
+  | 'appearance'
+  | 'size'
+  | 'density'
+  | 'colorScheme'
+  | 'accent'
+  | 'unstyled'
+  | 'noAnimation'
+  | 'classNames'
+  | 'slotStyles'
+  | 'dayStyle'
+  | 'swipeNavigation'
+  | 'swipeDismiss'
+  | 'dragSelect'
+  | 'pickerStyle'
+  | 'wheelLoop'
+  | 'headerWheel'
+  | 'pickerOnly'
+  | 'nativeFallback'
+  | 'backButtonCloses'
+  | 'mobileOverrides'
   | 'parsedWith'
   | 'onValueInput'
   | 'onValueChange'
@@ -632,6 +714,47 @@ export interface WarDateTimePickerProps extends Omit<
   rangeUnit?: 'days' | 'nights' | undefined;
   allowDisabledInRange?: boolean | undefined;
   allowOpenRange?: boolean | undefined;
+  presets?: (string | WarDateTimePickerPreset)[] | undefined;
+  presetLayout?: 'side' | 'footer' | 'hidden' | undefined;
+  presetApply?: 'immediate' | 'staged' | undefined;
+  presetExcludeToday?: boolean | undefined;
+  presetCompact?: boolean | undefined;
+  presetBuilder?: boolean | undefined;
+  presetHints?: boolean | undefined;
+  presetValueMode?: 'absolute' | 'relative' | undefined;
+  relativeValue?: string | undefined;
+  presetUrlParam?: string | undefined;
+  uiLocale?: string | undefined;
+  fallbackLocale?: string | undefined;
+  messages?: WarDateTimePickerMessages | undefined;
+  loadMessages?:
+    ((locale: string) => Promise<WarDateTimePickerMessages>) | undefined;
+  numberingSystem?: string | undefined;
+  secondaryCalendar?: string | undefined;
+  highlightWeekends?: boolean | undefined;
+  relativeLabel?: boolean | undefined;
+  localizedUi?: boolean | undefined;
+  appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  density?: 'compact' | 'comfortable' | undefined;
+  colorScheme?: 'light' | 'dark' | 'auto' | undefined;
+  accent?: string | undefined;
+  unstyled?: boolean | undefined;
+  noAnimation?: boolean | undefined;
+  classNames?: Record<string, string> | undefined;
+  slotStyles?: Record<string, string> | undefined;
+  dayStyle?:
+    ((date: Date) => { part?: string; style?: string } | undefined) | undefined;
+  swipeNavigation?: boolean | undefined;
+  swipeDismiss?: boolean | undefined;
+  dragSelect?: boolean | undefined;
+  pickerStyle?: 'calendar' | 'wheel' | undefined;
+  wheelLoop?: boolean | undefined;
+  headerWheel?: boolean | undefined;
+  pickerOnly?: boolean | undefined;
+  nativeFallback?: 'auto' | 'never' | undefined;
+  backButtonCloses?: boolean | undefined;
+  mobileOverrides?: Record<string, unknown> | undefined;
   parsedWith?: string | undefined;
   onValueInput?: (
     event: CustomEvent<{
@@ -834,6 +957,45 @@ export const WarDateTimePicker = forwardRef<
     rangeUnit,
     allowDisabledInRange,
     allowOpenRange,
+    presets,
+    presetLayout,
+    presetApply,
+    presetExcludeToday,
+    presetCompact,
+    presetBuilder,
+    presetHints,
+    presetValueMode,
+    relativeValue,
+    presetUrlParam,
+    uiLocale,
+    fallbackLocale,
+    messages,
+    loadMessages,
+    numberingSystem,
+    secondaryCalendar,
+    highlightWeekends,
+    relativeLabel,
+    localizedUi,
+    appearance,
+    size,
+    density,
+    colorScheme,
+    accent,
+    unstyled,
+    noAnimation,
+    classNames,
+    slotStyles,
+    dayStyle,
+    swipeNavigation,
+    swipeDismiss,
+    dragSelect,
+    pickerStyle,
+    wheelLoop,
+    headerWheel,
+    pickerOnly,
+    nativeFallback,
+    backButtonCloses,
+    mobileOverrides,
     parsedWith,
     onValueInput,
     onValueChange,
@@ -1053,6 +1215,49 @@ export const WarDateTimePicker = forwardRef<
     if (allowDisabledInRange !== undefined)
       node.allowDisabledInRange = allowDisabledInRange;
     if (allowOpenRange !== undefined) node.allowOpenRange = allowOpenRange;
+    if (presets !== undefined) node.presets = presets;
+    if (presetLayout !== undefined) node.presetLayout = presetLayout;
+    if (presetApply !== undefined) node.presetApply = presetApply;
+    if (presetExcludeToday !== undefined)
+      node.presetExcludeToday = presetExcludeToday;
+    if (presetCompact !== undefined) node.presetCompact = presetCompact;
+    if (presetBuilder !== undefined) node.presetBuilder = presetBuilder;
+    if (presetHints !== undefined) node.presetHints = presetHints;
+    if (presetValueMode !== undefined) node.presetValueMode = presetValueMode;
+    if (relativeValue !== undefined) node.relativeValue = relativeValue;
+    if (presetUrlParam !== undefined) node.presetUrlParam = presetUrlParam;
+    if (uiLocale !== undefined) node.uiLocale = uiLocale;
+    if (fallbackLocale !== undefined) node.fallbackLocale = fallbackLocale;
+    if (messages !== undefined) node.messages = messages;
+    if (loadMessages !== undefined) node.loadMessages = loadMessages;
+    if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+    if (secondaryCalendar !== undefined)
+      node.secondaryCalendar = secondaryCalendar;
+    if (highlightWeekends !== undefined)
+      node.highlightWeekends = highlightWeekends;
+    if (relativeLabel !== undefined) node.relativeLabel = relativeLabel;
+    if (localizedUi !== undefined) node.localizedUi = localizedUi;
+    if (appearance !== undefined) node.appearance = appearance;
+    if (size !== undefined) node.size = size;
+    if (density !== undefined) node.density = density;
+    if (colorScheme !== undefined) node.colorScheme = colorScheme;
+    if (accent !== undefined) node.accent = accent;
+    if (unstyled !== undefined) node.unstyled = unstyled;
+    if (noAnimation !== undefined) node.noAnimation = noAnimation;
+    if (classNames !== undefined) node.classNames = classNames;
+    if (slotStyles !== undefined) node.slotStyles = slotStyles;
+    if (dayStyle !== undefined) node.dayStyle = dayStyle;
+    if (swipeNavigation !== undefined) node.swipeNavigation = swipeNavigation;
+    if (swipeDismiss !== undefined) node.swipeDismiss = swipeDismiss;
+    if (dragSelect !== undefined) node.dragSelect = dragSelect;
+    if (pickerStyle !== undefined) node.pickerStyle = pickerStyle;
+    if (wheelLoop !== undefined) node.wheelLoop = wheelLoop;
+    if (headerWheel !== undefined) node.headerWheel = headerWheel;
+    if (pickerOnly !== undefined) node.pickerOnly = pickerOnly;
+    if (nativeFallback !== undefined) node.nativeFallback = nativeFallback;
+    if (backButtonCloses !== undefined)
+      node.backButtonCloses = backButtonCloses;
+    if (mobileOverrides !== undefined) node.mobileOverrides = mobileOverrides;
     if (parsedWith !== undefined) node.parsedWith = parsedWith;
     const handleonValueInput = (event: Event) => {
       onValueInput?.(
