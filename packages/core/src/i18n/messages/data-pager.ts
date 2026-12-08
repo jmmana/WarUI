@@ -25,6 +25,9 @@ export const en = {
     'Showing {size} per page may be slow; {max} or fewer is recommended',
   pagerExportPage: 'Export this page',
   pagerExportAll: 'Export all',
+  pagerDescription: '{count} pages, {size} per page',
+  pagerChanged: 'Page changed from {from} to {to}',
+  pagerInvalid: 'The page data is not valid',
 };
 
 export const es = {
@@ -54,4 +57,7 @@ export const es = {
     'Mostrar {size} por página puede ser lento; se recomiendan {max} o menos',
   pagerExportPage: 'Exportar esta página',
   pagerExportAll: 'Exportar todo',
+  pagerDescription: '{count} páginas, {size} por página',
+  pagerChanged: 'La página cambió de {from} a {to}',
+  pagerInvalid: 'Los datos de página no son válidos',
 };

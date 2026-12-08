@@ -63,6 +63,38 @@ type NativeElement = HTMLElement & {
   exportOptions?: string | undefined;
   persistKey?: string | undefined;
   config?: Record<string, unknown> | undefined;
+  ariaLabelText?: string | undefined;
+  labelledBy?: string | undefined;
+  describedBy?: string | undefined;
+  announceLevel?: 'off' | 'polite' | 'verbose';
+  textAlternative?: boolean;
+  tooltip?: boolean;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
+  fontScale?: number | undefined;
+  locale?: string | undefined;
+  messages?: Record<string, string> | undefined;
+  numberingSystem?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  dateFormat?: 'short' | 'medium' | 'long' | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  abbreviate?: boolean;
+  bidi?: 'isolate' | 'plaintext' | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
+  maxOptions?: number;
+  renderBudget?: number;
+  lazyParts?: boolean;
+  resizeMode?: 'auto' | 'none';
+  minSize?: number | undefined;
+  clock?: (() => number) | undefined;
 };
 
 @Component({
@@ -88,6 +120,8 @@ type NativeElement = HTMLElement & {
       (war-page-change)="handleonPageChange($event)"
       (war-page-changed)="handleonPageChanged($event)"
       (war-page-correct)="handleonPageCorrect($event)"
+      (war-announce)="handleonAnnounce($event)"
+      (war-localechange)="handleonLocalechange($event)"
     >
     </war-data-pager>
   `,
@@ -148,6 +182,46 @@ export class WarDataPager {
   readonly exportOptions = input<string | undefined>();
   readonly persistKey = input<string | undefined>();
   readonly config = input<Record<string, unknown> | undefined>();
+  readonly ariaLabelText = input<string | undefined>();
+  readonly labelledBy = input<string | undefined>();
+  readonly describedBy = input<string | undefined>();
+  readonly announceLevel = input<'off' | 'polite' | 'verbose'>();
+  readonly textAlternative = input<boolean>();
+  readonly tooltip = input<boolean>();
+  readonly showOnFocus = input<boolean>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<boolean>();
+  readonly size = input<'sm' | 'md' | 'lg' | undefined>();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
+  readonly theme = input<
+    'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+  >();
+  readonly palette = input<
+    'default' | 'sequential' | 'diverging' | 'categorical' | undefined
+  >();
+  readonly fontScale = input<number | undefined>();
+  readonly locale = input<string | undefined>();
+  readonly messages = input<Record<string, string> | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly calendar = input<string | undefined>();
+  readonly timeZone = input<string | undefined>();
+  readonly dateFormat = input<'short' | 'medium' | 'long' | undefined>();
+  readonly currency = input<string | undefined>();
+  readonly unit = input<string | undefined>();
+  readonly abbreviate = input<boolean>();
+  readonly bidi = input<'isolate' | 'plaintext' | undefined>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<
+    'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined
+  >();
+  readonly maxOptions = input<number>();
+  readonly renderBudget = input<number>();
+  readonly lazyParts = input<boolean>();
+  readonly resizeMode = input<'auto' | 'none'>();
+  readonly minSize = input<number | undefined>();
+  readonly clock = input<(() => number) | undefined>();
   readonly pageError =
     output<CustomEvent<{ requestId: number; page: number; message: string }>>();
   readonly pageRetry = output<CustomEvent<{ page: number }>>();
@@ -244,6 +318,8 @@ export class WarDataPager {
         reason: 'range' | 'invalid' | 'failed';
       }>
     >();
+  readonly announceEvent = output<CustomEvent<{ message: string }>>();
+  readonly localechange = output<CustomEvent<{ locale: string }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -358,6 +434,72 @@ export class WarDataPager {
       if (persistKey !== undefined) control.persistKey = persistKey;
       const config = this.config();
       if (config !== undefined) control.config = config;
+      const ariaLabelText = this.ariaLabelText();
+      if (ariaLabelText !== undefined) control.ariaLabelText = ariaLabelText;
+      const labelledBy = this.labelledBy();
+      if (labelledBy !== undefined) control.labelledBy = labelledBy;
+      const describedBy = this.describedBy();
+      if (describedBy !== undefined) control.describedBy = describedBy;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const maxOptions = this.maxOptions();
+      if (maxOptions !== undefined) control.maxOptions = maxOptions;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
     });
   }
 
@@ -509,5 +651,17 @@ export class WarDataPager {
     }>;
 
     this.pageCorrect.emit(customEvent);
+  }
+
+  protected handleonAnnounce(event: Event): void {
+    const customEvent = event as CustomEvent<{ message: string }>;
+
+    this.announceEvent.emit(customEvent);
+  }
+
+  protected handleonLocalechange(event: Event): void {
+    const customEvent = event as CustomEvent<{ locale: string }>;
+
+    this.localechange.emit(customEvent);
   }
 }
