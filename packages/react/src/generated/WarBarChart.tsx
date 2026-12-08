@@ -4,6 +4,7 @@ import type {
   WarBarChartAccessor,
   WarBarChartBaselineLine,
   WarBarChartCategoryAxis,
+  WarBarChartDataLabels,
   WarBarChartFilterRule,
   WarBarChartPadding,
   WarBarChartSort,
@@ -28,6 +29,8 @@ type NativeElement = HTMLElement & {
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** False hides the value labels of this series. */
+    dataLabels?: boolean;
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
@@ -88,6 +91,7 @@ type NativeElement = HTMLElement & {
   valueLabelFormatter?:
     | ((value: number, datum: unknown, seriesLabel: string) => string)
     | undefined;
+  dataLabels?: WarBarChartDataLabels | undefined;
   legend?: boolean;
   tooltipMode?: 'item' | 'shared' | 'none';
   tooltipFormatter?:
@@ -162,6 +166,7 @@ export interface WarBarChartProps extends Omit<
   | 'grid'
   | 'showValues'
   | 'valueLabelFormatter'
+  | 'dataLabels'
   | 'legend'
   | 'tooltipMode'
   | 'tooltipFormatter'
@@ -181,6 +186,8 @@ export interface WarBarChartProps extends Omit<
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** False hides the value labels of this series. */
+    dataLabels?: boolean;
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
@@ -241,6 +248,7 @@ export interface WarBarChartProps extends Omit<
   valueLabelFormatter?:
     | ((value: number, datum: unknown, seriesLabel: string) => string)
     | undefined;
+  dataLabels?: WarBarChartDataLabels | undefined;
   legend?: boolean;
   tooltipMode?: 'item' | 'shared' | 'none';
   tooltipFormatter?:
@@ -317,6 +325,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       grid,
       showValues,
       valueLabelFormatter,
+      dataLabels,
       legend,
       tooltipMode,
       tooltipFormatter,
@@ -399,6 +408,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (showValues !== undefined) node.showValues = showValues;
       if (valueLabelFormatter !== undefined)
         node.valueLabelFormatter = valueLabelFormatter;
+      if (dataLabels !== undefined) node.dataLabels = dataLabels;
       if (legend !== undefined) node.legend = legend;
       if (tooltipMode !== undefined) node.tooltipMode = tooltipMode;
       if (tooltipFormatter !== undefined)

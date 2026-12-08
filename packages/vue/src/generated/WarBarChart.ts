@@ -3,6 +3,7 @@ import type {
   WarBarChartAccessor,
   WarBarChartBaselineLine,
   WarBarChartCategoryAxis,
+  WarBarChartDataLabels,
   WarBarChartFilterRule,
   WarBarChartPadding,
   WarBarChartSort,
@@ -26,6 +27,8 @@ type NativeElement = HTMLElement & {
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** False hides the value labels of this series. */
+    dataLabels?: boolean;
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
@@ -86,6 +89,7 @@ type NativeElement = HTMLElement & {
   valueLabelFormatter?:
     | ((value: number, datum: unknown, seriesLabel: string) => string)
     | undefined;
+  dataLabels?: WarBarChartDataLabels | undefined;
   legend?: boolean;
   tooltipMode?: 'item' | 'shared' | 'none';
   tooltipFormatter?:
@@ -119,6 +123,8 @@ export const WarBarChart = defineComponent({
           stack?: string;
           /** Field of the start value, which makes floating range bars. */
           lowKey?: WarBarChartAccessor;
+          /** False hides the value labels of this series. */
+          dataLabels?: boolean;
         }[]
       >,
     },
@@ -236,6 +242,9 @@ export const WarBarChart = defineComponent({
         | ((value: number, datum: unknown, seriesLabel: string) => string)
         | undefined
       >,
+    },
+    dataLabels: {
+      type: null as unknown as PropType<WarBarChartDataLabels | undefined>,
     },
     legend: { type: Boolean, default: undefined },
     tooltipMode: {
@@ -355,6 +364,7 @@ export const WarBarChart = defineComponent({
         if (props.showValues !== undefined) node.showValues = props.showValues;
         if (props.valueLabelFormatter !== undefined)
           node.valueLabelFormatter = props.valueLabelFormatter;
+        if (props.dataLabels !== undefined) node.dataLabels = props.dataLabels;
         if (props.legend !== undefined) node.legend = props.legend;
         if (props.tooltipMode !== undefined)
           node.tooltipMode = props.tooltipMode;

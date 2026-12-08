@@ -12,6 +12,7 @@ import type {
   WarBarChartAccessor,
   WarBarChartBaselineLine,
   WarBarChartCategoryAxis,
+  WarBarChartDataLabels,
   WarBarChartFilterRule,
   WarBarChartPadding,
   WarBarChartSort,
@@ -28,6 +29,8 @@ type NativeElement = HTMLElement & {
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** False hides the value labels of this series. */
+    dataLabels?: boolean;
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
@@ -88,6 +91,7 @@ type NativeElement = HTMLElement & {
   valueLabelFormatter?:
     | ((value: number, datum: unknown, seriesLabel: string) => string)
     | undefined;
+  dataLabels?: WarBarChartDataLabels | undefined;
   legend?: boolean;
   tooltipMode?: 'item' | 'shared' | 'none';
   tooltipFormatter?:
@@ -127,6 +131,8 @@ export class WarBarChart {
       stack?: string;
       /** Field of the start value, which makes floating range bars. */
       lowKey?: WarBarChartAccessor;
+      /** False hides the value labels of this series. */
+      dataLabels?: boolean;
     }[]
   >();
   readonly categoryKey = input<WarBarChartAccessor>();
@@ -203,6 +209,7 @@ export class WarBarChart {
   readonly valueLabelFormatter = input<
     ((value: number, datum: unknown, seriesLabel: string) => string) | undefined
   >();
+  readonly dataLabels = input<WarBarChartDataLabels | undefined>();
   readonly legend = input<boolean>();
   readonly tooltipMode = input<'item' | 'shared' | 'none'>();
   readonly tooltipFormatter = input<
@@ -346,6 +353,8 @@ export class WarBarChart {
       const valueLabelFormatter = this.valueLabelFormatter();
       if (valueLabelFormatter !== undefined)
         control.valueLabelFormatter = valueLabelFormatter;
+      const dataLabels = this.dataLabels();
+      if (dataLabels !== undefined) control.dataLabels = dataLabels;
       const legend = this.legend();
       if (legend !== undefined) control.legend = legend;
       const tooltipMode = this.tooltipMode();

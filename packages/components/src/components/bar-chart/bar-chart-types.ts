@@ -73,3 +73,27 @@ export interface WarBarChartBaselineLine {
   width?: number;
   dash?: string;
 }
+
+export interface WarBarChartDataLabels {
+  position?: 'outside' | 'inside-end' | 'center' | 'inside-base';
+  /** Position of the labels of negative bars; defaults to `position`. */
+  negativePosition?: 'outside' | 'inside-end' | 'center' | 'inside-base';
+  offset?: number;
+  format?: Intl.NumberFormatOptions;
+  /** Returns the label; an array prints one line per item. */
+  template?: (context: {
+    value: number;
+    category: string;
+    series: string;
+    datum: unknown;
+  }) => string | string[];
+  style?: {
+    fontSize?: string;
+    fontWeight?: string;
+    color?: string;
+    background?: string;
+  };
+  /** Hide the labels of bars shorter than this, in pixels. */
+  minBarLength?: number;
+  rotation?: number;
+}

@@ -70,6 +70,7 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public bool? Grid { get; set; }
     [Parameter] public bool? ShowValues { get; set; }
     [Parameter] public JsonElement? ValueLabelFormatter { get; set; }
+    [Parameter] public JsonElement? DataLabels { get; set; }
     [Parameter] public bool? Legend { get; set; }
     [Parameter] public string? TooltipMode { get; set; }
     [Parameter] public JsonElement? TooltipFormatter { get; set; }
@@ -184,6 +185,7 @@ public partial class WarBarChart : IAsyncDisposable
             ["grid"] = Grid,
             ["showValues"] = ShowValues,
             ["valueLabelFormatter"] = ValueLabelFormatter,
+            ["dataLabels"] = DataLabels,
             ["legend"] = Legend,
             ["tooltipMode"] = TooltipMode,
             ["tooltipFormatter"] = TooltipFormatter,

@@ -1,5 +1,4 @@
 import {
-  css,
   html,
   nothing,
   svg,
@@ -10,11 +9,14 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { processData } from './bar-chart-data.js';
+import { renderLabels } from './bar-chart-labels.js';
+import { barChartStyles } from './bar-chart-styles.js';
 import { barLayout, readPath, type BarShape } from './bar-chart-layout.js';
 import type {
   WarBarChartAccessor,
   WarBarChartBaselineLine,
   WarBarChartCategoryAxis,
+  WarBarChartDataLabels,
   WarBarChartPadding,
   WarBarChartValueAxis,
   WarBarChartFilterRule,
@@ -148,6 +150,7 @@ export class WarBarChart extends WarElement {
     grid: { type: Boolean },
     showValues: { type: Boolean, attribute: 'show-values' },
     valueLabelFormatter: { attribute: false },
+    dataLabels: { attribute: false },
     legend: { type: Boolean },
     tooltipMode: { attribute: 'tooltip-mode' },
     tooltipFormatter: { attribute: false },
@@ -162,141 +165,7 @@ export class WarBarChart extends WarElement {
     hovered: { state: true },
   };
 
-  static override styles: CSSResultGroup = [
-    WarElement.styles,
-    css`
-      :host {
-        display: block;
-        position: relative;
-        min-width: 0;
-        font-size: 0.75rem;
-      }
-      :host([hidden]) {
-        display: none;
-      }
-      svg {
-        display: block;
-        overflow: visible;
-        direction: ltr;
-      }
-      text {
-        fill: var(--war-color-on-surface);
-      }
-      .grid-line {
-        stroke: var(--war-color-border-subtle);
-      }
-      .axis {
-        stroke: var(--war-barchart-axis-line-color, var(--war-color-border));
-      }
-      .value-tick,
-      .category-tick {
-        fill: var(--war-barchart-axis-label-color, var(--war-color-on-surface));
-        font-size: var(--war-barchart-axis-label-size, inherit);
-      }
-      .axis-title {
-        fill: var(--war-barchart-axis-title-color, var(--war-color-on-surface));
-        font-weight: 600;
-      }
-      .bar {
-        transform-box: view-box;
-        transition: opacity 150ms;
-        animation: war-bar-in 300ms ease-out;
-      }
-      .bar:focus-visible {
-        outline: none;
-        stroke: var(--war-color-focus-ring);
-        stroke-width: 3;
-      }
-      .bar.dim {
-        opacity: 0.55;
-      }
-      .inside {
-        fill: var(--war-color-surface);
-      }
-      @keyframes war-bar-in {
-        from {
-          opacity: 0;
-        }
-      }
-      :host([no-animation]) .bar {
-        animation: none;
-        transition: none;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .bar {
-          animation: none;
-          transition: none;
-        }
-      }
-      ul {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 0.25rem 1rem;
-        margin: 0.5rem 0 0;
-        padding: 0;
-        list-style: none;
-      }
-      li {
-        display: flex;
-        align-items: center;
-        gap: 0.375rem;
-      }
-      .swatch {
-        inline-size: 0.75rem;
-        block-size: 0.75rem;
-        border-radius: 2px;
-        forced-color-adjust: none;
-      }
-      .tooltip {
-        position: absolute;
-        z-index: 1;
-        pointer-events: none;
-        white-space: nowrap;
-        padding: 0.375rem 0.5rem;
-        border: 1px solid var(--war-color-border);
-        border-radius: 0.375rem;
-        background: var(--war-color-surface);
-        color: var(--war-color-on-surface);
-        transform: translate(-50%, calc(-100% - 0.5rem));
-      }
-      .tooltip.below {
-        transform: translate(-50%, 0.5rem);
-      }
-      .tooltip div {
-        display: flex;
-        align-items: center;
-        gap: 0.375rem;
-      }
-      table {
-        width: 100%;
-        margin-top: 0.5rem;
-        border-collapse: collapse;
-        text-align: end;
-      }
-      th,
-      td {
-        padding: 0.25rem 0.5rem;
-        border-bottom: 1px solid var(--war-color-border-subtle);
-      }
-      th:first-child {
-        text-align: start;
-      }
-      .sr {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-      }
-      @media (forced-colors: active) {
-        .bar {
-          stroke: CanvasText;
-        }
-      }
-    `,
-  ];
+  static override styles: CSSResultGroup = [WarElement.styles, barChartStyles];
 
   /** Rows, a `{category: value}` map, a `Map` or an object of column arrays. */
   declare data: unknown;
@@ -308,6 +177,8 @@ export class WarBarChart extends WarElement {
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** False hides the value labels of this series. */
+    dataLabels?: boolean;
   }[];
   /** Field path or function that gives the category of a datum. */
   declare categoryKey: WarBarChartAccessor;
@@ -421,6 +292,8 @@ export class WarBarChart extends WarElement {
   declare valueLabelFormatter:
     | ((value: number, datum: unknown, seriesLabel: string) => string)
     | undefined;
+  /** Position, format and style of the value labels; setting it shows them. */
+  declare dataLabels: WarBarChartDataLabels | undefined;
   /** Show the legend. */
   declare legend: boolean;
   /** Tooltip behaviour. */
@@ -751,6 +624,39 @@ export class WarBarChart extends WarElement {
     }`;
   }
 
+  private labelText(shape: BarShape): string | string[] {
+    const series = this.seriesLabel(shape.series);
+    const options = this.dataLabels;
+    if (options?.template)
+      return options.template({
+        value: shape.value,
+        category: this.categoryText(shape.category),
+        series,
+        datum: shape.datum,
+      });
+    const custom = this.valueLabelFormatter?.(shape.value, shape.datum, series);
+    if (custom !== undefined) return custom;
+    return options?.format
+      ? new Intl.NumberFormat(this.locale || undefined, options.format).format(
+          shape.value,
+        )
+      : this.format(shape.value);
+  }
+
+  private renderValueLabels() {
+    return renderLabels(
+      this.shapes.filter(
+        (shape) => this.seriesList[shape.series]?.dataLabels !== false,
+      ),
+      {
+        ...this.dataLabels,
+        horizontal: this.orientation === 'horizontal',
+        fallback: this.isStacked ? 'center' : 'outside',
+      },
+      (shape) => this.labelText(shape),
+    );
+  }
+
   private renderTable() {
     return html`<table part="data-table">
       <caption>
@@ -1003,39 +909,7 @@ export class WarBarChart extends WarElement {
               : nothing
           }
         </g>
-        ${
-          this.showValues
-            ? svg`<g aria-hidden="true">${this.shapes.map((shape) => {
-                const text =
-                  this.valueLabelFormatter?.(
-                    shape.value,
-                    shape.datum,
-                    this.seriesLabel(shape.series),
-                  ) ?? this.format(shape.value);
-                const inside = this.isStacked;
-                const negative = shape.value < 0;
-                const x = horizontal
-                  ? inside
-                    ? shape.x + shape.width / 2
-                    : negative
-                      ? shape.x - 4
-                      : shape.x + shape.width + 4
-                  : shape.x + shape.width / 2;
-                const y = horizontal
-                  ? shape.y + shape.height / 2
-                  : inside
-                    ? shape.y + shape.height / 2
-                    : negative
-                      ? shape.y + shape.height + 12
-                      : shape.y - 4;
-                return svg`<text class="value-label ${inside ? 'inside' : ''}" part="value-label"
-                  x=${x} y=${y}
-                  text-anchor=${horizontal && !inside ? (negative ? 'end' : 'start') : 'middle'}
-                  dominant-baseline=${horizontal || inside ? 'middle' : 'auto'}
-                  pointer-events="none">${text}</text>`;
-              })}</g>`
-            : nothing
-        }
+        ${this.showValues || this.dataLabels ? this.renderValueLabels() : nothing}
       </svg>
       ${this.renderTooltip()}
       ${
