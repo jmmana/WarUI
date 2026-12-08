@@ -4,12 +4,16 @@ import {
   Component,
   ElementRef,
   effect,
+  forwardRef,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
+import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
+  name?: string;
   value?: number | null;
   min?: number | undefined;
   max?: number | undefined;
@@ -27,13 +31,24 @@ type NativeElement = HTMLElement & {
   selector: 'war-numeric-text-box-angular',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => WarNumericTextBox),
+      multi: true,
+    },
+  ],
   template: `
-    <war-numeric-text-box #control (war-change)="handleonChange($event)">
+    <war-numeric-text-box
+      #control
+      (war-change)="handleonChange($event)"
+      (focusout)="onTouched()"
+    >
     </war-numeric-text-box>
   `,
 })
-export class WarNumericTextBox {
+export class WarNumericTextBox implements ControlValueAccessor {
+  readonly name = input<string>();
   readonly value = input<number | null>();
   readonly min = input<number | undefined>();
   readonly max = input<number | undefined>();
@@ -53,7 +68,9 @@ export class WarNumericTextBox {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
-      const value = this.value();
+      const name = this.name();
+      if (name !== undefined) control.name = name;
+      const value = this.value() ?? this.formValue();
       if (value !== undefined) control.value = value;
       const min = this.min();
       if (min !== undefined) control.min = min;
@@ -69,7 +86,7 @@ export class WarNumericTextBox {
       if (description !== undefined) control.description = description;
       const accessibleName = this.accessibleName();
       if (accessibleName !== undefined) control.accessibleName = accessibleName;
-      const disabled = this.disabled();
+      const disabled = this.disabled() || this.formDisabled();
       if (disabled !== undefined) control.disabled = disabled;
       const readonly = this.readonly();
       if (readonly !== undefined) control.readonly = readonly;
@@ -78,9 +95,30 @@ export class WarNumericTextBox {
     });
   }
 
+  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private onChange: (value: string) => void = () => undefined;
+  protected onTouched: () => void = () => undefined;
+
+  writeValue(value: string | null): void {
+    this.formValue.set(value ?? '');
+  }
+
+  registerOnChange(callback: (value: string) => void): void {
+    this.onChange = callback;
+  }
+
+  registerOnTouched(callback: () => void): void {
+    this.onTouched = callback;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
-
+    const value = this.control()?.nativeElement.value;
+    if (value !== undefined) this.onChange(value);
     this.change.emit(customEvent);
   }
 }

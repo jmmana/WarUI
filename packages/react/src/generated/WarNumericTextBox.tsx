@@ -9,6 +9,7 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  name?: string;
   value?: number | null;
   min?: number | undefined;
   max?: number | undefined;
@@ -24,6 +25,7 @@ type NativeElement = HTMLElement & {
 
 export interface WarNumericTextBoxProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'name'
   | 'value'
   | 'min'
   | 'max'
@@ -37,6 +39,7 @@ export interface WarNumericTextBoxProps extends Omit<
   | 'plaintext'
   | 'onChange'
 > {
+  name?: string;
   value?: number | null;
   min?: number | undefined;
   max?: number | undefined;
@@ -56,6 +59,7 @@ export const WarNumericTextBox = forwardRef<
   WarNumericTextBoxProps
 >(function WarNumericTextBox(
   {
+    name,
     value,
     min,
     max,
@@ -78,6 +82,7 @@ export const WarNumericTextBox = forwardRef<
   useLayoutEffect(() => {
     const node = element.current;
     if (!node) return;
+    if (name !== undefined) node.name = name;
     if (value !== undefined) node.value = value;
     if (min !== undefined) node.min = min;
     if (max !== undefined) node.max = max;
@@ -91,6 +96,7 @@ export const WarNumericTextBox = forwardRef<
     if (plaintext !== undefined) node.plaintext = plaintext;
     const handleonChange = (event: Event) => {
       onChange?.(event as CustomEvent<unknown>);
+      if (value !== undefined) node.value = value;
     };
     node.addEventListener('war-change', handleonChange);
     return () => {
