@@ -34,3 +34,18 @@ export function onEvent(
 export function pending(ms: number): () => Promise<void> {
   return () => new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+/** Turns on development warnings and logs every `war-button-dev-warning`. */
+export function watchDevWarnings(stage: HTMLElement, log: DemoLog): void {
+  const ctor = customElements.get('war-button') as
+    { development: boolean } | undefined;
+  if (ctor) ctor.development = true;
+  const seen: string[] = [];
+  stage.addEventListener('war-button-dev-warning', (event) => {
+    const { code, message } = (
+      event as CustomEvent<{ code: string; message: string }>
+    ).detail;
+    seen.push(code);
+    log(`${seen.length} warning(s): ${code} - ${message}`);
+  });
+}

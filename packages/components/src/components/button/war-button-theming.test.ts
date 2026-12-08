@@ -255,3 +255,62 @@ test('A13-F15 RTL reflects the resolved direction', async () => {
   const button = await make({ locale: 'ar', autoDirFromLocale: true });
   expect(base(button)?.getAttribute('data-dir')).toBe('rtl');
 });
+
+test('A14-F08/F09/F10/F11 dev warnings fire once and only in development', async () => {
+  const codes: string[] = [];
+  const listen = (event: Event) => {
+    codes.push((event as CustomEvent<{ code: string }>).detail.code);
+  };
+  document.addEventListener('war-button-dev-warning', listen);
+  await make({ iconOnly: true });
+  expect(codes).toEqual([]);
+  WarButton.development = true;
+  try {
+    const icon = await make({ iconOnly: true });
+    icon.label = '';
+    icon.requestUpdate();
+    await icon.updateComplete;
+    expect(codes.filter((c) => c === 'icon-only-missing-name')).toHaveLength(1);
+    const nested = new WarButton();
+    nested.innerHTML = '<span slot="end"><a href="#x">more</a></span>Open';
+    document.body.append(nested);
+    await nested.updateComplete;
+    expect(codes).toContain('focusable-slot-content');
+    await make({ dashed: true, variant: 'solid' });
+    expect(codes).toContain('dashed-with-solid');
+  } finally {
+    WarButton.development = false;
+    document.removeEventListener('war-button-dev-warning', listen);
+  }
+});
+
+test('A12-F07 attributes and properties stay in sync', async () => {
+  const button = await make();
+  button.setAttribute('variant', 'tonal');
+  await button.updateComplete;
+  expect(button.variant).toBe('tonal');
+  button.size = 'lg';
+  await button.updateComplete;
+  expect(button.getAttribute('size')).toBe('lg');
+});
+
+test('A12-F08 a submit button participates in its form', async () => {
+  const form = document.createElement('form');
+  const seen = vi.fn((event: Event) => {
+    event.preventDefault();
+  });
+  form.addEventListener('submit', seen);
+  const button = Object.assign(new WarButton(), { type: 'submit' as const });
+  button.textContent = 'Send';
+  form.append(button);
+  document.body.append(form);
+  await button.updateComplete;
+  button.click();
+  await vi.waitFor(() => expect(seen).toHaveBeenCalledTimes(1));
+});
+
+test('A12-F20 styles are adopted sheets, safe under strict CSP', async () => {
+  const button = await make();
+  expect(button.shadowRoot?.adoptedStyleSheets.length).toBeGreaterThan(0);
+  expect(button.shadowRoot?.querySelector('style')).toBeNull();
+});
