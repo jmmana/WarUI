@@ -258,6 +258,14 @@ type NativeElement = HTMLElement & {
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
+  numberOfMonths?: number | undefined;
+  panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
+  responsiveBreakpoint?: number | undefined;
+  panelGap?: number | undefined;
+  navigationStep?: number | undefined;
+  pagedNavigation?: boolean | undefined;
+  showFastJump?: boolean | undefined;
+  fastJumpStep?: number | undefined;
   monthDropdown?: boolean | undefined;
   yearDropdown?: boolean | undefined;
   yearRange?: WarDateTimePickerYearRange | undefined;
@@ -526,6 +534,14 @@ export interface WarDateTimePickerProps extends Omit<
   | 'showRangeEnds'
   | 'noSameDay'
   | 'rangeMonths'
+  | 'numberOfMonths'
+  | 'panelOrientation'
+  | 'responsiveBreakpoint'
+  | 'panelGap'
+  | 'navigationStep'
+  | 'pagedNavigation'
+  | 'showFastJump'
+  | 'fastJumpStep'
   | 'monthDropdown'
   | 'yearDropdown'
   | 'yearRange'
@@ -857,6 +873,14 @@ export interface WarDateTimePickerProps extends Omit<
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
+  numberOfMonths?: number | undefined;
+  panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
+  responsiveBreakpoint?: number | undefined;
+  panelGap?: number | undefined;
+  navigationStep?: number | undefined;
+  pagedNavigation?: boolean | undefined;
+  showFastJump?: boolean | undefined;
+  fastJumpStep?: number | undefined;
   monthDropdown?: boolean | undefined;
   yearDropdown?: boolean | undefined;
   yearRange?: WarDateTimePickerYearRange | undefined;
@@ -1183,6 +1207,14 @@ export const WarDateTimePicker = forwardRef<
     showRangeEnds,
     noSameDay,
     rangeMonths,
+    numberOfMonths,
+    panelOrientation,
+    responsiveBreakpoint,
+    panelGap,
+    navigationStep,
+    pagedNavigation,
+    showFastJump,
+    fastJumpStep,
     monthDropdown,
     yearDropdown,
     yearRange,
@@ -1502,6 +1534,16 @@ export const WarDateTimePicker = forwardRef<
     if (showRangeEnds !== undefined) node.showRangeEnds = showRangeEnds;
     if (noSameDay !== undefined) node.noSameDay = noSameDay;
     if (rangeMonths !== undefined) node.rangeMonths = rangeMonths;
+    if (numberOfMonths !== undefined) node.numberOfMonths = numberOfMonths;
+    if (panelOrientation !== undefined)
+      node.panelOrientation = panelOrientation;
+    if (responsiveBreakpoint !== undefined)
+      node.responsiveBreakpoint = responsiveBreakpoint;
+    if (panelGap !== undefined) node.panelGap = panelGap;
+    if (navigationStep !== undefined) node.navigationStep = navigationStep;
+    if (pagedNavigation !== undefined) node.pagedNavigation = pagedNavigation;
+    if (showFastJump !== undefined) node.showFastJump = showFastJump;
+    if (fastJumpStep !== undefined) node.fastJumpStep = fastJumpStep;
     if (monthDropdown !== undefined) node.monthDropdown = monthDropdown;
     if (yearDropdown !== undefined) node.yearDropdown = yearDropdown;
     if (yearRange !== undefined) node.yearRange = yearRange;

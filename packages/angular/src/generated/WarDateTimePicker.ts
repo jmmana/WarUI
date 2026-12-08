@@ -261,6 +261,14 @@ type NativeElement = HTMLElement & {
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
+  numberOfMonths?: number | undefined;
+  panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
+  responsiveBreakpoint?: number | undefined;
+  panelGap?: number | undefined;
+  navigationStep?: number | undefined;
+  pagedNavigation?: boolean | undefined;
+  showFastJump?: boolean | undefined;
+  fastJumpStep?: number | undefined;
   monthDropdown?: boolean | undefined;
   yearDropdown?: boolean | undefined;
   yearRange?: WarDateTimePickerYearRange | undefined;
@@ -654,6 +662,16 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly showRangeEnds = input<boolean | undefined>();
   readonly noSameDay = input<boolean | undefined>();
   readonly rangeMonths = input<number | undefined>();
+  readonly numberOfMonths = input<number | undefined>();
+  readonly panelOrientation = input<
+    'horizontal' | 'vertical' | 'auto' | undefined
+  >();
+  readonly responsiveBreakpoint = input<number | undefined>();
+  readonly panelGap = input<number | undefined>();
+  readonly navigationStep = input<number | undefined>();
+  readonly pagedNavigation = input<boolean | undefined>();
+  readonly showFastJump = input<boolean | undefined>();
+  readonly fastJumpStep = input<number | undefined>();
   readonly monthDropdown = input<boolean | undefined>();
   readonly yearDropdown = input<boolean | undefined>();
   readonly yearRange = input<WarDateTimePickerYearRange | undefined>();
@@ -1205,6 +1223,25 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (noSameDay !== undefined) control.noSameDay = noSameDay;
       const rangeMonths = this.rangeMonths();
       if (rangeMonths !== undefined) control.rangeMonths = rangeMonths;
+      const numberOfMonths = this.numberOfMonths();
+      if (numberOfMonths !== undefined) control.numberOfMonths = numberOfMonths;
+      const panelOrientation = this.panelOrientation();
+      if (panelOrientation !== undefined)
+        control.panelOrientation = panelOrientation;
+      const responsiveBreakpoint = this.responsiveBreakpoint();
+      if (responsiveBreakpoint !== undefined)
+        control.responsiveBreakpoint = responsiveBreakpoint;
+      const panelGap = this.panelGap();
+      if (panelGap !== undefined) control.panelGap = panelGap;
+      const navigationStep = this.navigationStep();
+      if (navigationStep !== undefined) control.navigationStep = navigationStep;
+      const pagedNavigation = this.pagedNavigation();
+      if (pagedNavigation !== undefined)
+        control.pagedNavigation = pagedNavigation;
+      const showFastJump = this.showFastJump();
+      if (showFastJump !== undefined) control.showFastJump = showFastJump;
+      const fastJumpStep = this.fastJumpStep();
+      if (fastJumpStep !== undefined) control.fastJumpStep = fastJumpStep;
       const monthDropdown = this.monthDropdown();
       if (monthDropdown !== undefined) control.monthDropdown = monthDropdown;
       const yearDropdown = this.yearDropdown();
