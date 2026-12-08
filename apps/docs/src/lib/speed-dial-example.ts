@@ -16,6 +16,6 @@ export const warSpeedDialExample = defineFeatureDemo<WarSpeedDial>({
       { id: 'print', label: 'Print', icon: '⎙' },
     ];
     // Room for the dial to open upwards inside the demo box.
-    element.style.marginBlockStart = '11rem';
+    element.style.marginBlockStart = '15rem';
   },
 });
