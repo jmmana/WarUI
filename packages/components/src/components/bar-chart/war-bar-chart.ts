@@ -2057,7 +2057,7 @@ export class WarBarChart extends WarElement {
       return;
     }
     const horizontal = this.direct === 'horizontal';
-    const geometry = this.notes.geometry!;
+    const geometry = this.notes.geometry;
     let anchor = { x: shape.x, y: shape.y, width: shape.width, height: 0 };
     if (options?.anchorTo === 'bar-center')
       anchor.y = shape.y + shape.height / 2;
