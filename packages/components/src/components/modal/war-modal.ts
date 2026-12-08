@@ -1116,7 +1116,7 @@ export class WarModal extends WarElement {
   override focus(options?: FocusOptions): void {
     const stops = this.stops();
     (
-      stops.find((item) => this.contains(item)) ??
+      stops.find((item) => item.getRootNode() !== this.shadowRoot) ??
       stops[0] ??
       this.dialog
     )?.focus(options);
