@@ -94,3 +94,13 @@ it('re-renders when rowData is assigned', () => {
   expect(el.api?.getRowCount()).toBe(1);
   el.remove();
 });
+
+it('honors getRowId from a config assigned after connection', () => {
+  const el = document.createElement(tag) as El & { config: unknown };
+  document.body.append(el);
+  const getRowId = vi.fn((row: Record<string, unknown>) => row['id'] as number);
+  el.config = { rowData: rows, getRowId };
+  expect(getRowId).toHaveBeenCalled();
+  expect(el.api?.getRowCount()).toBe(2);
+  el.remove();
+});
