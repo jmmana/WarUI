@@ -7,6 +7,8 @@ export { WarEmptyState } from './generated/WarEmptyState.js';
 export { WarGrid } from './war-grid.js';
 
 export { WarCollapse } from './generated/WarCollapse.js';
+export { WarAccordionItem } from './generated/WarAccordionItem.js';
+export { WarAccordionList } from './generated/WarAccordionList.js';
 export { WarModal } from './generated/WarModal.js';
 export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './war-spinner.js';
