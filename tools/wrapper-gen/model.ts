@@ -22,6 +22,7 @@ const openModel: TwoWayModel = { property: 'open', event: 'war-open-change' };
 
 export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-alert-dialog': openModel,
+  'war-drawer': openModel,
   'war-modal': openModel,
   'war-tabs': { property: 'value', event: 'war-value-change' },
 };
