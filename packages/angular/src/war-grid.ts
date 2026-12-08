@@ -56,9 +56,7 @@ type NativeGrid = WarGridElement<Row>;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:block' },
   providers: [{ provide: WAR_GRID_API, useExisting: WarGridComponent }],
-  template: `
-    <war-grid #grid></war-grid>
-  `,
+  template: ` <war-grid #grid></war-grid> `,
 })
 export class WarGridComponent {
   readonly rowData = input<readonly Row[]>();

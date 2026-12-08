@@ -1,10 +1,4 @@
-import {
-  createElement,
-  forwardRef,
-  useCallback,
-  useMemo,
-  useRef,
-} from 'react';
+import { createElement, forwardRef, useCallback, useMemo, useRef } from 'react';
 import type {
   WarGrid as WarGridElement,
   WarGridColumn as WarGridElementColumn,
@@ -30,12 +24,7 @@ export type WarGridProps = Omit<NativeWarGridProps, 'columns'> & {
 /** The configuration subset of the props. */
 export type WarGridConfig = Pick<
   WarGridProps,
-  | 'columns'
-  | 'rowData'
-  | 'rowHeight'
-  | 'theme'
-  | 'selectionMode'
-  | 'getRowId'
+  'columns' | 'rowData' | 'rowHeight' | 'theme' | 'selectionMode' | 'getRowId'
 >;
 
 /** The ref value: the native `<war-grid>` element, or null before mount. */

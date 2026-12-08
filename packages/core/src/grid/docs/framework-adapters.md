@@ -5,18 +5,17 @@ Every framework binding of the headless grid is a thin layer over one kernel,
 diff, the deferred disposal and the reference ARIA grid view. Bindings map
 their framework props to the kernel and nothing else.
 
-| Binding | Import | Notes |
-| --- | --- | --- |
+| Binding       | Import                                               | Notes                                                                                                                             |
+| ------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | Web Component | `defineWarGridView()` from `@warlockcode/warui-core` | `<war-grid-view>`; properties plus `label`, `page-size`, `page-index`, `selection-mode` attributes; fires `war-grid-view-change`. |
-| React | `useWarGrid(props)` from `@warlockcode/warui-react` | Returns `{ ref, adapter, view }`; put `ref` on the host element. |
-| Vue | `WarGrid` from `@warlockcode/warui-vue` | Exposes `adapter` and `getApi`; emits `viewChange`. |
-| Angular | `WarGridModule` / `WarGridViewComponent` from `@warlockcode/warui-angular` | `<war-grid-view-angular>` with signal inputs; emits `viewChange`. |
+| React         | `useWarGrid(props)` from `@warlockcode/warui-react`  | Returns `{ ref, adapter, view }`; put `ref` on the host element.                                                                  |
 
-`adapter.getApi()` returns the headless `GridApi` behind any binding, so saved
-views (`exportState`), plugins and tests move between frameworks unchanged.
-The older `<war-grid>` element and `WarGrid` React/Angular wrappers from the
-A02 area keep their behaviour; `<war-grid-view>` and the bindings above are the
-F27 adapters.
+`adapter.getApi()` returns the headless `GridApi` behind either binding, so
+saved views (`exportState`), plugins and tests move between them unchanged.
+
+Applications that want the complete grid use `<war-grid>` or its wrappers
+(`WarGrid` in React, Vue and Blazor, `war-grid-angular` in Angular), which do
+not go through this kernel. See `grid-element.md`.
 
 ## Responsibilities and prohibitions
 
@@ -49,9 +48,8 @@ commands directly, or render grid markup. A source check
 `attach(container)` creates the core on first use and renders the view.
 `detach()` schedules disposal for the next microtask; an `attach` before then
 cancels it. This makes React StrictMode double mounts and custom elements moved
-within the DOM reuse one core, while a real unmount disposes it. Vue
-`<KeepAlive>` deactivation calls `setActive(false)`, which keeps the core and
-pauses notifications until reactivation.
+within the DOM reuse one core, while a real unmount disposes it.
+`setActive(false)` keeps the core and pauses notifications.
 
 ## Conformance suite
 
@@ -60,8 +58,8 @@ binding: initial render against a headless reference, a sort change as one
 minimal patch, a page size change, equal props producing no patch, a
 structural rebuild that keeps the sort, keyboard sorting and selection, ARIA
 markup identical to the reference view, and disposal on unmount. The core,
-Web Component, React (including StrictMode), Vue and Angular (zone-less)
-bindings all run it in unit tests, and the live demo runs it in the browser.
+Web Component and React (including StrictMode) bindings run it in unit tests,
+and the live demo runs it in the browser.
 
 ## Accessibility
 
