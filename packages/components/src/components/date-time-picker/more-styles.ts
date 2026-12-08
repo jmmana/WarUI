@@ -23,7 +23,7 @@ export const extraPickerStyles = css`
     outline: 2px solid currentColor;
   }
   [part='popup'][data-modal] {
-    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 40%);
+    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--war-color-on-surface) 40%, transparent);
   }
   @media (prefers-reduced-motion: no-preference) {
     [part='popup'][data-animation] {
