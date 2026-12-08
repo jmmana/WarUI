@@ -3,7 +3,12 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { evaluateExpression } from './numeric-expression.js';
-import { exactDecimal } from './numeric-i18n.js';
+import {
+  exactDecimal,
+  formatPlural,
+  pseudoLocalize,
+  sortByDisplay,
+} from './numeric-i18n.js';
 import { Repeater } from './numeric-repeat.js';
 import { matches, watchMedia } from './numeric-shared.js';
 import {
@@ -215,6 +220,17 @@ export class WarNumericTextBox extends WarElement {
     colorScale: { attribute: 'color-scale' },
     palette: {},
     fontScale: { type: Number, attribute: 'font-scale' },
+    dateFormat: { attribute: 'date-format' },
+    calendar: {},
+    timeZone: { attribute: 'time-zone' },
+    bidi: {},
+    isolate: { type: Boolean, reflect: true },
+    messageFormat: { attribute: 'message-format' },
+    abbreviate: { type: Boolean },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale' },
+    writingMode: { attribute: 'writing-mode' },
+    lineHeight: { type: Number, attribute: 'line-height' },
+    fixedLocale: { type: Boolean, attribute: 'fixed-locale' },
   };
 
   static override styles = numericStyles;
@@ -265,7 +281,7 @@ export class WarNumericTextBox extends WarElement {
   declare showSpinners: boolean;
   declare clearable: boolean;
   declare locale: string;
-  declare format: '' | 'decimal' | 'currency' | 'percent' | 'unit';
+  declare format: '' | 'decimal' | 'currency' | 'percent' | 'unit' | 'date';
   declare currency: string;
   declare currencyDisplay: 'symbol' | 'code' | 'name' | 'narrowSymbol';
   declare unit: string;
@@ -346,6 +362,17 @@ export class WarNumericTextBox extends WarElement {
   declare colorScale: '' | 'sequential' | 'diverging';
   declare palette: 'primary' | 'success' | 'warning' | 'danger';
   declare fontScale: number;
+  declare dateFormat: 'short' | 'medium' | 'long' | 'full';
+  declare calendar: string;
+  declare timeZone: string;
+  declare bidi: '' | 'auto' | 'ltr' | 'rtl';
+  declare isolate: boolean;
+  declare messageFormat: string;
+  declare abbreviate: boolean;
+  declare pseudoLocale: boolean;
+  declare writingMode: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  declare lineHeight: number;
+  declare fixedLocale: boolean;
   declare private draft: string | null;
   declare focused: boolean;
   declare private notice: string;
@@ -499,6 +526,17 @@ export class WarNumericTextBox extends WarElement {
     this.colorScale = '';
     this.palette = 'primary';
     this.fontScale = 1;
+    this.dateFormat = 'medium';
+    this.calendar = '';
+    this.timeZone = '';
+    this.bidi = '';
+    this.isolate = false;
+    this.messageFormat = '';
+    this.abbreviate = false;
+    this.pseudoLocale = false;
+    this.writingMode = '';
+    this.lineHeight = 0;
+    this.fixedLocale = false;
     this.addEventListener('pointerenter', () => (this.hovered = true));
     this.addEventListener('pointerleave', () => (this.hovered = false));
   }
@@ -864,7 +902,22 @@ export class WarNumericTextBox extends WarElement {
   }
 
   private text(key: string, fallback: string): string {
-    return this.messages?.[key] ?? fallback;
+    const message = this.messages?.[key] ?? fallback;
+    return this.pseudoLocale ? pseudoLocalize(message) : message;
+  }
+
+  /** Locale used for formatting; a fixed locale keeps output the same on every machine. */
+  get activeLocale(): string | undefined {
+    return this.locale || (this.fixedLocale ? 'en-US' : undefined);
+  }
+
+  /** Sorts numbers by how this field displays them, with locale-aware rules. */
+  sortValues(values: readonly number[]): number[] {
+    return sortByDisplay(
+      values,
+      (value) => this.display(value),
+      this.activeLocale,
+    );
   }
 
   /** Validity flags of the current value, in the shape of ValidityState. */
@@ -1056,7 +1109,7 @@ export class WarNumericTextBox extends WarElement {
     if (converted === null) return '';
     try {
       return (
-        new Intl.NumberFormat(this.locale || undefined, {
+        new Intl.NumberFormat(this.activeLocale, {
           ...(this.format === 'currency'
             ? { style: 'currency', currency: this.convertTo }
             : { maximumFractionDigits: 6 }),
@@ -1159,7 +1212,7 @@ export class WarNumericTextBox extends WarElement {
 
   private separators(): { decimal: string; group: string } {
     try {
-      const parts = new Intl.NumberFormat(this.locale || undefined, {
+      const parts = new Intl.NumberFormat(this.activeLocale, {
         useGrouping: true,
       }).formatToParts(11111.1);
       return {
@@ -1209,6 +1262,10 @@ export class WarNumericTextBox extends WarElement {
   parse(input: string): number | null {
     if (this.parser) return this.parser(input);
     let text = input.trim();
+    if (this.format === 'date') {
+      const time = Date.parse(text);
+      return Number.isNaN(time) ? null : time;
+    }
     if (this.prefix && text.startsWith(this.prefix))
       text = text.slice(this.prefix.length);
     if (this.suffix && text.endsWith(this.suffix))
@@ -1273,6 +1330,8 @@ export class WarNumericTextBox extends WarElement {
 
   private editText(value: number | null): string {
     if (value === null) return '';
+    if (this.format === 'date')
+      return new Date(value).toISOString().slice(0, 10);
     if (this.exact !== null && this.valueType !== 'number') return this.exact;
     const shown =
       this.format === 'percent' ? Number((value * 100).toPrecision(15)) : value;
@@ -1283,11 +1342,39 @@ export class WarNumericTextBox extends WarElement {
   /** Formats a number the way the field shows it when it is not focused. */
   display(value: number | null): string {
     if (value === null) return '';
+    const text = this.plain(value);
+    return this.messageFormat
+      ? formatPlural(this.messageFormat, value, this.activeLocale).replace(
+          '{value}',
+          text,
+        )
+      : text;
+  }
+
+  private dateText(value: number): string {
+    try {
+      return new Intl.DateTimeFormat(this.activeLocale, {
+        dateStyle: this.dateFormat,
+        ...(this.calendar ? { calendar: this.calendar } : {}),
+        timeZone: this.timeZone || 'UTC',
+      }).format(value);
+    } catch {
+      return new Date(value).toISOString().slice(0, 10);
+    }
+  }
+
+  private plain(value: number): string {
     if (this.formatter) return this.formatter(value);
     if (this.exact !== null && this.valueType !== 'number')
       return `${this.prefix}${this.exact}${this.suffix}`;
+    if (this.format === 'date')
+      return `${this.prefix}${this.dateText(value)}${this.suffix}`;
     const styled =
-      this.format || this.locale || this.notation || this.numberingSystem;
+      this.format ||
+      this.activeLocale ||
+      this.notation ||
+      this.abbreviate ||
+      this.numberingSystem;
     let text = String(value);
     if (styled) {
       try {
@@ -1301,7 +1388,7 @@ export class WarNumericTextBox extends WarElement {
             : this.format === 'currency'
               ? {}
               : { maximumFractionDigits: 20 };
-        text = new Intl.NumberFormat(this.locale || undefined, {
+        text = new Intl.NumberFormat(this.activeLocale, {
           style,
           ...(style === 'currency'
             ? { currency: this.currency, currencyDisplay: this.currencyDisplay }
@@ -1309,7 +1396,9 @@ export class WarNumericTextBox extends WarElement {
           ...(style === 'unit'
             ? { unit: this.unit, unitDisplay: this.unitDisplay }
             : {}),
-          ...(this.notation ? { notation: this.notation } : {}),
+          ...(this.notation || this.abbreviate
+            ? { notation: this.notation || 'compact' }
+            : {}),
           ...(this.numberingSystem
             ? { numberingSystem: this.numberingSystem }
             : {}),
@@ -1684,7 +1773,12 @@ export class WarNumericTextBox extends WarElement {
           enterkeyhint=${ifDefined(this.enterKeyHint || undefined)}
           placeholder=${ifDefined(this.placeholder || undefined)}
           autocomplete="off"
-          style=${styleMap(width ?? {})}
+          dir=${ifDefined(this.bidi || undefined)}
+          style=${styleMap({
+            ...width,
+            ...(this.writingMode ? { writingMode: this.writingMode } : {}),
+            ...(this.lineHeight ? { lineHeight: String(this.lineHeight) } : {}),
+          })}
           list=${ifDefined(this.hasSuggestions() ? 'suggestions' : undefined)}
           aria-busy=${ifDefined(this.pending ? 'true' : undefined)}
           @paste=${this.handlePaste}

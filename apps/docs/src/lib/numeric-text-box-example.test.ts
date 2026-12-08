@@ -10,7 +10,7 @@ afterEach(() => document.body.replaceChildren());
 
 it('renders every WarNumericTextBox example with the real element', async () => {
   const all = Object.values(modules);
-  expect(all.length).toBe(103);
+  expect(all.length).toBe(109);
   for (const { default: example } of all) {
     const target = document.body.appendChild(document.createElement('div'));
     await example.render(target, { theme: 'dark' });

@@ -302,5 +302,8 @@ export const numericStyles = [
       font-size: 0.85em;
       opacity: 0.7;
     }
+    :host([isolate]) input {
+      unicode-bidi: isolate;
+    }
   `,
 ];
