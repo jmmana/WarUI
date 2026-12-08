@@ -309,7 +309,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public EventCallback<WarDateTimePickerValueTypeResolvedDetail> OnValueTypeResolved { get; set; }
     [Parameter] public EventCallback<JsonElement> OnExternalUpdateConflict { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResetRequest { get; set; }
-    [Parameter] public RenderFragment? DayYyyy-MMDdContent { get; set; }
+
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }

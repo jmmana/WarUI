@@ -1705,16 +1705,7 @@ export const WarDateTimePicker = defineComponent({
             emit('reset-request', event);
           },
         },
-        [
-          ...(slots.default?.() ?? []),
-          slots['day-yyyy-MM-dd']
-            ? h(
-                'span',
-                { slot: 'day-yyyy-MM-dd', style: 'display: contents' },
-                slots['day-yyyy-MM-dd']?.(),
-              )
-            : null,
-        ],
+        [...(slots.default?.() ?? [])],
       );
   },
 });

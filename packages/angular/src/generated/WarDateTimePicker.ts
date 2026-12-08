@@ -406,7 +406,6 @@ type NativeElement = HTMLElement & {
       (war-reset-request)="handleonResetRequest($event)"
       (focusout)="onTouched()"
     >
-      <ng-content select="[slot='day-yyyy-MM-dd']"></ng-content>
     </war-date-time-picker>
   `,
 })
