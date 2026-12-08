@@ -16,6 +16,7 @@ import type {
   WarDateTimePickerShorthands,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
+  WarDateTimePickerYearRange,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -257,6 +258,10 @@ type NativeElement = HTMLElement & {
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
+  monthDropdown?: boolean | undefined;
+  yearDropdown?: boolean | undefined;
+  yearRange?: WarDateTimePickerYearRange | undefined;
+  yearOrder?: 'asc' | 'desc' | undefined;
   rangeSummary?: boolean | undefined;
   rangeValidator?: WarDateTimePickerRangeValidator | undefined;
   rangeTimes?: boolean | undefined;
@@ -521,6 +526,10 @@ export interface WarDateTimePickerProps extends Omit<
   | 'showRangeEnds'
   | 'noSameDay'
   | 'rangeMonths'
+  | 'monthDropdown'
+  | 'yearDropdown'
+  | 'yearRange'
+  | 'yearOrder'
   | 'rangeSummary'
   | 'rangeValidator'
   | 'rangeTimes'
@@ -848,6 +857,10 @@ export interface WarDateTimePickerProps extends Omit<
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
+  monthDropdown?: boolean | undefined;
+  yearDropdown?: boolean | undefined;
+  yearRange?: WarDateTimePickerYearRange | undefined;
+  yearOrder?: 'asc' | 'desc' | undefined;
   rangeSummary?: boolean | undefined;
   rangeValidator?: WarDateTimePickerRangeValidator | undefined;
   rangeTimes?: boolean | undefined;
@@ -1170,6 +1183,10 @@ export const WarDateTimePicker = forwardRef<
     showRangeEnds,
     noSameDay,
     rangeMonths,
+    monthDropdown,
+    yearDropdown,
+    yearRange,
+    yearOrder,
     rangeSummary,
     rangeValidator,
     rangeTimes,
@@ -1485,6 +1502,10 @@ export const WarDateTimePicker = forwardRef<
     if (showRangeEnds !== undefined) node.showRangeEnds = showRangeEnds;
     if (noSameDay !== undefined) node.noSameDay = noSameDay;
     if (rangeMonths !== undefined) node.rangeMonths = rangeMonths;
+    if (monthDropdown !== undefined) node.monthDropdown = monthDropdown;
+    if (yearDropdown !== undefined) node.yearDropdown = yearDropdown;
+    if (yearRange !== undefined) node.yearRange = yearRange;
+    if (yearOrder !== undefined) node.yearOrder = yearOrder;
     if (rangeSummary !== undefined) node.rangeSummary = rangeSummary;
     if (rangeValidator !== undefined) node.rangeValidator = rangeValidator;
     if (rangeTimes !== undefined) node.rangeTimes = rangeTimes;
