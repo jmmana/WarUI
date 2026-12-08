@@ -104,9 +104,11 @@ for (const [fixture, role] of [
     const state = () =>
       page.evaluate(() => {
         const host = document.querySelector('main > :first-child')!;
-        const root = host.shadowRoot!;
+        const roots = [host.shadowRoot!];
+        for (const node of host.shadowRoot!.querySelectorAll('*'))
+          if (node.shadowRoot) roots.push(node.shadowRoot);
         return {
-          modal: !!root.querySelector('dialog:modal, :popover-open'),
+          modal: roots.some((root) => root.querySelector('dialog:modal')),
           focused: document.activeElement === host,
         };
       });

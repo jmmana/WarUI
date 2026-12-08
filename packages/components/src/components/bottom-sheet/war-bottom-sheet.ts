@@ -2390,8 +2390,9 @@ export class WarBottomSheet extends WarElement {
           : nothing
       }
       <dialog
-        ?open=${isServer && this.target}
-        ?data-ssr=${isServer && this.target}
+        ?open=${isServer && this.open}
+        ?data-ssr=${isServer && this.open}
+        ?data-visible=${isServer && this.open}
         class="root ${this.hasAttribute('data-instant') ? 'instant' : ''}"
         role="dialog"
         aria-modal=${this.modal && !this.contained ? 'true' : 'false'}
