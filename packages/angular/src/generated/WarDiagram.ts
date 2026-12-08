@@ -108,13 +108,12 @@ export class WarDiagram {
   readonly motionDuration = input<number>();
   readonly motionEasing = input<string>();
   readonly tabIndex = input<number>();
-  readonly viewportChange =
-    output<
-      CustomEvent<{
-        previous: DiagramViewportState;
-        viewport: DiagramViewportState;
-      }>
-    >();
+  readonly viewportChange = output<
+    CustomEvent<{
+      previous: DiagramViewportState;
+      viewport: DiagramViewportState;
+    }>
+  >();
   readonly selectionChange = output<CustomEvent<{ ids: string[] }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');

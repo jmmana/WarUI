@@ -14,9 +14,12 @@ export function renderAngular(element: ElementModel): string {
   const numeric = element.properties.find(
     ({ name, type }) => name === 'value' && type.includes('number'),
   );
-  const formType = numeric ? numeric.type : 'string';
-  const writeType = numeric ? numeric.type : 'string | null';
-  const writeFallback = numeric ? '' : " ?? ''";
+  const list = element.properties.some(
+    ({ name, type }) => name === 'value' && type === 'string[]',
+  );
+  const formType = numeric ? numeric.type : list ? 'string[]' : 'string';
+  const writeType = numeric ? numeric.type : `${formType} | null`;
+  const writeFallback = numeric ? '' : list ? ' ?? []' : " ?? ''";
   const inputs = element.properties
     .map(({ name, type }) => `  readonly ${name} = input<${type}>();`)
     .join('\n');

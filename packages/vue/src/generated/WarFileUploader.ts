@@ -134,7 +134,7 @@ type NativeElement = HTMLElement & {
   usedBytes?: number;
   announce?: boolean;
   announceLevel?: 'all' | 'errors';
-  value?: string;
+  value?: string[];
 };
 
 export const WarFileUploader = defineComponent({
@@ -331,7 +331,7 @@ export const WarFileUploader = defineComponent({
     usedBytes: Number,
     announce: { type: Boolean, default: undefined },
     announceLevel: { type: null as unknown as PropType<'all' | 'errors'> },
-    value: String,
+    value: { type: null as unknown as PropType<string[]> },
   },
   emits: {
     'files-add': (event: CustomEvent<{ files: File[]; items: object[] }>) =>
