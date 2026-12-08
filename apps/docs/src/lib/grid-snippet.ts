@@ -30,3 +30,11 @@ export function gridSources(snippet: string): Record<Framework, string> {
     blazor: `// Example.razor.js, loaded with JS.InvokeAsync<IJSObjectReference>("import", "./Example.razor.js")\n// and called with module.InvokeVoidAsync("mount", elementReference).\n${head}\nexport ${mount}\n`,
   };
 }
+
+/** Tabs for an example whose running module (`export function mount(target)`) is shown as it is. */
+export function moduleSources(module: string): Record<Framework, string> {
+  const marker = 'export function mount(target: HTMLElement) {\n';
+  const [head = '', rest = ''] = module.split(marker);
+  const body = rest.slice(0, rest.lastIndexOf('}')).replace(/^ {2}/gm, '');
+  return gridSources(`${head}${body}`);
+}

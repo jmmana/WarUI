@@ -36,6 +36,11 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public JsonElement? Grouping { get; set; }
     [Parameter] public JsonElement? TreeData { get; set; }
     [Parameter] public JsonElement? Detail { get; set; }
+    [Parameter] public JsonElement? Validation { get; set; }
+    [Parameter] public JsonElement? Toolbar { get; set; }
+    [Parameter] public JsonElement? StatusBar { get; set; }
+    [Parameter] public JsonElement? HeaderMenu { get; set; }
+    [Parameter] public JsonElement? ContextMenu { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCellClick { get; set; }
@@ -48,6 +53,7 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnGroupChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnGroupExpandChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTreeExpandChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnError { get; set; }
 
 
@@ -77,6 +83,7 @@ public partial class WarGrid : IAsyncDisposable
                 ["war-group-change"] = nameof(ReceiveOnGroupChange),
                 ["war-group-expand-change"] = nameof(ReceiveOnGroupExpandChange),
                 ["war-tree-expand-change"] = nameof(ReceiveOnTreeExpandChange),
+                ["war-validation-change"] = nameof(ReceiveOnValidationChange),
                 ["war-error"] = nameof(ReceiveOnError),
             });
         }
@@ -103,6 +110,11 @@ public partial class WarGrid : IAsyncDisposable
             ["grouping"] = Grouping,
             ["treeData"] = TreeData,
             ["detail"] = Detail,
+            ["validation"] = Validation,
+            ["toolbar"] = Toolbar,
+            ["statusBar"] = StatusBar,
+            ["headerMenu"] = HeaderMenu,
+            ["contextMenu"] = ContextMenu,
             ["label"] = Label,
             ["theme"] = Theme,
         });
@@ -166,6 +178,12 @@ public partial class WarGrid : IAsyncDisposable
     public async Task ReceiveOnTreeExpandChange(JsonElement detail)
     {
         await OnTreeExpandChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnValidationChange(JsonElement detail)
+    {
+        await OnValidationChange.InvokeAsync(detail);
     }
 
     [JSInvokable]
