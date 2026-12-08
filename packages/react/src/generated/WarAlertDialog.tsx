@@ -175,6 +175,7 @@ export interface WarAlertDialogProps extends Omit<
   | 'onAfterClose'
   | 'onConfirm'
   | 'onAfterConfirm'
+  | 'onCancel'
   | 'onConfirmError'
   | 'onSecondary'
   | 'onExtend'
@@ -261,6 +262,7 @@ export interface WarAlertDialogProps extends Omit<
   onAfterClose?: (event: CustomEvent<unknown>) => void;
   onConfirm?: (event: CustomEvent<unknown>) => void;
   onAfterConfirm?: (event: CustomEvent<unknown>) => void;
+  onCancel?: (event: CustomEvent<unknown>) => void;
   onConfirmError?: (event: CustomEvent<unknown>) => void;
   onSecondary?: (event: CustomEvent<unknown>) => void;
   onExtend?: (event: CustomEvent<unknown>) => void;
@@ -351,6 +353,7 @@ export const WarAlertDialog = forwardRef<HTMLElement, WarAlertDialogProps>(
       onAfterClose,
       onConfirm,
       onAfterConfirm,
+      onCancel,
       onConfirmError,
       onSecondary,
       onExtend,
@@ -466,6 +469,10 @@ export const WarAlertDialog = forwardRef<HTMLElement, WarAlertDialogProps>(
         onAfterConfirm?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-after-confirm', handleonAfterConfirm);
+      const handleonCancel = (event: Event) => {
+        onCancel?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-cancel', handleonCancel);
       const handleonConfirmError = (event: Event) => {
         onConfirmError?.(event as CustomEvent<unknown>);
       };
@@ -493,6 +500,7 @@ export const WarAlertDialog = forwardRef<HTMLElement, WarAlertDialogProps>(
         node.removeEventListener('war-after-close', handleonAfterClose);
         node.removeEventListener('war-confirm', handleonConfirm);
         node.removeEventListener('war-after-confirm', handleonAfterConfirm);
+        node.removeEventListener('war-cancel', handleonCancel);
         node.removeEventListener('war-confirm-error', handleonConfirmError);
         node.removeEventListener('war-secondary', handleonSecondary);
         node.removeEventListener('war-extend', handleonExtend);

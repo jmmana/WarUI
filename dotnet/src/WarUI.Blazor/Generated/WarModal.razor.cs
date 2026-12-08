@@ -149,6 +149,7 @@ public partial class WarModal : IAsyncDisposable
     [Parameter] public RenderFragment? InvalidContent { get; set; }
     [Parameter] public RenderFragment? LoadingContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -268,7 +269,7 @@ public partial class WarModal : IAsyncDisposable
                 ["war-action"] = nameof(ReceiveOnAction),
                 ["war-diagnostic"] = nameof(ReceiveOnDiagnostic),
                 ["war-close-request"] = nameof(ReceiveOnCloseRequest),
-            });
+            }, new Dictionary<string, string> { ["war-open-change"] = nameof(ReceiveModelOpen) });
         }
 
         if (module is null) return;
@@ -448,6 +449,16 @@ public partial class WarModal : IAsyncDisposable
     {
         await OnCloseRequest.InvokeAsync(detail);
     }
+
+    [JSInvokable]
+    public async Task ReceiveModelOpen(JsonElement detail)
+    {
+        Open = detail.GetProperty("open").GetBoolean();
+        await OpenChanged.InvokeAsync(Open.Value);
+        OnOpenReported(detail);
+    }
+
+    partial void OnOpenReported(JsonElement detail);
 
     public async ValueTask DisposeAsync()
     {

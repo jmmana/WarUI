@@ -107,6 +107,7 @@ type NativeElement = HTMLElement & {
       (war-after-close)="handleonAfterClose($event)"
       (war-confirm)="handleonConfirm($event)"
       (war-after-confirm)="handleonAfterConfirm($event)"
+      (war-cancel)="handleonCancel($event)"
       (war-confirm-error)="handleonConfirmError($event)"
       (war-secondary)="handleonSecondary($event)"
       (war-extend)="handleonExtend($event)"
@@ -208,15 +209,17 @@ export class WarAlertDialog {
   readonly crossTabKey = input<string>();
   readonly beforeOpen = output<CustomEvent<unknown>>();
   readonly afterOpen = output<CustomEvent<unknown>>();
-  readonly openChange = output<CustomEvent<unknown>>();
+  readonly openChangeEvent = output<CustomEvent<unknown>>();
   readonly afterClose = output<CustomEvent<unknown>>();
   readonly confirm = output<CustomEvent<unknown>>();
   readonly afterConfirm = output<CustomEvent<unknown>>();
+  readonly cancel = output<CustomEvent<unknown>>();
   readonly confirmError = output<CustomEvent<unknown>>();
   readonly secondary = output<CustomEvent<unknown>>();
   readonly extend = output<CustomEvent<unknown>>();
   readonly undo = output<CustomEvent<unknown>>();
   readonly commit = output<CustomEvent<unknown>>();
+  readonly openChange = output<boolean>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -401,7 +404,11 @@ export class WarAlertDialog {
   protected handleonOpenChange(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 
-    this.openChange.emit(customEvent);
+    this.openChangeEvent.emit(customEvent);
+    // Ignore events of nested elements and cancelled changes.
+    if (event.target !== event.currentTarget || event.defaultPrevented) return;
+    const next = (event as CustomEvent<{ open: boolean }>).detail.open;
+    this.openChange.emit(next);
   }
 
   protected handleonAfterClose(event: Event): void {
@@ -420,6 +427,12 @@ export class WarAlertDialog {
     const customEvent = event as CustomEvent<unknown>;
 
     this.afterConfirm.emit(customEvent);
+  }
+
+  protected handleonCancel(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.cancel.emit(customEvent);
   }
 
   protected handleonConfirmError(event: Event): void {

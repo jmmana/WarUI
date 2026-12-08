@@ -25,12 +25,16 @@ export function renderVue(element: ElementModel): string {
     element.events.some(({ name }) => name === 'war-change');
   const bindingName = (name: string) =>
     modelsValue && name === 'value' ? 'modelValue' : name;
+  const model = element.model;
+  const modelProp =
+    model?.property === 'value' ? 'modelValue' : model?.property;
   const native = element.properties.map(
     ({ name, type }) => `  ${name}?: ${type};`,
   );
   const props = element.properties.map((property) =>
     propDeclaration({ ...property, name: bindingName(property.name) }),
   );
+  if (model?.property === 'value') props.push('    modelValue: String,');
   const eventName = (name: string) => name.slice(4);
   const emitDeclarations = element.events.map(
     ({ name, type }) =>
@@ -45,21 +49,35 @@ export function renderVue(element: ElementModel): string {
         ? "    'update:modelValue': (value: unknown) => value !== undefined,"
         : "    'update:modelValue': (value: string) => typeof value === \'string\',",
     );
+  if (model)
+    emitDeclarations.push(
+      `    'update:${modelProp}': (value: ${model.property === 'open' ? 'boolean' : 'string'}) => value !== undefined,`,
+    );
   const listeners = element.events.map(({ name, type }) => {
-    const model =
+    const twoWay =
+      name === model?.event
+        ? `
+        // Ignore events of nested elements and cancelled changes.
+        if (event.target !== event.currentTarget || event.defaultPrevented) return;
+        emit('update:${modelProp}', ${model.property === 'open' ? '(event as CustomEvent<{ open: boolean }>).detail.open' : 'event.detail'});`
+        : '';
+    const update =
       modelsValue && name === 'war-change'
         ? `
         const value = control.value?.value;
         if (value !== undefined) emit('update:modelValue', value);`
         : '';
     return `      ${JSON.stringify('on:' + name)}: (event: ${type}) => {
-        emit(${JSON.stringify(eventName(name))}, event);${model}
+        emit(${JSON.stringify(eventName(name))}, event);${update}${twoWay}
       },`;
   });
-  const assignments = element.properties.map(
-    ({ name }) =>
-      `      if (props.${bindingName(name)} !== undefined) node.${name} = props.${bindingName(name)};`,
-  );
+  const assignments = element.properties.map(({ name }) => {
+    const source =
+      model?.property === 'value' && name === 'value'
+        ? '(props.modelValue ?? props.value)'
+        : `props.${bindingName(name)}`;
+    return `      if (${source} !== undefined) node.${name} = ${source};`;
+  });
   const namedSlots = element.slots.filter(Boolean).map(
     (name) => `        slots[${JSON.stringify(name)}]
           ? h('span', { slot: ${JSON.stringify(name)}, style: 'display: contents' }, slots[${JSON.stringify(name)}]?.())

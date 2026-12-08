@@ -20,7 +20,27 @@ interface Spec {
   content?: string;
   props?: Partial<WarTabs>;
   control?: [Control, (tabs: WarTabs, value: Value) => void];
+  /** Framework sources that replace the generic ones. */
+  sources?: Partial<Record<string, string>>;
+  setup?: (tabs: WarTabs, status: HTMLOutputElement) => HTMLElement[];
 }
+
+/** A host model bound both ways, with a button that changes it from outside. */
+const bound: NonNullable<Spec['setup']> = (tabs, status) => {
+  const outside = tabs.ownerDocument.createElement('button');
+  outside.type = 'button';
+  outside.textContent = 'Set model to team';
+  tabs.value = 'profile';
+  status.textContent = 'Selected profile.';
+  tabs.addEventListener('war-value-change', (event) => {
+    status.textContent = `Selected ${(event as CustomEvent<string>).detail}.`;
+  });
+  outside.addEventListener('click', () => {
+    tabs.value = 'team';
+    status.textContent = 'Selected team.';
+  });
+  return [outside];
+};
 
 const panels =
   '<div slot="profile" data-label="Profile">Profile settings</div><div slot="billing" data-label="Billing">Billing details</div><div slot="team" data-label="Team">Team members</div>';
@@ -121,6 +141,55 @@ const specs: Record<string, Spec> = {
     behavior: 'The host owns the value, as a React component does.',
     props: { controlled: true },
   },
+  'TABS-A10-F03': {
+    title: 'Angular integration',
+    behavior: 'The model follows the tabs and the tabs follow the model.',
+    setup: bound,
+    sources: {
+      angular:
+        '<war-tabs-angular [(value)]="tab" />\n<war-tabs-angular [formControl]="control" />',
+    },
+  },
+  'TABS-A10-F04': {
+    title: 'Vue integration',
+    behavior: 'The model follows the tabs and the tabs follow the model.',
+    setup: bound,
+    sources: { vue: '<WarTabs v-model="tab" />' },
+  },
+  'TABS-A10-F05': {
+    title: 'Blazor integration',
+    behavior: 'The model follows the tabs and the tabs follow the model.',
+    setup: bound,
+    sources: { blazor: '<WarTabs @bind-Value="tab" />' },
+  },
+  'TABS-A10-F06': {
+    title: 'Forms and state integration',
+    behavior: 'The form is dirty after a user choice and clean after a reset.',
+    sources: {
+      angular: '<war-tabs-angular [formControl]="control" />',
+      vue: '<WarTabs v-model="store.tab" />',
+      blazor:
+        '<EditForm Model="model"><WarTabs @bind-Value="model.Tab" /></EditForm>',
+      react:
+        '<WarTabs value={field.value} onValueChange={(e) => field.onChange(e.detail)} />',
+    },
+    setup(tabs, status) {
+      const reset = tabs.ownerDocument.createElement('button');
+      reset.type = 'button';
+      reset.textContent = 'Reset';
+      const show = () => {
+        status.textContent = `Selected ${tabs.value}: ${tabs.value === 'profile' ? 'pristine' : 'dirty'}.`;
+      };
+      tabs.value = 'profile';
+      show();
+      tabs.addEventListener('war-value-change', show);
+      reset.addEventListener('click', () => {
+        tabs.value = 'profile';
+        show();
+      });
+      return [reset];
+    },
+  },
 };
 
 export const tabsFeatureIds = Object.keys(specs);
@@ -149,14 +218,16 @@ export function tabsExample(featureId: string) {
           if (tabs.controlled) tabs.value = value;
           status.textContent = `Selected ${value}.`;
         });
-        target.replaceChildren(tabs, status);
+        const extra = spec.setup?.(tabs, status) ?? [];
+        target.replaceChildren(tabs, ...extra, status);
       },
     },
     (frame) =>
-      react && frame === 'react'
+      spec.sources?.[frame] ??
+      (react && frame === 'react'
         ? '<WarTabs controlled value={tab} onChange={(e) => setTab(e.detail.value)} label="Account"><div slot="profile" data-label="Profile" /></WarTabs>'
         : source(frame, '<div slot="profile" data-label="Profile">…</div>', [
             ['label', spec.title],
-          ]),
+          ])),
   );
 }

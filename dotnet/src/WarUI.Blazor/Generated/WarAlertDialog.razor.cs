@@ -97,6 +97,7 @@ public partial class WarAlertDialog : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnAfterClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnConfirm { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAfterConfirm { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCancel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnConfirmError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSecondary { get; set; }
     [Parameter] public EventCallback<JsonElement> OnExtend { get; set; }
@@ -109,6 +110,7 @@ public partial class WarAlertDialog : IAsyncDisposable
     [Parameter] public RenderFragment? HeroContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
     [Parameter] public RenderFragment? FooterStartContent { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -193,12 +195,13 @@ public partial class WarAlertDialog : IAsyncDisposable
                 ["war-after-close"] = nameof(ReceiveOnAfterClose),
                 ["war-confirm"] = nameof(ReceiveOnConfirm),
                 ["war-after-confirm"] = nameof(ReceiveOnAfterConfirm),
+                ["war-cancel"] = nameof(ReceiveOnCancel),
                 ["war-confirm-error"] = nameof(ReceiveOnConfirmError),
                 ["war-secondary"] = nameof(ReceiveOnSecondary),
                 ["war-extend"] = nameof(ReceiveOnExtend),
                 ["war-undo"] = nameof(ReceiveOnUndo),
                 ["war-commit"] = nameof(ReceiveOnCommit),
-            });
+            }, new Dictionary<string, string> { ["war-open-change"] = nameof(ReceiveModelOpen) });
         }
 
         if (module is null) return;
@@ -318,6 +321,12 @@ public partial class WarAlertDialog : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnCancel(JsonElement detail)
+    {
+        await OnCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnConfirmError(JsonElement detail)
     {
         await OnConfirmError.InvokeAsync(detail);
@@ -347,8 +356,19 @@ public partial class WarAlertDialog : IAsyncDisposable
         await OnCommit.InvokeAsync(detail);
     }
 
+    [JSInvokable]
+    public async Task ReceiveModelOpen(JsonElement detail)
+    {
+        Open = detail.GetProperty("open").GetBoolean();
+        await OpenChanged.InvokeAsync(Open.Value);
+        OnOpenReported(detail);
+    }
+
+    partial void OnOpenReported(JsonElement detail);
+
     public async ValueTask DisposeAsync()
     {
+        Answer(false);
         try
         {
             if (module is not null)

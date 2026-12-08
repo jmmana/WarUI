@@ -285,7 +285,7 @@ export class WarModal {
   readonly compactBelow = input<number>();
   readonly testId = input<string>();
   readonly clock = input<(() => number) | null>();
-  readonly openChange = output<CustomEvent<WarModalOpenChangeDetail>>();
+  readonly openChangeEvent = output<CustomEvent<WarModalOpenChangeDetail>>();
   readonly localeChange = output<CustomEvent<{ locale: string }>>();
   readonly beforeOpen = output<CustomEvent<object>>();
   readonly afterOpen = output<CustomEvent<object>>();
@@ -295,6 +295,7 @@ export class WarModal {
   readonly action = output<CustomEvent<{ value: string }>>();
   readonly diagnostic = output<CustomEvent<{ message: string }>>();
   readonly closeRequest = output<CustomEvent<WarModalOpenChangeDetail>>();
+  readonly openChange = output<boolean>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -541,7 +542,11 @@ export class WarModal {
   protected handleonOpenChange(event: Event): void {
     const customEvent = event as CustomEvent<WarModalOpenChangeDetail>;
 
-    this.openChange.emit(customEvent);
+    this.openChangeEvent.emit(customEvent);
+    // Ignore events of nested elements and cancelled changes.
+    if (event.target !== event.currentTarget || event.defaultPrevented) return;
+    const next = (event as CustomEvent<{ open: boolean }>).detail.open;
+    this.openChange.emit(next);
   }
 
   protected handleonLocaleChange(event: Event): void {
