@@ -167,6 +167,7 @@ export class WarContextMenu extends WarDropdown {
       const path = event.composedPath();
       if (path.some((n) => n instanceof Element && n.matches('[part="panel"]')))
         return;
+      if (!this.has_('contextmenu') && !this.has_('longpress')) return;
       point(event);
       // A primary click on the target area dismisses an open menu.
       if (
