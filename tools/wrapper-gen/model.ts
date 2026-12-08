@@ -26,6 +26,7 @@ export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-context-menu': openModel,
   'war-drawer': openModel,
   'war-dropdown': openModel,
+  'war-dropdown-button': openModel,
   'war-modal': openModel,
   'war-popover': openModel,
   'war-split-button': openModel,
@@ -56,6 +57,7 @@ const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
   WarContextMenu: ['WarDropdown', 'WarPopover'],
   WarAppBar: ['WarMenuBar'],
   WarSplitButton: ['WarDropdown', 'WarPopover'],
+  WarDropdownButton: ['WarSplitButton', 'WarDropdown', 'WarPopover'],
 };
 
 /** Imports public component event/property types in generated wrappers. */
