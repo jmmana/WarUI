@@ -41,6 +41,7 @@ import {
   type WarGridValidation,
   type WarGridValidationOptions,
 } from './element-validation.js';
+import { warGridTexts, type WarGridTexts } from './element-texts.js';
 import { formatCellText } from './local-data.js';
 import { mountGridPager } from './pager-view.js';
 import {
@@ -220,6 +221,10 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   toolbar: WarGridToolbarOptions | undefined;
   /** Status bar under the grid: row count, selection and aggregates. */
   statusBar: boolean | WarGridStatusBarOptions | undefined;
+  /** Language of the built-in texts (`en`, `es`). Defaults to the closest `lang`. Attribute: `locale`. */
+  locale: string | undefined;
+  /** Overrides any built-in text: toolbar, menus, status bar, validation. */
+  localeText: Partial<WarGridTexts> | undefined;
   /** Menu on each column header (right click or Shift+F10). */
   headerMenu: WarGridHeaderMenu | undefined;
   /** Context menu of the cells. */
@@ -268,6 +273,7 @@ function createClass(): CustomElementConstructor {
       'page-size',
       'filterable',
       'quick-filter',
+      'locale',
     ];
 
     private currentView: GridView<Row> | undefined;
@@ -311,6 +317,39 @@ function createClass(): CustomElementConstructor {
     private status: boolean | WarGridStatusBarOptions | undefined;
     private headMenu: WarGridHeaderMenu | undefined;
     private cellMenu: WarGridContextMenu | undefined;
+    private language: string | undefined;
+    private words: Partial<WarGridTexts> | undefined;
+
+    get locale(): string | undefined {
+      return this.language;
+    }
+    set locale(value: string | undefined | null) {
+      const next = value || undefined;
+      if (next === this.language) return;
+      this.language = next;
+      this.reflect('locale', next);
+      this.remount();
+    }
+    get localeText(): Partial<WarGridTexts> | undefined {
+      return this.words;
+    }
+    set localeText(value: Partial<WarGridTexts> | undefined | null) {
+      if (sameShallow(this.words, value ?? undefined)) return;
+      this.words = value ?? undefined;
+      this.remount();
+    }
+
+    private activeLocale(): string {
+      return (
+        this.language ??
+        this.closest('[lang]')?.getAttribute('lang') ??
+        'en'
+      );
+    }
+
+    private texts(): WarGridTexts {
+      return { ...warGridTexts(this.activeLocale()).grid, ...this.words };
+    }
 
     get validation(): WarGridValidationOptions<Row> | undefined {
       return this.checks;
@@ -375,23 +414,19 @@ function createClass(): CustomElementConstructor {
             return id === undefined ? [] : [{ id, row }];
           });
         },
-        restore: (rowId, columnId, value) => {
-          const api = this.current;
-          const node = api?.getRowNode(rowId);
-          if (!api || !node) return;
-          const field =
-            api.getColumns().find((column) => column.id === columnId)?.field ??
-            columnId;
-          const rows = api.getState().rows.slice();
-          rows[node.index] = { ...node.data, [field]: value };
-          api.setRows(rows);
-        },
+        locale: () => this.activeLocale(),
+        header: (columnId) => this.columnOf(columnId)?.header ?? columnId,
+        field: (columnId) => this.columnOf(columnId)?.field ?? columnId,
         redraw: () => this.currentView?.refresh(),
         changed: (issues) => {
           this.drawChecks?.();
           this.emit('war-validation-change', { issues });
         },
       });
+    }
+
+    private columnOf(columnId: string): ColumnDef<Row> | undefined {
+      return this.current?.getColumns().find((item) => item.id === columnId);
     }
 
     private idOf(row: Row, index: number): string | undefined {
@@ -673,6 +708,11 @@ function createClass(): CustomElementConstructor {
           this.quick = value ?? '';
           this.applyFilter(true);
         }
+      } else if (name === 'locale') {
+        if ((value || undefined) !== this.language) {
+          this.language = value || undefined;
+          this.remount();
+        }
       } else if (name === 'selection-mode') {
         const before = this.selectionMode;
         this.mode = value ?? undefined;
@@ -709,6 +749,8 @@ function createClass(): CustomElementConstructor {
         'statusBar',
         'headerMenu',
         'contextMenu',
+        'locale',
+        'localeText',
       ]) {
         if (Object.prototype.hasOwnProperty.call(this, name)) {
           const holder = this as unknown as Record<string, unknown>;
@@ -785,7 +827,9 @@ function createClass(): CustomElementConstructor {
     }
 
     private accessibleName(): string {
-      return this.name ?? this.getAttribute('aria-label') ?? 'Data grid';
+      return (
+        this.name ?? this.getAttribute('aria-label') ?? this.texts().gridLabel
+      );
     }
 
     private unwatch(): void {
@@ -952,7 +996,7 @@ function createClass(): CustomElementConstructor {
       view.element.append(host);
       // The pager reports the row range; the footer keeps only its hints.
       view.element.classList.add('wg-paged');
-      const texts = { ...defaultGridViewTexts, ...this.hooks?.texts };
+      const texts = this.viewTexts();
       const drawn = mountGridPager(host, pager, {
         label: texts.pagerLabel,
         texts: {
@@ -976,6 +1020,14 @@ function createClass(): CustomElementConstructor {
         if (!grid.isDisposed()) pager.setPagination(false);
         pager.dispose();
       });
+    }
+
+    private viewTexts() {
+      return {
+        ...defaultGridViewTexts,
+        ...warGridTexts(this.activeLocale()).view,
+        ...this.hooks?.texts,
+      };
     }
 
     private teardown(): void {
@@ -1144,7 +1196,7 @@ function createClass(): CustomElementConstructor {
       for (const column of definitions)
         if (column.pinned) pinned[column.id] = column.pinned;
       const hasPinned = Object.keys(pinned).length > 0;
-      const texts = { ...defaultGridViewTexts, ...hooks.texts };
+      const texts = this.viewTexts();
       if (!this.showFilters) this.boxes.clear();
       const group = this.grouped;
       const tree = this.treed;
@@ -1172,6 +1224,16 @@ function createClass(): CustomElementConstructor {
         ...(editable.length > 0 && { editable }),
         ...(hasPinned && { pinned: () => pinned }),
         ...merged,
+        texts,
+        ...(checking?.blocks && {
+          interceptEdit: (change, apply) =>
+            checking.gate(
+              change.rowId,
+              change.columnId,
+              change.newValue,
+              apply,
+            ),
+        }),
         ...(checking && {
           cellClass: (row: Row, columnId: string, value: unknown) => {
             const id = this.idOf(row, grid.getState().rows.indexOf(row));
@@ -1198,7 +1260,7 @@ function createClass(): CustomElementConstructor {
             const issue =
               id === undefined ? undefined : checking.issueOf(id, columnId);
             if (!issue) return false;
-            drawIssue(host, value, issue);
+            drawIssue(host, value, issue, this.texts());
             return true;
           },
         }),
@@ -1221,12 +1283,7 @@ function createClass(): CustomElementConstructor {
         onEdit: (edit) => {
           hooks.onEdit?.(edit);
           this.emit('war-cell-edit', edit);
-          void checking?.edited(
-            edit.rowId,
-            edit.columnId,
-            edit.newValue,
-            edit.oldValue,
-          );
+          void checking?.edited(edit.rowId, edit.columnId, edit.newValue);
         },
         onActiveCellChange: (cell) => {
           hooks.onActiveCellChange?.(cell);
@@ -1252,6 +1309,7 @@ function createClass(): CustomElementConstructor {
       const element = this as unknown as WarGridElement<Row>;
       this.releases.push(
         mountChrome(element, {
+          texts: this.texts(),
           toolbar: this.tools,
           statusBar: this.status,
           headerMenu: this.headMenu,
@@ -1261,7 +1319,7 @@ function createClass(): CustomElementConstructor {
       const checking = this.checking;
       if (!checking) return;
       if (this.checks?.summary) {
-        const summary = mountIssueSummary(element);
+        const summary = mountIssueSummary(element, this.texts());
         this.drawChecks = () => summary.draw(checking.api.getIssues());
         this.drawChecks();
         this.releases.push(() => {
