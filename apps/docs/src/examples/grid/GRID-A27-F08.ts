@@ -14,8 +14,16 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'ai.buildContext', description: 'Builds the exact payload and byte size.' },
-    { kind: 'Function', name: 'ai.onBeforeContextSend', description: 'Approve or cancel before the provider is called.' },
+    {
+      kind: 'Function',
+      name: 'ai.buildContext',
+      description: 'Builds the exact payload and byte size.',
+    },
+    {
+      kind: 'Function',
+      name: 'ai.onBeforeContextSend',
+      description: 'Approve or cancel before the provider is called.',
+    },
   ],
   sources: {
     html: source,
@@ -31,7 +39,20 @@ export default {
     void calls;
     void delay;
     void confirmations;
-    const { grid, kit } = createCommandDemo({ ai: { enabled: true, requireContextApproval: true, dataBoundary: { columns: ['name'], maxRows: 2 }, provider: { translate: (p) => { calls += 1; seen = p.json; return Promise.resolve({ commands: [] }); } } } });
+    const { grid, kit } = createCommandDemo({
+      ai: {
+        enabled: true,
+        requireContextApproval: true,
+        dataBoundary: { columns: ['name'], maxRows: 2 },
+        provider: {
+          translate: (p) => {
+            calls += 1;
+            seen = p.json;
+            return Promise.resolve({ commands: [] });
+          },
+        },
+      },
+    });
     const demo = mountGridDemo(target, { grid });
     void pretty;
     let seen = '';
@@ -41,8 +62,20 @@ export default {
     const match = demo.output('Inspector matches provider', '', 'Context');
     let approve = false;
     let shown = '';
-    kit.ai.onBeforeContextSend((p) => { shown = p.json; json.textContent = p.json; size.value = `${p.bytes} bytes`; return approve; });
-    demo.toggle('Approve sending', false, (on) => { approve = on; });
-    demo.button('Send prompt', async () => { await kit.ai.translate('describe the data'); sent.value = String(calls); match.value = seen && seen === shown ? 'identical' : seen ? 'different' : ''; });
+    kit.ai.onBeforeContextSend((p) => {
+      shown = p.json;
+      json.textContent = p.json;
+      size.value = `${p.bytes} bytes`;
+      return approve;
+    });
+    demo.toggle('Approve sending', false, (on) => {
+      approve = on;
+    });
+    demo.button('Send prompt', async () => {
+      await kit.ai.translate('describe the data');
+      sent.value = String(calls);
+      match.value =
+        seen && seen === shown ? 'identical' : seen ? 'different' : '';
+    });
   },
 } satisfies Example;

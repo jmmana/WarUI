@@ -92,8 +92,20 @@ export default {
       rows,
       columns: [
         { id: 'symbol', field: 'symbol', header: 'Symbol', width: 120 },
-        { id: 'price', field: 'price', header: 'Price', width: 120, valueFormatter: fixed },
-        { id: 'change', field: 'change', header: 'Change', width: 120, valueFormatter: fixed },
+        {
+          id: 'price',
+          field: 'price',
+          header: 'Price',
+          width: 120,
+          valueFormatter: fixed,
+        },
+        {
+          id: 'change',
+          field: 'change',
+          header: 'Change',
+          width: 120,
+          valueFormatter: fixed,
+        },
         {
           id: 'status',
           header: 'Status',
@@ -141,13 +153,19 @@ export default {
         if (!output || !cell || cell.rowIndex < 0) return;
         const row = grid.getVisibleRows()[cell.rowIndex];
         if (!row) return;
-        const header = grid.getColumns().find((c) => c.id === cell.columnId)?.header;
+        const header = grid
+          .getColumns()
+          .find((c) => c.id === cell.columnId)?.header;
         overlay.value = `${header ?? cell.columnId}: ${classesOf(row, cell.columnId) || '(none)'}`;
         output.value = overlay.value;
       },
     });
     if (values.overlay === true)
-      output = demo.output('Applied classes', 'Focus a cell to list its classes', 'Applied classes');
+      output = demo.output(
+        'Applied classes',
+        'Focus a cell to list its classes',
+        'Applied classes',
+      );
     const tick = (deltas: number[]) => {
       rows = rows.map((row, i) =>
         row.halted

@@ -104,7 +104,8 @@ export default {
         .filter(Boolean)
         .map(Number),
       onWarning: (m) => warnings.push(m),
-      onPageSizeChange: (e) => log.add(`Page size ${e.previousSize} → ${e.pageSize}`),
+      onPageSizeChange: (e) =>
+        log.add(`Page size ${e.previousSize} → ${e.pageSize}`),
     });
     alert.value = warnings.join('. ');
     const state = pager.getPager();

@@ -15,7 +15,12 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'commands.validate', description: 'Returns every schema error with a JSON pointer and keyword.' },
+    {
+      kind: 'Function',
+      name: 'commands.validate',
+      description:
+        'Returns every schema error with a JSON pointer and keyword.',
+    },
   ],
   sources: {
     html: source,
@@ -36,9 +41,17 @@ export default {
     void pretty;
     const out = demo.code('Validation errors');
     const status = demo.output('Validation status', '', 'Validation');
-    const check = (command: unknown) => { const v = kit.commands.validate(command); status.value = v.ok ? 'valid' : `${v.errors.length} errors`; out.textContent = pretty(v.errors); };
-    demo.button('Validate unknown column', () => check({ op: 'sort', columns: [{ columnId: 'nope', direction: 'asc' }] }));
-    demo.button('Validate extra property', () => check({ op: 'clearSort', surprise: true }));
+    const check = (command: unknown) => {
+      const v = kit.commands.validate(command);
+      status.value = v.ok ? 'valid' : `${v.errors.length} errors`;
+      out.textContent = pretty(v.errors);
+    };
+    demo.button('Validate unknown column', () =>
+      check({ op: 'sort', columns: [{ columnId: 'nope', direction: 'asc' }] }),
+    );
+    demo.button('Validate extra property', () =>
+      check({ op: 'clearSort', surprise: true }),
+    );
     demo.button('Validate a good command', () => check({ op: 'clearSort' }));
   },
 } satisfies Example;

@@ -75,7 +75,10 @@ export default {
     const out = demo.output('Address result', '', 'Address lookup');
     const labels = demo.output('Column labels', '', 'Labels');
     const lookup = (address: string) => {
-      const res = createSheet(build(cols).map((r) => Object.values(r)), cols);
+      const res = createSheet(
+        build(cols).map((r) => Object.values(r)),
+        cols,
+      );
       if (!res.ok) return;
       labels.value = `Columns: ${res.sheet.coordinates.columnLabels.slice(24, 28).join(', ')}; first row label: ${res.sheet.coordinates.rowLabel(0)}`;
       const got = res.sheet.getAddressValue(address);

@@ -9,6 +9,8 @@ using Microsoft.JSInterop;
 namespace WarUI.Blazor.Generated;
 
 public sealed record WarDateTimePickerInvalidDetail([property: JsonPropertyName("text")] string Text, [property: JsonPropertyName("reason")] string Reason);
+public sealed record WarDateTimePickerMaxSelectionsReachedDetail([property: JsonPropertyName("max")] double Max, [property: JsonPropertyName("day")] string Day);
+public sealed record WarDateTimePickerSelectionModeChangeDetail([property: JsonPropertyName("selection")] string Selection, [property: JsonPropertyName("reason")] string Reason);
 public sealed record WarDateTimePickerValueTypeResolvedDetail([property: JsonPropertyName("type")] string Type);
 
 public partial class WarDateTimePicker : IAsyncDisposable
@@ -190,6 +192,18 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ShowRangeEnds { get; set; }
     [Parameter] public JsonElement? NoSameDay { get; set; }
     [Parameter] public JsonElement? RangeMonths { get; set; }
+    [Parameter] public JsonElement? NumberOfMonths { get; set; }
+    [Parameter] public string? PanelOrientation { get; set; }
+    [Parameter] public JsonElement? ResponsiveBreakpoint { get; set; }
+    [Parameter] public JsonElement? PanelGap { get; set; }
+    [Parameter] public JsonElement? NavigationStep { get; set; }
+    [Parameter] public JsonElement? PagedNavigation { get; set; }
+    [Parameter] public JsonElement? ShowFastJump { get; set; }
+    [Parameter] public JsonElement? FastJumpStep { get; set; }
+    [Parameter] public JsonElement? MonthDropdown { get; set; }
+    [Parameter] public JsonElement? YearDropdown { get; set; }
+    [Parameter] public JsonElement? YearRange { get; set; }
+    [Parameter] public string? YearOrder { get; set; }
     [Parameter] public JsonElement? RangeSummary { get; set; }
     [Parameter] public JsonElement? RangeValidator { get; set; }
     [Parameter] public JsonElement? RangeTimes { get; set; }
@@ -211,7 +225,20 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ShortcutHelp { get; set; }
     [Parameter] public JsonElement? ShowTodayButton { get; set; }
     [Parameter] public JsonElement? ShowClearButton { get; set; }
-    [Parameter] public string? Selection { get; set; }
+    [Parameter] public JsonElement? Selection { get; set; }
+    [Parameter] public JsonElement? SelectedDates { get; set; }
+    [Parameter] public JsonElement? DefaultSelectedDates { get; set; }
+    [Parameter] public string? SelectionOrder { get; set; }
+    [Parameter] public JsonElement? MaxSelections { get; set; }
+    [Parameter] public JsonElement? MinSelections { get; set; }
+    [Parameter] public string? MaxSelectionsBehavior { get; set; }
+    [Parameter] public JsonElement? AllowDeselect { get; set; }
+    [Parameter] public JsonElement? ModifierSelection { get; set; }
+    [Parameter] public JsonElement? AllowModifierUpgrade { get; set; }
+    [Parameter] public string? ModifierPlatform { get; set; }
+    [Parameter] public string? MultiSerialization { get; set; }
+    [Parameter] public string? MultiSeparator { get; set; }
+    [Parameter] public JsonElement? SortOnSubmit { get; set; }
     [Parameter] public JsonElement? RangeValue { get; set; }
     [Parameter] public JsonElement? DefaultRangeValue { get; set; }
     [Parameter] public string? RangeSeparator { get; set; }
@@ -266,6 +293,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
     [Parameter] public EventCallback<WarDateTimePickerInvalidDetail> OnInvalid { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRangeViolation { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDatesChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeSelectionChange { get; set; }
+    [Parameter] public EventCallback<WarDateTimePickerMaxSelectionsReachedDetail> OnMaxSelectionsReached { get; set; }
+    [Parameter] public EventCallback<WarDateTimePickerSelectionModeChangeDetail> OnSelectionModeChange { get; set; }
     [Parameter] public EventCallback<WarDateTimePickerValueTypeResolvedDetail> OnValueTypeResolved { get; set; }
     [Parameter] public EventCallback<JsonElement> OnExternalUpdateConflict { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResetRequest { get; set; }
@@ -387,10 +418,16 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["outside-ignore"] = OutsideIgnore,
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
+        ["panel-orientation"] = PanelOrientation,
+        ["year-order"] = YearOrder,
         ["default-start-time"] = DefaultStartTime,
         ["default-end-time"] = DefaultEndTime,
         ["show-validation-on"] = ShowValidationOn,
-        ["selection"] = Selection,
+        ["selection-order"] = SelectionOrder,
+        ["max-selections-behavior"] = MaxSelectionsBehavior,
+        ["modifier-platform"] = ModifierPlatform,
+        ["multi-serialization"] = MultiSerialization,
+        ["multi-separator"] = MultiSeparator,
         ["range-separator"] = RangeSeparator,
         ["start-label"] = StartLabel,
         ["end-label"] = EndLabel,
@@ -425,6 +462,10 @@ public partial class WarDateTimePicker : IAsyncDisposable
                 ["war-value-change"] = nameof(ReceiveOnValueChange),
                 ["war-invalid"] = nameof(ReceiveOnInvalid),
                 ["war-range-violation"] = nameof(ReceiveOnRangeViolation),
+                ["war-dates-change"] = nameof(ReceiveOnDatesChange),
+                ["war-before-selection-change"] = nameof(ReceiveOnBeforeSelectionChange),
+                ["war-max-selections-reached"] = nameof(ReceiveOnMaxSelectionsReached),
+                ["war-selection-mode-change"] = nameof(ReceiveOnSelectionModeChange),
                 ["war-value-type-resolved"] = nameof(ReceiveOnValueTypeResolved),
                 ["war-external-update-conflict"] = nameof(ReceiveOnExternalUpdateConflict),
                 ["war-reset-request"] = nameof(ReceiveOnResetRequest),
@@ -605,6 +646,18 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["showRangeEnds"] = ShowRangeEnds,
             ["noSameDay"] = NoSameDay,
             ["rangeMonths"] = RangeMonths,
+            ["numberOfMonths"] = NumberOfMonths,
+            ["panelOrientation"] = PanelOrientation,
+            ["responsiveBreakpoint"] = ResponsiveBreakpoint,
+            ["panelGap"] = PanelGap,
+            ["navigationStep"] = NavigationStep,
+            ["pagedNavigation"] = PagedNavigation,
+            ["showFastJump"] = ShowFastJump,
+            ["fastJumpStep"] = FastJumpStep,
+            ["monthDropdown"] = MonthDropdown,
+            ["yearDropdown"] = YearDropdown,
+            ["yearRange"] = YearRange,
+            ["yearOrder"] = YearOrder,
             ["rangeSummary"] = RangeSummary,
             ["rangeValidator"] = RangeValidator,
             ["rangeTimes"] = RangeTimes,
@@ -627,6 +680,19 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["showTodayButton"] = ShowTodayButton,
             ["showClearButton"] = ShowClearButton,
             ["selection"] = Selection,
+            ["selectedDates"] = SelectedDates,
+            ["defaultSelectedDates"] = DefaultSelectedDates,
+            ["selectionOrder"] = SelectionOrder,
+            ["maxSelections"] = MaxSelections,
+            ["minSelections"] = MinSelections,
+            ["maxSelectionsBehavior"] = MaxSelectionsBehavior,
+            ["allowDeselect"] = AllowDeselect,
+            ["modifierSelection"] = ModifierSelection,
+            ["allowModifierUpgrade"] = AllowModifierUpgrade,
+            ["modifierPlatform"] = ModifierPlatform,
+            ["multiSerialization"] = MultiSerialization,
+            ["multiSeparator"] = MultiSeparator,
+            ["sortOnSubmit"] = SortOnSubmit,
             ["rangeValue"] = RangeValue,
             ["defaultRangeValue"] = DefaultRangeValue,
             ["rangeSeparator"] = RangeSeparator,
@@ -702,6 +768,30 @@ public partial class WarDateTimePicker : IAsyncDisposable
     public async Task ReceiveOnRangeViolation(JsonElement detail)
     {
         await OnRangeViolation.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDatesChange(JsonElement detail)
+    {
+        await OnDatesChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeSelectionChange(JsonElement detail)
+    {
+        await OnBeforeSelectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMaxSelectionsReached(WarDateTimePickerMaxSelectionsReachedDetail detail)
+    {
+        await OnMaxSelectionsReached.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectionModeChange(WarDateTimePickerSelectionModeChangeDetail detail)
+    {
+        await OnSelectionModeChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

@@ -15,7 +15,11 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'ai.grant', description: 'Adds a scope; the catalogue updates.' },
+    {
+      kind: 'Function',
+      name: 'ai.grant',
+      description: 'Adds a scope; the catalogue updates.',
+    },
     { kind: 'Function', name: 'ai.revoke', description: 'Removes a scope.' },
   ],
   sources: {
@@ -32,13 +36,26 @@ export default {
     void calls;
     void delay;
     void confirmations;
-    const { grid, kit } = createCommandDemo({ ai: { enabled: true, dataBoundary: { columns: ['name', 'age'] } } });
+    const { grid, kit } = createCommandDemo({
+      ai: { enabled: true, dataBoundary: { columns: ['name', 'age'] } },
+    });
     const demo = mountGridDemo(target, { grid });
     void pretty;
     const result = demo.output('AI command result', '', 'Permissions');
     const denied = demo.log('Permission denied log');
-    kit.on('permissionDenied', (e) => denied.add(String((e as { op: string }).op)));
-    demo.toggle('Grant view:write', false, (on) => { if (on) kit.ai.grant('view:write'); else kit.ai.revoke('view:write'); });
-    demo.button('AI sorts by age', async () => { const r = await kit.commands.execute({ op: 'sort', columns: [{ columnId: 'age', direction: 'asc' }] }, { origin: 'ai' }); result.value = r.ok ? 'ran' : r.code; });
+    kit.on('permissionDenied', (e) =>
+      denied.add(String((e as { op: string }).op)),
+    );
+    demo.toggle('Grant view:write', false, (on) => {
+      if (on) kit.ai.grant('view:write');
+      else kit.ai.revoke('view:write');
+    });
+    demo.button('AI sorts by age', async () => {
+      const r = await kit.commands.execute(
+        { op: 'sort', columns: [{ columnId: 'age', direction: 'asc' }] },
+        { origin: 'ai' },
+      );
+      result.value = r.ok ? 'ran' : r.code;
+    });
   },
 } satisfies Example;

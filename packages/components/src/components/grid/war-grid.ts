@@ -6,7 +6,13 @@ import {
   type WarGridColumn,
   type WarGridFilterModel,
   type WarGridDetailOptions,
+  type WarGridContextMenu,
   type WarGridDetailPanels,
+  type WarGridHeaderMenu,
+  type WarGridStatusBarOptions,
+  type WarGridToolbarOptions,
+  type WarGridValidation,
+  type WarGridValidationOptions,
   type WarGridFilterOptions,
   type WarGridPaginationOptions,
   type WarGridGroupingOptions,
@@ -31,7 +37,14 @@ export type {
   WarGridFilterOptions,
   WarGridPaginationOptions,
   WarGridDetailOptions,
+  WarGridContextMenu,
   WarGridDetailPanels,
+  WarGridHeaderMenu,
+  WarGridStatusBarOptions,
+  WarGridToolbarOptions,
+  WarGridValidation,
+  WarGridValidationIssue,
+  WarGridValidationOptions,
   WarGridGroupChangeDetail,
   WarGridGroupDisplayRow,
   WarGridGroupExpandChangeDetail,
@@ -90,6 +103,7 @@ const WarGridBase = getWarGridClass();
  * @fires {CustomEvent<WarGridGroupChangeDetail>} war-group-change - The grouping columns changed.
  * @fires {CustomEvent<WarGridGroupExpandChangeDetail>} war-group-expand-change - A group opened or closed.
  * @fires {CustomEvent<WarGridTreeExpandChangeDetail>} war-tree-expand-change - A tree row opened or closed.
+ * @fires {CustomEvent<{ issues: readonly WarGridValidationIssue[] }>} war-validation-change - The validation issues changed.
  * @fires {CustomEvent<WarGridErrorDetail>} war-error - The grid could not be built.
  * @cssprop --war-grid-bg - Background of the grid.
  * @cssprop --war-grid-fg - Text color.
@@ -151,6 +165,18 @@ export class WarGrid extends WarGridBase {
   declare readonly treeApi: WarGridTree | undefined;
   /** The detail panels while `detail` is set. */
   declare readonly detailApi: WarGridDetailPanels | undefined;
+  /** Cell, row and grid validators, warnings, summary and save policy. */
+  declare validation: WarGridValidationOptions | undefined;
+  /** Issues, `validate()`, `save()` and server errors while `validation` is set. */
+  declare readonly validationApi: WarGridValidation | undefined;
+  /** Toolbar above the grid: search, density, column chooser, your buttons. */
+  declare toolbar: WarGridToolbarOptions | undefined;
+  /** Status bar under the grid: row count, selection and aggregates. */
+  declare statusBar: boolean | WarGridStatusBarOptions | undefined;
+  /** Menu on each column header (right click or Shift+F10). */
+  declare headerMenu: WarGridHeaderMenu | undefined;
+  /** Context menu of the cells. */
+  declare contextMenu: WarGridContextMenu | undefined;
   /** Accessible name of the grid. */
   declare label: string | undefined;
   /** `light`, `dark` or `high-contrast`; `undefined` follows the page. */

@@ -1,7 +1,16 @@
-import { createMemoryStorageAdapter, createViews, mountViewSwitcher } from '@warlockcode/warui-core';
+import {
+  createMemoryStorageAdapter,
+  createViews,
+  mountViewSwitcher,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountGridDemo } from './_demo/index.js';
-import { createDemoKit, createStateGrid, createDemoBridges, type FilterModelHolder } from './_demo/state-demo.js';
+import {
+  createDemoKit,
+  createStateGrid,
+  createDemoBridges,
+  type FilterModelHolder,
+} from './_demo/state-demo.js';
 
 const source = `mountViewSwitcher(container, views, kit, { labels: { button: "Views" } });`;
 
@@ -15,7 +24,11 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'mountViewSwitcher', description: 'Menu-button view switcher with localisable labels.' },
+    {
+      kind: 'Function',
+      name: 'mountViewSwitcher',
+      description: 'Menu-button view switcher with localisable labels.',
+    },
   ],
   sources: {
     html: source,
@@ -39,7 +52,9 @@ export default {
       await views.create('By name', { include: ['sort'] });
       grid.setSort([{ columnId: 'age', direction: 'desc' }]);
       await views.create('By age', { include: ['sort'] });
-      const switcher = mountViewSwitcher(host, views, kit, { askName: () => `View ${views.list().length + 1}` });
+      const switcher = mountViewSwitcher(host, views, kit, {
+        askName: () => `View ${views.list().length + 1}`,
+      });
       grid.on('sortChanged', () => switcher.refresh());
     })();
   },

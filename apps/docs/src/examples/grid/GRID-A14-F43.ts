@@ -1,8 +1,125 @@
 import type { Example } from '../../lib/examples.js';
 import { mountEditDemo, editRows, inputEditor } from './_demo/edit-demo.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "const options = new Set(['Design', 'Sales', 'Support']);\nconst e = mountEditDemo(target, {\n  rows: editRows().map((r) => ({ ...r, team: 'Sales' })),\n  fields: [\n    { field: 'name', header: 'Name' },\n    {\n      field: 'team',\n      header: 'Team',\n      editor: (context) => {\n        const handle = inputEditor()(context);\n        const input = handle.element as HTMLInputElement;\n        const list = context.doc.createElement('datalist');\n        list.id = 'team-options';\n        list.append(...[...options].map((o) => new Option(o, o)));\n        input.setAttribute('list', list.id);\n        const hint = context.doc.createElement('div');\n        input.addEventListener('input', () => (hint.textContent = options.has(input.value) ? '' : `Enter creates '${input.value}'`));\n        const wrap = context.doc.createElement('div');\n        wrap.append(input, list, hint);\n        return {\n          element: wrap,\n          focus: () => input.focus(),\n          read: () => {\n            const value = input.value.trim();\n            if (!value) return { ok: false, error: 'Choose or type a team' };\n            options.add(value);\n            return { ok: true, value };\n          },\n        };\n      },\n    },\n  ],\n});\ne.demo.button('Edit first team', () => e.start('1', 'team'));";
+const snippet = `import {
+  attachPopupEditing,
+  createInputEditor,
+  defineWarGrid,
+  type EditRow,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const panel = target.appendChild(document.createElement('div'));
+const addLog = (label = 'Event log', _title?: string) => {
+  const list = panel.appendChild(document.createElement('ol'));
+  list.setAttribute('aria-label', label);
+  return {
+    element: list,
+    add: (message: string) =>
+      (list.appendChild(document.createElement('li')).textContent = message),
+    clear: () => list.replaceChildren(),
+    get size() {
+      return list.children.length;
+    },
+  };
+};
+function createPeople(count = 500, firstId = 0) {
+  const names = [
+    'Ada Abbott',
+    'Bruno Castillo',
+    'Carmen Moreno',
+    'Diego Pinto',
+    'Elena Tanaka',
+    'Farid Okafor',
+  ];
+  const companies = [
+    'Acme Labs',
+    'Brightwave',
+    'Cobalt Systems',
+    'Dunmore',
+    'Evergreen Co',
+  ];
+  return Array.from({ length: count }, (_, i) => i + firstId).map((id) => ({
+    id,
+    name: names[id % names.length]!,
+    age: 20 + ((id * 7) % 41),
+    gender: id % 2 ? 'male' : 'female',
+    company: companies[(id * 3) % companies.length]!,
+    registered: \`20\${10 + (id % 16)}-0\${1 + (id % 9)}-1\${id % 10}\`,
+    email: \`person\${id}@example.com\`,
+    phone: \`+1 555 \${String(1000 + id)}\`,
+    address: \`\${100 + id} Harbor Street\`,
+    balance: ((id * 7919) % 400000) / 100,
+    active: id % 3 !== 0,
+  }));
+}
+const editRows = (count = 60): EditRow[] =>
+  createPeople(count).map((p) => ({ ...p, id: String(p.id) }));
+const toolbar = target.appendChild(document.createElement('div'));
+const addButton = (
+  label: string,
+  run: () => void,
+  _options?: { primary?: boolean; pressed?: boolean },
+) => {
+  const element = toolbar.appendChild(document.createElement('button'));
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', run);
+  return element;
+};
+const options = new Set(['Design', 'Sales', 'Support']);
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+warGrid.label = 'People';
+warGrid.height = 320;
+target.append(warGrid, panel);
+const editLog = addLog('Edit event log');
+const e = attachPopupEditing(warGrid, {
+  rows: editRows().map((r) => ({ ...r, team: 'Sales' })),
+  fields: [
+    { field: 'name', header: 'Name' },
+    {
+      field: 'team',
+      header: 'Team',
+      editor: (context) => {
+        const handle = createInputEditor()(context);
+        const input = handle.element as HTMLInputElement;
+        const list = context.doc.createElement('datalist');
+        list.id = 'team-options';
+        list.append(...[...options].map((o) => new Option(o, o)));
+        input.setAttribute('list', list.id);
+        const hint = context.doc.createElement('div');
+        input.addEventListener(
+          'input',
+          () =>
+            (hint.textContent = options.has(input.value)
+              ? ''
+              : \`Enter creates '\${input.value}'\`),
+        );
+        const wrap = context.doc.createElement('div');
+        wrap.append(input, list, hint);
+        return {
+          element: wrap,
+          focus: () => input.focus(),
+          read: () => {
+            const value = input.value.trim();
+            if (!value) return { ok: false, error: 'Choose or type a team' };
+            options.add(value);
+            return { ok: true, value };
+          },
+        };
+      },
+    },
+  ],
+  onCommit: (c) =>
+    editLog.add(
+      \`\${c.field} row \${c.id}: \${String(c.oldValue)} → \${String(c.newValue)}\`,
+    ),
+});
+addButton('Edit first team', () => e.start('1', 'team'));
+`;
 
 export default {
   featureId: 'GRID-A14-F43',
@@ -17,26 +134,23 @@ export default {
     {
       kind: 'Option',
       name: "columns[].editor = 'combo'",
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through `attachPopupEditing` on `<war-grid>`, over `createEditStore`.',
     },
     {
       kind: 'Option',
       name: 'allowNewOptions',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through `attachPopupEditing` on `<war-grid>`, over `createEditStore`.',
     },
     {
       kind: 'Option',
       name: 'onNewOption(value)',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through `attachPopupEditing` on `<war-grid>`, over `createEditStore`.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const options = new Set(['Design', 'Sales', 'Support']);
     const e = mountEditDemo(target, {
