@@ -67,6 +67,11 @@ type NativeElement = HTMLElement & {
   normalizeOnReceive?: boolean;
   adapter?: object | string | undefined;
   parseValue?: ((raw: unknown) => unknown) | undefined;
+  valueFormat?: string | undefined;
+  openOnFocus?: boolean | undefined;
+  mask?: boolean | undefined;
+  lenient?: boolean | undefined;
+  partialDateCompletion?: boolean | undefined;
   serializeValue?: ((value: unknown) => unknown) | undefined;
   referenceDate?: Date | number | undefined;
   defaultTime?: string | undefined;
@@ -404,6 +409,11 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly normalizeOnReceive = input<boolean>();
   readonly adapter = input<object | string | undefined>();
   readonly parseValue = input<((raw: unknown) => unknown) | undefined>();
+  readonly valueFormat = input<string | undefined>();
+  readonly openOnFocus = input<boolean | undefined>();
+  readonly mask = input<boolean | undefined>();
+  readonly lenient = input<boolean | undefined>();
+  readonly partialDateCompletion = input<boolean | undefined>();
   readonly serializeValue = input<((value: unknown) => unknown) | undefined>();
   readonly referenceDate = input<Date | number | undefined>();
   readonly defaultTime = input<string | undefined>();
@@ -792,6 +802,17 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (adapter !== undefined) control.adapter = adapter;
       const parseValue = this.parseValue();
       if (parseValue !== undefined) control.parseValue = parseValue;
+      const valueFormat = this.valueFormat();
+      if (valueFormat !== undefined) control.valueFormat = valueFormat;
+      const openOnFocus = this.openOnFocus();
+      if (openOnFocus !== undefined) control.openOnFocus = openOnFocus;
+      const mask = this.mask();
+      if (mask !== undefined) control.mask = mask;
+      const lenient = this.lenient();
+      if (lenient !== undefined) control.lenient = lenient;
+      const partialDateCompletion = this.partialDateCompletion();
+      if (partialDateCompletion !== undefined)
+        control.partialDateCompletion = partialDateCompletion;
       const serializeValue = this.serializeValue();
       if (serializeValue !== undefined) control.serializeValue = serializeValue;
       const referenceDate = this.referenceDate();

@@ -53,10 +53,14 @@ afterEach(() => {
  * DOM-interaction tests (since renderToStaticMarkup does not attach to DOM).
  */
 function mountEl(props: Partial<WarGridProps> = {}): NativeWarGridEl {
-  const el = document.createElement('war-grid') as NativeWarGridEl;
+  const el = document.createElement('war-grid') as unknown as NativeWarGridEl;
   document.body.append(el);
   // Apply props the same way the component's useLayoutEffect would.
-  if (props.rowData !== undefined || props.columns !== undefined || props.getRowId !== undefined) {
+  if (
+    props.rowData !== undefined ||
+    props.columns !== undefined ||
+    props.getRowId !== undefined
+  ) {
     const cfg: Record<string, unknown> = {};
     if (props.rowData !== undefined) cfg['rowData'] = props.rowData;
     if (props.columns !== undefined) cfg['columns'] = props.columns;
@@ -70,13 +74,19 @@ function mountEl(props: Partial<WarGridProps> = {}): NativeWarGridEl {
   if (props.onCellClick) {
     const cb = props.onCellClick;
     el.addEventListener('war-cell-click', (e) =>
-      cb(e as CustomEvent<import('@warlockcode/warui-core').WarCellClickDetail>),
+      cb(
+        e as CustomEvent<import('@warlockcode/warui-core').WarCellClickDetail>,
+      ),
     );
   }
   if (props.onSelectionChange) {
     const cb = props.onSelectionChange;
     el.addEventListener('war-selection-change', (e) =>
-      cb(e as CustomEvent<import('@warlockcode/warui-core').WarSelectionChangeDetail>),
+      cb(
+        e as CustomEvent<
+          import('@warlockcode/warui-core').WarSelectionChangeDetail
+        >,
+      ),
     );
   }
   return el;
@@ -142,7 +152,11 @@ describe('WarGrid — event callbacks', () => {
     const el = mountEl({ onCellClick });
     const detail = { rowIndex: 0, columnId: 'id', value: '1' };
     el.dispatchEvent(
-      new CustomEvent('war-cell-click', { detail, bubbles: true, composed: true }),
+      new CustomEvent('war-cell-click', {
+        detail,
+        bubbles: true,
+        composed: true,
+      }),
     );
     expect(onCellClick).toHaveBeenCalledOnce();
     expect(onCellClick.mock.calls[0]![0]).toMatchObject({ detail });
@@ -153,7 +167,11 @@ describe('WarGrid — event callbacks', () => {
     const el = mountEl({ onSelectionChange });
     const detail = { rowIndices: [0] };
     el.dispatchEvent(
-      new CustomEvent('war-selection-change', { detail, bubbles: true, composed: true }),
+      new CustomEvent('war-selection-change', {
+        detail,
+        bubbles: true,
+        composed: true,
+      }),
     );
     expect(onSelectionChange).toHaveBeenCalledOnce();
     expect(onSelectionChange.mock.calls[0]![0]).toMatchObject({ detail });
@@ -162,7 +180,7 @@ describe('WarGrid — event callbacks', () => {
   it('latest callback ref is used without duplicating listeners', () => {
     const handler1 = vi.fn();
     const handler2 = vi.fn();
-    const el = document.createElement('war-grid') as NativeWarGridEl;
+    const el = document.createElement('war-grid') as unknown as NativeWarGridEl;
     document.body.append(el);
 
     // Simulate the useRef pattern: wrap in a stable closure.

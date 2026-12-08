@@ -28,6 +28,8 @@ export {
   type WarFabState,
   type WarFabTextAlternative,
   type WarFabTheme,
+  type WarFabClock,
+  type WarFabDiagnostics,
 } from './war-fab.js';
 export { formatFabMessage, setFabMessages } from './fab-messages.js';
 export {
@@ -42,3 +44,10 @@ export {
   fabPaletteColor,
 } from './fab-theme.js';
 export { fabTesting } from './fab-testing.js';
+export {
+  FAB_REFERENCE_STATES,
+  fabPseudoLocalize,
+  normalizeFabDigits,
+  renderStaticWarFab,
+} from './fab-platform.js';
+export { registerWarFab } from './fab-register.js';
