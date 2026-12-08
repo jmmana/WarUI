@@ -2,7 +2,7 @@ import type { Example } from '../../lib/examples.js';
 import { mountColumnDemo, layoutColumns } from './_demo/column-demo.js';
 
 const source =
-  "const c = mountColumnDemo(target, { columns: layoutColumns({ registered: { header: 'Date the account was first registered' } }) });\nlet wrap = true;\nlet lines = 3;\nconst apply = () =>\n  c.gridEl.querySelectorAll<HTMLElement>('[role=\"columnheader\"]').forEach((cell) => {\n    const label = cell.querySelector<HTMLElement>('.wgd-label');\n    if (!label) return;\n    cell.style.blockSize = wrap ? 'auto' : '';\n    label.style.whiteSpace = wrap ? 'normal' : '';\n    label.style.maxBlockSize = wrap ? `${lines * 1.5}em` : '';\n  });\nc.after(apply);\nc.demo.toggle('Wrap headers', true, (on) => {\n  wrap = on;\n  c.render();\n});\nc.demo.input('Max header lines', { type: 'number', value: '3', min: '1' }, (v) => {\n  lines = Number(v) || 1;\n  apply();\n});";
+  "const c = mountColumnDemo(target, { columns: layoutColumns({ registered: { header: 'Date the account was first registered' } }) });\nlet wrap = true;\nlet lines = 3;\nconst apply = () =>\n  c.gridEl.querySelectorAll<HTMLElement>('[role=\"columnheader\"]').forEach((cell) => {\n    const label = cell.querySelector<HTMLElement>('.wg-label');\n    if (!label) return;\n    cell.style.blockSize = wrap ? 'auto' : '';\n    label.style.whiteSpace = wrap ? 'normal' : '';\n    label.style.maxBlockSize = wrap ? `${lines * 1.5}em` : '';\n  });\nc.after(apply);\nc.demo.toggle('Wrap headers', true, (on) => {\n  wrap = on;\n  c.render();\n});\nc.demo.input('Max header lines', { type: 'number', value: '3', min: '1' }, (v) => {\n  lines = Number(v) || 1;\n  apply();\n});";
 
 export default {
   featureId: 'GRID-A08-F29',
@@ -49,7 +49,7 @@ export default {
       c.gridEl
         .querySelectorAll<HTMLElement>('[role="columnheader"]')
         .forEach((cell) => {
-          const label = cell.querySelector<HTMLElement>('.wgd-label');
+          const label = cell.querySelector<HTMLElement>('.wg-label');
           if (!label) return;
           cell.style.blockSize = wrap ? 'auto' : '';
           label.style.whiteSpace = wrap ? 'normal' : '';

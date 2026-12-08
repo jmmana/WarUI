@@ -138,7 +138,7 @@ export function mountGroupingDemo(
         if (columnId.startsWith('__') || !items.length) return;
         const button = doc.createElement('button');
         button.type = 'button';
-        button.className = 'wgd-toggle';
+        button.className = 'wg-toggle';
         button.textContent = '⋮';
         button.setAttribute('aria-label', `${columnId} menu`);
         button.addEventListener('click', (event) => {
@@ -151,7 +151,7 @@ export function mountGroupingDemo(
       },
     }),
     rowClass: (row) =>
-      row.kind === 'leaf' ? undefined : `wgd-group wgd-${row.kind}`,
+      row.kind === 'leaf' ? undefined : `wg-group wg-${row.kind}`,
     ...(!options.view?.cellSpan && {
       cellSpan: (rowIndex, colIndex) => {
         const row = kit.getDisplayRows()[rowIndex];
@@ -206,7 +206,7 @@ export function mountGroupingDemo(
         const toggle = doc.createElement('button');
         toggle.type = 'button';
         toggle.tabIndex = -1;
-        toggle.className = 'wgd-toggle';
+        toggle.className = 'wg-toggle';
         toggle.textContent = row.expanded ? '▾' : '▸';
         toggle.setAttribute(
           'aria-label',

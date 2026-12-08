@@ -145,7 +145,7 @@ export function mountTreeDemo(
     const b = doc.createElement('button');
     b.type = 'button';
     b.tabIndex = -1;
-    b.className = 'wgd-toggle';
+    b.className = 'wg-toggle';
     b.textContent = text;
     b.setAttribute('aria-label', label);
     b.addEventListener('click', (event) => {
@@ -184,9 +184,9 @@ export function mountTreeDemo(
     }),
     rowClass: (line) =>
       line.kind === 'detail'
-        ? 'wgd-detail'
+        ? 'wg-detail'
         : line.context
-          ? 'wgd-context'
+          ? 'wg-context'
           : undefined,
     rowAttributes: (line) =>
       line.kind === 'detail'
