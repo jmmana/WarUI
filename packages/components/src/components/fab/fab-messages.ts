@@ -117,6 +117,10 @@ export function setFabMessages(
   messages: Partial<WarFabMessages>,
 ): void {
   const language = locale.split('-')[0]!.toLowerCase();
+  // A plural entry without `other` could leave a count unsaid: reject it.
+  for (const [key, value] of Object.entries(messages))
+    if (typeof value === 'object' && typeof value?.other !== 'string')
+      throw new TypeError(`Message "${key}" needs an "other" form`);
   overrides.set(language, { ...overrides.get(language), ...messages });
 }
 

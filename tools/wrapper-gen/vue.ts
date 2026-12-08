@@ -19,6 +19,17 @@ function propDeclaration(property: PropertyModel): string {
   }
 }
 
+/** Vue-only `v-model:name` bindings for state that is not a form value or `open`. */
+const vueModels: Readonly<
+  Record<string, { property: string; event: string; type: string }>
+> = {
+  'war-sparkline': {
+    property: 'activeIndex',
+    event: 'war-active-change',
+    type: 'number',
+  },
+};
+
 export function renderVue(element: ElementModel): string {
   const modelsValue =
     element.formAssociated &&
@@ -53,7 +64,17 @@ export function renderVue(element: ElementModel): string {
     emitDeclarations.push(
       `    'update:${modelProp}': (value: ${model.property === 'open' ? 'boolean' : 'string'}) => value !== undefined,`,
     );
+  const extra = vueModels[element.tag];
+  if (extra)
+    emitDeclarations.push(
+      `    'update:${extra.property}': (value: ${extra.type}) => typeof value === '${extra.type}',`,
+    );
   const listeners = element.events.map(({ name, type }) => {
+    const own =
+      name === extra?.event
+        ? `
+        emit('update:${extra.property}', (event as CustomEvent<{ index: number }>).detail.index);`
+        : '';
     const twoWay =
       name === model?.event
         ? `
@@ -68,7 +89,7 @@ export function renderVue(element: ElementModel): string {
         if (value !== undefined) emit('update:modelValue', value);`
         : '';
     return `      ${JSON.stringify('on:' + name)}: (event: ${type}) => {
-        emit(${JSON.stringify(eventName(name))}, event);${update}${twoWay}
+        emit(${JSON.stringify(eventName(name))}, event);${update}${twoWay}${own}
       },`;
   });
   const assignments = element.properties.map(({ name }) => {

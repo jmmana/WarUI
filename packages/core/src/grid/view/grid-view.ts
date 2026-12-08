@@ -35,6 +35,10 @@ export interface GridViewTexts {
   readonly hintSelect: GridViewHint;
   readonly hintMove: GridViewHint;
   readonly hintSort: GridViewHint;
+  /** Accessible name of a column's filter box in `<war-grid filterable>`. */
+  readonly filterLabel: (header: string) => string;
+  /** Accessible name of the pager of `<war-grid page-size>`. */
+  readonly pagerLabel: string;
 }
 
 export const defaultGridViewTexts: GridViewTexts = {
@@ -57,6 +61,8 @@ export const defaultGridViewTexts: GridViewTexts = {
   hintSelect: [{ key: 'Space' }, ' selects'],
   hintMove: [{ key: 'Arrows' }, ' move'],
   hintSort: ['click a header to sort'],
+  filterLabel: (header) => `Filter ${header}`,
+  pagerLabel: 'Pagination',
 };
 
 export interface GridViewOptions<TRow extends object> {

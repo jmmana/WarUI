@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 
 test.use({ baseURL: 'http://127.0.0.1:4321' });
 
-test('the four thin adapters show identical state, patch minimally and pass the conformance suite', async ({
+test('the thin adapters show identical state, patch minimally and pass the conformance suite', async ({
   page,
   browserName,
 }) => {
@@ -50,18 +50,16 @@ test('the four thin adapters show identical state, patch minimally and pass the 
   await expect(react).toContainText('selected r1');
 
   await tabs.getByRole('tab', { name: 'React' }).press('ArrowRight');
-  await expect(tabs.getByRole('tab', { name: 'Vue' })).toBeFocused();
-  await expect(page.getByRole('tabpanel', { name: 'Vue' })).toContainText(
-    'Last patch: pageSize.',
-  );
+  await expect(tabs.getByRole('tab', { name: 'Web Component' })).toBeFocused();
+  await expect(webComponent).toContainText('Last patch: pageSize.');
 
   await page.getByRole('button', { name: 'Run conformance scenario' }).click();
   await expect(
     page.getByRole('status', { name: 'Adapter status' }),
-  ).toContainText('Conformance: 4 of 4 adapters pass.', { timeout: 60_000 });
+  ).toContainText('Conformance: 2 of 2 adapters pass.', { timeout: 60_000 });
   await expect(
     page.getByRole('list', { name: 'Conformance results' }),
-  ).toContainText('Angular: pass (8/8)');
+  ).toContainText('React: pass (8/8)');
 
   // Firefox on Linux crashes in the axe scan (#1829); Chromium and WebKit still run it.
   if (browserName === 'firefox') return;

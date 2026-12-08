@@ -25,8 +25,7 @@ what the docs showed without writing its own renderer.
 2. **One element.** `<war-grid>` (`defineWarGrid()`) is the public element. It
    owns a `GridApi` built from `columns` and `rows` (or takes an existing one
    through `grid`) and draws it with `mountGridView`. No third element is added;
-   `<war-grid-view>` stays as the adapter conformance fixture until the
-   wrappers move to `<war-grid>`.
+   `<war-grid-view>` stays as the adapter conformance fixture.
 3. **Light DOM, scoped classes.** The grid renders into the light DOM of its
    host with `wg-` prefixed classes. Reasons: cell renderers, `cellClass` and
    `rowClass` take application markup and classes, which must be styleable by
@@ -48,7 +47,12 @@ what the docs showed without writing its own renderer.
    renderer but the wiring is example code.
 6. **Bundle.** The renderer has no dependencies beyond the grid core and is
    tree-shakeable (`sideEffects: false`). `defineWarGrid()` registers the
-   element on demand; importing the package registers nothing.
+   element on demand; importing the core registers nothing. Importing
+   `@warlockcode/warui` registers it like every other component.
+7. **Framework re-renders.** Every setter ignores an equal value (same
+   reference, or the same own values for `columns`, `config`, `gridOptions`
+   and `viewOptions`), so a wrapper that assigns all props on each render does
+   not rebuild the grid or lose sorting, widths and focus.
 
 ## Public surface
 
@@ -58,26 +62,34 @@ Renderer: `mountGridView`, `GridView`, `GridViewOptions`, `GridViewTexts`
 
 Element, after `defineWarGrid()`:
 
-| Property        | Attribute        | Meaning                                                                            |
-| --------------- | ---------------- | ---------------------------------------------------------------------------------- |
-| `columns`       |                  | `WarGridColumn[]`: every core column option plus `editable` and `pinned`           |
-| `rowData`       |                  | Rows. A new array keeps sorting, widths and history                                |
-| `config`        |                  | Serializable `GridConfig` (`columns`, `rowData`, `getRowId`)                       |
-| `gridOptions`   |                  | Extra `createGrid` options: plugins, history, `defaultColDef`                      |
-| `grid`          |                  | Shows an existing `GridApi`; the element never disposes it                         |
-| `viewOptions`   |                  | Renderer hooks: `renderCell`, `cellClass`, `rowClass`, pinned rows, spans, `texts` |
-| `selectionMode` | `selection-mode` | `none` (default), `single`, `multiple`                                             |
-| `height`        | `height`         | Scrolling area in px, default 400                                                  |
-| `rowHeight`     | `row-height`     | Sets `--war-grid-row-height`                                                       |
-| `label`         | `label`          | Accessible name of the grid                                                        |
-| `theme`         | `theme`          | Sets `data-war-theme` on the host                                                  |
-| `api`, `view`   |                  | The `GridApi` and the `GridView`, while connected                                  |
+| Property                | Attribute        | Meaning                                                                            |
+| ----------------------- | ---------------- | ---------------------------------------------------------------------------------- |
+| `columns`               |                  | `WarGridColumn[]`: every core column option plus `editable` and `pinned`           |
+| `rowData`               |                  | Rows. A new array keeps sorting, widths and history                                |
+| `config`                |                  | Serializable `GridConfig` (`columns`, `rowData`, `getRowId`)                       |
+| `gridOptions`           |                  | Extra `createGrid` options: plugins, history, `defaultColDef`                      |
+| `grid`                  |                  | Shows an existing `GridApi`; the element never disposes it                         |
+| `viewOptions`           |                  | Renderer hooks: `renderCell`, `cellClass`, `rowClass`, pinned rows, spans, `texts` |
+| `selectionMode`         | `selection-mode` | `none` (default), `single`, `multiple`                                             |
+| `pageSize`, `pageIndex` | `page-size`      | Client paging with a pager under the grid                                          |
+| `filterable`            | `filterable`     | A filter box under every header (contains, case-insensitive, on the shown text)    |
+| `filterModel`           |                  | Filter text per column id                                                          |
+| `quickFilter`           | `quick-filter`   | Keeps rows where any cell contains the text                                        |
+| `height`                | `height`         | Scrolling area in px, default 400                                                  |
+| `rowHeight`             | `row-height`     | Sets `--war-grid-row-height`                                                       |
+| `label`                 | `label`          | Accessible name of the grid                                                        |
+| `theme`                 | `theme`          | Sets `data-war-theme` on the host                                                  |
+| `api`, `view`           |                  | The `GridApi` and the `GridView`, while connected                                  |
 
 Methods: `refresh()`, `startEditing(rowId, columnId)`, `stopEditing(cancel?)`,
 `scrollToRow(index)`, `focusRow(rowId, columnId?)`, `focus()`.
 
 Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
-`war-sort-change`, `war-cell-edit`, `war-active-cell-change`, `war-error`.
+`war-sort-change`, `war-filter-change`, `war-page-change`, `war-cell-edit`, `war-active-cell-change`, `war-error`.
+
+In Blazor, `Columns`, `RowData`, `Config` and `FilterModel` are `JsonElement`
+values (`JsonSerializer.SerializeToElement`); functions such as formatters need
+JavaScript.
 
 Public tokens: `--war-grid-bg`, `--war-grid-fg`, `--war-grid-line`,
 `--war-grid-border`, `--war-grid-header-bg`, `--war-grid-header-fg`,
@@ -91,7 +103,13 @@ Public tokens: `--war-grid-bg`, `--war-grid-fg`, `--war-grid-line`,
 
 1. Move the renderer into the package; docs import it. (done)
 2. Rebuild `<war-grid>` on the renderer; the docs helper mounts `<war-grid>`. (done)
-3. Declarative filtering, pagination, pinned columns, grouping and tree rows on
-   the element.
-4. Register `<war-grid>` in `@warlockcode/warui` and generate the React,
-   Angular, Vue and Blazor wrappers from it.
+3. Declarative filtering, pagination and pinned columns on the element. (done)
+   Grouping and tree rows: next.
+4. Register `<war-grid>` in `@warlockcode/warui` (`components/grid/war-grid`),
+   with its types and manifest entry. (done)
+5. Framework wrappers. (done) `WarGrid` in React, Vue and Blazor and
+   `war-grid-angular` in Angular all render `<war-grid>` with every property and
+   event. Vue and Blazor use the generated wrapper; React adds `getRowId` and
+   `headerName` over it; Angular stays hand-written for `provideWarGrid` and
+   `injectWarGrid`. `<war-grid-view>` and `useWarGrid` remain as the headless
+   adapter kernel (`framework-adapters.md`).

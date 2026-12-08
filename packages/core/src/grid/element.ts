@@ -5,8 +5,12 @@ import {
   type GridApi,
   type GridOptions,
 } from './create-grid.js';
+import { formatCellText } from './local-data.js';
+import { mountGridPager } from './pager-view.js';
+import { createPagination, type Pagination } from './pagination.js';
 import type { GridSort } from './state.js';
 import {
+  defaultGridViewTexts,
   mountGridView,
   type GridView,
   type GridViewEdit,
@@ -53,6 +57,9 @@ export interface WarCellClickDetail {
   readonly rowId?: string;
 }
 
+/** Detail of the `war-cell-click` event. */
+export type WarGridCellClickDetail = WarCellClickDetail;
+
 /** Detail of the `war-selection-change` event. */
 export interface WarSelectionChangeDetail {
   /** Positions of the selected rows among the rows currently shown. */
@@ -60,14 +67,49 @@ export interface WarSelectionChangeDetail {
   readonly rowIds?: readonly string[];
 }
 
+/** Detail of the `war-selection-change` event. */
+export type WarGridSelectionChangeDetail = WarSelectionChangeDetail;
+
 /** Detail of the `war-sort-change` event. */
 export interface WarGridSortChangeDetail {
   readonly sort: readonly GridSort[];
 }
 
+/** Text typed in the filter box of each column, by column id. */
+export type WarGridFilterModel = Readonly<Record<string, string>>;
+
+/** Detail of the `war-filter-change` event. */
+export interface WarGridFilterChangeDetail {
+  readonly filterModel: WarGridFilterModel;
+  readonly quickFilter: string;
+  /** Rows left after filtering. */
+  readonly rowCount: number;
+}
+
+/** Detail of the `war-page-change` event. */
+export interface WarGridPageChangeDetail {
+  readonly pageIndex: number;
+  readonly pageSize: number;
+  readonly pageCount: number;
+}
+
 /** Detail of the `war-cell-edit` event: a committed edit. */
 export type WarGridCellEditDetail<TRow extends object = Row> =
   GridViewEdit<TRow>;
+
+/** Detail of the `war-active-cell-change` event; `null` when no cell is active. */
+export type WarGridActiveCellChangeDetail = {
+  /** -1 is the header row, which has no `rowId`. */
+  readonly rowIndex: number;
+  readonly colIndex: number;
+  readonly rowId: string | undefined;
+  readonly columnId: string;
+} | null;
+
+/** Detail of the `war-error` event. */
+export interface WarGridErrorDetail {
+  readonly message: string;
+}
 
 /** The `<war-grid>` element: a complete data grid over the headless WarGrid core. */
 export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
@@ -91,6 +133,16 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   height: number | undefined;
   /** Accessible name of the grid. Attribute: `label`. */
   label: string | undefined;
+  /** Rows per page; omit it to show every row. Attribute: `page-size`. */
+  pageSize: number | undefined;
+  /** Zero-based page shown when `pageSize` is set. */
+  pageIndex: number;
+  /** Shows a filter box under every column header. Attribute: `filterable`. */
+  filterable: boolean;
+  /** Filter text per column id: a row stays when each cell contains its text. */
+  filterModel: WarGridFilterModel;
+  /** Keeps the rows where any cell contains this text. Attribute: `quick-filter`. */
+  quickFilter: string;
   /** `light`, `dark` or `high-contrast`; omit it to follow the page. Attribute: `theme`. */
   theme: string | undefined;
   /** The headless grid behind the element, while connected. */
@@ -106,7 +158,9 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
 }
 
 function createClass(): CustomElementConstructor {
-  class WarGrid extends HTMLElement {
+  // Importing the module must not fail where there is no DOM.
+  const Base = globalThis.HTMLElement ?? class {};
+  class WarGrid extends Base {
     static observedAttributes = [
       'row-height',
       'theme',
@@ -114,6 +168,9 @@ function createClass(): CustomElementConstructor {
       'height',
       'label',
       'aria-label',
+      'page-size',
+      'filterable',
+      'quick-filter',
     ];
 
     private currentView: GridView<Row> | undefined;
@@ -133,11 +190,22 @@ function createClass(): CustomElementConstructor {
     private mode: string | undefined;
     private name: string | undefined;
     private reflecting = false;
+    private kept: ReturnType<GridApi<Row>['exportState']> | undefined;
+    private filtering = false;
+    private pagePx: number | undefined;
+    private pageAt = 0;
+    private pager: Pagination | undefined;
+    private filters = false;
+    private model: Record<string, string> = {};
+    private quick = '';
+    private boxes = new Map<string, HTMLInputElement>();
 
     get config(): Partial<GridConfig<Row>> | undefined {
       return this.cfg;
     }
     set config(value: Partial<GridConfig<Row>> | undefined | null) {
+      // Frameworks assign on every render: an equal value must not rebuild the grid.
+      if (sameShallow(this.cfg, value ?? undefined)) return;
       this.cfg = value ?? undefined;
       this.rebuild();
     }
@@ -145,6 +213,7 @@ function createClass(): CustomElementConstructor {
       return this.cols;
     }
     set columns(value: readonly WarGridColumn<Row>[] | undefined | null) {
+      if (sameColumns(this.cols, value ?? undefined)) return;
       this.cols = value ?? undefined;
       this.rebuild();
     }
@@ -152,6 +221,7 @@ function createClass(): CustomElementConstructor {
       return this.extra;
     }
     set gridOptions(value: WarGridOptions<Row> | undefined | null) {
+      if (sameShallow(this.extra, value ?? undefined)) return;
       this.extra = value ?? undefined;
       this.rebuild();
     }
@@ -159,6 +229,7 @@ function createClass(): CustomElementConstructor {
       return this.data;
     }
     set rowData(value: readonly Row[] | undefined | null) {
+      if (this.data === (value ?? undefined)) return;
       this.data = value ?? undefined;
       // New rows keep the grid, and with it sorting, widths and history.
       if (this.current && this.owned && !this.current.isDisposed()) {
@@ -179,6 +250,7 @@ function createClass(): CustomElementConstructor {
     }
     set grid(value: GridApi<Row> | undefined | null) {
       const next = value ?? undefined;
+      if (next === this.external) return;
       const swap = this.external && next && this.currentView && !this.owned;
       this.external = next;
       if (!swap || !next || !this.currentView) {
@@ -195,6 +267,7 @@ function createClass(): CustomElementConstructor {
       return this.hooks;
     }
     set viewOptions(value: WarGridViewOptions<Row> | undefined | null) {
+      if (sameShallow(this.hooks, value ?? undefined)) return;
       this.hooks = value ?? undefined;
       this.remount();
     }
@@ -236,6 +309,56 @@ function createClass(): CustomElementConstructor {
       this.reflect('label', this.name);
       this.look();
     }
+    get pageSize(): number | undefined {
+      return this.pagePx;
+    }
+    set pageSize(value: number | undefined | null) {
+      const next = wholePositive(value);
+      if (next === this.pagePx) return;
+      this.pagePx = next;
+      this.reflect('page-size', next?.toString());
+      this.remount();
+    }
+    get pageIndex(): number {
+      return this.pager?.getPageIndex() ?? this.pageAt;
+    }
+    set pageIndex(value: number) {
+      this.pageAt = Math.max(0, Math.trunc(Number(value)) || 0);
+      this.pager?.goToPage(this.pageAt);
+    }
+    get filterable(): boolean {
+      return this.filters;
+    }
+    set filterable(value: boolean) {
+      const next = Boolean(value);
+      if (next === this.filters) return;
+      this.filters = next;
+      this.reflect('filterable', next ? '' : undefined);
+      this.remount();
+    }
+    get filterModel(): WarGridFilterModel {
+      return { ...this.model };
+    }
+    set filterModel(value: WarGridFilterModel | undefined | null) {
+      const next: Record<string, string> = {};
+      for (const [id, text] of Object.entries(value ?? {}))
+        if (text) next[id] = String(text);
+      // Wrappers assign on every render: an equal model must not report a change.
+      if (sameShallow(this.model, next)) return;
+      this.model = next;
+      for (const [id, box] of this.boxes) box.value = this.model[id] ?? '';
+      this.applyFilter(true);
+    }
+    get quickFilter(): string {
+      return this.quick;
+    }
+    set quickFilter(value: string | undefined | null) {
+      const next = value ?? '';
+      if (next === this.quick) return;
+      this.quick = next;
+      this.reflect('quick-filter', next || undefined);
+      this.applyFilter(true);
+    }
     get selectionMode(): WarGridSelectionMode {
       if (this.mode === '') return 'single';
       return this.mode === 'single' || this.mode === 'multiple'
@@ -269,6 +392,24 @@ function createClass(): CustomElementConstructor {
         this.look();
       } else if (name === 'aria-label') {
         this.look();
+      } else if (name === 'page-size') {
+        const next = wholePositive(
+          value === null || value === '' ? NaN : +value,
+        );
+        if (next !== this.pagePx) {
+          this.pagePx = next;
+          this.remount();
+        }
+      } else if (name === 'filterable') {
+        if ((value !== null) !== this.filters) {
+          this.filters = value !== null;
+          this.remount();
+        }
+      } else if (name === 'quick-filter') {
+        if ((value ?? '') !== this.quick) {
+          this.quick = value ?? '';
+          this.applyFilter(true);
+        }
       } else if (name === 'selection-mode') {
         const before = this.selectionMode;
         this.mode = value ?? undefined;
@@ -290,6 +431,11 @@ function createClass(): CustomElementConstructor {
         'label',
         'theme',
         'selectionMode',
+        'pageSize',
+        'pageIndex',
+        'filterable',
+        'filterModel',
+        'quickFilter',
       ]) {
         if (Object.prototype.hasOwnProperty.call(this, name)) {
           const holder = this as unknown as Record<string, unknown>;
@@ -303,6 +449,11 @@ function createClass(): CustomElementConstructor {
     }
 
     disconnectedCallback(): void {
+      // Moving the element (or caching it, as Vue's KeepAlive does) must not
+      // lose the sorting and selection of the grid it created.
+      const grid = this.current;
+      if (grid && this.owned && !grid.isDisposed())
+        this.kept = grid.exportState({ include: ['query', 'selection'] });
       this.teardown();
     }
 
@@ -395,6 +546,107 @@ function createClass(): CustomElementConstructor {
       );
     }
 
+    /** Text of a cell as the grid shows it, for filtering. */
+    private textOf(row: Row, column: ColumnDef<Row>): string {
+      const value = this.current?.getCellValue(row, column.id);
+      return (
+        column.valueFormatter?.(value, row) ?? formatCellText(value)
+      ).toLowerCase();
+    }
+
+    /** Writes the column and quick filters into the grid's row pipeline. */
+    private applyFilter(notify = false): void {
+      const grid = this.current;
+      if (!grid || grid.isDisposed()) return;
+      const columns = grid.getColumns();
+      const byColumn = Object.entries(this.model)
+        .map(([id, text]) => ({
+          column: columns.find((column) => column.id === id),
+          text: text.trim().toLowerCase(),
+        }))
+        .filter(
+          (item): item is { column: ColumnDef<Row>; text: string } =>
+            item.column !== undefined && item.text !== '',
+        );
+      const quick = this.quick.trim().toLowerCase();
+      const pipeline: Record<string, unknown> = {
+        ...grid.getState().query.pipeline,
+      };
+      const had = this.filtering;
+      this.filtering = byColumn.length > 0 || quick !== '';
+      if (!had && !this.filtering) return;
+      if (this.filtering)
+        pipeline['filter'] = (row: Row) =>
+          byColumn.every(({ column, text }) =>
+            this.textOf(row, column).includes(text),
+          ) &&
+          (quick === '' ||
+            columns.some((column) => this.textOf(row, column).includes(quick)));
+      else delete pipeline['filter'];
+      grid.setPipeline(pipeline);
+      if (!notify) return;
+      const detail: WarGridFilterChangeDetail = {
+        filterModel: { ...this.model },
+        quickFilter: this.quick,
+        rowCount: grid.getRowCount(),
+      };
+      this.emit('war-filter-change', detail);
+    }
+
+    /** The filter box of a column; the same node on every redraw, so typing keeps focus. */
+    private filterBox(columnId: string, label: string): HTMLInputElement {
+      let box = this.boxes.get(columnId);
+      if (!box) {
+        box = this.ownerDocument.createElement('input');
+        box.type = 'search';
+        box.value = this.model[columnId] ?? '';
+        const input = box;
+        box.addEventListener('input', () => {
+          if (input.value) this.model[columnId] = input.value;
+          else delete this.model[columnId];
+          this.applyFilter(true);
+        });
+        this.boxes.set(columnId, box);
+      }
+      box.setAttribute('aria-label', label);
+      return box;
+    }
+
+    private mountPager(grid: GridApi<Row>, view: GridView<Row>): void {
+      const size = this.pagePx;
+      if (size === undefined || grid.isDisposed()) return;
+      const pager = createPagination(grid, {
+        pagination: true,
+        paginationPageSize: size,
+        pageIndex: this.pageAt,
+        onPageChange: (page) => {
+          this.pageAt = page.pageIndex;
+          const detail: WarGridPageChangeDetail = { ...page };
+          this.emit('war-page-change', detail);
+        },
+      });
+      this.pager = pager;
+      const host = this.ownerDocument.createElement('div');
+      host.className = 'wg-pager';
+      view.element.append(host);
+      // The pager reports the row range; the footer keeps only its hints.
+      view.element.classList.add('wg-paged');
+      const texts = { ...defaultGridViewTexts, ...this.hooks?.texts };
+      const drawn = mountGridPager(host, pager, { label: texts.pagerLabel });
+      const off = grid.subscribe(
+        (state) => state.version,
+        () => drawn.refresh(),
+      );
+      this.releases.push(() => {
+        off();
+        drawn.destroy();
+        host.remove();
+        this.pager = undefined;
+        if (!grid.isDisposed()) pager.setPagination(false);
+        pager.dispose();
+      });
+    }
+
     private teardown(): void {
       this.unwatch();
       for (const release of this.releases.splice(0)) release();
@@ -462,6 +714,7 @@ function createClass(): CustomElementConstructor {
     private rebuild(): void {
       if (!this.isConnected) return;
       this.teardown();
+      this.filtering = false;
       try {
         if (this.external) {
           this.current = this.external;
@@ -469,7 +722,12 @@ function createClass(): CustomElementConstructor {
         } else {
           this.current = this.create();
           this.owned = true;
+          if (this.kept)
+            this.current.importState(this.kept, {
+              include: ['query', 'selection'],
+            });
         }
+        this.kept = undefined;
         this.mount();
       } catch (error) {
         this.fail(error);
@@ -520,10 +778,25 @@ function createClass(): CustomElementConstructor {
       for (const column of definitions)
         if (column.pinned) pinned[column.id] = column.pinned;
       const hasPinned = Object.keys(pinned).length > 0;
+      const texts = { ...defaultGridViewTexts, ...hooks.texts };
+      if (!this.filters) this.boxes.clear();
       const view = mountGridView<Row>(this, grid, {
         ...(editable.length > 0 && { editable }),
         ...(hasPinned && { pinned: () => pinned }),
         ...hooks,
+        ...(this.filters && {
+          headerExtras: (columnId: string, index: number) => {
+            const own = hooks.headerExtras?.(columnId, index);
+            if (own) return own;
+            const column = grid
+              .getColumns()
+              .find((item) => item.id === columnId);
+            return this.filterBox(
+              columnId,
+              texts.filterLabel(column?.header ?? columnId),
+            );
+          },
+        }),
         label: this.accessibleName(),
         selection: this.selectionMode,
         height: this.heightPx ?? 400,
@@ -542,6 +815,8 @@ function createClass(): CustomElementConstructor {
       this.releases.push(() =>
         view.gridElement.removeEventListener('click', onClick),
       );
+      this.applyFilter();
+      this.mountPager(grid, view);
       this.watch(grid);
       this.look();
     }
@@ -575,12 +850,42 @@ function createClass(): CustomElementConstructor {
   return WarGrid;
 }
 
+/** True when both are the same object or have the same own values by identity. */
+function sameShallow(
+  left: object | undefined,
+  right: object | undefined,
+): boolean {
+  if (left === right) return true;
+  if (!left || !right) return false;
+  const a = left as Record<string, unknown>;
+  const b = right as Record<string, unknown>;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.is(a[key], b[key]))
+  );
+}
+
+function sameColumns(
+  left: readonly object[] | undefined,
+  right: readonly object[] | undefined,
+): boolean {
+  if (left === right) return true;
+  if (!left || !right || left.length !== right.length) return false;
+  return left.every((column, index) => sameShallow(column, right[index]));
+}
+
 /** Drops what only the element understands before the core validates the column. */
 function coreColumn(column: WarGridColumn<Row>): ColumnDef<Row> {
   const copy: Record<string, unknown> = { ...column };
   delete copy['editable'];
   delete copy['pinned'];
   return copy as unknown as ColumnDef<Row>;
+}
+
+function wholePositive(value: number | undefined | null): number | undefined {
+  const size = positive(value);
+  return size === undefined ? undefined : Math.max(1, Math.trunc(size));
 }
 
 function positive(value: number | undefined | null): number | undefined {
@@ -597,6 +902,23 @@ export function defineWarGrid(options: DefineWarGridOptions = {}): string {
   const tag = options.tagName ?? 'war-grid';
   const registry = options.registry ?? globalThis.customElements;
   if (!registry) return tag;
-  if (!registry.get(tag)) registry.define(tag, createClass());
+  if (registry.get(tag)) return tag;
+  try {
+    registry.define(tag, getWarGridClass());
+  } catch {
+    // A class registers once per registry: another tag name gets its own copy.
+    registry.define(tag, createClass());
+  }
   return tag;
+}
+
+let shared: CustomElementConstructor | undefined;
+
+/**
+ * The class behind `<war-grid>`, for packages that register or extend it
+ * themselves. `defineWarGrid()` registers this same class.
+ */
+export function getWarGridClass(): CustomElementConstructor {
+  shared ??= createClass();
+  return shared;
 }

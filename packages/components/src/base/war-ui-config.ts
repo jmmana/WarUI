@@ -6,6 +6,12 @@ export interface WarUIConfigValues {
   respectReducedMotion?: boolean;
   /** Default `density` for components that support it and have none set locally. */
   density?: 'compact' | 'comfortable' | 'spacious';
+  /** Defaults of `war-bottom-sheet` instances that do not set the property. */
+  bottomSheet?: {
+    variant?: 'default' | 'floating' | 'glass' | 'flush';
+    radius?: 'none' | 'sm' | 'md' | 'lg' | 'xl';
+    backdrop?: 'dim' | 'blur' | 'transparent' | 'none';
+  };
   /** Flat string overrides, keyed by the message keys of each component. */
   i18n?: Readonly<Record<string, string | undefined>>;
 }

@@ -3,6 +3,7 @@ import '@warlockcode/warui/components/fab/war-fab';
 import type {
   WarFabActionHandler,
   WarFabAnnounceLevel,
+  WarFabClock,
   WarFabContext,
   WarFabDensity,
   WarFabMessages,
@@ -122,6 +123,23 @@ type NativeElement = HTMLElement & {
   palette?: string | readonly string[] | undefined;
   fontScale?: number | undefined;
   messages?: Partial<WarFabMessages> | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  numberingSystem?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  timestamp?: string | Date | undefined;
+  timeZone?: string | undefined;
+  calendar?: string | undefined;
+  sortActions?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: string | undefined;
+  adapter?: ((entry: unknown) => object) | undefined;
+  maxActions?: number | undefined;
+  lazyParts?: boolean;
+  loadActions?: (() => Promise<readonly object[]>) | undefined;
+  collapseBelow?: number | undefined;
+  testId?: string | undefined;
+  clock?: WarFabClock | undefined;
 };
 
 export interface WarFabProps extends Omit<
@@ -211,6 +229,23 @@ export interface WarFabProps extends Omit<
   | 'palette'
   | 'fontScale'
   | 'messages'
+  | 'numberFormat'
+  | 'numberingSystem'
+  | 'currency'
+  | 'unit'
+  | 'timestamp'
+  | 'timeZone'
+  | 'calendar'
+  | 'sortActions'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'adapter'
+  | 'maxActions'
+  | 'lazyParts'
+  | 'loadActions'
+  | 'collapseBelow'
+  | 'testId'
+  | 'clock'
   | 'onActionSuccess'
   | 'onActionError'
   | 'onConfirmed'
@@ -221,6 +256,8 @@ export interface WarFabProps extends Omit<
   | 'onContextChange'
   | 'onInteraction'
   | 'onChangeSummary'
+  | 'onLocaleChange'
+  | 'onError'
   | 'onClick'
   | 'onOpenChange'
   | 'onAction'
@@ -330,6 +367,23 @@ export interface WarFabProps extends Omit<
   palette?: string | readonly string[] | undefined;
   fontScale?: number | undefined;
   messages?: Partial<WarFabMessages> | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  numberingSystem?: string | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  timestamp?: string | Date | undefined;
+  timeZone?: string | undefined;
+  calendar?: string | undefined;
+  sortActions?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: string | undefined;
+  adapter?: ((entry: unknown) => object) | undefined;
+  maxActions?: number | undefined;
+  lazyParts?: boolean;
+  loadActions?: (() => Promise<readonly object[]>) | undefined;
+  collapseBelow?: number | undefined;
+  testId?: string | undefined;
+  clock?: WarFabClock | undefined;
   onActionSuccess?: (
     event: CustomEvent<{ id: string; label: string; source: string }>,
   ) => void;
@@ -359,6 +413,8 @@ export interface WarFabProps extends Omit<
     event: CustomEvent<{ type: string; id: string; timestamp: number }>,
   ) => void;
   onChangeSummary?: (event: CustomEvent<{ summary: string }>) => void;
+  onLocaleChange?: (event: CustomEvent<{ locale: string }>) => void;
+  onError?: (event: CustomEvent<{ error: unknown; source: string }>) => void;
   onClick?: (event: CustomEvent<{ href: string | undefined }>) => void;
   onOpenChange?: (
     event: CustomEvent<{
@@ -482,6 +538,23 @@ export const WarFab = forwardRef<HTMLElement, WarFabProps>(function WarFab(
     palette,
     fontScale,
     messages,
+    numberFormat,
+    numberingSystem,
+    currency,
+    unit,
+    timestamp,
+    timeZone,
+    calendar,
+    sortActions,
+    pseudoLocale,
+    writingMode,
+    adapter,
+    maxActions,
+    lazyParts,
+    loadActions,
+    collapseBelow,
+    testId,
+    clock,
     onActionSuccess,
     onActionError,
     onConfirmed,
@@ -492,6 +565,8 @@ export const WarFab = forwardRef<HTMLElement, WarFabProps>(function WarFab(
     onContextChange,
     onInteraction,
     onChangeSummary,
+    onLocaleChange,
+    onError,
     onClick,
     onOpenChange,
     onAction,
@@ -596,6 +671,23 @@ export const WarFab = forwardRef<HTMLElement, WarFabProps>(function WarFab(
     if (palette !== undefined) node.palette = palette;
     if (fontScale !== undefined) node.fontScale = fontScale;
     if (messages !== undefined) node.messages = messages;
+    if (numberFormat !== undefined) node.numberFormat = numberFormat;
+    if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+    if (currency !== undefined) node.currency = currency;
+    if (unit !== undefined) node.unit = unit;
+    if (timestamp !== undefined) node.timestamp = timestamp;
+    if (timeZone !== undefined) node.timeZone = timeZone;
+    if (calendar !== undefined) node.calendar = calendar;
+    if (sortActions !== undefined) node.sortActions = sortActions;
+    if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+    if (writingMode !== undefined) node.writingMode = writingMode;
+    if (adapter !== undefined) node.adapter = adapter;
+    if (maxActions !== undefined) node.maxActions = maxActions;
+    if (lazyParts !== undefined) node.lazyParts = lazyParts;
+    if (loadActions !== undefined) node.loadActions = loadActions;
+    if (collapseBelow !== undefined) node.collapseBelow = collapseBelow;
+    if (testId !== undefined) node.testId = testId;
+    if (clock !== undefined) node.clock = clock;
     const handleonActionSuccess = (event: Event) => {
       onActionSuccess?.(
         event as CustomEvent<{ id: string; label: string; source: string }>,
@@ -655,6 +747,14 @@ export const WarFab = forwardRef<HTMLElement, WarFabProps>(function WarFab(
       onChangeSummary?.(event as CustomEvent<{ summary: string }>);
     };
     node.addEventListener('war-change-summary', handleonChangeSummary);
+    const handleonLocaleChange = (event: Event) => {
+      onLocaleChange?.(event as CustomEvent<{ locale: string }>);
+    };
+    node.addEventListener('war-locale-change', handleonLocaleChange);
+    const handleonError = (event: Event) => {
+      onError?.(event as CustomEvent<{ error: unknown; source: string }>);
+    };
+    node.addEventListener('war-error', handleonError);
     const handleonClick = (event: Event) => {
       onClick?.(event as CustomEvent<{ href: string | undefined }>);
     };
@@ -725,6 +825,8 @@ export const WarFab = forwardRef<HTMLElement, WarFabProps>(function WarFab(
       node.removeEventListener('war-context-change', handleonContextChange);
       node.removeEventListener('war-interaction', handleonInteraction);
       node.removeEventListener('war-change-summary', handleonChangeSummary);
+      node.removeEventListener('war-locale-change', handleonLocaleChange);
+      node.removeEventListener('war-error', handleonError);
       node.removeEventListener('war-click', handleonClick);
       node.removeEventListener('war-open-change', handleonOpenChange);
       node.removeEventListener('war-action', handleonAction);
