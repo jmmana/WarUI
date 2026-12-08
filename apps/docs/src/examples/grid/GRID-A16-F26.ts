@@ -5,9 +5,46 @@ import {
   type RemoteGroupRow,
 } from '@warlockcode/warui-core';
 import { mountGridDemo, type GridDemo } from './_demo/index.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { createGrid, createRemoteGrouping } from '@warlockcode/warui-core';\nimport { mountGridDemo } from './_demo/index.js';\n\n    let requests = 0;\n    let reason: HTMLOutputElement | undefined;\n    let demo: GridDemo<RemoteGroupRow> | undefined;\n    const remote = createRemoteGrouping({\n      groupBy: ['region'],\n      aggregates: { revenue: 'sum' },\n      capabilities: { maxGroupDepth: 1, aggregators: ['sum', 'count'], expandAll: false },\n      getRows: () => {\n        requests++;\n        return Promise.resolve({ rows: ['East', 'North', 'South', 'West'].map((key) => ({ key, count: 60 })) });\n      },\n      onChange: () => demo?.grid.setRows(remote.getDisplayRows()),\n      onCapabilityViolation: (message) => {\n        if (reason) reason.value = message;\n      },\n    });\n    type Row = RemoteGroupRow;\n    demo = mountGridDemo<Row>(target, {\n      label: 'Remote groups',\n      grid: createGrid<Row>({\n        batching: 'sync',\n        rows: remote.getDisplayRows(),\n        getRowId: (row) => row.id,\n        columns: [{ id: 'key', header: 'Region', width: 240, valueGetter: (row) => row.data?.key ?? 'Loading\u2026' }],\n      }),\n      selection: 'none',\n      editable: false,\n    });\n    reason = demo.output('Refused', 'Nothing refused yet');\n    const sent = demo.output('Requests sent', '1');\n    const after = () => (sent.value = String(requests));\n    demo.button('Group by region and rep', () => {\n      remote.setGroupBy(['region', 'rep']);\n      after();\n    });\n    demo.button('Expand all', () => {\n      remote.expandAll();\n      after();\n    });\n    demo.select('Aggregate', remote.supportedAggregators(['sum', 'avg', 'min', 'count']).map((n) => [n, n] as [string, string]), (name) => {\n      remote.setAggregate('revenue', name);\n      after();\n    });";
+const snippet = `import {
+  createGrid,
+  createRemoteGrouping,
+  defineWarGrid,
+  type RemoteGroupRow,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+const refused = document.createElement('output');
+const remote = createRemoteGrouping({
+  groupBy: ['region'],
+  aggregates: { revenue: 'sum' },
+  capabilities: { maxGroupDepth: 1, aggregators: ['sum', 'count'], expandAll: false },
+  getRows: async () => ({
+    rows: ['East', 'North', 'South', 'West'].map((key) => ({ key, count: 60 })),
+  }),
+  onChange: () => warGrid.api?.setRows(remote.getDisplayRows()),
+  onCapabilityViolation: (message) => (refused.value = message),
+});
+warGrid.label = 'Remote groups';
+warGrid.grid = createGrid<RemoteGroupRow>({
+  rows: remote.getDisplayRows(),
+  getRowId: (row) => row.id,
+  columns: [{ id: 'key', header: 'Region', width: 240, valueGetter: (row) => row.data?.key ?? 'Loading…' }],
+});
+const button = (label: string, run: () => void) => {
+  const element = target.appendChild(document.createElement('button'));
+  element.type = 'button';
+  element.textContent = label;
+  element.addEventListener('click', run);
+};
+button('Group by region and rep', () => remote.setGroupBy(['region', 'rep']));
+button('Expand all', () => remote.expandAll());
+target.append(warGrid, refused);
+`;
 
 export default {
   featureId: 'GRID-A16-F26',
@@ -22,21 +59,17 @@ export default {
     {
       kind: 'Option',
       name: 'dataSource.capabilities {groupableColumns, aggregators, maxGroupDepth, sortGroupsByAggregate, grandTotal, expandAll}',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
     {
       kind: 'Option',
       name: 'events.capabilityViolation',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     let requests = 0;
     let reason: HTMLOutputElement | undefined;

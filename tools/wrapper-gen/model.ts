@@ -31,6 +31,8 @@ export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-split-button': openModel,
   'war-window': openModel,
   'war-tabs': { property: 'value', event: 'war-value-change' },
+  'war-gauge': { property: 'value', event: 'war-value-change' },
+  'war-timeline': { property: 'value', event: 'war-value-change' },
 };
 
 export interface ElementModel {
@@ -52,6 +54,7 @@ const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
   WarCurrencyInput: ['WarNumericTextBox'],
   WarDropdown: ['WarPopover'],
   WarContextMenu: ['WarDropdown', 'WarPopover'],
+  WarAppBar: ['WarMenuBar'],
   WarSplitButton: ['WarDropdown', 'WarPopover'],
 };
 

@@ -1,7 +1,11 @@
 import { createStateKit } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountGridDemo } from './_demo/index.js';
-import { createDemoKit, createStateGrid, type FilterModelHolder } from './_demo/state-demo.js';
+import {
+  createDemoKit,
+  createStateGrid,
+  type FilterModelHolder,
+} from './_demo/state-demo.js';
 
 const source = `kit.getState({ include: ["sort", "filter"] });`;
 
@@ -15,7 +19,12 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'getState', description: 'Includes sort and the filter model; quick filter text only when includeQuickFilter is true.' },
+    {
+      kind: 'Function',
+      name: 'getState',
+      description:
+        'Includes sort and the filter model; quick filter text only when includeQuickFilter is true.',
+    },
   ],
   sources: {
     html: source,
@@ -29,16 +38,38 @@ export default {
     const demo = mountGridDemo(target, { grid });
     const holder: FilterModelHolder = { model: {}, quick: '' };
     let kit = createDemoKit(grid, holder);
-    const remount = () => { kit.dispose(); grid = createStateGrid(); demo.setGrid(grid); holder.model = {}; holder.quick = ''; kit = createDemoKit(grid, holder); };
+    const remount = () => {
+      kit.dispose();
+      grid = createStateGrid();
+      demo.setGrid(grid);
+      holder.model = {};
+      holder.quick = '';
+      kit = createDemoKit(grid, holder);
+    };
     void remount;
     const raw = demo.code('Raw sort and filter state');
     const result = demo.output('Filter restore result', '', 'Filter');
-    const show = () => { raw.textContent = JSON.stringify(kit.getState({ include: ['sort', 'filter'] }), null, 1); };
+    const show = () => {
+      raw.textContent = JSON.stringify(
+        kit.getState({ include: ['sort', 'filter'] }),
+        null,
+        1,
+      );
+    };
     grid.on('sortChanged', show);
-    demo.input('Quick filter', { type: 'search' }, (t) => { holder.quick = t; show(); });
-    demo.button('Add age filter', () => { holder.model = { age: { op: 'gt', value: 30 } }; show(); });
+    demo.input('Quick filter', { type: 'search' }, (t) => {
+      holder.quick = t;
+      show();
+    });
+    demo.button('Add age filter', () => {
+      holder.model = { age: { op: 'gt', value: 30 } };
+      show();
+    });
     demo.button('Restore filter on unknown column', () => {
-      const r = kit.setState({ filter: { model: { ghost: 1 } } }, { include: ['filter'] });
+      const r = kit.setState(
+        { filter: { model: { ghost: 1 } } },
+        { include: ['filter'] },
+      );
       result.value = r.issues.map((i) => i.code).join(',');
       show();
     });

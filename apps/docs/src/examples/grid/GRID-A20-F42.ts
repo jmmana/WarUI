@@ -37,17 +37,39 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Method', name: 'scanXlsxDropped', description: 'Lists unsupported parts of an .xlsx file.' },
-    { kind: 'Method', name: 'grid.reportDroppedFeatures', description: 'Groups, logs, emits and returns the report.' },
-    { kind: 'Event', name: 'featuresDropped', description: 'Fired with the grouped report.' },
+    {
+      kind: 'Method',
+      name: 'scanXlsxDropped',
+      description: 'Lists unsupported parts of an .xlsx file.',
+    },
+    {
+      kind: 'Method',
+      name: 'grid.reportDroppedFeatures',
+      description: 'Groups, logs, emits and returns the report.',
+    },
+    {
+      kind: 'Event',
+      name: 'featuresDropped',
+      description: 'Fired with the grouped report.',
+    },
   ],
-  sources: { html: source, react: source, angular: source, vue: source, blazor: source },
+  sources: {
+    html: source,
+    react: source,
+    angular: source,
+    vue: source,
+    blazor: source,
+  },
   render(target) {
     const grid = createPeopleGrid(500);
     const demo = mountGridDemo(target, { grid });
     let show = true;
     let fail = false;
-    const result = demo.output('Import result', 'Nothing imported yet', 'Import');
+    const result = demo.output(
+      'Import result',
+      'Nothing imported yet',
+      'Import',
+    );
     const report = demo.box('Dropped features');
     const heading = document.createElement('h3');
     heading.textContent = 'Dropped features';

@@ -1,9 +1,78 @@
 import type { Example } from '../../lib/examples.js';
 import { renderRatingCell } from '@warlockcode/warui-core';
 import { mountGridDemo } from './_demo/index.js';
+import { gridSources } from '../../lib/grid-snippet.js';
 
-const source =
-  "import { renderRatingCell } from '@warlockcode/warui-core';\nimport { mountGridDemo } from './_demo/index.js';\n\n    const rows = Array.from({ length: 40 }, (_, i) => ({\n      id: i,\n      vendor: `Vendor ${i + 1}`,\n      score: (i % 11) / 2,\n    }));\n    let editable = false;\n    const demo = mountGridDemo(target, {\n      label: 'Vendors',\n      data: rows,\n      columns: [\n        { id: 'vendor', field: 'vendor', header: 'Vendor', width: 200 },\n        { id: 'score', field: 'score', header: 'Rating', width: 170 },\n      ],\n      renderCell(host, row, columnId) {\n        if (columnId !== 'score') return false;\n        renderRatingCell(host, row.score, {\n          precision: 0.5,\n          label: `${row.vendor} rating`,\n          ...(editable && {\n            onCommit: (value: number) => {\n              row.score = value;\n              saved.value = `${row.vendor}: ${value}`;\n            },\n          }),\n        });\n        return true;\n      },\n    });\n    const saved = demo.output('Committed rating', 'Nothing committed yet');\n    demo.toggle('Editable', false, (on) => {\n      editable = on;\n      demo.view.refresh();\n    });";
+const snippet = `import {
+  defineWarGrid,
+  renderRatingCell,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
+
+defineWarGrid();
+
+const panel = target.appendChild(document.createElement('div'));
+const addOutput = (label: string, initial = '', _title?: string) => {
+  const result = panel.appendChild(document.createElement('output'));
+  result.setAttribute('aria-label', label);
+  result.value = initial;
+  return result;
+};
+const toolbar = target.appendChild(document.createElement('div'));
+const addField = (label: string, control: HTMLElement) => {
+  const wrapper = toolbar.appendChild(document.createElement('label'));
+  wrapper.append(label + ' ', control);
+  return control;
+};
+const addToggle = (
+  label: string,
+  checked: boolean,
+  onChange: (checked: boolean) => void,
+) => {
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = checked;
+  box.addEventListener('input', () => onChange(box.checked));
+  addField(label, box);
+  return box;
+};
+const rows = Array.from({ length: 40 }, (_, i) => ({
+  id: i,
+  vendor: \`Vendor \${i + 1}\`,
+  score: (i % 11) / 2,
+}));
+let editable = false;
+const warGrid = document.createElement('war-grid') as WarGridElement<any>;
+warGrid.label = 'Vendors';
+warGrid.rowData = rows;
+warGrid.columns = [
+  { id: 'vendor', field: 'vendor', header: 'Vendor', width: 200 },
+  { id: 'score', field: 'score', header: 'Rating', width: 170 },
+];
+warGrid.selectionMode = 'multiple';
+warGrid.viewOptions = {
+  renderCell(host, row, columnId) {
+    if (columnId !== 'score') return false;
+    renderRatingCell(host, row.score, {
+      precision: 0.5,
+      label: \`\${row.vendor} rating\`,
+      ...(editable && {
+        onCommit: (value: number) => {
+          row.score = value;
+          saved.value = \`\${row.vendor}: \${value}\`;
+        },
+      }),
+    });
+    return true;
+  },
+};
+target.append(warGrid, panel);
+const saved = addOutput('Committed rating', 'Nothing committed yet');
+addToggle('Editable', false, (on) => {
+  editable = on;
+  warGrid.view!.refresh();
+});
+`;
 
 export default {
   featureId: 'GRID-A07-F11',
@@ -18,31 +87,29 @@ export default {
     {
       kind: 'Option',
       name: 'type',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: "'rating'",
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: 'max',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: 'precision',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
   ],
-  sources: {
-    html: source,
-    react: source,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
+  sources: gridSources(snippet),
   render(target) {
     const rows = Array.from({ length: 40 }, (_, i) => ({
       id: i,

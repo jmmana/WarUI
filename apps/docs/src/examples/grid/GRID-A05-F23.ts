@@ -1,4 +1,8 @@
-import { createModeSwitch, evaluateQuery, infiniteDataSource } from '@warlockcode/warui-core';
+import {
+  createModeSwitch,
+  evaluateQuery,
+  infiniteDataSource,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 import type { Person } from './_demo/index.js';
@@ -19,9 +23,21 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'createModeSwitch', description: 'Holds the request and the mode separately.' },
-    { kind: 'Function', name: 'evaluateQuery', description: 'Reference client evaluator with documented collation.' },
-    { kind: 'Function', name: 'infiniteDataSource', description: 'Page-block loader over any executor.' },
+    {
+      kind: 'Function',
+      name: 'createModeSwitch',
+      description: 'Holds the request and the mode separately.',
+    },
+    {
+      kind: 'Function',
+      name: 'evaluateQuery',
+      description: 'Reference client evaluator with documented collation.',
+    },
+    {
+      kind: 'Function',
+      name: 'infiniteDataSource',
+      description: 'Page-block loader over any executor.',
+    },
   ],
   sources: {
     html: source,
@@ -34,18 +50,48 @@ export default {
     const grid = createPeopleGrid(500);
     const demo = mountGridDemo(target, { grid });
     const rows = grid.getVisibleRows() as unknown as readonly Person[];
-    const get = (row: Person, field: string) => (row as unknown as Record<string, unknown>)[field.toLowerCase()];
-    const execute = (r: Parameters<typeof evaluateQuery>[1]) => evaluateQuery(rows, r, { getValue: get });
+    const get = (row: Person, field: string) =>
+      (row as unknown as Record<string, unknown>)[field.toLowerCase()];
+    const execute = (r: Parameters<typeof evaluateQuery>[1]) =>
+      evaluateQuery(rows, r, { getValue: get });
     let changes = 0;
-    const sw = createModeSwitch<Person>(requestFromGrid(grid, filters), { clientEvaluator: execute, serverDataSource: execute, infiniteDataSource: infiniteDataSource(execute, 7) }, () => { changes += 1; });
+    const sw = createModeSwitch<Person>(
+      requestFromGrid(grid, filters),
+      {
+        clientEvaluator: execute,
+        serverDataSource: execute,
+        infiniteDataSource: infiniteDataSource(execute, 7),
+      },
+      () => {
+        changes += 1;
+      },
+    );
     const modeOut = demo.output('Current mode', 'client', 'Modes');
     const changesOut = demo.output('Query changes', '0', 'Modes');
     const compareOut = demo.output('Compare result', '', 'Modes');
-    demo.select('Data mode', [['client', 'Client'], ['server', 'Server'], ['infinite', 'Infinite']], (v) => { sw.setMode(v as 'client' | 'server' | 'infinite'); modeOut.value = sw.getMode(); changesOut.value = String(changes); });
-    demo.input('Name contains', { type: 'search' }, (t) => { filters.name = t; sw.setRequest(requestFromGrid(grid, filters)); changesOut.value = String(changes); });
+    demo.select(
+      'Data mode',
+      [
+        ['client', 'Client'],
+        ['server', 'Server'],
+        ['infinite', 'Infinite'],
+      ],
+      (v) => {
+        sw.setMode(v as 'client' | 'server' | 'infinite');
+        modeOut.value = sw.getMode();
+        changesOut.value = String(changes);
+      },
+    );
+    demo.input('Name contains', { type: 'search' }, (t) => {
+      filters.name = t;
+      sw.setRequest(requestFromGrid(grid, filters));
+      changesOut.value = String(changes);
+    });
     demo.button('Compare results across modes', async () => {
       const r = await sw.compare((p) => p.id);
-      compareOut.value = r.consistent ? `Match (${r.ids.client.length} rows)` : 'Different';
+      compareOut.value = r.consistent
+        ? `Match (${r.ids.client.length} rows)`
+        : 'Different';
     });
   },
 } satisfies Example;

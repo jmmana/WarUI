@@ -12,6 +12,18 @@ export interface WarUIConfigValues {
     radius?: 'none' | 'sm' | 'md' | 'lg' | 'xl';
     backdrop?: 'dim' | 'blur' | 'transparent' | 'none';
   };
+  /** Defaults of `war-gauge` instances that do not set the property. */
+  gauge?: {
+    size?: 'sm' | 'md' | 'lg' | 'xl';
+    theme?: 'light' | 'dark';
+  };
+  /** Defaults of `war-scroll-area` instances that do not set the property. */
+  scrollArea?: {
+    variant?: 'overlay' | 'classic' | 'minimal' | 'hidden';
+    size?: 'sm' | 'md' | 'lg';
+    scrollbarVisibility?: 'auto' | 'always' | 'hover' | 'scroll' | 'never';
+    scrollShadows?: 'auto' | 'shadow' | 'fade' | 'none';
+  };
   /** Flat string overrides, keyed by the message keys of each component. */
   i18n?: Readonly<Record<string, string | undefined>>;
 }

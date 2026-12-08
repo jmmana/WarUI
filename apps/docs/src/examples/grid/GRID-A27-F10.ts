@@ -15,8 +15,16 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'commands.undo', description: 'Restores the exact prior state.' },
-    { kind: 'Function', name: 'commands.getJournal', description: 'Lists entries; never part of provider context.' },
+    {
+      kind: 'Function',
+      name: 'commands.undo',
+      description: 'Restores the exact prior state.',
+    },
+    {
+      kind: 'Function',
+      name: 'commands.getJournal',
+      description: 'Lists entries; never part of provider context.',
+    },
   ],
   sources: {
     html: source,
@@ -36,13 +44,41 @@ export default {
     const demo = mountGridDemo(target, { grid });
     void pretty;
     const journal = demo.output('Journal', '', 'Journal');
-    const show = () => { journal.value = kit.commands.getJournal().map((e) => e.label).join(' | ') || 'empty'; };
+    const show = () => {
+      journal.value =
+        kit.commands
+          .getJournal()
+          .map((e) => e.label)
+          .join(' | ') || 'empty';
+    };
     kit.on('journalChange', show);
-    demo.button('Sort by age', () => { void kit.commands.execute({ op: 'sort', columns: [{ columnId: 'age', direction: 'desc' }] }); });
-    demo.button('Widen name column', () => { void kit.commands.execute({ op: 'setColumnWidth', columnId: 'name', width: 300 }); });
-    demo.button('Rename person 1', () => { void kit.commands.execute({ op: 'updateCells', edits: [{ rowId: '1', columnId: 'name', value: 'Edited' }] }); });
-    demo.button('Undo', () => { kit.commands.undo(); show(); });
-    demo.button('Redo', () => { kit.commands.redo(); show(); });
+    demo.button('Sort by age', () => {
+      void kit.commands.execute({
+        op: 'sort',
+        columns: [{ columnId: 'age', direction: 'desc' }],
+      });
+    });
+    demo.button('Widen name column', () => {
+      void kit.commands.execute({
+        op: 'setColumnWidth',
+        columnId: 'name',
+        width: 300,
+      });
+    });
+    demo.button('Rename person 1', () => {
+      void kit.commands.execute({
+        op: 'updateCells',
+        edits: [{ rowId: '1', columnId: 'name', value: 'Edited' }],
+      });
+    });
+    demo.button('Undo', () => {
+      kit.commands.undo();
+      show();
+    });
+    demo.button('Redo', () => {
+      kit.commands.redo();
+      show();
+    });
     show();
   },
 } satisfies Example;

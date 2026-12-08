@@ -1,7 +1,12 @@
 import { createStateMigrations } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
 import { mountGridDemo } from './_demo/index.js';
-import { createDemoBridges, createDemoKit, createStateGrid, type FilterModelHolder } from './_demo/state-demo.js';
+import {
+  createDemoBridges,
+  createDemoKit,
+  createStateGrid,
+  type FilterModelHolder,
+} from './_demo/state-demo.js';
 
 const source = `const m = createStateMigrations({ currentVersion: 3, columnRenameMap: { old: "new" } });
 m.registerStateMigration({ from: 0, to: 1, migrate });
@@ -17,7 +22,12 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'createStateMigrations', description: 'Registry with migrateState, dry run, rename map and onStateMigrated.' },
+    {
+      kind: 'Function',
+      name: 'createStateMigrations',
+      description:
+        'Registry with migrateState, dry run, rename map and onStateMigrated.',
+    },
   ],
   sources: {
     html: source,
@@ -38,15 +48,25 @@ export default {
     const result = demo.output('Migration result', '', 'Migration');
     const trace = demo.code('Trace');
     const run = () => {
-      const m = createStateMigrations({ currentVersion: 3, columnRenameMap: { fullName: 'name' } });
+      const m = createStateMigrations({
+        currentVersion: 3,
+        columnRenameMap: { fullName: 'name' },
+      });
       m.registerStateMigration({ from: 0, to: 1, migrate: (s) => s });
       m.registerStateMigration({ from: 1, to: 2, migrate: (s) => s });
-      if (!missing) m.registerStateMigration({ from: 2, to: 3, migrate: (s) => s });
-      const r = m.migrateState({ sort: [{ colId: 'fullName', direction: 'asc' }] }, { dryRun: true });
+      if (!missing)
+        m.registerStateMigration({ from: 2, to: 3, migrate: (s) => s });
+      const r = m.migrateState(
+        { sort: [{ colId: 'fullName', direction: 'asc' }] },
+        { dryRun: true },
+      );
       result.value = r.ok ? 'Migrated (dry run)' : r.error;
       trace.textContent = JSON.stringify(r.trace, null, 1);
     };
-    demo.toggle('Remove the v2 to v3 step', false, (on) => { missing = on; run(); });
+    demo.toggle('Remove the v2 to v3 step', false, (on) => {
+      missing = on;
+      run();
+    });
     demo.button('Run dry migration', run);
     run();
   },
