@@ -71,7 +71,8 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public bool? ShowValues { get; set; }
     [Parameter] public JsonElement? ValueLabelFormatter { get; set; }
     [Parameter] public JsonElement? DataLabels { get; set; }
-    [Parameter] public bool? Legend { get; set; }
+    [Parameter] public JsonElement? Legend { get; set; }
+    [Parameter] public JsonElement? TooltipOptions { get; set; }
     [Parameter] public string? TooltipMode { get; set; }
     [Parameter] public JsonElement? TooltipFormatter { get; set; }
     [Parameter] public JsonElement? TooltipLabelFormatter { get; set; }
@@ -80,6 +81,7 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public bool? NoAnimation { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Description { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSeriesVisibility { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataWarning { get; set; }
 
 
@@ -109,7 +111,6 @@ public partial class WarBarChart : IAsyncDisposable
         ["locale"] = Locale,
         ["grid"] = Grid,
         ["show-values"] = ShowValues,
-        ["legend"] = Legend,
         ["tooltip-mode"] = TooltipMode,
         ["color-key"] = ColorKey,
         ["no-animation"] = NoAnimation,
@@ -125,6 +126,7 @@ public partial class WarBarChart : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-series-visibility"] = nameof(ReceiveOnSeriesVisibility),
                 ["war-data-warning"] = nameof(ReceiveOnDataWarning),
             });
         }
@@ -187,6 +189,7 @@ public partial class WarBarChart : IAsyncDisposable
             ["valueLabelFormatter"] = ValueLabelFormatter,
             ["dataLabels"] = DataLabels,
             ["legend"] = Legend,
+            ["tooltipOptions"] = TooltipOptions,
             ["tooltipMode"] = TooltipMode,
             ["tooltipFormatter"] = TooltipFormatter,
             ["tooltipLabelFormatter"] = TooltipLabelFormatter,
@@ -196,6 +199,12 @@ public partial class WarBarChart : IAsyncDisposable
             ["label"] = Label,
             ["description"] = Description,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSeriesVisibility(JsonElement detail)
+    {
+        await OnSeriesVisibility.InvokeAsync(detail);
     }
 
     [JSInvokable]

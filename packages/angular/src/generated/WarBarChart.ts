@@ -14,8 +14,10 @@ import type {
   WarBarChartCategoryAxis,
   WarBarChartDataLabels,
   WarBarChartFilterRule,
+  WarBarChartLegend,
   WarBarChartPadding,
   WarBarChartSort,
+  WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
 } from '@warlockcode/warui';
@@ -29,6 +31,10 @@ type NativeElement = HTMLElement & {
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** False starts the series hidden. */
+    visible?: boolean;
+    /** Heading under which the legend lists the series. */
+    legendGroup?: string;
     /** False hides the value labels of this series. */
     dataLabels?: boolean;
   }[];
@@ -92,7 +98,8 @@ type NativeElement = HTMLElement & {
     | ((value: number, datum: unknown, seriesLabel: string) => string)
     | undefined;
   dataLabels?: WarBarChartDataLabels | undefined;
-  legend?: boolean;
+  legend?: boolean | WarBarChartLegend;
+  tooltipOptions?: WarBarChartTooltip | undefined;
   tooltipMode?: 'item' | 'shared' | 'none';
   tooltipFormatter?:
     | ((value: number, seriesLabel: string, datum: unknown) => string)
@@ -117,7 +124,11 @@ type NativeElement = HTMLElement & {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 
   template: `
-    <war-bar-chart #control (war-data-warning)="handleonDataWarning($event)">
+    <war-bar-chart
+      #control
+      (war-series-visibility)="handleonSeriesVisibility($event)"
+      (war-data-warning)="handleonDataWarning($event)"
+    >
     </war-bar-chart>
   `,
 })
@@ -131,6 +142,10 @@ export class WarBarChart {
       stack?: string;
       /** Field of the start value, which makes floating range bars. */
       lowKey?: WarBarChartAccessor;
+      /** False starts the series hidden. */
+      visible?: boolean;
+      /** Heading under which the legend lists the series. */
+      legendGroup?: string;
       /** False hides the value labels of this series. */
       dataLabels?: boolean;
     }[]
@@ -210,7 +225,8 @@ export class WarBarChart {
     ((value: number, datum: unknown, seriesLabel: string) => string) | undefined
   >();
   readonly dataLabels = input<WarBarChartDataLabels | undefined>();
-  readonly legend = input<boolean>();
+  readonly legend = input<boolean | WarBarChartLegend>();
+  readonly tooltipOptions = input<WarBarChartTooltip | undefined>();
   readonly tooltipMode = input<'item' | 'shared' | 'none'>();
   readonly tooltipFormatter = input<
     ((value: number, seriesLabel: string, datum: unknown) => string) | undefined
@@ -230,6 +246,7 @@ export class WarBarChart {
   readonly noAnimation = input<boolean>();
   readonly label = input<string>();
   readonly description = input<string>();
+  readonly seriesVisibility = output<CustomEvent<unknown>>();
   readonly dataWarning = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -357,6 +374,8 @@ export class WarBarChart {
       if (dataLabels !== undefined) control.dataLabels = dataLabels;
       const legend = this.legend();
       if (legend !== undefined) control.legend = legend;
+      const tooltipOptions = this.tooltipOptions();
+      if (tooltipOptions !== undefined) control.tooltipOptions = tooltipOptions;
       const tooltipMode = this.tooltipMode();
       if (tooltipMode !== undefined) control.tooltipMode = tooltipMode;
       const tooltipFormatter = this.tooltipFormatter();
@@ -376,6 +395,12 @@ export class WarBarChart {
       const description = this.description();
       if (description !== undefined) control.description = description;
     });
+  }
+
+  protected handleonSeriesVisibility(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.seriesVisibility.emit(customEvent);
   }
 
   protected handleonDataWarning(event: Event): void {

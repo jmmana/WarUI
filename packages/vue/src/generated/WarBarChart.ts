@@ -5,8 +5,10 @@ import type {
   WarBarChartCategoryAxis,
   WarBarChartDataLabels,
   WarBarChartFilterRule,
+  WarBarChartLegend,
   WarBarChartPadding,
   WarBarChartSort,
+  WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
 } from '@warlockcode/warui';
@@ -27,6 +29,10 @@ type NativeElement = HTMLElement & {
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** False starts the series hidden. */
+    visible?: boolean;
+    /** Heading under which the legend lists the series. */
+    legendGroup?: string;
     /** False hides the value labels of this series. */
     dataLabels?: boolean;
   }[];
@@ -90,7 +96,8 @@ type NativeElement = HTMLElement & {
     | ((value: number, datum: unknown, seriesLabel: string) => string)
     | undefined;
   dataLabels?: WarBarChartDataLabels | undefined;
-  legend?: boolean;
+  legend?: boolean | WarBarChartLegend;
+  tooltipOptions?: WarBarChartTooltip | undefined;
   tooltipMode?: 'item' | 'shared' | 'none';
   tooltipFormatter?:
     | ((value: number, seriesLabel: string, datum: unknown) => string)
@@ -123,6 +130,10 @@ export const WarBarChart = defineComponent({
           stack?: string;
           /** Field of the start value, which makes floating range bars. */
           lowKey?: WarBarChartAccessor;
+          /** False starts the series hidden. */
+          visible?: boolean;
+          /** Heading under which the legend lists the series. */
+          legendGroup?: string;
           /** False hides the value labels of this series. */
           dataLabels?: boolean;
         }[]
@@ -246,7 +257,10 @@ export const WarBarChart = defineComponent({
     dataLabels: {
       type: null as unknown as PropType<WarBarChartDataLabels | undefined>,
     },
-    legend: { type: Boolean, default: undefined },
+    legend: { type: null as unknown as PropType<boolean | WarBarChartLegend> },
+    tooltipOptions: {
+      type: null as unknown as PropType<WarBarChartTooltip | undefined>,
+    },
     tooltipMode: {
       type: null as unknown as PropType<'item' | 'shared' | 'none'>,
     },
@@ -277,6 +291,8 @@ export const WarBarChart = defineComponent({
     description: String,
   },
   emits: {
+    'series-visibility': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
     'data-warning': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
   },
@@ -366,6 +382,8 @@ export const WarBarChart = defineComponent({
           node.valueLabelFormatter = props.valueLabelFormatter;
         if (props.dataLabels !== undefined) node.dataLabels = props.dataLabels;
         if (props.legend !== undefined) node.legend = props.legend;
+        if (props.tooltipOptions !== undefined)
+          node.tooltipOptions = props.tooltipOptions;
         if (props.tooltipMode !== undefined)
           node.tooltipMode = props.tooltipMode;
         if (props.tooltipFormatter !== undefined)
@@ -389,6 +407,9 @@ export const WarBarChart = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-series-visibility': (event: CustomEvent<unknown>) => {
+            emit('series-visibility', event);
+          },
           'on:war-data-warning': (event: CustomEvent<unknown>) => {
             emit('data-warning', event);
           },

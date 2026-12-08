@@ -97,3 +97,36 @@ export interface WarBarChartDataLabels {
   minBarLength?: number;
   rotation?: number;
 }
+
+export interface WarBarChartLegend {
+  position?: 'top' | 'bottom' | 'left' | 'right';
+  align?: 'start' | 'center' | 'end';
+  title?: string;
+  formatter?: (label: string, index: number) => string;
+  /** Longest label in pixels before an ellipsis. */
+  maxLabelWidth?: number;
+  /** Click entries to hide series. Default true. */
+  toggle?: boolean;
+  /** `isolate` keeps only the clicked series. */
+  clickMode?: 'toggle' | 'isolate';
+  /** Keep at least one series visible. Default true. */
+  preventHideAll?: boolean;
+  /** Dim the other series while an entry is hovered. Default true. */
+  highlightOnHover?: boolean;
+  marker?: 'square' | 'circle' | 'line';
+}
+
+export interface WarBarChartTooltip {
+  trigger?: 'hover' | 'click';
+  sort?: 'none' | 'asc' | 'desc';
+  /** Series color markers. Default true. */
+  showMarkers?: boolean;
+  /** List series hidden from the legend too. */
+  includeHidden?: boolean;
+  showTotal?: boolean;
+  totalLabel?: string;
+  showPercent?: boolean;
+  signDisplay?: 'auto' | 'always' | 'exceptZero';
+  /** Line through the hovered category. */
+  crosshair?: boolean;
+}

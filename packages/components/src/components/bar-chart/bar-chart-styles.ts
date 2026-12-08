@@ -65,19 +65,91 @@ export const barChartStyles = css`
       transition: none;
     }
   }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem 1rem;
+    margin-top: 0.5rem;
+  }
+  .legend.start {
+    justify-content: flex-start;
+  }
+  .legend.end {
+    justify-content: flex-end;
+  }
   ul {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     gap: 0.25rem 1rem;
-    margin: 0.5rem 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
-  li {
+  li,
+  button {
     display: flex;
     align-items: center;
     gap: 0.375rem;
+  }
+  button {
+    min-block-size: 1.5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  li.off {
+    opacity: 0.5;
+    text-decoration: line-through;
+  }
+  .legend-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :host([data-legend]) {
+    display: flex;
+    flex-direction: column;
+  }
+  :host([data-legend='top']) .legend {
+    order: -1;
+    margin: 0 0 0.5rem;
+  }
+  :host([data-legend='left']),
+  :host([data-legend='right']) {
+    flex-direction: row;
+    align-items: center;
+  }
+  :host([data-legend='left']) .legend,
+  :host([data-legend='right']) .legend {
+    flex-direction: column;
+    align-items: flex-start;
+    inline-size: 140px;
+  }
+  :host([data-legend='left']) ul,
+  :host([data-legend='right']) ul {
+    flex-direction: column;
+  }
+  :host([data-legend='left']) .legend {
+    order: -1;
+  }
+  .swatch.circle {
+    border-radius: 50%;
+  }
+  .swatch.line {
+    block-size: 0.2rem;
+  }
+  .crosshair {
+    stroke: var(--war-color-on-surface);
+    stroke-dasharray: 4 3;
+    pointer-events: none;
+  }
+  .tooltip-total {
+    font-weight: 600;
   }
   .swatch {
     inline-size: 0.75rem;

@@ -6,8 +6,10 @@ import type {
   WarBarChartCategoryAxis,
   WarBarChartDataLabels,
   WarBarChartFilterRule,
+  WarBarChartLegend,
   WarBarChartPadding,
   WarBarChartSort,
+  WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
 } from '@warlockcode/warui';
@@ -29,6 +31,10 @@ type NativeElement = HTMLElement & {
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** False starts the series hidden. */
+    visible?: boolean;
+    /** Heading under which the legend lists the series. */
+    legendGroup?: string;
     /** False hides the value labels of this series. */
     dataLabels?: boolean;
   }[];
@@ -92,7 +98,8 @@ type NativeElement = HTMLElement & {
     | ((value: number, datum: unknown, seriesLabel: string) => string)
     | undefined;
   dataLabels?: WarBarChartDataLabels | undefined;
-  legend?: boolean;
+  legend?: boolean | WarBarChartLegend;
+  tooltipOptions?: WarBarChartTooltip | undefined;
   tooltipMode?: 'item' | 'shared' | 'none';
   tooltipFormatter?:
     | ((value: number, seriesLabel: string, datum: unknown) => string)
@@ -168,6 +175,7 @@ export interface WarBarChartProps extends Omit<
   | 'valueLabelFormatter'
   | 'dataLabels'
   | 'legend'
+  | 'tooltipOptions'
   | 'tooltipMode'
   | 'tooltipFormatter'
   | 'tooltipLabelFormatter'
@@ -176,6 +184,7 @@ export interface WarBarChartProps extends Omit<
   | 'noAnimation'
   | 'label'
   | 'description'
+  | 'onSeriesVisibility'
   | 'onDataWarning'
 > {
   data?: unknown;
@@ -186,6 +195,10 @@ export interface WarBarChartProps extends Omit<
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** False starts the series hidden. */
+    visible?: boolean;
+    /** Heading under which the legend lists the series. */
+    legendGroup?: string;
     /** False hides the value labels of this series. */
     dataLabels?: boolean;
   }[];
@@ -249,7 +262,8 @@ export interface WarBarChartProps extends Omit<
     | ((value: number, datum: unknown, seriesLabel: string) => string)
     | undefined;
   dataLabels?: WarBarChartDataLabels | undefined;
-  legend?: boolean;
+  legend?: boolean | WarBarChartLegend;
+  tooltipOptions?: WarBarChartTooltip | undefined;
   tooltipMode?: 'item' | 'shared' | 'none';
   tooltipFormatter?:
     | ((value: number, seriesLabel: string, datum: unknown) => string)
@@ -266,6 +280,7 @@ export interface WarBarChartProps extends Omit<
   noAnimation?: boolean;
   label?: string;
   description?: string;
+  onSeriesVisibility?: (event: CustomEvent<unknown>) => void;
   onDataWarning?: (event: CustomEvent<unknown>) => void;
 }
 
@@ -327,6 +342,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       valueLabelFormatter,
       dataLabels,
       legend,
+      tooltipOptions,
       tooltipMode,
       tooltipFormatter,
       tooltipLabelFormatter,
@@ -335,6 +351,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       noAnimation,
       label,
       description,
+      onSeriesVisibility,
       onDataWarning,
       ...attributes
     },
@@ -410,6 +427,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
         node.valueLabelFormatter = valueLabelFormatter;
       if (dataLabels !== undefined) node.dataLabels = dataLabels;
       if (legend !== undefined) node.legend = legend;
+      if (tooltipOptions !== undefined) node.tooltipOptions = tooltipOptions;
       if (tooltipMode !== undefined) node.tooltipMode = tooltipMode;
       if (tooltipFormatter !== undefined)
         node.tooltipFormatter = tooltipFormatter;
@@ -420,11 +438,19 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (noAnimation !== undefined) node.noAnimation = noAnimation;
       if (label !== undefined) node.label = label;
       if (description !== undefined) node.description = description;
+      const handleonSeriesVisibility = (event: Event) => {
+        onSeriesVisibility?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-series-visibility', handleonSeriesVisibility);
       const handleonDataWarning = (event: Event) => {
         onDataWarning?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-data-warning', handleonDataWarning);
       return () => {
+        node.removeEventListener(
+          'war-series-visibility',
+          handleonSeriesVisibility,
+        );
         node.removeEventListener('war-data-warning', handleonDataWarning);
       };
     });
