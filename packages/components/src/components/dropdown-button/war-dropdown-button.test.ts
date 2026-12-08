@@ -12,7 +12,7 @@ const items = [
 ];
 
 async function create(props: Partial<WarDropdownButton> = {}) {
-  const el = document.createElement('war-dropdown-button');
+  const el = document.createElement('war-dropdown-button') as WarDropdownButton;
   Object.assign(el, {
     label: 'Actions',
     items,
@@ -72,7 +72,7 @@ describe('WarDropdownButton', () => {
   it('formats counts, amounts and plural summaries for the locale', async () => {
     const el = await create({
       multiple: true,
-      items: [{ id: 'a', label: 'A', amount: 2.5, currency: 'EUR' }],
+      items: [{ id: 'a', label: 'A', amount: 2.5, currency: 'EUR' } as never],
       pluralMessages: { one: '{count} item', other: '{count} items' },
     });
     el.lang = 'de';
@@ -115,9 +115,8 @@ describe('WarDropdownButton', () => {
   });
 
   it('registers under another prefix', () => {
-    const tag = document
-      .createElement('div')
-      .ownerDocument.defaultView!.customElements;
+    const tag =
+      document.createElement('div').ownerDocument.defaultView!.customElements;
     expect(
       (
         customElements.get('war-dropdown-button') as typeof WarDropdownButton

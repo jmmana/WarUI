@@ -313,9 +313,7 @@ export class WarSplitButton extends WarDropdown {
     const solo = this.mode === 'dropdown-only';
     const item = this.selectedItem;
     const text =
-      this.busy && this.loadingLabel
-        ? this.loadingLabel
-        : this.primaryText;
+      this.busy && this.loadingLabel ? this.loadingLabel : this.primaryText;
     const icon = item?.icon ?? this.primaryIcon;
     const content = html`<slot name="prefix"></slot>
       ${icon ? html`<span aria-hidden="true">${icon}</span>` : nothing}

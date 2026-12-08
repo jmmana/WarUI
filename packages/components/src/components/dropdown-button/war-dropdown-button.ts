@@ -64,7 +64,8 @@ export function warDropdownButtonDriver(element: WarDropdownButton) {
     },
     labels: () =>
       nodes().map(
-        (node) => node.querySelector('[part="label"]')?.textContent?.trim() ?? '',
+        (node) =>
+          node.querySelector('[part="label"]')?.textContent?.trim() ?? '',
       ),
     async choose(id: string) {
       await this.open();
@@ -163,10 +164,7 @@ export class WarDropdownButton extends WarSplitButton {
   }
 
   /** Registers the element under another prefix, for micro frontends. */
-  static registerAs(
-    prefix: string,
-    registry?: CustomElementRegistry,
-  ): string {
+  static registerAs(prefix: string, registry?: CustomElementRegistry): string {
     return defineWarElement(
       'dropdown-button',
       class extends WarDropdownButton {},
@@ -291,9 +289,7 @@ export class WarDropdownButton extends WarSplitButton {
   }
 
   protected override moreLabel(): string {
-    return (
-      this.messages?.splitMore ?? `More options: ${this.label || 'menu'}`
-    );
+    return this.messages?.splitMore ?? `More options: ${this.label || 'menu'}`;
   }
 
   override async activateItem(item: WarDropdownItem | string): Promise<void> {
@@ -420,9 +416,7 @@ export class WarDropdownButton extends WarSplitButton {
       const icon = node.querySelector<HTMLElement>('[part="icon-cell"]');
       if (item && icon)
         icon.style.color =
-          this.palette[
-            groups.indexOf(item.group ?? '') % this.palette.length
-          ]!;
+          this.palette[groups.indexOf(item.group ?? '') % this.palette.length]!;
     }
   }
 }
