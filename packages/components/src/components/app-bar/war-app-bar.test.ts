@@ -39,7 +39,7 @@ describe('war-app-bar', () => {
     });
     bar.addEventListener('war-action-click', spy);
     bar.addEventListener('war-primary-action', spy);
-    expect($('[part~="badge"]')!.textContent!.trim()).toBe('99+');
+    expect($('[part~="badge"]')!.textContent.trim()).toBe('99+');
     $('[data-id="inbox"]')!.click();
     $('[part="primary-action"]')!.click();
     expect(spy).toHaveBeenCalledTimes(2);

@@ -4,6 +4,7 @@ import type {
   WarAppBarCrumb,
   WarAppBarEntry,
   WarAppBarUser,
+  WarMenuBarItem,
 } from '@warlockcode/warui';
 import {
   defineComponent,
