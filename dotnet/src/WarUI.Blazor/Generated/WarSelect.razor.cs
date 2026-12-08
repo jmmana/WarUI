@@ -8,6 +8,8 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarSelectSearchDetail([property: JsonPropertyName("query")] string Query);
+public sealed record WarSelectLoadDetail([property: JsonPropertyName("query")] string Query, [property: JsonPropertyName("count")] double Count);
 
 public partial class WarSelect : IAsyncDisposable
 {
@@ -35,10 +37,58 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public JsonElement? OptionKey { get; set; }
     [Parameter] public JsonElement? OptionDisabled { get; set; }
     [Parameter] public JsonElement? GroupBy { get; set; }
+    [Parameter] public JsonElement? IsValueEqual { get; set; }
+    [Parameter] public JsonElement? RenderValue { get; set; }
+    [Parameter] public JsonElement? RenderOption { get; set; }
+    [Parameter] public bool? ShowGroupInValue { get; set; }
+    [Parameter] public bool? Clearable { get; set; }
+    [Parameter] public JsonElement? ClearValue { get; set; }
+    [Parameter] public bool? AllowDeselect { get; set; }
+    [Parameter] public JsonElement? Serialize { get; set; }
+    [Parameter] public bool? Searchable { get; set; }
+    [Parameter] public string? MatchMode { get; set; }
+    [Parameter] public bool? CaseSensitive { get; set; }
+    [Parameter] public bool? AccentSensitive { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? SearchFields { get; set; }
+    [Parameter] public double? FuzzyThreshold { get; set; }
+    [Parameter] public JsonElement? Filter { get; set; }
+    [Parameter] public bool? NoHighlight { get; set; }
+    [Parameter] public double? MinQueryLength { get; set; }
+    [Parameter] public double? SearchDebounce { get; set; }
+    [Parameter] public bool? KeepQuery { get; set; }
+    [Parameter] public JsonElement? Loader { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public bool? CacheResults { get; set; }
+    [Parameter] public double? LoadRetries { get; set; }
+    [Parameter] public double? RetryDelay { get; set; }
+    [Parameter] public double? LoadTimeout { get; set; }
+    [Parameter] public JsonElement? ResolveValue { get; set; }
+    [Parameter] public bool? Open { get; set; }
+    [Parameter] public string? Placement { get; set; }
+    [Parameter] public string? PanelWidth { get; set; }
+    [Parameter] public double? PanelOffset { get; set; }
+    [Parameter] public bool? Wrap { get; set; }
+    [Parameter] public double? PageSize { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public string? ValidateOn { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Status { get; set; }
+    [Parameter] public string? LabelPosition { get; set; }
+    [Parameter] public bool? FullWidth { get; set; }
+    [Parameter] public bool? StickyGroups { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpen { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClose { get; set; }
-
+    [Parameter] public EventCallback<WarSelectSearchDetail> OnSearch { get; set; }
+    [Parameter] public EventCallback<WarSelectLoadDetail> OnLoad { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLoadError { get; set; }
+    [Parameter] public RenderFragment? PrefixContent { get; set; }
+    [Parameter] public RenderFragment? SuffixContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -55,6 +105,36 @@ public partial class WarSelect : IAsyncDisposable
         ["readonly"] = Readonly,
         ["required"] = Required,
         ["invalid"] = Invalid,
+        ["show-group-in-value"] = ShowGroupInValue,
+        ["clearable"] = Clearable,
+        ["allow-deselect"] = AllowDeselect,
+        ["searchable"] = Searchable,
+        ["match-mode"] = MatchMode,
+        ["case-sensitive"] = CaseSensitive,
+        ["accent-sensitive"] = AccentSensitive,
+        ["locale"] = Locale,
+        ["fuzzy-threshold"] = FuzzyThreshold,
+        ["no-highlight"] = NoHighlight,
+        ["min-query-length"] = MinQueryLength,
+        ["search-debounce"] = SearchDebounce,
+        ["keep-query"] = KeepQuery,
+        ["loading"] = Loading,
+        ["cache-results"] = CacheResults,
+        ["load-retries"] = LoadRetries,
+        ["retry-delay"] = RetryDelay,
+        ["load-timeout"] = LoadTimeout,
+        ["open"] = Open,
+        ["placement"] = Placement,
+        ["panel-width"] = PanelWidth,
+        ["panel-offset"] = PanelOffset,
+        ["wrap"] = Wrap,
+        ["page-size"] = PageSize,
+        ["validate-on"] = ValidateOn,
+        ["variant"] = Variant,
+        ["status"] = Status,
+        ["label-position"] = LabelPosition,
+        ["full-width"] = FullWidth,
+        ["sticky-groups"] = StickyGroups,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -66,8 +146,14 @@ public partial class WarSelect : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-change"] = nameof(ReceiveOnChange),
+                ["war-before-change"] = nameof(ReceiveOnBeforeChange),
+                ["war-before-open"] = nameof(ReceiveOnBeforeOpen),
                 ["war-open"] = nameof(ReceiveOnOpen),
+                ["war-before-close"] = nameof(ReceiveOnBeforeClose),
                 ["war-close"] = nameof(ReceiveOnClose),
+                ["war-search"] = nameof(ReceiveOnSearch),
+                ["war-load"] = nameof(ReceiveOnLoad),
+                ["war-load-error"] = nameof(ReceiveOnLoadError),
             });
         }
 
@@ -92,6 +178,47 @@ public partial class WarSelect : IAsyncDisposable
             ["optionKey"] = OptionKey,
             ["optionDisabled"] = OptionDisabled,
             ["groupBy"] = GroupBy,
+            ["isValueEqual"] = IsValueEqual,
+            ["renderValue"] = RenderValue,
+            ["renderOption"] = RenderOption,
+            ["showGroupInValue"] = ShowGroupInValue,
+            ["clearable"] = Clearable,
+            ["clearValue"] = ClearValue,
+            ["allowDeselect"] = AllowDeselect,
+            ["serialize"] = Serialize,
+            ["searchable"] = Searchable,
+            ["matchMode"] = MatchMode,
+            ["caseSensitive"] = CaseSensitive,
+            ["accentSensitive"] = AccentSensitive,
+            ["locale"] = Locale,
+            ["searchFields"] = SearchFields,
+            ["fuzzyThreshold"] = FuzzyThreshold,
+            ["filter"] = Filter,
+            ["noHighlight"] = NoHighlight,
+            ["minQueryLength"] = MinQueryLength,
+            ["searchDebounce"] = SearchDebounce,
+            ["keepQuery"] = KeepQuery,
+            ["loader"] = Loader,
+            ["loading"] = Loading,
+            ["cacheResults"] = CacheResults,
+            ["loadRetries"] = LoadRetries,
+            ["retryDelay"] = RetryDelay,
+            ["loadTimeout"] = LoadTimeout,
+            ["resolveValue"] = ResolveValue,
+            ["open"] = Open,
+            ["placement"] = Placement,
+            ["panelWidth"] = PanelWidth,
+            ["panelOffset"] = PanelOffset,
+            ["wrap"] = Wrap,
+            ["pageSize"] = PageSize,
+            ["validators"] = Validators,
+            ["validateOn"] = ValidateOn,
+            ["messages"] = Messages,
+            ["variant"] = Variant,
+            ["status"] = Status,
+            ["labelPosition"] = LabelPosition,
+            ["fullWidth"] = FullWidth,
+            ["stickyGroups"] = StickyGroups,
         });
     }
 
@@ -102,15 +229,51 @@ public partial class WarSelect : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnBeforeChange(JsonElement detail)
+    {
+        await OnBeforeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeOpen(JsonElement detail)
+    {
+        await OnBeforeOpen.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnOpen(JsonElement detail)
     {
         await OnOpen.InvokeAsync(detail);
     }
 
     [JSInvokable]
+    public async Task ReceiveOnBeforeClose(JsonElement detail)
+    {
+        await OnBeforeClose.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnClose(JsonElement detail)
     {
         await OnClose.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSearch(WarSelectSearchDetail detail)
+    {
+        await OnSearch.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLoad(WarSelectLoadDetail detail)
+    {
+        await OnLoad.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLoadError(JsonElement detail)
+    {
+        await OnLoadError.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
