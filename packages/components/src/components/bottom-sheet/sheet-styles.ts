@@ -43,6 +43,17 @@ export const bottomSheetStyles = css`
   :host([contained]) .root {
     position: absolute;
   }
+  .edge {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    touch-action: none;
+    cursor: n-resize;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+  :host([contained]) .edge {
+    position: absolute;
+  }
   .scrim {
     position: absolute;
     inset: 0;

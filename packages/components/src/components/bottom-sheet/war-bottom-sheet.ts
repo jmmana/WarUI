@@ -28,8 +28,10 @@ export type WarBottomSheetState = 'closed' | 'opening' | 'open' | 'closing';
  * `complete`; custom strings are preserved.
  */
 export type WarBottomSheetReason = string;
-export type WarBottomSheetBackdrop = 'dim' | 'blur' | 'transparent' | 'none';
-export type WarBottomSheetVariant = 'default' | 'floating' | 'glass' | 'flush';
+export type WarBottomSheetBackdrop =
+  '' | 'dim' | 'blur' | 'transparent' | 'none';
+export type WarBottomSheetVariant =
+  '' | 'default' | 'floating' | 'glass' | 'flush';
 export type WarBottomSheetRadius = '' | 'none' | 'sm' | 'md' | 'lg' | 'xl';
 export type WarBottomSheetPreset = '' | 'confirm' | 'menu' | 'details';
 
@@ -535,10 +537,10 @@ export class WarBottomSheet extends WarElement {
     this.edgeReveal = false;
     this.edgeSize = 24;
     this.inputProfiles = {};
-    this.variant = 'default';
+    this.variant = '';
     this.radius = '';
     this.theme = 'auto';
-    this.backdrop = 'dim';
+    this.backdrop = '';
     this.flattenOnFullHeight = false;
     this.showHandle = true;
     this.handlePosition = 'inside';
@@ -906,8 +908,42 @@ export class WarBottomSheet extends WarElement {
       if (detent && !detent.disabled && detent.height !== this.lastHeight)
         this.settle(detent);
     }
+    if (changed.has('locale') && this.locale) {
+      this.lang = this.locale;
+      this.dir = /^(ar|he|fa|ur)\b/.test(this.locale) ? 'rtl' : 'ltr';
+    }
     this.syncDialog();
+    this.syncStyles();
     this.syncHooks();
+  }
+
+  /** Custom properties are written through CSSOM, which a strict CSP allows. */
+  private syncStyles(): void {
+    const set = (element: HTMLElement | null, name: string, value: string) => {
+      if (!element) return;
+      if (value) element.style.setProperty(name, value);
+      else element.style.removeProperty(name);
+    };
+    const panel = this.surface;
+    set(panel, '--war-sheet-max-width', this.desktopMaxWidth);
+    set(panel, '--war-sheet-min-width', this.minWidth);
+    set(panel, '--war-sheet-split', this.split ? `${this.splitRatio}fr` : '');
+    const stack = stacks.get(this.ownerDocument) ?? [];
+    const child = stack.includes(this)
+      ? stack[stack.indexOf(this) + 1]
+      : undefined;
+    set(
+      panel,
+      '--war-sheet-displace',
+      child?.displaceParent ? `${Math.min(child.displaceParent, 64)}px` : '',
+    );
+    const body = this.body;
+    set(body, 'overflow-anchor', this.preserveAnchor ? 'none' : '');
+    set(
+      this.renderRoot.querySelector<HTMLElement>('.edge'),
+      'height',
+      `${this.edgeSize}px`,
+    );
   }
 
   // ------------------------------------------------------------------ requests
@@ -2162,9 +2198,18 @@ export class WarBottomSheet extends WarElement {
 
   override render() {
     const config = WarUIConfig.get();
-    const backdrop = enumOr(this.backdrop, BACKDROPS, 'dim');
-    const variant = enumOr(this.variant, VARIANTS, 'default');
-    const radius = enumOr(this.radius, RADII, '');
+    const defaults = config.bottomSheet ?? {};
+    const backdrop = enumOr(
+      this.backdrop || defaults.backdrop,
+      BACKDROPS,
+      'dim',
+    );
+    const variant = enumOr(
+      this.variant || defaults.variant,
+      VARIANTS,
+      'default',
+    );
+    const radius = enumOr(this.radius || defaults.radius, RADII, '');
     const density = this.density || config.density || '';
     const preset = PRESETS[this.preset];
     const active = this.resolved.find((detent) => detent.id === this.snapPoint);
@@ -2191,14 +2236,6 @@ export class WarBottomSheet extends WarElement {
     ]
       .filter(Boolean)
       .join(' ');
-    const style = [
-      this.desktopMaxWidth && `--war-sheet-max-width:${this.desktopMaxWidth}`,
-      this.minWidth && `--war-sheet-min-width:${this.minWidth}`,
-      displace && `--war-sheet-displace:${Math.min(displace, 64)}px`,
-      this.split && `--war-sheet-split:${this.splitRatio}fr`,
-    ]
-      .filter(Boolean)
-      .join(';');
     const closeVisible =
       this.closeButton && (preset?.closeButton ?? true) && this.dismissible;
     const closeStart = this.closeButtonPosition === 'start';
@@ -2268,7 +2305,6 @@ export class WarBottomSheet extends WarElement {
       class="body"
       part="body"
       @scroll=${this.onBodyScroll}
-      style=${this.preserveAnchor ? 'overflow-anchor:none' : nothing}
     >
       ${this.stickyHeader ? nothing : header}
       <div class=${this.split ? 'split' : ''} ?hidden=${peeking}>
@@ -2334,12 +2370,10 @@ export class WarBottomSheet extends WarElement {
       ${
         this.edgeReveal && this.phase === 'closed'
           ? html`<div
+              class="edge"
               part="edge"
               data-edge
               aria-hidden="true"
-              style="position:${
-                this.contained ? 'absolute' : 'fixed'
-              };inset-inline:0;bottom:0;height:${this.edgeSize}px;touch-action:none;cursor:n-resize;background:color-mix(in srgb, currentColor 8%, transparent)"
               @pointerdown=${this.onEdgeDown}
               @pointermove=${this.onEdgeMove}
               @pointerup=${this.onEdgeUp}
@@ -2382,7 +2416,6 @@ export class WarBottomSheet extends WarElement {
           part="panel"
           tabindex="-1"
           lang=${live}
-          style=${style || nothing}
           @pointerdown=${this.onPointerDown}
           @pointermove=${this.onPointerMove}
           @pointerup=${this.onPointerEnd}
