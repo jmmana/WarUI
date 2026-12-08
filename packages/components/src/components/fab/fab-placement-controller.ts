@@ -724,6 +724,6 @@ export class FabPlacement implements ReactiveController {
       y: this.drag.y,
       reason: 'keyboard',
     });
-    this.host.announce('moved');
+    this.host.announceMoved();
   };
 }

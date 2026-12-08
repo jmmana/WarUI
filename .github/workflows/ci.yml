@@ -13,6 +13,10 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# ESLint of the generated wrappers outgrew Node's default heap (exit 134).
+env:
+  NODE_OPTIONS: --max-old-space-size=6144
+
 jobs:
   # Chooses where the work runs. Our own runners (WarlockServer) take the job when at
   # most LIMIT other CI runs are active; otherwise, and for forks, it overflows to the
