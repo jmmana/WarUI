@@ -15,6 +15,7 @@ import {
   type TreeGridOptions,
   type TreeViewRow,
 } from './tree-grid.js';
+import { formatCellText } from './local-data.js';
 import type { CellSpan } from './column-spans.js';
 import type { GridViewOptions } from './view/grid-view.js';
 
@@ -107,6 +108,8 @@ interface TreeInput<TRow extends object> {
   readonly doc: Document;
 }
 
+const plain = (value: unknown): string => formatCellText(value);
+
 const aggregateNames = new Set(['sum', 'avg', 'min', 'max', 'count']);
 
 export function createTreeBinding<TRow extends object>(
@@ -146,15 +149,15 @@ export function createTreeBinding<TRow extends object>(
     ...rest,
     rows: input.rows,
     columns: specs,
-  } as TreeGridOptions<TRow>);
+  });
 
-  let binding: TreeBinding<TRow>;
+  const holder: { binding?: TreeBinding<TRow> } = {};
   const details = input.detail
     ? createDetailPanels<unknown>({
         ...input.detail,
         document: input.doc,
         returnFocus: (id) => focusRow(id, first),
-        onChange: () => binding.refresh(),
+        onChange: () => holder.binding?.refresh(),
       })
     : undefined;
   const lines = (): WarGridTreeLine<TRow>[] =>
@@ -177,13 +180,13 @@ export function createTreeBinding<TRow extends object>(
         line.data === undefined ? undefined : getValue(line.data, first);
       return own === undefined || own === null
         ? kit.getLabel(line.id)
-        : String(own as string);
+        : plain(own);
     }
     if (line.kind !== 'row') return '';
     const raw =
       kit.getAggregates(line.id)[columnId] ??
       (line.data === undefined ? undefined : getValue(line.data, columnId));
-    return raw === undefined || raw === null ? '' : String(raw as string);
+    return raw === undefined || raw === null ? '' : plain(raw);
   };
   const grid = createGrid<WarGridTreeLine<TRow>>({
     batching: 'sync',
@@ -203,7 +206,7 @@ export function createTreeBinding<TRow extends object>(
     () => kit.setSort(grid.getSortModel()),
   );
   let bound = false;
-  binding = {
+  const binding: TreeBinding<TRow> = {
     kit,
     details,
     grid,
@@ -219,6 +222,7 @@ export function createTreeBinding<TRow extends object>(
       kit.on('changed', () => binding.refresh());
     },
   };
+  holder.binding = binding;
   return binding;
 }
 

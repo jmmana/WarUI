@@ -76,6 +76,9 @@ Element, after `defineWarGrid()`:
 | `filterModel`           |                  | Filter text per column id                                                                                                                                                          |
 | `quickFilter`           | `quick-filter`   | Keeps rows where any cell contains the text                                                                                                                                        |
 | `grouping`              |                  | `WarGridGroupingOptions`: group by, display mode, subtotals, grand total, group sort, `columnMenu`, `checkboxes`, `renderGroup`, `texts`. Columns take `aggregate` and `groupable` |
+| `treeData`              |                  | `WarGridTreeOptions`: parent ids or paths, expansion, lazy children, filter mode, selection, aggregates, `checkboxes`, `texts`                                                     |
+| `detail`                |                  | `WarGridDetailOptions`: master-detail panel under a row (`render`, `load`, `height`); works with or without `treeData`                                                             |
+| `treeApi`, `detailApi`  |                  | The `createTreeGrid` kit and the `createDetailPanels` controller while set                                                                                                         |
 | `groupingApi`           |                  | The `createRowGrouping` kit while grouping is on: `expandAll`, `collapseAll`, `setGroupBy`, `setFilter`...                                                                         |
 | `height`                | `height`         | Scrolling area in px, default 400                                                                                                                                                  |
 | `rowHeight`             | `row-height`     | Sets `--war-grid-row-height`                                                                                                                                                       |
@@ -88,7 +91,7 @@ Methods: `refresh()`, `startEditing(rowId, columnId)`, `stopEditing(cancel?)`,
 
 Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
 `war-sort-change`, `war-filter-change`, `war-page-change`, `war-cell-edit`, `war-active-cell-change`, `war-group-change`,
-`war-group-expand-change`, `war-error`.
+`war-group-expand-change`, `war-tree-expand-change`, `war-error`.
 
 In Blazor, `Columns`, `RowData`, `Config` and `FilterModel` are `JsonElement`
 values (`JsonSerializer.SerializeToElement`); functions such as formatters need
@@ -108,7 +111,9 @@ Public tokens: `--war-grid-bg`, `--war-grid-fg`, `--war-grid-line`,
 2. Rebuild `<war-grid>` on the renderer; the docs helper mounts `<war-grid>`. (done)
 3. Declarative filtering, pagination and pinned columns on the element. (done)
    Grouping: done (`grouping`, `groupingApi`; the element owns the kit and the
-   display rows, the grid is rebuilt when the group columns change). Tree rows: next.
+   display rows, the grid is rebuilt when the group columns change). Tree rows and master-detail: done (`treeData`, `detail`, `treeApi`,
+   `detailApi`; they cannot be combined with `grouping`). Pager texts and the
+   filter and pagination examples: next.
 4. Register `<war-grid>` in `@warlockcode/warui` (`components/grid/war-grid`),
    with its types and manifest entry. (done)
 5. Framework wrappers. (done) `WarGrid` in React, Vue and Blazor and

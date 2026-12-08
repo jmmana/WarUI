@@ -6,6 +6,7 @@ import type {
   WarGridCellEditDetail,
   WarGridColumn,
   WarGridConfig,
+  WarGridDetailOptions,
   WarGridErrorDetail,
   WarGridFilterChangeDetail,
   WarGridFilterModel,
@@ -17,6 +18,8 @@ import type {
   WarGridRow,
   WarGridSelectionChangeDetail,
   WarGridSortChangeDetail,
+  WarGridTreeExpandChangeDetail,
+  WarGridTreeOptions,
   WarGridViewOptions,
 } from '@warlockcode/warui';
 import {
@@ -43,6 +46,8 @@ type NativeElement = HTMLElement & {
   filterModel?: WarGridFilterModel;
   quickFilter?: string;
   grouping?: WarGridGroupingOptions | undefined;
+  treeData?: WarGridTreeOptions | undefined;
+  detail?: WarGridDetailOptions | undefined;
   label?: string | undefined;
   theme?: string | undefined;
 };
@@ -78,6 +83,12 @@ export const WarGrid = defineComponent({
     grouping: {
       type: null as unknown as PropType<WarGridGroupingOptions | undefined>,
     },
+    treeData: {
+      type: null as unknown as PropType<WarGridTreeOptions | undefined>,
+    },
+    detail: {
+      type: null as unknown as PropType<WarGridDetailOptions | undefined>,
+    },
     label: { type: null as unknown as PropType<string | undefined> },
     theme: { type: null as unknown as PropType<string | undefined> },
   },
@@ -101,6 +112,8 @@ export const WarGrid = defineComponent({
     'group-expand-change': (
       event: CustomEvent<WarGridGroupExpandChangeDetail>,
     ) => event instanceof CustomEvent,
+    'tree-expand-change': (event: CustomEvent<WarGridTreeExpandChangeDetail>) =>
+      event instanceof CustomEvent,
     error: (event: CustomEvent<WarGridErrorDetail>) =>
       event instanceof CustomEvent,
   },
@@ -130,6 +143,8 @@ export const WarGrid = defineComponent({
         if (props.quickFilter !== undefined)
           node.quickFilter = props.quickFilter;
         if (props.grouping !== undefined) node.grouping = props.grouping;
+        if (props.treeData !== undefined) node.treeData = props.treeData;
+        if (props.detail !== undefined) node.detail = props.detail;
         if (props.label !== undefined) node.label = props.label;
         if (props.theme !== undefined) node.theme = props.theme;
       },
@@ -182,6 +197,11 @@ export const WarGrid = defineComponent({
             event: CustomEvent<WarGridGroupExpandChangeDetail>,
           ) => {
             emit('group-expand-change', event);
+          },
+          'on:war-tree-expand-change': (
+            event: CustomEvent<WarGridTreeExpandChangeDetail>,
+          ) => {
+            emit('tree-expand-change', event);
           },
           'on:war-error': (event: CustomEvent<WarGridErrorDetail>) => {
             emit('error', event);

@@ -7,6 +7,7 @@ import type {
   WarGridCellEditDetail,
   WarGridColumn,
   WarGridConfig,
+  WarGridDetailOptions,
   WarGridErrorDetail,
   WarGridFilterChangeDetail,
   WarGridFilterModel,
@@ -18,6 +19,8 @@ import type {
   WarGridRow,
   WarGridSelectionChangeDetail,
   WarGridSortChangeDetail,
+  WarGridTreeExpandChangeDetail,
+  WarGridTreeOptions,
   WarGridViewOptions,
 } from '@warlockcode/warui';
 import {
@@ -45,6 +48,8 @@ type NativeElement = HTMLElement & {
   filterModel?: WarGridFilterModel;
   quickFilter?: string;
   grouping?: WarGridGroupingOptions | undefined;
+  treeData?: WarGridTreeOptions | undefined;
+  detail?: WarGridDetailOptions | undefined;
   label?: string | undefined;
   theme?: string | undefined;
 };
@@ -66,6 +71,8 @@ export interface WarGridProps extends Omit<
   | 'filterModel'
   | 'quickFilter'
   | 'grouping'
+  | 'treeData'
+  | 'detail'
   | 'label'
   | 'theme'
   | 'onCellClick'
@@ -77,6 +84,7 @@ export interface WarGridProps extends Omit<
   | 'onActiveCellChange'
   | 'onGroupChange'
   | 'onGroupExpandChange'
+  | 'onTreeExpandChange'
   | 'onError'
 > {
   columns?: readonly WarGridColumn[] | undefined;
@@ -94,6 +102,8 @@ export interface WarGridProps extends Omit<
   filterModel?: WarGridFilterModel;
   quickFilter?: string;
   grouping?: WarGridGroupingOptions | undefined;
+  treeData?: WarGridTreeOptions | undefined;
+  detail?: WarGridDetailOptions | undefined;
   label?: string | undefined;
   theme?: string | undefined;
   onCellClick?: (event: CustomEvent<WarGridCellClickDetail>) => void;
@@ -110,6 +120,9 @@ export interface WarGridProps extends Omit<
   onGroupChange?: (event: CustomEvent<WarGridGroupChangeDetail>) => void;
   onGroupExpandChange?: (
     event: CustomEvent<WarGridGroupExpandChangeDetail>,
+  ) => void;
+  onTreeExpandChange?: (
+    event: CustomEvent<WarGridTreeExpandChangeDetail>,
   ) => void;
   onError?: (event: CustomEvent<WarGridErrorDetail>) => void;
 }
@@ -131,6 +144,8 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     filterModel,
     quickFilter,
     grouping,
+    treeData,
+    detail,
     label,
     theme,
     onCellClick,
@@ -142,6 +157,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     onActiveCellChange,
     onGroupChange,
     onGroupExpandChange,
+    onTreeExpandChange,
     onError,
     ...attributes
   },
@@ -168,6 +184,8 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (filterModel !== undefined) node.filterModel = filterModel;
     if (quickFilter !== undefined) node.quickFilter = quickFilter;
     if (grouping !== undefined) node.grouping = grouping;
+    if (treeData !== undefined) node.treeData = treeData;
+    if (detail !== undefined) node.detail = detail;
     if (label !== undefined) node.label = label;
     if (theme !== undefined) node.theme = theme;
     const handleonCellClick = (event: Event) => {
@@ -208,6 +226,10 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
       );
     };
     node.addEventListener('war-group-expand-change', handleonGroupExpandChange);
+    const handleonTreeExpandChange = (event: Event) => {
+      onTreeExpandChange?.(event as CustomEvent<WarGridTreeExpandChangeDetail>);
+    };
+    node.addEventListener('war-tree-expand-change', handleonTreeExpandChange);
     const handleonError = (event: Event) => {
       onError?.(event as CustomEvent<WarGridErrorDetail>);
     };
@@ -227,6 +249,10 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
       node.removeEventListener(
         'war-group-expand-change',
         handleonGroupExpandChange,
+      );
+      node.removeEventListener(
+        'war-tree-expand-change',
+        handleonTreeExpandChange,
       );
       node.removeEventListener('war-error', handleonError);
     };
