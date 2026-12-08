@@ -82,5 +82,24 @@ export const numericStyles = [
       background: transparent;
       padding-inline: 0;
     }
+    .valid {
+      align-self: center;
+      color: var(--war-color-success, currentColor);
+    }
+    .bar {
+      block-size: 4px;
+      margin-block-start: 0.25em;
+      border-radius: var(--war-radius-sm, 4px);
+      background: var(--war-color-border, GrayText);
+      overflow: hidden;
+    }
+    .fill {
+      block-size: 100%;
+      background: var(--war-color-primary, Highlight);
+    }
+    .range {
+      inline-size: 100%;
+      margin: 0.25em 0 0;
+    }
   `,
 ];
