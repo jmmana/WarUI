@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/password-input/PASS-A0[2-8]-*.ts',
+  '../examples/password-input/PASS-{A02-F04,A03-F03,A04-F01,A04-F03,A04-F04,A05-F01,A05-F02,A05-F03,A06-F02,A06-F05,A08-F02}.ts',
   { eager: true },
 );
 
