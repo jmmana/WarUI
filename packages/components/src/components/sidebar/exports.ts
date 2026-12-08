@@ -1,6 +1,16 @@
 export {
   WarSidebar,
+  type WarSidebarChangeDetail,
   type WarSidebarItem,
   type WarSidebarNavigateDetail,
+  type WarSidebarSnapshot,
   type WarSidebarToggleDetail,
 } from './war-sidebar.js';
+export {
+  fromRoutes,
+  fromRows,
+  sanitizeItems,
+  type WarSidebarAction,
+  type WarSidebarRoute,
+  type WarSidebarState,
+} from './sidebar-model.js';
