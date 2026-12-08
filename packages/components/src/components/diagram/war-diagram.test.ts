@@ -1,0 +1,225 @@
+import { afterEach, expect, test } from 'vitest';
+import { createDiagramModel } from '@warlockcode/warui-core';
+import { WarDiagram } from './war-diagram.js';
+
+async function mount(): Promise<WarDiagram> {
+  const element = new WarDiagram();
+  document.body.append(element);
+  await element.updateComplete;
+  return element;
+}
+
+afterEach(() => document.body.replaceChildren());
+
+test('DIAG-A01 renders a labelled, keyboard-focusable diagram with viewport controls', async () => {
+  const element = await mount();
+  const surface = element.shadowRoot?.querySelector('svg');
+  expect(surface?.getAttribute('role')).toBe('application');
+  expect(surface?.getAttribute('tabindex')).toBe('0');
+  expect(surface?.getAttribute('aria-label')).toContain('Diagram');
+  expect(element.shadowRoot?.querySelector('.toolbar button[aria-label="Zoom in"]')).not.toBeNull();
+  expect(element.shadowRoot?.querySelector('.frame')).not.toBeNull();
+});
+
+test('DIAG-A01 exposes pan and anchored zoom operations with change events', async () => {
+  const element = await mount();
+  const changes: unknown[] = [];
+  element.addEventListener('war-viewport-change', (event) => changes.push(event));
+  element.panBy(25, -10);
+  expect(element.viewport).toMatchObject({ x: 25, y: -10 });
+  element.zoomAt(2, 100, 80);
+  expect(element.viewport.zoom).toBe(2);
+  expect(changes).toHaveLength(2);
+});
+
+test('DIAG-A01 toolbar fits content and supports single and multiple node selection', async () => {
+  const element = await mount();
+  element.model = createDiagramModel({
+    nodes: [
+      { id: 'one', type: 'task', x: 40, y: 30, width: 80, height: 40, data: { label: 'One' } },
+      { id: 'two', type: 'task', x: 200, y: 120, width: 80, height: 40, data: { label: 'Two' } },
+    ],
+    connectors: [],
+  });
+  await element.updateComplete;
+  const first = element.shadowRoot?.querySelector('.diagram-node') as SVGGElement;
+  expect(first.getAttribute('role')).toBe('button');
+  expect(first.getAttribute('tabindex')).toBe('0');
+  first.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  expect(element.selectedIds).toEqual(['one']);
+  element.fitToSelection();
+  expect(element.viewport.zoom).toBeGreaterThan(1);
+  const fit = element.shadowRoot?.querySelector('button[aria-label="Fit diagram"]') as HTMLButtonElement;
+  const selectionZoom = element.viewport.zoom;
+  fit.click();
+  expect(element.viewport.zoom).toBeLessThan(selectionZoom);
+});
+
+test('DIAG-A01 supports keyboard panning and zoom shortcuts', async () => {
+  const element = await mount();
+  const surface = element.shadowRoot?.querySelector('svg');
+  surface?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+  expect(element.viewport.x).toBe(-48);
+  surface?.dispatchEvent(new KeyboardEvent('keydown', { key: '+', bubbles: true, cancelable: true }));
+  expect(element.viewport.zoom).toBeCloseTo(1.2);
+});
+
+test('DIAG-A01 panning pointer gestures do not alter the graph model', async () => {
+  const element = await mount();
+  element.addNode({ id: 'node', type: 'task', x: 0, y: 0, width: 40, height: 30 });
+  await element.updateComplete;
+  const surface = element.shadowRoot?.querySelector('svg');
+  surface?.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, button: 0, clientX: 20, clientY: 25, bubbles: true }));
+  surface?.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, clientX: 50, clientY: 55, bubbles: true }));
+  surface?.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, bubbles: true }));
+  expect(element.viewport).toMatchObject({ x: 30, y: 30 });
+  expect(element.model.getNode('node')).toMatchObject({ x: 0, y: 0 });
+});
+
+test('DIAG-A01 supports configurable pan triggers and keyboard-held Space', async () => {
+  const element = await mount();
+  element.panTriggers = ['space-drag'];
+  const surface = element.shadowRoot?.querySelector('svg');
+  surface?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+  surface?.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 2, button: 0, clientX: 10, clientY: 10, bubbles: true }));
+  surface?.dispatchEvent(new PointerEvent('pointermove', { pointerId: 2, clientX: 40, clientY: 20, bubbles: true }));
+  surface?.dispatchEvent(new PointerEvent('pointerup', { pointerId: 2, bubbles: true }));
+  expect(element.viewport).toMatchObject({ x: 30, y: 10 });
+});
+
+test('DIAG-A01 scrollbars, content constraints, and content bounds stay synchronized', async () => {
+  const element = await mount();
+  element.model = createDiagramModel({
+    nodes: [{ id: 'wide', type: 'task', x: -100, y: -50, width: 1600, height: 900 }],
+    connectors: [],
+  });
+  expect(element.getContentBounds()).toEqual({ x: -100, y: -50, width: 1600, height: 900 });
+  const horizontal = element.shadowRoot?.querySelector('input[aria-label="Horizontal scroll"]') as HTMLInputElement;
+  horizontal.value = '100';
+  horizontal.dispatchEvent(new Event('input', { bubbles: true }));
+  expect(element.viewport.x).toBe(100);
+  element.panBoundsMode = 'content';
+  element.panBy(10_000, 10_000);
+  const visible = {
+    x: -element.viewport.x / element.viewport.zoom,
+    y: -element.viewport.y / element.viewport.zoom,
+  };
+  expect(visible.x).toBeGreaterThanOrEqual(-100);
+  expect(visible.y).toBeGreaterThanOrEqual(-50);
+});
+
+test('DIAG-A01 culls offscreen nodes without removing them from keyboard access', async () => {
+  const element = await mount();
+  element.model = createDiagramModel({
+    nodes: [
+      { id: 'near', type: 'task', x: 20, y: 20, width: 40, height: 30 },
+      { id: 'far', type: 'task', x: 5000, y: 5000, width: 40, height: 30 },
+    ],
+    connectors: [],
+  });
+  element.virtualizationEnabled = true;
+  await element.updateComplete;
+  expect(element.shadowRoot?.querySelectorAll('.diagram-node')).toHaveLength(1);
+  expect(element.shadowRoot?.querySelector('[aria-label="Offscreen diagram nodes"] button[aria-label="far"]')).not.toBeNull();
+  expect(element.ensureVisible('far')).toBe(true);
+  expect(element.ensureVisible('missing')).toBe(false);
+});
+
+test('DIAG-A01 coordinate conversion and viewport navigation history are exposed', async () => {
+  const element = await mount();
+  const point = { x: 240, y: 120 };
+  const client = element.modelToClient(point);
+  expect(client).not.toBeNull();
+  expect(element.clientToModel(client!)).toEqual(point);
+  const initial = { ...element.viewport };
+  element.model = createDiagramModel({
+    nodes: [{ id: 'node', type: 'task', x: 2000, y: 900, width: 50, height: 40 }],
+    connectors: [],
+  });
+  await element.updateComplete;
+  expect(element.ensureVisible('node')).toBe(true);
+  expect(element.viewport).not.toEqual(initial);
+  element.fitToContent();
+  expect(element.canNavigateBack).toBe(true);
+  expect(element.navigateBack()).toBe(true);
+  expect(element.navigateForward()).toBe(true);
+  expect(element.navigateForward()).toBe(false);
+});
+
+test('DIAG-A01 bounded canvas clamps dragged nodes and auto-expands page outlines', async () => {
+  const element = await mount();
+  element.canvasMode = 'bounded';
+  element.canvasWidth = 120;
+  element.canvasHeight = 100;
+  element.clampNodesToCanvas = true;
+  element.model = createDiagramModel({
+    nodes: [{ id: 'movable', type: 'task', x: 10, y: 10, width: 30, height: 20 }],
+    connectors: [],
+  });
+  await element.updateComplete;
+  const surface = element.shadowRoot?.querySelector('svg') as SVGSVGElement;
+  surface.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 480, right: 800, bottom: 480, x: 0, y: 0, toJSON: () => ({}) });
+  const node = element.shadowRoot?.querySelector('.diagram-node') as SVGGElement;
+  node.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 8, button: 0, clientX: 20, clientY: 20, bubbles: true }));
+  surface.dispatchEvent(new PointerEvent('pointermove', { pointerId: 8, clientX: 200, clientY: 200, bubbles: true }));
+  surface.dispatchEvent(new PointerEvent('pointerup', { pointerId: 8, bubbles: true }));
+  expect(element.model.getNode('movable')).toMatchObject({ x: 90, y: 80 });
+
+  element.autoExpandPages = true;
+  element.pageWidth = 600;
+  element.pageHeight = 400;
+  element.canvasWidth = 600;
+  element.canvasHeight = 400;
+  element.model.addNode({ id: 'far', type: 'task', x: 1000, y: 20, width: 40, height: 30 });
+  await element.updateComplete;
+  expect(element.shadowRoot?.querySelectorAll('.page')).toHaveLength(2);
+});
+
+test('DIAG-A01 minimap navigation recentres the viewport on a selected graph region', async () => {
+  const element = await mount();
+  element.model = createDiagramModel({
+    nodes: [{ id: 'far', type: 'task', x: 700, y: 300, width: 40, height: 30 }],
+    connectors: [],
+  });
+  element.showMinimap = true;
+  await element.updateComplete;
+  const minimap = element.shadowRoot?.querySelector('.minimap svg') as SVGSVGElement;
+  minimap.getBoundingClientRect = () => ({ left: 0, top: 0, width: 160, height: 96, right: 160, bottom: 96, x: 0, y: 0, toJSON: () => ({}) });
+  minimap.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 4, button: 0, clientX: 145, clientY: 48, bubbles: true }));
+  expect(element.viewport.x).toBeLessThan(0);
+  expect(element.canNavigateBack).toBe(true);
+});
+
+test('DIAG-A01 edge auto-pan keeps a dragged node under the pointer', async () => {
+  const element = await mount();
+  element.autoPanEnabled = true;
+  element.model = createDiagramModel({
+    nodes: [{ id: 'drag', type: 'task', x: 20, y: 20, width: 60, height: 40 }],
+    connectors: [],
+  });
+  await element.updateComplete;
+  const surface = element.shadowRoot?.querySelector('svg') as SVGSVGElement;
+  surface.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 480, right: 800, bottom: 480, x: 0, y: 0, toJSON: () => ({}) });
+  const node = element.shadowRoot?.querySelector('.diagram-node') as SVGGElement;
+  node.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, button: 0, clientX: 30, clientY: 30, bubbles: true }));
+  surface.dispatchEvent(new PointerEvent('pointermove', { pointerId: 9, clientX: 795, clientY: 470, bubbles: true }));
+  surface.dispatchEvent(new PointerEvent('pointerup', { pointerId: 9, bubbles: true }));
+  expect(element.viewport.x).toBeLessThan(0);
+  expect(element.model.getNode('drag')?.x).toBeGreaterThan(700);
+});
+
+test('DIAG-A01 touch pinch zooms around the midpoint and reduced motion suppresses fit animation', async () => {
+  const element = await mount();
+  element.motionPolicy = 'never';
+  const surface = element.shadowRoot?.querySelector('svg') as SVGSVGElement;
+  surface.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 480, right: 800, bottom: 480, x: 0, y: 0, toJSON: () => ({}) });
+  surface.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 11, pointerType: 'touch', button: 0, clientX: 100, clientY: 100, bubbles: true }));
+  surface.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 12, pointerType: 'touch', button: 0, clientX: 200, clientY: 100, bubbles: true }));
+  surface.dispatchEvent(new PointerEvent('pointermove', { pointerId: 12, pointerType: 'touch', clientX: 250, clientY: 100, bubbles: true }));
+  expect(element.viewport.zoom).toBeCloseTo(1.5);
+  expect(element.viewport.x).toBeCloseTo(-50);
+  element.model = createDiagramModel({ nodes: [{ id: 'one', type: 'task', x: 20, y: 20, width: 50, height: 30 }], connectors: [] });
+  element.fitToContent();
+  await element.updateComplete;
+  expect(element.shadowRoot?.querySelector('.viewport-group')?.classList.contains('animate')).toBe(false);
+});
