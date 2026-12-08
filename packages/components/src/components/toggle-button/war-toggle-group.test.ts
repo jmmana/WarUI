@@ -145,3 +145,24 @@ test('TOGG-A03-F12 dynamically added buttons join and removed ones leave', async
   expect(g.buttons).toHaveLength(3);
   expect(g.summary().totalCount).toBe(3);
 });
+
+test('an exclusive filter can switch back to an option marked `pressed`', async () => {
+  const { g, b } = await group({ exclusive: '', 'allow-empty': 'false' }, [
+    'all',
+    'open',
+  ]);
+  b[0]!.setAttribute('pressed', '');
+  await b[0]!.updateComplete;
+  b[1]!.click();
+  await b[1]!.updateComplete;
+  b[0]!.click();
+  expect(g.getSelectedValues()).toEqual(['all']);
+});
+
+test('the spoken state stays visually hidden', () => {
+  const sheets = WarToggleButton.elementStyles.map((s) =>
+    'cssText' in s ? s.cssText : '',
+  );
+  expect(sheets.join('')).toMatch(/\.sr\s*\{[^}]*clip-path/);
+  expect(sheets.some((s) => s.startsWith('undefined'))).toBe(false);
+});

@@ -469,7 +469,7 @@ export class WarToggleButton extends WarElement {
         background: currentColor;
       }
       [part='indicator'][data-kind='check']::before {
-        content: '\2713';
+        content: '\\2713';
       }
       ${toneStyles('toggle-button')}
       ${visualStyles()}
@@ -893,7 +893,9 @@ export class WarToggleButton extends WarElement {
       event.preventDefault();
       return;
     }
-    if (!this.controlled) this.write(next);
+    // An exclusive group owns the selection, as it already does when releasing the others.
+    if (!this.controlled || this.closest('war-toggle-group[exclusive]'))
+      this.write(next);
     if (this.pressedState !== previous) {
       this.interacted = true;
       this.isDirty = true;
