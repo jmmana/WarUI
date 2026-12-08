@@ -68,6 +68,11 @@ for (const entry of examples) {
   list.push(entry);
   examplesByComponent.set(entry.component, list);
 }
+// The menu and previous/next follow the feature numbers, not the titles.
+for (const list of examplesByComponent.values())
+  list.sort((a, b) =>
+    a.featureId.localeCompare(b.featureId, 'en', { numeric: true }),
+  );
 
 export const shippedGrid = new Set(
   (examplesByComponent.get('grid') ?? []).map((entry) => entry.featureId),
