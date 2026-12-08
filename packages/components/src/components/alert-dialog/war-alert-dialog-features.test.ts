@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { alertDialogStyles } from './alert-dialog-styles.js';
 import type { WarModal } from '../modal/war-modal.js';
 import {
   createAlertDialogController,
@@ -581,5 +582,15 @@ describe('war-alert-dialog features', () => {
     expect(controller.getState().outcome).toBe('confirm');
     expect(seen.at(0)).toBe(false);
     expect(seen.at(-1)).toBe(false);
+  });
+
+  it('ALERT-A05-F06, F07, F08, F10, F11, A06-F01 ships the style rules', () => {
+    const css = alertDialogStyles.cssText;
+    expect(css).toContain('button:focus-visible');
+    expect(css).toContain('forced-colors: active');
+    expect(css).toContain('prefers-reduced-motion: reduce');
+    expect(css).toContain('--war-alert-dialog-target, 2.75rem');
+    expect(css).toContain('flex-wrap: wrap');
+    expect(css).toContain('--war-alert-dialog-accent');
   });
 });

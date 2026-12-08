@@ -822,7 +822,7 @@ export class WarAlertDialog extends WarElement {
     return id
       ? id
           .split(' ')
-          .map((one) => root.getElementById(one)?.textContent?.trim() ?? '')
+          .map((one) => root.getElementById?.(one)?.textContent?.trim() ?? '')
           .join(' ')
           .trim()
       : '';
