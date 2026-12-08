@@ -49,6 +49,7 @@ export class Page {
 type El = HTMLElement & {
   rowData: Record<string, unknown>[] | undefined;
   selectionMode: string;
+  config?: { getRowId: (row: Record<string, unknown>) => string };
   api?: { setSelection: (ids: readonly string[]) => void } | undefined;
 };
 
@@ -120,6 +121,8 @@ export default {
     const tag = defineWarGrid();
     const el = doc.createElement(tag) as El;
     el.selectionMode = 'multiple';
+    // Row identity, so the parent can select rows by id through the API.
+    el.config = { getRowId: (row) => String(row['id']) };
 
     let rows = initialRows.map((row) => ({ ...row }));
     el.rowData = rows as unknown as Record<string, unknown>[];

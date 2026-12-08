@@ -10,12 +10,12 @@ The reference for the look and feel is the UI-Grid tutorial layout ("Demo" with
 The helper lives in `apps/docs/src/examples/grid/_demo/` and is not an example
 itself (the portal only loads `examples/<component>/*.ts`, one level deep).
 
-| File        | What it gives you                                                                                                               |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `index.ts`  | `mountGridDemo(target, options)`, `createPeopleGrid(count, options)` and re-exports                                             |
-| `people.ts` | `createPeople(count = 500, seed)`: deterministic people rows; `peopleColumns`; `peopleEditable`                                 |
-| `view.ts`   | `mountGridView(container, grid, options)`: the grid renderer on its own, for pages that need two grids                          |
-| `styles.ts` | Styles of the chrome around the grid (status bar, toolbar, panel). The grid's own styles ship with the package (`wg-*` classes) |
+| File        | What it gives you                                                                                                                                                                  |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`  | `mountGridDemo(target, options)`, `createPeopleGrid(count, options)` and re-exports                                                                                                |
+| `people.ts` | `createPeople(count = 500, seed)`: deterministic people rows; `peopleColumns`; `peopleEditable`                                                                                    |
+| `view.ts`   | `mountGridView(container, grid, options)`: creates the published `<war-grid>` element from `@warlockcode/warui-core` and hands it the grid. The docs have no renderer of their own |
+| `styles.ts` | Styles of the chrome around the grid (status bar, toolbar, panel). The grid's own styles ship with the package (`wg-*` classes, `--war-grid-*` tokens)                             |
 
 ## Recipe
 
