@@ -474,7 +474,7 @@ export abstract class SelectAvailability extends SelectValue {
             isRecord(first) && 'value' in first ? first.value : first;
           this.setValue(this.multiple ? [value] : value);
         }
-        this.emit('dependency-change', { parent, count: options.length });
+        this.emitLate('dependency-change', { parent, count: options.length });
       }
     };
     if (this.waitingForParent) return done([]);
@@ -487,8 +487,17 @@ export abstract class SelectAvailability extends SelectValue {
       if (run !== this.parentRun) return;
       this.pending = false;
       this.loadFailed = true;
-      this.emit('load-error', { query: '', error });
+      this.emitLate('load-error', { query: '', error });
     });
+  }
+
+  /**
+   * Announces an answer that may arrive late. A select that has left the page
+   * keeps the state but stays silent: nobody can hear it, and its document may
+   * already be gone.
+   */
+  private emitLate(name: string, detail: object): void {
+    if (this.isConnected) this.emit(name, detail);
   }
 
   protected retryChildren(): void {
@@ -505,7 +514,7 @@ export abstract class SelectAvailability extends SelectValue {
         this.resolved_ = result;
         this.resolvedAt = Date.now();
         this.checkingAvailability = false;
-        this.emit('availability-resolved', { count: result.size });
+        this.emitLate('availability-resolved', { count: result.size });
       },
       () => (this.checkingAvailability = false),
     );
