@@ -242,7 +242,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarPopover | Overlays & Dialogs | [#2197](https://github.com/jmmana/warui/issues/2197) | 132 | 118 | █████████░ 89.4% |
 | WarTooltip | Overlays & Dialogs | [#91](https://github.com/jmmana/warui/issues/91) | 132 | 132 | ██████████ 100.0% |
 | WarDropdown | Overlays & Dialogs | [#1936](https://github.com/jmmana/warui/issues/1936) | 132 | 118 | █████████░ 89.4% |
-| WarLightbox | Overlays & Dialogs | [#2068](https://github.com/jmmana/warui/issues/2068) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarLightbox | Overlays & Dialogs | [#2068](https://github.com/jmmana/warui/issues/2068) | 132 | 128 | ██████████ 97.0% |
 | WarBottomSheet | Overlays & Dialogs | [#1832](https://github.com/jmmana/warui/issues/1832) | 132 | 131 | ██████████ 99.2% |
 | WarBackdrop | Overlays & Dialogs | [#2479](https://github.com/jmmana/warui/issues/2479) | 108 | 108 | ██████████ 100.0% |
 | WarAlert | Feedback & Indicators | [#1688](https://github.com/jmmana/warui/issues/1688) | 132 | 132 | ██████████ 100.0% |
