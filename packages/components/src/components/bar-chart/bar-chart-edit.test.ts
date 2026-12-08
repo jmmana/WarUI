@@ -11,8 +11,10 @@ const sales = (c: WarBarChart) =>
 const months = (c: WarBarChart) =>
   (c.data as { month: string }[]).map((d) => d.month);
 const events = (target: Element, name: string) => {
-  const seen = vi.fn();
-  target.addEventListener(name, (e) => seen((e as CustomEvent).detail));
+  const seen = vi.fn<(detail: unknown) => void>();
+  target.addEventListener(name, (e) =>
+    seen((e as CustomEvent<unknown>).detail),
+  );
   return seen;
 };
 const key = (

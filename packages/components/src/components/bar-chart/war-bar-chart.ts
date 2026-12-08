@@ -356,7 +356,7 @@ export class WarBarChart extends WarElement {
         : undefined);
     if (!wait) return super.scheduleUpdate();
     return wait.then(() => {
-      if (this.isUpdatePending) super.scheduleUpdate();
+      if (this.isUpdatePending) void super.scheduleUpdate();
     });
   }
 

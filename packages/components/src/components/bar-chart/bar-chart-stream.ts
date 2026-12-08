@@ -549,9 +549,9 @@ export class StreamController {
     void (async () => {
       try {
         while (live) {
-          const { value, done } = await iterator.next();
-          if (done) break;
-          push(value);
+          const step: IteratorResult<unknown> = await iterator.next();
+          if (step.done) break;
+          push(step.value);
         }
         if (live) this.host.emit('source-ended', {});
       } catch (error) {
@@ -617,7 +617,7 @@ export class StreamController {
       x=${place.endsWith('left') ? plot.x + 8 : plot.x + plot.width - 8}
       y=${place.startsWith('top') ? plot.y + 28 : plot.y + plot.height - 10}
       text-anchor=${place.endsWith('left') ? 'start' : 'end'}>${
-        label.formatter?.(this.period) ?? String(this.period)
+        label.formatter?.(this.period) ?? `${this.period as string}`
       }</text>`;
   }
 

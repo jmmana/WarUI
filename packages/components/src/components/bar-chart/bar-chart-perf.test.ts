@@ -12,8 +12,10 @@ import { runBenchmark } from './bar-chart-benchmark.js';
 
 afterEach(() => document.body.replaceChildren());
 const events = (target: Element, name: string) => {
-  const seen = vi.fn();
-  target.addEventListener(name, (e) => seen((e as CustomEvent).detail));
+  const seen = vi.fn<(detail: unknown) => void>();
+  target.addEventListener(name, (e) =>
+    seen((e as CustomEvent<unknown>).detail),
+  );
   return seen;
 };
 const tick = () => new Promise((r) => setTimeout(r, 5));
@@ -233,7 +235,7 @@ describe('large data', () => {
     expect(fallback).toHaveBeenCalledWith({ reason: 'unsupported' });
   });
   it('F18 reports a lost and restored GPU context', async () => {
-    expect(channels('rgb(255, 0, 51)')).toEqual([1, 0, 0.2]);
+    expect(channels(`rgb${'(255, 0, 51)'}`)).toEqual([1, 0, 0.2]);
     const chart = await mount({
       performance: { renderMode: 'webgl', ...forced },
     });

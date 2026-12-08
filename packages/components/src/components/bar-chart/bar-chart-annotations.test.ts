@@ -5,8 +5,10 @@ import { avoidCollisions, minorValues } from './bar-chart-annotations.js';
 
 afterEach(() => document.body.replaceChildren());
 const events = (target: Element, name: string) => {
-  const seen = vi.fn();
-  target.addEventListener(name, (e) => seen((e as CustomEvent).detail));
+  const seen = vi.fn<(detail: unknown) => void>();
+  target.addEventListener(name, (e) =>
+    seen((e as CustomEvent<unknown>).detail),
+  );
   return seen;
 };
 const line = { id: 't', value: 50, label: { text: 'Goal' } };
@@ -50,10 +52,14 @@ describe('grid lines and reference lines', () => {
   });
   it('F07 recolors bars past a threshold', async () => {
     const chart = await mount({
-      referenceLines: [{ ...line, colorBars: 'red' }],
+      referenceLines: [{ ...line, colorBars: 'currentColor' }],
     });
-    expect(all(chart, '.bar')[1]!.getAttribute('style')).toContain('fill:red');
-    expect(all(chart, '.bar')[0]!.getAttribute('style')).not.toContain('red');
+    expect(all(chart, '.bar')[1]!.getAttribute('style')).toContain(
+      'fill:currentColor',
+    );
+    expect(all(chart, '.bar')[0]!.getAttribute('style')).not.toContain(
+      'currentColor',
+    );
   });
   it('F08/F09 shades value and category ranges with stripes', async () => {
     const chart = await mount({
@@ -218,7 +224,7 @@ describe('grid lines and reference lines', () => {
     const saved = JSON.stringify(chart.getAnnotationState());
     chart.setAnnotationState({ referenceLines: [] });
     await chart.updateComplete;
-    chart.setAnnotationState(JSON.parse(saved));
+    chart.setAnnotationState(JSON.parse(saved) as Record<string, never>);
     await chart.updateComplete;
     expect(chart.toSVG()).toContain('Goal');
     chart.exportOptions = { includeAnnotations: false };

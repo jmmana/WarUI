@@ -101,7 +101,7 @@ describe('animation', () => {
     chart.data = [...(chart.data as unknown[])].reverse();
     await chart.updateComplete;
     expect(all(chart, '.bar')[2]).toBe(first);
-    const seen = vi.fn();
+    const seen = vi.fn<(detail: unknown) => void>();
     chart.addEventListener('war-animation-degrade', seen);
     chart.animation = { threshold: 1 };
     await chart.updateComplete;

@@ -146,8 +146,10 @@ export class EditController {
     if (this.options.announcements === false) return;
     const text = this.options.announcementTemplates?.[key] ?? templates[key];
     this.host.announce(
-      text.replace(/\{(\w+)\}/g, (_, name: string) =>
-        String((values as Record<string, unknown>)[name] ?? ''),
+      text.replace(
+        /\{(\w+)\}/g,
+        (_, name: string) =>
+          `${(values as Record<string, string | number>)[name] ?? ''}`,
       ),
     );
   }

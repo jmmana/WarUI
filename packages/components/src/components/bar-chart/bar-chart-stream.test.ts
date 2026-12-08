@@ -19,8 +19,10 @@ afterEach(() => {
   vi.useRealTimers();
 });
 const events = (target: Element, name: string) => {
-  const seen = vi.fn();
-  target.addEventListener(name, (e) => seen((e as CustomEvent).detail));
+  const seen = vi.fn<(detail: unknown) => void>();
+  target.addEventListener(name, (e) =>
+    seen((e as CustomEvent<unknown>).detail),
+  );
   return seen;
 };
 const names = (c: WarBarChart) =>
@@ -246,7 +248,7 @@ describe('live data', () => {
     const ended = events(chart, 'war-source-ended');
     chart.streaming = {
       source: (async function* () {
-        yield { month: 'y', sales: 2 };
+        yield await Promise.resolve({ month: 'y', sales: 2 });
       })(),
     };
     await chart.updateComplete;
@@ -302,7 +304,7 @@ describe('live data', () => {
     await chart.updateComplete;
     expect(texts(chart, '[role=status]')).toEqual(['Jan now leads']);
   });
-  it('F24 orders, merges and drops late records', async () => {
+  it('F24 orders, merges and drops late records', () => {
     const options = {
       ordering: 'timestamp' as const,
       duplicatePolicy: 'sum' as const,
