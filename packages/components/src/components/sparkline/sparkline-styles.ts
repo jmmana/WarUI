@@ -137,6 +137,8 @@ export const sparklineStyles = css`
     );
     color: var(--war-sparkline-tooltip-color, var(--war-color-on-surface));
     font-size: 0.75rem;
+  }
+  .tip {
     white-space: pre;
     unicode-bidi: plaintext;
   }

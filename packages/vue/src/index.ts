@@ -22,3 +22,4 @@ export {
 export { WarFileUploader } from './generated/WarFileUploader.js';
 export { WarDrawer } from './generated/WarDrawer.js';
 export { WarResultPage } from './generated/WarResultPage.js';
+export { WarSparkline } from './generated/WarSparkline.js';

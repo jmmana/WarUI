@@ -348,7 +348,7 @@ export const f09 = spark({
   title: 'Server rendering and static SVG',
   expected:
     'The left chart is a plain SVG string from sparklineToSVG (no scripts); hydrating puts the element in the same box.',
-  controls: [check('hydrate', 'Hydrate')],
+  controls: [check('hydrate', 'Hydrate', true)],
   setup({ element, add, doc, target, values, panel }) {
     element.remove();
     const server = doc.createElement('div');

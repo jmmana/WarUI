@@ -1862,7 +1862,7 @@ export class WarSparkline extends WarElement {
     this.resume();
   }
 
-  private onMove(event: PointerEvent): void {
+  private readonly onMove = (event: PointerEvent): void => {
     const touch = event.pointerType === 'touch';
     if (!this.triggers(touch ? 'tap' : 'hover')) return;
     if (
@@ -1872,18 +1872,18 @@ export class WarSparkline extends WarElement {
       return;
     this.engage();
     this.setActive(this.nearest(event), touch ? 'touch' : 'pointer');
-  }
+  };
 
-  private onDown(event: PointerEvent): void {
+  private readonly onDown = (event: PointerEvent): void => {
     if (event.pointerType !== 'touch' || !this.triggers('tap')) return;
     const plot = event.currentTarget as HTMLElement;
     plot.setPointerCapture?.(event.pointerId);
     plot.classList.add('scrubbing');
     this.engage();
     this.setActive(this.nearest(event), 'touch');
-  }
+  };
 
-  private onUp(event: PointerEvent): void {
+  private readonly onUp = (event: PointerEvent): void => {
     if (event.pointerType !== 'touch') return;
     (event.currentTarget as HTMLElement).classList.remove('scrubbing');
     this.interacting = false;
@@ -1894,9 +1894,9 @@ export class WarSparkline extends WarElement {
         () => this.setActive(-1, 'touch'),
         this.tooltipDismiss || 1500,
       );
-  }
+  };
 
-  private onClick(event: MouseEvent): void {
+  private readonly onClick = (event: MouseEvent): void => {
     if (!this.interactive) return;
     const index = this.nearest(event);
     const plot = this.renderRoot.querySelector('[part="plot"]')!;
@@ -1908,7 +1908,7 @@ export class WarSparkline extends WarElement {
     if (!at || !detail || Math.abs(at.x - x) > reach)
       this.emit('background-click', null);
     else this.emit<WarSparklinePointDetail>('point-click', detail);
-  }
+  };
 
   private onKey(event: KeyboardEvent): void {
     if (!this.interactive || !this.focusable || event.defaultPrevented) return;
@@ -1990,7 +1990,7 @@ export class WarSparkline extends WarElement {
       ...(this.numberingSystem
         ? { numberingSystem: this.numberingSystem }
         : {}),
-    } as Intl.NumberFormatOptions).format(count);
+    }).format(count);
   }
 
   /** Replaces texts, for example after a language pack was loaded. */
@@ -2203,10 +2203,7 @@ export class WarSparkline extends WarElement {
     ];
     if (dataKeys.some((key) => changed.has(key as keyof WarSparkline))) {
       // A worker result belongs to the data that produced it.
-      if (!(
-        changed.has('data' as keyof WarSparkline) &&
-        changed.get('data' as keyof WarSparkline) === undefined
-      )) {
+      if (!(changed.has('data') && changed.get('data') === undefined)) {
         this.cancel();
         this.workerPoints.clear();
       }
@@ -2222,11 +2219,7 @@ export class WarSparkline extends WarElement {
     if (has('group')) this.joinGroup();
     if (has('dataSource')) this.subscribeSource();
     if (has('paused')) this.resume();
-    if (
-      has('theme') &&
-      changed.get('theme' as keyof WarSparkline) !== undefined
-    )
-      this.themeChanged();
+    if (has('theme') && changed.get('theme') !== undefined) this.themeChanged();
     this.applyTokens();
     const interactive = this.interactive && this.focusable && !this.decorative;
     if (interactive && !this.hasAttribute('tabindex')) {
@@ -2383,7 +2376,7 @@ export class WarSparkline extends WarElement {
     if (!info) return nothing;
     const direction = this.trendDirection(info.delta);
     const set = this.trendSymbols ?? SYMBOLS[this.symbolSet] ?? SYMBOLS.arrows;
-    let symbol = set[direction === 'up' ? 0 : direction === 'down' ? 1 : 2]!;
+    let symbol = set[direction === 'up' ? 0 : direction === 'down' ? 1 : 2];
     if (this.direction === 'rtl')
       symbol = symbol.replace(/[▶↗↘→]/, (c) =>
         c === '▶' ? '◀' : c === '↗' ? '↖' : c === '↘' ? '↙' : '←',
@@ -2566,7 +2559,8 @@ export class WarSparkline extends WarElement {
       ${
         this.tip
           ? html`<div part="tooltip" role="tooltip">
-              ${this.tip.text}<slot name="tooltip"></slot>
+              <span class="tip">${this.tip.text}</span
+              ><slot name="tooltip"></slot>
             </div>`
           : nothing
       }

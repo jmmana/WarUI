@@ -75,7 +75,7 @@ export function readPoints(
       const text = record[labelField];
       if (typeof text === 'string') label = text;
       else if (x === null && typeof record[xField] === 'string')
-        label = record[xField] as string;
+        label = record[xField];
     } else y = finite(raw);
     return { index, x: x ?? index, y, label, raw };
   });
