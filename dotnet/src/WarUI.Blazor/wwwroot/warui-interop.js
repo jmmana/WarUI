@@ -2,10 +2,16 @@ import './warui.mjs';
 
 const subscriptions = new WeakMap();
 
-export function attach(element, receiver, events) {
+export function attach(element, receiver, events, models = {}) {
   detach(element);
-  const listeners = Object.entries(events).map(([name, method]) => {
+  const bindings = [
+    ...Object.entries(events).map((entry) => [...entry, false]),
+    ...Object.entries(models).map((entry) => [...entry, true]),
+  ];
+  const listeners = bindings.map(([name, method, model]) => {
     const listener = (event) => {
+      // A two-way binding ignores nested elements and cancelled changes.
+      if (model && (event.target !== element || event.defaultPrevented)) return;
       void receiver.invokeMethodAsync(method, event.detail).catch((error) => {
         if (subscriptions.get(element) === listeners) console.error(error);
       });

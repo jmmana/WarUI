@@ -1,0 +1,96 @@
+import { html, nothing } from 'lit';
+
+export interface Chip {
+  value: unknown;
+  option: unknown;
+  label: string;
+  locked: boolean;
+}
+
+export interface ChipSettings {
+  chips: readonly Chip[];
+  /** Chips shown before collapsing into `+N`; 0 shows all. */
+  max: number;
+  expanded: boolean;
+  readonly: boolean;
+  rtl: boolean;
+  removeLabel: (label: string) => string;
+  moreLabel: (count: number) => string;
+  render: ((option: unknown, label: string) => unknown) | undefined;
+  remove: (value: unknown, source: 'pointer' | 'keyboard') => void;
+  expand: () => void;
+  focusTrigger: () => void;
+}
+
+/** Arrows walk the chips, Delete and Backspace remove the focused one. */
+function onKey(event: KeyboardEvent, chip: Chip, settings: ChipSettings) {
+  const button = event.currentTarget as HTMLElement;
+  const buttons = [
+    ...(button.getRootNode() as ShadowRoot).querySelectorAll<HTMLElement>(
+      '[part=tag-remove]',
+    ),
+  ];
+  const at = buttons.indexOf(button);
+  const back = settings.rtl ? 'ArrowRight' : 'ArrowLeft';
+  const forward = settings.rtl ? 'ArrowLeft' : 'ArrowRight';
+  if (event.key === back) buttons[at - 1]?.focus();
+  else if (event.key === forward) {
+    if (buttons[at + 1]) buttons[at + 1]!.focus();
+    else settings.focusTrigger();
+  } else if (event.key === 'Delete' || event.key === 'Backspace') {
+    const next = buttons[at + 1] ?? buttons[at - 1];
+    settings.remove(chip.value, 'keyboard');
+    if (next) next.focus();
+    else settings.focusTrigger();
+  } else return;
+  event.preventDefault();
+}
+
+export function renderChips(settings: ChipSettings) {
+  const { chips, max, expanded, readonly } = settings;
+  const shown = max > 0 && !expanded ? chips.slice(0, max) : chips;
+  const hidden = chips.length - shown.length;
+  return html`<span part="tags" role="list">
+    ${shown.map(
+      (chip) =>
+        html`<span part="tag" role="listitem" title=${chip.label}>
+          <span class="tag-text" dir="auto"
+            >${
+              settings.render
+                ? settings.render(chip.option, chip.label)
+                : chip.label
+            }</span
+          >
+          ${
+            readonly || chip.locked
+              ? nothing
+              : html`<button
+                  part="tag-remove"
+                  type="button"
+                  aria-label=${settings.removeLabel(chip.label)}
+                  @click=${() => settings.remove(chip.value, 'pointer')}
+                  @keydown=${(event: KeyboardEvent) =>
+                    onKey(event, chip, settings)}
+                >
+                  ×
+                </button>`
+          }
+        </span>`,
+    )}
+    ${
+      hidden
+        ? html`<button
+            part="more"
+            type="button"
+            title=${chips
+              .slice(max)
+              .map((chip) => chip.label)
+              .join(', ')}
+            @click=${settings.expand}
+          >
+            ${settings.moreLabel(hidden)}
+          </button>`
+        : nothing
+    }
+  </span>`;
+}

@@ -153,24 +153,22 @@ export class WarToggleButton implements ControlValueAccessor {
   readonly respectReducedMotion = input<boolean>();
   readonly pressed = input<boolean>();
   readonly value = input<string>();
-  readonly input =
-    output<
-      CustomEvent<{
-        pressed: boolean;
-        previousPressed: boolean;
-        value: string;
-        source: 'pointer' | 'keyboard' | 'programmatic';
-      }>
-    >();
-  readonly change =
-    output<
-      CustomEvent<{
-        pressed: boolean;
-        previousPressed: boolean;
-        value: string;
-        source: 'pointer' | 'keyboard' | 'programmatic';
-      }>
-    >();
+  readonly input = output<
+    CustomEvent<{
+      pressed: boolean;
+      previousPressed: boolean;
+      value: string;
+      source: 'pointer' | 'keyboard' | 'programmatic';
+    }>
+  >();
+  readonly change = output<
+    CustomEvent<{
+      pressed: boolean;
+      previousPressed: boolean;
+      value: string;
+      source: 'pointer' | 'keyboard' | 'programmatic';
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 

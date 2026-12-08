@@ -1411,15 +1411,14 @@ export class WarTextArea implements ControlValueAccessor {
   readonly fixedLocale = input<string>();
   readonly diagnosticsPanel = input<boolean>();
   readonly featureLoader = input<(feature: string) => Promise<unknown>>();
-  readonly change =
-    output<
-      CustomEvent<{
-        value: string;
-        previousValue: string;
-        programmatic: boolean;
-        source: string;
-      }>
-    >();
+  readonly change = output<
+    CustomEvent<{
+      value: string;
+      previousValue: string;
+      programmatic: boolean;
+      source: string;
+    }>
+  >();
   readonly textAreaClear = output<CustomEvent<unknown>>();
   readonly textAreaCopy = output<CustomEvent<unknown>>();
   readonly textAreaFullscreen = output<CustomEvent<unknown>>();

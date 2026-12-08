@@ -528,6 +528,27 @@ const features: Record<string, Feature> = {
     'The host reflects data-state for styling.',
     { collapsible: true },
   ),
+  'A08-F07': {
+    ...two(
+      'Brand theming kit',
+      'A brand colour becomes sidebar tokens with contrast results.',
+      {},
+    ),
+    setup(element, target) {
+      const picker = target.ownerDocument.createElement('input');
+      picker.type = 'color';
+      picker.setAttribute('aria-label', 'Brand colour');
+      const result = target.ownerDocument.createElement('output');
+      picker.addEventListener('input', () => {
+        void import('@warlockcode/warui').then(({ createSidebarTheme }) => {
+          const theme = createSidebarTheme({ brand: picker.value });
+          element.style.cssText = theme.css;
+          result.value = `Active contrast ${theme.contrast.active.toFixed(1)}. ${theme.css}`;
+        });
+      });
+      target.append(picker, result);
+    },
+  },
   'A08-F08': two(
     'Colour scales and categorical palettes',
     'Items take category colours from tokens.',

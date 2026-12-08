@@ -160,7 +160,7 @@ type NativeElement = HTMLElement & {
   generateId?: (() => string) | undefined;
   announce?: boolean;
   announceLevel?: 'all' | 'errors';
-  value?: string;
+  value?: string[];
 };
 
 @Component({
@@ -340,7 +340,7 @@ export class WarFileUploader implements ControlValueAccessor {
   readonly generateId = input<(() => string) | undefined>();
   readonly announce = input<boolean>();
   readonly announceLevel = input<'all' | 'errors'>();
-  readonly value = input<string>();
+  readonly value = input<string[]>();
   readonly filesAdd = output<CustomEvent<{ files: File[]; items: object[] }>>();
   readonly filesReject = output<CustomEvent<{ rejected: object[] }>>();
   readonly fileRemove = output<CustomEvent<{ id: string }>>();
@@ -587,16 +587,16 @@ export class WarFileUploader implements ControlValueAccessor {
     });
   }
 
-  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formValue = signal<string[] | undefined>(undefined);
   private readonly formDisabled = signal(false);
-  private onChange: (value: string) => void = () => undefined;
+  private onChange: (value: string[]) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
 
-  writeValue(value: string | null): void {
-    this.formValue.set(value ?? '');
+  writeValue(value: string[] | null): void {
+    this.formValue.set(value ?? []);
   }
 
-  registerOnChange(callback: (value: string) => void): void {
+  registerOnChange(callback: (value: string[]) => void): void {
     this.onChange = callback;
   }
 

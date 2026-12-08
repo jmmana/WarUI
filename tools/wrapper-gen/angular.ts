@@ -5,16 +5,21 @@ import {
 } from './model.ts';
 
 export function renderAngular(element: ElementModel): string {
-  const isForm = element.formAssociated;
+  const model = element.model;
+  const isForm = element.formAssociated || model?.property === 'value';
+  const modelType = model?.property === 'open' ? 'boolean' : 'string';
   const untyped = element.properties.some(
     ({ name, type }) => name === 'value' && type === 'unknown',
   );
   const numeric = element.properties.find(
     ({ name, type }) => name === 'value' && type.includes('number'),
   );
-  const formType = numeric ? numeric.type : 'string';
-  const writeType = numeric ? numeric.type : 'string | null';
-  const writeFallback = numeric ? '' : " ?? ''";
+  const list = element.properties.some(
+    ({ name, type }) => name === 'value' && type === 'string[]',
+  );
+  const formType = numeric ? numeric.type : list ? 'string[]' : 'string';
+  const writeType = numeric ? numeric.type : `${formType} | null`;
+  const writeFallback = numeric ? '' : list ? ' ?? []' : " ?? ''";
   const inputs = element.properties
     .map(({ name, type }) => `  readonly ${name} = input<${type}>();`)
     .join('\n');
@@ -23,13 +28,16 @@ export function renderAngular(element: ElementModel): string {
   );
   if (isForm && !element.properties.some(({ name }) => name === 'disabled'))
     fields.push('  disabled?: boolean;');
-  const outputs = element.events.map(({ callback, type }) => {
+  const outputs = element.events.map(({ name, callback, type }) => {
     const base = callback.charAt(2).toLowerCase() + callback.slice(3);
     // An event never shadows an input of the same name.
-    const output = element.properties.some(({ name }) => name === base)
-      ? `${base}Event`
-      : base;
-    return { callback, output, type };
+    // `<property>Change` is reserved for the two-way binding.
+    const output =
+      element.properties.some((property) => property.name === base) ||
+      base === `${model?.property}Change`
+        ? `${base}Event`
+        : base;
+    return { name, callback, output, type };
   });
   const bindings = element.events
     .map(({ name, callback }) => `(${name})="handle${callback}($event)"`)
@@ -49,18 +57,31 @@ export function renderAngular(element: ElementModel): string {
     return `    const ${localName} = this.${name}()${fallback}${disabled};\n    if (${localName} !== undefined) control.${name} = ${localName};`;
   });
   if (isForm && !element.properties.some(({ name }) => name === 'disabled')) {
-    assignments.push('    control.disabled = this.formDisabled();');
+    assignments.push(
+      element.formAssociated
+        ? '    control.disabled = this.formDisabled();'
+        : '    control.inert = this.formDisabled();',
+    );
   }
   const handlers = outputs
     .map(
       ({
+        name,
         callback,
         output,
         type,
       }) => `  protected handle${callback}(event: Event): void {
     const customEvent = event as ${type};
-    ${isForm && callback === 'onChange' ? 'const value = this.control()?.nativeElement.value;\n    if (value !== undefined) this.onChange(value' + (untyped ? ' as string' : '') + ');' : ''}
-    this.${output}.emit(customEvent);
+    ${element.formAssociated && callback === 'onChange' ? 'const value = this.control()?.nativeElement.value;\n    if (value !== undefined) this.onChange(value' + (untyped ? ' as string' : '') + ');' : ''}
+    this.${output}.emit(customEvent);${
+      name === model?.event
+        ? `
+    // Ignore events of nested elements and cancelled changes.
+    if (event.target !== event.currentTarget || event.defaultPrevented) return;
+    const next = (event as CustomEvent<${model.property === 'open' ? '{ open: boolean }' : 'string'}>).detail${model.property === 'open' ? '.open' : ''};
+${model.property === 'value' ? '    this.formValue.set(next);\n    this.onChange(next);\n' : ''}    this.${model.property}Change.emit(next);`
+        : ''
+    }
   }`,
     )
     .join('\n\n');
@@ -93,7 +114,7 @@ export function renderAngular(element: ElementModel): string {
     'ElementRef',
     'viewChild',
     ...(element.properties.length ? ['input'] : []),
-    ...(element.events.length ? ['output'] : []),
+    ...(element.events.length || model ? ['output'] : []),
     ...(isForm ? ['forwardRef', 'signal'] : []),
   ]
     .sort()
@@ -124,6 +145,7 @@ ${fields.join('\n')}
 export class ${element.name}${isForm ? ' implements ControlValueAccessor' : ''} {
 ${inputs}
 ${outputs.map(({ output, type }) => `  readonly ${output} = output<${type}>();`).join('\n')}
+${model ? `  readonly ${model.property}Change = output<${modelType}>();` : ''}
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 

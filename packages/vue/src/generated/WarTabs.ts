@@ -342,6 +342,7 @@ export const WarTabs = defineComponent({
     loading: { type: Boolean, default: undefined },
     clock: { type: null as unknown as PropType<(() => number) | undefined> },
     testIds: { type: Boolean, default: undefined },
+    modelValue: String,
   },
   emits: {
     change: (event: CustomEvent<WarTabsChangeDetail>) =>
@@ -363,6 +364,7 @@ export const WarTabs = defineComponent({
       event instanceof CustomEvent,
     error: (event: CustomEvent<{ source: string; message: string }>) =>
       event instanceof CustomEvent,
+    'update:modelValue': (value: string) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -371,7 +373,8 @@ export const WarTabs = defineComponent({
         const node = control.value;
         if (!node) return;
         if (props.items !== undefined) node.items = props.items;
-        if (props.value !== undefined) node.value = props.value;
+        if ((props.modelValue ?? props.value) !== undefined)
+          node.value = props.modelValue ?? props.value;
         if (props.defaultValue !== undefined)
           node.defaultValue = props.defaultValue;
         if (props.valueField !== undefined) node.valueField = props.valueField;
@@ -534,6 +537,10 @@ export const WarTabs = defineComponent({
           },
           'on:war-value-change': (event: CustomEvent<string>) => {
             emit('value-change', event);
+            // Ignore events of nested elements and cancelled changes.
+            if (event.target !== event.currentTarget || event.defaultPrevented)
+              return;
+            emit('update:modelValue', event.detail);
           },
           'on:war-panel-render': (event: CustomEvent<{ value: string }>) => {
             emit('panel-render', event);

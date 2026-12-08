@@ -17,8 +17,8 @@ describe('WarTabs live examples', () => {
     expect(target.querySelector('output')!.textContent).toContain('Selected');
     target.remove();
   });
-  it('covers 13 features and rejects unknown ids', () => {
-    expect(tabsFeatureIds).toHaveLength(13);
+  it('covers 17 features and rejects unknown ids', () => {
+    expect(tabsFeatureIds).toHaveLength(17);
     expect(() => tabsExample('TABS-X')).toThrow('Unknown tabs feature');
   });
 });

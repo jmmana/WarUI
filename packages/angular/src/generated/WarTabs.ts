@@ -4,8 +4,10 @@ import {
   Component,
   ElementRef,
   effect,
+  forwardRef,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import type {
@@ -15,6 +17,7 @@ import type {
   WarTabsGroup,
   WarTabsItem,
 } from '@warlockcode/warui';
+import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
   items?: WarTabsItem[];
@@ -143,13 +146,20 @@ type NativeElement = HTMLElement & {
   loading?: boolean;
   clock?: (() => number) | undefined;
   testIds?: boolean;
+  disabled?: boolean;
 };
 
 @Component({
   selector: 'war-tabs-angular',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => WarTabs),
+      multi: true,
+    },
+  ],
   template: `
     <war-tabs
       #control
@@ -162,6 +172,7 @@ type NativeElement = HTMLElement & {
       (war-reorder)="handleonReorder($event)"
       (war-rename)="handleonRename($event)"
       (war-error)="handleonError($event)"
+      (focusout)="onTouched()"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='extra']"></ng-content>
@@ -170,7 +181,7 @@ type NativeElement = HTMLElement & {
     </war-tabs>
   `,
 })
-export class WarTabs {
+export class WarTabs implements ControlValueAccessor {
   readonly items = input<WarTabsItem[]>();
   readonly value = input<string>();
   readonly defaultValue = input<string>();
@@ -310,7 +321,7 @@ export class WarTabs {
   readonly clock = input<(() => number) | undefined>();
   readonly testIds = input<boolean>();
   readonly change = output<CustomEvent<WarTabsChangeDetail>>();
-  readonly valueChange = output<CustomEvent<string>>();
+  readonly valueChangeEvent = output<CustomEvent<string>>();
   readonly panelRender = output<CustomEvent<{ value: string }>>();
   readonly beforechange = output<CustomEvent<WarTabsChangeDetail>>();
   readonly close = output<CustomEvent<{ value: string }>>();
@@ -319,6 +330,7 @@ export class WarTabs {
     output<CustomEvent<{ value: string; from: number; to: number }>>();
   readonly rename = output<CustomEvent<{ value: string; label: string }>>();
   readonly error = output<CustomEvent<{ source: string; message: string }>>();
+  readonly valueChange = output<string>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -328,7 +340,7 @@ export class WarTabs {
       if (!control) return;
       const items = this.items();
       if (items !== undefined) control.items = items;
-      const value = this.value();
+      const value = this.value() ?? this.formValue();
       if (value !== undefined) control.value = value;
       const defaultValue = this.defaultValue();
       if (defaultValue !== undefined) control.defaultValue = defaultValue;
@@ -550,9 +562,30 @@ export class WarTabs {
       if (clock !== undefined) control.clock = clock;
       const testIds = this.testIds();
       if (testIds !== undefined) control.testIds = testIds;
+      control.inert = this.formDisabled();
     });
   }
 
+  private readonly formValue = signal<string | undefined>(undefined);
+  private readonly formDisabled = signal(false);
+  private onChange: (value: string) => void = () => undefined;
+  protected onTouched: () => void = () => undefined;
+
+  writeValue(value: string | null): void {
+    this.formValue.set(value ?? '');
+  }
+
+  registerOnChange(callback: (value: string) => void): void {
+    this.onChange = callback;
+  }
+
+  registerOnTouched(callback: () => void): void {
+    this.onTouched = callback;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.formDisabled.set(disabled);
+  }
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<WarTabsChangeDetail>;
 
@@ -562,7 +595,13 @@ export class WarTabs {
   protected handleonValueChange(event: Event): void {
     const customEvent = event as CustomEvent<string>;
 
-    this.valueChange.emit(customEvent);
+    this.valueChangeEvent.emit(customEvent);
+    // Ignore events of nested elements and cancelled changes.
+    if (event.target !== event.currentTarget || event.defaultPrevented) return;
+    const next = (event as CustomEvent<string>).detail;
+    this.formValue.set(next);
+    this.onChange(next);
+    this.valueChange.emit(next);
   }
 
   protected handleonPanelRender(event: Event): void {

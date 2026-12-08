@@ -1,13 +1,15 @@
-import { selectExample } from '../../lib/select-example.js';
+import { selectDemo } from '../../lib/select-demo-kit.js';
 
-export default selectExample({
-  id: 'SELE-A04-F06',
-  title: 'Disabled accessor',
-  description:
-    'A property name or function decides which options are disabled.',
-  attributes: [['option-disabled', 'soldOut']],
-  options: [
-    { value: 'a', label: 'Available' },
-    { value: 'b', label: 'Sold out', soldOut: true },
-  ],
-});
+export default selectDemo(
+  'SELE-A04-F06',
+  'Disabled Accessor',
+  'Options without stock cannot be chosen.',
+  {
+    options: [
+      { label: 'Pears', stock: 4 },
+      { label: 'Plums', stock: 0 },
+    ],
+    props: { optionDisabled: (o: { stock: number }) => o.stock === 0 },
+    state: (el) => `value: ${JSON.stringify(el.getValue())}`,
+  },
+);

@@ -227,97 +227,89 @@ export class WarDataPager {
   readonly pageRetry = output<CustomEvent<{ page: number }>>();
   readonly pageRefresh = output<CustomEvent<Record<string, never>>>();
   readonly selectionClear = output<CustomEvent<Record<string, never>>>();
-  readonly pagechange =
-    output<
-      CustomEvent<{
-        page: number;
-        pageSize: number;
-        previousPage: number;
-        previousPageSize: number;
-        reason: string;
-        source: string;
-        total: number | undefined;
-        range: { first: number; last: number; count: number } | undefined;
-      }>
-    >();
-  readonly sizechange =
-    output<
-      CustomEvent<{
-        page: number;
-        pageSize: number;
-        previousPage: number;
-        previousPageSize: number;
-        reason: string;
-        source: string;
-        total: number | undefined;
-        range: { first: number; last: number; count: number } | undefined;
-      }>
-    >();
-  readonly interaction =
-    output<
-      CustomEvent<{
-        kind: string;
-        control: string;
-        page: number;
-        pageSize: number;
-      }>
-    >();
-  readonly export =
-    output<
-      CustomEvent<{
-        scope: 'page' | 'all';
-        page: number;
-        pageSize: number;
-        total: number | undefined;
-      }>
-    >();
-  readonly pagePrefetch =
-    output<
-      CustomEvent<{
-        page: number;
-        pageSize: number;
-        cursor: string | undefined;
-      }>
-    >();
+  readonly pagechange = output<
+    CustomEvent<{
+      page: number;
+      pageSize: number;
+      previousPage: number;
+      previousPageSize: number;
+      reason: string;
+      source: string;
+      total: number | undefined;
+      range: { first: number; last: number; count: number } | undefined;
+    }>
+  >();
+  readonly sizechange = output<
+    CustomEvent<{
+      page: number;
+      pageSize: number;
+      previousPage: number;
+      previousPageSize: number;
+      reason: string;
+      source: string;
+      total: number | undefined;
+      range: { first: number; last: number; count: number } | undefined;
+    }>
+  >();
+  readonly interaction = output<
+    CustomEvent<{
+      kind: string;
+      control: string;
+      page: number;
+      pageSize: number;
+    }>
+  >();
+  readonly export = output<
+    CustomEvent<{
+      scope: 'page' | 'all';
+      page: number;
+      pageSize: number;
+      total: number | undefined;
+    }>
+  >();
+  readonly pagePrefetch = output<
+    CustomEvent<{
+      page: number;
+      pageSize: number;
+      cursor: string | undefined;
+    }>
+  >();
   readonly pagePrefetchCancel = output<CustomEvent<Record<string, never>>>();
   readonly pageRows = output<CustomEvent<{ rows: number }>>();
   readonly configError = output<CustomEvent<{ keys: string[] }>>();
-  readonly pageChange =
-    output<
-      CustomEvent<{
-        page: number;
-        pageSize: number;
-        previousPage: number;
-        previousPageSize: number;
-        cursor: string | undefined;
-        reason:
-          'first' | 'previous' | 'next' | 'last' | 'goto' | 'size' | 'reset';
-        source: 'ui' | 'api' | 'data';
-        requestId: number;
-      }>
-    >();
-  readonly pageChanged =
-    output<
-      CustomEvent<{
-        page: number;
-        pageSize: number;
-        previousPage: number;
-        previousPageSize: number;
-        cursor: string | undefined;
-        reason:
-          'first' | 'previous' | 'next' | 'last' | 'goto' | 'size' | 'reset';
-        source: 'ui' | 'api' | 'data';
-        requestId: number;
-      }>
-    >();
-  readonly pageCorrect =
-    output<
-      CustomEvent<{
-        from: number;
-        to: number;
-        reason: 'range' | 'invalid' | 'failed';
-      }>
-    >();
+  readonly pageChange = output<
+    CustomEvent<{
+      page: number;
+      pageSize: number;
+      previousPage: number;
+      previousPageSize: number;
+      cursor: string | undefined;
+      reason:
+        'first' | 'previous' | 'next' | 'last' | 'goto' | 'size' | 'reset';
+      source: 'ui' | 'api' | 'data';
+      requestId: number;
+    }>
+  >();
+  readonly pageChanged = output<
+    CustomEvent<{
+      page: number;
+      pageSize: number;
+      previousPage: number;
+      previousPageSize: number;
+      cursor: string | undefined;
+      reason:
+        'first' | 'previous' | 'next' | 'last' | 'goto' | 'size' | 'reset';
+      source: 'ui' | 'api' | 'data';
+      requestId: number;
+    }>
+  >();
+  readonly pageCorrect = output<
+    CustomEvent<{
+      from: number;
+      to: number;
+      reason: 'range' | 'invalid' | 'failed';
+    }>
+  >();
   readonly announceEvent = output<CustomEvent<{ message: string }>>();
   readonly localechange = output<CustomEvent<{ locale: string }>>();
 

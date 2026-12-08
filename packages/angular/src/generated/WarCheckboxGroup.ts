@@ -167,20 +167,19 @@ export class WarCheckboxGroup {
   readonly theme = input<'' | 'auto' | 'light' | 'dark' | 'high-contrast'>();
   readonly density = input<'' | 'compact' | 'comfortable' | 'spacious'>();
   readonly palette = input<'' | 'categorical' | 'sequential' | 'diverging'>();
-  readonly messages =
-    input<
-      Readonly<
-        Record<
-          string,
-          | string
-          | {
-              type: 'plural' | 'select';
-              argument: string;
-              variants: Record<string, unknown>;
-            }
-        >
+  readonly messages = input<
+    Readonly<
+      Record<
+        string,
+        | string
+        | {
+            type: 'plural' | 'select';
+            argument: string;
+            variants: Record<string, unknown>;
+          }
       >
-    >();
+    >
+  >();
   readonly numberLocale = input<string>();
   readonly numberOptions = input<Intl.NumberFormatOptions>();
   readonly numberingSystem = input<string>();

@@ -546,25 +546,23 @@ export class WarDateTimePicker implements ControlValueAccessor {
     >();
   readonly invalidEvent =
     output<CustomEvent<{ text: string; reason: string }>>();
-  readonly rangeViolation =
-    output<
-      CustomEvent<{
-        attempted: unknown;
-        bound: string;
-        limit: unknown;
-        policy: string;
-      }>
-    >();
+  readonly rangeViolation = output<
+    CustomEvent<{
+      attempted: unknown;
+      bound: string;
+      limit: unknown;
+      policy: string;
+    }>
+  >();
   readonly valueTypeResolved = output<CustomEvent<{ type: string }>>();
-  readonly externalUpdateConflict =
-    output<
-      CustomEvent<{
-        pendingText: string;
-        pendingValue: unknown;
-        incoming: unknown;
-        policy: string;
-      }>
-    >();
+  readonly externalUpdateConflict = output<
+    CustomEvent<{
+      pendingText: string;
+      pendingValue: unknown;
+      incoming: unknown;
+      policy: string;
+    }>
+  >();
   readonly resetRequest = output<CustomEvent<void>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');

@@ -229,12 +229,14 @@ export const WarAlertDialog = defineComponent({
     confirm: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'after-confirm': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
+    cancel: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'confirm-error': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     secondary: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     extend: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     undo: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     commit: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'update:open': (value: boolean) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -373,6 +375,13 @@ export const WarAlertDialog = defineComponent({
           },
           'on:war-open-change': (event: CustomEvent<unknown>) => {
             emit('open-change', event);
+            // Ignore events of nested elements and cancelled changes.
+            if (event.target !== event.currentTarget || event.defaultPrevented)
+              return;
+            emit(
+              'update:open',
+              (event as CustomEvent<{ open: boolean }>).detail.open,
+            );
           },
           'on:war-after-close': (event: CustomEvent<unknown>) => {
             emit('after-close', event);
@@ -382,6 +391,9 @@ export const WarAlertDialog = defineComponent({
           },
           'on:war-after-confirm': (event: CustomEvent<unknown>) => {
             emit('after-confirm', event);
+          },
+          'on:war-cancel': (event: CustomEvent<unknown>) => {
+            emit('cancel', event);
           },
           'on:war-confirm-error': (event: CustomEvent<unknown>) => {
             emit('confirm-error', event);

@@ -46,6 +46,12 @@ const packageAliases: Record<string, Record<string, string>> = {
     ),
   },
   angular: {
+    '@warui/angular-test-generated': fileURLToPath(
+      new URL(
+        './packages/angular/dist/fixture-tests/generated',
+        import.meta.url,
+      ),
+    ),
     '@warui/angular-test-entry': fileURLToPath(
       new URL(
         './packages/angular/dist/fixture-tests/index.js',

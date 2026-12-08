@@ -567,15 +567,14 @@ export class WarCard {
   readonly longPress = output<CustomEvent<{ x: number; y: number }>>();
   readonly contextMenuChange = output<CustomEvent<{ open: boolean }>>();
   readonly contextAction = output<CustomEvent<{ id: string }>>();
-  readonly action =
-    output<
-      CustomEvent<{
-        id: string;
-        parent: string;
-        source: 'pointer' | 'keyboard' | 'shortcut' | 'menu';
-        until: (task: Promise<unknown>) => void;
-      }>
-    >();
+  readonly action = output<
+    CustomEvent<{
+      id: string;
+      parent: string;
+      source: 'pointer' | 'keyboard' | 'shortcut' | 'menu';
+      until: (task: Promise<unknown>) => void;
+    }>
+  >();
   readonly actionToggle =
     output<CustomEvent<{ id: string; pressed: boolean }>>();
   readonly actionConfirmChange =
@@ -596,28 +595,26 @@ export class WarCard {
     output<CustomEvent<{ width: number; height: number }>>();
   readonly contentStateChange =
     output<CustomEvent<{ state: 'ready' | 'deferred' }>>();
-  readonly contentError =
-    output<
-      CustomEvent<{
-        source: 'render' | 'content' | 'media' | 'animation';
-        message: string;
-        count: number;
-        recoverable: boolean;
-      }>
-    >();
-  readonly metricsReport =
-    output<
-      CustomEvent<{
-        type: 'expand' | 'collapse';
-        renderMs: number;
-        animationMs: number;
-        queuedMs: number;
-        totalMs: number;
-        contentHeight: number;
-        animated: boolean;
-        reducedMotion: boolean;
-      }>
-    >();
+  readonly contentError = output<
+    CustomEvent<{
+      source: 'render' | 'content' | 'media' | 'animation';
+      message: string;
+      count: number;
+      recoverable: boolean;
+    }>
+  >();
+  readonly metricsReport = output<
+    CustomEvent<{
+      type: 'expand' | 'collapse';
+      renderMs: number;
+      animationMs: number;
+      queuedMs: number;
+      totalMs: number;
+      contentHeight: number;
+      animated: boolean;
+      reducedMotion: boolean;
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 

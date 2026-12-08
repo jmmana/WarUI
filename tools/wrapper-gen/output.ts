@@ -21,23 +21,29 @@ function forTypeScript(element: ElementModel): ElementModel {
   };
 }
 
+// Prettier can need a second pass on long generics: without a fixed point,
+// `prettier --write` rewrites the generated files and they look stale.
+async function formatStable(source: string): Promise<string> {
+  let current = source;
+  for (let pass = 0; pass < 4; pass++) {
+    const next = await format(current, {
+      parser: 'typescript',
+      singleQuote: true,
+    });
+    if (next === current) break;
+    current = next;
+  }
+  return current;
+}
+
 export async function reactOutput(element: ElementModel): Promise<string> {
-  return format(renderReact(forTypeScript(element)), {
-    parser: 'typescript',
-    singleQuote: true,
-  });
+  return formatStable(renderReact(forTypeScript(element)));
 }
 
 export function angularOutput(element: ElementModel): Promise<string> {
-  return format(renderAngular(forTypeScript(element)), {
-    parser: 'typescript',
-    singleQuote: true,
-  });
+  return formatStable(renderAngular(forTypeScript(element)));
 }
 
 export function vueOutput(element: ElementModel): Promise<string> {
-  return format(renderVue(forTypeScript(element)), {
-    parser: 'typescript',
-    singleQuote: true,
-  });
+  return formatStable(renderVue(forTypeScript(element)));
 }

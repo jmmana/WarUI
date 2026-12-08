@@ -17,3 +17,8 @@
         <span slot="tooltip">@TooltipContent</span>
     }
 </war-tabs>
+
+@if (ValueExpression is { } expression && EditContext is not null)
+{
+    <ValidationMessage For="expression" />
+}

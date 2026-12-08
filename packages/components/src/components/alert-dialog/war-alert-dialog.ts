@@ -104,6 +104,7 @@ export function setWarAlertDialogDefaults(
  * @fires war-after-close - The dialog is hidden.
  * @fires war-confirm - Cancelable, when Confirm is activated.
  * @fires war-after-confirm - The confirmation succeeded.
+ * @fires war-cancel - The user dismissed the dialog. Detail `{ reason }`.
  * @fires war-confirm-error - `confirmAction` threw or rejected; the dialog stays open.
  * @fires war-secondary - Cancelable, when the third button is activated.
  * @fires war-extend - The session was extended.
@@ -646,6 +647,8 @@ export class WarAlertDialog extends WarElement {
     this.reason = reason;
     if (this.channel && reason !== 'remote') this.channel.postMessage(reason);
     this.open = false;
+    if (['cancel', 'escape', 'backdrop', 'close-button'].includes(reason))
+      this.emit('cancel', { reason });
   }
 
   private cancel(reason: WarAlertDialogReason): void {
@@ -674,7 +677,8 @@ export class WarAlertDialog extends WarElement {
     return forms.every((form) => !form || form.reportValidity());
   }
 
-  private async confirm(): Promise<void> {
+  /** Runs the confirm flow, as the Confirm button does. */
+  async confirm(): Promise<void> {
     if (this.running || this.loading || this.blocked || !this.valid()) return;
     if (this.step < this.steps.length - 1) {
       this.step++;
