@@ -278,7 +278,6 @@ function isoParts(text: string): ParsedParts | undefined {
  * @csspart input - The text input.
  * @csspart clear - The clear button.
  * @csspart description - The helper text.
- * @slot day-yyyy-MM-dd - Content that replaces the number of that day.
  * @csspart badge - The count badge of a day.
  * @csspart indicators - The dots of a day.
  * @csspart indicator - One dot.
@@ -1496,7 +1495,10 @@ export class WarDateTimePicker extends WarElement {
   declare classNames: Record<string, string> | undefined;
   /** Inline CSS declarations by part. */
   declare slotStyles: Record<string, string> | undefined;
-  /** Replaces the content of a day cell; return text, a node or a Lit template. */
+  /**
+   * Replaces the content of a day cell; return text, a node or a Lit template.
+   * Without it, a child with `slot="day-yyyy-MM-dd"` replaces that day.
+   */
   declare renderDayCell:
     ((context: WarDateTimePickerCellContext) => unknown) | undefined;
   /** Extra accessible description of a day, such as its price. */
