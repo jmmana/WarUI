@@ -8,6 +8,16 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { numericStyles } from './numeric-styles.js';
 
+/** Local usage counters of one field. */
+export interface NumericStats {
+  changes: number;
+  commits: number;
+  steps: number;
+  pastes: number;
+  undos: number;
+  rejected: number;
+}
+
 export interface WarNumericChangeDetail {
   value: number | null;
   /** Exact decimal text when valueType is string or bigint. */
@@ -121,6 +131,27 @@ export class WarNumericTextBox extends WarElement {
     touched: { type: Boolean, reflect: true },
     invalid: { type: Boolean, reflect: true },
     warning: { type: Boolean, reflect: true },
+    submitFormat: { attribute: 'submit-format' },
+    controlled: { type: Boolean },
+    cell: { type: Boolean, reflect: true },
+    formula: {},
+    linkedFields: { attribute: 'linked-fields' },
+    pairWith: { attribute: 'pair-with' },
+    convertTo: { attribute: 'convert-to' },
+    rates: {
+      converter: (text: string | null) => {
+        try {
+          return text
+            ? (JSON.parse(text) as Record<string, number>)
+            : undefined;
+        } catch {
+          return undefined;
+        }
+      },
+    },
+    persistKey: { attribute: 'persist-key' },
+    interaction: { type: Boolean },
+    testing: { type: Boolean, reflect: true },
   };
 
   static override styles = numericStyles;
@@ -204,6 +235,17 @@ export class WarNumericTextBox extends WarElement {
   declare touched: boolean;
   declare invalid: boolean;
   declare warning: boolean;
+  declare submitFormat: 'raw' | 'display' | 'minor';
+  declare controlled: boolean;
+  declare cell: boolean;
+  declare formula: string;
+  declare linkedFields: string;
+  declare pairWith: string;
+  declare convertTo: string;
+  declare rates: Record<string, number> | undefined;
+  declare persistKey: string;
+  declare interaction: boolean;
+  declare testing: boolean;
   declare private draft: string | null;
   declare private focused: boolean;
   declare private notice: string;
@@ -220,6 +262,18 @@ export class WarNumericTextBox extends WarElement {
   private features: Promise<void> | undefined;
   private expression: typeof evaluateExpression | undefined;
   private unlink: (() => void) | undefined;
+  private unformula: (() => void) | undefined;
+  private formulaKey = '';
+  private unpair: (() => void) | undefined;
+  private paired: Element | null = null;
+  private counts: NumericStats = {
+    changes: 0,
+    commits: 0,
+    steps: 0,
+    pastes: 0,
+    undos: 0,
+    rejected: 0,
+  };
   private linked: Element | null = null;
   private readonly repeater = new Repeater(
     (count) => this.stepBy(count),
@@ -299,6 +353,15 @@ export class WarNumericTextBox extends WarElement {
     this.touched = false;
     this.invalid = false;
     this.warning = false;
+    this.submitFormat = 'raw';
+    this.controlled = false;
+    this.cell = false;
+    this.formula = '';
+    this.linkedFields = '';
+    this.pairWith = '';
+    this.convertTo = '';
+    this.interaction = false;
+    this.testing = false;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -316,7 +379,7 @@ export class WarNumericTextBox extends WarElement {
         this.exact = null;
     }
     if (changed.has('value') && this.asyncValidator) this.runAsync();
-    if (this.allowExpressions) void this.loadFeatures();
+    if (this.allowExpressions || this.formula) void this.loadFeatures();
     const message = this.validationMessage();
     this.invalid = message !== '';
     this.warning = !this.invalid && this.warningMessage() !== '';
@@ -435,6 +498,7 @@ export class WarNumericTextBox extends WarElement {
   protected override firstUpdated(): void {
     if (this.value === null && this.defaultValue !== null)
       this.value = this.defaultValue;
+    this.restore();
     this.initialValue = this.value;
     this.dirty = false;
   }
@@ -445,6 +509,8 @@ export class WarNumericTextBox extends WarElement {
 
   protected override updated(): void {
     this.watchLink();
+    this.watchFormula();
+    this.watchPair();
     this.syncForm();
     this.internals?.setValidity?.(
       this.invalid ? { customError: true } : {},
@@ -457,6 +523,10 @@ export class WarNumericTextBox extends WarElement {
     this.repeater.stop();
     clearTimeout(this.asyncTimer);
     this.unlink?.();
+    this.unformula?.();
+    this.unpair?.();
+    this.formulaKey = '';
+    this.paired = null;
     this.linked = null;
     super.disconnectedCallback();
   }
@@ -520,11 +590,228 @@ export class WarNumericTextBox extends WarElement {
     return this.validationMessage();
   }
 
+  /** Text sent when the surrounding form is submitted, per submitFormat. */
+  get formValue(): string {
+    const value = this.value;
+    if (value === null) return '';
+    if (this.submitFormat === 'display') return this.display(value);
+    if (this.submitFormat === 'minor')
+      return String(Math.round(value * 10 ** (this.decimals ?? 2)));
+    return this.exact ?? String(value);
+  }
+
+  private count(key: keyof NumericStats): void {
+    if (this.interaction) this.counts[key]++;
+  }
+
+  /** Local usage counters, kept only in memory and never sent anywhere. */
+  getStats(): Readonly<NumericStats> {
+    return { ...this.counts };
+  }
+
+  /** Zeroes the usage counters. */
+  resetStats(): void {
+    for (const key of Object.keys(this.counts) as (keyof typeof this.counts)[])
+      this.counts[key] = 0;
+  }
+
+  private save(draft?: string | null): void {
+    if (!this.persistKey) return;
+    try {
+      localStorage.setItem(
+        this.persistKey,
+        JSON.stringify({
+          value: this.value,
+          draft: draft === undefined ? this.draft : draft,
+        }),
+      );
+    } catch {
+      // Storage is unavailable: nothing is kept.
+    }
+  }
+
+  private restore(): void {
+    if (!this.persistKey) return;
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem(this.persistKey) ?? 'null',
+      ) as {
+        value: number | null;
+        draft: string | null;
+      } | null;
+      if (!saved) return;
+      this.value = saved.value;
+      this.draft = saved.draft;
+    } catch {
+      // Unreadable data is ignored.
+    }
+  }
+
+  /** Forgets the saved value and draft. */
+  forget(): void {
+    if (this.persistKey) localStorage.removeItem(this.persistKey);
+  }
+
+  private watchFormula(): void {
+    const key = `${this.formula}|${this.linkedFields}`;
+    if (key === this.formulaKey) return;
+    this.unformula?.();
+    this.formulaKey = key;
+    if (!this.formula) return;
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const ids = this.linkedFields
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean);
+    const sources = ids
+      .map((id) => root.getElementById?.(id))
+      .filter((node): node is HTMLElement => !!node);
+    const run = () => {
+      void this.loadFeatures().then(() => {
+        const variables: Record<string, number> = {};
+        for (const node of sources) {
+          const other = (node as Partial<WarNumericTextBox>).value;
+          variables[node.id.replace(/\W/g, '_')] =
+            typeof other === 'number' ? other : 0;
+        }
+        const result = this.expression?.(this.formula, variables) ?? null;
+        if (result !== this.value) {
+          this.value = result;
+          this.emit<WarNumericChangeDetail>('change', { value: result });
+        }
+      });
+    };
+    for (const node of sources) node.addEventListener('war-change', run);
+    this.unformula = () =>
+      sources.forEach((node) => node.removeEventListener('war-change', run));
+    run();
+  }
+
+  private watchPair(): void {
+    const root = this.getRootNode() as Document | ShadowRoot;
+    const other = this.pairWith
+      ? (root.getElementById?.(this.pairWith) ?? null)
+      : null;
+    if (other === this.paired) return;
+    this.unpair?.();
+    this.paired = other;
+    if (!other) return;
+    const follow = () =>
+      this.setValue(Number((other as HTMLInputElement).value));
+    other.addEventListener('input', follow);
+    this.unpair = () => other.removeEventListener('input', follow);
+    this.pushPair();
+  }
+
+  private pushPair(): void {
+    const other = this.paired as HTMLInputElement | null;
+    if (other && this.value !== null && Number(other.value) !== this.value)
+      other.value = String(this.value);
+  }
+
+  /** The value in another currency or unit, using the given rates; null when it cannot be converted. */
+  get convertedValue(): number | null {
+    const from = this.format === 'unit' ? this.unit : this.currency;
+    const rates = this.rates;
+    const a = rates?.[from];
+    const b = rates?.[this.convertTo];
+    if (this.value === null || !a || !b) return null;
+    return Number(((this.value / a) * b).toPrecision(12));
+  }
+
+  private convertedText(): string {
+    const converted = this.convertedValue;
+    if (converted === null) return '';
+    try {
+      return (
+        new Intl.NumberFormat(this.locale || undefined, {
+          ...(this.format === 'currency'
+            ? { style: 'currency', currency: this.convertTo }
+            : { maximumFractionDigits: 6 }),
+        }).format(converted) +
+        (this.format === 'currency' ? '' : ` ${this.convertTo}`)
+      );
+    } catch {
+      return `${converted} ${this.convertTo}`;
+    }
+  }
+
+  private static readonly definitionKeys = [
+    'value',
+    'exact',
+    'valueType',
+    'min',
+    'max',
+    'step',
+    'integer',
+    'decimals',
+    'roundingMode',
+    'clamp',
+    'allowNegative',
+    'allowedValues',
+    'locale',
+    'format',
+    'currency',
+    'currencyDisplay',
+    'unit',
+    'unitDisplay',
+    'notation',
+    'numberingSystem',
+    'prefix',
+    'suffix',
+    'label',
+    'description',
+    'placeholder',
+    'required',
+    'warnAbove',
+    'warnBelow',
+    'hint',
+    'size',
+    'align',
+    'tabularNums',
+    'submitFormat',
+    'convertTo',
+    'rates',
+  ] as const;
+
+  /** Plain JSON description of the field, the same on server and client. */
+  toDefinition(): Record<string, unknown> {
+    const definition: Record<string, unknown> = {};
+    for (const key of WarNumericTextBox.definitionKeys) {
+      const item = this[key];
+      if (item !== undefined) definition[key] = item;
+    }
+    return definition;
+  }
+
+  /** Applies a definition made by toDefinition; unknown keys are ignored. */
+  fromDefinition(definition: Record<string, unknown>): this {
+    for (const key of WarNumericTextBox.definitionKeys)
+      if (key in definition) Object.assign(this, { [key]: definition[key] });
+    return this;
+  }
+
+  /** Snapshot of the field for tests and bug reports. */
+  getDiagnostics() {
+    return {
+      value: this.value,
+      exact: this.exact,
+      draft: this.draft,
+      text: this.draft ?? this.display(this.value),
+      message: this.validationMessage(),
+      invalid: this.invalid,
+      warning: this.warning,
+      dirty: this.dirty,
+      touched: this.touched,
+      focused: this.focused,
+      definition: this.toDefinition(),
+      stats: this.getStats(),
+    };
+  }
+
   private syncForm(): void {
     const off = this.disabled || this.formDisabled || this.value === null;
-    this.internals?.setFormValue?.(
-      off ? null : (this.exact ?? String(this.value)),
-    );
+    this.internals?.setFormValue?.(off ? null : this.formValue);
   }
 
   formResetCallback(): void {
@@ -709,8 +996,12 @@ export class WarNumericTextBox extends WarElement {
     this.draft = null;
     this.badInput = false;
     this.requestUpdate();
-    if (value === null) this.exact = null;
     if (value === this.value) return;
+    if (this.controlled) {
+      this.emit<WarNumericChangeDetail>('change', { value });
+      return;
+    }
+    if (value === null) this.exact = null;
     if (history) {
       this.past.push(this.value);
       this.future = [];
@@ -722,6 +1013,9 @@ export class WarNumericTextBox extends WarElement {
         10,
       );
     this.syncForm();
+    this.count('changes');
+    this.save();
+    this.pushPair();
     this.emit<WarNumericChangeDetail>('change', {
       value,
       exact: this.exact,
@@ -732,6 +1026,7 @@ export class WarNumericTextBox extends WarElement {
     if (this.draft === null || this.disabled || this.readonly) return;
     clearTimeout(this.timer);
     const text = this.draft.trim();
+    this.count('commits');
     if (!text) {
       this.change(null);
       this.emit<WarNumericChangeDetail>('commit', { value: this.value });
@@ -792,6 +1087,7 @@ export class WarNumericTextBox extends WarElement {
   /** Reverts the last committed change. */
   undo(): void {
     if (!this.past.length) return;
+    this.count('undos');
     this.future.push(this.value);
     this.change(this.past.pop() ?? null, false);
   }
@@ -807,6 +1103,7 @@ export class WarNumericTextBox extends WarElement {
   stepBy(count: number): void {
     if (this.disabled || this.readonly || this.plaintext) return;
     this.commit();
+    this.count('steps');
     const step = this.step > 0 ? this.step : 1;
     const decimals = String(step).split('.')[1]?.length ?? 0;
     const current = this.value ?? 0;
@@ -847,6 +1144,7 @@ export class WarNumericTextBox extends WarElement {
       this.notice = this.text('rejected', `"${raw}" is not a number.`);
       return;
     }
+    this.count('pastes');
     this.draft = cleaned;
     this.commit();
   };
@@ -872,6 +1170,7 @@ export class WarNumericTextBox extends WarElement {
         this.integer;
       if (!allowed.includes(event.key) || point) {
         event.preventDefault();
+        this.count('rejected');
         this.notice = this.text('rejected', `"${event.key}" is not allowed.`);
         return;
       }
@@ -886,6 +1185,18 @@ export class WarNumericTextBox extends WarElement {
     if (count) {
       event.preventDefault();
       this.stepBy(count);
+    } else if (this.cell && (event.key === 'Enter' || event.key === 'Tab')) {
+      this.commit();
+      const direction =
+        event.key === 'Enter'
+          ? event.shiftKey
+            ? 'up'
+            : 'down'
+          : event.shiftKey
+            ? 'previous'
+            : 'next';
+      if (event.key === 'Enter') event.preventDefault();
+      this.emit('cell-move', { direction, value: this.value });
     } else if (event.key === 'Enter') {
       this.commit();
       this.internals?.form?.requestSubmit();
@@ -954,6 +1265,7 @@ export class WarNumericTextBox extends WarElement {
       <div class="row" part="row">
         <input
           id="field"
+          data-testid="numeric-input"
           part="input"
           type="text"
           role="spinbutton"
@@ -980,11 +1292,12 @@ export class WarNumericTextBox extends WarElement {
             this.badInput = false;
             this.notice = '';
             this.draft = (event.currentTarget as HTMLInputElement).value;
+            this.save();
             this.liveInput(this.draft);
           }}
           @focus=${(event: FocusEvent) => {
             this.focused = true;
-            if (this.selectOnFocus) {
+            if (this.selectOnFocus || this.cell) {
               const field = event.currentTarget as HTMLInputElement;
               setTimeout(() => field.select(), 0);
             }
@@ -1055,6 +1368,13 @@ export class WarNumericTextBox extends WarElement {
         }
       </div>
       ${this.renderRange()}
+      ${
+        this.convertTo && this.convertedValue !== null
+          ? html`<div part="converted" class="converted">
+              &asymp; ${this.convertedText()}
+            </div>`
+          : nothing
+      }
       ${
         this.hasSuggestions()
           ? html`<datalist id="suggestions">

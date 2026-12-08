@@ -101,5 +101,17 @@ export const numericStyles = [
       inline-size: 100%;
       margin: 0.25em 0 0;
     }
+    .converted {
+      font-size: 0.85em;
+      opacity: 0.8;
+    }
+    :host([cell]) input {
+      border-radius: 0;
+      min-block-size: 32px;
+      padding: 0.2em 0.4em;
+    }
+    :host([cell]:not(:focus-within)) input {
+      border-color: transparent;
+    }
   `,
 ];
