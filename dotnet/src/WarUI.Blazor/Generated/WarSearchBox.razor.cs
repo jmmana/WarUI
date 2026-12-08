@@ -60,6 +60,36 @@ public partial class WarSearchBox : IAsyncDisposable
     [Parameter] public JsonElement? Provider { get; set; }
     [Parameter] public double? Cache { get; set; }
     [Parameter] public JsonElement? SuggestionTemplate { get; set; }
+    [Parameter] public bool? Voice { get; set; }
+    [Parameter] public JsonElement? Recognizer { get; set; }
+    [Parameter] public JsonElement? Page { get; set; }
+    [Parameter] public bool? Refine { get; set; }
+    [Parameter] public string? Builder { get; set; }
+    [Parameter] public bool? Followable { get; set; }
+    [Parameter] public bool? Followed { get; set; }
+    [Parameter] public JsonElement? NewCount { get; set; }
+    [Parameter] public JsonElement? Places { get; set; }
+    [Parameter] public bool? DateParsing { get; set; }
+    [Parameter] public bool? Scan { get; set; }
+    [Parameter] public bool? ImageSearch { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public JsonElement? UnitSystem { get; set; }
+    [Parameter] public bool? SortSuggestions { get; set; }
+    [Parameter] public double? AbbreviateAt { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? Tooltips { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public bool? Debug { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public EventCallback<JsonElement> OnInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSearch { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelect { get; set; }
@@ -67,6 +97,16 @@ public partial class WarSearchBox : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnSort { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFilterRemove { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpen { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnComposition { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnPage { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRefine { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnFollow { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnManual { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDateRange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnVoice { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnImage { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLocalechange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnKeydown { get; set; }
     [Parameter] public RenderFragment? PrefixContent { get; set; }
     [Parameter] public RenderFragment? SuffixContent { get; set; }
 
@@ -111,6 +151,26 @@ public partial class WarSearchBox : IAsyncDisposable
         ["shortcut"] = Shortcut,
         ["sync-url"] = SyncUrl,
         ["cache"] = Cache,
+        ["voice"] = Voice,
+        ["refine"] = Refine,
+        ["builder"] = Builder,
+        ["followable"] = Followable,
+        ["followed"] = Followed,
+        ["date-parsing"] = DateParsing,
+        ["scan"] = Scan,
+        ["image-search"] = ImageSearch,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["sort-suggestions"] = SortSuggestions,
+        ["abbreviate-at"] = AbbreviateAt,
+        ["pseudo-locale"] = PseudoLocale,
+        ["motion"] = Motion,
+        ["tooltips"] = Tooltips,
+        ["animated"] = Animated,
+        ["test-id"] = TestId,
+        ["debug"] = Debug,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -128,6 +188,16 @@ public partial class WarSearchBox : IAsyncDisposable
                 ["war-sort"] = nameof(ReceiveOnSort),
                 ["war-filter-remove"] = nameof(ReceiveOnFilterRemove),
                 ["war-open"] = nameof(ReceiveOnOpen),
+                ["war-composition"] = nameof(ReceiveOnComposition),
+                ["war-page"] = nameof(ReceiveOnPage),
+                ["war-refine"] = nameof(ReceiveOnRefine),
+                ["war-follow"] = nameof(ReceiveOnFollow),
+                ["war-manual"] = nameof(ReceiveOnManual),
+                ["war-date-range"] = nameof(ReceiveOnDateRange),
+                ["war-voice"] = nameof(ReceiveOnVoice),
+                ["war-image"] = nameof(ReceiveOnImage),
+                ["war-localechange"] = nameof(ReceiveOnLocalechange),
+                ["war-keydown"] = nameof(ReceiveOnKeydown),
             });
         }
 
@@ -177,6 +247,36 @@ public partial class WarSearchBox : IAsyncDisposable
             ["provider"] = Provider,
             ["cache"] = Cache,
             ["suggestionTemplate"] = SuggestionTemplate,
+            ["voice"] = Voice,
+            ["recognizer"] = Recognizer,
+            ["page"] = Page,
+            ["refine"] = Refine,
+            ["builder"] = Builder,
+            ["followable"] = Followable,
+            ["followed"] = Followed,
+            ["newCount"] = NewCount,
+            ["places"] = Places,
+            ["dateParsing"] = DateParsing,
+            ["scan"] = Scan,
+            ["imageSearch"] = ImageSearch,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["sortSuggestions"] = SortSuggestions,
+            ["abbreviateAt"] = AbbreviateAt,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["theme"] = Theme,
+            ["palette"] = Palette,
+            ["motion"] = Motion,
+            ["tooltips"] = Tooltips,
+            ["animated"] = Animated,
+            ["testId"] = TestId,
+            ["debug"] = Debug,
+            ["clock"] = Clock,
         });
     }
 
@@ -220,6 +320,66 @@ public partial class WarSearchBox : IAsyncDisposable
     public async Task ReceiveOnOpen(JsonElement detail)
     {
         await OnOpen.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnComposition(JsonElement detail)
+    {
+        await OnComposition.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnPage(JsonElement detail)
+    {
+        await OnPage.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRefine(JsonElement detail)
+    {
+        await OnRefine.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFollow(JsonElement detail)
+    {
+        await OnFollow.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnManual(JsonElement detail)
+    {
+        await OnManual.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDateRange(JsonElement detail)
+    {
+        await OnDateRange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnVoice(JsonElement detail)
+    {
+        await OnVoice.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnImage(JsonElement detail)
+    {
+        await OnImage.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocalechange(JsonElement detail)
+    {
+        await OnLocalechange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnKeydown(JsonElement detail)
+    {
+        await OnKeydown.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
