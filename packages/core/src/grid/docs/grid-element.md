@@ -48,7 +48,12 @@ what the docs showed without writing its own renderer.
    renderer but the wiring is example code.
 6. **Bundle.** The renderer has no dependencies beyond the grid core and is
    tree-shakeable (`sideEffects: false`). `defineWarGrid()` registers the
-   element on demand; importing the package registers nothing.
+   element on demand; importing the core registers nothing. Importing
+   `@warlockcode/warui` registers it like every other component.
+7. **Framework re-renders.** Every setter ignores an equal value (same
+   reference, or the same own values for `columns`, `config`, `gridOptions`
+   and `viewOptions`), so a wrapper that assigns all props on each render does
+   not rebuild the grid or lose sorting, widths and focus.
 
 ## Public surface
 
@@ -97,5 +102,11 @@ Public tokens: `--war-grid-bg`, `--war-grid-fg`, `--war-grid-line`,
 2. Rebuild `<war-grid>` on the renderer; the docs helper mounts `<war-grid>`. (done)
 3. Declarative filtering, pagination and pinned columns on the element. (done)
    Grouping and tree rows: next.
-4. Register `<war-grid>` in `@warlockcode/warui` and generate the React,
-   Angular, Vue and Blazor wrappers from it.
+4. Register `<war-grid>` in `@warlockcode/warui` (`components/grid/war-grid`),
+   with its types and manifest entry. (done)
+5. Framework wrappers. React's hand-written `WarGrid` already wraps
+   `<war-grid>`, so it draws the real grid. Vue's `WarGrid` and Angular's
+   `war-grid-view` still draw the thin adapter view (`framework-adapter/`);
+   they move to `<war-grid>` next, and then the generated wrappers can replace
+   the hand-written ones (the names collide today, so none is generated).
+   Blazor has no grid wrapper yet.
