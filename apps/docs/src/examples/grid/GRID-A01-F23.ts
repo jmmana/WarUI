@@ -75,8 +75,9 @@ export default {
     const scroller = demo.view.gridElement;
     const win = target.ownerDocument.defaultView;
     const rowHeight = () =>
-      parseFloat(getComputedStyle(demo.root).getPropertyValue('--wgd-row-h')) ||
-      34;
+      parseFloat(
+        getComputedStyle(demo.view.element).getPropertyValue('--wg-row-h'),
+      ) || 34;
     const headerHeight = 40;
     const info = demo.output('Viewport', '', 'Logical viewport');
     const model = createViewportModel({
@@ -109,7 +110,7 @@ export default {
     });
     demo.button('Toggle row heights', () => {
       tall = !tall;
-      demo.root.style.setProperty('--wgd-row-h', tall ? '48px' : '');
+      demo.root.style.setProperty('--war-grid-row-height', tall ? '48px' : '');
       demo.refresh();
       paint();
     });

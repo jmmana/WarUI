@@ -13,6 +13,8 @@ it('keeps WarGrid defaults independent of externally hosted services and assets'
   const prefixes = [
     'http://schemas.openxmlformats.org/',
     'http://www.w3.org/1999/xhtml',
+    // SVG namespace name for the renderer's sort icons; an identifier, never fetched.
+    'http://www.w3.org/2000/svg',
     // XMP metadata namespace names in PDF export; identifiers, never fetched.
     'http://www.w3.org/1999/02/22-rdf-syntax-ns#',
     'http://purl.org/dc/elements/1.1/',

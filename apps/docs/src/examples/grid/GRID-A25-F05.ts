@@ -64,7 +64,7 @@ export default {
     const density = createGridDensity(host, { density: 'normal' });
     const height = () => gridDensityTokens[density.getDensity()].rowHeight;
     const applyRowHeight = () => {
-      host.style.setProperty('--wgd-row-h', `${height()}px`);
+      host.style.setProperty('--war-grid-row-height', `${height()}px`);
       demo.refresh();
     };
     let first = 5000;
