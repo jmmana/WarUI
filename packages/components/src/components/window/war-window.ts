@@ -1,4 +1,5 @@
 import { html, nothing, type PropertyValues } from 'lit';
+import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -76,6 +77,18 @@ export interface WarWindowTransferDetail {
   from: Element | null;
   to: Element;
 }
+export interface WarWindowLocaleDetail {
+  locale: string;
+  direction: 'ltr' | 'rtl';
+}
+export type WarWindowCommand =
+  'close' | 'minimize' | 'maximize' | 'move' | 'next';
+export interface WarWindowErrorDetail {
+  error: unknown;
+}
+export interface WarWindowInteractionDetail {
+  name: string;
+}
 export interface WarWindowDropDetail {
   data: string;
   source: WarWindow | null;
@@ -125,6 +138,15 @@ let dragged: WarWindow | null = null;
  * @slot icon - Replaces the text icon.
  * @slot actions - Extra buttons in the title bar.
  * @slot footer - Actions pinned to the bottom.
+ * @slot empty - Shown when the window has no content.
+ * @csspart frame - The painted window.
+ * @csspart header - Title bar.
+ * @csspart heading - Title text.
+ * @csspart button - Every title bar button.
+ * @csspart body - Scrolling content.
+ * @csspart footer - Footer.
+ * @csspart grip - Resize handles.
+ * @csspart backdrop - Modal backdrop.
  * @fires {CustomEvent<WarWindowLifecycleDetail>} war-create - First render; order is create, before-open, activate, open.
  * @fires {CustomEvent<WarWindowLifecycleDetail>} war-before-open - Cancelable.
  * @fires {CustomEvent<WarWindowLifecycleDetail>} war-before-close - Cancelable.
@@ -140,6 +162,13 @@ let dragged: WarWindow | null = null;
  * @fires {CustomEvent<WarWindowVisibilityDetail>} war-visibility-change - Content became visible or hidden; pause heavy work.
  * @fires {CustomEvent<WarWindowLifecycleDetail>} war-content-load - Cancelable work: call `waitUntil` with the load.
  * @fires {CustomEvent<WarWindowTransferDetail>} war-transfer - Cancelable; moving to another container.
+ * @fires {CustomEvent<WarWindowErrorDetail>} war-error - A guard or `fail()` reported an error.
+ * @fires {CustomEvent<WarWindowInteractionDetail>} war-interaction - Local usage hook.
+ * @fires {CustomEvent<WarWindowLifecycleDetail>} war-busy-cancel - Cancel pressed on the busy overlay.
+ * @fires {CustomEvent<WarWindowLifecycleDetail>} war-retry - Retry pressed on the error panel.
+ * @fires {CustomEvent<WarWindowLifecycleDetail>} war-popup-blocked - `popout()` was blocked.
+ * @fires {CustomEvent<WarWindowLifecycleDetail>} war-frame-load - The `src` frame loaded.
+ * @fires {CustomEvent<WarWindowLocaleDetail>} war-locale-change - Language or direction changed.
  * @fires {CustomEvent<WarWindowDropDetail>} war-drop - Something was dropped on a `drop-target` window.
  */
 export class WarWindow extends WarElement {
@@ -195,6 +224,47 @@ export class WarWindow extends WarElement {
     buttons: {},
     closeOnEscape: { type: Boolean, attribute: 'close-on-escape' },
     label: {},
+    frameless: { type: Boolean, reflect: true },
+    opacity: { type: Number },
+    backgroundBlur: { type: Number, attribute: 'background-blur' },
+    density: { reflect: true },
+    grips: { type: Boolean, reflect: true },
+    animation: { reflect: true },
+    busy: { type: Boolean, reflect: true },
+    busyMessage: { attribute: 'busy-message' },
+    badge: {},
+    dirty: { type: Boolean, reflect: true },
+    dirtyMessage: { attribute: 'dirty-message' },
+    timeout: { type: Number },
+    collapsed: { type: Boolean, reflect: true },
+    dock: { reflect: true },
+    src: {},
+    sandbox: {},
+    allowedOrigins: { attribute: 'allowed-origins' },
+    syncUrl: { attribute: 'sync-url' },
+    sheetBelow: { type: Number, attribute: 'sheet-below' },
+    shortcuts: { attribute: false },
+    history: { type: Boolean },
+    historyLimit: { type: Number, attribute: 'history-limit' },
+    description: {},
+    announceLevel: { attribute: 'announce-level' },
+    textAlternative: { attribute: 'text-alternative' },
+    motion: { reflect: true },
+    theme: { reflect: true },
+    size: { reflect: true },
+    messages: { attribute: false },
+    numberFormat: { attribute: false },
+    dateFormat: { attribute: false },
+    calendar: {},
+    timeZone: { attribute: 'time-zone' },
+    numberingSystem: { attribute: 'numbering-system' },
+    unit: {},
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale' },
+    writingMode: { attribute: 'writing-mode' },
+    clock: { attribute: false },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    testHooks: { type: Boolean, attribute: 'test-hooks' },
+    diagnosticsPanel: { type: Boolean, attribute: 'diagnostics-panel' },
   };
 
   declare open: boolean;
@@ -255,6 +325,80 @@ export class WarWindow extends WarElement {
   declare buttons: string;
   declare closeOnEscape: boolean;
   declare label: string;
+  declare frameless: boolean;
+  /** Background opacity, 0 to 1; the text stays opaque. */
+  declare opacity: number;
+  /** Backdrop blur in pixels, ignored where unsupported. */
+  declare backgroundBlur: number;
+  declare density: 'compact' | 'normal' | 'spacious';
+  /** Draws visible resize grips. */
+  declare grips: boolean;
+  declare animation: 'none' | 'fade' | 'scale';
+  declare busy: boolean;
+  declare busyMessage: string;
+  /** Text shown on the title bar and the taskbar entry. */
+  declare badge: string;
+  /** Unsaved data: closing asks for confirmation. */
+  declare dirty: boolean;
+  declare dirtyMessage: string;
+  /** Milliseconds before a notification closes; pauses on hover and focus. */
+  declare timeout: number;
+  /** Shows only the title bar. */
+  declare collapsed: boolean;
+  /** Stacks docked windows along the bottom of the area. */
+  declare dock: '' | 'start' | 'end';
+  declare src: string;
+  declare sandbox: string;
+  /** Space-separated origins `src` may load; empty allows only this origin. */
+  declare allowedOrigins: string;
+  /** Name that appears in the address hash while the window is open. */
+  declare syncUrl: string;
+  /** Viewport width below which the window becomes a full sheet. */
+  declare sheetBelow: number;
+  declare shortcuts: Record<string, WarWindowCommand>;
+  /** Records moves, resizes and closes for `undo()`. */
+  declare history: boolean;
+  declare historyLimit: number;
+  /** Purpose of the window, read after its name. */
+  declare description: string;
+  declare announceLevel: 'off' | 'state' | 'all';
+  /** Where the text form of position, size and state appears. */
+  declare textAlternative: 'hidden' | 'visible' | 'none';
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare theme: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  declare size: '' | 'small' | 'medium' | 'large';
+  /** Replaces built-in strings by message key, for this window. */
+  declare messages: Record<string, string>;
+  declare numberFormat: Intl.NumberFormatOptions;
+  declare dateFormat: Intl.DateTimeFormatOptions;
+  declare calendar: string;
+  declare timeZone: string;
+  declare numberingSystem: string;
+  /** CSS pixels are described with this `Intl` unit; empty uses `px`. */
+  declare unit: '' | 'inch' | 'centimeter';
+  /** Lengthens and brackets built-in strings to find layout problems. */
+  declare pseudoLocale: boolean;
+  declare writingMode: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  /** Time source; replace it for repeatable output. */
+  declare clock: () => Date;
+  /** Milliseconds a render may take before a diagnostic warning. */
+  declare renderBudget: number;
+  /** Adds `data-testid` to parts and keeps `eventLog`. */
+  declare testHooks: boolean;
+  declare diagnosticsPanel: boolean;
+  /** The last 50 events, kept only with `testHooks`. */
+  readonly eventLog: { type: string; detail: unknown }[] = [];
+  private renders = 0;
+  private renderStart = 0;
+  private renderTime = 0;
+  private slowRenders = 0;
+  private everShown = false;
+  private held: (() => void) | null = null;
+  private holding = false;
+  /** When the window was last opened. */
+  openedAt: Date | null = null;
+  /** Async close guard; resolving `false` keeps the window open. */
+  beforeClose: (() => boolean | Promise<boolean>) | null = null;
 
   private readonly i18n = new LocalizeController(this);
   private shown = false;
@@ -275,6 +419,16 @@ export class WarWindow extends WarElement {
   private returnFocus: HTMLElement | null = null;
   private pending = false;
   private transferring = false;
+  private asking = false;
+  private failure: unknown = null;
+  private frameError = false;
+  private frameLoading = false;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private flashTimer: ReturnType<typeof setTimeout> | undefined;
+  private past: WarWindowBounds[] = [];
+  private future: WarWindowBounds[] = [];
+  private popup: Window | null = null;
+  private stats: Record<string, number> = {};
 
   constructor() {
     super();
@@ -327,6 +481,99 @@ export class WarWindow extends WarElement {
     this.buttons = 'minimize maximize close';
     this.closeOnEscape = false;
     this.label = '';
+    this.frameless = false;
+    this.opacity = 1;
+    this.backgroundBlur = 0;
+    this.density = 'normal';
+    this.grips = false;
+    this.animation = 'none';
+    this.busy = false;
+    this.busyMessage = '';
+    this.badge = '';
+    this.dirty = false;
+    this.dirtyMessage = '';
+    this.timeout = 0;
+    this.collapsed = false;
+    this.dock = '';
+    this.src = '';
+    this.sandbox = '';
+    this.allowedOrigins = '';
+    this.syncUrl = '';
+    this.sheetBelow = 0;
+    this.shortcuts = {
+      'Alt+w': 'close',
+      'Alt+m': 'minimize',
+      'Alt+n': 'next',
+    };
+    this.history = false;
+    this.historyLimit = 20;
+    this.description = '';
+    this.announceLevel = 'state';
+    this.textAlternative = 'hidden';
+    this.motion = 'auto';
+    this.theme = '';
+    this.size = '';
+    this.messages = {};
+    this.numberFormat = {};
+    this.dateFormat = { timeStyle: 'short' };
+    this.calendar = '';
+    this.timeZone = '';
+    this.numberingSystem = '';
+    this.unit = '';
+    this.pseudoLocale = false;
+    this.writingMode = '';
+    this.clock = () => new Date();
+    this.renderBudget = 16;
+    this.testHooks = false;
+    this.diagnosticsPanel = false;
+  }
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    if (this.testHooks) {
+      this.eventLog.push({ type: `war-${name}`, detail });
+      if (this.eventLog.length > 50) this.eventLog.shift();
+    }
+    return super.emit(name, detail, options);
+  }
+
+  /** Stops rendering until `releaseUpdates()`; changes are kept. */
+  holdUpdates(): void {
+    this.holding = true;
+  }
+
+  releaseUpdates(): void {
+    this.holding = false;
+    this.held?.();
+    this.held = null;
+  }
+
+  protected override async scheduleUpdate(): Promise<void> {
+    if (this.holding)
+      await new Promise<void>((resolve) => (this.held = resolve));
+    void super.scheduleUpdate();
+  }
+
+  /** Local timings and warnings; nothing leaves the page. */
+  diagnostics(): {
+    renders: number;
+    averageRenderMs: number;
+    slowRenders: number;
+    renderBudget: number;
+    openWindows: number;
+  } {
+    return {
+      renders: this.renders,
+      averageRenderMs: this.renders
+        ? Math.round((this.renderTime / this.renders) * 100) / 100
+        : 0,
+      slowRenders: this.slowRenders,
+      renderBudget: this.renderBudget,
+      openWindows: windows.getWindows(true).length,
+    };
   }
 
   override connectedCallback(): void {
@@ -355,12 +602,158 @@ export class WarWindow extends WarElement {
       observer?.disconnect();
     });
     if (this.shown) windows.shown(this);
+    this.addEventListener('pointerenter', this.pause);
+    this.addEventListener('pointerleave', this.resume);
+    this.addEventListener('focusin', this.pause);
+    this.addEventListener('focusout', this.resume);
+    const route = (): void => this.readUrl();
+    view?.addEventListener('hashchange', route);
+    view?.addEventListener('popstate', route);
+    this.disposables.add(() => {
+      view?.removeEventListener('hashchange', route);
+      view?.removeEventListener('popstate', route);
+      clearTimeout(this.timer);
+      clearTimeout(this.flashTimer);
+      this.popup?.close();
+    });
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.release();
     if (!this.transferring) windows.unregister(this);
+  }
+
+  /** A built-in string, after per-window overrides and the pseudo-locale. */
+  text(key: string): string {
+    const value = this.messages[key] ?? this.i18n.message(key);
+    if (!this.pseudoLocale) return value;
+    const long = value.replace(/[aeiou]/gi, '$&$&');
+    return `\u27E6${long}\u27E7`;
+  }
+
+  /** Formats a number in the window's locale and numbering system. */
+  formatNumber(value: number, options = this.numberFormat): string {
+    return new Intl.NumberFormat(this.i18n.locale, {
+      ...options,
+      ...(this.numberingSystem
+        ? { numberingSystem: this.numberingSystem }
+        : {}),
+    }).format(value);
+  }
+
+  formatDate(date: Date): string {
+    return new Intl.DateTimeFormat(this.i18n.locale, {
+      ...this.dateFormat,
+      ...(this.calendar ? { calendar: this.calendar } : {}),
+      ...(this.timeZone ? { timeZone: this.timeZone } : {}),
+      ...(this.numberingSystem
+        ? { numberingSystem: this.numberingSystem }
+        : {}),
+    }).format(date);
+  }
+
+  private length(px: number): string {
+    if (!this.unit)
+      return `${this.formatNumber(px, { maximumFractionDigits: 0 })} px`;
+    const value = this.unit === 'inch' ? px / 96 : (px / 96) * 2.54;
+    return this.formatNumber(value, {
+      style: 'unit',
+      unit: this.unit,
+      maximumFractionDigits: 1,
+    });
+  }
+
+  /** A "{count}" template chosen by the locale's plural category. */
+  plural(count: number, forms: Partial<Record<Intl.LDMLPluralRule, string>>) {
+    if (!forms.other)
+      throw new Error('A plural message needs an "other" form.');
+    const rule = new Intl.PluralRules(this.i18n.locale).select(count);
+    return (forms[rule] ?? forms.other).replace(
+      '{count}',
+      this.formatNumber(count),
+    );
+  }
+
+  /** Name, state, position and size as one sentence. */
+  describe(): string {
+    const box = this.getBounds();
+    const name = this.label || this.heading || this.text('windowLabel');
+    const state = this.text(
+      `windowState${this.windowState[0]!.toUpperCase()}${this.windowState.slice(1)}`,
+    );
+    return [
+      `\u2068${name}\u2069, ${this.shown ? state : this.text('windowStateClosed')}`,
+      `${this.text('windowPosition')} ${this.length(box.x)}, ${this.length(box.y)}`,
+      `${this.text('windowSize')} ${this.length(box.width)} \u00D7 ${this.length(box.height)}`,
+      this.openedAt
+        ? `${this.text('windowOpened')} ${this.formatDate(this.openedAt)}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('. ');
+  }
+
+  private baseline: WarWindowSnapshot | null = null;
+
+  /** What changed since the last call, in words; empty when nothing did. */
+  describeChanges(): string {
+    const now = this.getState();
+    const before = this.baseline;
+    this.baseline = now;
+    if (!before) return this.describe();
+    const parts: string[] = [];
+    if (before.windowState !== now.windowState || before.open !== now.open)
+      parts.push(this.describe().split('. ')[0]!);
+    const dx = now.x - before.x;
+    const dy = now.y - before.y;
+    if (dx || dy)
+      parts.push(
+        `${this.text('windowMoved')} ${this.length(dx)}, ${this.length(dy)}`,
+      );
+    if (before.width !== now.width || before.height !== now.height)
+      parts.push(
+        `${this.text('windowSize')} ${this.length(now.width)} \u00D7 ${this.length(now.height)}`,
+      );
+    return parts.join('. ');
+  }
+
+  /** The keys this window answers to, for help screens. */
+  get keymap(): { keys: string; action: string }[] {
+    const list = [{ keys: 'Alt+Enter', action: this.text('windowMaximize') }];
+    if (this.keyboardMove)
+      list.push(
+        { keys: 'Ctrl+m', action: this.text('windowMove') },
+        { keys: 'Ctrl+e', action: this.text('windowResize') },
+      );
+    if (this.modal || this.closeOnEscape)
+      list.push({ keys: 'Escape', action: this.text('windowClose') });
+    for (const [keys, command] of Object.entries(this.shortcuts))
+      list.push({ keys, action: command });
+    return list;
+  }
+
+  private announceTimer: ReturnType<typeof setTimeout> | undefined;
+  private spoken: string[] = [];
+  private announcement = '';
+
+  /** Says something politely; messages arriving together are grouped. */
+  announce(message: string): void {
+    if (this.announceLevel === 'off' || !message) return;
+    if (!this.spoken.includes(message)) this.spoken.push(message);
+    clearTimeout(this.announceTimer);
+    this.announceTimer = setTimeout(() => {
+      this.announcement = this.spoken.splice(0).join('. ');
+      this.requestUpdate();
+    }, 150);
+  }
+
+  private get rtl(): boolean {
+    const scoped = this.closest('[dir]')?.getAttribute('dir');
+    return (
+      (scoped === 'rtl' || scoped === 'ltr' ? scoped : this.i18n.direction) ===
+      'rtl'
+    );
   }
 
   /** The size of the space the window lives in. */
@@ -451,8 +844,16 @@ export class WarWindow extends WarElement {
       });
       return false;
     }
+    if (this.history && !this.replaying) {
+      this.past.push(current);
+      if (this.past.length > this.historyLimit) this.past.shift();
+      this.future = [];
+    }
     this.bounds = result;
     this.applyBounds();
+    if (cause === 'user') this.record(moved ? 'move' : 'resize');
+    if (this.announceLevel === 'all')
+      this.announce(this.describe().split('. ').slice(1, 3).join('. '));
     if (moved) this.emit<WarWindowBoundsDetail>('move', { ...result, cause });
     if (resized)
       this.emit<WarWindowBoundsDetail>('resize', { ...result, cause });
@@ -511,6 +912,22 @@ export class WarWindow extends WarElement {
       windowStorage()?.setItem(this.persistKey, JSON.stringify(this.bounds));
   }
 
+  private lastLocale = '';
+
+  private syncLocale(): void {
+    const key = `${this.i18n.locale} ${this.rtl ? 'rtl' : 'ltr'}`;
+    if (key === this.lastLocale) return;
+    const first = !this.lastLocale;
+    this.lastLocale = key;
+    if (first) return;
+    this.applyBounds();
+    windows.changed();
+    this.emit<WarWindowLocaleDetail>('locale-change', {
+      locale: this.i18n.locale,
+      direction: this.rtl ? 'rtl' : 'ltr',
+    });
+  }
+
   private fit(bounds: WarWindowBounds): WarWindowBounds {
     const box = this.limitArea;
     if (!box)
@@ -527,20 +944,32 @@ export class WarWindow extends WarElement {
   /** Brings the window back inside after the area changed. */
   refit(): void {
     if (!this.shown || !this.bounds) return;
+    this.applyBounds();
+    if (this.dock) return this.layoutDock();
     this.setBounds(this.fit(this.bounds));
     this.applyBounds();
   }
 
   private applyBounds(): void {
+    const sheet =
+      this.sheetBelow > 0 &&
+      (this.ownerDocument.defaultView?.innerWidth ?? 0) < this.sheetBelow;
+    this.toggleAttribute('data-sheet', sheet);
     const box =
-      this.appliedState === 'maximized' || this.appliedState === 'fullscreen'
+      sheet ||
+      this.appliedState === 'maximized' ||
+      this.appliedState === 'fullscreen'
         ? { x: 0, y: 0, ...this.area() }
         : this.bounds;
     if (!box) return;
-    this.style.left = `${box.x}px`;
+    // `x` counts from the inline start, so right-to-left layouts mirror.
+    const rtl = this.rtl;
+    this.style.left = rtl ? 'auto' : `${box.x}px`;
+    this.style.right = rtl ? `${box.x}px` : 'auto';
     this.style.top = `${box.y}px`;
     this.style.width = `${box.width}px`;
-    this.style.height = `${box.height}px`;
+    this.style.height = this.collapsed ? 'auto' : `${box.height}px`;
+    this.toggleAttribute('data-narrow', box.width < 240);
   }
 
   async show(cause: WarWindowCause = 'programmatic'): Promise<boolean> {
@@ -563,6 +992,10 @@ export class WarWindow extends WarElement {
       return false;
     };
     if (!next && this.pinned && cause === 'user') return refuse();
+    if (!next && cause !== 'parent' && cause !== 'limit') {
+      if (this.beforeClose && !(await this.guard())) return refuse();
+      if (this.dirty && !(await this.confirmDiscard())) return refuse();
+    }
     if (next) {
       const twin = windows.existing(this);
       if (twin) {
@@ -600,9 +1033,205 @@ export class WarWindow extends WarElement {
     return true;
   }
 
+  private async guard(): Promise<boolean> {
+    this.pending = true;
+    try {
+      return await this.beforeClose!();
+    } catch (error) {
+      this.fail(error);
+      return false;
+    } finally {
+      this.pending = false;
+    }
+  }
+
+  private answer: ((discard: boolean) => void) | null = null;
+
+  private confirmDiscard(): Promise<boolean> {
+    this.pending = true;
+    this.asking = true;
+    this.requestUpdate();
+    return new Promise((resolve) => {
+      this.answer = (discard) => {
+        this.answer = null;
+        this.asking = false;
+        this.pending = false;
+        if (discard) this.dirty = false;
+        this.open = true;
+        this.requestUpdate();
+        resolve(discard);
+      };
+    });
+  }
+
+  /** Shows the error panel for this window only and reports `war-error`. */
+  fail(error: unknown): void {
+    this.failure = error;
+    this.requestUpdate();
+    this.emit<WarWindowErrorDetail>('error', { error });
+  }
+
+  /** Clears the badge-like attention state, or starts a limited flash. */
+  flash(times = 3): void {
+    clearTimeout(this.flashTimer);
+    let left = Math.min(times, 10) * 2;
+    const tick = (): void => {
+      this.toggleAttribute('data-flash', left % 2 === 0 && left > 0);
+      windows.changed();
+      if (left-- > 0) this.flashTimer = setTimeout(tick, 400);
+    };
+    tick();
+  }
+
+  private readonly pause = (): void => clearTimeout(this.timer);
+
+  private readonly resume = (): void => {
+    clearTimeout(this.timer);
+    if (this.timeout > 0 && this.shown)
+      this.timer = setTimeout(() => void this.close('timeout'), this.timeout);
+  };
+
+  private record(name: string): void {
+    this.stats[name] = (this.stats[name] ?? 0) + 1;
+    this.emit<WarWindowInteractionDetail>('interaction', { name });
+  }
+
+  /** Local counters of what the user did; nothing is ever sent anywhere. */
+  getStats(): Record<string, number> {
+    return { ...this.stats };
+  }
+
+  resetStats(): void {
+    this.stats = {};
+  }
+
+  private replaying = false;
+
+  private replay(from: WarWindowBounds[], to: WarWindowBounds[]): boolean {
+    const next = from.pop();
+    if (!next) return false;
+    to.push(this.getBounds());
+    this.replaying = true;
+    this.setBounds(next);
+    this.replaying = false;
+    return true;
+  }
+
+  /** Steps back one move or resize, or reopens a window closed by the user. */
+  undo(): boolean {
+    if (this.history && !this.shown) {
+      void this.show();
+      return true;
+    }
+    return this.replay(this.past, this.future);
+  }
+
+  redo(): boolean {
+    return this.replay(this.future, this.past);
+  }
+
+  /** Moves the content into a real browser window; false when blocked. */
+  popout(): boolean {
+    const view = this.ownerDocument.defaultView;
+    const box = this.getBounds();
+    const popup = view?.open(
+      '',
+      '',
+      `popup,width=${box.width},height=${box.height}`,
+    );
+    if (!popup) {
+      this.emit<WarWindowLifecycleDetail>('popup-blocked', { cause: 'user' });
+      return false;
+    }
+    this.popup = popup;
+    popup.document.title = this.heading;
+    const nodes = [...this.childNodes];
+    popup.document.body.append(...nodes);
+    this.setAttribute('data-popped', '');
+    this.style.display = 'none';
+    popup.addEventListener('pagehide', () => this.popin());
+    return true;
+  }
+
+  popin(): void {
+    const popup = this.popup;
+    if (!popup) return;
+    this.popup = null;
+    this.append(...popup.document.body.childNodes);
+    this.removeAttribute('data-popped');
+    this.style.display = '';
+    popup.close();
+  }
+
+  private writeUrl(open: boolean): void {
+    const view = this.ownerDocument.defaultView;
+    if (!this.syncUrl || !view) return;
+    const names = view.location.hash.slice(1).split('&').filter(Boolean);
+    const token = `window=${encodeURIComponent(this.syncUrl)}`;
+    if (names.includes(token) === open) return;
+    const next = open
+      ? [...names, token]
+      : names.filter((name) => name !== token);
+    const url = `${view.location.pathname}${view.location.search}${
+      next.length ? `#${next.join('&')}` : ''
+    }`;
+    // Opening adds a history entry, so Back closes the window.
+    view.history[open ? 'pushState' : 'replaceState'](null, '', url);
+  }
+
+  private readUrl(): void {
+    const view = this.ownerDocument.defaultView;
+    if (!this.syncUrl || !view) return;
+    const open = view.location.hash
+      .slice(1)
+      .split('&')
+      .includes(`window=${encodeURIComponent(this.syncUrl)}`);
+    if (open !== this.shown) void (open ? this.show() : this.close('route'));
+  }
+
+  private layoutDock(): void {
+    const docked = windows
+      .getWindows(true)
+      .filter(
+        (window) =>
+          window.dock === this.dock &&
+          window.parentElement === this.parentElement,
+      );
+    const area = this.area();
+    let used = 8;
+    for (const window of docked) {
+      const box = window.getBounds();
+      window.style.left = `${
+        window.dock === 'start' ? used : area.width - used - box.width
+      }px`;
+      window.style.top = '';
+      window.style.bottom = '0';
+      used += box.width + 8;
+    }
+  }
+
+  /** The address `src` is allowed to load, or `''`. */
+  private get safeSrc(): string {
+    if (!this.src) return '';
+    try {
+      const base = this.ownerDocument.baseURI;
+      const url = new URL(this.src, base);
+      if (this.src === 'about:blank') return this.src;
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+      const allowed = this.allowedOrigins.split(/\s+/).filter(Boolean);
+      return url.origin === new URL(base).origin || allowed.includes(url.origin)
+        ? url.href
+        : '';
+    } catch {
+      return '';
+    }
+  }
+
   private present(cause: WarWindowCause): void {
     this.shown = true;
     this.open = true;
+    this.openedAt = this.clock();
+    this.everShown = true;
     this.returnFocus = this.ownerDocument.activeElement as HTMLElement | null;
     this.bounds ??= this.initialBounds();
     this.setAttribute('data-shown', '');
@@ -612,8 +1241,15 @@ export class WarWindow extends WarElement {
     this.syncGroup();
     this.syncModal();
     this.syncVisibility();
+    this.writeUrl(true);
+    this.resume();
+    this.animateIn();
+    if (this.dock) this.layoutDock();
+    this.frameLoading = !!this.safeSrc;
+    this.requestUpdate();
     void this.load(cause);
     this.emit<WarWindowOpenChangeDetail>('open-change', { open: true, cause });
+    this.announce(this.describe().split('. ')[0]!);
     this.emit<WarWindowLifecycleDetail>('open', { cause });
     void this.updateComplete.then(() => {
       if (this.shown && (this.modal || cause === 'user')) this.focus();
@@ -631,6 +1267,15 @@ export class WarWindow extends WarElement {
     this.syncVisibility();
     if (this.unload) this.destroyContent();
     if (had) this.returnFocus?.focus();
+    clearTimeout(this.timer);
+    this.popin();
+    if (cause !== 'route') this.writeUrl(false);
+    if (cause === 'user') this.record('close');
+    if (this.dock)
+      windows
+        .getWindows(true)
+        .find((window) => window.dock === this.dock)
+        ?.layoutDock();
     for (const child of windows.children(this)) void child.close('parent');
     this.syncParent();
     this.emit<WarWindowOpenChangeDetail>('open-change', {
@@ -638,6 +1283,19 @@ export class WarWindow extends WarElement {
       cause,
     });
     this.emit<WarWindowLifecycleDetail>('close', { cause });
+  }
+
+  private animateIn(): void {
+    if (this.animation === 'none' || this.reducedMotion) return;
+    const from =
+      this.animation === 'scale'
+        ? { opacity: 0, transform: 'scale(0.9)' }
+        : { opacity: 0 };
+    // Visual only: the window already takes input while it runs.
+    this.animate?.([from, { opacity: 1, transform: 'none' }], {
+      duration: 180,
+      easing: 'ease-out',
+    });
   }
 
   private async load(cause: WarWindowCause): Promise<void> {
@@ -734,6 +1392,7 @@ export class WarWindow extends WarElement {
     }
     this.syncVisibility();
     this.requestUpdate();
+    this.announce(this.describe().split('. ')[0]!);
     this.emit<WarWindowStateDetail>('window-state-change', {
       previous,
       current,
@@ -922,7 +1581,8 @@ export class WarWindow extends WarElement {
         event.preventDefault();
         const amount = this.step * (event.shiftKey ? 5 : 1);
         const box = this.getBounds();
-        const [dx, dy] = arrow;
+        const dx = this.rtl ? -arrow[0] : arrow[0];
+        const dy = arrow[1];
         this.setBounds(
           this.mode === 'move'
             ? { x: box.x + dx * amount, y: box.y + dy * amount }
@@ -955,7 +1615,20 @@ export class WarWindow extends WarElement {
         return;
       }
     }
-    if (event.altKey && event.key === 'Enter') {
+    const typing = (event.composedPath()[0] as Element).matches?.(
+      'input,textarea,select,[contenteditable]',
+    );
+    const combo = `${event.ctrlKey ? 'Ctrl+' : ''}${event.altKey ? 'Alt+' : ''}${event.key}`;
+    const command = typing ? undefined : this.shortcuts[combo];
+    const redo = this.history && (event.ctrlKey || event.metaKey) && !typing;
+    if (command) {
+      event.preventDefault();
+      this.run(command);
+    } else if (redo && event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      if (event.shiftKey) this.redo();
+      else this.undo();
+    } else if (event.altKey && event.key === 'Enter') {
       event.preventDefault();
       if (this.windowState === 'normal') this.maximize('user');
       else this.restore('user');
@@ -967,6 +1640,17 @@ export class WarWindow extends WarElement {
       this.trap(event);
     }
   };
+
+  private run(command: WarWindowCommand): void {
+    this.record(`shortcut-${command}`);
+    if (command === 'close') void this.close('user');
+    else if (command === 'minimize') this.minimize('user');
+    else if (command === 'maximize') {
+      if (this.windowState === 'maximized') this.restore('user');
+      else this.maximize('user');
+    } else if (command === 'move') this.startKeyboard('move');
+    else if (command === 'next') windows.order().at(-1)?.focus();
+  }
 
   private trap(event: KeyboardEvent): void {
     const items = [
@@ -1047,13 +1731,15 @@ export class WarWindow extends WarElement {
     let last = { x: 0, y: 0, vx: 0, vy: 0 };
     this.track(
       event,
-      (dx, dy, move) => {
+      (physical, dy, move) => {
+        const dx = this.rtl ? -physical : physical;
         if (this.windowState === 'maximized') {
           // Dragging a maximized window restores it under the pointer.
           if (Math.abs(dx) + Math.abs(dy) < 5) return;
           this.restore('user');
           const box = this.getBounds();
-          start = { ...box, x: move.clientX - box.width / 2 - dx, y: -dy };
+          const px = this.rtl ? this.area().width - move.clientX : move.clientX;
+          start = { ...box, x: px - box.width / 2 - dx, y: -dy };
         }
         last = { x: dx, y: dy, vx: dx - last.x, vy: dy - last.y };
         const area = this.area();
@@ -1067,9 +1753,10 @@ export class WarWindow extends WarElement {
         next = snapped.bounds;
         this.guides = snapped.guides;
         const origin = this.origin();
+        const local = move.clientX - origin.x;
         const zone = this.snap
           ? zoneAt(
-              move.clientX - origin.x,
+              this.rtl ? area.width - local : local,
               move.clientY - origin.y,
               area,
               this.snapDistance,
@@ -1119,6 +1806,7 @@ export class WarWindow extends WarElement {
   }
 
   private get reducedMotion(): boolean {
+    if (this.motion !== 'auto') return this.motion === 'reduce';
     return !!this.ownerDocument.defaultView?.matchMedia?.(
       '(prefers-reduced-motion: reduce)',
     ).matches;
@@ -1141,11 +1829,22 @@ export class WarWindow extends WarElement {
     if (event.button > 0) return;
     event.stopPropagation();
     const start = this.getBounds();
+    const rtl = this.rtl;
+    const logical = rtl
+      ? (edge.replace(/[ew]/, (c) => (c === 'e' ? 'w' : 'e')) as WarWindowEdge)
+      : edge;
     this.track(
       event,
       (dx, dy) =>
         void this.setBounds(
-          resizeBounds(start, edge, dx, dy, this.limits(), this.aspectRatio),
+          resizeBounds(
+            start,
+            logical,
+            rtl ? -dx : dx,
+            dy,
+            this.limits(),
+            this.aspectRatio,
+          ),
           'user',
         ),
       () => {},
@@ -1187,15 +1886,32 @@ export class WarWindow extends WarElement {
   };
 
   protected override firstUpdated(): void {
+    this.readUrl();
     this.emit<WarWindowLifecycleDetail>('create', { cause: 'programmatic' });
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    this.renderStart = performance.now();
     if (changed.has('windowState') && this.windowState !== this.appliedState)
       this.syncState('programmatic');
   }
 
   protected override updated(changed: PropertyValues): void {
+    const took = performance.now() - this.renderStart;
+    this.renders += 1;
+    this.renderTime += took;
+    if (took > this.renderBudget) this.slowRenders += 1;
+    this.syncLocale();
+    if (changed.has('writingMode')) this.style.writingMode = this.writingMode;
+    if (changed.has('opacity') || changed.has('backgroundBlur')) {
+      this.style.setProperty('--war-window-opacity', `${this.opacity * 100}%`);
+      this.style.setProperty('--war-window-blur', `${this.backgroundBlur}px`);
+    }
+    if (changed.has('collapsed') && this.shown) this.applyBounds();
+    // Wrappers may set `boundary` after `open`; fit the new area.
+    if (changed.get('boundary') !== undefined) this.refit();
+    if (changed.has('timeout') && this.shown) this.resume();
+    if (changed.has('badge') || changed.has('heading')) windows.changed();
     if (changed.has('open') && this.open !== this.shown) {
       if (this.pending) return;
       void this.request(this.open, 'programmatic', true);
@@ -1233,7 +1949,7 @@ export class WarWindow extends WarElement {
   }
 
   private controls() {
-    const t = (key: string): string => this.i18n.message(key);
+    const t = (key: string): string => this.text(key);
     const state = this.windowState;
     return this.buttons.split(/\s+/).map((name) => {
       if (name === 'minimize')
@@ -1273,13 +1989,44 @@ export class WarWindow extends WarElement {
     });
   }
 
+  private frame() {
+    if (!this.src || !this.shown) return nothing;
+    const src = this.safeSrc;
+    if (!src || this.frameError)
+      return html`<div class="status" role="alert">
+        ${this.text('windowFrameError')}
+      </div>`;
+    return html`${
+        this.frameLoading
+          ? html`<div class="status" role="status">
+              ${this.text('windowLoading')}
+            </div>`
+          : nothing
+      }
+      <iframe
+        part="iframe"
+        title=${this.heading || this.text('windowLabel')}
+        sandbox=${this.sandbox}
+        src=${src}
+        @load=${() => {
+          this.frameLoading = false;
+          this.requestUpdate();
+          this.emit<WarWindowLifecycleDetail>('frame-load', { cause: 'load' });
+        }}
+        @error=${() => {
+          this.frameError = true;
+          this.requestUpdate();
+        }}
+      ></iframe>`;
+  }
+
   private tabs() {
     const members = this.groupMembers();
     if (members.length < 2) return nothing;
     return html`<div
       class="tabs"
       role="tablist"
-      aria-label=${this.i18n.message('windowTabs')}
+      aria-label=${this.text('windowTabs')}
     >
       ${members.map(
         (member) =>
@@ -1293,7 +2040,7 @@ export class WarWindow extends WarElement {
             ${member.heading || member.id}
           </button>`,
       )}
-      ${this.button('detach', this.i18n.message('windowDetach'), '↗', () =>
+      ${this.button('detach', this.text('windowDetach'), '↗', () =>
         this.detach(),
       )}
     </div>`;
@@ -1302,14 +2049,21 @@ export class WarWindow extends WarElement {
   private overlay() {
     const origin = this.origin();
     const area = this.area();
+    const rtl = this.rtl;
+    // `styleMap` writes through the CSSOM, which strict style policies allow.
+    const place = (box: WarWindowBounds) =>
+      styleMap({
+        left: `${origin.x + (rtl ? area.width - box.x - box.width : box.x)}px`,
+        top: `${origin.y + box.y}px`,
+        width: `${box.width}px`,
+        height: `${box.height}px`,
+      });
     return html`${
       this.previewBox
         ? html`<div
             class="preview"
             part="snap-preview"
-            style="left:${origin.x + this.previewBox.x}px;top:${
-              origin.y + this.previewBox.y
-            }px;width:${this.previewBox.width}px;height:${this.previewBox.height}px"
+            style=${place(this.previewBox)}
           ></div>`
         : nothing
     }
@@ -1318,17 +2072,21 @@ export class WarWindow extends WarElement {
         html`<div
           class="guide"
           part="guide"
-          style=${
+          style=${place(
             guide.axis === 'x'
-              ? `left:${origin.x + guide.at}px;top:${origin.y}px;width:1px;height:${area.height}px`
-              : `top:${origin.y + guide.at}px;left:${origin.x}px;height:1px;width:${area.width}px`
-          }
+              ? { x: guide.at, y: 0, width: 1, height: area.height }
+              : { x: 0, y: guide.at, width: area.width, height: 1 },
+          )}
         ></div>`,
     )}`;
   }
 
   override render() {
-    const name = this.label || this.heading || this.i18n.message('windowLabel');
+    // Windows never opened create no chrome, so hundreds of them stay cheap.
+    if (!this.everShown) return nothing;
+    const id = (part: string) =>
+      this.testHooks ? `war-window-${part}` : nothing;
+    const name = this.label || this.heading || this.text('windowLabel');
     return html`${
         this.modal
           ? html`<div class="backdrop" part="backdrop"></div>`
@@ -1337,14 +2095,17 @@ export class WarWindow extends WarElement {
       <div
         class="frame"
         part="frame"
+        data-testid=${id('frame')}
         role="dialog"
         tabindex="-1"
         aria-label=${name}
+        aria-describedby="description"
         aria-modal=${this.modal ? 'true' : nothing}
         @pointerdown=${this.onDragPointer}
       >
         <header
           part="header"
+          data-testid=${id('header')}
           tabindex=${this.keyboardMove || this.mode ? '0' : nothing}
           @dblclick=${(event: Event) => {
             if (
@@ -1366,7 +2127,7 @@ export class WarWindow extends WarElement {
           <div class="titles">
             <slot name="header">
               <div class="heading" part="heading" title=${this.heading}>
-                ${this.heading}
+                <bdi>${this.heading}</bdi>
               </div>
               ${
                 this.subtitle
@@ -1377,42 +2138,114 @@ export class WarWindow extends WarElement {
               }
             </slot>
           </div>
-          <slot name="actions"></slot>
+          ${
+            this.badge
+              ? html`<span class="badge" part="badge">${this.badge}</span>`
+              : nothing
+          }
+          ${
+            this.dirty
+              ? html`<span class="badge" part="dirty" title="*">*</span>`
+              : nothing
+          }
+          <div class="actions" part="actions">
+            <slot name="actions"></slot>
+          </div>
           ${this.controls()}
         </header>
         ${this.tabs()}
         ${
           this.mode
             ? html`<div class="hint" role="status">
-                ${this.i18n.message(
+                ${this.text(
                   this.mode === 'move' ? 'windowMoveHint' : 'windowResizeHint',
                 )}
               </div>`
             : nothing
         }
-        <div class="body" part="body" role="group" aria-label=${name}>
+        ${
+          this.asking
+            ? html`<div class="ask" role="alertdialog" aria-label=${name}>
+                <span>${this.dirtyMessage || this.text('windowDiscard')}</span>
+                <button type="button" @click=${() => this.answer?.(true)}>
+                  ${this.text('windowDiscardYes')}
+                </button>
+                <button type="button" @click=${() => this.answer?.(false)}>
+                  ${this.text('windowKeep')}
+                </button>
+              </div>`
+            : nothing
+        }
+        <div
+          class="body"
+          part="body"
+          data-testid=${id('body')}
+          role="group"
+          aria-label=${name}
+        >
+          ${
+            this.busy
+              ? html`<div class="busy" part="busy" role="status">
+                  <progress></progress>
+                  <span>${this.busyMessage || this.text('windowLoading')}</span>
+                  <button
+                    type="button"
+                    @click=${() => {
+                      this.busy = false;
+                      this.emit<WarWindowLifecycleDetail>('busy-cancel', {
+                        cause: 'user',
+                      });
+                    }}
+                  >
+                    ${this.text('windowCancel')}
+                  </button>
+                </div>`
+              : nothing
+          }
           ${
             this.loadState === 'loading'
               ? html`<div class="status" role="status">
-                  ${this.i18n.message('windowLoading')}
+                  ${this.text('windowLoading')}
                 </div>`
               : this.loadState === 'error'
                 ? html`<div class="status" role="alert">
-                    ${this.i18n.message('windowLoadError')}
+                    ${this.text('windowLoadError')}
                     <button type="button" @click=${() => this.retry()}>
-                      ${this.i18n.message('windowRetry')}
+                      ${this.text('windowRetry')}
                     </button>
                   </div>`
                 : nothing
           }
-          <slot></slot>
+          ${
+            this.failure
+              ? html`<div class="status" role="alert">
+                  ${this.text('windowError')}
+                  <button
+                    type="button"
+                    @click=${() => {
+                      this.failure = null;
+                      this.requestUpdate();
+                      this.emit<WarWindowLifecycleDetail>('retry', {
+                        cause: 'user',
+                      });
+                    }}
+                  >
+                    ${this.text('windowRetry')}
+                  </button>
+                </div>`
+              : nothing
+          }
+          ${this.frame()}
+          <slot ?hidden=${!!this.failure}>
+            <slot name="empty"></slot>
+          </slot>
         </div>
         <footer part="footer" class=${this.footerFilled ? 'filled' : ''}>
           <slot name="footer" @slotchange=${this.onFooterSlot}></slot>
         </footer>
       </div>
       ${
-        this.resizable && this.windowState === 'normal'
+        this.resizable && this.windowState === 'normal' && !this.collapsed
           ? EDGES.map(
               (edge) =>
                 html`<div
@@ -1423,6 +2256,23 @@ export class WarWindow extends WarElement {
                     this.onGripPointer(edge, event)}
                 ></div>`,
             )
+          : nothing
+      }
+      <div
+        id="description"
+        part="text-alternative"
+        class=${this.textAlternative === 'visible' ? 'alt' : 'sr'}
+        ?hidden=${this.textAlternative === 'none' || !this.shown}
+      >
+        ${this.description} ${this.shown ? this.describe() : ''}
+      </div>
+      <div class="sr" role="status" aria-live="polite">
+        ${this.announcement}
+      </div>
+      ${
+        this.diagnosticsPanel
+          ? html`<pre part="diagnostics" class="alt">
+${JSON.stringify(this.diagnostics())}</pre>`
           : nothing
       }
       ${this.overlay()}`;
