@@ -93,10 +93,11 @@ export function warMenuBarExample(
         if (values.theme === 'light' || values.theme === 'dark')
           target.setAttribute('data-war-theme', values.theme);
         else target.removeAttribute('data-war-theme');
+        target.style.inlineSize = '100%';
         const doc = target.ownerDocument;
         const stage = doc.createElement('div');
         stage.style.cssText =
-          'display:flex;flex-direction:column;gap:.75rem;align-items:stretch;min-block-size:20rem;padding:1rem';
+          'display:flex;inline-size:100%;box-sizing:border-box;flex-direction:column;gap:.75rem;align-items:stretch;min-block-size:20rem;padding:1rem';
         const output = doc.createElement('output');
         output.setAttribute('data-log', '');
         output.style.cssText =

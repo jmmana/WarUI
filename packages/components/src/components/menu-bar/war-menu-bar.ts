@@ -122,6 +122,8 @@ export class WarMenuBar extends WarElement {
     css`
       :host {
         display: block;
+        inline-size: 100%;
+        min-inline-size: 0;
         background: var(--war-menu-bar-background, var(--war-color-surface));
         color: var(--war-menu-bar-color, var(--war-color-on-surface));
         border-block-end: 1px solid
@@ -134,6 +136,9 @@ export class WarMenuBar extends WarElement {
           --war-menu-bar-menu-background,
           var(--war-color-surface)
         );
+      }
+      :host([orientation='vertical']) {
+        inline-size: auto;
       }
       :host([sticky]) {
         position: sticky;
@@ -694,7 +699,8 @@ export class WarMenuBar extends WarElement {
     const room = menus?.getBoundingClientRect().width ?? width;
     const all = this.permitted();
     const sizes = all.map((item) => (this.widths.get(item.id) ?? 80) + 4);
-    let total = sizes.reduce((sum, size) => sum + size, 0);
+    // One gap fewer than items; the extra pixel absorbs rounding.
+    let total = sizes.reduce((sum, size) => sum + size, -5);
     let hidden = 0;
     if (total > room) total += 80;
     while (total > room && hidden < all.length - 1) {
