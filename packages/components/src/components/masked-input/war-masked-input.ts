@@ -176,7 +176,7 @@ export class WarMaskedInput extends WarTextBox {
       }
       :host([ghost]) [part='input'],
       :host([ghost]) .ghost,
-      :host([layout]) .cell {
+      :host(:is([layout='boxes'], [layout='segments'])) .cell {
         font-family: var(--war-masked-input-mono-font, ui-monospace, monospace);
       }
       .ghost {
@@ -190,7 +190,7 @@ export class WarMaskedInput extends WarTextBox {
         font-style: normal;
         visibility: hidden;
       }
-      :host([layout]) [part='input'] {
+      :host(:is([layout='boxes'], [layout='segments'])) [part='input'] {
         opacity: 0;
       }
       .boxes {
