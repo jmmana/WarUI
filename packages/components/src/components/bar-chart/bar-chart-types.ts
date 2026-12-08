@@ -37,6 +37,67 @@ export interface WarBarChartCategoryAxis {
   maxWidth?: number;
   /** Show one label every `interval + 1` categories. */
   interval?: number;
+  /** `top` for columns or `right` for horizontal bars moves the labels. */
+  position?: 'top' | 'bottom' | 'left' | 'right';
+  /** Break long labels into lines. */
+  wrap?: boolean;
+  maxLines?: number;
+  /** Spread the labels over this many rows. */
+  staggerRows?: number;
+  /** Connect staggered labels to the axis. */
+  staggerLines?: boolean;
+  /** Strategies tried in order when labels do not fit. */
+  overlap?: ('wrap' | 'stagger' | 'rotate' | 'hide')[];
+  /** Smallest gap between two labels, in pixels. */
+  minGap?: number;
+  /** Draw tick marks at the band centres or at their edges. */
+  ticks?: 'center' | 'between';
+  tickSize?: number;
+  /** Lines across the plot at the band positions. */
+  gridLines?: boolean;
+  /** Draw the axis line on the label side. */
+  line?: boolean;
+  /** Focusable labels that emit category events. */
+  interactive?: boolean;
+  /** Bold the label of the hovered or selected category. */
+  highlightOnHover?: boolean;
+  /** Fade the other labels. */
+  dimOthers?: boolean;
+  /** Parent levels, listed from the closest to the labels outwards. */
+  levels?: WarBarChartAxisLevel[];
+  /** Overrides applied below a width; the narrowest match wins. */
+  responsive?: {
+    maxWidth: number;
+    options: Omit<WarBarChartCategoryAxis, 'responsive'>;
+  }[];
+  /** Scroll instead of making the bands narrower than this. */
+  minBandWidth?: number;
+  /** Custom label: return text, an SVG node or a Lit `svg` template. */
+  render?: (context: {
+    category: string;
+    text: string;
+    index: number;
+    band: number;
+    active: boolean;
+  }) => unknown;
+}
+
+export interface WarBarChartAxisLevel {
+  /** Field naming the parent of each datum. */
+  field: string | number;
+  formatter?: (name: string) => string;
+  /** Lines between groups. Default true. */
+  separator?: boolean;
+  /** Hide the labels of groups narrower than this. */
+  minSpan?: number;
+  visible?: boolean;
+  /** Click the label to fold the group into one summed bar. */
+  collapsible?: boolean;
+}
+
+export interface WarBarChartCategoryEvent {
+  category: string;
+  index: number;
 }
 
 export interface WarBarChartValueAxis {
