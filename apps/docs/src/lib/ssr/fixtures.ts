@@ -1,0 +1,165 @@
+// What each server rendering example renders. The server and the browser read
+// the same record, so a hydration mismatch can only come from the component.
+export interface SsrFixture {
+  tag: `war-${string}`;
+  /** Key of `ssrModules`. */
+  component: string;
+  attributes: Record<string, string>;
+  properties?: Record<string, unknown>;
+  /** Light DOM content of the element. */
+  children?: string;
+  /** Server markup after the element, such as a no-script control. */
+  after?: string;
+}
+
+/** Lazy so that the hydration support can load before any Lit element. */
+export const ssrModules: Record<string, () => Promise<unknown>> = {
+  'bottom-sheet': () =>
+    import('@warlockcode/warui/components/bottom-sheet/war-bottom-sheet'),
+  'alert-dialog': () =>
+    import('@warlockcode/warui/components/alert-dialog/war-alert-dialog'),
+  'gauge': () =>
+    import('@warlockcode/warui/components/gauge/war-gauge'),
+  'masked-input': () =>
+    import('@warlockcode/warui/components/masked-input/war-masked-input'),
+  'numeric-text-box': () =>
+    import('@warlockcode/warui/components/numeric-text-box/war-numeric-text-box'),
+  'scroll-area': () =>
+    import('@warlockcode/warui/components/scroll-area/war-scroll-area'),
+  'search-box': () =>
+    import('@warlockcode/warui/components/search-box/war-search-box'),
+  'sidebar': () =>
+    import('@warlockcode/warui/components/sidebar/war-sidebar'),
+  'tabs': () =>
+    import('@warlockcode/warui/components/tabs/war-tabs'),
+  'text-box': () =>
+    import('@warlockcode/warui/components/text-box/war-text-box'),
+  'timeline': () =>
+    import('@warlockcode/warui/components/timeline/war-timeline'),
+};
+
+const links = [
+  { id: 'home', label: 'Home', href: '#home' },
+  { id: 'orders', label: 'Orders', href: '#orders' },
+  { id: 'reports', label: 'Reports', href: '#reports' },
+];
+const tabs = [
+  { value: 'summary', label: 'Summary', content: 'Rendered on the server.' },
+  { value: 'detail', label: 'Detail', content: 'Selected on the client.' },
+];
+const events = [
+  { id: '1', start: '2026-03-02T00:00:00Z', title: 'Design approved' },
+  { id: '2', start: '2026-05-18T00:00:00Z', title: 'First release' },
+];
+const long = Array.from(
+  { length: 30 },
+  (_, index) => `<p>Row ${index + 1}</p>`,
+).join('');
+
+const sheet = (open: boolean): SsrFixture => ({
+  tag: 'war-bottom-sheet',
+  component: 'bottom-sheet',
+  attributes: { heading: 'Share', ...(open ? { open: '' } : {}) },
+  children: '<p>Choose how to share this report.</p>',
+});
+const alert = (open: boolean): SsrFixture => ({
+  tag: 'war-alert-dialog',
+  component: 'alert-dialog',
+  attributes: {
+    heading: 'Delete the report?',
+    description: 'This cannot be undone.',
+    ...(open ? { open: '' } : {}),
+  },
+});
+
+const base = {
+  'bottom-sheet': sheet(false),
+  'bottom-sheet-open': sheet(true),
+  'alert-dialog': alert(false),
+  'alert-dialog-open': alert(true),
+  gauge: {
+    tag: 'war-gauge',
+    component: 'gauge',
+    attributes: { label: 'CPU load', value: '72' },
+  },
+  'masked-input': {
+    tag: 'war-masked-input',
+    component: 'masked-input',
+    attributes: { label: 'Card code', mask: '9999-9999', name: 'code' },
+    properties: { value: '12345678' },
+  },
+  'numeric-text-box': {
+    tag: 'war-numeric-text-box',
+    component: 'numeric-text-box',
+    attributes: { label: 'Quantity', name: 'quantity' },
+    properties: { value: 1250 },
+  },
+  'scroll-area': {
+    tag: 'war-scroll-area',
+    component: 'scroll-area',
+    attributes: { label: 'Activity', style: 'block-size:12rem' },
+    children: long,
+  },
+  'search-box': {
+    tag: 'war-search-box',
+    component: 'search-box',
+    attributes: { label: 'Search orders', name: 'q' },
+    properties: { value: 'invoice' },
+  },
+  sidebar: {
+    tag: 'war-sidebar',
+    component: 'sidebar',
+    attributes: { label: 'Main', active: 'orders' },
+    properties: { items: links },
+  },
+  tabs: {
+    tag: 'war-tabs',
+    component: 'tabs',
+    attributes: { label: 'Report', value: 'summary' },
+    properties: { items: tabs },
+  },
+  'text-box': {
+    tag: 'war-text-box',
+    component: 'text-box',
+    attributes: {
+      label: 'Email',
+      name: 'email',
+      'helper-text': 'We reply within a day.',
+      'default-value': 'ada@example.com',
+    },
+    after:
+      '<noscript><style>war-text-box[name="email"]{display:none}</style><label>Email <input type="email" name="email" value="ada@example.com"></label></noscript>',
+  },
+  timeline: {
+    tag: 'war-timeline',
+    component: 'timeline',
+    attributes: { label: 'Milestones', 'time-zone': 'UTC' },
+    properties: { events },
+  },
+} satisfies Record<string, SsrFixture>;
+
+const localized = (key: keyof typeof base, lang: string): SsrFixture => {
+  const fixture: SsrFixture = base[key];
+  return { ...fixture, attributes: { ...fixture.attributes, lang } };
+};
+
+export type SsrFixtureKey = keyof typeof ssrFixtures;
+
+export const ssrFixtures = {
+  ...base,
+  'masked-input-de': localized('masked-input', 'de-DE'),
+  'numeric-text-box-de': localized('numeric-text-box', 'de-DE'),
+  'search-box-es': localized('search-box', 'es-CO'),
+  'sidebar-es': localized('sidebar', 'es-CO'),
+  'tabs-es': localized('tabs', 'es-CO'),
+  'timeline-es': localized('timeline', 'es-CO'),
+  'text-box-prefer-state': {
+    ...base['text-box'],
+    attributes: {
+      ...base['text-box'].attributes,
+      'hydration-policy': 'prefer-state',
+    },
+  } satisfies SsrFixture,
+};
+
+export type SsrFixtureKey = keyof typeof ssrFixtures;

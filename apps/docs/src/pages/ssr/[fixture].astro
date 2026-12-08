@@ -1,0 +1,39 @@
+---
+// A page whose element is rendered at build time by @lit-labs/ssr. The browser
+// hydrates it in place; without scripts it stays exactly as the server sent it.
+import '@warlockcode/warui-themes/tokens.css';
+import { ssrFixtures, type SsrFixtureKey } from '../../lib/ssr/fixtures';
+import { renderFixture } from '../../lib/ssr/render';
+
+export function getStaticPaths() {
+  return Object.keys(ssrFixtures).map((fixture) => ({ params: { fixture } }));
+}
+const key = Astro.params.fixture as SsrFixtureKey;
+const markup = await renderFixture(ssrFixtures[key]);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Server rendered {ssrFixtures[key].tag}</title>
+    <style is:global>
+      body {
+        margin: 0;
+        padding: 1rem;
+        font-family: system-ui, sans-serif;
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+      }
+    </style>
+  </head>
+  <body>
+    <main data-fixture={key}><Fragment set:html={markup} /></main>
+    <script>
+      import { startFixture } from '../../lib/ssr/hydrate';
+      startFixture();
+    </script>
+  </body>
+</html>

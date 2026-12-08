@@ -1,7 +1,14 @@
 import { palettes } from '@warlockcode/warui-themes';
-import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
+import {
+  html,
+  isServer,
+  nothing,
+  type PropertyValues,
+  type TemplateResult,
+} from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
+import { releaseServerDialog } from '../../base/server-dialog.js';
 import { WarElement } from '../../base/war-element.js';
 import { FocusRestoreController } from '../../controllers/focus-restore.js';
 import { FocusTrapController } from '../../controllers/focus-trap.js';
@@ -874,6 +881,7 @@ export class WarModal extends WarElement {
     this.restorer.capture();
     if (!this.heading && !this.label)
       this.emit('diagnostic', { message: 'The modal has no accessible name' });
+    releaseServerDialog(dialog);
     this.shownModal = !this.passive;
     if (this.shownModal && typeof dialog.showModal === 'function')
       dialog.showModal();
@@ -2110,7 +2118,10 @@ export class WarModal extends WarElement {
   override render() {
     const full =
       this.fullscreen || this.narrow || this.view === 'maximized' || undefined;
+    // The server paints an open dialog; the client then promotes it to modal.
     return html`<dialog
+      ?open=${isServer && this.open}
+      ?data-ssr=${isServer && this.open}
       part="dialog"
       tabindex="-1"
       style=${styleMap(this.surfaceStyle())}
