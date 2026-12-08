@@ -2,32 +2,47 @@ import { css } from 'lit';
 
 export const splitButtonStyles = css`
   :host([color='primary']) {
-    --_accent: var(--war-color-primary);
-    --_on-accent: var(--war-color-on-primary);
+    --_accent: var(--war-split-accent, var(--war-color-primary));
+    --_on-accent: var(
+      --war-split-accent-foreground,
+      var(--war-color-on-primary)
+    );
     --_soft: var(--war-color-primary-container);
     --_on-soft: var(--war-color-on-primary-container);
   }
   :host([color='neutral']) {
-    --_accent: var(--war-color-neutral);
-    --_on-accent: var(--war-color-on-neutral);
+    --_accent: var(--war-split-accent, var(--war-color-neutral));
+    --_on-accent: var(
+      --war-split-accent-foreground,
+      var(--war-color-on-neutral)
+    );
     --_soft: var(--war-color-neutral-container);
     --_on-soft: var(--war-color-on-neutral-container);
   }
   :host([color='success']) {
-    --_accent: var(--war-color-success);
-    --_on-accent: var(--war-color-on-success);
+    --_accent: var(--war-split-accent, var(--war-color-success));
+    --_on-accent: var(
+      --war-split-accent-foreground,
+      var(--war-color-on-success)
+    );
     --_soft: var(--war-color-success-container);
     --_on-soft: var(--war-color-on-success-container);
   }
   :host([color='warning']) {
-    --_accent: var(--war-color-warning);
-    --_on-accent: var(--war-color-on-warning);
+    --_accent: var(--war-split-accent, var(--war-color-warning));
+    --_on-accent: var(
+      --war-split-accent-foreground,
+      var(--war-color-on-warning)
+    );
     --_soft: var(--war-color-warning-container);
     --_on-soft: var(--war-color-on-warning-container);
   }
   :host([color='danger']) {
-    --_accent: var(--war-color-danger);
-    --_on-accent: var(--war-color-on-danger);
+    --_accent: var(--war-split-accent, var(--war-color-danger));
+    --_on-accent: var(
+      --war-split-accent-foreground,
+      var(--war-color-on-danger)
+    );
     --_soft: var(--war-color-danger-container);
     --_on-soft: var(--war-color-on-danger-container);
   }
@@ -39,6 +54,16 @@ export const splitButtonStyles = css`
     display: inline-block;
     vertical-align: middle;
     max-inline-size: 100%;
+    --war-popover-background: var(
+      --war-split-menu-bg,
+      var(--war-color-surface)
+    );
+    --war-popover-border-color: var(
+      --war-split-menu-border,
+      var(--war-color-border)
+    );
+    --war-popover-shadow: var(--war-split-menu-shadow, var(--war-elevation-md));
+    --war-popover-z-index: var(--war-split-z-index, 1000);
   }
   :host([control-size='xs']) {
     --_height: var(--war-split-height, 1.5rem);
@@ -229,6 +254,37 @@ export const splitButtonStyles = css`
   }
   :host([submenu-placement='start']) [part='submenu'] {
     inset-inline: auto 100%;
+  }
+  [part='panel'] [part~='item'] {
+    padding-inline: var(
+      --war-split-menu-item-padding,
+      var(--war-space-sm)
+    );
+  }
+  :host([density='compact']) [part='panel'] [part~='item'] {
+    min-block-size: var(--war-split-menu-item-min-height, 1.5rem);
+  }
+  [part='panel'] [part~='item'][data-item-tone='danger'] {
+    color: var(--war-split-destructive-color, var(--war-color-danger));
+  }
+  [part='panel'] [part~='item'][data-item-tone='danger']:hover {
+    background: var(
+      --war-split-destructive-bg-hover,
+      var(--war-color-danger-container)
+    );
+  }
+  [part='status'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media print {
+    :host([print-mode='hide']) {
+      display: none;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     [part='spinner'] {

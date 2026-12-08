@@ -1,7 +1,11 @@
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarDropdown, type WarDropdownItem } from '../dropdown/war-dropdown.js';
-import { findItem } from '../dropdown/dropdown-model.js';
+import {
+  findItem,
+  matchesShortcut,
+  shortcutLabel,
+} from '../dropdown/dropdown-model.js';
 import type { WarPopoverReason } from '../popover/war-popover.js';
 import { splitButtonStyles } from './split-button-styles.js';
 import { WarMenuItem } from './war-menu-item.js';
@@ -11,6 +15,13 @@ export type WarSplitButtonAppearance = 'solid' | 'outline' | 'soft' | 'ghost';
 export type WarSplitButtonColor =
   'primary' | 'neutral' | 'success' | 'warning' | 'danger';
 export type WarSplitButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+export type WarSplitButtonType = 'button' | 'submit' | 'reset';
+export type WarSplitButtonStorage = 'local' | 'session';
+export type WarSplitButtonLoadingPlacement = 'prefix' | 'replace';
+export interface WarSplitButtonTrackDetail {
+  type: 'primary' | 'select' | 'open';
+  id: string;
+}
 export interface WarSplitButtonClickDetail {
   id: string;
 }
@@ -39,6 +50,8 @@ const boolDefaultTrue = {
  * @fires {CustomEvent<WarSplitButtonToggleDetail>} war-open - The menu opened.
  * @fires {CustomEvent<WarSplitButtonToggleDetail>} war-close - The menu closed.
  * @fires {CustomEvent<{id: string, error: string}>} war-action-error - An action or guard threw.
+ * @fires {CustomEvent<{id: string}>} war-action-complete - An action finished.
+ * @fires {CustomEvent<WarSplitButtonTrackDetail>} war-track - Local usage record; nothing is sent.
  * @csspart base - The joined control.
  * @csspart primary-button - The main button.
  * @csspart trigger-button - The menu button.
@@ -76,6 +89,24 @@ export class WarSplitButton extends WarDropdown {
     showDivider: { converter: boolDefaultTrue, attribute: 'show-divider' },
     rotateChevron: { converter: boolDefaultTrue, attribute: 'rotate-chevron' },
     submenuPlacement: { reflect: true, attribute: 'submenu-placement' },
+    type: { reflect: true },
+    persistSelectionKey: { attribute: 'persist-selection-key' },
+    storageType: { attribute: 'storage-type' },
+    actionCompleteHook: { attribute: false },
+    actionErrorHook: { attribute: false },
+    onTrack: { attribute: false },
+    primaryShortcut: { attribute: 'primary-shortcut' },
+    showShortcut: { type: Boolean, attribute: 'show-shortcut' },
+    platformOverride: { attribute: 'platform-override' },
+    visibleWhen: { attribute: false },
+    context: { attribute: false },
+    announceChanges: {
+      converter: boolDefaultTrue,
+      attribute: 'announce-changes',
+    },
+    announceTemplate: { attribute: 'announce-template' },
+    loadingPlacement: { reflect: true, attribute: 'loading-placement' },
+    spoken: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -114,6 +145,29 @@ export class WarSplitButton extends WarDropdown {
   declare showDivider: boolean;
   declare rotateChevron: boolean;
   declare submenuPlacement: 'start' | 'end';
+  /** `submit` and `reset` act on the surrounding form. */
+  declare type: WarSplitButtonType;
+  /** Keeps the promoted entry in browser storage under this key. */
+  declare persistSelectionKey: string;
+  declare storageType: WarSplitButtonStorage;
+  declare actionCompleteHook: ((id: string) => void) | undefined;
+  declare actionErrorHook: ((id: string, error: unknown) => void) | undefined;
+  declare onTrack:
+    ((detail: WarSplitButtonTrackDetail) => void) | undefined;
+  /** Page shortcut of the primary action, for example `mod+s`. */
+  declare primaryShortcut: string;
+  declare showShortcut: boolean;
+  /** Forces the modifier names of a platform. */
+  declare platformOverride: 'mac' | 'other' | undefined;
+  /** Return `false` to leave an entry out; receives `context`. */
+  declare visibleWhen:
+    ((item: WarDropdownItem, context: unknown) => boolean) | undefined;
+  declare context: unknown;
+  declare announceChanges: boolean;
+  /** Announced when the primary action changes; `{label}` is replaced. */
+  declare announceTemplate: string;
+  declare loadingPlacement: WarSplitButtonLoadingPlacement;
+  declare private spoken: string;
 
   private observer?: MutationObserver;
   private declarativeCache?: WarDropdownItem[];
@@ -143,6 +197,16 @@ export class WarSplitButton extends WarDropdown {
       showDivider: true,
       rotateChevron: true,
       submenuPlacement: 'end',
+      type: 'button',
+      persistSelectionKey: '',
+      storageType: 'local',
+      primaryShortcut: '',
+      showShortcut: false,
+      announceChanges: true,
+      announceTemplate: 'Primary action: {label}',
+      loadingPlacement: 'prefix',
+      printMode: 'hide',
+      spoken: '',
     });
   }
 
@@ -161,7 +225,66 @@ export class WarSplitButton extends WarDropdown {
       this.observer.observe(this, { childList: true, characterData: true });
       this.disposables.add(() => this.observer?.disconnect());
     }
+    const shortcut = (event: KeyboardEvent) => {
+      if (
+        !this.primaryShortcut ||
+        !matchesShortcut(event, this.primaryShortcut, this.isMac)
+      )
+        return;
+      event.preventDefault();
+      void this.runPrimary();
+    };
+    this.ownerDocument.addEventListener('keydown', shortcut);
+    this.disposables.add(() =>
+      this.ownerDocument.removeEventListener('keydown', shortcut),
+    );
     refresh();
+  }
+
+  private get isMac(): boolean {
+    return this.platformOverride
+      ? this.platformOverride === 'mac'
+      : /Mac|iPhone|iPad/.test(navigator.platform);
+  }
+
+  private get storage(): Storage | undefined {
+    try {
+      return this.storageType === 'session' ? sessionStorage : localStorage;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private track(type: WarSplitButtonTrackDetail['type'], id: string): void {
+    const detail = { type, id };
+    this.fire('track', detail);
+    this.onTrack?.(detail);
+  }
+
+  private failed(id: string, error: unknown): void {
+    this.fire('action-error', { id, error: String(error) });
+    this.actionErrorHook?.(id, error);
+  }
+
+  private completed(id: string): void {
+    this.fire('action-complete', { id });
+    this.actionCompleteHook?.(id);
+  }
+
+  /** Configuration problems worth fixing, with the render timings. */
+  override diagnostics(): ReturnType<WarDropdown['diagnostics']> & {
+    warnings: string[];
+  } {
+    const warnings: string[] = [];
+    if (!this.label && !this.getAttribute('aria-label'))
+      warnings.push('missing label');
+    if (this.mode === 'button-only' && this.source.length)
+      warnings.push('items are ignored in button-only mode');
+    if (this.mode === 'dropdown-only' && this.primaryAction)
+      warnings.push('primaryAction is ignored in dropdown-only mode');
+    const ids = this.source.map((item) => item.id);
+    if (new Set(ids).size !== ids.length) warnings.push('duplicate item ids');
+    return { ...super.diagnostics(), warnings };
   }
 
   private declarative(): WarDropdownItem[] {
@@ -185,7 +308,14 @@ export class WarSplitButton extends WarDropdown {
 
   protected override get source(): readonly WarDropdownItem[] {
     const items = super.source;
-    return items.length ? items : this.declarative();
+    const all = items.length ? items : this.declarative();
+    // Duplicate ids keep the first entry, so keys and focus stay unambiguous.
+    const seen = new Set<string>();
+    return all.filter((item) => {
+      if (seen.has(item.id) || item.hidden) return false;
+      seen.add(item.id);
+      return this.visibleWhen?.(item, this.context) !== false;
+    });
   }
 
   /** The entry the primary button runs, when one was promoted. */
@@ -209,7 +339,11 @@ export class WarSplitButton extends WarDropdown {
     const item = this.selectedItem;
     const id = item?.id ?? '';
     if (!this.fire('click', { id }, true)) return;
+    this.track('primary', id);
     if (item) return this.activateItem(item);
+    const form = this.closest('form');
+    if (this.type === 'submit') form?.requestSubmit();
+    else if (this.type === 'reset') form?.reset();
     await this.run(id, this.primaryAction);
   }
 
@@ -221,8 +355,9 @@ export class WarSplitButton extends WarDropdown {
         this.busy = true;
         await result;
       }
+      this.completed(id);
     } catch (error) {
-      this.fire('action-error', { id, error: String(error) });
+      this.failed(id, error);
     } finally {
       this.busy = false;
     }
@@ -243,7 +378,7 @@ export class WarSplitButton extends WarDropdown {
         return;
       if (this.onBeforeSelect && !(await this.onBeforeSelect(found))) return;
     } catch (error) {
-      this.fire('action-error', { id: found.id, error: String(error) });
+      this.failed(found.id, error);
       return;
     }
     if (
@@ -253,6 +388,8 @@ export class WarSplitButton extends WarDropdown {
     )
       this.selectedItemId = found.id;
     await super.activateItem(found);
+    this.track('select', found.id);
+    this.completed(found.id);
   }
 
   private get primaryButton(): HTMLButtonElement | null {
@@ -316,6 +453,13 @@ export class WarSplitButton extends WarDropdown {
       ${icon ? html`<span aria-hidden="true">${icon}</span>` : nothing}
       <bdi part="text">${text}</bdi>
       ${
+        this.showShortcut && this.primaryShortcut
+          ? html`<kbd part="shortcut"
+              >${shortcutLabel(this.primaryShortcut, this.isMac, this.keyNames)}</kbd
+            >`
+          : nothing
+      }
+      ${
         this.primaryBadge
           ? html`<span part="badge">${this.primaryBadge}</span>`
           : nothing
@@ -333,7 +477,9 @@ export class WarSplitButton extends WarDropdown {
           ? void this.toggle('click')
           : void this.runPrimary()}
     >
-      ${this.busy ? this.spinner() : nothing}${content}
+      ${this.busy ? this.spinner() : nothing}${
+        this.busy && this.loadingPlacement === 'replace' ? nothing : content
+      }
     </button>`;
     const toggle = html`<button
       type="button"
@@ -364,7 +510,7 @@ export class WarSplitButton extends WarDropdown {
           : nothing
       }
       ${this.mode === 'button-only' ? nothing : toggle}
-    </span>`;
+    </span><span part="status" role="status">${this.spoken}</span>`;
   }
 
   /** Accessible name of the menu button. */
@@ -381,16 +527,41 @@ export class WarSplitButton extends WarDropdown {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (changed.has('animated') && !this.animated) this.transition = 'none';
+    if (changed.has('persistSelectionKey') && this.persistSelectionKey) {
+      this.promoteOnSelect = true;
+      this.selectedItemId =
+        this.storage?.getItem(`war-split:${this.persistSelectionKey}`) ??
+        this.selectedItemId;
+    }
   }
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
     if (changed.has('mode')) this.rebind();
+    if (changed.has('selectedItemId') && this.selectedItemId) {
+      if (this.persistSelectionKey)
+        this.storage?.setItem(
+          `war-split:${this.persistSelectionKey}`,
+          this.selectedItemId,
+        );
+      if (this.announceChanges && changed.get('selectedItemId') !== undefined)
+        this.spoken = this.announceTemplate.replace(
+          '{label}',
+          this.selectedItem?.label ?? this.selectedItemId,
+        );
+    }
+    if (changed.has('busy') && this.announceChanges && this.loadingLabel)
+      this.spoken = this.busy ? this.loadingLabel : '';
+    this.dataset['warOpen'] = String(this.open);
+    this.dataset['warDisabled'] = String(this.disabled);
+    this.dataset['warLoading'] = String(this.busy);
+    this.dataset['warMode'] = this.mode;
     const trigger = this.triggerButton;
     const panel = this.panel;
     if (trigger && panel?.id) trigger.setAttribute('aria-controls', panel.id);
     if (changed.has('open') && changed.get('open') !== undefined) {
       const detail = { open: this.open };
+      if (this.open) this.track('open', '');
       this.fire('toggle', detail);
       this.fire(this.open ? 'open' : 'close', detail);
     }
@@ -398,3 +569,16 @@ export class WarSplitButton extends WarDropdown {
 }
 
 defineWarElement('split-button', WarSplitButton);
+
+/** Registers an independent copy as `<prefix>-split-button`. */
+export function defineWarSplitButton(
+  prefix: string,
+  registry: CustomElementRegistry = customElements,
+): string {
+  const tag = `${prefix}-split-button`;
+  if (registry.get(tag)) return tag;
+  return defineWarElement('split-button', class extends WarSplitButton {}, {
+    prefix,
+    registry,
+  });
+}
