@@ -1,5 +1,9 @@
 ---
 import Docs from '../../../layouts/Docs.astro';
+import { featureNumber } from '../../../lib/numbering.js';
+import { componentNameFor, featureHref } from '../../../lib/feature-urls.js';
+import { FULL_WIDTH_DEMOS } from '../../../lib/layout.js';
+import { progressByName } from '../../../lib/progress.js';
 import {
   STATUS_LABEL,
   areaStats,
@@ -31,13 +35,19 @@ const list = examplesByComponent.get(slug) ?? [];
 const isGrid = slug === 'grid';
 // The landing page runs the component's first feature, so it never describes a component without showing it.
 const featured = [...list].sort((a, b) => a.featureId.localeCompare(b.featureId, 'en', { numeric: true }))[0];
-const pct = ((gridTotals.shipped / gridTotals.total) * 100).toFixed(1);
+const counts = progressByName.get(componentNameFor(slug) ?? name);
+const componentNo = counts?.number;
+const wg = progressByName.get('WarGrid');
+const gridDone = wg?.done ?? 0;
+const gridPlanned = wg?.planned ?? gridTotals.total;
+const pct = ((gridDone / gridPlanned) * 100).toFixed(1);
 ---
-<Docs title={name} component={slug} description={isGrid ? `WarGrid: ${gridTotals.total} features across 31 capability areas.` : undefined}>
+<Docs v2 title={name} component={slug} description={isGrid ? `WarGrid: ${gridPlanned} planned features, ${gridDone} developed.` : undefined}>
   <nav class="crumbs" aria-label="Breadcrumb"><a href={href('/components/')}>Components</a><span aria-hidden="true">/</span>{family && <><a href={href(`/components/#${family.id.toLowerCase()}`)}>{family.name}</a><span aria-hidden="true">/</span></>}<span>{name}</span></nav>
   <div class="page-head">
     <div>
       <h1>{name} <span class={`pill s-${status}`}>{STATUS_LABEL[status]}</span></h1>
+      {componentNo && <p class="numbers"><span class="code">{componentNo}</span><span class="label">Component {componentNo}{counts && ` · ${counts.done} of ${counts.planned} features developed`}</span></p>}
       {isGrid
         ? <p>The free, Apache 2.0 data grid: a framework-free core with generated wrappers for every framework. Each feature below has its own page with a live example, source for every framework, the API it adds and its acceptance criteria. Shipped features are marked with a green dot.</p>
         : list.length
@@ -46,10 +56,10 @@ const pct = ((gridTotals.shipped / gridTotals.total) * 100).toFixed(1);
     </div>
     {isGrid && (
       <div class="progress-card">
-        <span class="eyebrow">Shipped</span><br />
+        <span class="eyebrow">Developed</span><br />
         <b>{pct}%</b>
-        <div class="meter" role="img" aria-label={`${gridTotals.shipped} of ${gridTotals.total} features shipped`}><i style={`width:${pct}%`}></i></div>
-        <small>{gridTotals.shipped} shipped · {gridTotals.total - gridTotals.shipped} planned · {gridTotals.total} total</small>
+        <div class="meter" role="img" aria-label={`${gridDone} of ${gridPlanned} features developed`}><i style={`width:${pct}%`}></i></div>
+        <small>{gridDone} developed · {gridPlanned - gridDone} planned · {gridPlanned} total</small>
       </div>
     )}
   </div>
@@ -57,21 +67,22 @@ const pct = ((gridTotals.shipped / gridTotals.total) * 100).toFixed(1);
   {featured && (
     <section aria-labelledby="featured-title">
       <h2 id="featured-title">Live: {featured.title}</h2>
-      <div class="stage"><div class="demo" data-module={featured.module}></div></div>
-      <p><a href={featured.path}>Source, controls and API of this example</a></p>
+      <div class:list={['stage', { small: !FULL_WIDTH_DEMOS.includes(slug) }]}><div class="demo" data-module={featured.module}></div></div>
+      <p><a href={featureHref(slug, featured.featureId)}>Source, controls and API of this example</a></p>
     </section>
   )}
 
   {isGrid ? (
     <section aria-labelledby="areas-title">
-      <h2 id="areas-title" class="sr-only">Capability areas</h2>
+      <h2 id="areas-title">Capability areas</h2>
+      <p>{gridTotals.total} of the {gridPlanned} planned features are specified in detail below.</p>
       <div class="areas">
         {areas.map((area, index) => {
           const stats = areaStats(area.code);
           return (
             <details class="area" open={index === 0}>
               <summary>
-                <span class="tag">{area.code}</span>
+                
                 <span class="t">{area.title}</span>
                 <span class="meter" aria-hidden="true"><i style={`width:${(stats.done / Math.max(stats.total, 1)) * 100}%`}></i></span>
                 <span class="n">{stats.done}/{stats.total}</span>
@@ -80,9 +91,9 @@ const pct = ((gridTotals.shipped / gridTotals.total) * 100).toFixed(1);
                 {specs.filter((spec) => spec.area === area.code).map((spec) => {
                   const state = featureStatus(spec.id);
                   return (
-                    <li><a class={state} href={featurePath('grid', spec.id)}>
+                    <li><a class={state} href={featureHref('grid', spec.id)}>
                       <span class:list={['dot', state]} aria-hidden="true"></span>
-                      <span class="fid">{spec.id}</span><span>{spec.title}</span><span class="tag">{spec.priority}</span>
+                      <span class="fid">{featureNumber(spec.id, 'WarGrid')?.featureNo}</span><span>{spec.title}</span><span class="tag">{spec.priority}</span>
                       <span class="sr-only">{STATUS_LABEL[state]}</span>
                     </a></li>
                   );
@@ -96,8 +107,8 @@ const pct = ((gridTotals.shipped / gridTotals.total) * 100).toFixed(1);
   ) : list.length ? (
     <div class="examples-list">
       {list.map((item) => (
-        <a class="card" href={item.path}>
-          <span class="top"><span class="name">{item.title}</span></span>
+        <a class="card" href={featureHref(slug, item.featureId)}>
+          <span class="top">{featureNumber(item.featureId, componentNameFor(slug)) && <span class="fno">{featureNumber(item.featureId, componentNameFor(slug))?.code}</span>}<span class="name">{item.title}</span></span>
           <span class="note">{item.description}</span>
         </a>
       ))}

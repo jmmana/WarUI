@@ -160,7 +160,10 @@ test('updates footer totals and opts in to announcements', async ({ page }) => {
   await page.locator('war-kanban').evaluate((element) => {
     element.parentElement?.scrollTo(0, 30);
   });
-  expect((await footer.boundingBox())?.y).toBe(initial?.y);
+  // Sub-pixel layout differences (fractional line heights) are not a sticky failure.
+  expect(
+    Math.abs(((await footer.boundingBox())?.y ?? 0) - (initial?.y ?? 0)),
+  ).toBeLessThan(1);
   await page.getByLabel('Announce footer updates').check();
   await expect(footer).toHaveAttribute('aria-live', 'polite');
   await page.getByLabel('Show board footer').uncheck();

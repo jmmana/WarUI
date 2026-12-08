@@ -54,8 +54,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.lib-find,
-.lib-theme select {
+.lib-find {
   font: inherit;
   color: var(--p-muted);
   background: var(--p-surface);
@@ -76,11 +75,9 @@
   border-block-start: 1px solid var(--p-line);
   padding-block-start: 8px !important;
 }
-.lib-theme {
-  display: grid;
-  gap: 4px;
-  padding-inline: 6px;
-  color: var(--p-muted);
+.lib-topbar {
+  display: flex;
+  justify-content: flex-end;
 }
 .lib-main {
   padding: 28px clamp(14px, 2.5vw, 36px) 48px;
