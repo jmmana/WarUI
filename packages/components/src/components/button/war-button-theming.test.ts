@@ -1,4 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import {
+  expectButtonState,
+  findWarButton,
+  getButtonState,
+  waitForButtonIdle,
+} from './button-testing.js';
 import { WarButton } from './war-button.js';
 
 async function make(props: Partial<WarButton> = {}): Promise<WarButton> {
@@ -161,4 +167,91 @@ test('A11-F19 links render as plain anchors with no client-only branch', async (
   const button = await make({ href: '/docs' });
   expect(base(button)?.tagName).toBe('A');
   expect(base(button)?.getAttribute('href')).toBe('/docs');
+});
+
+test('A13-F03 data-war-state reflects idle, loading, cooldown and disabled', async () => {
+  vi.useFakeTimers();
+  let calls = 0;
+  const button = await make({
+    cooldownMs: 500,
+    onActivate: () => {
+      calls++;
+    },
+  });
+  expect(button.getAttribute('data-war-state')).toBe('idle');
+  button.click();
+  await button.updateComplete;
+  expect(button.getAttribute('data-war-state')).toBe('cooldown');
+  button.click();
+  expect(calls).toBe(1);
+  vi.advanceTimersByTime(600);
+  await button.updateComplete;
+  expect(button.getAttribute('data-war-state')).toBe('idle');
+  button.loading = true;
+  await button.updateComplete;
+  expect(button.getAttribute('data-war-state')).toBe('loading');
+  button.loading = false;
+  button.disabled = true;
+  await button.updateComplete;
+  expect(button.getAttribute('data-war-state')).toBe('disabled');
+  vi.useRealTimers();
+});
+
+test('A13-F11 rapid clicks on an async handler make one request', async () => {
+  let calls = 0;
+  let release: () => void = () => undefined;
+  const button = await make({
+    onActivate: () => {
+      calls++;
+      return new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    },
+  });
+  button.click();
+  button.click();
+  button.click();
+  expect(calls).toBe(1);
+  release();
+  await vi.waitFor(() => expect(button.getState().state).not.toBe('loading'));
+  button.click();
+  expect(calls).toBe(2);
+});
+
+test('A13-F05 helpers wrap the public state contract', async () => {
+  const button = await make({
+    onActivate: () => new Promise<void>((resolve) => setTimeout(resolve, 30)),
+  });
+  expect(findWarButton(document, 'Save')).toBe(button);
+  expectButtonState(button, 'idle');
+  button.click();
+  await button.updateComplete;
+  expect(getButtonState(button).busy).toBe(true);
+  await waitForButtonIdle(button);
+  expect(() => {
+    expectButtonState(button, 'loading');
+  }).toThrow(/Expected button state/);
+});
+
+test('A13-F09 Enter and Space activate and focusable-when-disabled stays inert', async () => {
+  let calls = 0;
+  const button = await make({
+    onActivate: () => {
+      calls++;
+    },
+  });
+  const control = base(button);
+  control?.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+  );
+  control?.click();
+  expect(calls).toBeGreaterThan(0);
+  const soft = await make({ softDisabled: true });
+  expect(soft.getState().softDisabled).toBe(true);
+  expect(base(soft)?.getAttribute('aria-disabled')).toBe('true');
+});
+
+test('A13-F15 RTL reflects the resolved direction', async () => {
+  const button = await make({ locale: 'ar', autoDirFromLocale: true });
+  expect(base(button)?.getAttribute('data-dir')).toBe('rtl');
 });

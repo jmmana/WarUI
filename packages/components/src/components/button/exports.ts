@@ -78,6 +78,10 @@ export {
   auditWarButtonContrast,
   type WarButtonA11yIssue,
   type WarButtonContrastResult,
+  expectButtonState,
+  findWarButton,
+  getButtonState,
+  waitForButtonIdle,
 } from './button-testing.js';
 export {
   delegateWarButtons,

@@ -638,6 +638,8 @@ export class WarButton extends WarElement {
     rippleMaxConcurrent: { type: Number, attribute: 'ripple-max-concurrent' },
     ripplePoolSize: { type: Number, attribute: 'ripple-pool-size' },
     perfMarks: { type: Boolean, attribute: 'perf-marks' },
+    cooldownMs: { type: Number, attribute: 'cooldown-ms' },
+    cooling: { state: true },
     haptic: { type: Boolean, attribute: 'haptic' },
     rearmOnReenter: { type: Boolean, attribute: 'rearm-on-reenter' },
     submitGuard: { type: Boolean, attribute: 'submit-guard' },
@@ -952,6 +954,10 @@ export class WarButton extends WarElement {
   declare ripplePoolSize: number;
   /** Emits local User Timing marks for render and activation. */
   declare perfMarks: boolean;
+  /** Milliseconds the button stays inert after an activation settles. */
+  declare cooldownMs: number;
+  declare private cooling: boolean;
+  private cooldownTimer?: ReturnType<typeof setTimeout>;
   declare haptic: boolean;
   declare rearmOnReenter: boolean;
   /** Lets one successful, valid submission through until the form resets. */
@@ -1138,6 +1144,8 @@ export class WarButton extends WarElement {
     this.rippleMaxConcurrent = 4;
     this.ripplePoolSize = 4;
     this.perfMarks = false;
+    this.cooldownMs = 0;
+    this.cooling = false;
     this.haptic = false;
     this.rearmOnReenter = false;
     this.submitGuard = false;
@@ -1370,6 +1378,9 @@ export class WarButton extends WarElement {
     this.motionMediaQuery?.removeEventListener?.('change', this.onMotionMedia);
     this.motionMediaQuery = undefined;
     this.clearTimers();
+    clearTimeout(this.cooldownTimer);
+    this.cooldownTimer = undefined;
+    this.cooling = false;
     this.activation?.abort();
     this.activation = undefined;
     this.pending = false;
@@ -2166,6 +2177,7 @@ export class WarButton extends WarElement {
       this.syncDirection();
     } else if (this.getAttribute('dir') === 'auto') this.syncDirection();
     this.syncTestId();
+    this.setAttribute('data-war-state', this.getState().state);
     if (this.perfMarks) performance.mark('war-btn:render');
     if (this.shadowRoot) {
       applyPartClasses(this.shadowRoot, this.classes, this.appliedClasses);
@@ -2414,6 +2426,7 @@ export class WarButton extends WarElement {
       this.hardDisabled ||
       this.isSoftDisabled ||
       this.loading ||
+      this.cooling ||
       (this.pending && this.pendingPolicy === 'ignore') ||
       this.forcedState === 'disabled'
     );
@@ -2425,6 +2438,7 @@ export class WarButton extends WarElement {
       disabled: this.hardDisabled,
       softDisabled: this.isSoftDisabled,
       loading: this.busy,
+      cooldown: this.cooling,
       feedback: this.feedback,
       readOnly: this.readOnly,
       selected: this.pressed === true,
@@ -2537,6 +2551,16 @@ export class WarButton extends WarElement {
     else this.spinnerShown = false;
   }
 
+  private startCooldown(): void {
+    if (this.cooldownMs <= 0) return;
+    clearTimeout(this.cooldownTimer);
+    this.cooling = true;
+    this.cooldownTimer = setTimeout(() => {
+      this.cooling = false;
+      this.cooldownTimer = undefined;
+    }, this.cooldownMs);
+  }
+
   private announceLoadedText(): void {
     if (!this.announceLoaded) return;
     const region = buttonLiveRegion(this.ownerDocument, 'polite');
@@ -2607,7 +2631,10 @@ export class WarButton extends WarElement {
       value: this.value,
     });
     this.press_.pointerType = 'virtual';
-    if (!isThenable(result) || !this.autoLoading) return;
+    if (!isThenable(result) || !this.autoLoading) {
+      this.startCooldown();
+      return;
+    }
     if (!this.announceState('loading', 'promise')) return;
     this.clearFeedback();
     this.pending = true;
@@ -2617,12 +2644,14 @@ export class WarButton extends WarElement {
         this.onSettled?.();
         this.announceLoadedText();
         this.showFeedback('success', 'promise', undefined);
+        this.startCooldown();
       },
       (error: unknown) => {
         if (controller.signal.aborted || this.activation !== controller) return;
         this.onSettled?.(error);
         this.emit('settled', { error });
         this.showFeedback('error', 'promise', error);
+        this.startCooldown();
       },
     );
   }

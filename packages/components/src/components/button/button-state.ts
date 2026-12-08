@@ -7,6 +7,8 @@ export interface WarButtonStateFlags {
   feedback: 'success' | 'error' | undefined;
   readOnly: boolean;
   selected: boolean;
+  /** True while the cooldown after an activation runs. */
+  cooldown?: boolean;
 }
 
 export interface WarButtonActivateEvent {
@@ -23,6 +25,7 @@ export interface WarButtonStateSnapshot extends WarButtonStateFlags {
     | 'disabled'
     | 'soft-disabled'
     | 'loading'
+    | 'cooldown'
     | 'error'
     | 'success'
     | 'readonly'
@@ -31,13 +34,14 @@ export interface WarButtonStateSnapshot extends WarButtonStateFlags {
   spinnerVisible: boolean;
 }
 
-/** Precedence: disabled, soft-disabled, loading, feedback, read-only, selected. */
+/** Precedence: disabled, soft-disabled, loading, cooldown, feedback, read-only, selected. */
 export function resolveButtonState(
   flags: WarButtonStateFlags,
 ): WarButtonStateSnapshot['state'] {
   if (flags.disabled) return 'disabled';
   if (flags.softDisabled) return 'soft-disabled';
   if (flags.loading) return 'loading';
+  if (flags.cooldown) return 'cooldown';
   if (flags.feedback) return flags.feedback;
   if (flags.readOnly) return 'readonly';
   return flags.selected ? 'selected' : 'idle';
