@@ -233,5 +233,42 @@ export const numericStyles = [
       font-size: 0.8em;
       opacity: 0.8;
     }
+    .tip {
+      font-size: 0.8em;
+      padding: 0.2em 0.5em;
+      border-radius: var(--war-radius-sm, 4px);
+      background: var(--war-color-surface, Canvas);
+      border: 1px solid var(--war-color-border, GrayText);
+    }
+    .tip[hidden] {
+      display: none;
+    }
+    :host([touch]) input {
+      min-block-size: 48px;
+    }
+    :host([touch]) .row button {
+      min-inline-size: 48px;
+      min-block-size: 48px;
+    }
+    @media (forced-colors: active) {
+      input,
+      .row button {
+        border-color: ButtonText;
+        forced-color-adjust: none;
+        color: CanvasText;
+        background: Canvas;
+      }
+      :host([focused]) input {
+        outline-color: Highlight;
+      }
+      :host([invalid]) input {
+        border-width: 3px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      label {
+        transition: none;
+      }
+    }
   `,
 ];

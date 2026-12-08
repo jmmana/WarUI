@@ -4,7 +4,7 @@ import { live } from 'lit/directives/live.js';
 import { evaluateExpression } from './numeric-expression.js';
 import { exactDecimal } from './numeric-i18n.js';
 import { Repeater } from './numeric-repeat.js';
-import { matches } from './numeric-shared.js';
+import { matches, watchMedia } from './numeric-shared.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { numericStyles } from './numeric-styles.js';
@@ -171,6 +171,19 @@ export class WarNumericTextBox extends WarElement {
     caption: {},
     showRange: { type: Boolean, attribute: 'show-range' },
     shown: { state: true },
+    announce: { type: Boolean },
+    announceLevel: { attribute: 'announce-level' },
+    textAlternative: { attribute: 'text-alternative' },
+    posInSet: { type: Number, attribute: 'aria-posinset' },
+    setSize: { type: Number, attribute: 'aria-setsize' },
+    keyboardAlternatives: { type: Boolean, attribute: 'keyboard-alternatives' },
+    tooltip: {},
+    showOnFocus: { type: Boolean, attribute: 'show-on-focus' },
+    forcedColors: { type: Boolean, attribute: 'forced-colors', reflect: true },
+    touchTargets: { attribute: 'touch-targets' },
+    touch: { type: Boolean, reflect: true },
+    clock: { attribute: false },
+    hovered: { state: true },
   };
 
   static override styles = numericStyles;
@@ -283,6 +296,19 @@ export class WarNumericTextBox extends WarElement {
   declare caption: string;
   declare showRange: boolean;
   declare private shown: number | null;
+  declare announce: boolean;
+  declare announceLevel: 'polite' | 'assertive';
+  declare textAlternative: string;
+  declare posInSet: number | undefined;
+  declare setSize: number | undefined;
+  declare keyboardAlternatives: boolean;
+  declare tooltip: string;
+  declare showOnFocus: boolean;
+  declare forcedColors: boolean;
+  declare touchTargets: 'auto' | 'on' | 'off';
+  declare touch: boolean;
+  declare clock: (() => number) | undefined;
+  declare private hovered: boolean;
   declare private draft: string | null;
   declare focused: boolean;
   declare private notice: string;
@@ -300,6 +326,8 @@ export class WarNumericTextBox extends WarElement {
   private expression: typeof evaluateExpression | undefined;
   private unlink: (() => void) | undefined;
   private frame = 0;
+  private stopMedia: (() => void)[] = [];
+  private log: { from: number | null; to: number | null; at: number }[] = [];
   private unformula: (() => void) | undefined;
   private formulaKey = '';
   private unpair: (() => void) | undefined;
@@ -418,6 +446,18 @@ export class WarNumericTextBox extends WarElement {
     this.caption = '';
     this.showRange = false;
     this.shown = null;
+    this.announce = false;
+    this.announceLevel = 'polite';
+    this.textAlternative = '';
+    this.keyboardAlternatives = false;
+    this.tooltip = '';
+    this.showOnFocus = false;
+    this.forcedColors = false;
+    this.touchTargets = 'auto';
+    this.touch = false;
+    this.hovered = false;
+    this.addEventListener('pointerenter', () => (this.hovered = true));
+    this.addEventListener('pointerleave', () => (this.hovered = false));
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -443,6 +483,9 @@ export class WarNumericTextBox extends WarElement {
             ? 'negative'
             : 'zero'
         : '';
+    this.touch =
+      this.touchTargets === 'on' ||
+      (this.touchTargets === 'auto' && matches('(pointer: coarse)'));
     const marks = this.thresholds
       .split(',')
       .map(Number)
@@ -497,6 +540,44 @@ export class WarNumericTextBox extends WarElement {
         },
       );
     }, this.debounce);
+  }
+
+  private now(): number {
+    return this.clock ? this.clock() : Date.now();
+  }
+
+  /** Plain-language summary of the latest changes, newest last. */
+  describeChanges(limit = 3): string {
+    const show = (value: number | null) =>
+      value === null ? 'empty' : this.display(value);
+    const parts = this.log
+      .slice(-limit)
+      .map((entry) => `from ${show(entry.from)} to ${show(entry.to)}`);
+    if (!parts.length) return 'No changes yet.';
+    return `Changed ${parts.join(', then ')}.`;
+  }
+
+  get changeSummary(): string {
+    return this.describeChanges();
+  }
+
+  /** Text description of the current value, for assistive technology and tests. */
+  describe(): string {
+    const label = this.label || this.accessibleName;
+    const value = this.value === null ? 'empty' : this.display(this.value);
+    const bounds = [
+      typeof this.min === 'number' ? `minimum ${this.display(this.min)}` : '',
+      typeof this.max === 'number' ? `maximum ${this.display(this.max)}` : '',
+    ].filter(Boolean);
+    return [label ? `${label}: ${value}` : value, ...bounds].join(', ');
+  }
+
+  private valueText(): string | undefined {
+    if (this.value === null) return undefined;
+    const shown = this.display(this.value);
+    return this.textAlternative
+      ? this.textAlternative.replace('{value}', shown)
+      : shown;
   }
 
   /** True when motion should be skipped, by the motion option or the system setting. */
@@ -626,7 +707,23 @@ export class WarNumericTextBox extends WarElement {
     );
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    const sync = () => {
+      this.forcedColors = matches('(forced-colors: active)');
+      this.requestUpdate();
+    };
+    this.stopMedia = [
+      watchMedia('(forced-colors: active)', sync),
+      watchMedia('(pointer: coarse)', sync),
+      watchMedia('(prefers-reduced-motion: reduce)', sync),
+    ];
+    sync();
+  }
+
   override disconnectedCallback(): void {
+    this.stopMedia.forEach((stop) => stop());
+    this.stopMedia = [];
     clearTimeout(this.timer);
     this.repeater.stop();
     cancelAnimationFrame(this.frame);
@@ -1121,6 +1218,17 @@ export class WarNumericTextBox extends WarElement {
         0,
         10,
       );
+    this.log.push({
+      from: this.past.at(-1) ?? null,
+      to: value,
+      at: this.now(),
+    });
+    if (this.log.length > 20) this.log.shift();
+    if (this.announce)
+      this.notice = this.text(
+        'announce',
+        `Value ${this.display(value) || 'cleared'}`,
+      );
     this.syncForm();
     this.count('changes');
     this.save();
@@ -1214,7 +1322,8 @@ export class WarNumericTextBox extends WarElement {
     this.commit();
     this.count('steps');
     const step = this.step > 0 ? this.step : 1;
-    const decimals = String(step).split('.')[1]?.length ?? 0;
+    const decimals =
+      String(Number((count * step).toPrecision(12))).split('.')[1]?.length ?? 0;
     const current = this.value ?? 0;
     const places = Math.max(
       decimals,
@@ -1267,6 +1376,16 @@ export class WarNumericTextBox extends WarElement {
         if (key === 'y' || event.shiftKey) this.redo();
         else this.undo();
       }
+      return;
+    }
+    if (
+      this.keyboardAlternatives &&
+      (event.shiftKey || event.altKey) &&
+      (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+    ) {
+      event.preventDefault();
+      const size = event.shiftKey ? 10 : 0.1;
+      this.stepBy(event.key === 'ArrowUp' ? size : -size);
       return;
     }
     if (event.altKey) return;
@@ -1446,11 +1565,13 @@ export class WarNumericTextBox extends WarElement {
           ?required=${this.required}
           aria-label=${ifDefined(this.accessibleName || undefined)}
           aria-invalid=${ifDefined(message ? 'true' : undefined)}
-          aria-describedby=${ifDefined(note || this.description ? 'description' : undefined)}
+          aria-describedby=${ifDefined([note || this.description ? 'description' : '', this.tooltip ? 'tip' : ''].filter(Boolean).join(' ') || undefined)}
           aria-valuemin=${ifDefined(this.min)}
           aria-valuemax=${ifDefined(this.max)}
           aria-valuenow=${ifDefined(this.value ?? undefined)}
-          aria-valuetext=${ifDefined(this.value === null ? undefined : this.display(this.value))}
+          aria-valuetext=${ifDefined(this.valueText())}
+          aria-posinset=${ifDefined(this.posInSet)}
+          aria-setsize=${ifDefined(this.setSize)}
           @input=${(event: Event) => {
             // Native input events stay internal; consumers read war-change.
             this.badInput = false;
@@ -1547,7 +1668,26 @@ export class WarNumericTextBox extends WarElement {
             </div>`
           : nothing
       }
-      <div class="live" role="status" aria-live="polite">${this.notice}</div>
+      ${
+        this.tooltip
+          ? html`<div
+              id="tip"
+              part="tooltip"
+              class="tip"
+              role="tooltip"
+              ?hidden=${!(this.hovered || (this.focused && this.showOnFocus))}
+            >
+              ${this.tooltip}
+            </div>`
+          : nothing
+      }
+      <div
+        class="live"
+        role=${this.announceLevel === 'assertive' ? 'alert' : 'status'}
+        aria-live=${this.announceLevel}
+      >
+        ${this.notice}
+      </div>
     `;
   }
 }
