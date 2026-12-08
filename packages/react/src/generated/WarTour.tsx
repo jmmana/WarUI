@@ -30,7 +30,7 @@ type NativeElement = HTMLElement & {
   opened?: boolean;
   index?: number;
   context?: WarTourContext | null;
-  variables?: Record<string, string | number> | null;
+  variables?: Record<string, string | number | Date> | null;
   mode?: 'overlay' | 'inline';
   overlay?: boolean;
   spotlightPadding?: number;
@@ -264,7 +264,7 @@ export interface WarTourProps extends Omit<
   opened?: boolean;
   index?: number;
   context?: WarTourContext | null;
-  variables?: Record<string, string | number> | null;
+  variables?: Record<string, string | number | Date> | null;
   mode?: 'overlay' | 'inline';
   overlay?: boolean;
   spotlightPadding?: number;

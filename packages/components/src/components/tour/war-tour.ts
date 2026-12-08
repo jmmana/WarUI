@@ -417,7 +417,7 @@ export class WarTour extends WarKitElement {
   get allSteps(): readonly WarTourStep[] {
     if (this.pattern === 'form') return this.formSteps();
     const steps = this.definition.steps;
-    return Array.isArray(steps) ? steps : [];
+    return Array.isArray(steps) ? (steps as readonly WarTourStep[]) : [];
   }
 
   private exists = (selector: string): boolean => {
@@ -492,7 +492,7 @@ export class WarTour extends WarKitElement {
   }
 
   /** Reads a tour from JSON text or data; returns false when unusable. */
-  loadTour(source: string | unknown, name = ''): boolean {
+  loadTour(source: unknown, name = ''): boolean {
     let data: unknown = source;
     try {
       if (typeof source === 'string') data = JSON.parse(source);
@@ -501,7 +501,9 @@ export class WarTour extends WarKitElement {
       ) as WarTourDefinition;
       if (
         !Array.isArray(definition?.steps) ||
-        definition.steps.some((step) => typeof step?.title !== 'string')
+        definition.steps.some(
+          (step: WarTourStep | null) => typeof step?.title !== 'string',
+        )
       )
         throw new TypeError('A tour needs steps with titles');
       if (name) this.register(name, definition);

@@ -30,7 +30,7 @@ type NativeElement = HTMLElement & {
   opened?: boolean;
   index?: number;
   context?: WarTourContext | null;
-  variables?: Record<string, string | number> | null;
+  variables?: Record<string, string | number | Date> | null;
   mode?: 'overlay' | 'inline';
   overlay?: boolean;
   spotlightPadding?: number;
@@ -172,7 +172,7 @@ export class WarTour {
   readonly opened = input<boolean>();
   readonly index = input<number>();
   readonly context = input<WarTourContext | null>();
-  readonly variables = input<Record<string, string | number> | null>();
+  readonly variables = input<Record<string, string | number | Date> | null>();
   readonly mode = input<'overlay' | 'inline'>();
   readonly overlay = input<boolean>();
   readonly spotlightPadding = input<number>();

@@ -74,7 +74,7 @@ export const tourStyles = css`
     color: var(--_text);
     border: 1px solid var(--_border);
     border-radius: var(--war-tour-radius, var(--_radius));
-    box-shadow: var(--war-tour-shadow, 0 0.5rem 1.5rem rgb(0 0 0 / 25%));
+    box-shadow: var(--war-tour-shadow, var(--war-shadow-lg, none));
     text-align: start;
   }
   .layer .card {

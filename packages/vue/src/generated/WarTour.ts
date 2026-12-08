@@ -28,7 +28,7 @@ type NativeElement = HTMLElement & {
   opened?: boolean;
   index?: number;
   context?: WarTourContext | null;
-  variables?: Record<string, string | number> | null;
+  variables?: Record<string, string | number | Date> | null;
   mode?: 'overlay' | 'inline';
   overlay?: boolean;
   spotlightPadding?: number;
@@ -147,7 +147,10 @@ export const WarTour = defineComponent({
     index: Number,
     context: { type: null as unknown as PropType<WarTourContext | null> },
     variables: {
-      type: null as unknown as PropType<Record<string, string | number> | null>,
+      type: null as unknown as PropType<Record<
+        string,
+        string | number | Date
+      > | null>,
     },
     mode: { type: null as unknown as PropType<'overlay' | 'inline'> },
     overlay: { type: Boolean, default: undefined },

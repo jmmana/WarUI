@@ -124,7 +124,7 @@ const kitStyles = css`
  */
 export abstract class WarKitElement extends WarElement {
   static override styles: CSSResultGroup = [
-    WarElement.styles as never,
+    WarElement.styles,
     buildSliderThemeStyles(),
     kitStyles,
   ];
@@ -395,7 +395,7 @@ export abstract class WarKitElement extends WarElement {
           ...(this.numberFormat ?? {}),
         }).format(amount);
       }
-      return String(value ?? '');
+      return typeof value === 'string' ? value : '';
     } catch (error) {
       this.fail(error);
       return String(value);
@@ -684,7 +684,13 @@ export abstract class WarKitElement extends WarElement {
     this.renderStart = globalThis.performance?.now() ?? 0;
   }
 
-  protected override updated(_changed: PropertyValues): void {
+  protected override updated(changed: PropertyValues): void {
+    // An explicit `locale` needs its own message pack.
+    if (changed.has('locale') && this.locale)
+      void catalog.load(this.locale).then(
+        () => this.requestUpdate(),
+        () => {},
+      );
     this.renders++;
     this.lastRenderMs = (globalThis.performance?.now() ?? 0) - this.renderStart;
     if (this.testid) this.setAttribute('data-testid', this.testid);
