@@ -48,6 +48,17 @@ import {
   type WarGridChanges,
   type WarGridChangesOptions,
 } from './element-changes.js';
+import {
+  createWorkspace,
+  type WarGridChromeState,
+  type WarGridCommand,
+  type WarGridCommandPaletteOptions,
+  type WarGridExportFormat,
+  type WarGridExportOptions,
+  type WarGridMenuOptions,
+  type WarGridPersistenceOptions,
+  type WarGridSideBarOptions,
+} from './element-workspace.js';
 import { formatCellText } from './local-data.js';
 import { mountGridPager } from './pager-view.js';
 import {
@@ -261,6 +272,35 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   readonly api: GridApi<TRow> | undefined;
   /** The renderer, while connected. */
   readonly view: GridView<TRow> | undefined;
+  /** Sidebar with tool panels: columns, filters and your own. */
+  sideBar: boolean | WarGridSideBarOptions | undefined;
+  /** Your commands: shown in the palette, usable from menus, the toolbar and shortcuts. */
+  commands: readonly WarGridCommand[] | undefined;
+  /** Palette that searches every command (`Mod+K`). */
+  commandPalette: boolean | WarGridCommandPaletteOptions | undefined;
+  /** Keyboard and touch behavior of the menus. */
+  menuOptions: WarGridMenuOptions | undefined;
+  /** Keeps density, sidebar and recent commands in a storage. */
+  persistence: WarGridPersistenceOptions | undefined;
+  registerCommand(command: WarGridCommand): void;
+  unregisterCommand(id: string): boolean;
+  /** Runs a command; false when it does not exist or is disabled. */
+  executeCommand(id: string, args?: unknown): boolean;
+  openCommandPalette(): void;
+  /** Opens a panel of the sidebar and moves focus into it. */
+  openToolPanel(id: string): boolean;
+  closeToolPanel(): void;
+  getOpenedToolPanel(): string | null;
+  /** Draws an open panel again. */
+  refreshToolPanel(id: string): void;
+  /** Writes the rows as a file or to the clipboard; false when cancelled. */
+  exportData(
+    format: WarGridExportFormat,
+    options?: WarGridExportOptions,
+  ): Promise<boolean>;
+  getChromeState(): WarGridChromeState;
+  /** Applies the keys a state has; the rest stays. */
+  applyChromeState(state: Partial<WarGridChromeState>): void;
   /** Re-reads the grid and redraws. State changes redraw on their own. */
   refresh(): void;
   startEditing(rowId: string, columnId: string): boolean;
@@ -331,6 +371,107 @@ function createClass(): CustomElementConstructor {
     private tracking: ElementChanges | undefined;
     private language: string | undefined;
     private words: Partial<WarGridTexts> | undefined;
+    private side: boolean | WarGridSideBarOptions | undefined;
+    private cmds: readonly WarGridCommand[] | undefined;
+    private palette: boolean | WarGridCommandPaletteOptions | undefined;
+    private menus: WarGridMenuOptions | undefined;
+    private persist: WarGridPersistenceOptions | undefined;
+    private readonly space = createWorkspace(
+      this,
+      () => ({
+        sideBar: this.side,
+        commands: this.cmds,
+        commandPalette: this.palette,
+        menu: this.menus,
+        exporting:
+          typeof this.tools?.export === 'object'
+            ? this.tools.export
+            : this.tools?.export
+              ? {}
+              : undefined,
+        persistence: this.persist,
+      }),
+      () => this.texts(),
+      (name, detail) => this.emit(name, detail),
+    );
+
+    get sideBar(): boolean | WarGridSideBarOptions | undefined {
+      return this.side;
+    }
+    set sideBar(value: boolean | WarGridSideBarOptions | undefined | null) {
+      const next = value ?? undefined;
+      if (
+        typeof next === 'object' && typeof this.side === 'object'
+          ? sameShallow(this.side, next)
+          : this.side === next
+      )
+        return;
+      this.side = next;
+      this.remount();
+    }
+    get commands(): readonly WarGridCommand[] | undefined {
+      return this.cmds;
+    }
+    set commands(value: readonly WarGridCommand[] | undefined | null) {
+      // Read when a menu, the palette or a shortcut needs them.
+      this.cmds = value ?? undefined;
+    }
+    get commandPalette(): boolean | WarGridCommandPaletteOptions | undefined {
+      return this.palette;
+    }
+    set commandPalette(
+      value: boolean | WarGridCommandPaletteOptions | undefined | null,
+    ) {
+      this.palette = value ?? undefined;
+    }
+    get menuOptions(): WarGridMenuOptions | undefined {
+      return this.menus;
+    }
+    set menuOptions(value: WarGridMenuOptions | undefined | null) {
+      this.menus = value ?? undefined;
+    }
+    get persistence(): WarGridPersistenceOptions | undefined {
+      return this.persist;
+    }
+    set persistence(value: WarGridPersistenceOptions | undefined | null) {
+      this.persist = value ?? undefined;
+    }
+    registerCommand(command: WarGridCommand): void {
+      this.space.registerCommand(command);
+    }
+    unregisterCommand(id: string): boolean {
+      return this.space.unregisterCommand(id);
+    }
+    executeCommand(id: string, args?: unknown): boolean {
+      return this.space.executeCommand(id, args);
+    }
+    openCommandPalette(): void {
+      this.space.openCommandPalette();
+    }
+    openToolPanel(id: string): boolean {
+      return this.space.openToolPanel(id);
+    }
+    closeToolPanel(): void {
+      this.space.closeToolPanel();
+    }
+    getOpenedToolPanel(): string | null {
+      return this.space.getOpenedToolPanel();
+    }
+    refreshToolPanel(id: string): void {
+      this.space.refreshToolPanel(id);
+    }
+    exportData(
+      format: WarGridExportFormat,
+      options?: WarGridExportOptions,
+    ): Promise<boolean> {
+      return this.space.exportData(format, options);
+    }
+    getChromeState(): WarGridChromeState {
+      return this.space.getChromeState();
+    }
+    applyChromeState(state: Partial<WarGridChromeState>): void {
+      this.space.applyChromeState(state);
+    }
 
     get changes(): WarGridChangesOptions | undefined {
       return this.trackOpts;
@@ -846,6 +987,11 @@ function createClass(): CustomElementConstructor {
         'locale',
         'localeText',
         'changes',
+        'sideBar',
+        'commands',
+        'commandPalette',
+        'menuOptions',
+        'persistence',
       ]) {
         if (Object.prototype.hasOwnProperty.call(this, name)) {
           const holder = this as unknown as Record<string, unknown>;
@@ -1431,7 +1577,9 @@ function createClass(): CustomElementConstructor {
           statusBar: this.status,
           headerMenu: this.headMenu,
           contextMenu: this.cellMenu,
+          workspace: this.space,
         }),
+        this.space.mount(view.element, view.gridElement),
       );
       if (this.tracking)
         this.releases.push(this.tracking.mount(view.element, view.gridElement));
