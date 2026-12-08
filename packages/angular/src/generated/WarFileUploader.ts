@@ -11,7 +11,12 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarFileUploaderBackgroundRegistration,
+  WarFileUploaderCaptureKind,
+  WarFileUploaderImageRenderer,
   WarFileUploaderItem,
+  WarFileUploaderMediaDevices,
+  WarFileUploaderProcessing,
   WarFileUploaderRequest,
   WarFileUploaderResult,
   WarFileUploaderTransport,
@@ -137,6 +142,22 @@ type NativeElement = HTMLElement & {
   route?: ((file: File) => string) | undefined;
   quota?: number;
   usedBytes?: number;
+  previews?: boolean;
+  editable?: boolean;
+  processing?: WarFileUploaderProcessing | undefined;
+  imageRenderer?: WarFileUploaderImageRenderer | undefined;
+  maxReadSize?: number;
+  captureModes?: WarFileUploaderCaptureKind[];
+  mediaDevices?: WarFileUploaderMediaDevices | undefined;
+  maxRecordingTime?: number;
+  background?: boolean;
+  backgroundRegistration?: () => Promise<
+    WarFileUploaderBackgroundRegistration | undefined
+  >;
+  virtualRows?: number;
+  rowHeight?: number;
+  now?: () => number;
+  generateId?: (() => string) | undefined;
   announce?: boolean;
   announceLevel?: 'all' | 'errors';
   value?: string;
@@ -302,6 +323,21 @@ export class WarFileUploader implements ControlValueAccessor {
   readonly route = input<((file: File) => string) | undefined>();
   readonly quota = input<number>();
   readonly usedBytes = input<number>();
+  readonly previews = input<boolean>();
+  readonly editable = input<boolean>();
+  readonly processing = input<WarFileUploaderProcessing | undefined>();
+  readonly imageRenderer = input<WarFileUploaderImageRenderer | undefined>();
+  readonly maxReadSize = input<number>();
+  readonly captureModes = input<WarFileUploaderCaptureKind[]>();
+  readonly mediaDevices = input<WarFileUploaderMediaDevices | undefined>();
+  readonly maxRecordingTime = input<number>();
+  readonly background = input<boolean>();
+  readonly backgroundRegistration =
+    input<() => Promise<WarFileUploaderBackgroundRegistration | undefined>>();
+  readonly virtualRows = input<number>();
+  readonly rowHeight = input<number>();
+  readonly now = input<() => number>();
+  readonly generateId = input<(() => string) | undefined>();
   readonly announce = input<boolean>();
   readonly announceLevel = input<'all' | 'errors'>();
   readonly value = input<string>();
@@ -512,6 +548,36 @@ export class WarFileUploader implements ControlValueAccessor {
       if (quota !== undefined) control.quota = quota;
       const usedBytes = this.usedBytes();
       if (usedBytes !== undefined) control.usedBytes = usedBytes;
+      const previews = this.previews();
+      if (previews !== undefined) control.previews = previews;
+      const editable = this.editable();
+      if (editable !== undefined) control.editable = editable;
+      const processing = this.processing();
+      if (processing !== undefined) control.processing = processing;
+      const imageRenderer = this.imageRenderer();
+      if (imageRenderer !== undefined) control.imageRenderer = imageRenderer;
+      const maxReadSize = this.maxReadSize();
+      if (maxReadSize !== undefined) control.maxReadSize = maxReadSize;
+      const captureModes = this.captureModes();
+      if (captureModes !== undefined) control.captureModes = captureModes;
+      const mediaDevices = this.mediaDevices();
+      if (mediaDevices !== undefined) control.mediaDevices = mediaDevices;
+      const maxRecordingTime = this.maxRecordingTime();
+      if (maxRecordingTime !== undefined)
+        control.maxRecordingTime = maxRecordingTime;
+      const background = this.background();
+      if (background !== undefined) control.background = background;
+      const backgroundRegistration = this.backgroundRegistration();
+      if (backgroundRegistration !== undefined)
+        control.backgroundRegistration = backgroundRegistration;
+      const virtualRows = this.virtualRows();
+      if (virtualRows !== undefined) control.virtualRows = virtualRows;
+      const rowHeight = this.rowHeight();
+      if (rowHeight !== undefined) control.rowHeight = rowHeight;
+      const now = this.now();
+      if (now !== undefined) control.now = now;
+      const generateId = this.generateId();
+      if (generateId !== undefined) control.generateId = generateId;
       const announce = this.announce();
       if (announce !== undefined) control.announce = announce;
       const announceLevel = this.announceLevel();

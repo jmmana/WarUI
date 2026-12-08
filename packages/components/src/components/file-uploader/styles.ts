@@ -61,6 +61,66 @@ export const uploaderStyles = css`
     flex: 1;
     accent-color: var(--war-uploader-accent, var(--war-color-focus-ring));
   }
+  [part='thumbnail'],
+  [part='icon'] {
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    object-fit: cover;
+    border-radius: var(--war-radius-md);
+  }
+  [part='icon'] {
+    display: grid;
+    place-items: center;
+    border: var(--war-border-width) solid var(--war-color-border);
+    font-size: 0.7em;
+  }
+  [data-virtual] li {
+    box-sizing: border-box;
+    block-size: var(--war-uploader-row-height);
+    flex-wrap: nowrap;
+    overflow: hidden;
+    padding-block: 0;
+  }
+  dialog {
+    max-inline-size: min(90vw, 40rem);
+    max-block-size: 90vh;
+    border: var(--war-border-width) solid var(--war-color-border);
+    border-radius: var(--war-radius-md);
+    background: var(--war-color-surface);
+    color: inherit;
+  }
+  dialog header,
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--war-space-xs);
+    margin-block: var(--war-space-xs);
+  }
+  dialog header strong {
+    flex: 1;
+  }
+  dialog img,
+  dialog video {
+    display: block;
+    max-inline-size: 100%;
+    max-block-size: 55vh;
+    margin-inline: auto;
+  }
+  dialog img[data-zoom='true'] {
+    max-inline-size: none;
+    max-block-size: none;
+  }
+  dialog iframe {
+    inline-size: min(80vw, 36rem);
+    block-size: 55vh;
+    border: 0;
+  }
+  dialog pre {
+    max-block-size: 55vh;
+    overflow: auto;
+    white-space: pre-wrap;
+  }
   [part='error'] {
     color: var(--war-color-danger);
   }

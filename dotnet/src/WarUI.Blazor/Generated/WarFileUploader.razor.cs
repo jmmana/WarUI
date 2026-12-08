@@ -116,6 +116,20 @@ public partial class WarFileUploader : IAsyncDisposable
     [Parameter] public JsonElement? Route { get; set; }
     [Parameter] public double? Quota { get; set; }
     [Parameter] public double? UsedBytes { get; set; }
+    [Parameter] public bool? Previews { get; set; }
+    [Parameter] public bool? Editable { get; set; }
+    [Parameter] public JsonElement? Processing { get; set; }
+    [Parameter] public JsonElement? ImageRenderer { get; set; }
+    [Parameter] public double? MaxReadSize { get; set; }
+    [Parameter] public JsonElement? CaptureModes { get; set; }
+    [Parameter] public JsonElement? MediaDevices { get; set; }
+    [Parameter] public double? MaxRecordingTime { get; set; }
+    [Parameter] public bool? Background { get; set; }
+    [Parameter] public JsonElement? BackgroundRegistration { get; set; }
+    [Parameter] public double? VirtualRows { get; set; }
+    [Parameter] public double? RowHeight { get; set; }
+    [Parameter] public JsonElement? Now { get; set; }
+    [Parameter] public JsonElement? GenerateId { get; set; }
     [Parameter] public bool? Announce { get; set; }
     [Parameter] public string? AnnounceLevel { get; set; }
     [Parameter] public string? Value { get; set; }
@@ -196,6 +210,13 @@ public partial class WarFileUploader : IAsyncDisposable
         ["openMode"] = OpenMode,
         ["quota"] = Quota,
         ["usedBytes"] = UsedBytes,
+        ["previews"] = Previews,
+        ["editable"] = Editable,
+        ["maxReadSize"] = MaxReadSize,
+        ["maxRecordingTime"] = MaxRecordingTime,
+        ["background"] = Background,
+        ["virtualRows"] = VirtualRows,
+        ["rowHeight"] = RowHeight,
         ["announce"] = Announce,
         ["announce-level"] = AnnounceLevel,
     };
@@ -316,6 +337,20 @@ public partial class WarFileUploader : IAsyncDisposable
             ["route"] = Route,
             ["quota"] = Quota,
             ["usedBytes"] = UsedBytes,
+            ["previews"] = Previews,
+            ["editable"] = Editable,
+            ["processing"] = Processing,
+            ["imageRenderer"] = ImageRenderer,
+            ["maxReadSize"] = MaxReadSize,
+            ["captureModes"] = CaptureModes,
+            ["mediaDevices"] = MediaDevices,
+            ["maxRecordingTime"] = MaxRecordingTime,
+            ["background"] = Background,
+            ["backgroundRegistration"] = BackgroundRegistration,
+            ["virtualRows"] = VirtualRows,
+            ["rowHeight"] = RowHeight,
+            ["now"] = Now,
+            ["generateId"] = GenerateId,
             ["announce"] = Announce,
             ["announceLevel"] = AnnounceLevel,
             ["value"] = Value,
