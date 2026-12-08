@@ -154,6 +154,43 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? AnnounceVerbosity { get; set; }
     [Parameter] public string? FiscalYearLabel { get; set; }
     [Parameter] public JsonElement? AriaLabels { get; set; }
+    [Parameter] public string? MinTime { get; set; }
+    [Parameter] public string? MaxTime { get; set; }
+    [Parameter] public string? MinDateTime { get; set; }
+    [Parameter] public string? MaxDateTime { get; set; }
+    [Parameter] public JsonElement? DisabledTimes { get; set; }
+    [Parameter] public JsonElement? IsTimeDisabled { get; set; }
+    [Parameter] public JsonElement? DisablePast { get; set; }
+    [Parameter] public JsonElement? DisableFuture { get; set; }
+    [Parameter] public JsonElement? EnabledDates { get; set; }
+    [Parameter] public JsonElement? ClampDisabled { get; set; }
+    [Parameter] public JsonElement? ShowDisabledReason { get; set; }
+    [Parameter] public JsonElement? Shorthand { get; set; }
+    [Parameter] public JsonElement? Shorthands { get; set; }
+    [Parameter] public JsonElement? FormatStyle { get; set; }
+    [Parameter] public JsonElement? FormatValue { get; set; }
+    [Parameter] public JsonElement? HeaderFormats { get; set; }
+    [Parameter] public string? ZoneDisplay { get; set; }
+    [Parameter] public JsonElement? ParsePreview { get; set; }
+    [Parameter] public JsonElement? PopupOffset { get; set; }
+    [Parameter] public JsonElement? KeepOnOutside { get; set; }
+    [Parameter] public JsonElement? KeepOnEscape { get; set; }
+    [Parameter] public string? OutsideIgnore { get; set; }
+    [Parameter] public JsonElement? CloseOnTabOut { get; set; }
+    [Parameter] public JsonElement? NoReturnFocus { get; set; }
+    [Parameter] public string? ScrollPolicy { get; set; }
+    [Parameter] public string? PopupAnimation { get; set; }
+    [Parameter] public JsonElement? ModalPopup { get; set; }
+    [Parameter] public JsonElement? ReversePolicy { get; set; }
+    [Parameter] public JsonElement? ShowRangeEnds { get; set; }
+    [Parameter] public JsonElement? NoSameDay { get; set; }
+    [Parameter] public JsonElement? RangeMonths { get; set; }
+    [Parameter] public JsonElement? RangeSummary { get; set; }
+    [Parameter] public JsonElement? RangeValidator { get; set; }
+    [Parameter] public JsonElement? RangeTimes { get; set; }
+    [Parameter] public string? DefaultStartTime { get; set; }
+    [Parameter] public string? DefaultEndTime { get; set; }
+    [Parameter] public JsonElement? RangeInputs { get; set; }
     [Parameter] public JsonElement? DisabledDates { get; set; }
     [Parameter] public JsonElement? DisabledWeekdays { get; set; }
     [Parameter] public JsonElement? DisabledRanges { get; set; }
@@ -336,6 +373,16 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["live-region-politeness"] = LiveRegionPoliteness,
         ["announce-verbosity"] = AnnounceVerbosity,
         ["fiscal-year-label"] = FiscalYearLabel,
+        ["min-time"] = MinTime,
+        ["max-time"] = MaxTime,
+        ["min-date-time"] = MinDateTime,
+        ["max-date-time"] = MaxDateTime,
+        ["zone-display"] = ZoneDisplay,
+        ["outside-ignore"] = OutsideIgnore,
+        ["scroll-policy"] = ScrollPolicy,
+        ["popup-animation"] = PopupAnimation,
+        ["default-start-time"] = DefaultStartTime,
+        ["default-end-time"] = DefaultEndTime,
         ["show-validation-on"] = ShowValidationOn,
         ["selection"] = Selection,
         ["range-separator"] = RangeSeparator,
@@ -516,6 +563,43 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["announceVerbosity"] = AnnounceVerbosity,
             ["fiscalYearLabel"] = FiscalYearLabel,
             ["ariaLabels"] = AriaLabels,
+            ["minTime"] = MinTime,
+            ["maxTime"] = MaxTime,
+            ["minDateTime"] = MinDateTime,
+            ["maxDateTime"] = MaxDateTime,
+            ["disabledTimes"] = DisabledTimes,
+            ["isTimeDisabled"] = IsTimeDisabled,
+            ["disablePast"] = DisablePast,
+            ["disableFuture"] = DisableFuture,
+            ["enabledDates"] = EnabledDates,
+            ["clampDisabled"] = ClampDisabled,
+            ["showDisabledReason"] = ShowDisabledReason,
+            ["shorthand"] = Shorthand,
+            ["shorthands"] = Shorthands,
+            ["formatStyle"] = FormatStyle,
+            ["formatValue"] = FormatValue,
+            ["headerFormats"] = HeaderFormats,
+            ["zoneDisplay"] = ZoneDisplay,
+            ["parsePreview"] = ParsePreview,
+            ["popupOffset"] = PopupOffset,
+            ["keepOnOutside"] = KeepOnOutside,
+            ["keepOnEscape"] = KeepOnEscape,
+            ["outsideIgnore"] = OutsideIgnore,
+            ["closeOnTabOut"] = CloseOnTabOut,
+            ["noReturnFocus"] = NoReturnFocus,
+            ["scrollPolicy"] = ScrollPolicy,
+            ["popupAnimation"] = PopupAnimation,
+            ["modalPopup"] = ModalPopup,
+            ["reversePolicy"] = ReversePolicy,
+            ["showRangeEnds"] = ShowRangeEnds,
+            ["noSameDay"] = NoSameDay,
+            ["rangeMonths"] = RangeMonths,
+            ["rangeSummary"] = RangeSummary,
+            ["rangeValidator"] = RangeValidator,
+            ["rangeTimes"] = RangeTimes,
+            ["defaultStartTime"] = DefaultStartTime,
+            ["defaultEndTime"] = DefaultEndTime,
+            ["rangeInputs"] = RangeInputs,
             ["disabledDates"] = DisabledDates,
             ["disabledWeekdays"] = DisabledWeekdays,
             ["disabledRanges"] = DisabledRanges,

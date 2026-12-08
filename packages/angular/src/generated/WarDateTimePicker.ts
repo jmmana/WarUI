@@ -13,10 +13,17 @@ import {
 import type {
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerDisabledRange,
+  WarDateTimePickerDisabledTime,
+  WarDateTimePickerFormatStyle,
+  WarDateTimePickerHeaderFormats,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
+  WarDateTimePickerRangeValidator,
+  WarDateTimePickerReversePolicy,
+  WarDateTimePickerShorthands,
+  WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
@@ -214,6 +221,45 @@ type NativeElement = HTMLElement & {
   ariaLabels?:
     | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
     | undefined;
+  minTime?: string | undefined;
+  maxTime?: string | undefined;
+  minDateTime?: string | undefined;
+  maxDateTime?: string | undefined;
+  disabledTimes?: WarDateTimePickerDisabledTime[] | undefined;
+  isTimeDisabled?:
+    | ((unit: WarDateTimePickerTimeUnit, value: number, date: Date) => boolean)
+    | undefined;
+  disablePast?: boolean | undefined;
+  disableFuture?: boolean | undefined;
+  enabledDates?: string[] | undefined;
+  clampDisabled?: boolean | undefined;
+  showDisabledReason?: boolean | undefined;
+  shorthand?: boolean | undefined;
+  shorthands?: WarDateTimePickerShorthands | undefined;
+  formatStyle?: WarDateTimePickerFormatStyle | undefined;
+  formatValue?: ((date: Date, text: string) => string) | undefined;
+  headerFormats?: WarDateTimePickerHeaderFormats | undefined;
+  zoneDisplay?: 'offset' | 'name' | undefined;
+  parsePreview?: boolean | undefined;
+  popupOffset?: number | undefined;
+  keepOnOutside?: boolean | undefined;
+  keepOnEscape?: boolean | undefined;
+  outsideIgnore?: string | undefined;
+  closeOnTabOut?: boolean | undefined;
+  noReturnFocus?: boolean | undefined;
+  scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
+  popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
+  modalPopup?: boolean | undefined;
+  reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  showRangeEnds?: boolean | undefined;
+  noSameDay?: boolean | undefined;
+  rangeMonths?: number | undefined;
+  rangeSummary?: boolean | undefined;
+  rangeValidator?: WarDateTimePickerRangeValidator | undefined;
+  rangeTimes?: boolean | undefined;
+  defaultStartTime?: string | undefined;
+  defaultEndTime?: string | undefined;
+  rangeInputs?: boolean | undefined;
   disabledDates?: string[] | undefined;
   disabledWeekdays?: number[] | undefined;
   disabledRanges?: WarDateTimePickerDisabledRange[] | undefined;
@@ -539,6 +585,50 @@ export class WarDateTimePicker implements ControlValueAccessor {
     | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
     | undefined
   >();
+  readonly minTime = input<string | undefined>();
+  readonly maxTime = input<string | undefined>();
+  readonly minDateTime = input<string | undefined>();
+  readonly maxDateTime = input<string | undefined>();
+  readonly disabledTimes = input<WarDateTimePickerDisabledTime[] | undefined>();
+  readonly isTimeDisabled = input<
+    | ((unit: WarDateTimePickerTimeUnit, value: number, date: Date) => boolean)
+    | undefined
+  >();
+  readonly disablePast = input<boolean | undefined>();
+  readonly disableFuture = input<boolean | undefined>();
+  readonly enabledDates = input<string[] | undefined>();
+  readonly clampDisabled = input<boolean | undefined>();
+  readonly showDisabledReason = input<boolean | undefined>();
+  readonly shorthand = input<boolean | undefined>();
+  readonly shorthands = input<WarDateTimePickerShorthands | undefined>();
+  readonly formatStyle = input<WarDateTimePickerFormatStyle | undefined>();
+  readonly formatValue = input<
+    ((date: Date, text: string) => string) | undefined
+  >();
+  readonly headerFormats = input<WarDateTimePickerHeaderFormats | undefined>();
+  readonly zoneDisplay = input<'offset' | 'name' | undefined>();
+  readonly parsePreview = input<boolean | undefined>();
+  readonly popupOffset = input<number | undefined>();
+  readonly keepOnOutside = input<boolean | undefined>();
+  readonly keepOnEscape = input<boolean | undefined>();
+  readonly outsideIgnore = input<string | undefined>();
+  readonly closeOnTabOut = input<boolean | undefined>();
+  readonly noReturnFocus = input<boolean | undefined>();
+  readonly scrollPolicy = input<'reposition' | 'close' | 'block' | undefined>();
+  readonly popupAnimation = input<'fade' | 'scale' | 'slide' | undefined>();
+  readonly modalPopup = input<boolean | undefined>();
+  readonly reversePolicy = input<WarDateTimePickerReversePolicy | undefined>();
+  readonly showRangeEnds = input<boolean | undefined>();
+  readonly noSameDay = input<boolean | undefined>();
+  readonly rangeMonths = input<number | undefined>();
+  readonly rangeSummary = input<boolean | undefined>();
+  readonly rangeValidator = input<
+    WarDateTimePickerRangeValidator | undefined
+  >();
+  readonly rangeTimes = input<boolean | undefined>();
+  readonly defaultStartTime = input<string | undefined>();
+  readonly defaultEndTime = input<string | undefined>();
+  readonly rangeInputs = input<boolean | undefined>();
   readonly disabledDates = input<string[] | undefined>();
   readonly disabledWeekdays = input<number[] | undefined>();
   readonly disabledRanges = input<
@@ -969,6 +1059,82 @@ export class WarDateTimePicker implements ControlValueAccessor {
         control.fiscalYearLabel = fiscalYearLabel;
       const ariaLabels = this.ariaLabels();
       if (ariaLabels !== undefined) control.ariaLabels = ariaLabels;
+      const minTime = this.minTime();
+      if (minTime !== undefined) control.minTime = minTime;
+      const maxTime = this.maxTime();
+      if (maxTime !== undefined) control.maxTime = maxTime;
+      const minDateTime = this.minDateTime();
+      if (minDateTime !== undefined) control.minDateTime = minDateTime;
+      const maxDateTime = this.maxDateTime();
+      if (maxDateTime !== undefined) control.maxDateTime = maxDateTime;
+      const disabledTimes = this.disabledTimes();
+      if (disabledTimes !== undefined) control.disabledTimes = disabledTimes;
+      const isTimeDisabled = this.isTimeDisabled();
+      if (isTimeDisabled !== undefined) control.isTimeDisabled = isTimeDisabled;
+      const disablePast = this.disablePast();
+      if (disablePast !== undefined) control.disablePast = disablePast;
+      const disableFuture = this.disableFuture();
+      if (disableFuture !== undefined) control.disableFuture = disableFuture;
+      const enabledDates = this.enabledDates();
+      if (enabledDates !== undefined) control.enabledDates = enabledDates;
+      const clampDisabled = this.clampDisabled();
+      if (clampDisabled !== undefined) control.clampDisabled = clampDisabled;
+      const showDisabledReason = this.showDisabledReason();
+      if (showDisabledReason !== undefined)
+        control.showDisabledReason = showDisabledReason;
+      const shorthand = this.shorthand();
+      if (shorthand !== undefined) control.shorthand = shorthand;
+      const shorthands = this.shorthands();
+      if (shorthands !== undefined) control.shorthands = shorthands;
+      const formatStyle = this.formatStyle();
+      if (formatStyle !== undefined) control.formatStyle = formatStyle;
+      const formatValue = this.formatValue();
+      if (formatValue !== undefined) control.formatValue = formatValue;
+      const headerFormats = this.headerFormats();
+      if (headerFormats !== undefined) control.headerFormats = headerFormats;
+      const zoneDisplay = this.zoneDisplay();
+      if (zoneDisplay !== undefined) control.zoneDisplay = zoneDisplay;
+      const parsePreview = this.parsePreview();
+      if (parsePreview !== undefined) control.parsePreview = parsePreview;
+      const popupOffset = this.popupOffset();
+      if (popupOffset !== undefined) control.popupOffset = popupOffset;
+      const keepOnOutside = this.keepOnOutside();
+      if (keepOnOutside !== undefined) control.keepOnOutside = keepOnOutside;
+      const keepOnEscape = this.keepOnEscape();
+      if (keepOnEscape !== undefined) control.keepOnEscape = keepOnEscape;
+      const outsideIgnore = this.outsideIgnore();
+      if (outsideIgnore !== undefined) control.outsideIgnore = outsideIgnore;
+      const closeOnTabOut = this.closeOnTabOut();
+      if (closeOnTabOut !== undefined) control.closeOnTabOut = closeOnTabOut;
+      const noReturnFocus = this.noReturnFocus();
+      if (noReturnFocus !== undefined) control.noReturnFocus = noReturnFocus;
+      const scrollPolicy = this.scrollPolicy();
+      if (scrollPolicy !== undefined) control.scrollPolicy = scrollPolicy;
+      const popupAnimation = this.popupAnimation();
+      if (popupAnimation !== undefined) control.popupAnimation = popupAnimation;
+      const modalPopup = this.modalPopup();
+      if (modalPopup !== undefined) control.modalPopup = modalPopup;
+      const reversePolicy = this.reversePolicy();
+      if (reversePolicy !== undefined) control.reversePolicy = reversePolicy;
+      const showRangeEnds = this.showRangeEnds();
+      if (showRangeEnds !== undefined) control.showRangeEnds = showRangeEnds;
+      const noSameDay = this.noSameDay();
+      if (noSameDay !== undefined) control.noSameDay = noSameDay;
+      const rangeMonths = this.rangeMonths();
+      if (rangeMonths !== undefined) control.rangeMonths = rangeMonths;
+      const rangeSummary = this.rangeSummary();
+      if (rangeSummary !== undefined) control.rangeSummary = rangeSummary;
+      const rangeValidator = this.rangeValidator();
+      if (rangeValidator !== undefined) control.rangeValidator = rangeValidator;
+      const rangeTimes = this.rangeTimes();
+      if (rangeTimes !== undefined) control.rangeTimes = rangeTimes;
+      const defaultStartTime = this.defaultStartTime();
+      if (defaultStartTime !== undefined)
+        control.defaultStartTime = defaultStartTime;
+      const defaultEndTime = this.defaultEndTime();
+      if (defaultEndTime !== undefined) control.defaultEndTime = defaultEndTime;
+      const rangeInputs = this.rangeInputs();
+      if (rangeInputs !== undefined) control.rangeInputs = rangeInputs;
       const disabledDates = this.disabledDates();
       if (disabledDates !== undefined) control.disabledDates = disabledDates;
       const disabledWeekdays = this.disabledWeekdays();
