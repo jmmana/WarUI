@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/button/BUTT-A08-*.ts',
+  '../examples/button/BUTT-A{08,09,10}-*.ts',
   { eager: true },
 );
 
@@ -15,7 +15,7 @@ async function mount(path: string): Promise<HTMLElement> {
 
 afterEach(() => document.body.replaceChildren());
 
-test('every accessibility example renders a real war-button', async () => {
+test('every accessibility, i18n and theming example renders a real war-button', async () => {
   for (const path of Object.keys(modules)) {
     const target = await mount(path);
     await vi.waitFor(() =>
