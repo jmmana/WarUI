@@ -3,6 +3,7 @@ import type {
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerBadge,
   WarDateTimePickerCellContext,
+  WarDateTimePickerCollisionPadding,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
   WarDateTimePickerFormatStyle,
@@ -11,6 +12,7 @@ import type {
   WarDateTimePickerIndicatorCategory,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
+  WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
   WarDateTimePickerRangeValidator,
@@ -103,6 +105,13 @@ type NativeElement = HTMLElement & {
   display?: 'popup' | 'inline';
   open?: boolean;
   placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
+  flip?: boolean | undefined;
+  fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
+  flipStrategy?: 'best-fit' | 'first-fit' | undefined;
+  shift?: boolean | undefined;
+  limitShift?: boolean | undefined;
+  collisionBoundary?: Element | undefined;
+  collisionPadding?: WarDateTimePickerCollisionPadding | undefined;
   closeOnSelect?: boolean;
   startView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
   minView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
@@ -516,6 +525,25 @@ export const WarDateTimePicker = defineComponent({
     placement: {
       type: null as unknown as PropType<
         'bottom-start' | 'bottom-end' | 'top-start' | 'top-end'
+      >,
+    },
+    flip: { type: null as unknown as PropType<boolean | undefined> },
+    fallbackPlacements: {
+      type: null as unknown as PropType<
+        WarDateTimePickerPlacement[] | undefined
+      >,
+    },
+    flipStrategy: {
+      type: null as unknown as PropType<'best-fit' | 'first-fit' | undefined>,
+    },
+    shift: { type: null as unknown as PropType<boolean | undefined> },
+    limitShift: { type: null as unknown as PropType<boolean | undefined> },
+    collisionBoundary: {
+      type: null as unknown as PropType<Element | undefined>,
+    },
+    collisionPadding: {
+      type: null as unknown as PropType<
+        WarDateTimePickerCollisionPadding | undefined
       >,
     },
     closeOnSelect: { type: Boolean, default: undefined },
@@ -1128,6 +1156,8 @@ export const WarDateTimePicker = defineComponent({
     'max-selections-reached': (
       event: CustomEvent<{ max: number; day: string }>,
     ) => event instanceof CustomEvent,
+    'placement-change': (event: CustomEvent<{ placement: string }>) =>
+      event instanceof CustomEvent,
     'selection-mode-change': (
       event: CustomEvent<{ selection: string; reason: string }>,
     ) => event instanceof CustomEvent,
@@ -1227,6 +1257,17 @@ export const WarDateTimePicker = defineComponent({
         if (props.display !== undefined) node.display = props.display;
         if (props.open !== undefined) node.open = props.open;
         if (props.placement !== undefined) node.placement = props.placement;
+        if (props.flip !== undefined) node.flip = props.flip;
+        if (props.fallbackPlacements !== undefined)
+          node.fallbackPlacements = props.fallbackPlacements;
+        if (props.flipStrategy !== undefined)
+          node.flipStrategy = props.flipStrategy;
+        if (props.shift !== undefined) node.shift = props.shift;
+        if (props.limitShift !== undefined) node.limitShift = props.limitShift;
+        if (props.collisionBoundary !== undefined)
+          node.collisionBoundary = props.collisionBoundary;
+        if (props.collisionPadding !== undefined)
+          node.collisionPadding = props.collisionPadding;
         if (props.closeOnSelect !== undefined)
           node.closeOnSelect = props.closeOnSelect;
         if (props.startView !== undefined) node.startView = props.startView;
@@ -1680,6 +1721,11 @@ export const WarDateTimePicker = defineComponent({
             event: CustomEvent<{ max: number; day: string }>,
           ) => {
             emit('max-selections-reached', event);
+          },
+          'on:war-placement-change': (
+            event: CustomEvent<{ placement: string }>,
+          ) => {
+            emit('placement-change', event);
           },
           'on:war-selection-mode-change': (
             event: CustomEvent<{ selection: string; reason: string }>,

@@ -17,8 +17,6 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-const wait = () => new Promise((r) => setTimeout(r, 15));
-
 async function open(props: Record<string, unknown>) {
   const el = await create({ options: [], ...props });
   el.show();
@@ -107,17 +105,21 @@ describe('WarSelect async loading', () => {
         return ['ok'];
       },
     });
-    // Two timed retries: poll, because a loaded runner can take longer.
-    await vi.waitFor(() => expect(labels(el)).toEqual(['ok']), 3000);
+    // Wait for the outcome, not for a fixed time: timers slip on a busy runner.
+    await vi.waitFor(() => expect(labels(el)).toEqual(['ok']), {
+      timeout: 4000,
+    });
+    expect(calls).toBe(3);
   });
   it('SELE-A06-F10 times out', async () => {
     const el = await open({
       loadTimeout: 5,
       loader: () => new Promise(() => {}),
     });
-    await wait();
-    await settle(el);
-    expect(message(el)).toContain('Could not load options');
+    await vi.waitFor(
+      () => expect(message(el)).toContain('Could not load options'),
+      { timeout: 4000 },
+    );
   });
   it('SELE-A06-F11 caches by query', async () => {
     const loader = vi.fn(async () => ['a']);

@@ -4,6 +4,7 @@ import type {
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerBadge,
   WarDateTimePickerCellContext,
+  WarDateTimePickerCollisionPadding,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
   WarDateTimePickerFormatStyle,
@@ -12,6 +13,7 @@ import type {
   WarDateTimePickerIndicatorCategory,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
+  WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
   WarDateTimePickerRangeValidator,
@@ -105,6 +107,13 @@ type NativeElement = HTMLElement & {
   display?: 'popup' | 'inline';
   open?: boolean;
   placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
+  flip?: boolean | undefined;
+  fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
+  flipStrategy?: 'best-fit' | 'first-fit' | undefined;
+  shift?: boolean | undefined;
+  limitShift?: boolean | undefined;
+  collisionBoundary?: Element | undefined;
+  collisionPadding?: WarDateTimePickerCollisionPadding | undefined;
   closeOnSelect?: boolean;
   startView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
   minView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
@@ -434,6 +443,13 @@ export interface WarDateTimePickerProps extends Omit<
   | 'display'
   | 'open'
   | 'placement'
+  | 'flip'
+  | 'fallbackPlacements'
+  | 'flipStrategy'
+  | 'shift'
+  | 'limitShift'
+  | 'collisionBoundary'
+  | 'collisionPadding'
   | 'closeOnSelect'
   | 'startView'
   | 'minView'
@@ -662,6 +678,7 @@ export interface WarDateTimePickerProps extends Omit<
   | 'onDatesChange'
   | 'onBeforeSelectionChange'
   | 'onMaxSelectionsReached'
+  | 'onPlacementChange'
   | 'onSelectionModeChange'
   | 'onValueTypeResolved'
   | 'onExternalUpdateConflict'
@@ -740,6 +757,13 @@ export interface WarDateTimePickerProps extends Omit<
   display?: 'popup' | 'inline';
   open?: boolean;
   placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
+  flip?: boolean | undefined;
+  fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
+  flipStrategy?: 'best-fit' | 'first-fit' | undefined;
+  shift?: boolean | undefined;
+  limitShift?: boolean | undefined;
+  collisionBoundary?: Element | undefined;
+  collisionPadding?: WarDateTimePickerCollisionPadding | undefined;
   closeOnSelect?: boolean;
   startView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
   minView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
@@ -1051,6 +1075,7 @@ export interface WarDateTimePickerProps extends Omit<
   onMaxSelectionsReached?: (
     event: CustomEvent<{ max: number; day: string }>,
   ) => void;
+  onPlacementChange?: (event: CustomEvent<{ placement: string }>) => void;
   onSelectionModeChange?: (
     event: CustomEvent<{ selection: string; reason: string }>,
   ) => void;
@@ -1127,6 +1152,13 @@ export const WarDateTimePicker = forwardRef<
     display,
     open,
     placement,
+    flip,
+    fallbackPlacements,
+    flipStrategy,
+    shift,
+    limitShift,
+    collisionBoundary,
+    collisionPadding,
     closeOnSelect,
     startView,
     minView,
@@ -1355,6 +1387,7 @@ export const WarDateTimePicker = forwardRef<
     onDatesChange,
     onBeforeSelectionChange,
     onMaxSelectionsReached,
+    onPlacementChange,
     onSelectionModeChange,
     onValueTypeResolved,
     onExternalUpdateConflict,
@@ -1430,6 +1463,16 @@ export const WarDateTimePicker = forwardRef<
     if (display !== undefined) node.display = display;
     if (open !== undefined) node.open = open;
     if (placement !== undefined) node.placement = placement;
+    if (flip !== undefined) node.flip = flip;
+    if (fallbackPlacements !== undefined)
+      node.fallbackPlacements = fallbackPlacements;
+    if (flipStrategy !== undefined) node.flipStrategy = flipStrategy;
+    if (shift !== undefined) node.shift = shift;
+    if (limitShift !== undefined) node.limitShift = limitShift;
+    if (collisionBoundary !== undefined)
+      node.collisionBoundary = collisionBoundary;
+    if (collisionPadding !== undefined)
+      node.collisionPadding = collisionPadding;
     if (closeOnSelect !== undefined) node.closeOnSelect = closeOnSelect;
     if (startView !== undefined) node.startView = startView;
     if (minView !== undefined) node.minView = minView;
@@ -1773,6 +1816,10 @@ export const WarDateTimePicker = forwardRef<
       'war-max-selections-reached',
       handleonMaxSelectionsReached,
     );
+    const handleonPlacementChange = (event: Event) => {
+      onPlacementChange?.(event as CustomEvent<{ placement: string }>);
+    };
+    node.addEventListener('war-placement-change', handleonPlacementChange);
     const handleonSelectionModeChange = (event: Event) => {
       onSelectionModeChange?.(
         event as CustomEvent<{ selection: string; reason: string }>,
@@ -1818,6 +1865,7 @@ export const WarDateTimePicker = forwardRef<
         'war-max-selections-reached',
         handleonMaxSelectionsReached,
       );
+      node.removeEventListener('war-placement-change', handleonPlacementChange);
       node.removeEventListener(
         'war-selection-mode-change',
         handleonSelectionModeChange,
