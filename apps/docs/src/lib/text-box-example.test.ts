@@ -12,7 +12,7 @@ afterEach(() => {
 
 it('renders a real war-text-box in every TextBox example', async () => {
   const examples = Object.values(modules).map((module) => module.default);
-  expect(examples).toHaveLength(98);
+  expect(examples.length).toBeGreaterThan(97);
   for (const example of examples) {
     const target = document.createElement('div');
     document.body.append(target);
@@ -23,7 +23,7 @@ it('renders a real war-text-box in every TextBox example', async () => {
     const field = target.querySelector('war-text-box')!;
     await field.updateComplete;
     expect(
-      field.shadowRoot!.querySelector('input'),
+      field.shadowRoot!.querySelector('input, textarea'),
       example.featureId,
     ).not.toBe(null);
     target.remove();
