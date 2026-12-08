@@ -13,3 +13,8 @@ export {
   type WarTextBoxMetrics,
   type WarTextBoxSize,
 } from './text-box-multiline.js';
+export {
+  textBoxContrast,
+  registerTextBoxTheme,
+  type WarTextBoxThemeTokens,
+} from './text-box-theme.js';

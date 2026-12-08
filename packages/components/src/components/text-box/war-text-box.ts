@@ -1,4 +1,4 @@
-import { css, html, nothing, type PropertyValues } from 'lit';
+import { html, nothing, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -21,6 +21,9 @@ import {
   type WarTextBoxMetrics,
   type WarTextBoxSize,
 } from './text-box-multiline.js';
+import { textBoxStyles } from './text-box-styles.js';
+import { themeTokens } from './text-box-theme.js';
+import { alignLabels, inherited, resolvePlacement } from './text-box-layout.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 
 export interface WarTextBoxValueDetail {
@@ -180,6 +183,15 @@ export class WarTextBox extends WarElement {
     insertSpaces: { type: Boolean, attribute: 'insert-spaces' },
     enterBehavior: { attribute: 'enter-behavior' },
     sizeToPlaceholder: { type: Boolean, attribute: 'size-to-placeholder' },
+    labelWidth: { attribute: 'label-width' },
+    placementBreakpoint: { type: Number, attribute: 'placement-breakpoint' },
+    density: { reflect: true },
+    infoHint: { attribute: 'info-hint' },
+    unstyled: { type: Boolean, reflect: true },
+    partClasses: { attribute: false },
+    hintOpen: { state: true },
+    narrow: { state: true },
+    focused: { state: true },
     hostLabel: { attribute: 'aria-label' },
     hostLabelledBy: { attribute: 'aria-labelledby' },
     hostDescribedBy: { attribute: 'aria-describedby' },
@@ -188,197 +200,7 @@ export class WarTextBox extends WarElement {
     formDisabled: { state: true },
   };
 
-  static override styles = [
-    WarElement.styles,
-    css`
-      :host {
-        display: inline-block;
-        min-inline-size: 0;
-      }
-      :host([theme='light']) {
-        color-scheme: light;
-      }
-      :host([theme='dark']) {
-        color-scheme: dark;
-      }
-      .root {
-        display: grid;
-        gap: var(--war-space-xs, 4px);
-      }
-      label {
-        unicode-bidi: isolate;
-      }
-      .hidden {
-        position: absolute;
-        inline-size: 1px;
-        block-size: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-      }
-      .field {
-        display: flex;
-        align-items: center;
-        gap: var(--war-space-xs, 4px);
-        min-block-size: 2.5rem;
-        padding-inline: var(--war-space-sm, 8px);
-        background: var(--war-color-surface, Canvas);
-        color: var(--war-color-on-surface, CanvasText);
-        border: 1px solid var(--war-color-border, GrayText);
-        border-radius: var(--war-radius-sm, 4px);
-      }
-      .field:focus-within {
-        outline: var(--war-focus-width, 2px) solid
-          var(--war-color-focus-ring, Highlight);
-        outline-offset: 2px;
-      }
-      .field[data-invalid] {
-        border-color: var(--war-color-danger, Mark);
-        border-width: 2px;
-      }
-      input {
-        flex: 1;
-        min-inline-size: 0;
-        font: inherit;
-        color: inherit;
-        background: transparent;
-        border: 0;
-        outline: 0;
-      }
-      textarea {
-        flex: 1;
-        min-inline-size: 0;
-        font: inherit;
-        line-height: 1.5;
-        color: inherit;
-        background: transparent;
-        border: 0;
-        outline: 0;
-        padding-block: var(--war-space-xs, 4px);
-        resize: none;
-      }
-      textarea[data-resize='vertical'] {
-        resize: vertical;
-      }
-      textarea[data-resize='horizontal'] {
-        resize: horizontal;
-      }
-      textarea[data-resize='both'] {
-        resize: both;
-      }
-      textarea[data-wrap='anywhere'] {
-        word-break: break-all;
-      }
-      textarea[data-wrap='off'] {
-        white-space: pre;
-        overflow-x: auto;
-      }
-      .grip {
-        align-self: flex-end;
-      }
-      textarea::placeholder,
-      input::placeholder,
-      .helper {
-        color: var(--war-color-on-surface-muted, GrayText);
-        opacity: 1;
-      }
-      input:disabled {
-        cursor: not-allowed;
-      }
-      .field[data-disabled] {
-        opacity: 0.6;
-      }
-      .affix {
-        color: var(--war-color-on-surface-muted, GrayText);
-        white-space: nowrap;
-      }
-      .optional,
-      .counter {
-        color: var(--war-color-on-surface-muted, GrayText);
-        font-size: var(--war-font-size-sm, 0.875rem);
-      }
-      .counter {
-        text-align: end;
-      }
-      .counter[data-state='warning'] {
-        color: var(--war-color-warning, Mark);
-      }
-      .counter[data-state='over'] {
-        color: var(--war-color-danger, Mark);
-        font-weight: 600;
-      }
-      .action {
-        font: inherit;
-        color: inherit;
-        background: transparent;
-        border: 0;
-        min-inline-size: 1.5rem;
-        min-block-size: 1.5rem;
-        cursor: pointer;
-        border-radius: var(--war-radius-sm, 4px);
-      }
-      .action:focus-visible {
-        outline: var(--war-focus-width, 2px) solid
-          var(--war-color-focus-ring, Highlight);
-      }
-      .spinner {
-        inline-size: 1em;
-        block-size: 1em;
-        border: 2px solid var(--war-color-border, GrayText);
-        border-top-color: var(--war-color-focus-ring, Highlight);
-        border-radius: 50%;
-        animation: spin 0.8s linear infinite;
-      }
-      @keyframes spin {
-        to {
-          transform: rotate(360deg);
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .spinner {
-          animation-duration: 3s;
-        }
-      }
-      :host([full-width]) {
-        display: block;
-      }
-      :host([variant='filled']) .field {
-        background: var(--war-color-surface-muted, ButtonFace);
-        border-color: transparent;
-      }
-      :host([variant='underlined']) .field,
-      :host([variant='borderless']) .field {
-        border-color: transparent;
-        border-radius: 0;
-      }
-      :host([variant='underlined']) .field {
-        border-block-end: 2px solid var(--war-color-border, GrayText);
-      }
-      :host([size='xs']) .field {
-        min-block-size: 1.5rem;
-        font-size: 0.75rem;
-      }
-      :host([size='sm']) .field {
-        min-block-size: 2rem;
-        font-size: 0.875rem;
-      }
-      :host([size='lg']) .field {
-        min-block-size: 3rem;
-        font-size: 1.125rem;
-      }
-      :host([size='xl']) .field {
-        min-block-size: 3.5rem;
-        font-size: 1.25rem;
-      }
-      .helper,
-      .error {
-        font-size: var(--war-font-size-sm, 0.875rem);
-      }
-      .error {
-        color: var(--war-color-danger, CanvasText);
-      }
-    `,
-  ];
+  static override styles = [WarElement.styles, textBoxStyles];
 
   declare defaultValue: string | undefined;
   declare autofocus: boolean;
@@ -412,7 +234,21 @@ export class WarTextBox extends WarElement {
   declare private copied: boolean;
   declare type: 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
   declare label: string;
-  declare labelPlacement: 'top' | 'hidden';
+  declare labelPlacement: 'top' | 'hidden' | 'floating' | 'inline' | 'left';
+  /** CSS length of the label column when the label is on the left. */
+  declare labelWidth: string;
+  /** Below this width in pixels a side label moves to the top. */
+  declare placementBreakpoint: number;
+  declare density: 'compact' | 'standard' | 'comfortable';
+  declare infoHint: string;
+  declare unstyled: boolean;
+  /** Extra classes per part, for utility CSS frameworks. */
+  declare partClasses: Readonly<Record<string, string>> | undefined;
+  declare private hintOpen: boolean;
+  declare private narrow: boolean;
+  declare private focused: boolean;
+  private observer?: ResizeObserver;
+  private themed: string[] = [];
   declare visuallyHiddenLabel: boolean;
   declare inputId: string;
   declare placeholder: string;
@@ -433,7 +269,7 @@ export class WarTextBox extends WarElement {
   declare maxLengthMode: 'block' | 'flag';
   declare autocomplete: string;
   declare inputMode: string;
-  declare theme: 'light' | 'dark' | 'auto';
+  declare theme: 'light' | 'dark' | 'auto' | 'high-contrast' | (string & {});
   declare private hostLabel: string | null;
   declare private hostLabelledBy: string | null;
   declare private hostDescribedBy: string | null;
@@ -483,6 +319,20 @@ export class WarTextBox extends WarElement {
     this.type = 'text';
     this.label = '';
     this.labelPlacement = 'top';
+    this.labelWidth = '';
+    this.placementBreakpoint = 0;
+    this.density = 'standard';
+    this.infoHint = '';
+    this.unstyled = false;
+    this.hintOpen = false;
+    this.narrow = false;
+    this.focused = false;
+    this.addEventListener('focusin', () => {
+      this.focused = true;
+    });
+    this.addEventListener('focusout', () => {
+      this.focused = false;
+    });
     this.visuallyHiddenLabel = false;
     this.inputId = '';
     this.placeholder = '';
@@ -542,6 +392,59 @@ export class WarTextBox extends WarElement {
     this.addEventListener('invalid', () => {
       this.showErrors = true;
     });
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    inherited(this);
+    if (typeof ResizeObserver !== 'function') return;
+    this.observer = new ResizeObserver(([entry]) => {
+      const width = entry?.contentRect.width ?? 0;
+      this.narrow = width > 0 && width < this.placementBreakpoint;
+    });
+    this.observer.observe(this);
+  }
+
+  override disconnectedCallback(): void {
+    this.observer?.disconnect();
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    super.disconnectedCallback();
+  }
+
+  /** Reflects state as `data-*` attributes and custom states for styling. */
+  private reflectStates(invalid: boolean): void {
+    const states = {
+      invalid,
+      filled: Boolean(this.text),
+      focused: this.focused,
+      readonly: this.readonly,
+      disabled: this.blocked,
+    };
+    for (const [name, on] of Object.entries(states)) {
+      this.toggleAttribute(`data-${name}`, on);
+      try {
+        if (on) this.internals?.states?.add(name);
+        else this.internals?.states?.delete(name);
+      } catch {
+        // Older engines require dashed idents; the attributes still work.
+      }
+    }
+  }
+
+  private applyTheme(): void {
+    for (const token of this.themed) this.style.removeProperty(token);
+    const tokens = themeTokens(this.theme);
+    this.themed = Object.keys(tokens);
+    for (const [token, value] of Object.entries(tokens))
+      this.style.setProperty(token, value);
+  }
+
+  private applyPartClasses(): void {
+    for (const [part, classes] of Object.entries(this.partClasses ?? {}))
+      this.renderRoot
+        .querySelector(`[part~="${part}"]`)
+        ?.classList.add(...classes.split(' ').filter(Boolean));
   }
 
   /** Current text. Assigning it before the first render selects controlled mode. */
@@ -1036,6 +939,7 @@ export class WarTextBox extends WarElement {
     }
     if (changed.has('type') && !types.includes(this.type))
       warn(`unsupported type "${this.type}", using "text".`);
+    if (changed.has('theme')) this.applyTheme();
     if (changed.has('theme') && this.theme !== 'auto')
       this.setAttribute('data-war-theme', this.theme);
     else if (changed.get('theme') && this.theme === 'auto')
@@ -1071,6 +975,15 @@ export class WarTextBox extends WarElement {
 
   protected override updated(changed: PropertyValues): void {
     this.sync();
+    this.reflectStates(this.showsInvalid);
+    this.applyPartClasses();
+    if (changed.has('unstyled') && this.shadowRoot)
+      this.shadowRoot.adoptedStyleSheets = this.unstyled
+        ? []
+        : (this.constructor as typeof WarTextBox).elementStyles.map(
+            (style) => (style as { styleSheet: CSSStyleSheet }).styleSheet,
+          );
+    alignLabels(this);
     if (this.multiline) {
       if (changed.has('autoGrow') || changed.has('maxRows')) this.measure();
       else this.scheduleMeasure();
@@ -1260,24 +1173,54 @@ export class WarTextBox extends WarElement {
       .filter(Boolean)
       .join(' ');
     const hidden = this.labelPlacement === 'hidden' || this.visuallyHiddenLabel;
-    return html`<div class="root">
+    const placement = resolvePlacement(this.labelPlacement, this.narrow);
+    const floated =
+      placement === 'floating' && (this.focused || Boolean(this.text));
+    return html`<div
+      class="root"
+      data-placement=${placement}
+      ?data-floated=${floated}
+      style=${ifDefined(this.labelWidth ? `--war-textbox-label-width:${this.labelWidth}` : undefined)}
+    >
       ${
         this.label
-          ? html`<label
-              id=${`${id}-label`}
-              part="label"
-              class=${hidden ? 'hidden' : ''}
-              for=${id}
-              >${this.label}${
-                this.required
-                  ? html`<span aria-hidden="true"> *</span>`
-                  : this.showOptional
-                    ? html`<span class="optional">
-                        ${this.localize.message('textBoxOptional')}</span
-                      >`
+          ? html`<div class="label-row">
+                <label
+                  class=${hidden ? 'hidden' : ''}
+                  id=${`${id}-label`}
+                  part="label"
+                  for=${id}
+                  >${this.label}${
+                    this.required
+                      ? html`<span aria-hidden="true"> *</span>`
+                      : this.showOptional
+                        ? html`<span class="optional">
+                            ${this.localize.message('textBoxOptional')}</span
+                          >`
+                        : nothing
+                  }</label
+                >${
+                  this.infoHint
+                    ? html`<button
+                        type="button"
+                        class="action"
+                        part="info-hint"
+                        style="pointer-events:auto"
+                        aria-label=${`About ${this.label}`}
+                        aria-expanded=${String(this.hintOpen)}
+                        @click=${() => {
+                          this.hintOpen = !this.hintOpen;
+                        }}
+                        @keydown=${(event: KeyboardEvent) => {
+                          if (event.key === 'Escape') this.hintOpen = false;
+                        }}
+                      >
+                        <span aria-hidden="true">ⓘ</span>
+                      </button>`
                     : nothing
-              }</label
-            >`
+                }
+              </div>
+              ${this.hintOpen ? html`<div class="hint-text" part="info-text" role="note">${this.infoHint}</div>` : nothing}`
           : nothing
       }
       <div
@@ -1285,6 +1228,7 @@ export class WarTextBox extends WarElement {
         part="field"
         ?data-invalid=${invalid}
         ?data-disabled=${this.blocked}
+        ?data-readonly=${this.readonly}
       >
         ${this.prefixText ? html`<span class="affix" part="prefix-text">${this.prefixText}</span>` : nothing}
         <slot name="prefix"></slot>
