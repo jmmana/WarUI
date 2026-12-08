@@ -19,7 +19,8 @@ describe('WarGrid demo helper', () => {
     document.body.append(target);
     const demo = mountGridDemo(target);
     await flush();
-    const grid = target.querySelector('[role=grid]');
+    // The grid is the published element, not a docs-only renderer.
+    const grid = target.querySelector('war-grid > .wg-frame > [role=grid]');
     expect(grid?.getAttribute('aria-label')).toBe('People');
     expect(grid?.getAttribute('aria-rowcount')).toBe('501');
     expect(grid?.querySelectorAll('[role=columnheader]').length).toBe(11);
@@ -71,7 +72,7 @@ describe('WarGrid demo helper', () => {
     nameCell()?.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
     );
-    const editor = target.querySelector<HTMLInputElement>('input.wgd-editor');
+    const editor = target.querySelector<HTMLInputElement>('input.wg-editor');
     expect(editor).not.toBeNull();
     if (!editor) return;
     editor.value = 'Grace Hopper';
@@ -100,7 +101,7 @@ describe('WarGrid demo helper', () => {
     ageCell?.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'F2', bubbles: true }),
     );
-    const editor = target.querySelector<HTMLInputElement>('input.wgd-editor');
+    const editor = target.querySelector<HTMLInputElement>('input.wg-editor');
     if (!editor) throw new Error('editor did not open');
     editor.value = 'old';
     editor.dispatchEvent(new Event('input', { bubbles: true }));
@@ -108,7 +109,7 @@ describe('WarGrid demo helper', () => {
       new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
     );
     expect(rejected).toEqual(['old']);
-    expect(target.querySelector('input.wgd-editor')).not.toBeNull();
+    expect(target.querySelector('input.wg-editor')).not.toBeNull();
     expect(
       editor.closest('[role=gridcell]')?.getAttribute('aria-invalid'),
     ).toBe('true');
@@ -135,7 +136,7 @@ describe('WarGrid demo helper', () => {
     mountGridDemo(target, { grid });
     grid.dispose();
     await flush();
-    expect(target.querySelector('.wgd-overlay')?.textContent).toBe(
+    expect(target.querySelector('.wg-overlay')?.textContent).toBe(
       'This grid instance was disposed.',
     );
   });

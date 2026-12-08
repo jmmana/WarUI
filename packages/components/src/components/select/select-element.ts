@@ -6,6 +6,9 @@ import { WarElement } from '../../base/war-element.js';
 import { type WarSelectLoader } from './select-loader.js';
 import { type Item, type WarSelectAccessor } from './select-model.js';
 import { type WarSelectMessageOverrides } from './select-messages.js';
+import type { WarSelectGroupContext } from './select-display.js';
+import { selectDisplayStyles } from './select-display-styles.js';
+import { selectActionStyles } from './select-action-styles.js';
 import { selectMultiStyles } from './select-multi-styles.js';
 import { type WarSelectFilter } from './select-search.js';
 import { selectStyles } from './select-styles.js';
@@ -76,6 +79,11 @@ export abstract class SelectElement extends WarElement {
     panelOffset: { type: Number, attribute: 'panel-offset' },
     wrap: { type: Boolean },
     pageSize: { type: Number, attribute: 'page-size' },
+    typeaheadTimeout: { type: Number, attribute: 'typeahead-timeout' },
+    filterDuringComposition: {
+      type: Boolean,
+      attribute: 'filter-during-composition',
+    },
     validators: { attribute: false },
     validateOn: { attribute: 'validate-on' },
     messages: { attribute: false },
@@ -153,6 +161,8 @@ export abstract class SelectElement extends WarElement {
     forcedColors,
     selectStyles,
     selectMultiStyles,
+    selectActionStyles,
+    selectDisplayStyles,
   ];
 
   /** Strings, numbers, option objects, or `{ label, options }` groups. */
@@ -223,6 +233,9 @@ export abstract class SelectElement extends WarElement {
   declare panelOffset: number;
   declare wrap: boolean;
   declare pageSize: number;
+  /** Pause that ends a type-ahead word; 0 turns type-ahead off. */
+  declare typeaheadTimeout: number;
+  declare filterDuringComposition: boolean;
   declare validators: readonly WarSelectValidator[];
   declare validateOn: 'submit' | 'blur' | 'change' | 'always';
   declare messages: WarSelectMessageOverrides;
@@ -252,7 +265,9 @@ export abstract class SelectElement extends WarElement {
   declare tagOrder:
     'selection' | 'list' | 'label' | ((a: unknown, b: unknown) => number);
   declare tagLabel: ((option: unknown, label: string) => string) | undefined;
-  declare renderTag: ((option: unknown, label: string) => unknown) | undefined;
+  declare renderTag:
+    | ((option: unknown, label: string, remove: () => void) => unknown)
+    | undefined;
   /** Multiple choices apply with Done and are dropped by Cancel or Escape. */
   declare confirmSelection: boolean;
   declare creatable: boolean;
@@ -284,7 +299,13 @@ export abstract class SelectElement extends WarElement {
   declare optionIcon: string | ((option: unknown, index: number) => unknown);
   declare optionBadge: string | ((option: unknown, index: number) => unknown);
   declare checkIndicator: boolean;
-  declare renderGroup: ((group: string, count: number) => unknown) | undefined;
+  declare renderGroup:
+    | ((
+        group: string,
+        count: number,
+        context: WarSelectGroupContext,
+      ) => unknown)
+    | undefined;
   declare renderEmpty: ((query: string) => unknown) | undefined;
   declare sort: 'none' | 'asc' | 'desc';
   declare collation: Intl.CollatorOptions | undefined;
@@ -409,6 +430,8 @@ export abstract class SelectElement extends WarElement {
       panelOffset: 4,
       wrap: false,
       pageSize: 10,
+      typeaheadTimeout: 500,
+      filterDuringComposition: false,
       validators: [],
       validateOn: 'submit',
       messages: {},

@@ -6,6 +6,8 @@ export interface WarSelectChangeDetail {
   previousOption: unknown;
   reason: 'select' | 'reset' | 'clear' | 'deselect' | 'api' | 'reorder';
   source: 'pointer' | 'keyboard' | 'programmatic';
+  /** The bulk action that made the change, or `option`. */
+  action?: 'option' | 'selectAll' | 'clearAll' | 'apply';
   /** Values added by a multiple selection change. */
   added?: unknown[];
   /** Values removed by a multiple selection change. */
@@ -37,6 +39,15 @@ export interface WarSelectOptionState {
   selected: boolean;
   query: string;
   ranges: readonly (readonly [number, number])[];
+  option: unknown;
+  /** The label split at the matches. */
+  segments: readonly { text: string; match: boolean }[];
+  /** Highlighted by keyboard or pointer. */
+  active: boolean;
+  disabled: boolean;
+  index: number;
+  group: string;
+  multiple: boolean;
 }
 
 /** Value of the row that creates an option from the query. */

@@ -17,6 +17,8 @@ export { WarPasswordInput } from './generated/WarPasswordInput.js';
 export { WarEmptyState } from './generated/WarEmptyState.js';
 
 export { WarCollapse } from './generated/WarCollapse.js';
+export { WarAccordionItem } from './generated/WarAccordionItem.js';
+export { WarAccordionList } from './generated/WarAccordionList.js';
 export { WarModal } from './generated/WarModal.js';
 export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './generated/WarSpinner.js';
@@ -28,3 +30,7 @@ export {
   type WarUIConfigOptions,
 } from './war-ui-config.js';
 export { WarFileUploader } from './generated/WarFileUploader.js';
+export { WarDrawer } from './generated/WarDrawer.js';
+export { WarResultPage } from './generated/WarResultPage.js';
+export { WarWindow } from './generated/WarWindow.js';
+export { WarWindowTaskbar } from './generated/WarWindowTaskbar.js';

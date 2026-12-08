@@ -1,0 +1,101 @@
+# WarGrid element architecture
+
+Status: accepted for the Grid, 2026-12-08. Scope: how `<war-grid>` is built and
+what the docs are allowed to render.
+
+## Problem
+
+Three renderers existed:
+
+| Renderer                                             | Where                     | State before this decision                                                                                                                  |
+| ---------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<war-grid>` (`grid/element.ts`)                     | `@warlockcode/warui-core` | Thin mount of `mountGrid`: header and cells, click selection. No sorting UI, editing, virtualization or keyboard                            |
+| `<war-grid-view>` (`grid/framework-adapter/`)        | `@warlockcode/warui-core` | Adapter conformance view for the framework wrappers. Same limits                                                                            |
+| `mountGridView` (`apps/docs/.../grid/_demo/view.ts`) | docs only                 | The only complete one: virtual rows, sticky header, sort, resize, selection, inline editing, pinned rows and columns, spans, keyboard, ARIA |
+
+All 552 Grid examples ran on the third one, so an application could not use
+what the docs showed without writing its own renderer.
+
+## Decision
+
+1. **One renderer, in the package.** `mountGridView(container, grid, options)`
+   lives in `packages/core/src/grid/view/` and is exported from
+   `@warlockcode/warui-core`. It draws a headless `GridApi` and reads only its
+   public methods. The docs helper imports it; it no longer has a renderer.
+2. **One element.** `<war-grid>` (`defineWarGrid()`) is the public element. It
+   owns a `GridApi` built from `columns` and `rows` (or takes an existing one
+   through `grid`) and draws it with `mountGridView`. No third element is added;
+   `<war-grid-view>` stays as the adapter conformance fixture until the
+   wrappers move to `<war-grid>`.
+3. **Light DOM, scoped classes.** The grid renders into the light DOM of its
+   host with `wg-` prefixed classes. Reasons: cell renderers, `cellClass` and
+   `rowClass` take application markup and classes, which must be styleable by
+   the application's own CSS; ARIA id references (`aria-labelledby`,
+   `aria-describedby`, `aria-activedescendant`) do not cross shadow roots; and
+   tokens and density attributes reach the grid without extra plumbing. The
+   stylesheet is injected once per tree (document head, or the shadow root that
+   contains the grid) and accepts a CSP nonce.
+4. **Tokens only.** Colors come from `--war-grid-*`, then `--war-color-*`, then
+   a CSS system color (`Canvas`, `CanvasText`, `Highlight`). No color literals.
+   Dark mode, high contrast and density follow the theme attributes on any
+   ancestor.
+5. **Features are options, not forks.** Sorting, resizing, selection and
+   editing are built in. Filtering, pagination, grouping and tree rows are
+   headless kits today, wired by helpers in the docs (`_demo/*-demo.ts`)
+   through renderer hooks (`getRows`, `renderCell`, `headerExtras`,
+   `rowClass`...). They move into the element as declarative properties, one PR
+   per feature. Until a feature has moved, its examples still run on the real
+   renderer but the wiring is example code.
+6. **Bundle.** The renderer has no dependencies beyond the grid core and is
+   tree-shakeable (`sideEffects: false`). `defineWarGrid()` registers the
+   element on demand; importing the package registers nothing.
+
+## Public surface
+
+Renderer: `mountGridView`, `GridView`, `GridViewOptions`, `GridViewTexts`
+(`defaultGridViewTexts` for translations), `gridViewCss`,
+`ensureGridViewStyles`.
+
+Element, after `defineWarGrid()`:
+
+| Property                | Attribute        | Meaning                                                                            |
+| ----------------------- | ---------------- | ---------------------------------------------------------------------------------- |
+| `columns`               |                  | `WarGridColumn[]`: every core column option plus `editable` and `pinned`           |
+| `rowData`               |                  | Rows. A new array keeps sorting, widths and history                                |
+| `config`                |                  | Serializable `GridConfig` (`columns`, `rowData`, `getRowId`)                       |
+| `gridOptions`           |                  | Extra `createGrid` options: plugins, history, `defaultColDef`                      |
+| `grid`                  |                  | Shows an existing `GridApi`; the element never disposes it                         |
+| `viewOptions`           |                  | Renderer hooks: `renderCell`, `cellClass`, `rowClass`, pinned rows, spans, `texts` |
+| `selectionMode`         | `selection-mode` | `none` (default), `single`, `multiple`                                             |
+| `pageSize`, `pageIndex` | `page-size`      | Client paging with a pager under the grid                                          |
+| `filterable`            | `filterable`     | A filter box under every header (contains, case-insensitive, on the shown text)    |
+| `filterModel`           |                  | Filter text per column id                                                          |
+| `quickFilter`           | `quick-filter`   | Keeps rows where any cell contains the text                                        |
+| `height`                | `height`         | Scrolling area in px, default 400                                                  |
+| `rowHeight`             | `row-height`     | Sets `--war-grid-row-height`                                                       |
+| `label`                 | `label`          | Accessible name of the grid                                                        |
+| `theme`                 | `theme`          | Sets `data-war-theme` on the host                                                  |
+| `api`, `view`           |                  | The `GridApi` and the `GridView`, while connected                                  |
+
+Methods: `refresh()`, `startEditing(rowId, columnId)`, `stopEditing(cancel?)`,
+`scrollToRow(index)`, `focusRow(rowId, columnId?)`, `focus()`.
+
+Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
+`war-sort-change`, `war-filter-change`, `war-page-change`, `war-cell-edit`, `war-active-cell-change`, `war-error`.
+
+Public tokens: `--war-grid-bg`, `--war-grid-fg`, `--war-grid-line`,
+`--war-grid-border`, `--war-grid-header-bg`, `--war-grid-header-fg`,
+`--war-grid-row-alt-bg`, `--war-grid-row-hover-bg`, `--war-grid-selected-bg`,
+`--war-grid-selected-fg`, `--war-grid-accent`, `--war-grid-focus-ring`,
+`--war-grid-focus-width`, `--war-grid-radius`, `--war-grid-row-height`,
+`--war-grid-cell-padding-inline`, `--war-grid-font-family`,
+`--war-grid-font-size`. `--wg-*` custom properties are internal.
+
+## Migration order
+
+1. Move the renderer into the package; docs import it. (done)
+2. Rebuild `<war-grid>` on the renderer; the docs helper mounts `<war-grid>`. (done)
+3. Declarative filtering, pagination and pinned columns on the element. (done)
+   Grouping and tree rows: next.
+4. Register `<war-grid>` in `@warlockcode/warui` and generate the React,
+   Angular, Vue and Blazor wrappers from it.

@@ -13,6 +13,7 @@ export abstract class SelectQuery extends SelectOrder {
   abstract show(): void;
   protected readonly requests = new SelectRequests({
     start: () => {
+      this.emit('load-start', { query: this.appliedQuery });
       this.pending = true;
       this.loadFailed = false;
       this.announcement = this.text('loading');
@@ -21,7 +22,8 @@ export abstract class SelectQuery extends SelectOrder {
       this.pending = false;
       this.loadFailed = false;
       this.loaded = options;
-      this.emit('load', { query, count: options.length });
+      // A late answer to a removed select is kept but not announced.
+      if (this.isConnected) this.emit('load', { query, count: options.length });
       void this.updateComplete.then(() => this.resetActive(true));
     },
     fail: (query, error) => {
@@ -29,7 +31,7 @@ export abstract class SelectQuery extends SelectOrder {
       this.loadFailed = true;
       this.loaded = [];
       this.announcement = this.text('loadError');
-      this.emit('load-error', { query, error });
+      if (this.isConnected) this.emit('load-error', { query, error });
     },
   });
 
@@ -162,6 +164,7 @@ export abstract class SelectQuery extends SelectOrder {
       else {
         this.computeView();
         this.resetActive(true);
+        this.emit('filter', { query, count: this.view.length });
         this.announcement = this.view.length
           ? this.text('results', this.view.length)
           : this.text('empty');
@@ -199,15 +202,18 @@ export abstract class SelectQuery extends SelectOrder {
     this.items = this.applyAvailability(
       this.sorted(all, collectItems(all, this)),
     );
-    if (this.multiple)
+    if (this.multiple) {
+      // A lookup table keeps thousands of chosen values fast.
+      const byValue = new Map(this.items.map((item) => [item.value, item]));
       this.known = this.list
-        .map((value) => this.itemOf(value))
+        .map((value) => byValue.get(value) ?? this.itemOf(value))
         .filter((item): item is Item => Boolean(item));
+    }
     if (this.resolved !== undefined) {
       const [item] = collectItems([this.resolved], this);
       if (item) this.remembered = item;
     }
-    const listed = this.visible(this.items);
+    const listed = this.narrow(this.visible(this.items));
     const text = this.appliedQuery.trim();
     const local = this.searching && !this.loader;
     const pool =
@@ -237,6 +243,7 @@ export abstract class SelectQuery extends SelectOrder {
           group: '',
         },
       ];
+    this.view = this.withActions(this.view, text);
     if (this.shown && keep) {
       const moved = this.resetActiveOnReorder
         ? this.edge(1)
@@ -246,6 +253,17 @@ export abstract class SelectQuery extends SelectOrder {
       if (this.view[this.active]?.key !== keep.key && moved >= 0)
         this.active = moved;
     }
+  }
+
+  /** Hook: filters applied before the search. */
+  protected narrow(items: Item[]): Item[] {
+    return items;
+  }
+
+  /** Hook: command rows around the options. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected withActions(view: Item[], _query: string): Item[] {
+    return view;
   }
 
   protected resetActive(first: boolean): void {
@@ -276,10 +294,26 @@ export abstract class SelectQuery extends SelectOrder {
       this.active = this.next(this.active, step, false);
   }
 
+  protected textFor(item: Item): string {
+    return item.label;
+  }
+
+  private foldTyped(text: string): string {
+    const lower = text.toLocaleLowerCase(this.locale);
+    return this.accentSensitive
+      ? lower
+      : lower.normalize('NFD').replace(/\p{M}/gu, '');
+  }
+
   protected typeahead(char: string): void {
     clearTimeout(this.typedTimer);
-    this.typedTimer = setTimeout(() => (this.typed = ''), 500);
-    this.typed += char.toLocaleLowerCase();
+    if (this.typeaheadTimeout <= 0) return;
+    this.typedTimer = setTimeout(() => {
+      this.typed = '';
+      this.emit('typeahead', { buffer: '' });
+    }, this.typeaheadTimeout);
+    this.typed += this.foldTyped(char);
+    this.emit('typeahead', { buffer: this.typed });
     // Repeating one character cycles through the options starting with it.
     const cycle = [...this.typed].every((c) => c === this.typed[0]);
     const query = cycle ? this.typed[0]! : this.typed;
@@ -291,8 +325,8 @@ export abstract class SelectQuery extends SelectOrder {
     for (let offset = 0; offset < count; offset++) {
       const index = (start + offset) % count;
       const item = this.view[index]!;
-      if (item.disabled || !item.label.toLocaleLowerCase().startsWith(query))
-        continue;
+      const text = this.foldTyped(this.textFor(item));
+      if (item.disabled || !text.startsWith(query)) continue;
       this.show();
       this.active = index;
       return;

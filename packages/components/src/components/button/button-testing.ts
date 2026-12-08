@@ -148,3 +148,35 @@ export function findWarButton(
     );
   });
 }
+
+export interface WarButtonToggleCheck {
+  /** `aria-pressed` before, after each activation. */
+  steps: (string | null)[];
+  /** True when every activation flipped the state. */
+  passes: boolean;
+}
+
+/**
+ * Activates a toggle button twice and checks that `aria-pressed` flips each
+ * time and ends where it started.
+ */
+export async function verifyWarButtonToggle(
+  button: WarButton,
+): Promise<WarButtonToggleCheck> {
+  const read = async (): Promise<string | null> => {
+    await button.updateComplete;
+    const control = button.shadowRoot?.querySelector('[part=base]');
+    return control?.getAttribute('aria-pressed') ?? null;
+  };
+  const control = button.shadowRoot?.querySelector<HTMLElement>('[part=base]');
+  const steps = [await read()];
+  for (let round = 0; round < 2; round += 1) {
+    control?.click();
+    steps.push(await read());
+  }
+  const [first, second, third] = steps;
+  return {
+    steps,
+    passes: first !== null && second !== first && third === first,
+  };
+}

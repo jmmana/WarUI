@@ -8,6 +8,15 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarSelectLimitReachedDetail([property: JsonPropertyName("max")] double Max);
+public sealed record WarSelectGroupSelectAllDetail([property: JsonPropertyName("group")] string Group, [property: JsonPropertyName("selected")] bool Selected);
+public sealed record WarSelectSelectedOnlyChangeDetail([property: JsonPropertyName("selectedOnly")] bool SelectedOnly);
+public sealed record WarSelectDismissDetail([property: JsonPropertyName("reason")] string Reason, [property: JsonPropertyName("action")] string Action);
+public sealed record WarSelectActionDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("query")] string Query);
+public sealed record WarSelectTypeaheadDetail([property: JsonPropertyName("buffer")] string Buffer);
+public sealed record WarSelectFilterDetail([property: JsonPropertyName("query")] string Query, [property: JsonPropertyName("count")] double Count);
+public sealed record WarSelectLoadStartDetail([property: JsonPropertyName("query")] string Query);
+public sealed record WarSelectLoadMoreDetail([property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("count")] double Count);
 public sealed record WarSelectBeforeCreateDetail([property: JsonPropertyName("text")] string Text);
 public sealed record WarSelectScrollEndDetail([property: JsonPropertyName("page")] double Page);
 public sealed record WarSelectAvailabilityResolvedDetail([property: JsonPropertyName("count")] double Count);
@@ -25,6 +34,67 @@ public partial class WarSelect : IAsyncDisposable
 
     [Parameter] public bool? HasMore { get; set; }
     [Parameter] public double? ScrollEndThreshold { get; set; }
+    [Parameter] public string? ClosedArrowBehavior { get; set; }
+    [Parameter] public string? EnterBehavior { get; set; }
+    [Parameter] public bool? CloseOnSelect { get; set; }
+    [Parameter] public bool? KeepTagsOnBackspace { get; set; }
+    [Parameter] public bool? ConfirmBackspace { get; set; }
+    [Parameter] public string? TagNavigation { get; set; }
+    [Parameter] public string? OpenOnFocus { get; set; }
+    [Parameter] public bool? LockBodyScroll { get; set; }
+    [Parameter] public string? Serialization { get; set; }
+    [Parameter] public string? Delimiter { get; set; }
+    [Parameter] public string? MaxBehavior { get; set; }
+    [Parameter] public JsonElement? ExternalErrors { get; set; }
+    [Parameter] public bool? KeepExternalErrors { get; set; }
+    [Parameter] public JsonElement? PageLoader { get; set; }
+    [Parameter] public bool? ShowEndOfList { get; set; }
+    [Parameter] public bool? ShowTotal { get; set; }
+    [Parameter] public JsonElement? OptionAvatar { get; set; }
+    [Parameter] public string? AvatarFallback { get; set; }
+    [Parameter] public string? AvatarShape { get; set; }
+    [Parameter] public string? OptionLayout { get; set; }
+    [Parameter] public JsonElement? OptionText { get; set; }
+    [Parameter] public JsonElement? OptionActions { get; set; }
+    [Parameter] public JsonElement? RenderPlaceholder { get; set; }
+    [Parameter] public JsonElement? RenderLoading { get; set; }
+    [Parameter] public JsonElement? RenderError { get; set; }
+    [Parameter] public double? SkeletonRows { get; set; }
+    [Parameter] public JsonElement? RenderOverflow { get; set; }
+    [Parameter] public bool? ResponsiveTags { get; set; }
+    [Parameter] public bool? LockDisabledTags { get; set; }
+    [Parameter] public JsonElement? TagTone { get; set; }
+    [Parameter] public string? TagSize { get; set; }
+    [Parameter] public string? TagShape { get; set; }
+    [Parameter] public string? TagVariant { get; set; }
+    [Parameter] public string? TagAnimation { get; set; }
+    [Parameter] public bool? CollapsibleGroups { get; set; }
+    [Parameter] public JsonElement? CollapsedGroups { get; set; }
+    [Parameter] public JsonElement? DefaultCollapsedGroups { get; set; }
+    [Parameter] public bool? ExpandGroupOfSelected { get; set; }
+    [Parameter] public string? GroupCountMode { get; set; }
+    [Parameter] public string? IndeterminateBehavior { get; set; }
+    [Parameter] public string? GroupClass { get; set; }
+    [Parameter] public bool? HidePanelHeader { get; set; }
+    [Parameter] public bool? HidePanelFooter { get; set; }
+    [Parameter] public JsonElement? RenderPanelHeader { get; set; }
+    [Parameter] public JsonElement? RenderPanelFooter { get; set; }
+    [Parameter] public string? SelectAllControl { get; set; }
+    [Parameter] public string? SelectAllScope { get; set; }
+    [Parameter] public string? SelectAllOverflow { get; set; }
+    [Parameter] public bool? ShowClearAll { get; set; }
+    [Parameter] public bool? ShowSelectedCount { get; set; }
+    [Parameter] public JsonElement? SelectedCountFormat { get; set; }
+    [Parameter] public string? ActionsPosition { get; set; }
+    [Parameter] public bool? ShowSelectedOnly { get; set; }
+    [Parameter] public bool? SelectedOnly { get; set; }
+    [Parameter] public bool? KeepSelectedOnly { get; set; }
+    [Parameter] public bool? DisableApplyWhenPristine { get; set; }
+    [Parameter] public bool? ShowPendingChanges { get; set; }
+    [Parameter] public string? PendingDismiss { get; set; }
+    [Parameter] public JsonElement? ActionShortcuts { get; set; }
+    [Parameter] public bool? DisableShortcuts { get; set; }
+    [Parameter] public JsonElement? ActionItems { get; set; }
     [Parameter] public JsonElement? SortBy { get; set; }
     [Parameter] public JsonElement? SortComparator { get; set; }
     [Parameter] public string? SortNulls { get; set; }
@@ -129,6 +199,8 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public double? PanelOffset { get; set; }
     [Parameter] public bool? Wrap { get; set; }
     [Parameter] public double? PageSize { get; set; }
+    [Parameter] public double? TypeaheadTimeout { get; set; }
+    [Parameter] public bool? FilterDuringComposition { get; set; }
     [Parameter] public JsonElement? Validators { get; set; }
     [Parameter] public string? ValidateOn { get; set; }
     [Parameter] public JsonElement? Messages { get; set; }
@@ -177,6 +249,24 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public string? MobileMode { get; set; }
     [Parameter] public double? MobileBreakpoint { get; set; }
     [Parameter] public double? PendingTimeout { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeSelectAll { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSelectAll { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeClearAll { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnClearAll { get; set; }
+    [Parameter] public EventCallback<WarSelectLimitReachedDetail> OnLimitReached { get; set; }
+    [Parameter] public EventCallback<WarSelectGroupSelectAllDetail> OnGroupSelectAll { get; set; }
+    [Parameter] public EventCallback<WarSelectSelectedOnlyChangeDetail> OnSelectedOnlyChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeApply { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnApply { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCancel { get; set; }
+    [Parameter] public EventCallback<WarSelectDismissDetail> OnDismiss { get; set; }
+    [Parameter] public EventCallback<WarSelectActionDetail> OnAction { get; set; }
+    [Parameter] public EventCallback<WarSelectTypeaheadDetail> OnTypeahead { get; set; }
+    [Parameter] public EventCallback<WarSelectFilterDetail> OnFilter { get; set; }
+    [Parameter] public EventCallback<WarSelectLoadStartDetail> OnLoadStart { get; set; }
+    [Parameter] public EventCallback<WarSelectLoadMoreDetail> OnLoadMore { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnGroupToggle { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnOptionAction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeRemove { get; set; }
     [Parameter] public EventCallback<WarSelectBeforeCreateDetail> OnBeforeCreate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCreate { get; set; }
@@ -217,6 +307,50 @@ public partial class WarSelect : IAsyncDisposable
     {
         ["has-more"] = HasMore,
         ["scroll-end-threshold"] = ScrollEndThreshold,
+        ["closed-arrow-behavior"] = ClosedArrowBehavior,
+        ["enter-behavior"] = EnterBehavior,
+        ["close-on-select"] = CloseOnSelect,
+        ["keep-tags-on-backspace"] = KeepTagsOnBackspace,
+        ["confirm-backspace"] = ConfirmBackspace,
+        ["tag-navigation"] = TagNavigation,
+        ["open-on-focus"] = OpenOnFocus,
+        ["lock-body-scroll"] = LockBodyScroll,
+        ["serialization"] = Serialization,
+        ["delimiter"] = Delimiter,
+        ["max-behavior"] = MaxBehavior,
+        ["keep-external-errors"] = KeepExternalErrors,
+        ["show-end-of-list"] = ShowEndOfList,
+        ["show-total"] = ShowTotal,
+        ["avatar-fallback"] = AvatarFallback,
+        ["avatar-shape"] = AvatarShape,
+        ["option-layout"] = OptionLayout,
+        ["skeleton-rows"] = SkeletonRows,
+        ["responsive-tags"] = ResponsiveTags,
+        ["lock-disabled-tags"] = LockDisabledTags,
+        ["tag-size"] = TagSize,
+        ["tag-shape"] = TagShape,
+        ["tag-variant"] = TagVariant,
+        ["tag-animation"] = TagAnimation,
+        ["collapsible-groups"] = CollapsibleGroups,
+        ["expand-group-of-selected"] = ExpandGroupOfSelected,
+        ["group-count"] = GroupCountMode,
+        ["indeterminate-behavior"] = IndeterminateBehavior,
+        ["group-class"] = GroupClass,
+        ["hide-panel-header"] = HidePanelHeader,
+        ["hide-panel-footer"] = HidePanelFooter,
+        ["select-all-control"] = SelectAllControl,
+        ["select-all-scope"] = SelectAllScope,
+        ["select-all-overflow"] = SelectAllOverflow,
+        ["show-clear-all"] = ShowClearAll,
+        ["show-selected-count"] = ShowSelectedCount,
+        ["actions-position"] = ActionsPosition,
+        ["show-selected-only"] = ShowSelectedOnly,
+        ["selected-only"] = SelectedOnly,
+        ["keep-selected-only"] = KeepSelectedOnly,
+        ["disable-apply-when-pristine"] = DisableApplyWhenPristine,
+        ["show-pending-changes"] = ShowPendingChanges,
+        ["pending-dismiss"] = PendingDismiss,
+        ["disable-shortcuts"] = DisableShortcuts,
         ["sort-nulls"] = SortNulls,
         ["sort-mode"] = SortMode,
         ["disabled-position"] = DisabledPosition,
@@ -283,6 +417,8 @@ public partial class WarSelect : IAsyncDisposable
         ["panel-offset"] = PanelOffset,
         ["wrap"] = Wrap,
         ["page-size"] = PageSize,
+        ["typeahead-timeout"] = TypeaheadTimeout,
+        ["filter-during-composition"] = FilterDuringComposition,
         ["validate-on"] = ValidateOn,
         ["variant"] = Variant,
         ["status"] = Status,
@@ -325,6 +461,24 @@ public partial class WarSelect : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-before-select-all"] = nameof(ReceiveOnBeforeSelectAll),
+                ["war-select-all"] = nameof(ReceiveOnSelectAll),
+                ["war-before-clear-all"] = nameof(ReceiveOnBeforeClearAll),
+                ["war-clear-all"] = nameof(ReceiveOnClearAll),
+                ["war-limit-reached"] = nameof(ReceiveOnLimitReached),
+                ["war-group-select-all"] = nameof(ReceiveOnGroupSelectAll),
+                ["war-selected-only-change"] = nameof(ReceiveOnSelectedOnlyChange),
+                ["war-before-apply"] = nameof(ReceiveOnBeforeApply),
+                ["war-apply"] = nameof(ReceiveOnApply),
+                ["war-cancel"] = nameof(ReceiveOnCancel),
+                ["war-dismiss"] = nameof(ReceiveOnDismiss),
+                ["war-action"] = nameof(ReceiveOnAction),
+                ["war-typeahead"] = nameof(ReceiveOnTypeahead),
+                ["war-filter"] = nameof(ReceiveOnFilter),
+                ["war-load-start"] = nameof(ReceiveOnLoadStart),
+                ["war-load-more"] = nameof(ReceiveOnLoadMore),
+                ["war-group-toggle"] = nameof(ReceiveOnGroupToggle),
+                ["war-option-action"] = nameof(ReceiveOnOptionAction),
                 ["war-before-remove"] = nameof(ReceiveOnBeforeRemove),
                 ["war-before-create"] = nameof(ReceiveOnBeforeCreate),
                 ["war-create"] = nameof(ReceiveOnCreate),
@@ -361,6 +515,67 @@ public partial class WarSelect : IAsyncDisposable
         {
             ["hasMore"] = HasMore,
             ["scrollEndThreshold"] = ScrollEndThreshold,
+            ["closedArrowBehavior"] = ClosedArrowBehavior,
+            ["enterBehavior"] = EnterBehavior,
+            ["closeOnSelect"] = CloseOnSelect,
+            ["keepTagsOnBackspace"] = KeepTagsOnBackspace,
+            ["confirmBackspace"] = ConfirmBackspace,
+            ["tagNavigation"] = TagNavigation,
+            ["openOnFocus"] = OpenOnFocus,
+            ["lockBodyScroll"] = LockBodyScroll,
+            ["serialization"] = Serialization,
+            ["delimiter"] = Delimiter,
+            ["maxBehavior"] = MaxBehavior,
+            ["externalErrors"] = ExternalErrors,
+            ["keepExternalErrors"] = KeepExternalErrors,
+            ["pageLoader"] = PageLoader,
+            ["showEndOfList"] = ShowEndOfList,
+            ["showTotal"] = ShowTotal,
+            ["optionAvatar"] = OptionAvatar,
+            ["avatarFallback"] = AvatarFallback,
+            ["avatarShape"] = AvatarShape,
+            ["optionLayout"] = OptionLayout,
+            ["optionText"] = OptionText,
+            ["optionActions"] = OptionActions,
+            ["renderPlaceholder"] = RenderPlaceholder,
+            ["renderLoading"] = RenderLoading,
+            ["renderError"] = RenderError,
+            ["skeletonRows"] = SkeletonRows,
+            ["renderOverflow"] = RenderOverflow,
+            ["responsiveTags"] = ResponsiveTags,
+            ["lockDisabledTags"] = LockDisabledTags,
+            ["tagTone"] = TagTone,
+            ["tagSize"] = TagSize,
+            ["tagShape"] = TagShape,
+            ["tagVariant"] = TagVariant,
+            ["tagAnimation"] = TagAnimation,
+            ["collapsibleGroups"] = CollapsibleGroups,
+            ["collapsedGroups"] = CollapsedGroups,
+            ["defaultCollapsedGroups"] = DefaultCollapsedGroups,
+            ["expandGroupOfSelected"] = ExpandGroupOfSelected,
+            ["groupCountMode"] = GroupCountMode,
+            ["indeterminateBehavior"] = IndeterminateBehavior,
+            ["groupClass"] = GroupClass,
+            ["hidePanelHeader"] = HidePanelHeader,
+            ["hidePanelFooter"] = HidePanelFooter,
+            ["renderPanelHeader"] = RenderPanelHeader,
+            ["renderPanelFooter"] = RenderPanelFooter,
+            ["selectAllControl"] = SelectAllControl,
+            ["selectAllScope"] = SelectAllScope,
+            ["selectAllOverflow"] = SelectAllOverflow,
+            ["showClearAll"] = ShowClearAll,
+            ["showSelectedCount"] = ShowSelectedCount,
+            ["selectedCountFormat"] = SelectedCountFormat,
+            ["actionsPosition"] = ActionsPosition,
+            ["showSelectedOnly"] = ShowSelectedOnly,
+            ["selectedOnly"] = SelectedOnly,
+            ["keepSelectedOnly"] = KeepSelectedOnly,
+            ["disableApplyWhenPristine"] = DisableApplyWhenPristine,
+            ["showPendingChanges"] = ShowPendingChanges,
+            ["pendingDismiss"] = PendingDismiss,
+            ["actionShortcuts"] = ActionShortcuts,
+            ["disableShortcuts"] = DisableShortcuts,
+            ["actionItems"] = ActionItems,
             ["sortBy"] = SortBy,
             ["sortComparator"] = SortComparator,
             ["sortNulls"] = SortNulls,
@@ -465,6 +680,8 @@ public partial class WarSelect : IAsyncDisposable
             ["panelOffset"] = PanelOffset,
             ["wrap"] = Wrap,
             ["pageSize"] = PageSize,
+            ["typeaheadTimeout"] = TypeaheadTimeout,
+            ["filterDuringComposition"] = FilterDuringComposition,
             ["validators"] = Validators,
             ["validateOn"] = ValidateOn,
             ["messages"] = Messages,
@@ -514,6 +731,114 @@ public partial class WarSelect : IAsyncDisposable
             ["mobileBreakpoint"] = MobileBreakpoint,
             ["pendingTimeout"] = PendingTimeout,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeSelectAll(JsonElement detail)
+    {
+        await OnBeforeSelectAll.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectAll(JsonElement detail)
+    {
+        await OnSelectAll.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeClearAll(JsonElement detail)
+    {
+        await OnBeforeClearAll.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnClearAll(JsonElement detail)
+    {
+        await OnClearAll.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLimitReached(WarSelectLimitReachedDetail detail)
+    {
+        await OnLimitReached.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnGroupSelectAll(WarSelectGroupSelectAllDetail detail)
+    {
+        await OnGroupSelectAll.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectedOnlyChange(WarSelectSelectedOnlyChangeDetail detail)
+    {
+        await OnSelectedOnlyChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeApply(JsonElement detail)
+    {
+        await OnBeforeApply.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnApply(JsonElement detail)
+    {
+        await OnApply.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCancel(JsonElement detail)
+    {
+        await OnCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDismiss(WarSelectDismissDetail detail)
+    {
+        await OnDismiss.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAction(WarSelectActionDetail detail)
+    {
+        await OnAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTypeahead(WarSelectTypeaheadDetail detail)
+    {
+        await OnTypeahead.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFilter(WarSelectFilterDetail detail)
+    {
+        await OnFilter.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLoadStart(WarSelectLoadStartDetail detail)
+    {
+        await OnLoadStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLoadMore(WarSelectLoadMoreDetail detail)
+    {
+        await OnLoadMore.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnGroupToggle(JsonElement detail)
+    {
+        await OnGroupToggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOptionAction(JsonElement detail)
+    {
+        await OnOptionAction.InvokeAsync(detail);
     }
 
     [JSInvokable]

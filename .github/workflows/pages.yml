@@ -52,6 +52,8 @@ jobs:
         env:
           DOCS_BASE: /
           DOCS_SITE: https://warui.warlockcode.com
+      - name: Keep the deployment under the Cloudflare file limit
+        run: node apps/docs/scripts/compact-dist.mjs
       - name: Deploy to Cloudflare Pages
         id: deploy
         if: env.CLOUDFLARE_API_TOKEN != ''

@@ -16,10 +16,8 @@ import {
   VirtualAxis,
   type GroupHeaderRow,
   type GroupRow,
-  type DataSourceFn,
   ValueModel,
   type OptionItem,
-  type SearchStrategy,
   type ValueChangeDetail,
 } from '@warlockcode/warui-core';
 import { defineWarElement } from '../../base/registration.js';
@@ -232,12 +230,13 @@ export class WarAutocomplete extends WarElement {
   declare descriptionField: string | undefined;
   declare disabledField: string | undefined;
   declare minLength: number;
-  declare match: SearchStrategy;
+  declare match: import('@warlockcode/warui-core').SearchStrategy;
   declare ignoreDiacritics: boolean;
   declare autoHighlight: boolean;
   declare noResultsText: string;
   /** Function that loads options for the typed text. When set, `options` is ignored. */
-  declare dataSource: DataSourceFn<unknown> | undefined;
+  declare dataSource:
+    import('@warlockcode/warui-core').DataSourceFn<unknown> | undefined;
   declare debounce: number;
   /** Wrap the matched part of each label in a `mark` element. */
   declare highlight: boolean;
@@ -251,7 +250,7 @@ export class WarAutocomplete extends WarElement {
     string | ((item: unknown) => string | null | undefined) | undefined;
   declare loadingText: string;
   declare errorText: string;
-  declare private open: boolean;
+  declare protected open: boolean;
   declare private tick: number;
 
   private readonly internals =
@@ -259,23 +258,23 @@ export class WarAutocomplete extends WarElement {
       ? this.attachInternals()
       : undefined;
   private readonly uid = `war-autocomplete-${++nextId}`;
-  private optionModel = new OptionModel<unknown>([]);
-  private engine = new SearchEngine<unknown>(this.optionModel);
-  private results: readonly OptionItem<unknown>[] = [];
-  private readonly tracker = new ActiveTracker<unknown>({
+  protected optionModel = new OptionModel<unknown>([]);
+  protected engine = new SearchEngine<unknown>(this.optionModel);
+  protected results: readonly OptionItem<unknown>[] = [];
+  protected readonly tracker = new ActiveTracker<unknown>({
     same: (a, b) => this.optionModel.sameOption(a, b),
   });
-  private typed = false;
+  protected typed = false;
   private announcement = '';
   private lastRange = '';
-  private readonly matchRanges = new Map<string, [number, number][]>();
+  protected readonly matchRanges = new Map<string, [number, number][]>();
   private groupModel: GroupModel<unknown> | undefined;
   private groupRows: readonly GroupRow<unknown>[] | undefined;
-  private source: AsyncSource<unknown> | undefined;
+  protected source: AsyncSource<unknown> | undefined;
   private unsubscribeSource: (() => void) | undefined;
   private sourceItems: readonly unknown[] | undefined;
   private syncingValue = false;
-  private readonly model: ValueModel<unknown>;
+  protected readonly model: ValueModel<unknown>;
 
   constructor() {
     super();
@@ -371,7 +370,7 @@ export class WarAutocomplete extends WarElement {
     if (typeof state === 'string') this.model.restore(state);
   }
 
-  private get input(): HTMLInputElement | null {
+  protected get input(): HTMLInputElement | null {
     return this.renderRoot.querySelector<HTMLInputElement>('[part=input]');
   }
 
@@ -555,18 +554,10 @@ export class WarAutocomplete extends WarElement {
       this.syncForm();
   }
 
-  private computeResults(): readonly OptionItem<unknown>[] {
+  protected computeResults(): readonly OptionItem<unknown>[] {
     const query = this.typed ? this.model.inputValue : '';
     this.matchRanges.clear();
-    let flat: readonly OptionItem<unknown>[];
-    if (this.source) flat = this.optionModel.options;
-    else {
-      const hits = this.engine.search(query).hits;
-      for (const hit of hits)
-        if (hit.field === 0 && hit.ranges.length > 0)
-          this.matchRanges.set(hit.option.id, hit.ranges);
-      flat = hits.map((h) => h.option);
-    }
+    const flat = this.filterOptions(query);
     if (!this.groupBy) {
       this.groupModel = undefined;
       this.groupRows = undefined;
@@ -576,6 +567,21 @@ export class WarAutocomplete extends WarElement {
     this.groupModel.update({ groupBy: this.groupBy, fallbackGroup: 'Other' });
     this.groupRows = this.groupModel.setItems(flat, query);
     return this.groupModel.options;
+  }
+
+  /** The options that match the query, before grouping. Subclasses may filter differently. */
+  protected filterOptions(query: string): readonly OptionItem<unknown>[] {
+    if (this.source) return this.optionModel.options;
+    const hits = this.engine.search(query).hits;
+    for (const hit of hits)
+      if (hit.field === 0 && hit.ranges.length > 0)
+        this.matchRanges.set(hit.option.id, hit.ranges);
+    return hits.map((h) => h.option);
+  }
+
+  /** Extra controls after the clear button. */
+  protected renderSuffix(): unknown {
+    return nothing;
   }
 
   private syncForm(): void {
@@ -595,7 +601,7 @@ export class WarAutocomplete extends WarElement {
     } else this.internals.setValidity({});
   }
 
-  private setOpen(open: boolean): void {
+  protected setOpen(open: boolean): void {
     if (open === this.open) return;
     if (open && (this.disabled || this.readonly)) return;
     this.open = open;
@@ -647,7 +653,7 @@ export class WarAutocomplete extends WarElement {
     this.requestUpdate();
   }
 
-  private readonly onKeydown = (event: KeyboardEvent): void => {
+  protected readonly onKeydown = (event: KeyboardEvent): void => {
     if (
       this.disabled ||
       this.readonly ||
@@ -906,6 +912,7 @@ export class WarAutocomplete extends WarElement {
               </button>`
             : nothing
         }
+        ${this.renderSuffix()}
         <div
           part="listbox"
           role="listbox"

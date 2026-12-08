@@ -214,6 +214,7 @@ export abstract class SelectAvailability extends SelectValue {
     item: Item,
     context: WarSelectContext,
     rules: readonly boolean[],
+    picked: ReadonlySet<unknown>,
   ): WarSelectOptionAvailability {
     const state: WarSelectOptionAvailability = {
       disabled: false,
@@ -255,7 +256,10 @@ export abstract class SelectAvailability extends SelectValue {
         if (listed(rule.hide)) hide(`rule ${i + 1}`);
       } else if (listed(rule.show)) hide(`rule ${i + 1}`);
     });
-    const selected = has(context.selection, value, this.equal);
+    // The set answers most of thousands of rows without walking the selection.
+    const selected =
+      picked.has(value) ||
+      (Boolean(this.isValueEqual) && has(context.selection, value, this.equal));
     if (!selected) {
       const rival = this.rivals(value).find((other) =>
         has(context.selection, other, this.equal),
@@ -300,8 +304,9 @@ export abstract class SelectAvailability extends SelectValue {
     const context = this.context;
     const rules = this.optionRules.map((rule) => rule.when(context));
     this.states = new Map();
+    const picked = new Set(context.selection);
     return items.map((item) => {
-      const state = this.evaluate(item, context, rules);
+      const state = this.evaluate(item, context, rules, picked);
       this.states.set(item.value, state);
       return {
         ...item,
@@ -469,7 +474,7 @@ export abstract class SelectAvailability extends SelectValue {
             isRecord(first) && 'value' in first ? first.value : first;
           this.setValue(this.multiple ? [value] : value);
         }
-        this.emit('dependency-change', { parent, count: options.length });
+        this.emitLate('dependency-change', { parent, count: options.length });
       }
     };
     if (this.waitingForParent) return done([]);
@@ -482,8 +487,17 @@ export abstract class SelectAvailability extends SelectValue {
       if (run !== this.parentRun) return;
       this.pending = false;
       this.loadFailed = true;
-      this.emit('load-error', { query: '', error });
+      this.emitLate('load-error', { query: '', error });
     });
+  }
+
+  /**
+   * Announces an answer that may arrive late. A select that has left the page
+   * keeps the state but stays silent: nobody can hear it, and its document may
+   * already be gone.
+   */
+  private emitLate(name: string, detail: object): void {
+    if (this.isConnected) this.emit(name, detail);
   }
 
   protected retryChildren(): void {
@@ -500,7 +514,7 @@ export abstract class SelectAvailability extends SelectValue {
         this.resolved_ = result;
         this.resolvedAt = Date.now();
         this.checkingAvailability = false;
-        this.emit('availability-resolved', { count: result.size });
+        this.emitLate('availability-resolved', { count: result.size });
       },
       () => (this.checkingAvailability = false),
     );

@@ -35,6 +35,27 @@ export const barChartStyles = css`
     fill: var(--war-barchart-axis-title-color, var(--war-color-on-surface));
     font-weight: 600;
   }
+  .level-label text {
+    fill: var(--war-barchart-axis-label-color, var(--war-color-on-surface));
+  }
+  .category-tick.active {
+    font-weight: 700;
+  }
+  .category-tick.faded {
+    opacity: 0.75;
+  }
+  .interactive {
+    cursor: pointer;
+  }
+  .interactive:focus-visible {
+    outline: 2px solid var(--war-color-focus-ring);
+  }
+  .label.interactive {
+    cursor: pointer;
+  }
+  .label.emphasis text {
+    font-weight: 700;
+  }
   .bar {
     transform-box: view-box;
     transition: var(--war-bar-update, opacity 150ms);
@@ -49,7 +70,7 @@ export const barChartStyles = css`
     opacity: var(--war-barchart-dim-opacity, 0.55);
   }
   .bar.selected {
-    stroke: var(--war-color-on-surface);
+    stroke: var(--war-bar-selected-stroke, var(--war-color-on-surface));
     stroke-width: 2;
   }
   .pattern-ink {
@@ -326,6 +347,117 @@ export const barChartStyles = css`
     stroke: var(--war-color-on-surface);
     stroke-dasharray: 4 3;
     pointer-events: none;
+  }
+  .bar.hovering {
+    fill: var(--war-bar-hover-fill) !important;
+    stroke: var(--war-bar-hover-stroke);
+    stroke-width: 2;
+  }
+  .band-highlight {
+    fill: var(--war-highlight-fill, var(--war-color-border-subtle));
+    opacity: 0.5;
+  }
+  .axis-pointer rect {
+    fill: var(--war-color-on-surface);
+  }
+  .axis-pointer text {
+    fill: var(--war-color-surface);
+  }
+  .hit-column {
+    fill: transparent;
+    cursor: pointer;
+  }
+  .tooltip.placed,
+  .tooltip.placed.below {
+    transform: none;
+  }
+  .tooltip.fade {
+    animation: war-tip-in 150ms ease-out;
+  }
+  @keyframes war-tip-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tooltip.fade {
+      animation: none;
+    }
+  }
+  .tooltip.pinned {
+    pointer-events: auto;
+    padding-inline-end: 1.75rem;
+  }
+  .tooltip-close {
+    position: absolute;
+    inset-block-start: 0.125rem;
+    inset-inline-end: 0.125rem;
+  }
+  @media (forced-colors: active) {
+    .tooltip {
+      border: 1px solid CanvasText;
+    }
+    li.off {
+      color: GrayText;
+    }
+  }
+  .legend.vertical,
+  .legend.vertical ul {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .legend ul {
+    column-gap: var(--war-barchart-legend-gap, 0.75rem);
+    row-gap: var(--war-barchart-legend-row-gap, 0.25rem);
+  }
+  .legend ul.columns {
+    display: grid;
+    grid-template-columns: repeat(var(--war-barchart-legend-columns), auto);
+  }
+  .legend.scroll {
+    flex-wrap: nowrap;
+    overflow: auto;
+  }
+  .legend.scroll ul {
+    flex-wrap: nowrap;
+  }
+  .legend.floating {
+    position: absolute;
+    z-index: 1;
+    margin: 0;
+    padding: 0.25rem 0.5rem;
+    background: var(--war-color-surface);
+    border: 1px solid var(--war-color-border);
+    border-radius: 4px;
+  }
+  .floating.top-start {
+    inset-block-start: 1rem;
+    inset-inline-start: 3rem;
+  }
+  .floating.top-end {
+    inset-block-start: 1rem;
+    inset-inline-end: 1rem;
+  }
+  .floating.bottom-start {
+    inset-block-end: 2.5rem;
+    inset-inline-start: 3rem;
+  }
+  .floating.bottom-end {
+    inset-block-end: 2.5rem;
+    inset-inline-end: 1rem;
+  }
+  .legend-pages {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  li.active .legend-text {
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  .legend-value {
+    margin-inline-start: 0.25rem;
+    font-weight: 600;
   }
   .tooltip-total {
     font-weight: 600;

@@ -66,6 +66,12 @@ export class QueryHistory {
     this.cursor = -1;
   }
 
+  clear(): void {
+    this.items = [];
+    this.cursor = -1;
+    this.draft = '';
+  }
+
   /** Moves older (-1) or newer (+1); returns the query or undefined at the ends. */
   step(direction: -1 | 1, current: string): string | undefined {
     if (!this.items.length) return undefined;

@@ -29,6 +29,7 @@ import type {
   WarBarChartFilterRule,
   WarBarChartGridLines,
   WarBarChartHover,
+  WarBarChartInteraction,
   WarBarChartLegend,
   WarBarChartLiveOptions,
   WarBarChartLiveRender,
@@ -39,6 +40,7 @@ import type {
   WarBarChartRace,
   WarBarChartReferenceLine,
   WarBarChartSort,
+  WarBarChartStackLabels,
   WarBarChartStatBand,
   WarBarChartStatLine,
   WarBarChartStreaming,
@@ -83,8 +85,8 @@ type NativeElement = HTMLElement & {
     visible?: boolean;
     /** Heading under which the legend lists the series. */
     legendGroup?: string;
-    /** False hides the value labels of this series. */
-    dataLabels?: boolean;
+    /** False hides the value labels of this series; options override. */
+    dataLabels?: boolean | WarBarChartDataLabels;
     /** False makes the series read-only while editing. */
     editable?: boolean;
   }[];
@@ -127,6 +129,7 @@ type NativeElement = HTMLElement & {
   baseline?: number;
   baselineLine?: WarBarChartBaselineLine | undefined;
   stackTotals?: boolean;
+  stackLabels?: WarBarChartStackLabels | undefined;
   stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
   collapseEmptySlots?: boolean;
   hover?: WarBarChartHover | undefined;
@@ -139,6 +142,7 @@ type NativeElement = HTMLElement & {
   palette?: 'default' | 'status' | 'cool' | 'mono';
   colorRules?: WarBarChartColorRule[] | undefined;
   categoryAxis?: WarBarChartCategoryAxis | undefined;
+  collapsedGroups?: string[];
   valueAxis?: WarBarChartValueAxis | undefined;
   orientation?: 'vertical' | 'horizontal';
   width?: number | undefined;
@@ -159,6 +163,10 @@ type NativeElement = HTMLElement & {
   dataLabels?: WarBarChartDataLabels | undefined;
   legend?: boolean | WarBarChartLegend;
   tooltipOptions?: WarBarChartTooltip | undefined;
+  hiddenSeries?: string[];
+  interaction?: WarBarChartInteraction | undefined;
+  linkGroup?: string | undefined;
+  highlightedKeys?: string[] | undefined;
   tooltipMode?: 'item' | 'shared' | 'none';
   tooltipFormatter?:
     | ((value: number, seriesLabel: string, datum: unknown) => string)
@@ -209,6 +217,18 @@ type NativeElement = HTMLElement & {
       (war-bar-hover-start)="handleonBarHoverStart($event)"
       (war-bar-hover-end)="handleonBarHoverEnd($event)"
       (war-selection-change)="handleonSelectionChange($event)"
+      (war-category-click)="handleonCategoryClick($event)"
+      (war-category-hover)="handleonCategoryHover($event)"
+      (war-category-focus)="handleonCategoryFocus($event)"
+      (war-label-layout)="handleonLabelLayout($event)"
+      (war-group-toggle)="handleonGroupToggle($event)"
+      (war-label-click)="handleonLabelClick($event)"
+      (war-label-hover)="handleonLabelHover($event)"
+      (war-tooltip-show)="handleonTooltipShow($event)"
+      (war-tooltip-hide)="handleonTooltipHide($event)"
+      (war-highlight-change)="handleonHighlightChange($event)"
+      (war-legend-click)="handleonLegendClick($event)"
+      (war-cross-filter)="handleonCrossFilter($event)"
       (war-resize)="handleonResize($event)"
       (war-data-warning)="handleonDataWarning($event)"
       (war-animation-start)="handleonAnimationStart($event)"
@@ -263,8 +283,8 @@ export class WarBarChart {
       visible?: boolean;
       /** Heading under which the legend lists the series. */
       legendGroup?: string;
-      /** False hides the value labels of this series. */
-      dataLabels?: boolean;
+      /** False hides the value labels of this series; options override. */
+      dataLabels?: boolean | WarBarChartDataLabels;
       /** False makes the series read-only while editing. */
       editable?: boolean;
     }[]
@@ -315,6 +335,7 @@ export class WarBarChart {
   readonly baseline = input<number>();
   readonly baselineLine = input<WarBarChartBaselineLine | undefined>();
   readonly stackTotals = input<boolean>();
+  readonly stackLabels = input<WarBarChartStackLabels | undefined>();
   readonly stackOrder = input<
     'none' | 'reverse' | 'ascending' | 'descending'
   >();
@@ -331,6 +352,7 @@ export class WarBarChart {
   readonly palette = input<'default' | 'status' | 'cool' | 'mono'>();
   readonly colorRules = input<WarBarChartColorRule[] | undefined>();
   readonly categoryAxis = input<WarBarChartCategoryAxis | undefined>();
+  readonly collapsedGroups = input<string[]>();
   readonly valueAxis = input<WarBarChartValueAxis | undefined>();
   readonly orientation = input<'vertical' | 'horizontal'>();
   readonly width = input<number | undefined>();
@@ -357,6 +379,10 @@ export class WarBarChart {
   readonly dataLabels = input<WarBarChartDataLabels | undefined>();
   readonly legend = input<boolean | WarBarChartLegend>();
   readonly tooltipOptions = input<WarBarChartTooltip | undefined>();
+  readonly hiddenSeries = input<string[]>();
+  readonly interaction = input<WarBarChartInteraction | undefined>();
+  readonly linkGroup = input<string | undefined>();
+  readonly highlightedKeys = input<string[] | undefined>();
   readonly tooltipMode = input<'item' | 'shared' | 'none'>();
   readonly tooltipFormatter = input<
     ((value: number, seriesLabel: string, datum: unknown) => string) | undefined
@@ -401,6 +427,18 @@ export class WarBarChart {
   readonly barHoverStart = output<CustomEvent<unknown>>();
   readonly barHoverEnd = output<CustomEvent<unknown>>();
   readonly selectionChange = output<CustomEvent<unknown>>();
+  readonly categoryClick = output<CustomEvent<unknown>>();
+  readonly categoryHover = output<CustomEvent<unknown>>();
+  readonly categoryFocus = output<CustomEvent<unknown>>();
+  readonly labelLayout = output<CustomEvent<unknown>>();
+  readonly groupToggle = output<CustomEvent<unknown>>();
+  readonly labelClick = output<CustomEvent<unknown>>();
+  readonly labelHover = output<CustomEvent<unknown>>();
+  readonly tooltipShow = output<CustomEvent<unknown>>();
+  readonly tooltipHide = output<CustomEvent<unknown>>();
+  readonly highlightChange = output<CustomEvent<unknown>>();
+  readonly legendClick = output<CustomEvent<unknown>>();
+  readonly crossFilter = output<CustomEvent<unknown>>();
   readonly resize = output<CustomEvent<unknown>>();
   readonly dataWarning = output<CustomEvent<unknown>>();
   readonly animationStart = output<CustomEvent<unknown>>();
@@ -534,6 +572,8 @@ export class WarBarChart {
       if (baselineLine !== undefined) control.baselineLine = baselineLine;
       const stackTotals = this.stackTotals();
       if (stackTotals !== undefined) control.stackTotals = stackTotals;
+      const stackLabels = this.stackLabels();
+      if (stackLabels !== undefined) control.stackLabels = stackLabels;
       const stackOrder = this.stackOrder();
       if (stackOrder !== undefined) control.stackOrder = stackOrder;
       const collapseEmptySlots = this.collapseEmptySlots();
@@ -560,6 +600,9 @@ export class WarBarChart {
       if (colorRules !== undefined) control.colorRules = colorRules;
       const categoryAxis = this.categoryAxis();
       if (categoryAxis !== undefined) control.categoryAxis = categoryAxis;
+      const collapsedGroups = this.collapsedGroups();
+      if (collapsedGroups !== undefined)
+        control.collapsedGroups = collapsedGroups;
       const valueAxis = this.valueAxis();
       if (valueAxis !== undefined) control.valueAxis = valueAxis;
       const orientation = this.orientation();
@@ -599,6 +642,15 @@ export class WarBarChart {
       if (legend !== undefined) control.legend = legend;
       const tooltipOptions = this.tooltipOptions();
       if (tooltipOptions !== undefined) control.tooltipOptions = tooltipOptions;
+      const hiddenSeries = this.hiddenSeries();
+      if (hiddenSeries !== undefined) control.hiddenSeries = hiddenSeries;
+      const interaction = this.interaction();
+      if (interaction !== undefined) control.interaction = interaction;
+      const linkGroup = this.linkGroup();
+      if (linkGroup !== undefined) control.linkGroup = linkGroup;
+      const highlightedKeys = this.highlightedKeys();
+      if (highlightedKeys !== undefined)
+        control.highlightedKeys = highlightedKeys;
       const tooltipMode = this.tooltipMode();
       if (tooltipMode !== undefined) control.tooltipMode = tooltipMode;
       const tooltipFormatter = this.tooltipFormatter();
@@ -693,6 +745,78 @@ export class WarBarChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.selectionChange.emit(customEvent);
+  }
+
+  protected handleonCategoryClick(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.categoryClick.emit(customEvent);
+  }
+
+  protected handleonCategoryHover(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.categoryHover.emit(customEvent);
+  }
+
+  protected handleonCategoryFocus(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.categoryFocus.emit(customEvent);
+  }
+
+  protected handleonLabelLayout(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.labelLayout.emit(customEvent);
+  }
+
+  protected handleonGroupToggle(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.groupToggle.emit(customEvent);
+  }
+
+  protected handleonLabelClick(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.labelClick.emit(customEvent);
+  }
+
+  protected handleonLabelHover(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.labelHover.emit(customEvent);
+  }
+
+  protected handleonTooltipShow(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.tooltipShow.emit(customEvent);
+  }
+
+  protected handleonTooltipHide(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.tooltipHide.emit(customEvent);
+  }
+
+  protected handleonHighlightChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.highlightChange.emit(customEvent);
+  }
+
+  protected handleonLegendClick(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.legendClick.emit(customEvent);
+  }
+
+  protected handleonCrossFilter(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.crossFilter.emit(customEvent);
   }
 
   protected handleonResize(event: Event): void {

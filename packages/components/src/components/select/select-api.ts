@@ -1,12 +1,8 @@
 import type { PropertyDeclarations, PropertyValues } from 'lit';
 import type { Item } from './select-model.js';
 import { add, toList, without } from './select-multi.js';
-import { SelectRender } from './select-render.js';
-import {
-  CREATE,
-  WarSelectError,
-  type WarSelectResult,
-} from './select-types.js';
+import { SelectBehaviour } from './select-behaviour.js';
+import { WarSelectError, type WarSelectResult } from './select-types.js';
 
 const requireList = (values: unknown): void => {
   if (!Array.isArray(values))
@@ -14,7 +10,7 @@ const requireList = (values: unknown): void => {
 };
 
 /** Imperative methods, listeners and lifecycle events. */
-export abstract class SelectApi extends SelectRender {
+export abstract class SelectApi extends SelectBehaviour {
   static override properties: PropertyDeclarations = {
     hasMore: { type: Boolean, attribute: 'has-more' },
     scrollEndThreshold: { type: Number, attribute: 'scroll-end-threshold' },
@@ -305,7 +301,7 @@ export abstract class SelectApi extends SelectRender {
     const item = this.shown ? this.view[this.active] : undefined;
     if (item?.key !== this.highlighted?.key) {
       this.highlighted = item;
-      if (item && item.value !== CREATE)
+      if (item && this.isOption(item))
         this.emit('highlight-change', { value: item.value });
     }
     if (!this.ready && !this.pending) {
