@@ -61,6 +61,9 @@ export default defineConfig({
         resolve: {
           alias: {
             '@warlockcode/warui-themes': themes,
+            '@warlockcode/warui-react': fileURLToPath(
+              new URL('./packages/react/src/index.ts', import.meta.url),
+            ),
             '@warlockcode/warui': fileURLToPath(
               new URL('./packages/components/src/index.ts', import.meta.url),
             ),
