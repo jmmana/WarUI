@@ -125,3 +125,80 @@ describe('toolbar, status bar and menus', () => {
     expect(items().join()).toContain('Mine');
   });
 });
+
+describe('element limits', () => {
+  it('never writes a refused value', () => {
+    const element = mount({
+      validation: { rules: { qty: [{ rule: 'min', value: 1 }] } },
+    });
+    const seen: number[] = [];
+    element.api!.subscribe(
+      (state) => state.rows,
+      (rows) => seen.push((rows[0] as Row).qty),
+    );
+    const edits = vi.fn();
+    element.addEventListener('war-cell-edit', edits);
+    edit(element, '0');
+    expect(seen).toEqual([]);
+    expect(edits).not.toHaveBeenCalled();
+    expect(element.validationApi!.getIssues()[0]?.message).toBe(
+      'Qty must be at least 1',
+    );
+  });
+
+  it('holds an async check until it passes', async () => {
+    const element = mount({
+      validation: {
+        validators: {
+          qty: [
+            (value) =>
+              Promise.resolve(Number(value) > 9 ? 'Too many' : undefined),
+          ],
+        },
+      },
+    });
+    edit(element, '20');
+    expect(qty(element)?.qty).toBe(2);
+    await tick();
+    expect(qty(element)?.qty).toBe(2);
+    edit(element, '7');
+    await tick();
+    expect(qty(element)?.qty).toBe(7);
+  });
+
+  it('translates to Spanish and accepts overrides', () => {
+    const element = mount({
+      locale: 'es-CO',
+      localeText: { columns: 'Campos' },
+      toolbar: { search: true, columns: true },
+      statusBar: true,
+      validation: { rules: { qty: [{ rule: 'min', value: 1 }] } },
+    });
+    expect(element.textContent).toContain('Campos');
+    expect(element.textContent).toContain('Filas: 2');
+    expect(
+      element.querySelector('.wg-toolbar input')!.getAttribute('aria-label'),
+    ).toBe('Buscar en todas las columnas');
+    edit(element, '0');
+    expect(element.validationApi!.getIssues()[0]?.message).toBe(
+      'Qty debe ser como mínimo 1',
+    );
+  });
+
+  it('hides a column without rebuilding the grid', () => {
+    const element = mount({ headerMenu: true });
+    const grid = element.api!;
+    grid.setColumnWidth('qty', 222);
+    grid.setSelection(['2']);
+    element.filterModel = { name: 'o' };
+    element
+      .querySelector('[role=columnheader]')!
+      .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+    document.querySelector<HTMLElement>('[data-item=hide]')!.click();
+    expect(element.api).toBe(grid);
+    expect(grid.getColumns()[0]?.hidden).toBe(true);
+    expect(grid.getColumns()[1]?.width).toBe(222);
+    expect(grid.getState().selection.rowIds).toEqual(['2']);
+    expect(grid.getVisibleRows()).toHaveLength(1);
+  });
+});
