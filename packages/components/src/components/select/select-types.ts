@@ -39,6 +39,15 @@ export interface WarSelectOptionState {
   selected: boolean;
   query: string;
   ranges: readonly (readonly [number, number])[];
+  option: unknown;
+  /** The label split at the matches. */
+  segments: readonly { text: string; match: boolean }[];
+  /** Highlighted by keyboard or pointer. */
+  active: boolean;
+  disabled: boolean;
+  index: number;
+  group: string;
+  multiple: boolean;
 }
 
 /** Value of the row that creates an option from the query. */

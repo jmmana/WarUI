@@ -13,6 +13,7 @@ export abstract class SelectQuery extends SelectOrder {
   abstract show(): void;
   protected readonly requests = new SelectRequests({
     start: () => {
+      this.emit('load-start', { query: this.appliedQuery });
       this.pending = true;
       this.loadFailed = false;
       this.announcement = this.text('loading');
@@ -162,6 +163,7 @@ export abstract class SelectQuery extends SelectOrder {
       else {
         this.computeView();
         this.resetActive(true);
+        this.emit('filter', { query, count: this.view.length });
         this.announcement = this.view.length
           ? this.text('results', this.view.length)
           : this.text('empty');
@@ -291,10 +293,26 @@ export abstract class SelectQuery extends SelectOrder {
       this.active = this.next(this.active, step, false);
   }
 
+  protected textFor(item: Item): string {
+    return item.label;
+  }
+
+  private foldTyped(text: string): string {
+    const lower = text.toLocaleLowerCase(this.locale);
+    return this.accentSensitive
+      ? lower
+      : lower.normalize('NFD').replace(/\p{M}/gu, '');
+  }
+
   protected typeahead(char: string): void {
     clearTimeout(this.typedTimer);
-    this.typedTimer = setTimeout(() => (this.typed = ''), 500);
-    this.typed += char.toLocaleLowerCase();
+    if (this.typeaheadTimeout <= 0) return;
+    this.typedTimer = setTimeout(() => {
+      this.typed = '';
+      this.emit('typeahead', { buffer: '' });
+    }, this.typeaheadTimeout);
+    this.typed += this.foldTyped(char);
+    this.emit('typeahead', { buffer: this.typed });
     // Repeating one character cycles through the options starting with it.
     const cycle = [...this.typed].every((c) => c === this.typed[0]);
     const query = cycle ? this.typed[0]! : this.typed;
@@ -306,8 +324,8 @@ export abstract class SelectQuery extends SelectOrder {
     for (let offset = 0; offset < count; offset++) {
       const index = (start + offset) % count;
       const item = this.view[index]!;
-      if (item.disabled || !item.label.toLocaleLowerCase().startsWith(query))
-        continue;
+      const text = this.foldTyped(this.textFor(item));
+      if (item.disabled || !text.startsWith(query)) continue;
       this.show();
       this.active = index;
       return;

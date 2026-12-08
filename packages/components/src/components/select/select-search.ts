@@ -134,3 +134,21 @@ export function filterItems(
   }
   return scored.map((entry) => entry.item);
 }
+
+/** A label cut into matching and other pieces, safe to render as text. */
+export function segments(
+  label: string,
+  ranges: readonly (readonly [number, number])[],
+): { text: string; match: boolean }[] {
+  const parts: { text: string; match: boolean }[] = [];
+  let from = 0;
+  for (const [start, end] of ranges) {
+    if (start > from)
+      parts.push({ text: label.slice(from, start), match: false });
+    parts.push({ text: label.slice(start, end), match: true });
+    from = end;
+  }
+  if (from < label.length)
+    parts.push({ text: label.slice(from), match: false });
+  return parts;
+}
