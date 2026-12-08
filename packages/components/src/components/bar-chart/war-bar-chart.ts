@@ -1,5 +1,4 @@
 import {
-  css,
   html,
   nothing,
   svg,
@@ -9,23 +8,39 @@ import {
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { processData, rowTotal } from './bar-chart-data.js';
+import { renderLabels } from './bar-chart-labels.js';
+import { renderTooltipBody, type TooltipRow } from './bar-chart-tooltip.js';
+import { renderLegend } from './bar-chart-legend.js';
+import { palettes, renderPattern, ruleFor } from './bar-chart-encoding.js';
+import { barChartStyles } from './bar-chart-styles.js';
 import { barLayout, readPath, type BarShape } from './bar-chart-layout.js';
+import type {
+  WarBarChartAccessor,
+  WarBarChartBarEvent,
+  WarBarChartBaselineLine,
+  WarBarChartBreakpoint,
+  WarBarChartColorRule,
+  WarBarChartHover,
+  WarBarChartCategoryAxis,
+  WarBarChartDataLabels,
+  WarBarChartPadding,
+  WarBarChartValueAxis,
+  WarBarChartFilterRule,
+  WarBarChartLegend,
+  WarBarChartTooltip,
+  WarBarChartRow,
+  WarBarChartSort,
+  WarBarChartTopN,
+} from './bar-chart-types.js';
 
-const PALETTE = [
-  'primary',
-  'success',
-  'warning',
-  'danger',
-  'info',
-  'secondary',
-];
 let nextId = 0;
 
 const json = {
-  fromAttribute(value: string | null): unknown[] {
+  fromAttribute(value: string | null): unknown {
     try {
       const parsed: unknown = JSON.parse(value ?? '[]');
-      return Array.isArray(parsed) ? parsed : [];
+      return typeof parsed === 'object' && parsed ? parsed : [];
     } catch {
       return [];
     }
@@ -35,7 +50,7 @@ const json = {
 /**
  * Bar and column chart drawn as SVG, with no chart library.
  * @tag war-bar-chart
- * @attr {string} data - JSON array of data objects; the `data` property takes the array itself.
+ * @attr {string} data - JSON rows, `{category: value}` map or column arrays; the property also takes a `Map`.
  * @attr {string} series - JSON array of `{key, label, color, stack}`.
  * @attr {string} category-key - Field path of the category. Default `category`.
  * @attr {string} value-key - Field path of the value when `series` is empty. Default `value`.
@@ -56,6 +71,33 @@ const json = {
  * @attr {boolean} no-animation - Disable every animation and transition.
  * @attr {string} label - Accessible name of the chart.
  * @attr {string} description - Accessible description of the chart.
+ * @attr {string} series-field - Field naming the series in long-format data.
+ * @attr {string} aggregate - Combine records of one category: `sum`, `mean`, `count`, `min`, `max`.
+ * @attr {string} null-policy - `gap`, `zero` or `drop`.
+ * @attr {string} normalize - `percentOfTotal` or `percentOfCategory`.
+ * @attr {boolean} show-data-table - Show the processed data as a table under the chart.
+ * @fires war-series-visibility - A series was hidden or shown; detail has `series` and `visible`.
+ * @fires war-bar-click - A bar was clicked; detail is a `WarBarChartBarEvent`.
+ * @fires war-bar-dblclick - A bar was double-clicked.
+ * @fires war-bar-contextmenu - Context menu on a bar; cancel to block the native menu.
+ * @fires war-bar-hover-start - The pointer or focus entered a bar.
+ * @fires war-bar-hover-end - It left the bar.
+ * @fires war-selection-change - Detail has `keys`.
+ * @fires war-resize - The measured width changed; detail has `width`.
+ * @cssprop --war-barchart-bar-fill - Fill of the first series.
+ * @cssprop --war-barchart-bar-fill-negative - Fill of negative bars.
+ * @cssprop --war-barchart-background - Background of the chart.
+ * @fires war-data-warning - Values that are not numbers; detail has `warnings`.
+ * @attr {string} layout - `grouped`, `stacked`, `percent` or `overlapped`.
+ * @attr {number} corner-radius - Radius of the bar corners.
+ * @attr {number} baseline - Value the bars grow from. Default 0.
+ * @csspart stack-total - Total of one stack.
+ * @csspart axis-title - Title of an axis.
+ * @cssprop --war-barchart-axis-label-color - Tick label color.
+ * @cssprop --war-barchart-axis-line-color - Axis line color.
+ * @cssprop --war-barchart-axis-title-color - Axis title color.
+ * @cssprop --war-barchart-axis-label-size - Tick label font size.
+ * @csspart data-table - The visible data table.
  * @csspart svg - The drawing.
  * @csspart bar - One bar.
  * @csspart grid-line - One grid line.
@@ -76,6 +118,51 @@ export class WarBarChart extends WarElement {
     height: { type: Number },
     barRatio: { type: Number, attribute: 'bar-ratio' },
     stacked: { type: Boolean },
+    seriesField: { attribute: 'series-field' },
+    valueFields: { attribute: false },
+    categories: { attribute: false },
+    categoryOrder: { attribute: 'category-order' },
+    filter: { attribute: false },
+    aggregate: {},
+    nullPolicy: { attribute: 'null-policy' },
+    invalidValueMode: { attribute: 'invalid-value-mode' },
+    sort: { attribute: false },
+    topN: { attribute: false },
+    normalizeTo: { attribute: 'normalize' },
+    showDataTable: { type: Boolean, attribute: 'show-data-table' },
+    layout: {},
+    aspectRatio: { type: Number, attribute: 'aspect-ratio' },
+    minHeight: { type: Number, attribute: 'min-height' },
+    maxHeight: { type: Number, attribute: 'max-height' },
+    padding: { type: Number },
+    categoryGapRatio: { type: Number, attribute: 'category-gap-ratio' },
+    outerPaddingRatio: { type: Number, attribute: 'outer-padding-ratio' },
+    barPadding: { type: Number, attribute: 'bar-padding' },
+    barOverlap: { type: Number, attribute: 'bar-overlap' },
+    barWidth: { type: Number, attribute: 'bar-width' },
+    barMinWidth: { type: Number, attribute: 'bar-min-width' },
+    barMaxWidth: { type: Number, attribute: 'bar-max-width' },
+    cornerRadius: { type: Number, attribute: 'corner-radius' },
+    cornerRadiusMode: { attribute: 'corner-radius-mode' },
+    minBarLength: { type: Number, attribute: 'min-bar-length' },
+    zeroValueDisplay: { attribute: 'zero-value-display' },
+    baseline: { type: Number },
+    baselineLine: { attribute: false },
+    stackTotals: { type: Boolean, attribute: 'stack-totals' },
+    stackOrder: { attribute: 'stack-order' },
+    collapseEmptySlots: { type: Boolean, attribute: 'collapse-empty-slots' },
+    categoryAxis: { attribute: false },
+    hover: { attribute: false },
+    selectionMode: { attribute: 'selection-mode' },
+    selectedKeys: { attribute: false },
+    barLabelFormatter: { attribute: false },
+    tableToggle: { type: Boolean, attribute: 'table-toggle' },
+    tableSort: { state: true },
+    breakpoints: { attribute: false },
+    compactBelow: { type: Number, attribute: 'compact-below' },
+    palette: {},
+    colorRules: { attribute: false },
+    valueAxis: { attribute: false },
     categoryFormatter: { attribute: false },
     valueTickFormatter: { attribute: false },
     tickCount: { type: Number, attribute: 'tick-count' },
@@ -85,7 +172,16 @@ export class WarBarChart extends WarElement {
     grid: { type: Boolean },
     showValues: { type: Boolean, attribute: 'show-values' },
     valueLabelFormatter: { attribute: false },
-    legend: { type: Boolean },
+    dataLabels: { attribute: false },
+    legend: {
+      converter: {
+        fromAttribute: (value: string | null) => value !== null,
+      },
+    },
+    tooltipOptions: { attribute: false },
+    hiddenSeries: { state: true },
+    highlighted: { state: true },
+    pinned: { state: true },
     tooltipMode: { attribute: 'tooltip-mode' },
     tooltipFormatter: { attribute: false },
     tooltipLabelFormatter: { attribute: false },
@@ -99,132 +195,127 @@ export class WarBarChart extends WarElement {
     hovered: { state: true },
   };
 
-  static override styles: CSSResultGroup = [
-    WarElement.styles,
-    css`
-      :host {
-        display: block;
-        position: relative;
-        min-width: 0;
-        font-size: 0.75rem;
-      }
-      :host([hidden]) {
-        display: none;
-      }
-      svg {
-        display: block;
-        overflow: visible;
-        direction: ltr;
-      }
-      text {
-        fill: var(--war-color-on-surface);
-      }
-      .grid-line {
-        stroke: var(--war-color-border-subtle);
-      }
-      .axis {
-        stroke: var(--war-color-border);
-      }
-      .bar {
-        transform-box: view-box;
-        transition: opacity 150ms;
-        animation: war-bar-in 300ms ease-out;
-      }
-      .bar:focus-visible {
-        outline: none;
-        stroke: var(--war-color-focus-ring);
-        stroke-width: 3;
-      }
-      .bar.dim {
-        opacity: 0.55;
-      }
-      .inside {
-        fill: var(--war-color-surface);
-      }
-      @keyframes war-bar-in {
-        from {
-          opacity: 0;
-        }
-      }
-      :host([no-animation]) .bar {
-        animation: none;
-        transition: none;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .bar {
-          animation: none;
-          transition: none;
-        }
-      }
-      ul {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 0.25rem 1rem;
-        margin: 0.5rem 0 0;
-        padding: 0;
-        list-style: none;
-      }
-      li {
-        display: flex;
-        align-items: center;
-        gap: 0.375rem;
-      }
-      .swatch {
-        inline-size: 0.75rem;
-        block-size: 0.75rem;
-        border-radius: 2px;
-        forced-color-adjust: none;
-      }
-      .tooltip {
-        position: absolute;
-        z-index: 1;
-        pointer-events: none;
-        white-space: nowrap;
-        padding: 0.375rem 0.5rem;
-        border: 1px solid var(--war-color-border);
-        border-radius: 0.375rem;
-        background: var(--war-color-surface);
-        color: var(--war-color-on-surface);
-        transform: translate(-50%, calc(-100% - 0.5rem));
-      }
-      .tooltip.below {
-        transform: translate(-50%, 0.5rem);
-      }
-      .tooltip div {
-        display: flex;
-        align-items: center;
-        gap: 0.375rem;
-      }
-      .sr {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-      }
-      @media (forced-colors: active) {
-        .bar {
-          stroke: CanvasText;
-        }
-      }
-    `,
-  ];
+  static override styles: CSSResultGroup = [WarElement.styles, barChartStyles];
 
-  /** Data objects, one per category. */
-  declare data: unknown[];
+  /** Rows, a `{category: value}` map, a `Map` or an object of column arrays. */
+  declare data: unknown;
   /** Series to draw; empty draws the single `valueKey` series. */
   declare series: {
-    key: string | ((datum: unknown) => unknown);
+    key: WarBarChartAccessor;
     label?: string;
     color?: string;
     stack?: string;
+    /** Field of the start value, which makes floating range bars. */
+    lowKey?: WarBarChartAccessor;
+    /** Texture that tells the series apart without color. */
+    pattern?: 'diagonal' | 'dots' | 'horizontal';
+    /** False starts the series hidden. */
+    visible?: boolean;
+    /** Heading under which the legend lists the series. */
+    legendGroup?: string;
+    /** False hides the value labels of this series. */
+    dataLabels?: boolean;
   }[];
   /** Field path or function that gives the category of a datum. */
-  declare categoryKey: string | ((datum: unknown) => unknown);
+  declare categoryKey: WarBarChartAccessor;
   /** Field path or function that gives the value when `series` is empty. */
-  declare valueKey: string | ((datum: unknown) => unknown);
+  declare valueKey: WarBarChartAccessor;
+  /** Field that names the series of each long-format record. */
+  declare seriesField: string | undefined;
+  /** Wide-format value columns, one series each. */
+  declare valueFields: string[] | undefined;
+  /** Category domain: order of the bands, including empty ones. */
+  declare categories: string[] | undefined;
+  /** Order of the categories. */
+  declare categoryOrder:
+    | 'data'
+    | 'asc'
+    | 'desc'
+    | 'reverse'
+    | ((a: string, b: string) => number)
+    | undefined;
+  /** Predicate or rules that every record must satisfy. */
+  declare filter:
+    ((datum: unknown) => boolean) | WarBarChartFilterRule[] | undefined;
+  /** Combines the records that share a category. */
+  declare aggregate: 'sum' | 'mean' | 'count' | 'min' | 'max' | undefined;
+  /** What a missing value does. */
+  declare nullPolicy: 'gap' | 'zero' | 'drop';
+  /** What a value that is not a number does. */
+  declare invalidValueMode: 'gap' | 'zero' | 'throw';
+  /** Sorts the categories. */
+  declare sort: WarBarChartSort | undefined;
+  /** Keeps the largest categories and groups the rest. */
+  declare topN: WarBarChartTopN | undefined;
+  /** Shows shares instead of raw values. */
+  declare normalizeTo: 'none' | 'percentOfTotal' | 'percentOfCategory';
+  /** Show the processed data as a table. */
+  declare showDataTable: boolean;
+  /** How the series share a category. */
+  declare layout: 'grouped' | 'stacked' | 'percent' | 'overlapped';
+  /** Width divided by height; overrides `height`. */
+  declare aspectRatio: number | undefined;
+  /** Smallest height when `aspectRatio` is set. */
+  declare minHeight: number | undefined;
+  /** Largest height when `aspectRatio` is set. */
+  declare maxHeight: number | undefined;
+  /** Extra room around the plot, in pixels. */
+  declare padding: number | WarBarChartPadding | undefined;
+  /** Gap between categories as a share of the band. */
+  declare categoryGapRatio: number | undefined;
+  /** Room before the first and after the last band, in bands. */
+  declare outerPaddingRatio: number | undefined;
+  /** Gap between the bars of a group, 0 to 1. */
+  declare barPadding: number | undefined;
+  /** Overlap of the bars of a group, 0 to 1. */
+  declare barOverlap: number | undefined;
+  /** Fixed bar thickness in pixels. */
+  declare barWidth: number | undefined;
+  /** Smallest bar thickness. */
+  declare barMinWidth: number | undefined;
+  /** Largest bar thickness. */
+  declare barMaxWidth: number | undefined;
+  /** Corner radius of the bars. */
+  declare cornerRadius: number;
+  /** Round every corner or only the value end. */
+  declare cornerRadiusMode: 'all' | 'end';
+  /** Smallest visible length of a non-zero bar. */
+  declare minBarLength: number | undefined;
+  /** What a zero value draws. */
+  declare zeroValueDisplay: 'none' | 'line' | 'label';
+  /** Value the bars grow from. */
+  declare baseline: number;
+  /** Look of the baseline. */
+  declare baselineLine: WarBarChartBaselineLine | undefined;
+  /** Print the total over each stack. */
+  declare stackTotals: boolean;
+  /** Order of the segments of a stack. */
+  declare stackOrder: 'none' | 'reverse' | 'ascending' | 'descending';
+  /** Give the room of missing values to the other bars. */
+  declare collapseEmptySlots: boolean;
+  /** Hover dimming and scope. */
+  declare hover: WarBarChartHover | undefined;
+  /** How many bars a click can select. */
+  declare selectionMode: 'none' | 'single' | 'multiple';
+  /** Selected bars as `category|series` keys. */
+  declare selectedKeys: string[];
+  /** Accessible name of one bar. */
+  declare barLabelFormatter: ((bar: WarBarChartBarEvent) => string) | undefined;
+  /** Show a button that opens the data table. */
+  declare tableToggle: boolean;
+  declare private tableSort: { column: number; sign: 1 | -1 } | undefined;
+  /** Options applied below a container width. */
+  declare breakpoints: WarBarChartBreakpoint[] | undefined;
+  /** Use compact numbers below this width. */
+  declare compactBelow: number | undefined;
+  /** Named set of theme colors for the series. */
+  declare palette: 'default' | 'status' | 'cool' | 'mono';
+  /** Colors chosen by value; the first match wins. */
+  declare colorRules: WarBarChartColorRule[] | undefined;
+  /** Category axis options. */
+  declare categoryAxis: WarBarChartCategoryAxis | undefined;
+  /** Value axis options. */
+  declare valueAxis: WarBarChartValueAxis | undefined;
   /** Direction of the bars. */
   declare orientation: 'vertical' | 'horizontal';
   /** Fixed width in pixels. */
@@ -256,8 +347,15 @@ export class WarBarChart extends WarElement {
   declare valueLabelFormatter:
     | ((value: number, datum: unknown, seriesLabel: string) => string)
     | undefined;
+  /** Position, format and style of the value labels; setting it shows them. */
+  declare dataLabels: WarBarChartDataLabels | undefined;
   /** Show the legend. */
-  declare legend: boolean;
+  declare legend: boolean | WarBarChartLegend;
+  /** Trigger, content and crosshair of the tooltip. */
+  declare tooltipOptions: WarBarChartTooltip | undefined;
+  declare private hiddenSeries: string[];
+  declare private highlighted: number | undefined;
+  declare private pinned: boolean;
   /** Tooltip behaviour. */
   declare tooltipMode: 'item' | 'shared' | 'none';
   /** Formats tooltip values. */
@@ -289,6 +387,10 @@ export class WarBarChart extends WarElement {
 
   private readonly uid = `war-bar-chart-${++nextId}`;
   private shapes: BarShape[] = [];
+  private rows: WarBarChartRow[] = [];
+  private items: WarBarChart['series'] = [];
+  private warnings: unknown[] = [];
+  private warned = '';
   private observer: ResizeObserver | undefined;
 
   constructor() {
@@ -296,6 +398,24 @@ export class WarBarChart extends WarElement {
     this.data = [];
     this.series = [];
     this.categoryKey = 'category';
+    this.selectionMode = 'none';
+    this.selectedKeys = [];
+    this.tableToggle = false;
+    this.palette = 'default';
+    this.hiddenSeries = [];
+    this.pinned = false;
+    this.layout = 'grouped';
+    this.cornerRadius = 0;
+    this.cornerRadiusMode = 'all';
+    this.zeroValueDisplay = 'none';
+    this.baseline = 0;
+    this.stackTotals = false;
+    this.stackOrder = 'none';
+    this.collapseEmptySlots = false;
+    this.nullPolicy = 'gap';
+    this.invalidValueMode = 'gap';
+    this.normalizeTo = 'none';
+    this.showDataTable = false;
     this.valueKey = 'value';
     this.orientation = 'vertical';
     this.height = 300;
@@ -319,7 +439,10 @@ export class WarBarChart extends WarElement {
     super.connectedCallback();
     if (typeof ResizeObserver === 'undefined') return;
     this.observer = new ResizeObserver(([entry]) => {
-      this.measured = Math.round(entry?.contentRect.width ?? 0);
+      const width = Math.round(entry?.contentRect.width ?? 0);
+      if (width === this.measured) return;
+      this.measured = width;
+      this.emit('resize', { width });
     });
     this.observer.observe(this);
   }
@@ -329,12 +452,184 @@ export class WarBarChart extends WarElement {
     super.disconnectedCallback();
   }
 
+  /** Hides the series with this label. */
+  hideSeries(label: string): void {
+    this.setVisible(label, false);
+  }
+
+  /** Shows the series with this label. */
+  showSeries(label: string): void {
+    this.setVisible(label, true);
+  }
+
+  /** Shows every series again. */
+  showAllSeries(): void {
+    this.seriesList.forEach((_, i) =>
+      this.setVisible(this.seriesLabel(i), true),
+    );
+  }
+
+  private setVisible(label: string, visible: boolean): void {
+    if (this.hiddenSeries.includes(label) !== visible) return;
+    this.hiddenSeries = visible
+      ? this.hiddenSeries.filter((name) => name !== label)
+      : [...this.hiddenSeries, label];
+    this.hovered = undefined;
+    this.emit('series-visibility', { series: label, visible });
+  }
+
+  private isHidden(index: number): boolean {
+    return this.hiddenSeries.includes(this.seriesLabel(index));
+  }
+
+  private get legendOptions(): WarBarChartLegend {
+    return typeof this.legend === 'object' ? this.legend : {};
+  }
+
+  private selectLegend(index: number): void {
+    const options = this.legendOptions;
+    const label = this.seriesLabel(index);
+    const others = this.seriesList
+      .map((_, i) => this.seriesLabel(i))
+      .filter((name) => name !== label);
+    if (options.clickMode === 'isolate') {
+      const isolated =
+        !this.isHidden(index) &&
+        others.every((name) => this.hiddenSeries.includes(name));
+      this.showSeries(label);
+      others.forEach((name) => this.setVisible(name, isolated));
+      return;
+    }
+    const last = others.every((name) => this.hiddenSeries.includes(name));
+    if (this.isHidden(index)) this.showSeries(label);
+    else if (!last || options.preventHideAll === false) this.hideSeries(label);
+  }
+
+  /** Adds bars, by `category|series` key, to the selection. */
+  select(keys: string | string[]): void {
+    const added = [keys].flat();
+    this.setSelection(
+      this.selectionMode === 'single'
+        ? added.slice(-1)
+        : [...new Set([...this.selectedKeys, ...added])],
+    );
+  }
+
+  /** Removes bars from the selection. */
+  deselect(keys: string | string[]): void {
+    const gone = [keys].flat();
+    this.setSelection(this.selectedKeys.filter((k) => !gone.includes(k)));
+  }
+
+  /** Empties the selection. */
+  clearSelection(): void {
+    this.setSelection([]);
+  }
+
+  private setSelection(keys: string[]): void {
+    if (keys.join('\n') === this.selectedKeys.join('\n')) return;
+    this.selectedKeys = keys;
+    this.emit('selection-change', { keys });
+  }
+
+  private barEvent(shape: BarShape): WarBarChartBarEvent {
+    const category = this.rawCategory(shape.category);
+    const series = this.seriesLabel(shape.series);
+    return {
+      key: `${category}|${series}`,
+      category,
+      series,
+      value: shape.value,
+      datum: shape.datum,
+    };
+  }
+
+  private clickBar(shape: BarShape, event: Event): void {
+    const detail = this.barEvent(shape);
+    this.emit('bar-click', detail);
+    if (this.selectionMode === 'none') return;
+    const { ctrlKey, metaKey, shiftKey } = event as MouseEvent;
+    if (this.selectedKeys.includes(detail.key)) this.deselect(detail.key);
+    else if (
+      this.selectionMode === 'multiple' &&
+      !ctrlKey &&
+      !metaKey &&
+      !shiftKey
+    )
+      this.setSelection([detail.key]);
+    else this.select(detail.key);
+  }
+
+  private isDim(shape: BarShape, hovered: BarShape | undefined): boolean {
+    if (
+      this.highlighted !== undefined &&
+      this.legendOptions.highlightOnHover !== false
+    )
+      return this.highlighted !== shape.series;
+    if (hovered && this.hover?.dimOthers !== false) {
+      const scope =
+        this.hover?.scope ??
+        (this.tooltipMode === 'shared' ? 'category' : 'bar');
+      if (scope === 'category') return hovered.category !== shape.category;
+      if (scope === 'series') return hovered.series !== shape.series;
+      return hovered.id !== shape.id;
+    }
+    return (
+      this.selectedKeys.length > 0 &&
+      !this.selectedKeys.includes(this.barEvent(shape).key)
+    );
+  }
+
+  /** Rows after filtering, grouping, sorting and normalising. */
+  getProcessedData(): WarBarChartRow[] {
+    return this.process().rows;
+  }
+
+  private process() {
+    return processData({
+      data: this.data,
+      categoryKey: this.categoryKey,
+      valueKey: this.valueKey,
+      series: this.series ?? [],
+      seriesField: this.seriesField,
+      valueFields: this.valueFields,
+      categories: this.categories,
+      categoryOrder: this.categoryOrder,
+      filter: this.filter,
+      aggregate: this.aggregate,
+      nullPolicy: this.nullPolicy,
+      invalidValueMode: this.invalidValueMode,
+      sort: this.sort,
+      topN: this.topN,
+      normalize: this.shareMode,
+    });
+  }
+
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('data') || changed.has('series')) this.hovered = undefined;
+    const { rows, series, warnings } = this.process();
+    this.rows = rows;
+    this.items = series;
+    this.warnings = warnings;
+    if (changed.has('series'))
+      this.hiddenSeries = series.flatMap((item, i) =>
+        (item as { visible?: boolean }).visible === false
+          ? [this.seriesLabel(i)]
+          : [],
+      );
   }
 
   /** Moves the tooltip under the bar top when it does not fit above it. */
   protected override updated(): void {
+    const position = this.legend && this.legendOptions.position;
+    if (position) this.dataset.legend = position;
+    else delete this.dataset.legend;
+    const warned = JSON.stringify(this.warnings);
+    if (warned !== this.warned) {
+      this.warned = warned;
+      if (this.warnings.length)
+        this.emit('data-warning', { warnings: this.warnings });
+    }
     const tip = this.renderRoot.querySelector<HTMLElement>('.tooltip');
     tip?.classList.toggle(
       'below',
@@ -342,11 +637,35 @@ export class WarBarChart extends WarElement {
     );
   }
 
+  private get isStacked(): boolean {
+    return (
+      this.stacked || this.layout === 'stacked' || this.layout === 'percent'
+    );
+  }
+
+  private get shareMode(): 'none' | 'percentOfTotal' | 'percentOfCategory' {
+    return this.layout === 'percent' ? 'percentOfCategory' : this.normalizeTo;
+  }
+
+  private get compact(): boolean {
+    const width = this.width || this.measured || 600;
+    return this.compactBelow !== undefined && width < this.compactBelow;
+  }
+
+  private get direct(): 'vertical' | 'horizontal' {
+    const width = this.width || this.measured || 600;
+    const match = [...(this.breakpoints ?? [])]
+      .sort((a, b) => a.maxWidth - b.maxWidth)
+      .find((point) => width <= point.maxWidth);
+    return match?.orientation ?? this.orientation;
+  }
+
   private format(value: number): string {
+    const normalized = this.shareMode !== 'none';
     const options: Intl.NumberFormatOptions =
-      this.numberFormat === 'compact'
+      (this.numberFormat === 'compact' || this.compact) && !normalized
         ? { notation: 'compact' }
-        : this.numberFormat === 'percent'
+        : this.numberFormat === 'percent' || normalized
           ? { style: 'percent', maximumFractionDigits: 1 }
           : this.numberFormat === 'currency'
             ? { style: 'currency', currency: this.currency }
@@ -357,9 +676,7 @@ export class WarBarChart extends WarElement {
   }
 
   private get seriesList(): WarBarChart['series'] {
-    return this.series?.length
-      ? this.series
-      : [{ key: this.valueKey, label: 'Value' }];
+    return this.items;
   }
 
   private seriesLabel(index: number): string {
@@ -371,10 +688,14 @@ export class WarBarChart extends WarElement {
   }
 
   private seriesColor(index: number): string {
-    return (
-      this.seriesList[index]?.color ??
-      `var(--war-bar-chart-color-${(index % 6) + 1}, var(--war-color-${PALETTE[index % 6]}))`
-    );
+    return this.seriesList[index]?.color ?? this.paletteColor(index);
+  }
+
+  private paletteColor(index: number): string {
+    const colors = palettes[this.palette] ?? palettes.default;
+    const own = colors[index % colors.length]!;
+    const fallback = index ? own : `var(--war-barchart-bar-fill, ${own})`;
+    return `var(--war-bar-chart-color-${(index % 6) + 1}, ${fallback})`;
   }
 
   private colorOf(shape: BarShape): string {
@@ -384,16 +705,19 @@ export class WarBarChart extends WarElement {
         shape.category,
         this.seriesLabel(shape.series),
       ) ?? (this.colorKey ? readPath(shape.datum, this.colorKey) : undefined);
-    return typeof own === 'string' && own
-      ? own
-      : this.seriesColor(shape.series);
+    if (typeof own === 'string' && own) return own;
+    const rule = ruleFor(shape.value, this.colorRules ?? []);
+    if (rule) return rule.color;
+    const series = this.seriesColor(shape.series);
+    if (shape.value >= 0) return series;
+    return (
+      this.valueAxis?.negativeColor ??
+      `var(--war-barchart-bar-fill-negative, ${series})`
+    );
   }
 
   private rawCategory(index: number): string {
-    const value = readPath(this.data[index], this.categoryKey);
-    return typeof value === 'string' || typeof value === 'number'
-      ? `${value}`
-      : '';
+    return this.rows[index]?.category ?? '';
   }
 
   private categoryText(index: number): string {
@@ -405,7 +729,9 @@ export class WarBarChart extends WarElement {
     const name = this.seriesLabel(shape.series);
     return (
       this.tooltipFormatter?.(shape.value, name, shape.datum) ??
-      this.format(shape.value)
+      (shape.low === undefined
+        ? this.format(shape.value)
+        : `${this.format(shape.low)} – ${this.format(shape.value)}`)
     );
   }
 
@@ -421,15 +747,20 @@ export class WarBarChart extends WarElement {
     const describe = (shape: BarShape) =>
       `${this.format(shape.value)} (${this.categoryText(shape.category)}, ${this.seriesLabel(shape.series)})`;
     const names = this.seriesList.map((_, i) => this.seriesLabel(i)).join(', ');
-    return `${this.stacked ? 'Stacked' : 'Grouped'} ${this.orientation} bar chart. ${this.data.length} categories. Series: ${names}. Highest ${describe(byValue.at(-1)!)}. Lowest ${describe(byValue[0]!)}.`;
+    return `${this.isStacked ? 'Stacked' : 'Grouped'} ${this.direct} bar chart. ${this.rows.length} categories. Series: ${names}. Highest ${describe(byValue.at(-1)!)}. Lowest ${describe(byValue[0]!)}.`;
   }
 
   private onKeydown(event: KeyboardEvent, shape: BarShape): void {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      this.clickBar(shape, event);
+      return;
+    }
     if (event.key === 'Escape') {
       this.hovered = undefined;
       return;
     }
-    const horizontal = this.orientation === 'horizontal';
+    const horizontal = this.direct === 'horizontal';
     const keys = {
       [horizontal ? 'ArrowDown' : 'ArrowRight']: [1, 0],
       [horizontal ? 'ArrowUp' : 'ArrowLeft']: [-1, 0],
@@ -451,7 +782,7 @@ export class WarBarChart extends WarElement {
       while (
         !next &&
         category >= 0 &&
-        category < this.data.length &&
+        category < this.rows.length &&
         series >= 0 &&
         series < this.seriesList.length
       ) {
@@ -472,10 +803,38 @@ export class WarBarChart extends WarElement {
   private renderTooltip() {
     const shape = this.shapes.find((s) => s.id === this.hovered);
     if (!shape || this.tooltipMode === 'none') return nothing;
-    const rows =
-      this.tooltipMode === 'shared'
-        ? this.shapes.filter((s) => s.category === shape.category)
-        : [shape];
+    const options = this.tooltipOptions ?? {};
+    const sign = options.signDisplay;
+    const format = (value: number) =>
+      sign
+        ? new Intl.NumberFormat(this.locale || undefined, {
+            signDisplay: sign,
+          }).format(value)
+        : this.format(value);
+    const row = (series: number): TooltipRow => {
+      const found = this.shapes.find(
+        (s) => s.category === shape.category && s.series === series,
+      );
+      const value =
+        found?.value ?? this.rows[shape.category]!.values[series] ?? null;
+      return {
+        label: this.seriesLabel(series),
+        value,
+        text: found
+          ? sign
+            ? format(found.value)
+            : this.tooltipValue(found)
+          : value === null
+            ? '–'
+            : format(value),
+        color: found ? this.colorOf(found) : this.seriesColor(series),
+      };
+    };
+    const everyRow = this.seriesList
+      .map((_, i) => i)
+      .filter((i) => options.includeHidden || !this.isHidden(i))
+      .map(row);
+    const rows = this.tooltipMode === 'shared' ? everyRow : [row(shape.series)];
     return html`<div
       class="tooltip"
       part="tooltip"
@@ -485,32 +844,241 @@ export class WarBarChart extends WarElement {
         top: `${shape.y}px`,
       })}
     >
-      <strong>${this.heading(shape.category)}</strong>
-      ${rows.map(
-        (row) =>
-          html`<div>
-            <span
-              class="swatch"
-              style=${styleMap({ background: this.colorOf(row) })}
-            ></span>
-            ${this.seriesLabel(row.series)}: ${this.tooltipValue(row)}
-          </div>`,
-      )}
+      ${renderTooltipBody(this.heading(shape.category), rows, everyRow, options, format)}
     </div>`;
   }
 
-  override render() {
-    const width = this.width || this.measured || 600;
-    const height = this.height || 300;
-    const horizontal = this.orientation === 'horizontal';
-    const tickText = (value: number) =>
-      this.valueTickFormatter?.(value) ?? this.format(value);
-    const layout = barLayout({
-      data: this.data ?? [],
-      keys: this.seriesList.map((s) => s.key),
-      stacks: this.seriesList.map((s) =>
-        this.stacked ? (s.stack ?? '') : undefined,
+  private renderAxisTitles(
+    plot: { x: number; y: number; width: number; height: number },
+    width: number,
+    height: number,
+  ) {
+    const horizontal = this.direct === 'horizontal';
+    const category = this.categoryAxis?.title;
+    const value = this.valueAxis?.title;
+    const side = horizontal ? category : value;
+    const bottom = horizontal ? value : category;
+    const sideX =
+      !horizontal && this.valueAxis?.position === 'end' ? width - 10 : 10;
+    const middle = plot.y + plot.height / 2;
+    return svg`${
+      side
+        ? svg`<text class="axis-title" part="axis-title" x=${sideX} y=${middle}
+            transform="rotate(-90 ${sideX} ${middle})" text-anchor="middle">${side}</text>`
+        : nothing
+    }${
+      bottom
+        ? svg`<text class="axis-title" part="axis-title" x=${plot.x + plot.width / 2}
+            y=${height - 4} text-anchor="middle">${bottom}</text>`
+        : nothing
+    }`;
+  }
+
+  private labelText(shape: BarShape): string | string[] {
+    const series = this.seriesLabel(shape.series);
+    const options = this.dataLabels;
+    if (options?.template)
+      return options.template({
+        value: shape.value,
+        category: this.categoryText(shape.category),
+        series,
+        datum: shape.datum,
+      });
+    const custom = this.valueLabelFormatter?.(shape.value, shape.datum, series);
+    if (custom !== undefined) return custom;
+    return options?.format
+      ? new Intl.NumberFormat(this.locale || undefined, options.format).format(
+          shape.value,
+        )
+      : this.format(shape.value);
+  }
+
+  private renderValueLabels() {
+    return renderLabels(
+      this.shapes.filter(
+        (shape) => this.seriesList[shape.series]?.dataLabels !== false,
       ),
+      {
+        ...this.dataLabels,
+        horizontal: this.direct === 'horizontal',
+        fallback: this.isStacked ? 'center' : 'outside',
+      },
+      (shape) => this.labelText(shape),
+    );
+  }
+
+  private fillOf(shape: BarShape): string {
+    return this.seriesList[shape.series]?.pattern
+      ? `url(#${this.uid}-p${shape.series})`
+      : this.colorOf(shape);
+  }
+
+  private renderPatterns() {
+    return svg`<defs>${this.seriesList.map((item, i) =>
+      item.pattern
+        ? renderPattern(`${this.uid}-p${i}`, item.pattern, this.seriesColor(i))
+        : nothing,
+    )}</defs>`;
+  }
+
+  private renderSeriesLegend() {
+    return renderLegend(
+      this.seriesList.map((item, index) => ({
+        index,
+        label: this.seriesLabel(index),
+        color: this.seriesColor(index),
+        group: item.legendGroup,
+        hidden: this.isHidden(index),
+      })),
+      this.legendOptions,
+      {
+        select: (index) => this.selectLegend(index),
+        highlight: (index) => (this.highlighted = index),
+      },
+    );
+  }
+
+  private sortBy(column: number): void {
+    const sign =
+      this.tableSort?.column === column && this.tableSort.sign === 1 ? -1 : 1;
+    this.tableSort = { column, sign };
+  }
+
+  private renderTable() {
+    const totals = this.isStacked;
+    const heads = [
+      'Category',
+      ...this.seriesList.map((_, i) => this.seriesLabel(i)),
+    ];
+    if (totals) heads.push('Total');
+    const body = this.rows.map((row, i) => ({
+      name: this.categoryText(i),
+      cells: totals ? [...row.values, rowTotal(row)] : row.values,
+    }));
+    const sort = this.tableSort;
+    if (sort)
+      body.sort(
+        (a, b) =>
+          sort.sign *
+          (sort.column
+            ? (a.cells[sort.column - 1] ?? 0) - (b.cells[sort.column - 1] ?? 0)
+            : a.name.localeCompare(b.name)),
+      );
+    return html`<table part="data-table">
+      <caption>
+        ${this.label}
+      </caption>
+      <thead>
+        <tr>
+          ${heads.map(
+            (head, i) =>
+              html`<th
+                scope="col"
+                aria-sort=${
+                  sort?.column === i
+                    ? sort.sign === 1
+                      ? 'ascending'
+                      : 'descending'
+                    : 'none'
+                }
+              >
+                <button type="button" @click=${() => this.sortBy(i)}>
+                  ${head}
+                </button>
+              </th>`,
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        ${body.map(
+          (row) =>
+            html`<tr>
+              <th scope="row">${row.name}</th>
+              ${row.cells.map(
+                (v) => html`<td>${v === null ? '–' : this.format(v)}</td>`,
+              )}
+            </tr>`,
+        )}
+      </tbody>
+    </table>`;
+  }
+
+  private get boxHeight(): number {
+    if (!this.aspectRatio) return this.height || 300;
+    const wanted = (this.width || this.measured || 600) / this.aspectRatio;
+    return Math.round(
+      Math.min(
+        this.maxHeight ?? Infinity,
+        Math.max(this.minHeight ?? 0, wanted),
+      ),
+    );
+  }
+
+  private fit(text: string): string {
+    const max = this.categoryAxis?.maxWidth;
+    const chars = max ? Math.max(1, Math.floor(max / 7)) : Infinity;
+    return text.length > chars ? `${text.slice(0, chars - 1)}…` : text;
+  }
+
+  /** Rectangle of one bar, rounded on every corner or on its value end. */
+  private barPath(shape: BarShape): string {
+    const { x, y, width: w, height: h } = shape;
+    const r = Math.max(0, Math.min(this.cornerRadius, w / 2, h / 2));
+    let [tl, tr, br, bl] = [r, r, r, r];
+    if (this.cornerRadiusMode === 'end') {
+      const negative =
+        shape.value < this.baseline !== Boolean(this.valueAxis?.reverse);
+      if (this.direct === 'horizontal') {
+        if (negative) tr = br = 0;
+        else tl = bl = 0;
+      } else if (negative) tl = tr = 0;
+      else bl = br = 0;
+    }
+    return `M${x + tl},${y}H${x + w - tr}Q${x + w},${y} ${x + w},${y + tr}V${y + h - br}Q${x + w},${y + h} ${x + w - br},${y + h}H${x + bl}Q${x},${y + h} ${x},${y + h - bl}V${y + tl}Q${x},${y} ${x + tl},${y}Z`;
+  }
+
+  override render() {
+    const side = this.legend ? this.legendOptions.position : undefined;
+    const beside = side === 'left' || side === 'right' ? 140 : 0;
+    const width = this.width || Math.max(80, (this.measured || 600) - beside);
+    const height = this.boxHeight;
+    const categoryAxis = this.categoryAxis ?? {};
+    const valueAxis = this.valueAxis ?? {};
+    const horizontal = this.direct === 'horizontal';
+    const tickText = (value: number) =>
+      `${valueAxis.prefix ?? ''}${this.valueTickFormatter?.(value) ?? this.format(value)}${valueAxis.suffix ?? ''}`;
+    const shown = this.seriesList
+      .map((_, i) => i)
+      .filter((i) => !this.isHidden(i));
+    const visible = shown.map((i) => this.seriesList[i]!);
+    const layout = barLayout({
+      data: this.rows,
+      keys: shown.map(
+        (i) => (row: unknown) => (row as WarBarChartRow).values[i],
+      ),
+      stacks: visible.map((s) =>
+        this.isStacked ? (s.stack ?? '') : undefined,
+      ),
+      lowKeys: visible.map((s) =>
+        s.lowKey === undefined
+          ? undefined
+          : (row: unknown) =>
+              readPath((row as WarBarChartRow).datum, s.lowKey!),
+      ),
+      stackOrder: this.stackOrder,
+      categoryAxis,
+      valueAxis,
+      padding: this.padding,
+      gapRatio: this.categoryGapRatio,
+      outerRatio: this.outerPaddingRatio,
+      barPadding: this.barPadding,
+      overlap: this.layout === 'overlapped' ? (this.barOverlap ?? 0.5) : 0,
+      barWidth: this.barWidth,
+      minWidth: this.barMinWidth,
+      maxWidth: this.barMaxWidth,
+      baseline: this.baseline,
+      minLength: this.minBarLength,
+      collapse: this.collapseEmptySlots,
       horizontal,
       width,
       height,
@@ -520,12 +1088,32 @@ export class WarBarChart extends WarElement {
         Math.max(
           0,
           ...(horizontal
-            ? this.data.map((_, i) => this.categoryText(i).length)
+            ? this.rows.map((_, i) => this.categoryText(i).length)
             : ticks.map((t) => tickText(t).length)),
         ),
     });
-    this.shapes = layout.shapes;
-    const { plot, ticks, scale, band } = layout;
+    this.shapes = layout.shapes.map((shape) => ({
+      ...shape,
+      series: shown[shape.series]!,
+      id: `${shape.category}-${shown[shape.series]!}`,
+      datum: this.rows[shape.category]!.datum,
+    }));
+    const { plot, ticks, scale, band, bandStart } = layout;
+    const base = scale(Math.max(layout.low, this.baseline));
+    const valueSide = valueAxis.position === 'end';
+    const minor = valueAxis.minorTicks
+      ? ticks
+          .slice(1)
+          .flatMap((tick, i) =>
+            Array.from(
+              { length: valueAxis.minorTicks! },
+              (_, m) =>
+                ticks[i]! +
+                ((tick - ticks[i]!) * (m + 1)) / (valueAxis.minorTicks! + 1),
+            ),
+          )
+      : [];
+    const every = (categoryAxis.interval ?? 0) + 1;
     const current = this.shapes.some((s) => s.id === this.active)
       ? this.active
       : this.shapes[0]?.id;
@@ -536,13 +1124,25 @@ export class WarBarChart extends WarElement {
         role="group"
         aria-labelledby="${this.uid}-title"
         aria-describedby="${this.uid}-desc"
+        style=${styleMap({
+          '--war-barchart-dim-opacity':
+            this.hover?.dimOpacity?.toString() ?? '',
+        })}
         width=${width}
         height=${height}
         viewBox="0 0 ${width} ${height}"
-        @pointerleave=${() => (this.hovered = undefined)}
+        @pointerleave=${() => {
+          if (!this.pinned) this.hovered = undefined;
+        }}
+        @click=${(event: Event) => {
+          if ((event.target as Element).classList.contains('bar')) return;
+          this.pinned = false;
+          this.hovered = undefined;
+        }}
       >
         <title id="${this.uid}-title">${this.label}</title>
         <desc id="${this.uid}-desc">${this.description} ${this.summary()}</desc>
+        ${this.renderPatterns()}
         <g aria-hidden="true">
           ${ticks.map((tick) => {
             const at = scale(tick);
@@ -553,98 +1153,155 @@ export class WarBarChart extends WarElement {
                     y1=${horizontal ? plot.y : at} y2=${horizontal ? plot.y + plot.height : at}></line>`
                 : nothing
             }<text class="value-tick" part="tick"
-              x=${horizontal ? at : plot.x - 6} y=${horizontal ? plot.y + plot.height + 16 : at}
-              text-anchor=${horizontal ? 'middle' : 'end'}
+              x=${horizontal ? at : valueSide ? plot.x + plot.width + 6 : plot.x - 6} y=${horizontal ? plot.y + plot.height + 16 : at}
+              text-anchor=${horizontal ? 'middle' : valueSide ? 'start' : 'end'}
               dominant-baseline=${horizontal ? 'auto' : 'middle'}>${tickText(tick)}</text>`;
           })}
-          ${this.data.map((_, i) => {
-            const at = (horizontal ? plot.y : plot.x) + band * (i + 0.5);
-            return svg`<text class="category-tick" part="tick"
-              x=${horizontal ? plot.x - 6 : at} y=${horizontal ? at : plot.y + plot.height + 16}
-              text-anchor=${horizontal ? 'end' : 'middle'}
-              dominant-baseline=${horizontal ? 'middle' : 'auto'}>${this.categoryText(i)}</text>`;
+          ${minor.map((tick) => {
+            const at = scale(tick);
+            const edge = horizontal ? plot.y + plot.height : plot.x;
+            return svg`<line class="axis minor-tick"
+              x1=${horizontal ? at : edge - 3} x2=${horizontal ? at : edge}
+              y1=${horizontal ? edge : at} y2=${horizontal ? edge + 3 : at}></line>`;
           })}
-          <line
-            class="axis"
-            x1=${horizontal ? scale(0) : plot.x}
-            x2=${horizontal ? scale(0) : plot.x + plot.width}
-            y1=${horizontal ? plot.y : scale(0)}
-            y2=${horizontal ? plot.y + plot.height : scale(0)}
-          ></line>
+          ${this.rows.map((_, i) => {
+            if (i % every) return nothing;
+            const at = bandStart(i) + band / 2;
+            const x = horizontal ? plot.x - 6 : at;
+            const y = horizontal ? at : plot.y + plot.height + 16;
+            const turn = horizontal ? 0 : (categoryAxis.rotation ?? 0);
+            return svg`<text class="category-tick" part="tick"
+              x=${x} y=${y}
+              transform=${turn ? `rotate(${turn} ${x} ${y})` : nothing}
+              text-anchor=${horizontal || turn < 0 ? 'end' : turn > 0 ? 'start' : 'middle'}
+              dominant-baseline=${horizontal ? 'middle' : 'auto'}>${
+                this.fit(this.categoryText(i)) === this.categoryText(i)
+                  ? nothing
+                  : svg`<title>${this.categoryText(i)}</title>`
+              }${this.fit(this.categoryText(i))}</text>`;
+          })}
+          ${
+            this.baselineLine?.visible === false
+              ? nothing
+              : svg`<line class="axis baseline"
+                  style=${styleMap({
+                    stroke: this.baselineLine?.color ?? '',
+                    'stroke-width': `${this.baselineLine?.width ?? 1}`,
+                    'stroke-dasharray': this.baselineLine?.dash ?? '',
+                  })}
+                  x1=${horizontal ? base : plot.x}
+                  x2=${horizontal ? base : plot.x + plot.width}
+                  y1=${horizontal ? plot.y : base}
+                  y2=${horizontal ? plot.y + plot.height : base}></line>`
+          }
+          ${this.renderAxisTitles(plot, width, height)}
+          ${
+            this.tooltipOptions?.crosshair && hoveredShape
+              ? (() => {
+                  const at = bandStart(hoveredShape.category) + band / 2;
+                  return svg`<line class="crosshair"
+                    x1=${horizontal ? plot.x : at} x2=${horizontal ? plot.x + plot.width : at}
+                    y1=${horizontal ? at : plot.y} y2=${horizontal ? at : plot.y + plot.height}></line>`;
+                })()
+              : nothing
+          }
         </g>
         ${this.shapes.map(
           (shape) =>
-            svg`<rect class="bar ${
-              hoveredShape &&
-              (this.tooltipMode === 'shared'
-                ? hoveredShape.category !== shape.category
-                : hoveredShape.id !== shape.id)
-                ? 'dim'
+            svg`<path class="bar ${this.isDim(shape, hoveredShape) ? 'dim' : ''} ${
+              this.selectedKeys.includes(this.barEvent(shape).key)
+                ? 'selected'
                 : ''
             }" part="bar" role="img" data-id=${shape.id}
-              aria-label="${this.categoryText(shape.category)}, ${this.seriesLabel(shape.series)}: ${this.tooltipValue(shape)}"
+              aria-label=${
+                this.barLabelFormatter?.(this.barEvent(shape)) ??
+                `${this.categoryText(shape.category)}, ${this.seriesLabel(shape.series)}: ${this.tooltipValue(shape)}`
+              }
+              aria-pressed=${
+                this.selectionMode === 'none'
+                  ? nothing
+                  : String(this.selectedKeys.includes(this.barEvent(shape).key))
+              }
               tabindex=${shape.id === current ? 0 : -1}
+              d=${this.barPath(shape)}
               x=${shape.x} y=${shape.y} width=${shape.width} height=${shape.height}
-              style="fill:${this.colorOf(shape)}"
-              @pointerenter=${() => (this.hovered = shape.id)}
+              style="fill:${this.fillOf(shape)}"
+              @dblclick=${() => this.emit('bar-dblclick', this.barEvent(shape))}
+              @contextmenu=${(event: Event) => {
+                if (
+                  !this.emit('bar-contextmenu', this.barEvent(shape), {
+                    cancelable: true,
+                  })
+                )
+                  event.preventDefault();
+              }}
+              @pointerleave=${() =>
+                this.emit('bar-hover-end', this.barEvent(shape))}
+              @pointerenter=${() => {
+                this.emit('bar-hover-start', this.barEvent(shape));
+                if (this.tooltipOptions?.trigger !== 'click')
+                  this.hovered = shape.id;
+              }}
+              @click=${(event: Event) => {
+                this.clickBar(shape, event);
+                this.pinned = this.tooltipOptions?.trigger === 'click';
+                this.hovered = shape.id;
+              }}
               @focus=${() => {
                 this.active = shape.id;
                 this.hovered = shape.id;
               }}
-              @blur=${() => (this.hovered = undefined)}
-              @keydown=${(event: KeyboardEvent) => this.onKeydown(event, shape)}></rect>`,
+              @blur=${() => {
+                if (!this.pinned) this.hovered = undefined;
+              }}
+              @keydown=${(event: KeyboardEvent) => this.onKeydown(event, shape)}></path>`,
         )}
-        ${
-          this.showValues
-            ? svg`<g aria-hidden="true">${this.shapes.map((shape) => {
-                const text =
-                  this.valueLabelFormatter?.(
-                    shape.value,
-                    shape.datum,
-                    this.seriesLabel(shape.series),
-                  ) ?? this.format(shape.value);
-                const inside = this.stacked;
-                const negative = shape.value < 0;
-                const x = horizontal
-                  ? inside
-                    ? shape.x + shape.width / 2
-                    : negative
-                      ? shape.x - 4
-                      : shape.x + shape.width + 4
-                  : shape.x + shape.width / 2;
-                const y = horizontal
-                  ? shape.y + shape.height / 2
-                  : inside
-                    ? shape.y + shape.height / 2
-                    : negative
-                      ? shape.y + shape.height + 12
-                      : shape.y - 4;
-                return svg`<text class="value-label ${inside ? 'inside' : ''}" part="value-label"
-                  x=${x} y=${y}
-                  text-anchor=${horizontal && !inside ? (negative ? 'end' : 'start') : 'middle'}
-                  dominant-baseline=${horizontal || inside ? 'middle' : 'auto'}
-                  pointer-events="none">${text}</text>`;
-              })}</g>`
-            : nothing
-        }
+        <g aria-hidden="true">
+          ${
+            this.zeroValueDisplay === 'none'
+              ? nothing
+              : this.shapes
+                  .filter((shape) => shape.value === 0)
+                  .map((shape) =>
+                    this.zeroValueDisplay === 'label'
+                      ? svg`<text class="zero-mark" x=${shape.x + (horizontal ? 4 : shape.width / 2)}
+                          y=${horizontal ? shape.y + shape.height / 2 : shape.y - 4}
+                          text-anchor=${horizontal ? 'start' : 'middle'}>${this.format(0)}</text>`
+                      : svg`<rect class="zero-mark" x=${shape.x} y=${horizontal ? shape.y : shape.y - 1}
+                          width=${horizontal ? 2 : shape.width} height=${horizontal ? shape.height : 2}
+                          style="fill:${this.colorOf(shape)}"></rect>`,
+                  )
+          }
+          ${
+            this.stackTotals && this.isStacked
+              ? layout.stackTotals.map(
+                  (total) =>
+                    svg`<text class="stack-total" part="stack-total"
+                      x=${horizontal ? total.end + (total.value < 0 ? -4 : 4) : total.along}
+                      y=${horizontal ? total.along : total.end + (total.value < 0 ? 12 : -4)}
+                      text-anchor=${horizontal ? (total.value < 0 ? 'end' : 'start') : 'middle'}
+                      dominant-baseline=${horizontal ? 'middle' : 'auto'}>${this.format(total.value)}</text>`,
+                )
+              : nothing
+          }
+        </g>
+        ${this.showValues || this.dataLabels ? this.renderValueLabels() : nothing}
       </svg>
       ${this.renderTooltip()}
+      ${this.legend ? this.renderSeriesLegend() : nothing}
       ${
-        this.legend
-          ? html`<ul part="legend" aria-label="Legend">
-              ${this.seriesList.map(
-                (_, i) =>
-                  html`<li>
-                    <span
-                      class="swatch"
-                      style=${styleMap({ background: this.seriesColor(i) })}
-                    ></span
-                    >${this.seriesLabel(i)}
-                  </li>`,
-              )}
-            </ul>`
+        this.tableToggle
+          ? html`<button
+              type="button"
+              class="table-toggle"
+              aria-expanded=${String(this.showDataTable)}
+              @click=${() => (this.showDataTable = !this.showDataTable)}
+            >
+              ${this.showDataTable ? 'Hide data table' : 'Show data table'}
+            </button>`
           : nothing
       }
+      ${this.showDataTable ? this.renderTable() : nothing}
       <p class="sr">${this.summary()}</p>`;
   }
 }

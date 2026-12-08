@@ -5,19 +5,97 @@ import {
   ElementRef,
   effect,
   input,
+  output,
   viewChild,
 } from '@angular/core';
+import type {
+  WarBarChartAccessor,
+  WarBarChartBarEvent,
+  WarBarChartBaselineLine,
+  WarBarChartBreakpoint,
+  WarBarChartCategoryAxis,
+  WarBarChartColorRule,
+  WarBarChartDataLabels,
+  WarBarChartFilterRule,
+  WarBarChartHover,
+  WarBarChartLegend,
+  WarBarChartPadding,
+  WarBarChartSort,
+  WarBarChartTooltip,
+  WarBarChartTopN,
+  WarBarChartValueAxis,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  data?: unknown[];
+  data?: unknown;
   series?: {
-    key: string | ((datum: unknown) => unknown);
+    key: WarBarChartAccessor;
     label?: string;
     color?: string;
     stack?: string;
+    /** Field of the start value, which makes floating range bars. */
+    lowKey?: WarBarChartAccessor;
+    /** Texture that tells the series apart without color. */
+    pattern?: 'diagonal' | 'dots' | 'horizontal';
+    /** False starts the series hidden. */
+    visible?: boolean;
+    /** Heading under which the legend lists the series. */
+    legendGroup?: string;
+    /** False hides the value labels of this series. */
+    dataLabels?: boolean;
   }[];
-  categoryKey?: string | ((datum: unknown) => unknown);
-  valueKey?: string | ((datum: unknown) => unknown);
+  categoryKey?: WarBarChartAccessor;
+  valueKey?: WarBarChartAccessor;
+  seriesField?: string | undefined;
+  valueFields?: string[] | undefined;
+  categories?: string[] | undefined;
+  categoryOrder?:
+    | 'data'
+    | 'asc'
+    | 'desc'
+    | 'reverse'
+    | ((a: string, b: string) => number)
+    | undefined;
+  filter?: ((datum: unknown) => boolean) | WarBarChartFilterRule[] | undefined;
+  aggregate?: 'sum' | 'mean' | 'count' | 'min' | 'max' | undefined;
+  nullPolicy?: 'gap' | 'zero' | 'drop';
+  invalidValueMode?: 'gap' | 'zero' | 'throw';
+  sort?: WarBarChartSort | undefined;
+  topN?: WarBarChartTopN | undefined;
+  normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
+  showDataTable?: boolean;
+  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped';
+  aspectRatio?: number | undefined;
+  minHeight?: number | undefined;
+  maxHeight?: number | undefined;
+  padding?: number | WarBarChartPadding | undefined;
+  categoryGapRatio?: number | undefined;
+  outerPaddingRatio?: number | undefined;
+  barPadding?: number | undefined;
+  barOverlap?: number | undefined;
+  barWidth?: number | undefined;
+  barMinWidth?: number | undefined;
+  barMaxWidth?: number | undefined;
+  cornerRadius?: number;
+  cornerRadiusMode?: 'all' | 'end';
+  minBarLength?: number | undefined;
+  zeroValueDisplay?: 'none' | 'line' | 'label';
+  baseline?: number;
+  baselineLine?: WarBarChartBaselineLine | undefined;
+  stackTotals?: boolean;
+  stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
+  collapseEmptySlots?: boolean;
+  hover?: WarBarChartHover | undefined;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selectedKeys?: string[];
+  barLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
+  tableToggle?: boolean;
+  breakpoints?: WarBarChartBreakpoint[] | undefined;
+  compactBelow?: number | undefined;
+  palette?: 'default' | 'status' | 'cool' | 'mono';
+  colorRules?: WarBarChartColorRule[] | undefined;
+  categoryAxis?: WarBarChartCategoryAxis | undefined;
+  valueAxis?: WarBarChartValueAxis | undefined;
   orientation?: 'vertical' | 'horizontal';
   width?: number | undefined;
   height?: number;
@@ -34,7 +112,9 @@ type NativeElement = HTMLElement & {
   valueLabelFormatter?:
     | ((value: number, datum: unknown, seriesLabel: string) => string)
     | undefined;
-  legend?: boolean;
+  dataLabels?: WarBarChartDataLabels | undefined;
+  legend?: boolean | WarBarChartLegend;
+  tooltipOptions?: WarBarChartTooltip | undefined;
   tooltipMode?: 'item' | 'shared' | 'none';
   tooltipFormatter?:
     | ((value: number, seriesLabel: string, datum: unknown) => string)
@@ -58,20 +138,105 @@ type NativeElement = HTMLElement & {
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 
-  template: ` <war-bar-chart #control> </war-bar-chart> `,
+  template: `
+    <war-bar-chart
+      #control
+      (war-series-visibility)="handleonSeriesVisibility($event)"
+      (war-bar-click)="handleonBarClick($event)"
+      (war-bar-dblclick)="handleonBarDblclick($event)"
+      (war-bar-contextmenu)="handleonBarContextmenu($event)"
+      (war-bar-hover-start)="handleonBarHoverStart($event)"
+      (war-bar-hover-end)="handleonBarHoverEnd($event)"
+      (war-selection-change)="handleonSelectionChange($event)"
+      (war-resize)="handleonResize($event)"
+      (war-data-warning)="handleonDataWarning($event)"
+    >
+    </war-bar-chart>
+  `,
 })
 export class WarBarChart {
-  readonly data = input<unknown[]>();
+  readonly data = input<unknown>();
   readonly series = input<
     {
-      key: string | ((datum: unknown) => unknown);
+      key: WarBarChartAccessor;
       label?: string;
       color?: string;
       stack?: string;
+      /** Field of the start value, which makes floating range bars. */
+      lowKey?: WarBarChartAccessor;
+      /** Texture that tells the series apart without color. */
+      pattern?: 'diagonal' | 'dots' | 'horizontal';
+      /** False starts the series hidden. */
+      visible?: boolean;
+      /** Heading under which the legend lists the series. */
+      legendGroup?: string;
+      /** False hides the value labels of this series. */
+      dataLabels?: boolean;
     }[]
   >();
-  readonly categoryKey = input<string | ((datum: unknown) => unknown)>();
-  readonly valueKey = input<string | ((datum: unknown) => unknown)>();
+  readonly categoryKey = input<WarBarChartAccessor>();
+  readonly valueKey = input<WarBarChartAccessor>();
+  readonly seriesField = input<string | undefined>();
+  readonly valueFields = input<string[] | undefined>();
+  readonly categories = input<string[] | undefined>();
+  readonly categoryOrder = input<
+    | 'data'
+    | 'asc'
+    | 'desc'
+    | 'reverse'
+    | ((a: string, b: string) => number)
+    | undefined
+  >();
+  readonly filter = input<
+    ((datum: unknown) => boolean) | WarBarChartFilterRule[] | undefined
+  >();
+  readonly aggregate = input<
+    'sum' | 'mean' | 'count' | 'min' | 'max' | undefined
+  >();
+  readonly nullPolicy = input<'gap' | 'zero' | 'drop'>();
+  readonly invalidValueMode = input<'gap' | 'zero' | 'throw'>();
+  readonly sort = input<WarBarChartSort | undefined>();
+  readonly topN = input<WarBarChartTopN | undefined>();
+  readonly normalizeTo = input<
+    'none' | 'percentOfTotal' | 'percentOfCategory'
+  >();
+  readonly showDataTable = input<boolean>();
+  readonly layout = input<'grouped' | 'stacked' | 'percent' | 'overlapped'>();
+  readonly aspectRatio = input<number | undefined>();
+  readonly minHeight = input<number | undefined>();
+  readonly maxHeight = input<number | undefined>();
+  readonly padding = input<number | WarBarChartPadding | undefined>();
+  readonly categoryGapRatio = input<number | undefined>();
+  readonly outerPaddingRatio = input<number | undefined>();
+  readonly barPadding = input<number | undefined>();
+  readonly barOverlap = input<number | undefined>();
+  readonly barWidth = input<number | undefined>();
+  readonly barMinWidth = input<number | undefined>();
+  readonly barMaxWidth = input<number | undefined>();
+  readonly cornerRadius = input<number>();
+  readonly cornerRadiusMode = input<'all' | 'end'>();
+  readonly minBarLength = input<number | undefined>();
+  readonly zeroValueDisplay = input<'none' | 'line' | 'label'>();
+  readonly baseline = input<number>();
+  readonly baselineLine = input<WarBarChartBaselineLine | undefined>();
+  readonly stackTotals = input<boolean>();
+  readonly stackOrder = input<
+    'none' | 'reverse' | 'ascending' | 'descending'
+  >();
+  readonly collapseEmptySlots = input<boolean>();
+  readonly hover = input<WarBarChartHover | undefined>();
+  readonly selectionMode = input<'none' | 'single' | 'multiple'>();
+  readonly selectedKeys = input<string[]>();
+  readonly barLabelFormatter = input<
+    ((bar: WarBarChartBarEvent) => string) | undefined
+  >();
+  readonly tableToggle = input<boolean>();
+  readonly breakpoints = input<WarBarChartBreakpoint[] | undefined>();
+  readonly compactBelow = input<number | undefined>();
+  readonly palette = input<'default' | 'status' | 'cool' | 'mono'>();
+  readonly colorRules = input<WarBarChartColorRule[] | undefined>();
+  readonly categoryAxis = input<WarBarChartCategoryAxis | undefined>();
+  readonly valueAxis = input<WarBarChartValueAxis | undefined>();
   readonly orientation = input<'vertical' | 'horizontal'>();
   readonly width = input<number | undefined>();
   readonly height = input<number>();
@@ -94,7 +259,9 @@ export class WarBarChart {
   readonly valueLabelFormatter = input<
     ((value: number, datum: unknown, seriesLabel: string) => string) | undefined
   >();
-  readonly legend = input<boolean>();
+  readonly dataLabels = input<WarBarChartDataLabels | undefined>();
+  readonly legend = input<boolean | WarBarChartLegend>();
+  readonly tooltipOptions = input<WarBarChartTooltip | undefined>();
   readonly tooltipMode = input<'item' | 'shared' | 'none'>();
   readonly tooltipFormatter = input<
     ((value: number, seriesLabel: string, datum: unknown) => string) | undefined
@@ -114,6 +281,15 @@ export class WarBarChart {
   readonly noAnimation = input<boolean>();
   readonly label = input<string>();
   readonly description = input<string>();
+  readonly seriesVisibility = output<CustomEvent<unknown>>();
+  readonly barClick = output<CustomEvent<unknown>>();
+  readonly barDblclick = output<CustomEvent<unknown>>();
+  readonly barContextmenu = output<CustomEvent<unknown>>();
+  readonly barHoverStart = output<CustomEvent<unknown>>();
+  readonly barHoverEnd = output<CustomEvent<unknown>>();
+  readonly selectionChange = output<CustomEvent<unknown>>();
+  readonly resize = output<CustomEvent<unknown>>();
+  readonly dataWarning = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -129,6 +305,101 @@ export class WarBarChart {
       if (categoryKey !== undefined) control.categoryKey = categoryKey;
       const valueKey = this.valueKey();
       if (valueKey !== undefined) control.valueKey = valueKey;
+      const seriesField = this.seriesField();
+      if (seriesField !== undefined) control.seriesField = seriesField;
+      const valueFields = this.valueFields();
+      if (valueFields !== undefined) control.valueFields = valueFields;
+      const categories = this.categories();
+      if (categories !== undefined) control.categories = categories;
+      const categoryOrder = this.categoryOrder();
+      if (categoryOrder !== undefined) control.categoryOrder = categoryOrder;
+      const filter = this.filter();
+      if (filter !== undefined) control.filter = filter;
+      const aggregate = this.aggregate();
+      if (aggregate !== undefined) control.aggregate = aggregate;
+      const nullPolicy = this.nullPolicy();
+      if (nullPolicy !== undefined) control.nullPolicy = nullPolicy;
+      const invalidValueMode = this.invalidValueMode();
+      if (invalidValueMode !== undefined)
+        control.invalidValueMode = invalidValueMode;
+      const sort = this.sort();
+      if (sort !== undefined) control.sort = sort;
+      const topN = this.topN();
+      if (topN !== undefined) control.topN = topN;
+      const normalizeTo = this.normalizeTo();
+      if (normalizeTo !== undefined) control.normalizeTo = normalizeTo;
+      const showDataTable = this.showDataTable();
+      if (showDataTable !== undefined) control.showDataTable = showDataTable;
+      const layout = this.layout();
+      if (layout !== undefined) control.layout = layout;
+      const aspectRatio = this.aspectRatio();
+      if (aspectRatio !== undefined) control.aspectRatio = aspectRatio;
+      const minHeight = this.minHeight();
+      if (minHeight !== undefined) control.minHeight = minHeight;
+      const maxHeight = this.maxHeight();
+      if (maxHeight !== undefined) control.maxHeight = maxHeight;
+      const padding = this.padding();
+      if (padding !== undefined) control.padding = padding;
+      const categoryGapRatio = this.categoryGapRatio();
+      if (categoryGapRatio !== undefined)
+        control.categoryGapRatio = categoryGapRatio;
+      const outerPaddingRatio = this.outerPaddingRatio();
+      if (outerPaddingRatio !== undefined)
+        control.outerPaddingRatio = outerPaddingRatio;
+      const barPadding = this.barPadding();
+      if (barPadding !== undefined) control.barPadding = barPadding;
+      const barOverlap = this.barOverlap();
+      if (barOverlap !== undefined) control.barOverlap = barOverlap;
+      const barWidth = this.barWidth();
+      if (barWidth !== undefined) control.barWidth = barWidth;
+      const barMinWidth = this.barMinWidth();
+      if (barMinWidth !== undefined) control.barMinWidth = barMinWidth;
+      const barMaxWidth = this.barMaxWidth();
+      if (barMaxWidth !== undefined) control.barMaxWidth = barMaxWidth;
+      const cornerRadius = this.cornerRadius();
+      if (cornerRadius !== undefined) control.cornerRadius = cornerRadius;
+      const cornerRadiusMode = this.cornerRadiusMode();
+      if (cornerRadiusMode !== undefined)
+        control.cornerRadiusMode = cornerRadiusMode;
+      const minBarLength = this.minBarLength();
+      if (minBarLength !== undefined) control.minBarLength = minBarLength;
+      const zeroValueDisplay = this.zeroValueDisplay();
+      if (zeroValueDisplay !== undefined)
+        control.zeroValueDisplay = zeroValueDisplay;
+      const baseline = this.baseline();
+      if (baseline !== undefined) control.baseline = baseline;
+      const baselineLine = this.baselineLine();
+      if (baselineLine !== undefined) control.baselineLine = baselineLine;
+      const stackTotals = this.stackTotals();
+      if (stackTotals !== undefined) control.stackTotals = stackTotals;
+      const stackOrder = this.stackOrder();
+      if (stackOrder !== undefined) control.stackOrder = stackOrder;
+      const collapseEmptySlots = this.collapseEmptySlots();
+      if (collapseEmptySlots !== undefined)
+        control.collapseEmptySlots = collapseEmptySlots;
+      const hover = this.hover();
+      if (hover !== undefined) control.hover = hover;
+      const selectionMode = this.selectionMode();
+      if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const selectedKeys = this.selectedKeys();
+      if (selectedKeys !== undefined) control.selectedKeys = selectedKeys;
+      const barLabelFormatter = this.barLabelFormatter();
+      if (barLabelFormatter !== undefined)
+        control.barLabelFormatter = barLabelFormatter;
+      const tableToggle = this.tableToggle();
+      if (tableToggle !== undefined) control.tableToggle = tableToggle;
+      const breakpoints = this.breakpoints();
+      if (breakpoints !== undefined) control.breakpoints = breakpoints;
+      const compactBelow = this.compactBelow();
+      if (compactBelow !== undefined) control.compactBelow = compactBelow;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const colorRules = this.colorRules();
+      if (colorRules !== undefined) control.colorRules = colorRules;
+      const categoryAxis = this.categoryAxis();
+      if (categoryAxis !== undefined) control.categoryAxis = categoryAxis;
+      const valueAxis = this.valueAxis();
+      if (valueAxis !== undefined) control.valueAxis = valueAxis;
       const orientation = this.orientation();
       if (orientation !== undefined) control.orientation = orientation;
       const width = this.width();
@@ -160,8 +431,12 @@ export class WarBarChart {
       const valueLabelFormatter = this.valueLabelFormatter();
       if (valueLabelFormatter !== undefined)
         control.valueLabelFormatter = valueLabelFormatter;
+      const dataLabels = this.dataLabels();
+      if (dataLabels !== undefined) control.dataLabels = dataLabels;
       const legend = this.legend();
       if (legend !== undefined) control.legend = legend;
+      const tooltipOptions = this.tooltipOptions();
+      if (tooltipOptions !== undefined) control.tooltipOptions = tooltipOptions;
       const tooltipMode = this.tooltipMode();
       if (tooltipMode !== undefined) control.tooltipMode = tooltipMode;
       const tooltipFormatter = this.tooltipFormatter();
@@ -181,5 +456,59 @@ export class WarBarChart {
       const description = this.description();
       if (description !== undefined) control.description = description;
     });
+  }
+
+  protected handleonSeriesVisibility(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.seriesVisibility.emit(customEvent);
+  }
+
+  protected handleonBarClick(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.barClick.emit(customEvent);
+  }
+
+  protected handleonBarDblclick(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.barDblclick.emit(customEvent);
+  }
+
+  protected handleonBarContextmenu(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.barContextmenu.emit(customEvent);
+  }
+
+  protected handleonBarHoverStart(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.barHoverStart.emit(customEvent);
+  }
+
+  protected handleonBarHoverEnd(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.barHoverEnd.emit(customEvent);
+  }
+
+  protected handleonSelectionChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.selectionChange.emit(customEvent);
+  }
+
+  protected handleonResize(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.resize.emit(customEvent);
+  }
+
+  protected handleonDataWarning(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.dataWarning.emit(customEvent);
   }
 }

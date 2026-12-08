@@ -21,6 +21,50 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? Series { get; set; }
     [Parameter] public JsonElement? CategoryKey { get; set; }
     [Parameter] public JsonElement? ValueKey { get; set; }
+    [Parameter] public string? SeriesField { get; set; }
+    [Parameter] public JsonElement? ValueFields { get; set; }
+    [Parameter] public JsonElement? Categories { get; set; }
+    [Parameter] public JsonElement? CategoryOrder { get; set; }
+    [Parameter] public JsonElement? Filter { get; set; }
+    [Parameter] public string? Aggregate { get; set; }
+    [Parameter] public string? NullPolicy { get; set; }
+    [Parameter] public string? InvalidValueMode { get; set; }
+    [Parameter] public JsonElement? Sort { get; set; }
+    [Parameter] public JsonElement? TopN { get; set; }
+    [Parameter] public string? NormalizeTo { get; set; }
+    [Parameter] public bool? ShowDataTable { get; set; }
+    [Parameter] public string? Layout { get; set; }
+    [Parameter] public JsonElement? AspectRatio { get; set; }
+    [Parameter] public JsonElement? MinHeight { get; set; }
+    [Parameter] public JsonElement? MaxHeight { get; set; }
+    [Parameter] public JsonElement? Padding { get; set; }
+    [Parameter] public JsonElement? CategoryGapRatio { get; set; }
+    [Parameter] public JsonElement? OuterPaddingRatio { get; set; }
+    [Parameter] public JsonElement? BarPadding { get; set; }
+    [Parameter] public JsonElement? BarOverlap { get; set; }
+    [Parameter] public JsonElement? BarWidth { get; set; }
+    [Parameter] public JsonElement? BarMinWidth { get; set; }
+    [Parameter] public JsonElement? BarMaxWidth { get; set; }
+    [Parameter] public double? CornerRadius { get; set; }
+    [Parameter] public string? CornerRadiusMode { get; set; }
+    [Parameter] public JsonElement? MinBarLength { get; set; }
+    [Parameter] public string? ZeroValueDisplay { get; set; }
+    [Parameter] public double? Baseline { get; set; }
+    [Parameter] public JsonElement? BaselineLine { get; set; }
+    [Parameter] public bool? StackTotals { get; set; }
+    [Parameter] public string? StackOrder { get; set; }
+    [Parameter] public bool? CollapseEmptySlots { get; set; }
+    [Parameter] public JsonElement? Hover { get; set; }
+    [Parameter] public string? SelectionMode { get; set; }
+    [Parameter] public JsonElement? SelectedKeys { get; set; }
+    [Parameter] public JsonElement? BarLabelFormatter { get; set; }
+    [Parameter] public bool? TableToggle { get; set; }
+    [Parameter] public JsonElement? Breakpoints { get; set; }
+    [Parameter] public JsonElement? CompactBelow { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public JsonElement? ColorRules { get; set; }
+    [Parameter] public JsonElement? CategoryAxis { get; set; }
+    [Parameter] public JsonElement? ValueAxis { get; set; }
     [Parameter] public string? Orientation { get; set; }
     [Parameter] public JsonElement? Width { get; set; }
     [Parameter] public double? Height { get; set; }
@@ -35,7 +79,9 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public bool? Grid { get; set; }
     [Parameter] public bool? ShowValues { get; set; }
     [Parameter] public JsonElement? ValueLabelFormatter { get; set; }
-    [Parameter] public bool? Legend { get; set; }
+    [Parameter] public JsonElement? DataLabels { get; set; }
+    [Parameter] public JsonElement? Legend { get; set; }
+    [Parameter] public JsonElement? TooltipOptions { get; set; }
     [Parameter] public string? TooltipMode { get; set; }
     [Parameter] public JsonElement? TooltipFormatter { get; set; }
     [Parameter] public JsonElement? TooltipLabelFormatter { get; set; }
@@ -44,11 +90,36 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public bool? NoAnimation { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Description { get; set; }
-
+    [Parameter] public EventCallback<JsonElement> OnSeriesVisibility { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBarClick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBarDblclick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBarContextmenu { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBarHoverStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBarHoverEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDataWarning { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["series-field"] = SeriesField,
+        ["aggregate"] = Aggregate,
+        ["null-policy"] = NullPolicy,
+        ["invalid-value-mode"] = InvalidValueMode,
+        ["normalize"] = NormalizeTo,
+        ["show-data-table"] = ShowDataTable,
+        ["layout"] = Layout,
+        ["corner-radius"] = CornerRadius,
+        ["corner-radius-mode"] = CornerRadiusMode,
+        ["zero-value-display"] = ZeroValueDisplay,
+        ["baseline"] = Baseline,
+        ["stack-totals"] = StackTotals,
+        ["stack-order"] = StackOrder,
+        ["collapse-empty-slots"] = CollapseEmptySlots,
+        ["selection-mode"] = SelectionMode,
+        ["table-toggle"] = TableToggle,
+        ["palette"] = Palette,
         ["orientation"] = Orientation,
         ["height"] = Height,
         ["bar-ratio"] = BarRatio,
@@ -59,7 +130,6 @@ public partial class WarBarChart : IAsyncDisposable
         ["locale"] = Locale,
         ["grid"] = Grid,
         ["show-values"] = ShowValues,
-        ["legend"] = Legend,
         ["tooltip-mode"] = TooltipMode,
         ["color-key"] = ColorKey,
         ["no-animation"] = NoAnimation,
@@ -75,7 +145,15 @@ public partial class WarBarChart : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
-
+                ["war-series-visibility"] = nameof(ReceiveOnSeriesVisibility),
+                ["war-bar-click"] = nameof(ReceiveOnBarClick),
+                ["war-bar-dblclick"] = nameof(ReceiveOnBarDblclick),
+                ["war-bar-contextmenu"] = nameof(ReceiveOnBarContextmenu),
+                ["war-bar-hover-start"] = nameof(ReceiveOnBarHoverStart),
+                ["war-bar-hover-end"] = nameof(ReceiveOnBarHoverEnd),
+                ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
+                ["war-resize"] = nameof(ReceiveOnResize),
+                ["war-data-warning"] = nameof(ReceiveOnDataWarning),
             });
         }
 
@@ -86,6 +164,50 @@ public partial class WarBarChart : IAsyncDisposable
             ["series"] = Series,
             ["categoryKey"] = CategoryKey,
             ["valueKey"] = ValueKey,
+            ["seriesField"] = SeriesField,
+            ["valueFields"] = ValueFields,
+            ["categories"] = Categories,
+            ["categoryOrder"] = CategoryOrder,
+            ["filter"] = Filter,
+            ["aggregate"] = Aggregate,
+            ["nullPolicy"] = NullPolicy,
+            ["invalidValueMode"] = InvalidValueMode,
+            ["sort"] = Sort,
+            ["topN"] = TopN,
+            ["normalizeTo"] = NormalizeTo,
+            ["showDataTable"] = ShowDataTable,
+            ["layout"] = Layout,
+            ["aspectRatio"] = AspectRatio,
+            ["minHeight"] = MinHeight,
+            ["maxHeight"] = MaxHeight,
+            ["padding"] = Padding,
+            ["categoryGapRatio"] = CategoryGapRatio,
+            ["outerPaddingRatio"] = OuterPaddingRatio,
+            ["barPadding"] = BarPadding,
+            ["barOverlap"] = BarOverlap,
+            ["barWidth"] = BarWidth,
+            ["barMinWidth"] = BarMinWidth,
+            ["barMaxWidth"] = BarMaxWidth,
+            ["cornerRadius"] = CornerRadius,
+            ["cornerRadiusMode"] = CornerRadiusMode,
+            ["minBarLength"] = MinBarLength,
+            ["zeroValueDisplay"] = ZeroValueDisplay,
+            ["baseline"] = Baseline,
+            ["baselineLine"] = BaselineLine,
+            ["stackTotals"] = StackTotals,
+            ["stackOrder"] = StackOrder,
+            ["collapseEmptySlots"] = CollapseEmptySlots,
+            ["hover"] = Hover,
+            ["selectionMode"] = SelectionMode,
+            ["selectedKeys"] = SelectedKeys,
+            ["barLabelFormatter"] = BarLabelFormatter,
+            ["tableToggle"] = TableToggle,
+            ["breakpoints"] = Breakpoints,
+            ["compactBelow"] = CompactBelow,
+            ["palette"] = Palette,
+            ["colorRules"] = ColorRules,
+            ["categoryAxis"] = CategoryAxis,
+            ["valueAxis"] = ValueAxis,
             ["orientation"] = Orientation,
             ["width"] = Width,
             ["height"] = Height,
@@ -100,7 +222,9 @@ public partial class WarBarChart : IAsyncDisposable
             ["grid"] = Grid,
             ["showValues"] = ShowValues,
             ["valueLabelFormatter"] = ValueLabelFormatter,
+            ["dataLabels"] = DataLabels,
             ["legend"] = Legend,
+            ["tooltipOptions"] = TooltipOptions,
             ["tooltipMode"] = TooltipMode,
             ["tooltipFormatter"] = TooltipFormatter,
             ["tooltipLabelFormatter"] = TooltipLabelFormatter,
@@ -112,7 +236,59 @@ public partial class WarBarChart : IAsyncDisposable
         });
     }
 
+    [JSInvokable]
+    public async Task ReceiveOnSeriesVisibility(JsonElement detail)
+    {
+        await OnSeriesVisibility.InvokeAsync(detail);
+    }
 
+    [JSInvokable]
+    public async Task ReceiveOnBarClick(JsonElement detail)
+    {
+        await OnBarClick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBarDblclick(JsonElement detail)
+    {
+        await OnBarDblclick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBarContextmenu(JsonElement detail)
+    {
+        await OnBarContextmenu.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBarHoverStart(JsonElement detail)
+    {
+        await OnBarHoverStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBarHoverEnd(JsonElement detail)
+    {
+        await OnBarHoverEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectionChange(JsonElement detail)
+    {
+        await OnSelectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnResize(JsonElement detail)
+    {
+        await OnResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDataWarning(JsonElement detail)
+    {
+        await OnDataWarning.InvokeAsync(detail);
+    }
 
     public async ValueTask DisposeAsync()
     {
