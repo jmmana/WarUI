@@ -546,8 +546,10 @@ export abstract class SelectActions extends SelectRender {
       if (!this.keepSelectedOnly) this.selectedOnly = false;
       return;
     }
-    if (this.keptDraft && this.draft) this.draft = this.keptDraft;
+    const kept = this.keptDraft;
     this.keptDraft = undefined;
+    if (!kept || !this.draft) return;
+    this.draft = kept;
     this.computeView();
   }
 

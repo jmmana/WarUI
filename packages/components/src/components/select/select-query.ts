@@ -199,10 +199,13 @@ export abstract class SelectQuery extends SelectOrder {
     this.items = this.applyAvailability(
       this.sorted(all, collectItems(all, this)),
     );
-    if (this.multiple)
+    if (this.multiple) {
+      // A lookup table keeps thousands of chosen values fast.
+      const byValue = new Map(this.items.map((item) => [item.value, item]));
       this.known = this.list
-        .map((value) => this.itemOf(value))
+        .map((value) => byValue.get(value) ?? this.itemOf(value))
         .filter((item): item is Item => Boolean(item));
+    }
     if (this.resolved !== undefined) {
       const [item] = collectItems([this.resolved], this);
       if (item) this.remembered = item;
