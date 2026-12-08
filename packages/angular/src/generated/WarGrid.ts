@@ -19,11 +19,13 @@ import type {
   WarGridErrorDetail,
   WarGridFilterChangeDetail,
   WarGridFilterModel,
+  WarGridFilterOptions,
   WarGridGroupChangeDetail,
   WarGridGroupExpandChangeDetail,
   WarGridGroupingOptions,
   WarGridOptions,
   WarGridPageChangeDetail,
+  WarGridPaginationOptions,
   WarGridRow,
   WarGridSelectionChangeDetail,
   WarGridSortChangeDetail,
@@ -44,6 +46,8 @@ type NativeElement = HTMLElement & {
   rowHeight?: number | undefined;
   pageSize?: number | undefined;
   pageIndex?: number;
+  pagination?: WarGridPaginationOptions | undefined;
+  filters?: WarGridFilterOptions | undefined;
   filterable?: boolean;
   filterModel?: WarGridFilterModel;
   quickFilter?: string;
@@ -89,6 +93,8 @@ export class WarGrid {
   readonly rowHeight = input<number | undefined>();
   readonly pageSize = input<number | undefined>();
   readonly pageIndex = input<number>();
+  readonly pagination = input<WarGridPaginationOptions | undefined>();
+  readonly filters = input<WarGridFilterOptions | undefined>();
   readonly filterable = input<boolean>();
   readonly filterModel = input<WarGridFilterModel>();
   readonly quickFilter = input<string>();
@@ -141,6 +147,10 @@ export class WarGrid {
       if (pageSize !== undefined) control.pageSize = pageSize;
       const pageIndex = this.pageIndex();
       if (pageIndex !== undefined) control.pageIndex = pageIndex;
+      const pagination = this.pagination();
+      if (pagination !== undefined) control.pagination = pagination;
+      const filters = this.filters();
+      if (filters !== undefined) control.filters = filters;
       const filterable = this.filterable();
       if (filterable !== undefined) control.filterable = filterable;
       const filterModel = this.filterModel();

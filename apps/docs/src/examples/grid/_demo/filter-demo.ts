@@ -62,7 +62,9 @@ export function mountFilterDemo(
     props: {
       filters: {
         ...options,
-        onChange: (state: Parameters<NonNullable<typeof options.onChange>>[0]) => {
+        onChange: (
+          state: Parameters<NonNullable<typeof options.onChange>>[0],
+        ) => {
           redraw();
           options.onChange?.(state);
         },

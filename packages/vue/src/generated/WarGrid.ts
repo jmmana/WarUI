@@ -10,11 +10,13 @@ import type {
   WarGridErrorDetail,
   WarGridFilterChangeDetail,
   WarGridFilterModel,
+  WarGridFilterOptions,
   WarGridGroupChangeDetail,
   WarGridGroupExpandChangeDetail,
   WarGridGroupingOptions,
   WarGridOptions,
   WarGridPageChangeDetail,
+  WarGridPaginationOptions,
   WarGridRow,
   WarGridSelectionChangeDetail,
   WarGridSortChangeDetail,
@@ -42,6 +44,8 @@ type NativeElement = HTMLElement & {
   rowHeight?: number | undefined;
   pageSize?: number | undefined;
   pageIndex?: number;
+  pagination?: WarGridPaginationOptions | undefined;
+  filters?: WarGridFilterOptions | undefined;
   filterable?: boolean;
   filterModel?: WarGridFilterModel;
   quickFilter?: string;
@@ -77,6 +81,12 @@ export const WarGrid = defineComponent({
     rowHeight: { type: null as unknown as PropType<number | undefined> },
     pageSize: { type: null as unknown as PropType<number | undefined> },
     pageIndex: Number,
+    pagination: {
+      type: null as unknown as PropType<WarGridPaginationOptions | undefined>,
+    },
+    filters: {
+      type: null as unknown as PropType<WarGridFilterOptions | undefined>,
+    },
     filterable: { type: Boolean, default: undefined },
     filterModel: { type: null as unknown as PropType<WarGridFilterModel> },
     quickFilter: String,
@@ -137,6 +147,8 @@ export const WarGrid = defineComponent({
         if (props.rowHeight !== undefined) node.rowHeight = props.rowHeight;
         if (props.pageSize !== undefined) node.pageSize = props.pageSize;
         if (props.pageIndex !== undefined) node.pageIndex = props.pageIndex;
+        if (props.pagination !== undefined) node.pagination = props.pagination;
+        if (props.filters !== undefined) node.filters = props.filters;
         if (props.filterable !== undefined) node.filterable = props.filterable;
         if (props.filterModel !== undefined)
           node.filterModel = props.filterModel;
