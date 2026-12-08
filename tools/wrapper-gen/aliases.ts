@@ -15,6 +15,7 @@ export const typeAliases: Readonly<Record<string, string>> = {
   WarAccordionItemIconPosition: "'start' | 'end'",
   WarAccordionItemIndicatorPosition: "'start' | 'end' | 'none'",
   WarAccordionItemFooterAlign: "'start' | 'center' | 'end' | 'space-between'",
+  WarGridSelectionMode: "'none' | 'single' | 'multiple'",
   WarTone: "'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'",
   WarAppearance: "'filled' | 'outlined' | 'soft'",
   WarSize: "'xs' | 'sm' | 'md' | 'lg' | 'xl'",

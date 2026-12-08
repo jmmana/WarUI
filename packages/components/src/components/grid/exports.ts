@@ -1,6 +1,8 @@
 export {
   WarGrid,
+  type WarGridActiveCellChangeDetail,
   type WarGridApi,
+  type WarGridErrorDetail,
   type WarGridCellClickDetail,
   type WarGridCellEditDetail,
   type WarGridColumn,

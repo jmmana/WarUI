@@ -67,7 +67,12 @@ export function renderBlazor(element: ElementModel): {
   const properties = element.properties.map((property) => ({
     ...property,
     parameter: pascal(property.name),
-    type: cs(property.type),
+    // The grid's optional numbers stay typed; other wrappers keep their shipped types.
+    type: cs(
+      name === 'WarGrid'
+        ? property.type.replace(/\s*\|\s*undefined$/, '')
+        : property.type,
+    ),
   }));
   const events = element.events.map((event) => ({
     ...event,

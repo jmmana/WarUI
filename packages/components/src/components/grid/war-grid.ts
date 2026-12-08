@@ -11,6 +11,8 @@ import {
 } from '@warlockcode/warui-core';
 
 export type {
+  WarGridActiveCellChangeDetail,
+  WarGridErrorDetail,
   WarGridCellClickDetail,
   WarGridCellEditDetail,
   WarGridColumn,
@@ -59,6 +61,8 @@ const WarGridBase = getWarGridClass();
  * @fires {CustomEvent<WarGridFilterChangeDetail>} war-filter-change - A column filter or the quick filter changed.
  * @fires {CustomEvent<WarGridPageChangeDetail>} war-page-change - Another page is shown.
  * @fires {CustomEvent<WarGridCellEditDetail>} war-cell-edit - An inline edit was committed.
+ * @fires {CustomEvent<WarGridActiveCellChangeDetail>} war-active-cell-change - The focused cell moved.
+ * @fires {CustomEvent<WarGridErrorDetail>} war-error - The grid could not be built.
  * @cssprop --war-grid-bg - Background of the grid.
  * @cssprop --war-grid-fg - Text color.
  * @cssprop --war-grid-header-bg - Background of the header.

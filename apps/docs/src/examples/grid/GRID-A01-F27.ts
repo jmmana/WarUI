@@ -43,33 +43,31 @@ ${shared}
 </script>
 
 <template>
-  <KeepAlive>
-    <WarGrid :rows="rows" :columns="columns" :get-row-id="(row) => row.id"
-      :sort="sort" :page-size="pageSize" :selection-mode="selectionMode"
-      label="People" @view-change="onView" />
-  </KeepAlive>
+  <!-- A wrapper of <war-grid>: its properties are props, its events emits. -->
+  <WarGrid :columns="columns" :row-data="rows" :page-size="pageSize"
+    :selection-mode="selectionMode" label="People" @sort-change="onSort" />
 </template>`,
   angular: `import { Component, signal } from '@angular/core';
 import { WarGridModule } from '@warlockcode/warui-angular';
 
+// A wrapper of <war-grid>: its properties are inputs, its events outputs.
 @Component({
   imports: [WarGridModule],
-  template: \`<war-grid-view-angular [rows]="rows" [columns]="columns" [getRowId]="getRowId"
-    [sort]="sort()" [pageSize]="pageSize()" selectionMode="single" label="People" />\`,
+  template: \`<war-grid-angular [columns]="columns" [rowData]="rows"
+    [pageSize]="pageSize()" selectionMode="single" label="People" />\`,
 })
 export class People {
-  sort = signal([{ columnId: 'age', direction: 'desc' }]);
   pageSize = signal(3);
 }`,
-  blazor:
-    '// Blazor uses the <war-grid-view> custom element through JavaScript interop.\n<war-grid-view label="People" page-size="3"></war-grid-view>',
+  blazor: `@using WarUI.Blazor.Generated
+
+<WarGrid Columns="columns" RowData="rows" PageSize="3" SelectionMode="single"
+    Label="People" OnSelectionChange="Selected" />`,
 };
 
 const FRAMEWORKS = [
   ['web-component', 'Web Component'],
   ['react', 'React'],
-  ['vue', 'Vue'],
-  ['angular', 'Angular'],
 ] as const;
 
 type Props = GridAdapterProps<GridConformanceRow>;
@@ -83,7 +81,7 @@ export default {
   featureId: 'GRID-A01-F27',
   title: 'Thin framework adapters over one core',
   description:
-    'The Web Component, React, Vue and Angular adapters only map framework props to one shared kernel, which owns the core, the option diffing and the ARIA grid view.',
+    'The <war-grid-view> element and the React useWarGrid hook only map props to one shared kernel, which owns the core, the option diffing and the ARIA grid view. The Vue, Angular, React and Blazor WarGrid components wrap <war-grid> itself.',
   expectedBehavior:
     'All tabs show identical state for identical inputs. The conformance scenario reports pass per adapter. Changing a prop updates the core with one minimal patch.',
   status: 'experimental',
@@ -106,13 +104,15 @@ export default {
       kind: 'Component',
       name: 'WarGrid',
       type: 'component',
-      description: 'Vue binding: keep-alive keeps the core.',
+      description:
+        'Vue wrapper of <war-grid>: keep-alive keeps sorting and selection.',
     },
     {
       kind: 'Module',
       name: 'WarGridModule',
       type: 'NgModule',
-      description: 'Angular binding: works with zone-less change detection.',
+      description:
+        'Angular wrapper of <war-grid> (war-grid-angular): works with zone-less change detection.',
     },
     {
       kind: 'Element',

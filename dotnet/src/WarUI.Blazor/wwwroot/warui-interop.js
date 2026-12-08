@@ -1,6 +1,7 @@
 import './warui.mjs';
 
 const subscriptions = new WeakMap();
+const assigned = new WeakMap();
 
 export function attach(element, receiver, events, models = {}) {
   detach(element);
@@ -27,13 +28,24 @@ export function detach(element) {
     element.removeEventListener(name, listener);
   }
   subscriptions.delete(element);
+  assigned.delete(element);
 }
 
 export function setProperties(element, properties) {
   const apply = () => {
     if (!subscriptions.has(element)) return;
+    const last = assigned.get(element) ?? {};
+    assigned.set(element, last);
     for (const [name, value] of Object.entries(properties)) {
-      if (value !== null) element[name] = value;
+      if (value === null) continue;
+      // Every render sends fresh copies of arrays and objects: assigning an
+      // unchanged one would reset what the user did in the element.
+      if (typeof value === 'object') {
+        const json = JSON.stringify(value);
+        if (last[name] === json) continue;
+        last[name] = json;
+      }
+      element[name] = value;
     }
   };
 
