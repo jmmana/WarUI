@@ -21,6 +21,18 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? Series { get; set; }
     [Parameter] public JsonElement? CategoryKey { get; set; }
     [Parameter] public JsonElement? ValueKey { get; set; }
+    [Parameter] public string? SeriesField { get; set; }
+    [Parameter] public JsonElement? ValueFields { get; set; }
+    [Parameter] public JsonElement? Categories { get; set; }
+    [Parameter] public JsonElement? CategoryOrder { get; set; }
+    [Parameter] public JsonElement? Filter { get; set; }
+    [Parameter] public string? Aggregate { get; set; }
+    [Parameter] public string? NullPolicy { get; set; }
+    [Parameter] public string? InvalidValueMode { get; set; }
+    [Parameter] public JsonElement? Sort { get; set; }
+    [Parameter] public JsonElement? TopN { get; set; }
+    [Parameter] public string? NormalizeTo { get; set; }
+    [Parameter] public bool? ShowDataTable { get; set; }
     [Parameter] public string? Orientation { get; set; }
     [Parameter] public JsonElement? Width { get; set; }
     [Parameter] public double? Height { get; set; }
@@ -44,11 +56,17 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public bool? NoAnimation { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Description { get; set; }
-
+    [Parameter] public EventCallback<JsonElement> OnDataWarning { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["series-field"] = SeriesField,
+        ["aggregate"] = Aggregate,
+        ["null-policy"] = NullPolicy,
+        ["invalid-value-mode"] = InvalidValueMode,
+        ["normalize"] = NormalizeTo,
+        ["show-data-table"] = ShowDataTable,
         ["orientation"] = Orientation,
         ["height"] = Height,
         ["bar-ratio"] = BarRatio,
@@ -75,7 +93,7 @@ public partial class WarBarChart : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
-
+                ["war-data-warning"] = nameof(ReceiveOnDataWarning),
             });
         }
 
@@ -86,6 +104,18 @@ public partial class WarBarChart : IAsyncDisposable
             ["series"] = Series,
             ["categoryKey"] = CategoryKey,
             ["valueKey"] = ValueKey,
+            ["seriesField"] = SeriesField,
+            ["valueFields"] = ValueFields,
+            ["categories"] = Categories,
+            ["categoryOrder"] = CategoryOrder,
+            ["filter"] = Filter,
+            ["aggregate"] = Aggregate,
+            ["nullPolicy"] = NullPolicy,
+            ["invalidValueMode"] = InvalidValueMode,
+            ["sort"] = Sort,
+            ["topN"] = TopN,
+            ["normalizeTo"] = NormalizeTo,
+            ["showDataTable"] = ShowDataTable,
             ["orientation"] = Orientation,
             ["width"] = Width,
             ["height"] = Height,
@@ -112,7 +142,11 @@ public partial class WarBarChart : IAsyncDisposable
         });
     }
 
-
+    [JSInvokable]
+    public async Task ReceiveOnDataWarning(JsonElement detail)
+    {
+        await OnDataWarning.InvokeAsync(detail);
+    }
 
     public async ValueTask DisposeAsync()
     {

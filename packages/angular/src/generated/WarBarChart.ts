@@ -5,19 +5,44 @@ import {
   ElementRef,
   effect,
   input,
+  output,
   viewChild,
 } from '@angular/core';
+import type {
+  WarBarChartAccessor,
+  WarBarChartFilterRule,
+  WarBarChartSort,
+  WarBarChartTopN,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  data?: unknown[];
+  data?: unknown;
   series?: {
-    key: string | ((datum: unknown) => unknown);
+    key: WarBarChartAccessor;
     label?: string;
     color?: string;
     stack?: string;
   }[];
-  categoryKey?: string | ((datum: unknown) => unknown);
-  valueKey?: string | ((datum: unknown) => unknown);
+  categoryKey?: WarBarChartAccessor;
+  valueKey?: WarBarChartAccessor;
+  seriesField?: string | undefined;
+  valueFields?: string[] | undefined;
+  categories?: string[] | undefined;
+  categoryOrder?:
+    | 'data'
+    | 'asc'
+    | 'desc'
+    | 'reverse'
+    | ((a: string, b: string) => number)
+    | undefined;
+  filter?: ((datum: unknown) => boolean) | WarBarChartFilterRule[] | undefined;
+  aggregate?: 'sum' | 'mean' | 'count' | 'min' | 'max' | undefined;
+  nullPolicy?: 'gap' | 'zero' | 'drop';
+  invalidValueMode?: 'gap' | 'zero' | 'throw';
+  sort?: WarBarChartSort | undefined;
+  topN?: WarBarChartTopN | undefined;
+  normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
+  showDataTable?: boolean;
   orientation?: 'vertical' | 'horizontal';
   width?: number | undefined;
   height?: number;
@@ -58,20 +83,48 @@ type NativeElement = HTMLElement & {
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 
-  template: ` <war-bar-chart #control> </war-bar-chart> `,
+  template: `
+    <war-bar-chart #control (war-data-warning)="handleonDataWarning($event)">
+    </war-bar-chart>
+  `,
 })
 export class WarBarChart {
-  readonly data = input<unknown[]>();
+  readonly data = input<unknown>();
   readonly series = input<
     {
-      key: string | ((datum: unknown) => unknown);
+      key: WarBarChartAccessor;
       label?: string;
       color?: string;
       stack?: string;
     }[]
   >();
-  readonly categoryKey = input<string | ((datum: unknown) => unknown)>();
-  readonly valueKey = input<string | ((datum: unknown) => unknown)>();
+  readonly categoryKey = input<WarBarChartAccessor>();
+  readonly valueKey = input<WarBarChartAccessor>();
+  readonly seriesField = input<string | undefined>();
+  readonly valueFields = input<string[] | undefined>();
+  readonly categories = input<string[] | undefined>();
+  readonly categoryOrder = input<
+    | 'data'
+    | 'asc'
+    | 'desc'
+    | 'reverse'
+    | ((a: string, b: string) => number)
+    | undefined
+  >();
+  readonly filter = input<
+    ((datum: unknown) => boolean) | WarBarChartFilterRule[] | undefined
+  >();
+  readonly aggregate = input<
+    'sum' | 'mean' | 'count' | 'min' | 'max' | undefined
+  >();
+  readonly nullPolicy = input<'gap' | 'zero' | 'drop'>();
+  readonly invalidValueMode = input<'gap' | 'zero' | 'throw'>();
+  readonly sort = input<WarBarChartSort | undefined>();
+  readonly topN = input<WarBarChartTopN | undefined>();
+  readonly normalizeTo = input<
+    'none' | 'percentOfTotal' | 'percentOfCategory'
+  >();
+  readonly showDataTable = input<boolean>();
   readonly orientation = input<'vertical' | 'horizontal'>();
   readonly width = input<number | undefined>();
   readonly height = input<number>();
@@ -114,6 +167,7 @@ export class WarBarChart {
   readonly noAnimation = input<boolean>();
   readonly label = input<string>();
   readonly description = input<string>();
+  readonly dataWarning = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -129,6 +183,31 @@ export class WarBarChart {
       if (categoryKey !== undefined) control.categoryKey = categoryKey;
       const valueKey = this.valueKey();
       if (valueKey !== undefined) control.valueKey = valueKey;
+      const seriesField = this.seriesField();
+      if (seriesField !== undefined) control.seriesField = seriesField;
+      const valueFields = this.valueFields();
+      if (valueFields !== undefined) control.valueFields = valueFields;
+      const categories = this.categories();
+      if (categories !== undefined) control.categories = categories;
+      const categoryOrder = this.categoryOrder();
+      if (categoryOrder !== undefined) control.categoryOrder = categoryOrder;
+      const filter = this.filter();
+      if (filter !== undefined) control.filter = filter;
+      const aggregate = this.aggregate();
+      if (aggregate !== undefined) control.aggregate = aggregate;
+      const nullPolicy = this.nullPolicy();
+      if (nullPolicy !== undefined) control.nullPolicy = nullPolicy;
+      const invalidValueMode = this.invalidValueMode();
+      if (invalidValueMode !== undefined)
+        control.invalidValueMode = invalidValueMode;
+      const sort = this.sort();
+      if (sort !== undefined) control.sort = sort;
+      const topN = this.topN();
+      if (topN !== undefined) control.topN = topN;
+      const normalizeTo = this.normalizeTo();
+      if (normalizeTo !== undefined) control.normalizeTo = normalizeTo;
+      const showDataTable = this.showDataTable();
+      if (showDataTable !== undefined) control.showDataTable = showDataTable;
       const orientation = this.orientation();
       if (orientation !== undefined) control.orientation = orientation;
       const width = this.width();
@@ -181,5 +260,11 @@ export class WarBarChart {
       const description = this.description();
       if (description !== undefined) control.description = description;
     });
+  }
+
+  protected handleonDataWarning(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.dataWarning.emit(customEvent);
   }
 }

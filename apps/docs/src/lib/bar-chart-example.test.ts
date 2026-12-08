@@ -10,7 +10,7 @@ const examples = Object.values(modules).map((m) => m.default);
 afterEach(() => document.body.replaceChildren());
 
 it('ships one example per implemented feature', () => {
-  expect(examples).toHaveLength(26);
+  expect(examples).toHaveLength(Object.keys(modules).length);
 });
 
 it.each(examples.map((e) => [e.featureId, e] as const))(

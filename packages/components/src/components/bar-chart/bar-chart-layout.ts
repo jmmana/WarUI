@@ -11,12 +11,12 @@ export interface BarShape {
   height: number;
 }
 
-type Accessor = string | ((datum: unknown) => unknown);
+type Accessor = string | number | ((datum: unknown) => unknown);
 
 /** Reads a dot path or applies a function to a datum. */
 export function readPath(datum: unknown, accessor: Accessor): unknown {
   if (typeof accessor === 'function') return accessor(datum);
-  return accessor
+  return String(accessor)
     .split('.')
     .reduce<unknown>(
       (value, key) => (value as Record<string, unknown> | undefined)?.[key],

@@ -9,7 +9,15 @@ import {
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { processData } from './bar-chart-data.js';
 import { barLayout, readPath, type BarShape } from './bar-chart-layout.js';
+import type {
+  WarBarChartAccessor,
+  WarBarChartFilterRule,
+  WarBarChartRow,
+  WarBarChartSort,
+  WarBarChartTopN,
+} from './bar-chart-types.js';
 
 const PALETTE = [
   'primary',
@@ -22,10 +30,10 @@ const PALETTE = [
 let nextId = 0;
 
 const json = {
-  fromAttribute(value: string | null): unknown[] {
+  fromAttribute(value: string | null): unknown {
     try {
       const parsed: unknown = JSON.parse(value ?? '[]');
-      return Array.isArray(parsed) ? parsed : [];
+      return typeof parsed === 'object' && parsed ? parsed : [];
     } catch {
       return [];
     }
@@ -35,7 +43,7 @@ const json = {
 /**
  * Bar and column chart drawn as SVG, with no chart library.
  * @tag war-bar-chart
- * @attr {string} data - JSON array of data objects; the `data` property takes the array itself.
+ * @attr {string} data - JSON rows, `{category: value}` map or column arrays; the property also takes a `Map`.
  * @attr {string} series - JSON array of `{key, label, color, stack}`.
  * @attr {string} category-key - Field path of the category. Default `category`.
  * @attr {string} value-key - Field path of the value when `series` is empty. Default `value`.
@@ -56,6 +64,13 @@ const json = {
  * @attr {boolean} no-animation - Disable every animation and transition.
  * @attr {string} label - Accessible name of the chart.
  * @attr {string} description - Accessible description of the chart.
+ * @attr {string} series-field - Field naming the series in long-format data.
+ * @attr {string} aggregate - Combine records of one category: `sum`, `mean`, `count`, `min`, `max`.
+ * @attr {string} null-policy - `gap`, `zero` or `drop`.
+ * @attr {string} normalize - `percentOfTotal` or `percentOfCategory`.
+ * @attr {boolean} show-data-table - Show the processed data as a table under the chart.
+ * @fires war-data-warning - Values that are not numbers; detail has `warnings`.
+ * @csspart data-table - The visible data table.
  * @csspart svg - The drawing.
  * @csspart bar - One bar.
  * @csspart grid-line - One grid line.
@@ -76,6 +91,18 @@ export class WarBarChart extends WarElement {
     height: { type: Number },
     barRatio: { type: Number, attribute: 'bar-ratio' },
     stacked: { type: Boolean },
+    seriesField: { attribute: 'series-field' },
+    valueFields: { attribute: false },
+    categories: { attribute: false },
+    categoryOrder: { attribute: 'category-order' },
+    filter: { attribute: false },
+    aggregate: {},
+    nullPolicy: { attribute: 'null-policy' },
+    invalidValueMode: { attribute: 'invalid-value-mode' },
+    sort: { attribute: false },
+    topN: { attribute: false },
+    normalizeTo: { attribute: 'normalize' },
+    showDataTable: { type: Boolean, attribute: 'show-data-table' },
     categoryFormatter: { attribute: false },
     valueTickFormatter: { attribute: false },
     tickCount: { type: Number, attribute: 'tick-count' },
@@ -196,6 +223,20 @@ export class WarBarChart extends WarElement {
         align-items: center;
         gap: 0.375rem;
       }
+      table {
+        width: 100%;
+        margin-top: 0.5rem;
+        border-collapse: collapse;
+        text-align: end;
+      }
+      th,
+      td {
+        padding: 0.25rem 0.5rem;
+        border-bottom: 1px solid var(--war-color-border-subtle);
+      }
+      th:first-child {
+        text-align: start;
+      }
       .sr {
         position: absolute;
         width: 1px;
@@ -212,19 +253,50 @@ export class WarBarChart extends WarElement {
     `,
   ];
 
-  /** Data objects, one per category. */
-  declare data: unknown[];
+  /** Rows, a `{category: value}` map, a `Map` or an object of column arrays. */
+  declare data: unknown;
   /** Series to draw; empty draws the single `valueKey` series. */
   declare series: {
-    key: string | ((datum: unknown) => unknown);
+    key: WarBarChartAccessor;
     label?: string;
     color?: string;
     stack?: string;
   }[];
   /** Field path or function that gives the category of a datum. */
-  declare categoryKey: string | ((datum: unknown) => unknown);
+  declare categoryKey: WarBarChartAccessor;
   /** Field path or function that gives the value when `series` is empty. */
-  declare valueKey: string | ((datum: unknown) => unknown);
+  declare valueKey: WarBarChartAccessor;
+  /** Field that names the series of each long-format record. */
+  declare seriesField: string | undefined;
+  /** Wide-format value columns, one series each. */
+  declare valueFields: string[] | undefined;
+  /** Category domain: order of the bands, including empty ones. */
+  declare categories: string[] | undefined;
+  /** Order of the categories. */
+  declare categoryOrder:
+    | 'data'
+    | 'asc'
+    | 'desc'
+    | 'reverse'
+    | ((a: string, b: string) => number)
+    | undefined;
+  /** Predicate or rules that every record must satisfy. */
+  declare filter:
+    ((datum: unknown) => boolean) | WarBarChartFilterRule[] | undefined;
+  /** Combines the records that share a category. */
+  declare aggregate: 'sum' | 'mean' | 'count' | 'min' | 'max' | undefined;
+  /** What a missing value does. */
+  declare nullPolicy: 'gap' | 'zero' | 'drop';
+  /** What a value that is not a number does. */
+  declare invalidValueMode: 'gap' | 'zero' | 'throw';
+  /** Sorts the categories. */
+  declare sort: WarBarChartSort | undefined;
+  /** Keeps the largest categories and groups the rest. */
+  declare topN: WarBarChartTopN | undefined;
+  /** Shows shares instead of raw values. */
+  declare normalizeTo: 'none' | 'percentOfTotal' | 'percentOfCategory';
+  /** Show the processed data as a table. */
+  declare showDataTable: boolean;
   /** Direction of the bars. */
   declare orientation: 'vertical' | 'horizontal';
   /** Fixed width in pixels. */
@@ -289,6 +361,10 @@ export class WarBarChart extends WarElement {
 
   private readonly uid = `war-bar-chart-${++nextId}`;
   private shapes: BarShape[] = [];
+  private rows: WarBarChartRow[] = [];
+  private items: WarBarChart['series'] = [];
+  private warnings: unknown[] = [];
+  private warned = '';
   private observer: ResizeObserver | undefined;
 
   constructor() {
@@ -296,6 +372,10 @@ export class WarBarChart extends WarElement {
     this.data = [];
     this.series = [];
     this.categoryKey = 'category';
+    this.nullPolicy = 'gap';
+    this.invalidValueMode = 'gap';
+    this.normalizeTo = 'none';
+    this.showDataTable = false;
     this.valueKey = 'value';
     this.orientation = 'vertical';
     this.height = 300;
@@ -329,12 +409,47 @@ export class WarBarChart extends WarElement {
     super.disconnectedCallback();
   }
 
+  /** Rows after filtering, grouping, sorting and normalising. */
+  getProcessedData(): WarBarChartRow[] {
+    return this.process().rows;
+  }
+
+  private process() {
+    return processData({
+      data: this.data,
+      categoryKey: this.categoryKey,
+      valueKey: this.valueKey,
+      series: this.series ?? [],
+      seriesField: this.seriesField,
+      valueFields: this.valueFields,
+      categories: this.categories,
+      categoryOrder: this.categoryOrder,
+      filter: this.filter,
+      aggregate: this.aggregate,
+      nullPolicy: this.nullPolicy,
+      invalidValueMode: this.invalidValueMode,
+      sort: this.sort,
+      topN: this.topN,
+      normalize: this.normalizeTo,
+    });
+  }
+
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('data') || changed.has('series')) this.hovered = undefined;
+    const { rows, series, warnings } = this.process();
+    this.rows = rows;
+    this.items = series;
+    this.warnings = warnings;
   }
 
   /** Moves the tooltip under the bar top when it does not fit above it. */
   protected override updated(): void {
+    const warned = JSON.stringify(this.warnings);
+    if (warned !== this.warned) {
+      this.warned = warned;
+      if (this.warnings.length)
+        this.emit('data-warning', { warnings: this.warnings });
+    }
     const tip = this.renderRoot.querySelector<HTMLElement>('.tooltip');
     tip?.classList.toggle(
       'below',
@@ -343,10 +458,11 @@ export class WarBarChart extends WarElement {
   }
 
   private format(value: number): string {
+    const normalized = this.normalizeTo !== 'none';
     const options: Intl.NumberFormatOptions =
-      this.numberFormat === 'compact'
+      this.numberFormat === 'compact' && !normalized
         ? { notation: 'compact' }
-        : this.numberFormat === 'percent'
+        : this.numberFormat === 'percent' || normalized
           ? { style: 'percent', maximumFractionDigits: 1 }
           : this.numberFormat === 'currency'
             ? { style: 'currency', currency: this.currency }
@@ -357,9 +473,7 @@ export class WarBarChart extends WarElement {
   }
 
   private get seriesList(): WarBarChart['series'] {
-    return this.series?.length
-      ? this.series
-      : [{ key: this.valueKey, label: 'Value' }];
+    return this.items;
   }
 
   private seriesLabel(index: number): string {
@@ -390,10 +504,7 @@ export class WarBarChart extends WarElement {
   }
 
   private rawCategory(index: number): string {
-    const value = readPath(this.data[index], this.categoryKey);
-    return typeof value === 'string' || typeof value === 'number'
-      ? `${value}`
-      : '';
+    return this.rows[index]?.category ?? '';
   }
 
   private categoryText(index: number): string {
@@ -421,7 +532,7 @@ export class WarBarChart extends WarElement {
     const describe = (shape: BarShape) =>
       `${this.format(shape.value)} (${this.categoryText(shape.category)}, ${this.seriesLabel(shape.series)})`;
     const names = this.seriesList.map((_, i) => this.seriesLabel(i)).join(', ');
-    return `${this.stacked ? 'Stacked' : 'Grouped'} ${this.orientation} bar chart. ${this.data.length} categories. Series: ${names}. Highest ${describe(byValue.at(-1)!)}. Lowest ${describe(byValue[0]!)}.`;
+    return `${this.stacked ? 'Stacked' : 'Grouped'} ${this.orientation} bar chart. ${this.rows.length} categories. Series: ${names}. Highest ${describe(byValue.at(-1)!)}. Lowest ${describe(byValue[0]!)}.`;
   }
 
   private onKeydown(event: KeyboardEvent, shape: BarShape): void {
@@ -451,7 +562,7 @@ export class WarBarChart extends WarElement {
       while (
         !next &&
         category >= 0 &&
-        category < this.data.length &&
+        category < this.rows.length &&
         series >= 0 &&
         series < this.seriesList.length
       ) {
@@ -499,6 +610,33 @@ export class WarBarChart extends WarElement {
     </div>`;
   }
 
+  private renderTable() {
+    return html`<table part="data-table">
+      <caption>
+        ${this.label}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Category</th>
+          ${this.seriesList.map(
+            (_, i) => html`<th scope="col">${this.seriesLabel(i)}</th>`,
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        ${this.rows.map(
+          (row, i) =>
+            html`<tr>
+              <th scope="row">${this.categoryText(i)}</th>
+              ${row.values.map(
+                (v) => html`<td>${v === null ? '–' : this.format(v)}</td>`,
+              )}
+            </tr>`,
+        )}
+      </tbody>
+    </table>`;
+  }
+
   override render() {
     const width = this.width || this.measured || 600;
     const height = this.height || 300;
@@ -506,8 +644,10 @@ export class WarBarChart extends WarElement {
     const tickText = (value: number) =>
       this.valueTickFormatter?.(value) ?? this.format(value);
     const layout = barLayout({
-      data: this.data ?? [],
-      keys: this.seriesList.map((s) => s.key),
+      data: this.rows,
+      keys: this.seriesList.map(
+        (_, i) => (row: unknown) => (row as WarBarChartRow).values[i],
+      ),
       stacks: this.seriesList.map((s) =>
         this.stacked ? (s.stack ?? '') : undefined,
       ),
@@ -520,11 +660,14 @@ export class WarBarChart extends WarElement {
         Math.max(
           0,
           ...(horizontal
-            ? this.data.map((_, i) => this.categoryText(i).length)
+            ? this.rows.map((_, i) => this.categoryText(i).length)
             : ticks.map((t) => tickText(t).length)),
         ),
     });
-    this.shapes = layout.shapes;
+    this.shapes = layout.shapes.map((shape) => ({
+      ...shape,
+      datum: this.rows[shape.category]!.datum,
+    }));
     const { plot, ticks, scale, band } = layout;
     const current = this.shapes.some((s) => s.id === this.active)
       ? this.active
@@ -557,7 +700,7 @@ export class WarBarChart extends WarElement {
               text-anchor=${horizontal ? 'middle' : 'end'}
               dominant-baseline=${horizontal ? 'auto' : 'middle'}>${tickText(tick)}</text>`;
           })}
-          ${this.data.map((_, i) => {
+          ${this.rows.map((_, i) => {
             const at = (horizontal ? plot.y : plot.x) + band * (i + 0.5);
             return svg`<text class="category-tick" part="tick"
               x=${horizontal ? plot.x - 6 : at} y=${horizontal ? at : plot.y + plot.height + 16}
@@ -645,6 +788,7 @@ export class WarBarChart extends WarElement {
             </ul>`
           : nothing
       }
+      ${this.showDataTable ? this.renderTable() : nothing}
       <p class="sr">${this.summary()}</p>`;
   }
 }

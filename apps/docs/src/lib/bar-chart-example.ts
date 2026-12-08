@@ -19,6 +19,12 @@ export const months = [
   { month: 'Mar', sales: 61, costs: 48 },
   { month: 'Apr', sales: 93, costs: 52 },
 ];
+export const longData = [
+  { month: 'Jan', channel: 'Web', sales: 30 },
+  { month: 'Jan', channel: 'Store', sales: 12 },
+  { month: 'Feb', channel: 'Web', sales: 44 },
+  { month: 'Feb', channel: 'Store', sales: 34 },
+];
 export const twoSeries = [
   { key: 'sales', label: 'Sales' },
   { key: 'costs', label: 'Costs' },
