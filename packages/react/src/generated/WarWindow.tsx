@@ -4,9 +4,13 @@ import type {
   WarWindowArea,
   WarWindowBoundsDetail,
   WarWindowChangeRequestDetail,
+  WarWindowCommand,
   WarWindowDropDetail,
+  WarWindowErrorDetail,
+  WarWindowInteractionDetail,
   WarWindowLayer,
   WarWindowLifecycleDetail,
+  WarWindowLocaleDetail,
   WarWindowOpenChangeDetail,
   WarWindowSize,
   WarWindowState,
@@ -73,6 +77,49 @@ type NativeElement = HTMLElement & {
   buttons?: string;
   closeOnEscape?: boolean;
   label?: string;
+  frameless?: boolean;
+  opacity?: number;
+  backgroundBlur?: number;
+  density?: 'compact' | 'normal' | 'spacious';
+  grips?: boolean;
+  animation?: 'none' | 'fade' | 'scale';
+  busy?: boolean;
+  busyMessage?: string;
+  badge?: string;
+  dirty?: boolean;
+  dirtyMessage?: string;
+  timeout?: number;
+  collapsed?: boolean;
+  dock?: '' | 'start' | 'end';
+  src?: string;
+  sandbox?: string;
+  allowedOrigins?: string;
+  syncUrl?: string;
+  sheetBelow?: number;
+  shortcuts?: Record<string, WarWindowCommand>;
+  history?: boolean;
+  historyLimit?: number;
+  description?: string;
+  announceLevel?: 'off' | 'state' | 'all';
+  textAlternative?: 'hidden' | 'visible' | 'none';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  size?: '' | 'small' | 'medium' | 'large';
+  messages?: Record<string, string>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  unit?: '' | 'inch' | 'centimeter';
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  clock?: () => Date;
+  renderBudget?: number;
+  testHooks?: boolean;
+  diagnosticsPanel?: boolean;
+  openedAt?: Date | null;
+  beforeClose?: (() => boolean | Promise<boolean>) | null;
 };
 
 export interface WarWindowProps extends Omit<
@@ -126,6 +173,49 @@ export interface WarWindowProps extends Omit<
   | 'buttons'
   | 'closeOnEscape'
   | 'label'
+  | 'frameless'
+  | 'opacity'
+  | 'backgroundBlur'
+  | 'density'
+  | 'grips'
+  | 'animation'
+  | 'busy'
+  | 'busyMessage'
+  | 'badge'
+  | 'dirty'
+  | 'dirtyMessage'
+  | 'timeout'
+  | 'collapsed'
+  | 'dock'
+  | 'src'
+  | 'sandbox'
+  | 'allowedOrigins'
+  | 'syncUrl'
+  | 'sheetBelow'
+  | 'shortcuts'
+  | 'history'
+  | 'historyLimit'
+  | 'description'
+  | 'announceLevel'
+  | 'textAlternative'
+  | 'motion'
+  | 'theme'
+  | 'size'
+  | 'messages'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'calendar'
+  | 'timeZone'
+  | 'numberingSystem'
+  | 'unit'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'clock'
+  | 'renderBudget'
+  | 'testHooks'
+  | 'diagnosticsPanel'
+  | 'openedAt'
+  | 'beforeClose'
   | 'onCreate'
   | 'onBeforeOpen'
   | 'onBeforeClose'
@@ -141,6 +231,13 @@ export interface WarWindowProps extends Omit<
   | 'onVisibilityChange'
   | 'onContentLoad'
   | 'onTransfer'
+  | 'onError'
+  | 'onInteraction'
+  | 'onBusyCancel'
+  | 'onRetry'
+  | 'onPopupBlocked'
+  | 'onFrameLoad'
+  | 'onLocaleChange'
   | 'onDrop'
 > {
   open?: boolean;
@@ -192,6 +289,49 @@ export interface WarWindowProps extends Omit<
   buttons?: string;
   closeOnEscape?: boolean;
   label?: string;
+  frameless?: boolean;
+  opacity?: number;
+  backgroundBlur?: number;
+  density?: 'compact' | 'normal' | 'spacious';
+  grips?: boolean;
+  animation?: 'none' | 'fade' | 'scale';
+  busy?: boolean;
+  busyMessage?: string;
+  badge?: string;
+  dirty?: boolean;
+  dirtyMessage?: string;
+  timeout?: number;
+  collapsed?: boolean;
+  dock?: '' | 'start' | 'end';
+  src?: string;
+  sandbox?: string;
+  allowedOrigins?: string;
+  syncUrl?: string;
+  sheetBelow?: number;
+  shortcuts?: Record<string, WarWindowCommand>;
+  history?: boolean;
+  historyLimit?: number;
+  description?: string;
+  announceLevel?: 'off' | 'state' | 'all';
+  textAlternative?: 'hidden' | 'visible' | 'none';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  size?: '' | 'small' | 'medium' | 'large';
+  messages?: Record<string, string>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  unit?: '' | 'inch' | 'centimeter';
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  clock?: () => Date;
+  renderBudget?: number;
+  testHooks?: boolean;
+  diagnosticsPanel?: boolean;
+  openedAt?: Date | null;
+  beforeClose?: (() => boolean | Promise<boolean>) | null;
   onCreate?: (event: CustomEvent<WarWindowLifecycleDetail>) => void;
   onBeforeOpen?: (event: CustomEvent<WarWindowLifecycleDetail>) => void;
   onBeforeClose?: (event: CustomEvent<WarWindowLifecycleDetail>) => void;
@@ -207,6 +347,13 @@ export interface WarWindowProps extends Omit<
   onVisibilityChange?: (event: CustomEvent<WarWindowVisibilityDetail>) => void;
   onContentLoad?: (event: CustomEvent<WarWindowLifecycleDetail>) => void;
   onTransfer?: (event: CustomEvent<WarWindowTransferDetail>) => void;
+  onError?: (event: CustomEvent<WarWindowErrorDetail>) => void;
+  onInteraction?: (event: CustomEvent<WarWindowInteractionDetail>) => void;
+  onBusyCancel?: (event: CustomEvent<WarWindowLifecycleDetail>) => void;
+  onRetry?: (event: CustomEvent<WarWindowLifecycleDetail>) => void;
+  onPopupBlocked?: (event: CustomEvent<WarWindowLifecycleDetail>) => void;
+  onFrameLoad?: (event: CustomEvent<WarWindowLifecycleDetail>) => void;
+  onLocaleChange?: (event: CustomEvent<WarWindowLocaleDetail>) => void;
   onDrop?: (event: CustomEvent<WarWindowDropDetail>) => void;
 }
 
@@ -262,6 +409,49 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
       buttons,
       closeOnEscape,
       label,
+      frameless,
+      opacity,
+      backgroundBlur,
+      density,
+      grips,
+      animation,
+      busy,
+      busyMessage,
+      badge,
+      dirty,
+      dirtyMessage,
+      timeout,
+      collapsed,
+      dock,
+      src,
+      sandbox,
+      allowedOrigins,
+      syncUrl,
+      sheetBelow,
+      shortcuts,
+      history,
+      historyLimit,
+      description,
+      announceLevel,
+      textAlternative,
+      motion,
+      theme,
+      size,
+      messages,
+      numberFormat,
+      dateFormat,
+      calendar,
+      timeZone,
+      numberingSystem,
+      unit,
+      pseudoLocale,
+      writingMode,
+      clock,
+      renderBudget,
+      testHooks,
+      diagnosticsPanel,
+      openedAt,
+      beforeClose,
       onCreate,
       onBeforeOpen,
       onBeforeClose,
@@ -277,6 +467,13 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
       onVisibilityChange,
       onContentLoad,
       onTransfer,
+      onError,
+      onInteraction,
+      onBusyCancel,
+      onRetry,
+      onPopupBlocked,
+      onFrameLoad,
+      onLocaleChange,
       onDrop,
       ...attributes
     },
@@ -337,6 +534,50 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
       if (buttons !== undefined) node.buttons = buttons;
       if (closeOnEscape !== undefined) node.closeOnEscape = closeOnEscape;
       if (label !== undefined) node.label = label;
+      if (frameless !== undefined) node.frameless = frameless;
+      if (opacity !== undefined) node.opacity = opacity;
+      if (backgroundBlur !== undefined) node.backgroundBlur = backgroundBlur;
+      if (density !== undefined) node.density = density;
+      if (grips !== undefined) node.grips = grips;
+      if (animation !== undefined) node.animation = animation;
+      if (busy !== undefined) node.busy = busy;
+      if (busyMessage !== undefined) node.busyMessage = busyMessage;
+      if (badge !== undefined) node.badge = badge;
+      if (dirty !== undefined) node.dirty = dirty;
+      if (dirtyMessage !== undefined) node.dirtyMessage = dirtyMessage;
+      if (timeout !== undefined) node.timeout = timeout;
+      if (collapsed !== undefined) node.collapsed = collapsed;
+      if (dock !== undefined) node.dock = dock;
+      if (src !== undefined) node.src = src;
+      if (sandbox !== undefined) node.sandbox = sandbox;
+      if (allowedOrigins !== undefined) node.allowedOrigins = allowedOrigins;
+      if (syncUrl !== undefined) node.syncUrl = syncUrl;
+      if (sheetBelow !== undefined) node.sheetBelow = sheetBelow;
+      if (shortcuts !== undefined) node.shortcuts = shortcuts;
+      if (history !== undefined) node.history = history;
+      if (historyLimit !== undefined) node.historyLimit = historyLimit;
+      if (description !== undefined) node.description = description;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (motion !== undefined) node.motion = motion;
+      if (theme !== undefined) node.theme = theme;
+      if (size !== undefined) node.size = size;
+      if (messages !== undefined) node.messages = messages;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (unit !== undefined) node.unit = unit;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (clock !== undefined) node.clock = clock;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (testHooks !== undefined) node.testHooks = testHooks;
+      if (diagnosticsPanel !== undefined)
+        node.diagnosticsPanel = diagnosticsPanel;
+      if (openedAt !== undefined) node.openedAt = openedAt;
+      if (beforeClose !== undefined) node.beforeClose = beforeClose;
       const handleonCreate = (event: Event) => {
         onCreate?.(event as CustomEvent<WarWindowLifecycleDetail>);
       };
@@ -400,6 +641,34 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
         onTransfer?.(event as CustomEvent<WarWindowTransferDetail>);
       };
       node.addEventListener('war-transfer', handleonTransfer);
+      const handleonError = (event: Event) => {
+        onError?.(event as CustomEvent<WarWindowErrorDetail>);
+      };
+      node.addEventListener('war-error', handleonError);
+      const handleonInteraction = (event: Event) => {
+        onInteraction?.(event as CustomEvent<WarWindowInteractionDetail>);
+      };
+      node.addEventListener('war-interaction', handleonInteraction);
+      const handleonBusyCancel = (event: Event) => {
+        onBusyCancel?.(event as CustomEvent<WarWindowLifecycleDetail>);
+      };
+      node.addEventListener('war-busy-cancel', handleonBusyCancel);
+      const handleonRetry = (event: Event) => {
+        onRetry?.(event as CustomEvent<WarWindowLifecycleDetail>);
+      };
+      node.addEventListener('war-retry', handleonRetry);
+      const handleonPopupBlocked = (event: Event) => {
+        onPopupBlocked?.(event as CustomEvent<WarWindowLifecycleDetail>);
+      };
+      node.addEventListener('war-popup-blocked', handleonPopupBlocked);
+      const handleonFrameLoad = (event: Event) => {
+        onFrameLoad?.(event as CustomEvent<WarWindowLifecycleDetail>);
+      };
+      node.addEventListener('war-frame-load', handleonFrameLoad);
+      const handleonLocaleChange = (event: Event) => {
+        onLocaleChange?.(event as CustomEvent<WarWindowLocaleDetail>);
+      };
+      node.addEventListener('war-locale-change', handleonLocaleChange);
       const handleonDrop = (event: Event) => {
         onDrop?.(event as CustomEvent<WarWindowDropDetail>);
       };
@@ -426,6 +695,13 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
         );
         node.removeEventListener('war-content-load', handleonContentLoad);
         node.removeEventListener('war-transfer', handleonTransfer);
+        node.removeEventListener('war-error', handleonError);
+        node.removeEventListener('war-interaction', handleonInteraction);
+        node.removeEventListener('war-busy-cancel', handleonBusyCancel);
+        node.removeEventListener('war-retry', handleonRetry);
+        node.removeEventListener('war-popup-blocked', handleonPopupBlocked);
+        node.removeEventListener('war-frame-load', handleonFrameLoad);
+        node.removeEventListener('war-locale-change', handleonLocaleChange);
         node.removeEventListener('war-drop', handleonDrop);
       };
     });

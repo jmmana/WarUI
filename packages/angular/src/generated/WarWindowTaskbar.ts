@@ -11,6 +11,9 @@ import {
 type NativeElement = HTMLElement & {
   switcher?: boolean;
   shortcut?: string;
+  sort?: 'opened' | 'name';
+  short?: number;
+  maxEntries?: number;
 };
 
 @Component({
@@ -23,6 +26,9 @@ type NativeElement = HTMLElement & {
 export class WarWindowTaskbar {
   readonly switcher = input<boolean>();
   readonly shortcut = input<string>();
+  readonly sort = input<'opened' | 'name'>();
+  readonly short = input<number>();
+  readonly maxEntries = input<number>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -34,6 +40,12 @@ export class WarWindowTaskbar {
       if (switcher !== undefined) control.switcher = switcher;
       const shortcut = this.shortcut();
       if (shortcut !== undefined) control.shortcut = shortcut;
+      const sort = this.sort();
+      if (sort !== undefined) control.sort = sort;
+      const short = this.short();
+      if (short !== undefined) control.short = short;
+      const maxEntries = this.maxEntries();
+      if (maxEntries !== undefined) control.maxEntries = maxEntries;
     });
   }
 }

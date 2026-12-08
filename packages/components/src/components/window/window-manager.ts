@@ -246,6 +246,18 @@ export class WarWindowManager extends EventTarget {
     return element;
   }
 
+  /** Closes every window; guarded or dirty ones ask once, together. */
+  async closeAll(
+    confirm: (dirty: WarWindow[]) => boolean | Promise<boolean> = () => false,
+  ): Promise<boolean> {
+    const open = this.getWindows(true);
+    const dirty = open.filter((window) => window.dirty);
+    if (dirty.length && !(await confirm(dirty))) return false;
+    for (const window of dirty) window.dirty = false;
+    const closed = await Promise.all(open.map((window) => window.close()));
+    return closed.every(Boolean);
+  }
+
   saveWorkspace(
     key?: string,
     storage: WarWindowStorage | null = windowStorage(),

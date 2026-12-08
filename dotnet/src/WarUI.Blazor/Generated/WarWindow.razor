@@ -20,4 +20,8 @@
     {
         <span slot="footer">@FooterContent</span>
     }
+    @if (EmptyContent is not null)
+    {
+        <span slot="empty">@EmptyContent</span>
+    }
 </war-window>
