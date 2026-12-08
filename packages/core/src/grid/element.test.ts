@@ -365,3 +365,36 @@ it('combines the quick filter, column filters and paging', async () => {
   await flush();
   expect(el.querySelector('nav')?.textContent).toContain('Page 1 of 2');
 });
+
+it('ignores equal values, so a framework re-render keeps the grid and its state', async () => {
+  const el = peopleGrid();
+  document.body.append(el);
+  el.viewOptions = {};
+  const api = el.api;
+  const frame = el.view?.element;
+  header(el, 'Name')?.click();
+  await flush();
+  // Same content, new objects: what an inline JSX or template literal produces.
+  el.columns = [
+    { id: 'id', field: 'id', header: 'Id' },
+    { id: 'name', field: 'name', header: 'Name' },
+    { id: 'city', field: 'city', header: 'City' },
+  ];
+  el.rowData = people;
+  el.viewOptions = {};
+  expect(el.api).toBe(api);
+  expect(el.view?.element).toBe(frame);
+  expect(el.api?.getSortModel()).toEqual([
+    { columnId: 'name', direction: 'asc' },
+  ]);
+  el.columns = [{ id: 'id', field: 'id', header: 'Id' }];
+  expect(el.api).not.toBe(api);
+});
+
+it('registers a second tag name with its own class', () => {
+  expect(defineWarGrid({ tagName: 'war-grid-alias' })).toBe('war-grid-alias');
+  const alias = document.createElement('war-grid-alias') as El;
+  alias.rowData = rows;
+  document.body.append(alias);
+  expect(cells(alias)).toHaveLength(4);
+});

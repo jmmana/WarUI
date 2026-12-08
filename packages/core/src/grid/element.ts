@@ -57,12 +57,18 @@ export interface WarCellClickDetail {
   readonly rowId?: string;
 }
 
+/** Detail of the `war-cell-click` event. */
+export type WarGridCellClickDetail = WarCellClickDetail;
+
 /** Detail of the `war-selection-change` event. */
 export interface WarSelectionChangeDetail {
   /** Positions of the selected rows among the rows currently shown. */
   readonly rowIndices: readonly number[];
   readonly rowIds?: readonly string[];
 }
+
+/** Detail of the `war-selection-change` event. */
+export type WarGridSelectionChangeDetail = WarSelectionChangeDetail;
 
 /** Detail of the `war-sort-change` event. */
 export interface WarGridSortChangeDetail {
@@ -138,7 +144,9 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
 }
 
 function createClass(): CustomElementConstructor {
-  class WarGrid extends HTMLElement {
+  // Importing the module must not fail where there is no DOM.
+  const Base = (globalThis.HTMLElement ?? class {});
+  class WarGrid extends Base {
     static observedAttributes = [
       'row-height',
       'theme',
@@ -181,6 +189,8 @@ function createClass(): CustomElementConstructor {
       return this.cfg;
     }
     set config(value: Partial<GridConfig<Row>> | undefined | null) {
+      // Frameworks assign on every render: an equal value must not rebuild the grid.
+      if (sameShallow(this.cfg, value ?? undefined)) return;
       this.cfg = value ?? undefined;
       this.rebuild();
     }
@@ -188,6 +198,7 @@ function createClass(): CustomElementConstructor {
       return this.cols;
     }
     set columns(value: readonly WarGridColumn<Row>[] | undefined | null) {
+      if (sameColumns(this.cols, value ?? undefined)) return;
       this.cols = value ?? undefined;
       this.rebuild();
     }
@@ -195,6 +206,7 @@ function createClass(): CustomElementConstructor {
       return this.extra;
     }
     set gridOptions(value: WarGridOptions<Row> | undefined | null) {
+      if (sameShallow(this.extra, value ?? undefined)) return;
       this.extra = value ?? undefined;
       this.rebuild();
     }
@@ -202,6 +214,7 @@ function createClass(): CustomElementConstructor {
       return this.data;
     }
     set rowData(value: readonly Row[] | undefined | null) {
+      if (this.data === (value ?? undefined)) return;
       this.data = value ?? undefined;
       // New rows keep the grid, and with it sorting, widths and history.
       if (this.current && this.owned && !this.current.isDisposed()) {
@@ -222,6 +235,7 @@ function createClass(): CustomElementConstructor {
     }
     set grid(value: GridApi<Row> | undefined | null) {
       const next = value ?? undefined;
+      if (next === this.external) return;
       const swap = this.external && next && this.currentView && !this.owned;
       this.external = next;
       if (!swap || !next || !this.currentView) {
@@ -238,6 +252,7 @@ function createClass(): CustomElementConstructor {
       return this.hooks;
     }
     set viewOptions(value: WarGridViewOptions<Row> | undefined | null) {
+      if (sameShallow(this.hooks, value ?? undefined)) return;
       this.hooks = value ?? undefined;
       this.remount();
     }
@@ -807,6 +822,31 @@ function createClass(): CustomElementConstructor {
   return WarGrid;
 }
 
+/** True when both are the same object or have the same own values by identity. */
+function sameShallow(
+  left: object | undefined,
+  right: object | undefined,
+): boolean {
+  if (left === right) return true;
+  if (!left || !right) return false;
+  const a = left as Record<string, unknown>;
+  const b = right as Record<string, unknown>;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.is(a[key], b[key]))
+  );
+}
+
+function sameColumns(
+  left: readonly object[] | undefined,
+  right: readonly object[] | undefined,
+): boolean {
+  if (left === right) return true;
+  if (!left || !right || left.length !== right.length) return false;
+  return left.every((column, index) => sameShallow(column, right[index]));
+}
+
 /** Drops what only the element understands before the core validates the column. */
 function coreColumn(column: WarGridColumn<Row>): ColumnDef<Row> {
   const copy: Record<string, unknown> = { ...column };
@@ -834,6 +874,23 @@ export function defineWarGrid(options: DefineWarGridOptions = {}): string {
   const tag = options.tagName ?? 'war-grid';
   const registry = options.registry ?? globalThis.customElements;
   if (!registry) return tag;
-  if (!registry.get(tag)) registry.define(tag, createClass());
+  if (registry.get(tag)) return tag;
+  try {
+    registry.define(tag, getWarGridClass());
+  } catch {
+    // A class registers once per registry: another tag name gets its own copy.
+    registry.define(tag, createClass());
+  }
   return tag;
+}
+
+let shared: CustomElementConstructor | undefined;
+
+/**
+ * The class behind `<war-grid>`, for packages that register or extend it
+ * themselves. `defineWarGrid()` registers this same class.
+ */
+export function getWarGridClass(): CustomElementConstructor {
+  shared ??= createClass();
+  return shared;
 }

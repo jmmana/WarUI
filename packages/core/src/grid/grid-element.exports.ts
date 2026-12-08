@@ -1,4 +1,6 @@
+export { getWarGridClass } from './element.js';
 export type {
+  WarGridCellClickDetail,
   WarGridCellEditDetail,
   WarGridColumn,
   WarGridElement,
@@ -6,6 +8,7 @@ export type {
   WarGridFilterModel,
   WarGridOptions,
   WarGridPageChangeDetail,
+  WarGridSelectionChangeDetail,
   WarGridSortChangeDetail,
   WarGridViewOptions,
 } from './element.js';
