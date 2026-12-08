@@ -67,8 +67,10 @@ export const WarAlertDialog = defineComponent({
     'open-change': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     confirm: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    cancel: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'confirm-error': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
+    'update:open': (value: boolean) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -116,15 +118,48 @@ export const WarAlertDialog = defineComponent({
           ref: control,
           'on:war-open-change': (event: CustomEvent<unknown>) => {
             emit('open-change', event);
+            // Ignore events of nested elements and cancelled changes.
+            if (event.target !== event.currentTarget || event.defaultPrevented)
+              return;
+            emit(
+              'update:open',
+              (event as CustomEvent<{ open: boolean }>).detail.open,
+            );
           },
           'on:war-confirm': (event: CustomEvent<unknown>) => {
             emit('confirm', event);
+          },
+          'on:war-cancel': (event: CustomEvent<unknown>) => {
+            emit('cancel', event);
           },
           'on:war-confirm-error': (event: CustomEvent<unknown>) => {
             emit('confirm-error', event);
           },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['title']
+            ? h(
+                'span',
+                { slot: 'title', style: 'display: contents' },
+                slots['title']?.(),
+              )
+            : null,
+          slots['description']
+            ? h(
+                'span',
+                { slot: 'description', style: 'display: contents' },
+                slots['description']?.(),
+              )
+            : null,
+          slots['footer']
+            ? h(
+                'span',
+                { slot: 'footer', style: 'display: contents' },
+                slots['footer']?.(),
+              )
+            : null,
+        ],
       );
   },
 });

@@ -28,12 +28,16 @@ const FOCUSABLE =
  * @attr {boolean} loading - Shows a spinner and locks the actions.
  * @attr {boolean} elevated - Uses the elevated surface.
  * @slot - Extra body content.
+ * @slot title - Replaces the heading text.
+ * @slot description - Replaces the description text.
+ * @slot footer - Replaces the two built-in buttons.
  * @csspart backdrop - Dimmed layer.
  * @csspart panel - Dialog surface.
  * @csspart confirm - Confirm button.
  * @csspart cancel - Cancel button.
  * @fires war-open-change - Cancelable, before the dialog closes. Detail `{ open, reason }`.
  * @fires war-confirm - Cancelable, when Confirm is activated.
+ * @fires war-cancel - The dialog was dismissed. Detail `{ reason }`.
  * @fires war-confirm-error - `confirmAction` threw or rejected; the dialog stays open.
  */
 export class WarAlertDialog extends WarElement {
@@ -150,6 +154,11 @@ export class WarAlertDialog extends WarElement {
   }
 
   private initialTarget(): HTMLElement | null | undefined {
+    const footer = this.querySelector('[slot=footer]');
+    if (footer)
+      return footer.matches(FOCUSABLE)
+        ? (footer as HTMLElement)
+        : footer.querySelector<HTMLElement>(FOCUSABLE);
     let target = this.initialFocus;
     if (target === 'content') {
       const first = this.querySelector<HTMLElement>(FOCUSABLE);
@@ -169,10 +178,13 @@ export class WarAlertDialog extends WarElement {
   }
 
   private cancel(reason: 'cancel' | 'escape' | 'backdrop'): void {
-    if (!this.loading) this.close(reason);
+    if (this.loading) return;
+    this.close(reason);
+    if (!this.open) this.emit('cancel', { reason });
   }
 
-  private async confirm(): Promise<void> {
+  /** Runs the confirm flow, as the Confirm button does. */
+  async confirm(): Promise<void> {
     if (this.loading || !this.emit('confirm', null, { cancelable: true }))
       return;
     if (this.confirmAction) {
@@ -208,35 +220,39 @@ export class WarAlertDialog extends WarElement {
         aria-describedby="description body"
         aria-busy=${this.loading ? 'true' : 'false'}
       >
-        <h2 id="title">${this.heading}</h2>
+        <h2 id="title"><slot name="title">${this.heading}</slot></h2>
         ${this.subtitle ? html`<p>${this.subtitle}</p>` : nothing}
-        <p id="description">${this.description}</p>
+        <p id="description">
+          <slot name="description">${this.description}</slot>
+        </p>
         <div id="body"><slot></slot></div>
-        <div class="actions">
-          <button
-            type="button"
-            part="cancel"
-            data-variant=${this.cancelVariant}
-            aria-disabled=${this.loading ? 'true' : 'false'}
-            @click=${() => this.cancel('cancel')}
-          >
-            ${this.cancelLabel}
-          </button>
-          <button
-            type="button"
-            part="confirm"
-            data-variant=${this.confirmVariant}
-            aria-disabled=${this.loading ? 'true' : 'false'}
-            @click=${() => void this.confirm()}
-          >
-            ${
-              this.loading
-                ? html`<span class="spinner" aria-hidden="true"></span>`
-                : nothing
-            }
-            ${this.confirmLabel}
-          </button>
-        </div>
+        <slot name="footer"
+          ><div class="actions">
+            <button
+              type="button"
+              part="cancel"
+              data-variant=${this.cancelVariant}
+              aria-disabled=${this.loading ? 'true' : 'false'}
+              @click=${() => this.cancel('cancel')}
+            >
+              ${this.cancelLabel}
+            </button>
+            <button
+              type="button"
+              part="confirm"
+              data-variant=${this.confirmVariant}
+              aria-disabled=${this.loading ? 'true' : 'false'}
+              @click=${() => void this.confirm()}
+            >
+              ${
+                this.loading
+                  ? html`<span class="spinner" aria-hidden="true"></span>`
+                  : nothing
+              }
+              ${this.confirmLabel}
+            </button>
+          </div></slot
+        >
       </div>
     </div>`;
   }

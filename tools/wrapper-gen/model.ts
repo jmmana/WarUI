@@ -12,7 +12,22 @@ export interface EventModel {
   type: string;
 }
 
+/** A property the user can change, with the event that reports the change. */
+export interface TwoWayModel {
+  property: 'value' | 'open';
+  event: string;
+}
+
+const openModel: TwoWayModel = { property: 'open', event: 'war-open-change' };
+
+export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
+  'war-alert-dialog': openModel,
+  'war-modal': openModel,
+  'war-tabs': { property: 'value', event: 'war-value-change' },
+};
+
 export interface ElementModel {
+  model?: TwoWayModel;
   name: string;
   tag: string;
   properties: PropertyModel[];
@@ -33,15 +48,16 @@ export function publicTypeImport(element: ElementModel): string {
   ].join(' ');
   const prefix = element.name;
   const componentTypePattern = new RegExp(`\\b${prefix}[A-Za-z0-9_]+\\b`, 'g');
-  const componentTypes = [
-    ...new Set(source.match(componentTypePattern) ?? []),
-  ]
+  const componentTypes = [...new Set(source.match(componentTypePattern) ?? [])]
     // `nativeTypeImport` already brings the event map of native-typed elements.
     .filter((name) => name !== `${prefix}Props` && name !== element.eventMap)
     .sort();
-  const diagramTypes = prefix === 'WarDiagram'
-    ? [...new Set(source.match(/\bDiagram[A-Z][A-Za-z0-9_]*\b/g) ?? [])].sort()
-    : [];
+  const diagramTypes =
+    prefix === 'WarDiagram'
+      ? [
+          ...new Set(source.match(/\bDiagram[A-Z][A-Za-z0-9_]*\b/g) ?? []),
+        ].sort()
+      : [];
   return [
     componentTypes.length
       ? `import type { ${componentTypes.join(', ')} } from '@warlockcode/warui';`
@@ -49,7 +65,9 @@ export function publicTypeImport(element: ElementModel): string {
     diagramTypes.length
       ? `import type { ${diagramTypes.join(', ')} } from '@warlockcode/warui-core';`
       : '',
-  ].filter(Boolean).join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 interface Field {
@@ -132,6 +150,7 @@ export function readElements(manifest: Manifest): ElementModel[] {
         {
           name: upperCamel(tag),
           tag,
+          ...(twoWayModels[tag] ? { model: twoWayModels[tag] } : {}),
           ...(module.path?.startsWith('src/components/')
             ? {
                 registration: `@warlockcode/warui/${module.path.slice(4).replace(/\.ts$/, '')}`,

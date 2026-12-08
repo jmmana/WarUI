@@ -146,6 +146,9 @@ public partial class WarTabs : IAsyncDisposable
     [Parameter] public RenderFragment? ExtraContent { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
     [Parameter] public RenderFragment? TooltipContent { get; set; }
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
+    [CascadingParameter] private EditContext? EditContext { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -257,7 +260,7 @@ public partial class WarTabs : IAsyncDisposable
                 ["war-reorder"] = nameof(ReceiveOnReorder),
                 ["war-rename"] = nameof(ReceiveOnRename),
                 ["war-error"] = nameof(ReceiveOnError),
-            });
+            }, new Dictionary<string, string> { ["war-value-change"] = nameof(ReceiveModelValue) });
         }
 
         if (module is null) return;
@@ -429,6 +432,15 @@ public partial class WarTabs : IAsyncDisposable
     public async Task ReceiveOnError(WarTabsErrorDetail detail)
     {
         await OnError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveModelValue(JsonElement detail)
+    {
+        Value = detail.GetString();
+        await ValueChanged.InvokeAsync(Value);
+        if (EditContext is not null && ValueExpression is not null)
+            EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
     }
 
     public async ValueTask DisposeAsync()

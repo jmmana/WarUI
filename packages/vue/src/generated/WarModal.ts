@@ -328,6 +328,7 @@ export const WarModal = defineComponent({
       event instanceof CustomEvent,
     'close-request': (event: CustomEvent<WarModalOpenChangeDetail>) =>
       event instanceof CustomEvent,
+    'update:open': (value: boolean) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -499,6 +500,13 @@ export const WarModal = defineComponent({
             event: CustomEvent<WarModalOpenChangeDetail>,
           ) => {
             emit('open-change', event);
+            // Ignore events of nested elements and cancelled changes.
+            if (event.target !== event.currentTarget || event.defaultPrevented)
+              return;
+            emit(
+              'update:open',
+              (event as CustomEvent<{ open: boolean }>).detail.open,
+            );
           },
           'on:war-locale-change': (event: CustomEvent<{ locale: string }>) => {
             emit('locale-change', event);

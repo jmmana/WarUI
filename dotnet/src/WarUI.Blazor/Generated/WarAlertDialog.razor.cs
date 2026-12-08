@@ -36,8 +36,13 @@ public partial class WarAlertDialog : IAsyncDisposable
     [Parameter] public JsonElement? ConfirmAction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpenChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnConfirm { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCancel { get; set; }
     [Parameter] public EventCallback<JsonElement> OnConfirmError { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? TitleContent { get; set; }
+    [Parameter] public RenderFragment? DescriptionContent { get; set; }
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -69,8 +74,9 @@ public partial class WarAlertDialog : IAsyncDisposable
             {
                 ["war-open-change"] = nameof(ReceiveOnOpenChange),
                 ["war-confirm"] = nameof(ReceiveOnConfirm),
+                ["war-cancel"] = nameof(ReceiveOnCancel),
                 ["war-confirm-error"] = nameof(ReceiveOnConfirmError),
-            });
+            }, new Dictionary<string, string> { ["war-open-change"] = nameof(ReceiveModelOpen) });
         }
 
         if (module is null) return;
@@ -109,13 +115,30 @@ public partial class WarAlertDialog : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnCancel(JsonElement detail)
+    {
+        await OnCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnConfirmError(JsonElement detail)
     {
         await OnConfirmError.InvokeAsync(detail);
     }
 
+    [JSInvokable]
+    public async Task ReceiveModelOpen(JsonElement detail)
+    {
+        Open = detail.GetProperty("open").GetBoolean();
+        await OpenChanged.InvokeAsync(Open.Value);
+        OnOpenReported(detail);
+    }
+
+    partial void OnOpenReported(JsonElement detail);
+
     public async ValueTask DisposeAsync()
     {
+        Answer(false);
         try
         {
             if (module is not null)

@@ -39,9 +39,13 @@ type NativeElement = HTMLElement & {
       #control
       (war-open-change)="handleonOpenChange($event)"
       (war-confirm)="handleonConfirm($event)"
+      (war-cancel)="handleonCancel($event)"
       (war-confirm-error)="handleonConfirmError($event)"
     >
       <ng-content></ng-content>
+      <ng-content select="[slot='title']"></ng-content>
+      <ng-content select="[slot='description']"></ng-content>
+      <ng-content select="[slot='footer']"></ng-content>
     </war-alert-dialog>
   `,
 })
@@ -65,9 +69,11 @@ export class WarAlertDialog {
   readonly loading = input<boolean>();
   readonly elevated = input<boolean>();
   readonly confirmAction = input<(() => unknown) | undefined>();
-  readonly openChange = output<CustomEvent<unknown>>();
+  readonly openChangeEvent = output<CustomEvent<unknown>>();
   readonly confirm = output<CustomEvent<unknown>>();
+  readonly cancel = output<CustomEvent<unknown>>();
   readonly confirmError = output<CustomEvent<unknown>>();
+  readonly openChange = output<boolean>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -116,13 +122,23 @@ export class WarAlertDialog {
   protected handleonOpenChange(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 
-    this.openChange.emit(customEvent);
+    this.openChangeEvent.emit(customEvent);
+    // Ignore events of nested elements and cancelled changes.
+    if (event.target !== event.currentTarget || event.defaultPrevented) return;
+    const next = (event as CustomEvent<{ open: boolean }>).detail.open;
+    this.openChange.emit(next);
   }
 
   protected handleonConfirm(event: Event): void {
     const customEvent = event as CustomEvent<unknown>;
 
     this.confirm.emit(customEvent);
+  }
+
+  protected handleonCancel(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.cancel.emit(customEvent);
   }
 
   protected handleonConfirmError(event: Event): void {

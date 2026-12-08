@@ -4,4 +4,16 @@
 
 <war-alert-dialog @ref="element" @attributes="ElementAttributes">
     @ChildContent
+    @if (TitleContent is not null)
+    {
+        <span slot="title">@TitleContent</span>
+    }
+    @if (DescriptionContent is not null)
+    {
+        <span slot="description">@DescriptionContent</span>
+    }
+    @if (FooterContent is not null)
+    {
+        <span slot="footer">@FooterContent</span>
+    }
 </war-alert-dialog>

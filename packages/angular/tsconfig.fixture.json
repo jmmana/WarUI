@@ -5,5 +5,11 @@
     "outDir": "dist/fixture-tests"
   },
   "angularCompilerOptions": { "compilationMode": "full" },
-  "files": ["src/index.ts", "src/generated/WarFixture.ts"]
+  "files": [
+    "src/index.ts",
+    "src/generated/WarFixture.ts",
+    "src/generated/WarTabs.ts",
+    "src/generated/WarAlertDialog.ts",
+    "src/generated/WarModal.ts"
+  ]
 }
