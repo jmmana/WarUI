@@ -97,6 +97,20 @@ export interface WarGridPageChangeDetail {
 export type WarGridCellEditDetail<TRow extends object = Row> =
   GridViewEdit<TRow>;
 
+/** Detail of the `war-active-cell-change` event; `null` when no cell is active. */
+export type WarGridActiveCellChangeDetail = {
+  /** -1 is the header row, which has no `rowId`. */
+  readonly rowIndex: number;
+  readonly colIndex: number;
+  readonly rowId: string | undefined;
+  readonly columnId: string;
+} | null;
+
+/** Detail of the `war-error` event. */
+export interface WarGridErrorDetail {
+  readonly message: string;
+}
+
 /** The `<war-grid>` element: a complete data grid over the headless WarGrid core. */
 export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   /** Columns with every core option. Wins over `config.columns`. */
@@ -176,6 +190,7 @@ function createClass(): CustomElementConstructor {
     private mode: string | undefined;
     private name: string | undefined;
     private reflecting = false;
+    private kept: ReturnType<GridApi<Row>['exportState']> | undefined;
     private filtering = false;
     private pagePx: number | undefined;
     private pageAt = 0;
@@ -325,9 +340,12 @@ function createClass(): CustomElementConstructor {
       return { ...this.model };
     }
     set filterModel(value: WarGridFilterModel | undefined | null) {
-      this.model = {};
+      const next: Record<string, string> = {};
       for (const [id, text] of Object.entries(value ?? {}))
-        if (text) this.model[id] = String(text);
+        if (text) next[id] = String(text);
+      // Wrappers assign on every render: an equal model must not report a change.
+      if (sameShallow(this.model, next)) return;
+      this.model = next;
       for (const [id, box] of this.boxes) box.value = this.model[id] ?? '';
       this.applyFilter(true);
     }
@@ -431,6 +449,11 @@ function createClass(): CustomElementConstructor {
     }
 
     disconnectedCallback(): void {
+      // Moving the element (or caching it, as Vue's KeepAlive does) must not
+      // lose the sorting and selection of the grid it created.
+      const grid = this.current;
+      if (grid && this.owned && !grid.isDisposed())
+        this.kept = grid.exportState({ include: ['query', 'selection'] });
       this.teardown();
     }
 
@@ -699,7 +722,12 @@ function createClass(): CustomElementConstructor {
         } else {
           this.current = this.create();
           this.owned = true;
+          if (this.kept)
+            this.current.importState(this.kept, {
+              include: ['query', 'selection'],
+            });
         }
+        this.kept = undefined;
         this.mount();
       } catch (error) {
         this.fail(error);

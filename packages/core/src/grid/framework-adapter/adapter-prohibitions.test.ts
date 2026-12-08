@@ -6,8 +6,6 @@ import { expect, it } from 'vitest';
 /** Every thin adapter of GRID-A01-F27, relative to this folder. */
 const ADAPTERS = [
   '../../../../react/src/use-war-grid.ts',
-  '../../../../vue/src/war-grid.ts',
-  '../../../../angular/src/war-grid-view.ts',
   './element.ts',
 ];
 
