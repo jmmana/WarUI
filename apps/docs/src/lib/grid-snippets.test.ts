@@ -36,106 +36,17 @@ const run = async (source: string) => {
   await new AsyncFunction('__core', body)(core);
 };
 
+// happy-dom has no `Option` constructor; browsers do.
+globalThis.Option ??= function Option(text: string, value: string) {
+  return Object.assign(document.createElement('option'), {
+    textContent: text,
+    value,
+  });
+} as unknown as typeof Option;
+
 afterEach(() => document.body.replaceChildren());
 
 const helpers = /\b(mount\w*Demo|createCommandDemo)\b|_demo\/|(?<![.\w])demo\./;
-/** Not rewritten yet. This list only shrinks. */
-const pending = new Set<string>([
-  'GRID-A08-F02',
-  'GRID-A08-F03',
-  'GRID-A08-F04',
-  'GRID-A08-F05',
-  'GRID-A08-F06',
-  'GRID-A08-F07',
-  'GRID-A08-F09',
-  'GRID-A08-F11',
-  'GRID-A08-F13',
-  'GRID-A08-F14',
-  'GRID-A08-F15',
-  'GRID-A08-F16',
-  'GRID-A08-F17',
-  'GRID-A08-F18',
-  'GRID-A08-F19',
-  'GRID-A08-F20',
-  'GRID-A08-F21',
-  'GRID-A08-F22',
-  'GRID-A08-F23',
-  'GRID-A08-F24',
-  'GRID-A08-F25',
-  'GRID-A08-F26',
-  'GRID-A08-F27',
-  'GRID-A08-F28',
-  'GRID-A08-F29',
-  'GRID-A08-F30',
-  'GRID-A08-F31',
-  'GRID-A08-F32',
-  'GRID-A08-F33',
-  'GRID-A08-F34',
-  'GRID-A08-F35',
-  'GRID-A08-F36',
-  'GRID-A08-F37',
-  'GRID-A08-F38',
-  'GRID-A08-F39',
-  'GRID-A08-F40',
-  'GRID-A08-F41',
-  'GRID-A08-F42',
-  'GRID-A09-F04',
-  'GRID-A09-F21',
-  'GRID-A10-F27',
-  'GRID-A11-F24',
-  'GRID-A14-F02',
-  'GRID-A14-F03',
-  'GRID-A14-F04',
-  'GRID-A14-F06',
-  'GRID-A14-F08',
-  'GRID-A14-F10',
-  'GRID-A14-F11',
-  'GRID-A14-F13',
-  'GRID-A14-F14',
-  'GRID-A14-F15',
-  'GRID-A14-F16',
-  'GRID-A14-F17',
-  'GRID-A14-F20',
-  'GRID-A14-F21',
-  'GRID-A14-F23',
-  'GRID-A14-F24',
-  'GRID-A14-F25',
-  'GRID-A14-F26',
-  'GRID-A14-F28',
-  'GRID-A14-F29',
-  'GRID-A14-F30',
-  'GRID-A14-F31',
-  'GRID-A14-F35',
-  'GRID-A14-F36',
-  'GRID-A14-F37',
-  'GRID-A14-F38',
-  'GRID-A14-F39',
-  'GRID-A14-F40',
-  'GRID-A14-F41',
-  'GRID-A14-F42',
-  'GRID-A14-F43',
-  'GRID-A14-F44',
-  'GRID-A14-F45',
-  'GRID-A14-F46',
-  'GRID-A14-F47',
-  'GRID-A14-F48',
-  'GRID-A14-F49',
-  'GRID-A14-F50',
-  'GRID-A14-F52',
-  'GRID-A14-F53',
-  'GRID-A14-F54',
-  'GRID-A14-F56',
-  'GRID-A14-F57',
-  'GRID-A14-F58',
-  'GRID-A14-F60',
-  'GRID-A14-F61',
-  'GRID-A14-F62',
-  'GRID-A16-F17',
-  'GRID-A16-F25',
-  'GRID-A16-F26',
-  'GRID-A17-F13',
-  'GRID-A19-F22',
-]);
 
 describe('Grid example snippets', () => {
   it('never shows a docs-only helper', () => {
@@ -143,8 +54,7 @@ describe('Grid example snippets', () => {
       .filter((example) =>
         Object.values(example.sources).some((code) => helpers.test(code)),
       )
-      .map((example) => example.featureId)
-      .filter((id) => !pending.has(id));
+      .map((example) => example.featureId);
     expect(offenders).toEqual([]);
   });
 

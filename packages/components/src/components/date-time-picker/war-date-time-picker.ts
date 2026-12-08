@@ -6,6 +6,7 @@ import {
   type PropertyValues,
 } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { live } from 'lit/directives/live.js';
 import {
   DateTimeModel,
   SegmentEditor,
@@ -129,6 +130,10 @@ import {
   type WarDateTimePickerSelection,
   type WarDateTimePickerSelectionSource,
 } from './multi-selection.js';
+import {
+  dropdownYears,
+  type WarDateTimePickerYearRange,
+} from './header-dropdowns.js';
 import {
   resolvePreset,
   sameRange,
@@ -587,6 +592,10 @@ export class WarDateTimePicker extends WarElement {
     showRangeEnds: { type: Boolean, attribute: 'show-range-ends' },
     noSameDay: { type: Boolean, attribute: 'no-same-day' },
     rangeMonths: { type: Number, attribute: 'range-months' },
+    monthDropdown: { type: Boolean, attribute: 'month-dropdown' },
+    yearDropdown: { type: Boolean, attribute: 'year-dropdown' },
+    yearRange: { attribute: false },
+    yearOrder: { attribute: 'year-order' },
     rangeSummary: { type: Boolean, attribute: 'range-summary' },
     rangeValidator: { attribute: false },
     rangeTimes: { type: Boolean, attribute: 'range-times' },
@@ -746,6 +755,18 @@ export class WarDateTimePicker extends WarElement {
         align-items: center;
         justify-content: space-between;
         gap: var(--war-space-xs);
+      }
+      .dropdowns {
+        display: flex;
+        align-items: center;
+        gap: var(--war-space-xs);
+      }
+      .dropdowns select {
+        font: inherit;
+        color: inherit;
+        background: var(--war-color-surface);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-sm);
       }
       .title {
         font-weight: var(--war-font-weight-semibold);
@@ -1109,6 +1130,11 @@ export class WarDateTimePicker extends WarElement {
   declare showRangeEnds: boolean | undefined;
   declare noSameDay: boolean | undefined;
   declare rangeMonths: number | undefined;
+  /** Native month and year selects in the header of the day view. */
+  declare monthDropdown: boolean | undefined;
+  declare yearDropdown: boolean | undefined;
+  declare yearRange: WarDateTimePickerYearRange | undefined;
+  declare yearOrder: 'asc' | 'desc' | undefined;
   declare rangeSummary: boolean | undefined;
   declare rangeValidator: WarDateTimePickerRangeValidator | undefined;
   declare rangeTimes: boolean | undefined;
@@ -5416,6 +5442,98 @@ export class WarDateTimePicker extends WarElement {
     </div>`;
   }
 
+  private monthBlocked(year: number, month: number): boolean {
+    const wall = partsToWall({ year, month, day: 1 }) ?? 0;
+    const bounds = periodBounds('month', wall, this.periodOptions);
+    return this.blocked(bounds.start, bounds.end);
+  }
+
+  /** Shows the month, or the nearest allowed one of that year. */
+  private jumpToMonth(year: number, month: number): void {
+    for (let off = 0; off < 12; off++)
+      for (const m of [month - off, month + off])
+        if (m >= 1 && m <= 12 && !this.monthBlocked(year, m)) {
+          this.leftMonth = undefined;
+          this.goToMonth(year, m);
+          return;
+        }
+  }
+
+  private renderDropdowns() {
+    const shown = wallParts(this.firstMonth());
+    const bounds = this.wallBounds();
+    const yearOf = (wall: number | undefined) =>
+      wall === undefined ? undefined : wallParts(wall).year;
+    const listed = dropdownYears(
+      this.yearRange,
+      wallParts(this.todayWall()).year,
+      yearOf(bounds.min),
+      yearOf(bounds.max),
+      this.yearOrder,
+    );
+    if (!listed.length)
+      this.warnOnce(
+        'yearRange',
+        'war-date-time-picker: yearRange and min/max leave no year to list',
+      );
+    // The year on screen stays listed even when the range does not reach it.
+    const years = listed.includes(shown.year)
+      ? listed
+      : [...listed, shown.year].sort((a, b) =>
+          this.yearOrder === 'desc' ? b - a : a - b,
+        );
+    return html`${
+      this.monthDropdown
+        ? html`<select
+            part="month-select"
+            aria-label=${this.text('month')}
+            @change=${(event: Event) => {
+              const month = Number((event.target as HTMLSelectElement).value);
+              this.jumpToMonth(shown.year, month);
+            }}
+          >
+            ${monthNames(this.formatLocale, 'long').map(
+              (name, i) =>
+                html`<option
+                  value=${i + 1}
+                  ?disabled=${this.monthBlocked(shown.year, i + 1)}
+                  .selected=${live(i + 1 === shown.month)}
+                >
+                  ${name}
+                </option>`,
+            )}
+          </select>`
+        : html`<span part="month-label"
+            >${monthNames(this.formatLocale, 'long')[shown.month - 1]}</span
+          >`
+    }
+    ${
+      this.yearDropdown
+        ? html`<select
+            part="year-select"
+            aria-label=${this.text('year')}
+            ?disabled=${!listed.length}
+            @change=${(event: Event) => {
+              const year = Number((event.target as HTMLSelectElement).value);
+              this.jumpToMonth(year, shown.month);
+            }}
+          >
+            ${years.map(
+              (year) =>
+                html`<option
+                  value=${year}
+                  .selected=${live(year === shown.year)}
+                >
+                  ${this.digits(String(year))}
+                </option>`,
+            )}
+          </select>`
+        : html`<span part="year-label"
+            >${this.digits(String(shown.year))}</span
+          >`
+    }`;
+  }
+
   private renderCalendar() {
     const views = resolveViews(this.mode, this.viewConfig());
     const ladder = viewLadder(this.mode);
@@ -5439,24 +5557,30 @@ export class WarDateTimePicker extends WarElement {
         >
           ‹
         </button>
-        <button
-          type="button"
-          part="title"
-          class="title"
-          aria-live="polite"
-          ?disabled=${!canUp && !this.headerWheel}
-          @click=${() => {
-            if (this.headerWheel) {
-              this.wheelOpen = !this.wheelOpen;
-              return;
-            }
-            const up = ladder[ladder.indexOf(this.view) + 1];
-            this.emit('header-title-click', { view: this.view });
-            if (up && canUp) this.changeView(up, 'drill-up');
-          }}
-        >
-          ${this.digits(this.headerText(this.firstMonth()))}
-        </button>
+        ${
+          this.view === 'day' && (this.monthDropdown || this.yearDropdown)
+            ? html`<div class="dropdowns" part="dropdowns">
+                ${this.renderDropdowns()}
+              </div>`
+            : html`<button
+                type="button"
+                part="title"
+                class="title"
+                aria-live="polite"
+                ?disabled=${!canUp && !this.headerWheel}
+                @click=${() => {
+                  if (this.headerWheel) {
+                    this.wheelOpen = !this.wheelOpen;
+                    return;
+                  }
+                  const up = ladder[ladder.indexOf(this.view) + 1];
+                  this.emit('header-title-click', { view: this.view });
+                  if (up && canUp) this.changeView(up, 'drill-up');
+                }}
+              >
+                ${this.digits(this.headerText(this.firstMonth()))}
+              </button>`
+        }
         <button
           type="button"
           part="next"
