@@ -42,6 +42,12 @@ import {
   type WarGridValidationOptions,
 } from './element-validation.js';
 import { warGridTexts, type WarGridTexts } from './element-texts.js';
+import {
+  createElementChanges,
+  type ElementChanges,
+  type WarGridChanges,
+  type WarGridChangesOptions,
+} from './element-changes.js';
 import { formatCellText } from './local-data.js';
 import { mountGridPager } from './pager-view.js';
 import {
@@ -217,6 +223,10 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   validation: WarGridValidationOptions<TRow> | undefined;
   /** Issues, `validate()`, `save()` and server errors while `validation` is set. */
   readonly validationApi: WarGridValidation<TRow> | undefined;
+  /** Pending changes, undo, paste, saving and conflicts. */
+  changes: WarGridChangesOptions | undefined;
+  /** The change set, history and save methods, while `changes` is set. */
+  readonly changesApi: WarGridChanges | undefined;
   /** Toolbar above the grid: search, density, column chooser, your buttons. */
   toolbar: WarGridToolbarOptions | undefined;
   /** Status bar under the grid: row count, selection and aggregates. */
@@ -317,8 +327,75 @@ function createClass(): CustomElementConstructor {
     private status: boolean | WarGridStatusBarOptions | undefined;
     private headMenu: WarGridHeaderMenu | undefined;
     private cellMenu: WarGridContextMenu | undefined;
+    private trackOpts: WarGridChangesOptions | undefined;
+    private tracking: ElementChanges | undefined;
     private language: string | undefined;
     private words: Partial<WarGridTexts> | undefined;
+
+    get changes(): WarGridChangesOptions | undefined {
+      return this.trackOpts;
+    }
+    set changes(value: WarGridChangesOptions | undefined | null) {
+      if (sameShallow(this.trackOpts, value ?? undefined)) return;
+      this.trackOpts = value ?? undefined;
+      this.tracking = this.trackOpts && this.createTracking(this.trackOpts);
+      this.tracking?.reset();
+      this.remount();
+    }
+    get changesApi(): WarGridChanges | undefined {
+      return this.tracking?.api;
+    }
+
+    private createTracking(options: WarGridChangesOptions): ElementChanges {
+      const live = () => {
+        const api = this.current;
+        return api && !api.isDisposed() ? api : undefined;
+      };
+      return createElementChanges(
+        options,
+        {
+          rows: () => live()?.getState().rows ?? [],
+          setRows: (rows) => {
+            live()?.setRows(rows);
+            live()?.flush();
+          },
+          idOf: (row, index) => this.idOf(row, index) ?? String(index),
+          columns: () => {
+            const editable = new Set(
+              this.definitions()
+                .filter((column) => column.editable)
+                .map((column) => column.id),
+            );
+            return (live()?.getColumns() ?? [])
+              .filter((column) => !column.hidden)
+              .map((column) => ({
+                id: column.id,
+                field: column.field ?? column.id,
+                header: column.header ?? column.id,
+                editable: editable.has(column.id),
+              }));
+          },
+          shownIds: () => {
+            const api = live();
+            if (!api) return [];
+            const rows = api.getState().rows;
+            return api
+              .getVisibleRows()
+              .map((row) => this.idOf(row, rows.indexOf(row)) ?? '');
+          },
+          activeCell: () => this.currentView?.getActiveCell(),
+          focus: (rowId, columnId) =>
+            void this.currentView?.focusRow(rowId, columnId),
+          checking: () => this.checking,
+          redraw: () => this.currentView?.refresh(),
+          changed: (changes, history) =>
+            this.emit('war-changes-change', { changes, history }),
+          saveFailed: (rowId, message) =>
+            this.emit('war-save-error', { rowId, message }),
+        },
+        () => this.texts(),
+      );
+    }
 
     get locale(): string | undefined {
       return this.language;
@@ -478,6 +555,9 @@ function createClass(): CustomElementConstructor {
           // Columns derived from the first row may change with the rows.
           if (this.cols || this.cfg?.columns) {
             this.current.setRows(this.rows());
+            // New rows from the application are the new confirmed state.
+            this.current.flush();
+            this.tracking?.reset();
             return;
           }
         } catch {
@@ -749,6 +829,7 @@ function createClass(): CustomElementConstructor {
         'contextMenu',
         'locale',
         'localeText',
+        'changes',
       ]) {
         if (Object.prototype.hasOwnProperty.call(this, name)) {
           const holder = this as unknown as Record<string, unknown>;
@@ -1145,6 +1226,7 @@ function createClass(): CustomElementConstructor {
         }
         this.kept = undefined;
         this.mount();
+        this.tracking?.reset();
       } catch (error) {
         this.fail(error);
       }
@@ -1218,6 +1300,9 @@ function createClass(): CustomElementConstructor {
             : hooks
       ) as WarGridViewOptions<Row>;
       const checking = this.checking;
+      const tracking = this.tracking;
+      const idOf = (row: Row) =>
+        this.idOf(row, grid.getState().rows.indexOf(row));
       const view = mountGridView<Row>(this, grid, {
         ...(editable.length > 0 && { editable }),
         ...(hasPinned && { pinned: () => pinned }),
@@ -1232,21 +1317,24 @@ function createClass(): CustomElementConstructor {
               apply,
             ),
         }),
-        ...(checking && {
+        ...((checking || tracking) && {
           cellClass: (row: Row, columnId: string, value: unknown) => {
-            const id = this.idOf(row, grid.getState().rows.indexOf(row));
-            if (id === undefined)
-              return merged.cellClass?.(row, columnId, value);
-            const issue = checking.issueOf(id, columnId);
+            const own = merged.cellClass?.(row, columnId, value);
+            const id = idOf(row);
+            if (id === undefined) return own;
+            const issue = checking?.issueOf(id, columnId);
             return [
-              merged.cellClass?.(row, columnId, value),
+              own,
+              tracking?.cellClass(id, columnId),
               issue &&
                 (issue.severity === 'error' ? 'is-invalid' : 'is-warning'),
-              checking.api.isPending(id, columnId) && 'is-pending',
+              checking?.api.isPending(id, columnId) && 'is-pending',
             ]
               .filter(Boolean)
               .join(' ');
           },
+        }),
+        ...(checking && {
           renderCell: (
             host: HTMLElement,
             row: Row,
@@ -1281,6 +1369,12 @@ function createClass(): CustomElementConstructor {
         onEdit: (edit) => {
           hooks.onEdit?.(edit);
           this.emit('war-cell-edit', edit);
+          tracking?.edited(
+            edit.rowId,
+            edit.columnId,
+            edit.oldValue,
+            edit.newValue,
+          );
           void checking?.edited(edit.rowId, edit.columnId, edit.newValue);
         },
         onActiveCellChange: (cell) => {
@@ -1314,6 +1408,8 @@ function createClass(): CustomElementConstructor {
           contextMenu: this.cellMenu,
         }),
       );
+      if (this.tracking)
+        this.releases.push(this.tracking.mount(view.element, view.gridElement));
       const checking = this.checking;
       if (!checking) return;
       if (this.checks?.summary) {

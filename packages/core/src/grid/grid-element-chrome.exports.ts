@@ -12,3 +12,38 @@ export type {
   WarGridValidationOptions,
 } from './element-validation.js';
 export { warGridTexts, type WarGridTexts } from './element-texts.js';
+export type {
+  PasteCell,
+  PastePolicy,
+  GridPastePreview,
+  PasteResult,
+  WarGridChanges,
+  WarGridChangesOptions,
+  WarGridPasteOptions,
+} from './element-changes.js';
+export type {
+  FieldChange,
+  GridHistoryEntry,
+  HistoryState,
+  PendingChange,
+  RowChangeState,
+} from './change-store.js';
+export type {
+  ConflictInfo,
+  ConflictResolution,
+  RowSyncState,
+  SaveContext,
+  SaveFailure,
+  SaveResult,
+  TransactionLogEntry,
+  WarGridSyncOptions,
+} from './change-sync.js';
+export {
+  schemaKeywordSupport,
+  validationFromAnnotations,
+  validationFromJsonSchema,
+  type AnnotationMap,
+  type AnnotationMetadata,
+  type SchemaValidation,
+  type ValidationMetadata,
+} from './schema-adapters.js';

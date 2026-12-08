@@ -39,6 +39,39 @@ export interface WarGridTexts {
   ) => string;
   readonly validationError: string;
   readonly validationWarning: string;
+  readonly changesLabel: string;
+  readonly changesCount: (count: number) => string;
+  readonly undo: string;
+  readonly redo: string;
+  readonly save: string;
+  readonly cancel: string;
+  readonly saveProgress: (done: number, total: number) => string;
+  readonly discardAll: string;
+  readonly editLabel: (header: string) => string;
+  readonly pasteLabel: (cells: number) => string;
+  readonly pasteType: (header: string, type: 'number' | 'boolean') => string;
+  readonly pasteSummary: (valid: number, invalid: number) => string;
+  readonly pasteValid: string;
+  readonly pasteAll: string;
+  readonly saveFailed: (rows: number, reason: string) => string;
+  readonly retry: string;
+  readonly discardFailed: string;
+  readonly conflictCount: (rows: number) => string;
+  readonly conflictReview: string;
+  readonly conflictTitle: (rowId: string) => string;
+  readonly conflictDeleted: (rowId: string) => string;
+  readonly conflictMerged: string;
+  readonly conflictBase: string;
+  readonly conflictMine: string;
+  readonly conflictTheirs: string;
+  readonly conflictResolve: string;
+  readonly conflictRecreate: string;
+  readonly conflictDiscard: string;
+  readonly historyLabel: string;
+  readonly saved: string;
+  readonly unsaved: string;
+  readonly logLabel: string;
+  readonly logExport: string;
 }
 
 const number = (value: number, locale: string) =>
@@ -77,6 +110,41 @@ const english: WarGridTexts = {
     `Row ${rowId}${header ? `, ${header}` : ''}: ${message}`,
   validationError: 'Error',
   validationWarning: 'Warning',
+  changesLabel: 'Pending changes',
+  changesCount: (count) => `Changes: ${count}`,
+  undo: 'Undo',
+  redo: 'Redo',
+  save: 'Save',
+  cancel: 'Cancel',
+  saveProgress: (done, total) => `Saving ${done} of ${total}`,
+  discardAll: 'Discard all',
+  editLabel: (header) => `Edit ${header}`,
+  pasteLabel: (cells) => `Paste ${cells} cells`,
+  pasteType: (header, type) =>
+    `${header} must be ${type === 'number' ? 'a number' : 'true or false'}`,
+  pasteSummary: (valid, invalid) =>
+    `Paste: ${valid} valid cells, ${invalid} invalid`,
+  pasteValid: 'Apply valid cells',
+  pasteAll: 'Apply all and mark errors',
+  saveFailed: (rows, reason) => `Rows not saved: ${rows}. ${reason}`,
+  retry: 'Retry now',
+  discardFailed: 'Discard failed changes',
+  conflictCount: (rows) => `Rows in conflict: ${rows}`,
+  conflictReview: 'Review conflict',
+  conflictTitle: (rowId) => `Row ${rowId} was changed by someone else`,
+  conflictDeleted: (rowId) => `Row ${rowId} was deleted by someone else`,
+  conflictMerged: 'merged automatically',
+  conflictBase: 'before',
+  conflictMine: 'Mine',
+  conflictTheirs: 'Theirs',
+  conflictResolve: 'Resolve',
+  conflictRecreate: 'Create it again',
+  conflictDiscard: 'Discard my changes',
+  historyLabel: 'History',
+  saved: 'saved',
+  unsaved: 'not saved',
+  logLabel: 'Transaction log',
+  logExport: 'Export JSON',
 };
 
 const spanish: WarGridTexts = {
@@ -112,6 +180,41 @@ const spanish: WarGridTexts = {
     `Fila ${rowId}${header ? `, ${header}` : ''}: ${message}`,
   validationError: 'Error',
   validationWarning: 'Advertencia',
+  changesLabel: 'Cambios pendientes',
+  changesCount: (count) => `Cambios: ${count}`,
+  undo: 'Deshacer',
+  redo: 'Rehacer',
+  save: 'Guardar',
+  cancel: 'Cancelar',
+  saveProgress: (done, total) => `Guardando ${done} de ${total}`,
+  discardAll: 'Descartar todo',
+  editLabel: (header) => `Editar ${header}`,
+  pasteLabel: (cells) => `Pegar ${cells} celdas`,
+  pasteType: (header, type) =>
+    `${header} debe ser ${type === 'number' ? 'un número' : 'true o false'}`,
+  pasteSummary: (valid, invalid) =>
+    `Pegado: ${valid} celdas válidas, ${invalid} no válidas`,
+  pasteValid: 'Aplicar las válidas',
+  pasteAll: 'Aplicar todo y marcar errores',
+  saveFailed: (rows, reason) => `Filas sin guardar: ${rows}. ${reason}`,
+  retry: 'Reintentar',
+  discardFailed: 'Descartar los cambios fallidos',
+  conflictCount: (rows) => `Filas en conflicto: ${rows}`,
+  conflictReview: 'Revisar conflicto',
+  conflictTitle: (rowId) => `Otra persona cambió la fila ${rowId}`,
+  conflictDeleted: (rowId) => `Otra persona eliminó la fila ${rowId}`,
+  conflictMerged: 'combinado automáticamente',
+  conflictBase: 'antes',
+  conflictMine: 'Mío',
+  conflictTheirs: 'Del otro',
+  conflictResolve: 'Resolver',
+  conflictRecreate: 'Crearla de nuevo',
+  conflictDiscard: 'Descartar mis cambios',
+  historyLabel: 'Historial',
+  saved: 'guardado',
+  unsaved: 'sin guardar',
+  logLabel: 'Registro de transacciones',
+  logExport: 'Exportar JSON',
 };
 
 /** Renderer texts in Spanish; English ones are the renderer's own defaults. */
