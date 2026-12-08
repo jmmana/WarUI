@@ -554,7 +554,7 @@ export class WarWindow extends WarElement {
   protected override async scheduleUpdate(): Promise<void> {
     if (this.holding)
       await new Promise<void>((resolve) => (this.held = resolve));
-    super.scheduleUpdate();
+    void super.scheduleUpdate();
   }
 
   /** Local timings and warnings; nothing leaves the page. */
