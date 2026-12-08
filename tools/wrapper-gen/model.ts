@@ -23,6 +23,7 @@ const openModel: TwoWayModel = { property: 'open', event: 'war-open-change' };
 export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-alert-dialog': openModel,
   'war-drawer': openModel,
+  'war-dropdown': openModel,
   'war-modal': openModel,
   'war-popover': openModel,
   'war-tabs': { property: 'value', event: 'war-value-change' },
@@ -42,9 +43,10 @@ export interface ElementModel {
   eventMap?: string;
 }
 
-/** Elements that extend another one also expose its public types. */
-const baseClasses: Record<string, string> = {
-  WarCurrencyInput: 'WarNumericTextBox',
+const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
+  WarCurrencyInput: ['WarNumericTextBox'],
+  WarDropdown: ['WarPopover'],
+  WarContextMenu: ['WarDropdown', 'WarPopover'],
 };
 
 /** Imports public component event/property types in generated wrappers. */
@@ -54,9 +56,10 @@ export function publicTypeImport(element: ElementModel): string {
     ...element.events.map(({ type }) => type),
   ].join(' ');
   const prefix = element.name;
-  const prefixes = [prefix, baseClasses[prefix]].filter(Boolean).join('|');
+  // Subclasses also expose the public types of the element they extend.
+  const prefixes = [prefix, ...(inheritedTypePrefixes[prefix] ?? [])];
   const componentTypePattern = new RegExp(
-    `\\b(?:${prefixes})[A-Za-z0-9_]+\\b`,
+    `\\b(?:${prefixes.join('|')})[A-Za-z0-9_]+\\b`,
     'g',
   );
   const componentTypes = [...new Set(source.match(componentTypePattern) ?? [])]
