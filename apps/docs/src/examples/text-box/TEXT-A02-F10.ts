@@ -1,12 +1,18 @@
-import { choice } from '../../lib/element-example.js';
+import { demoTools } from '../../lib/text-box-tools.js';
 import { textBoxExample } from '../../lib/text-box-example.js';
 
 export default textBoxExample(
   'TEXT-A02-F10',
-  'Size Scale xs to xl',
-  'The control height and font grow from xs to xl.',
+  'Size Scale',
+  'Five sizes from xs to xl.',
   {
-    controls: [choice('size', 'Size', 'md', ['xs', 'sm', 'md', 'lg', 'xl'])],
-    properties: (values) => ({ size: values.size }),
+    setup: (element) => {
+      const demo = demoTools(element);
+      for (const v of ['xs', 'sm', 'md', 'lg', 'xl'] as const)
+        demo.button(v, () => {
+          demo.field.size = v;
+          return 'size=' + v;
+        });
+    },
   },
 );

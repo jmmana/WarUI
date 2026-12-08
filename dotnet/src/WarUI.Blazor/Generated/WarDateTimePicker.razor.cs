@@ -154,6 +154,32 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? AnnounceVerbosity { get; set; }
     [Parameter] public string? FiscalYearLabel { get; set; }
     [Parameter] public JsonElement? AriaLabels { get; set; }
+    [Parameter] public JsonElement? DisabledDates { get; set; }
+    [Parameter] public JsonElement? DisabledWeekdays { get; set; }
+    [Parameter] public JsonElement? DisabledRanges { get; set; }
+    [Parameter] public JsonElement? IsDateDisabled { get; set; }
+    [Parameter] public JsonElement? LoadUnavailable { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? AsyncValidator { get; set; }
+    [Parameter] public JsonElement? ErrorMessages { get; set; }
+    [Parameter] public string? ShowValidationOn { get; set; }
+    [Parameter] public JsonElement? SerializeForm { get; set; }
+    [Parameter] public JsonElement? KeyBindings { get; set; }
+    [Parameter] public JsonElement? TypeToJump { get; set; }
+    [Parameter] public JsonElement? ShortcutHelp { get; set; }
+    [Parameter] public JsonElement? ShowTodayButton { get; set; }
+    [Parameter] public JsonElement? ShowClearButton { get; set; }
+    [Parameter] public string? Selection { get; set; }
+    [Parameter] public JsonElement? RangeValue { get; set; }
+    [Parameter] public JsonElement? DefaultRangeValue { get; set; }
+    [Parameter] public string? RangeSeparator { get; set; }
+    [Parameter] public string? StartLabel { get; set; }
+    [Parameter] public string? EndLabel { get; set; }
+    [Parameter] public JsonElement? MinRangeLength { get; set; }
+    [Parameter] public JsonElement? MaxRangeLength { get; set; }
+    [Parameter] public string? RangeUnit { get; set; }
+    [Parameter] public JsonElement? AllowDisabledInRange { get; set; }
+    [Parameter] public JsonElement? AllowOpenRange { get; set; }
     [Parameter] public string? ParsedWith { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
@@ -271,6 +297,12 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["live-region-politeness"] = LiveRegionPoliteness,
         ["announce-verbosity"] = AnnounceVerbosity,
         ["fiscal-year-label"] = FiscalYearLabel,
+        ["show-validation-on"] = ShowValidationOn,
+        ["selection"] = Selection,
+        ["range-separator"] = RangeSeparator,
+        ["start-label"] = StartLabel,
+        ["end-label"] = EndLabel,
+        ["range-unit"] = RangeUnit,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -429,6 +461,32 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["announceVerbosity"] = AnnounceVerbosity,
             ["fiscalYearLabel"] = FiscalYearLabel,
             ["ariaLabels"] = AriaLabels,
+            ["disabledDates"] = DisabledDates,
+            ["disabledWeekdays"] = DisabledWeekdays,
+            ["disabledRanges"] = DisabledRanges,
+            ["isDateDisabled"] = IsDateDisabled,
+            ["loadUnavailable"] = LoadUnavailable,
+            ["validators"] = Validators,
+            ["asyncValidator"] = AsyncValidator,
+            ["errorMessages"] = ErrorMessages,
+            ["showValidationOn"] = ShowValidationOn,
+            ["serializeForm"] = SerializeForm,
+            ["keyBindings"] = KeyBindings,
+            ["typeToJump"] = TypeToJump,
+            ["shortcutHelp"] = ShortcutHelp,
+            ["showTodayButton"] = ShowTodayButton,
+            ["showClearButton"] = ShowClearButton,
+            ["selection"] = Selection,
+            ["rangeValue"] = RangeValue,
+            ["defaultRangeValue"] = DefaultRangeValue,
+            ["rangeSeparator"] = RangeSeparator,
+            ["startLabel"] = StartLabel,
+            ["endLabel"] = EndLabel,
+            ["minRangeLength"] = MinRangeLength,
+            ["maxRangeLength"] = MaxRangeLength,
+            ["rangeUnit"] = RangeUnit,
+            ["allowDisabledInRange"] = AllowDisabledInRange,
+            ["allowOpenRange"] = AllowOpenRange,
             ["parsedWith"] = ParsedWith,
         });
     }
