@@ -52,3 +52,13 @@ export {
   type WarWindowStep,
   type WarWindowTopic,
 } from './window-patterns.js';
+export { type WarWindowLocaleDetail } from './war-window.js';
+export {
+  WAR_WINDOW_TOKENS,
+  createWindowTheme,
+  exportWindowTokens,
+  windowPalette,
+  type WarWindowBrand,
+  type WarWindowPalette,
+  type WarWindowTheme,
+} from './window-theme.js';

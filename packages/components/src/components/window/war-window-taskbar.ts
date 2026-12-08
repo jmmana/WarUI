@@ -62,6 +62,8 @@ export class WarWindowTaskbar extends WarElement {
 
   static override properties = {
     switcher: { type: Boolean },
+    sort: {},
+    short: { type: Number },
     shortcut: {},
   };
 
@@ -70,6 +72,21 @@ export class WarWindowTaskbar extends WarElement {
   /** `KeyboardEvent.code` pressed with Ctrl to open the switcher. */
   declare shortcut: string;
 
+  /** `opened` keeps opening order; `name` sorts by the locale's rules. */
+  declare sort: 'opened' | 'name';
+  /** Longest title shown before it is abbreviated; 0 shows it whole. */
+  declare short: number;
+
+  private abbreviate(text: string): string {
+    if (!this.short) return text;
+    const letters = [...new Intl.Segmenter(this.i18n.locale).segment(text)].map(
+      (part) => part.segment,
+    );
+    return letters.length > this.short
+      ? `${letters.slice(0, this.short - 1).join('')}\u2026`
+      : text;
+  }
+
   private readonly i18n = new LocalizeController(this);
   private selected = -1;
 
@@ -77,6 +94,8 @@ export class WarWindowTaskbar extends WarElement {
     super();
     this.switcher = false;
     this.shortcut = 'Backquote';
+    this.sort = 'opened';
+    this.short = 0;
   }
 
   override connectedCallback(): void {
@@ -136,22 +155,34 @@ export class WarWindowTaskbar extends WarElement {
 
   override render() {
     const open = windows.getWindows(true);
+    if (this.sort === 'name') {
+      const collator = new Intl.Collator(this.i18n.locale, { numeric: true });
+      open.sort((a, b) => collator.compare(a.heading, b.heading));
+    }
     const order = windows.order();
     return html`<nav aria-label=${this.i18n.message('windowTaskbar')}>
         <ul>
           <li><span part="count">${open.length}</span></li>
           ${open.map(
-            (window) =>
+            (window, index) =>
               html`<li>
                 <button
                   type="button"
                   part="entry"
                   title=${window.subtitle || window.heading}
+                  aria-posinset=${index + 1}
+                  aria-setsize=${open.length}
                   aria-current=${window.active ? 'true' : 'false'}
                   ?data-minimized=${window.windowState === 'minimized'}
                   @click=${() => this.activate(window)}
                 >
-                  ${window.icon} ${window.heading || window.id}
+                  ${window.icon}
+                  <bdi>${this.abbreviate(window.heading || window.id)}</bdi>
+                  ${
+                    window.windowState === 'minimized'
+                      ? `(${window.text('windowStateMinimized')})`
+                      : ''
+                  }
                   ${window.badge ? `(${window.badge})` : ''}
                   ${window.hasAttribute('data-flash') ? '!' : ''}
                 </button>

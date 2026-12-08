@@ -10,6 +10,7 @@ import type {
   WarWindowInteractionDetail,
   WarWindowLayer,
   WarWindowLifecycleDetail,
+  WarWindowLocaleDetail,
   WarWindowOpenChangeDetail,
   WarWindowSize,
   WarWindowState,
@@ -98,6 +99,22 @@ type NativeElement = HTMLElement & {
   shortcuts?: Record<string, WarWindowCommand>;
   history?: boolean;
   historyLimit?: number;
+  description?: string;
+  announceLevel?: 'off' | 'state' | 'all';
+  textAlternative?: 'hidden' | 'visible' | 'none';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  size?: '' | 'small' | 'medium' | 'large';
+  messages?: Record<string, string>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  unit?: '' | 'inch' | 'centimeter';
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  openedAt?: Date | null;
   beforeClose?: (() => boolean | Promise<boolean>) | null;
 };
 
@@ -174,6 +191,22 @@ export interface WarWindowProps extends Omit<
   | 'shortcuts'
   | 'history'
   | 'historyLimit'
+  | 'description'
+  | 'announceLevel'
+  | 'textAlternative'
+  | 'motion'
+  | 'theme'
+  | 'size'
+  | 'messages'
+  | 'numberFormat'
+  | 'dateFormat'
+  | 'calendar'
+  | 'timeZone'
+  | 'numberingSystem'
+  | 'unit'
+  | 'pseudoLocale'
+  | 'writingMode'
+  | 'openedAt'
   | 'beforeClose'
   | 'onCreate'
   | 'onBeforeOpen'
@@ -196,6 +229,7 @@ export interface WarWindowProps extends Omit<
   | 'onRetry'
   | 'onPopupBlocked'
   | 'onFrameLoad'
+  | 'onLocaleChange'
   | 'onDrop'
 > {
   open?: boolean;
@@ -269,6 +303,22 @@ export interface WarWindowProps extends Omit<
   shortcuts?: Record<string, WarWindowCommand>;
   history?: boolean;
   historyLimit?: number;
+  description?: string;
+  announceLevel?: 'off' | 'state' | 'all';
+  textAlternative?: 'hidden' | 'visible' | 'none';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  size?: '' | 'small' | 'medium' | 'large';
+  messages?: Record<string, string>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  unit?: '' | 'inch' | 'centimeter';
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  openedAt?: Date | null;
   beforeClose?: (() => boolean | Promise<boolean>) | null;
   onCreate?: (event: CustomEvent<WarWindowLifecycleDetail>) => void;
   onBeforeOpen?: (event: CustomEvent<WarWindowLifecycleDetail>) => void;
@@ -291,6 +341,7 @@ export interface WarWindowProps extends Omit<
   onRetry?: (event: CustomEvent<WarWindowLifecycleDetail>) => void;
   onPopupBlocked?: (event: CustomEvent<WarWindowLifecycleDetail>) => void;
   onFrameLoad?: (event: CustomEvent<WarWindowLifecycleDetail>) => void;
+  onLocaleChange?: (event: CustomEvent<WarWindowLocaleDetail>) => void;
   onDrop?: (event: CustomEvent<WarWindowDropDetail>) => void;
 }
 
@@ -368,6 +419,22 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
       shortcuts,
       history,
       historyLimit,
+      description,
+      announceLevel,
+      textAlternative,
+      motion,
+      theme,
+      size,
+      messages,
+      numberFormat,
+      dateFormat,
+      calendar,
+      timeZone,
+      numberingSystem,
+      unit,
+      pseudoLocale,
+      writingMode,
+      openedAt,
       beforeClose,
       onCreate,
       onBeforeOpen,
@@ -390,6 +457,7 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
       onRetry,
       onPopupBlocked,
       onFrameLoad,
+      onLocaleChange,
       onDrop,
       ...attributes
     },
@@ -472,6 +540,22 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
       if (shortcuts !== undefined) node.shortcuts = shortcuts;
       if (history !== undefined) node.history = history;
       if (historyLimit !== undefined) node.historyLimit = historyLimit;
+      if (description !== undefined) node.description = description;
+      if (announceLevel !== undefined) node.announceLevel = announceLevel;
+      if (textAlternative !== undefined) node.textAlternative = textAlternative;
+      if (motion !== undefined) node.motion = motion;
+      if (theme !== undefined) node.theme = theme;
+      if (size !== undefined) node.size = size;
+      if (messages !== undefined) node.messages = messages;
+      if (numberFormat !== undefined) node.numberFormat = numberFormat;
+      if (dateFormat !== undefined) node.dateFormat = dateFormat;
+      if (calendar !== undefined) node.calendar = calendar;
+      if (timeZone !== undefined) node.timeZone = timeZone;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (unit !== undefined) node.unit = unit;
+      if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
+      if (writingMode !== undefined) node.writingMode = writingMode;
+      if (openedAt !== undefined) node.openedAt = openedAt;
       if (beforeClose !== undefined) node.beforeClose = beforeClose;
       const handleonCreate = (event: Event) => {
         onCreate?.(event as CustomEvent<WarWindowLifecycleDetail>);
@@ -560,6 +644,10 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
         onFrameLoad?.(event as CustomEvent<WarWindowLifecycleDetail>);
       };
       node.addEventListener('war-frame-load', handleonFrameLoad);
+      const handleonLocaleChange = (event: Event) => {
+        onLocaleChange?.(event as CustomEvent<WarWindowLocaleDetail>);
+      };
+      node.addEventListener('war-locale-change', handleonLocaleChange);
       const handleonDrop = (event: Event) => {
         onDrop?.(event as CustomEvent<WarWindowDropDetail>);
       };
@@ -592,6 +680,7 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
         node.removeEventListener('war-retry', handleonRetry);
         node.removeEventListener('war-popup-blocked', handleonPopupBlocked);
         node.removeEventListener('war-frame-load', handleonFrameLoad);
+        node.removeEventListener('war-locale-change', handleonLocaleChange);
         node.removeEventListener('war-drop', handleonDrop);
       };
     });

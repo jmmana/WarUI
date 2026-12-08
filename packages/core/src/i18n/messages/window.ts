@@ -36,6 +36,15 @@ export const en = {
   windowZoomIn: 'Zoom in',
   windowZoomOut: 'Zoom out',
   windowRotate: 'Rotate',
+  windowStateNormal: 'open',
+  windowStateMinimized: 'minimized',
+  windowStateMaximized: 'maximized',
+  windowStateFullscreen: 'full screen',
+  windowStateClosed: 'closed',
+  windowPosition: 'Position',
+  windowSize: 'Size',
+  windowOpened: 'Opened',
+  windowMoved: 'Moved by',
 };
 
 export const es = {
@@ -76,4 +85,13 @@ export const es = {
   windowZoomIn: 'Acercar',
   windowZoomOut: 'Alejar',
   windowRotate: 'Girar',
+  windowStateNormal: 'abierta',
+  windowStateMinimized: 'minimizada',
+  windowStateMaximized: 'maximizada',
+  windowStateFullscreen: 'pantalla completa',
+  windowStateClosed: 'cerrada',
+  windowPosition: 'Posición',
+  windowSize: 'Tamaño',
+  windowOpened: 'Abierta',
+  windowMoved: 'Movida',
 };

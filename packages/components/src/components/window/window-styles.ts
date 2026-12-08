@@ -340,6 +340,89 @@ export const windowStyles = css`
     position: fixed;
     z-index: 9000 !important;
   }
+  .sr {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .alt {
+    padding: 4px 12px;
+    font-size: 0.85em;
+  }
+  .frame {
+    font-family: var(--war-window-font-family, inherit);
+    font-size: var(--war-window-font-size, inherit);
+    font-variant-numeric: tabular-nums;
+  }
+  header {
+    position: relative;
+    color: var(--war-window-header-color, inherit);
+    border-block-start: 3px solid var(--war-window-accent, transparent);
+  }
+  .heading {
+    font-weight: var(--war-window-title-weight, 600);
+  }
+  header button:focus-visible::after {
+    content: attr(aria-label);
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-end: 4px;
+    z-index: 2;
+    padding: 2px 8px;
+    border: 1px solid;
+    border-radius: 4px;
+    background: var(--war-color-surface);
+    color: var(--war-color-on-surface);
+    font-size: 0.8em;
+    white-space: nowrap;
+  }
+  :host([theme='light']) {
+    color-scheme: light;
+    --war-window-background: Canvas;
+    --war-window-color: CanvasText;
+  }
+  :host([theme='dark']) {
+    color-scheme: dark;
+    --war-window-background: Canvas;
+    --war-window-color: CanvasText;
+  }
+  :host([theme='auto']) {
+    color-scheme: light dark;
+    --war-window-background: Canvas;
+    --war-window-color: CanvasText;
+  }
+  :host([theme='high-contrast']) {
+    --war-window-background: Canvas;
+    --war-window-color: CanvasText;
+    --war-window-border-color: CanvasText;
+    --war-window-border-width: 3px;
+    --war-window-header-background: Canvas;
+    --war-focus-ring-width: 4px;
+  }
+  :host([theme='high-contrast'][data-active]) header {
+    border-block-end: 4px solid CanvasText;
+  }
+  :host([size='small']) {
+    font-size: 0.85em;
+    --war-window-padding: 8px;
+  }
+  :host([size='large']) {
+    font-size: 1.2em;
+    --war-window-padding: 18px;
+  }
+  @media (pointer: coarse) {
+    :host {
+      --war-window-target: 44px;
+      --war-window-grip: 20px;
+    }
+  }
+  :host([motion='reduce']),
+  :host([motion='reduce']) * {
+    transition: none !important;
+  }
   @media (prefers-reduced-motion: reduce) {
     :host([data-animating]) {
       transition: none;

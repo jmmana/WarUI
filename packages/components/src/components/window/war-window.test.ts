@@ -11,6 +11,11 @@ import {
   wizardWindow,
 } from './window-patterns.js';
 import {
+  createWindowTheme,
+  exportWindowTokens,
+  windowPalette,
+} from './window-theme.js';
+import {
   contain,
   resizeBounds,
   snapMove,
@@ -371,5 +376,42 @@ describe('war-window behaviours', () => {
     settings.querySelector<HTMLInputElement>('[type=checkbox]')!.click();
     button(settings, 'Apply').click();
     expect(apply).toHaveBeenCalledWith({ n: true });
+  });
+});
+
+describe('war-window accessibility, theming and locale', () => {
+  it('describes itself and what changed, in the locale', async () => {
+    const element = await mount({ heading: 'Log', x: '10', y: '20' });
+    expect(element.describe()).toContain('Position 10 px, 20 px');
+    element.describeChanges();
+    element.moveTo(40, 20);
+    expect(element.describeChanges()).toBe('Moved by 30 px, 0 px');
+    element.numberingSystem = 'arab';
+    expect(element.formatNumber(12)).toBe('١٢');
+    expect(element.plural(1, { one: '{count} file', other: 'x' })).toContain(
+      'file',
+    );
+    element.messages = { windowClose: 'Dismiss' };
+    expect(element.text('windowClose')).toBe('Dismiss');
+    element.pseudoLocale = true;
+    expect(element.text('windowClose')).toContain('⟦');
+    expect(element.keymap.some((k) => k.keys === 'Alt+w')).toBe(true);
+  });
+
+  it('mirrors position and arrows right-to-left', async () => {
+    const element = await mount({ keyboardMove: true });
+    element.setAttribute('dir', 'rtl');
+    element.moveTo(30, 30);
+    expect(element.style.right).toBe('30px');
+    press(element, 'm', { ctrlKey: true });
+    press(element, 'ArrowLeft');
+    expect(element.getBounds().x).toBe(40);
+  });
+
+  it('builds a readable brand theme and palettes', () => {
+    const theme = createWindowTheme({ color: ['#', '003366'].join('') });
+    expect(theme.contrast).toBeGreaterThan(4.5);
+    expect(new Set(windowPalette('categorical', 5)).size).toBe(5);
+    expect(exportWindowTokens(document.body)).toContain('--war-window-radius');
   });
 });

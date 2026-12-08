@@ -18,6 +18,7 @@ import type {
   WarWindowInteractionDetail,
   WarWindowLayer,
   WarWindowLifecycleDetail,
+  WarWindowLocaleDetail,
   WarWindowOpenChangeDetail,
   WarWindowSize,
   WarWindowState,
@@ -98,6 +99,22 @@ type NativeElement = HTMLElement & {
   shortcuts?: Record<string, WarWindowCommand>;
   history?: boolean;
   historyLimit?: number;
+  description?: string;
+  announceLevel?: 'off' | 'state' | 'all';
+  textAlternative?: 'hidden' | 'visible' | 'none';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  size?: '' | 'small' | 'medium' | 'large';
+  messages?: Record<string, string>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  unit?: '' | 'inch' | 'centimeter';
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  openedAt?: Date | null;
   beforeClose?: (() => boolean | Promise<boolean>) | null;
 };
 
@@ -130,6 +147,7 @@ type NativeElement = HTMLElement & {
       (war-retry)="handleonRetry($event)"
       (war-popup-blocked)="handleonPopupBlocked($event)"
       (war-frame-load)="handleonFrameLoad($event)"
+      (war-locale-change)="handleonLocaleChange($event)"
       (war-drop)="handleonDrop($event)"
     >
       <ng-content></ng-content>
@@ -137,6 +155,7 @@ type NativeElement = HTMLElement & {
       <ng-content select="[slot='icon']"></ng-content>
       <ng-content select="[slot='actions']"></ng-content>
       <ng-content select="[slot='footer']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
     </war-window>
   `,
 })
@@ -212,6 +231,24 @@ export class WarWindow {
   readonly shortcuts = input<Record<string, WarWindowCommand>>();
   readonly history = input<boolean>();
   readonly historyLimit = input<number>();
+  readonly description = input<string>();
+  readonly announceLevel = input<'off' | 'state' | 'all'>();
+  readonly textAlternative = input<'hidden' | 'visible' | 'none'>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly theme = input<'' | 'light' | 'dark' | 'auto' | 'high-contrast'>();
+  readonly size = input<'' | 'small' | 'medium' | 'large'>();
+  readonly messages = input<Record<string, string>>();
+  readonly numberFormat = input<Intl.NumberFormatOptions>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions>();
+  readonly calendar = input<string>();
+  readonly timeZone = input<string>();
+  readonly numberingSystem = input<string>();
+  readonly unit = input<'' | 'inch' | 'centimeter'>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<
+    '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+  >();
+  readonly openedAt = input<Date | null>();
   readonly beforeClose = input<(() => boolean | Promise<boolean>) | null>();
   readonly create = output<CustomEvent<WarWindowLifecycleDetail>>();
   readonly beforeOpen = output<CustomEvent<WarWindowLifecycleDetail>>();
@@ -234,6 +271,7 @@ export class WarWindow {
   readonly retry = output<CustomEvent<WarWindowLifecycleDetail>>();
   readonly popupBlocked = output<CustomEvent<WarWindowLifecycleDetail>>();
   readonly frameLoad = output<CustomEvent<WarWindowLifecycleDetail>>();
+  readonly localeChange = output<CustomEvent<WarWindowLocaleDetail>>();
   readonly drop = output<CustomEvent<WarWindowDropDetail>>();
   readonly openChange = output<boolean>();
 
@@ -385,6 +423,40 @@ export class WarWindow {
       if (history !== undefined) control.history = history;
       const historyLimit = this.historyLimit();
       if (historyLimit !== undefined) control.historyLimit = historyLimit;
+      const description = this.description();
+      if (description !== undefined) control.description = description;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const openedAt = this.openedAt();
+      if (openedAt !== undefined) control.openedAt = openedAt;
       const beforeClose = this.beforeClose();
       if (beforeClose !== undefined) control.beforeClose = beforeClose;
     });
@@ -518,6 +590,12 @@ export class WarWindow {
     const customEvent = event as CustomEvent<WarWindowLifecycleDetail>;
 
     this.frameLoad.emit(customEvent);
+  }
+
+  protected handleonLocaleChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarWindowLocaleDetail>;
+
+    this.localeChange.emit(customEvent);
   }
 
   protected handleonDrop(event: Event): void {

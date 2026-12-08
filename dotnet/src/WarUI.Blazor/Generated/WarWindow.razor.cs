@@ -88,6 +88,22 @@ public partial class WarWindow : IAsyncDisposable
     [Parameter] public JsonElement? Shortcuts { get; set; }
     [Parameter] public bool? History { get; set; }
     [Parameter] public double? HistoryLimit { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? AnnounceLevel { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Size { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? NumberFormat { get; set; }
+    [Parameter] public JsonElement? DateFormat { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public JsonElement? Unit { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public JsonElement? OpenedAt { get; set; }
     [Parameter] public JsonElement? BeforeClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCreate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
@@ -110,12 +126,14 @@ public partial class WarWindow : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnRetry { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPopupBlocked { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFrameLoad { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLocaleChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDrop { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? IconContent { get; set; }
     [Parameter] public RenderFragment? ActionsContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -184,6 +202,14 @@ public partial class WarWindow : IAsyncDisposable
         ["sheet-below"] = SheetBelow,
         ["history"] = History,
         ["history-limit"] = HistoryLimit,
+        ["description"] = Description,
+        ["announce-level"] = AnnounceLevel,
+        ["text-alternative"] = TextAlternative,
+        ["motion"] = Motion,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["numbering-system"] = NumberingSystem,
+        ["pseudo-locale"] = PseudoLocale,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -215,6 +241,7 @@ public partial class WarWindow : IAsyncDisposable
                 ["war-retry"] = nameof(ReceiveOnRetry),
                 ["war-popup-blocked"] = nameof(ReceiveOnPopupBlocked),
                 ["war-frame-load"] = nameof(ReceiveOnFrameLoad),
+                ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
                 ["war-drop"] = nameof(ReceiveOnDrop),
             }, new Dictionary<string, string> { ["war-open-change"] = nameof(ReceiveModelOpen) });
         }
@@ -293,6 +320,22 @@ public partial class WarWindow : IAsyncDisposable
             ["shortcuts"] = Shortcuts,
             ["history"] = History,
             ["historyLimit"] = HistoryLimit,
+            ["description"] = Description,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["motion"] = Motion,
+            ["theme"] = Theme,
+            ["size"] = Size,
+            ["messages"] = Messages,
+            ["numberFormat"] = NumberFormat,
+            ["dateFormat"] = DateFormat,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["numberingSystem"] = NumberingSystem,
+            ["unit"] = Unit,
+            ["pseudoLocale"] = PseudoLocale,
+            ["writingMode"] = WritingMode,
+            ["openedAt"] = OpenedAt,
             ["beforeClose"] = BeforeClose,
         });
     }
@@ -421,6 +464,12 @@ public partial class WarWindow : IAsyncDisposable
     public async Task ReceiveOnFrameLoad(JsonElement detail)
     {
         await OnFrameLoad.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocaleChange(JsonElement detail)
+    {
+        await OnLocaleChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

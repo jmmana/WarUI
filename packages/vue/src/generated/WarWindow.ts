@@ -9,6 +9,7 @@ import type {
   WarWindowInteractionDetail,
   WarWindowLayer,
   WarWindowLifecycleDetail,
+  WarWindowLocaleDetail,
   WarWindowOpenChangeDetail,
   WarWindowSize,
   WarWindowState,
@@ -96,6 +97,22 @@ type NativeElement = HTMLElement & {
   shortcuts?: Record<string, WarWindowCommand>;
   history?: boolean;
   historyLimit?: number;
+  description?: string;
+  announceLevel?: 'off' | 'state' | 'all';
+  textAlternative?: 'hidden' | 'visible' | 'none';
+  motion?: 'auto' | 'reduce' | 'full';
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  size?: '' | 'small' | 'medium' | 'large';
+  messages?: Record<string, string>;
+  numberFormat?: Intl.NumberFormatOptions;
+  dateFormat?: Intl.DateTimeFormatOptions;
+  calendar?: string;
+  timeZone?: string;
+  numberingSystem?: string;
+  unit?: '' | 'inch' | 'centimeter';
+  pseudoLocale?: boolean;
+  writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  openedAt?: Date | null;
   beforeClose?: (() => boolean | Promise<boolean>) | null;
 };
 
@@ -182,6 +199,40 @@ export const WarWindow = defineComponent({
     },
     history: { type: Boolean, default: undefined },
     historyLimit: Number,
+    description: String,
+    announceLevel: {
+      type: null as unknown as PropType<'off' | 'state' | 'all'>,
+    },
+    textAlternative: {
+      type: null as unknown as PropType<'hidden' | 'visible' | 'none'>,
+    },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    theme: {
+      type: null as unknown as PropType<
+        '' | 'light' | 'dark' | 'auto' | 'high-contrast'
+      >,
+    },
+    size: {
+      type: null as unknown as PropType<'' | 'small' | 'medium' | 'large'>,
+    },
+    messages: { type: null as unknown as PropType<Record<string, string>> },
+    numberFormat: {
+      type: null as unknown as PropType<Intl.NumberFormatOptions>,
+    },
+    dateFormat: {
+      type: null as unknown as PropType<Intl.DateTimeFormatOptions>,
+    },
+    calendar: String,
+    timeZone: String,
+    numberingSystem: String,
+    unit: { type: null as unknown as PropType<'' | 'inch' | 'centimeter'> },
+    pseudoLocale: { type: Boolean, default: undefined },
+    writingMode: {
+      type: null as unknown as PropType<
+        '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+      >,
+    },
+    openedAt: { type: null as unknown as PropType<Date | null> },
     beforeClose: {
       type: null as unknown as PropType<
         (() => boolean | Promise<boolean>) | null
@@ -230,6 +281,8 @@ export const WarWindow = defineComponent({
     'popup-blocked': (event: CustomEvent<WarWindowLifecycleDetail>) =>
       event instanceof CustomEvent,
     'frame-load': (event: CustomEvent<WarWindowLifecycleDetail>) =>
+      event instanceof CustomEvent,
+    'locale-change': (event: CustomEvent<WarWindowLocaleDetail>) =>
       event instanceof CustomEvent,
     drop: (event: CustomEvent<WarWindowDropDetail>) =>
       event instanceof CustomEvent,
@@ -327,6 +380,29 @@ export const WarWindow = defineComponent({
         if (props.history !== undefined) node.history = props.history;
         if (props.historyLimit !== undefined)
           node.historyLimit = props.historyLimit;
+        if (props.description !== undefined)
+          node.description = props.description;
+        if (props.announceLevel !== undefined)
+          node.announceLevel = props.announceLevel;
+        if (props.textAlternative !== undefined)
+          node.textAlternative = props.textAlternative;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.numberFormat !== undefined)
+          node.numberFormat = props.numberFormat;
+        if (props.dateFormat !== undefined) node.dateFormat = props.dateFormat;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.pseudoLocale !== undefined)
+          node.pseudoLocale = props.pseudoLocale;
+        if (props.writingMode !== undefined)
+          node.writingMode = props.writingMode;
+        if (props.openedAt !== undefined) node.openedAt = props.openedAt;
         if (props.beforeClose !== undefined)
           node.beforeClose = props.beforeClose;
       },
@@ -433,6 +509,11 @@ export const WarWindow = defineComponent({
           ) => {
             emit('frame-load', event);
           },
+          'on:war-locale-change': (
+            event: CustomEvent<WarWindowLocaleDetail>,
+          ) => {
+            emit('locale-change', event);
+          },
           'on:war-drop': (event: CustomEvent<WarWindowDropDetail>) => {
             emit('drop', event);
           },
@@ -465,6 +546,13 @@ export const WarWindow = defineComponent({
                 'span',
                 { slot: 'footer', style: 'display: contents' },
                 slots['footer']?.(),
+              )
+            : null,
+          slots['empty']
+            ? h(
+                'span',
+                { slot: 'empty', style: 'display: contents' },
+                slots['empty']?.(),
               )
             : null,
         ],
