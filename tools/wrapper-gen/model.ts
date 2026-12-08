@@ -54,6 +54,7 @@ const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
   WarCurrencyInput: ['WarNumericTextBox'],
   WarDropdown: ['WarPopover'],
   WarContextMenu: ['WarDropdown', 'WarPopover'],
+  WarAppBar: ['WarMenuBar'],
   WarSplitButton: ['WarDropdown', 'WarPopover'],
 };
 
