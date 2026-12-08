@@ -14,6 +14,8 @@ import type {
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerKeyBindings,
+  WarDateTimePickerMessages,
+  WarDateTimePickerPreset,
   WarDateTimePickerRange,
   WarDateTimePickerValidator,
 } from '@warlockcode/warui';
@@ -240,6 +242,47 @@ type NativeElement = HTMLElement & {
   rangeUnit?: 'days' | 'nights' | undefined;
   allowDisabledInRange?: boolean | undefined;
   allowOpenRange?: boolean | undefined;
+  presets?: (string | WarDateTimePickerPreset)[] | undefined;
+  presetLayout?: 'side' | 'footer' | 'hidden' | undefined;
+  presetApply?: 'immediate' | 'staged' | undefined;
+  presetExcludeToday?: boolean | undefined;
+  presetCompact?: boolean | undefined;
+  presetBuilder?: boolean | undefined;
+  presetHints?: boolean | undefined;
+  presetValueMode?: 'absolute' | 'relative' | undefined;
+  relativeValue?: string | undefined;
+  presetUrlParam?: string | undefined;
+  uiLocale?: string | undefined;
+  fallbackLocale?: string | undefined;
+  messages?: WarDateTimePickerMessages | undefined;
+  loadMessages?:
+    ((locale: string) => Promise<WarDateTimePickerMessages>) | undefined;
+  numberingSystem?: string | undefined;
+  secondaryCalendar?: string | undefined;
+  highlightWeekends?: boolean | undefined;
+  relativeLabel?: boolean | undefined;
+  localizedUi?: boolean | undefined;
+  appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  density?: 'compact' | 'comfortable' | undefined;
+  colorScheme?: 'light' | 'dark' | 'auto' | undefined;
+  accent?: string | undefined;
+  unstyled?: boolean | undefined;
+  noAnimation?: boolean | undefined;
+  classNames?: Record<string, string> | undefined;
+  slotStyles?: Record<string, string> | undefined;
+  dayStyle?:
+    ((date: Date) => { part?: string; style?: string } | undefined) | undefined;
+  swipeNavigation?: boolean | undefined;
+  swipeDismiss?: boolean | undefined;
+  dragSelect?: boolean | undefined;
+  pickerStyle?: 'calendar' | 'wheel' | undefined;
+  wheelLoop?: boolean | undefined;
+  headerWheel?: boolean | undefined;
+  pickerOnly?: boolean | undefined;
+  nativeFallback?: 'auto' | 'never' | undefined;
+  backButtonCloses?: boolean | undefined;
+  mobileOverrides?: Record<string, unknown> | undefined;
   parsedWith?: string | undefined;
 };
 
@@ -535,6 +578,51 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly rangeUnit = input<'days' | 'nights' | undefined>();
   readonly allowDisabledInRange = input<boolean | undefined>();
   readonly allowOpenRange = input<boolean | undefined>();
+  readonly presets = input<(string | WarDateTimePickerPreset)[] | undefined>();
+  readonly presetLayout = input<'side' | 'footer' | 'hidden' | undefined>();
+  readonly presetApply = input<'immediate' | 'staged' | undefined>();
+  readonly presetExcludeToday = input<boolean | undefined>();
+  readonly presetCompact = input<boolean | undefined>();
+  readonly presetBuilder = input<boolean | undefined>();
+  readonly presetHints = input<boolean | undefined>();
+  readonly presetValueMode = input<'absolute' | 'relative' | undefined>();
+  readonly relativeValue = input<string | undefined>();
+  readonly presetUrlParam = input<string | undefined>();
+  readonly uiLocale = input<string | undefined>();
+  readonly fallbackLocale = input<string | undefined>();
+  readonly messages = input<WarDateTimePickerMessages | undefined>();
+  readonly loadMessages = input<
+    ((locale: string) => Promise<WarDateTimePickerMessages>) | undefined
+  >();
+  readonly numberingSystem = input<string | undefined>();
+  readonly secondaryCalendar = input<string | undefined>();
+  readonly highlightWeekends = input<boolean | undefined>();
+  readonly relativeLabel = input<boolean | undefined>();
+  readonly localizedUi = input<boolean | undefined>();
+  readonly appearance = input<
+    'outlined' | 'filled' | 'borderless' | undefined
+  >();
+  readonly size = input<'sm' | 'md' | 'lg' | undefined>();
+  readonly density = input<'compact' | 'comfortable' | undefined>();
+  readonly colorScheme = input<'light' | 'dark' | 'auto' | undefined>();
+  readonly accent = input<string | undefined>();
+  readonly unstyled = input<boolean | undefined>();
+  readonly noAnimation = input<boolean | undefined>();
+  readonly classNames = input<Record<string, string> | undefined>();
+  readonly slotStyles = input<Record<string, string> | undefined>();
+  readonly dayStyle = input<
+    ((date: Date) => { part?: string; style?: string } | undefined) | undefined
+  >();
+  readonly swipeNavigation = input<boolean | undefined>();
+  readonly swipeDismiss = input<boolean | undefined>();
+  readonly dragSelect = input<boolean | undefined>();
+  readonly pickerStyle = input<'calendar' | 'wheel' | undefined>();
+  readonly wheelLoop = input<boolean | undefined>();
+  readonly headerWheel = input<boolean | undefined>();
+  readonly pickerOnly = input<boolean | undefined>();
+  readonly nativeFallback = input<'auto' | 'never' | undefined>();
+  readonly backButtonCloses = input<boolean | undefined>();
+  readonly mobileOverrides = input<Record<string, unknown> | undefined>();
   readonly parsedWith = input<string | undefined>();
   readonly valueInput =
     output<
@@ -940,6 +1028,92 @@ export class WarDateTimePicker implements ControlValueAccessor {
         control.allowDisabledInRange = allowDisabledInRange;
       const allowOpenRange = this.allowOpenRange();
       if (allowOpenRange !== undefined) control.allowOpenRange = allowOpenRange;
+      const presets = this.presets();
+      if (presets !== undefined) control.presets = presets;
+      const presetLayout = this.presetLayout();
+      if (presetLayout !== undefined) control.presetLayout = presetLayout;
+      const presetApply = this.presetApply();
+      if (presetApply !== undefined) control.presetApply = presetApply;
+      const presetExcludeToday = this.presetExcludeToday();
+      if (presetExcludeToday !== undefined)
+        control.presetExcludeToday = presetExcludeToday;
+      const presetCompact = this.presetCompact();
+      if (presetCompact !== undefined) control.presetCompact = presetCompact;
+      const presetBuilder = this.presetBuilder();
+      if (presetBuilder !== undefined) control.presetBuilder = presetBuilder;
+      const presetHints = this.presetHints();
+      if (presetHints !== undefined) control.presetHints = presetHints;
+      const presetValueMode = this.presetValueMode();
+      if (presetValueMode !== undefined)
+        control.presetValueMode = presetValueMode;
+      const relativeValue = this.relativeValue();
+      if (relativeValue !== undefined) control.relativeValue = relativeValue;
+      const presetUrlParam = this.presetUrlParam();
+      if (presetUrlParam !== undefined) control.presetUrlParam = presetUrlParam;
+      const uiLocale = this.uiLocale();
+      if (uiLocale !== undefined) control.uiLocale = uiLocale;
+      const fallbackLocale = this.fallbackLocale();
+      if (fallbackLocale !== undefined) control.fallbackLocale = fallbackLocale;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const loadMessages = this.loadMessages();
+      if (loadMessages !== undefined) control.loadMessages = loadMessages;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const secondaryCalendar = this.secondaryCalendar();
+      if (secondaryCalendar !== undefined)
+        control.secondaryCalendar = secondaryCalendar;
+      const highlightWeekends = this.highlightWeekends();
+      if (highlightWeekends !== undefined)
+        control.highlightWeekends = highlightWeekends;
+      const relativeLabel = this.relativeLabel();
+      if (relativeLabel !== undefined) control.relativeLabel = relativeLabel;
+      const localizedUi = this.localizedUi();
+      if (localizedUi !== undefined) control.localizedUi = localizedUi;
+      const appearance = this.appearance();
+      if (appearance !== undefined) control.appearance = appearance;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const colorScheme = this.colorScheme();
+      if (colorScheme !== undefined) control.colorScheme = colorScheme;
+      const accent = this.accent();
+      if (accent !== undefined) control.accent = accent;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const noAnimation = this.noAnimation();
+      if (noAnimation !== undefined) control.noAnimation = noAnimation;
+      const classNames = this.classNames();
+      if (classNames !== undefined) control.classNames = classNames;
+      const slotStyles = this.slotStyles();
+      if (slotStyles !== undefined) control.slotStyles = slotStyles;
+      const dayStyle = this.dayStyle();
+      if (dayStyle !== undefined) control.dayStyle = dayStyle;
+      const swipeNavigation = this.swipeNavigation();
+      if (swipeNavigation !== undefined)
+        control.swipeNavigation = swipeNavigation;
+      const swipeDismiss = this.swipeDismiss();
+      if (swipeDismiss !== undefined) control.swipeDismiss = swipeDismiss;
+      const dragSelect = this.dragSelect();
+      if (dragSelect !== undefined) control.dragSelect = dragSelect;
+      const pickerStyle = this.pickerStyle();
+      if (pickerStyle !== undefined) control.pickerStyle = pickerStyle;
+      const wheelLoop = this.wheelLoop();
+      if (wheelLoop !== undefined) control.wheelLoop = wheelLoop;
+      const headerWheel = this.headerWheel();
+      if (headerWheel !== undefined) control.headerWheel = headerWheel;
+      const pickerOnly = this.pickerOnly();
+      if (pickerOnly !== undefined) control.pickerOnly = pickerOnly;
+      const nativeFallback = this.nativeFallback();
+      if (nativeFallback !== undefined) control.nativeFallback = nativeFallback;
+      const backButtonCloses = this.backButtonCloses();
+      if (backButtonCloses !== undefined)
+        control.backButtonCloses = backButtonCloses;
+      const mobileOverrides = this.mobileOverrides();
+      if (mobileOverrides !== undefined)
+        control.mobileOverrides = mobileOverrides;
       const parsedWith = this.parsedWith();
       if (parsedWith !== undefined) control.parsedWith = parsedWith;
     });

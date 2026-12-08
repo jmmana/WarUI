@@ -74,12 +74,32 @@ import {
   type WarDateTimePickerKeyBindings,
 } from './keymap.js';
 import {
+  rangeLength,
+  rangeFromWalls,
   EMPTY_RANGE,
   pickRange,
   rangeViolation,
   type RangeRules,
   type WarDateTimePickerRange,
 } from './range-selection.js';
+import {
+  resolvePreset,
+  sameRange,
+  toPresets,
+  type WarDateTimePickerPreset,
+} from './presets.js';
+import {
+  fromDigits,
+  otherCalendarDay,
+  relativeDay,
+  safeLocale,
+  toDigits,
+  translate,
+  type WarDateTimePickerMessages,
+} from './strings.js';
+import { BackButton, swipeDirection, wheelOrder } from './gestures.js';
+import { decorate, onAccent, THEME_TOKENS } from './theme.js';
+import { themeStyles } from './theme-styles.js';
 import {
   AsyncCheck,
   type WarDateTimePickerAsyncValidator,
@@ -88,6 +108,7 @@ import {
 } from './validation.js';
 import { extraStyles } from './extra-styles.js';
 
+export type { WarDateTimePickerPreset, WarDateTimePickerMessages };
 export type {
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerCommand,
@@ -397,6 +418,49 @@ export class WarDateTimePicker extends WarElement {
     shortcutHelp: { type: Boolean, attribute: 'shortcut-help' },
     showTodayButton: { type: Boolean, attribute: 'show-today-button' },
     showClearButton: { type: Boolean, attribute: 'show-clear-button' },
+    presets: { attribute: 'presets', converter: { fromAttribute: list } },
+    presetLayout: { attribute: 'preset-layout' },
+    presetApply: { attribute: 'preset-apply' },
+    presetExcludeToday: { type: Boolean, attribute: 'preset-exclude-today' },
+    presetCompact: { type: Boolean, attribute: 'preset-compact' },
+    presetBuilder: { type: Boolean, attribute: 'preset-builder' },
+    presetHints: { type: Boolean, attribute: 'preset-hints' },
+    presetValueMode: { attribute: 'preset-value-mode' },
+    relativeValue: { attribute: 'relative-value' },
+    presetUrlParam: { attribute: 'preset-url-param' },
+    uiLocale: { attribute: 'ui-locale' },
+    fallbackLocale: { attribute: 'fallback-locale' },
+    messages: { attribute: false },
+    loadMessages: { attribute: false },
+    numberingSystem: { attribute: 'numbering-system' },
+    secondaryCalendar: { attribute: 'secondary-calendar' },
+    highlightWeekends: { type: Boolean, attribute: 'highlight-weekends' },
+    relativeLabel: { type: Boolean, attribute: 'relative-label' },
+    localizedUi: { type: Boolean, attribute: 'localized-ui' },
+    appearance: { reflect: true },
+    size: { reflect: true },
+    density: { reflect: true },
+    colorScheme: { attribute: 'color-scheme', reflect: true },
+    accent: { reflect: true },
+    unstyled: { type: Boolean, reflect: true },
+    noAnimation: { type: Boolean, attribute: 'no-animation', reflect: true },
+    classNames: { attribute: false },
+    slotStyles: { attribute: false },
+    dayStyle: { attribute: false },
+    swipeNavigation: { type: Boolean, attribute: 'swipe-navigation' },
+    swipeDismiss: { type: Boolean, attribute: 'swipe-dismiss' },
+    dragSelect: { type: Boolean, attribute: 'drag-select' },
+    pickerStyle: { attribute: 'picker-style' },
+    wheelLoop: { type: Boolean, attribute: 'wheel-loop' },
+    headerWheel: { type: Boolean, attribute: 'header-wheel' },
+    pickerOnly: { type: Boolean, attribute: 'picker-only' },
+    nativeFallback: { attribute: 'native-fallback' },
+    backButtonCloses: { type: Boolean, attribute: 'back-button-closes' },
+    mobileOverrides: { attribute: false },
+    wheelOpen: { state: true },
+    customOpen: { state: true },
+    staged: { state: true },
+    coarse: { state: true },
     selection: { reflect: true },
     rangeValue: { attribute: false },
     defaultRangeValue: { attribute: false },
@@ -687,6 +751,7 @@ export class WarDateTimePicker extends WarElement {
       }
     `,
     extraStyles,
+    themeStyles,
   ];
 
   declare value: unknown;
@@ -1139,6 +1204,567 @@ export class WarDateTimePicker extends WarElement {
   declare allowDisabledInRange: boolean | undefined;
   declare allowOpenRange: boolean | undefined;
 
+  /** Quick choices: expressions such as `last:7:day`, or preset objects. */
+  declare presets: (string | WarDateTimePickerPreset)[] | undefined;
+  declare presetLayout: 'side' | 'footer' | 'hidden' | undefined;
+  declare presetApply: 'immediate' | 'staged' | undefined;
+  declare presetExcludeToday: boolean | undefined;
+  declare presetCompact: boolean | undefined;
+  declare presetBuilder: boolean | undefined;
+  declare presetHints: boolean | undefined;
+  declare presetValueMode: 'absolute' | 'relative' | undefined;
+  /** The rolling expression kept in relative mode. */
+  declare relativeValue: string | undefined;
+  /** Query-string parameter that mirrors the relative expression. */
+  declare presetUrlParam: string | undefined;
+  /** Language of the interface text, when it differs from the date format. */
+  declare uiLocale: string | undefined;
+  declare fallbackLocale: string | undefined;
+  /** Replaces interface text by key. */
+  declare messages: WarDateTimePickerMessages | undefined;
+  /** Loads a locale pack the first time its language is used. */
+  declare loadMessages:
+    ((locale: string) => Promise<WarDateTimePickerMessages>) | undefined;
+  declare numberingSystem: string | undefined;
+  declare secondaryCalendar: string | undefined;
+  declare highlightWeekends: boolean | undefined;
+  declare relativeLabel: boolean | undefined;
+  /** Translates buttons and ARIA labels from the locale's catalog. */
+  declare localizedUi: boolean | undefined;
+  declare appearance: 'outlined' | 'filled' | 'borderless' | undefined;
+  declare size: 'sm' | 'md' | 'lg' | undefined;
+  declare density: 'compact' | 'comfortable' | undefined;
+  declare colorScheme: 'light' | 'dark' | 'auto' | undefined;
+  /** Hex colour of the selection; the text colour is chosen for contrast. */
+  declare accent: string | undefined;
+  declare unstyled: boolean | undefined;
+  declare noAnimation: boolean | undefined;
+  /** Extra part names and classes by part. */
+  declare classNames: Record<string, string> | undefined;
+  /** Inline CSS declarations by part. */
+  declare slotStyles: Record<string, string> | undefined;
+  declare dayStyle:
+    ((date: Date) => { part?: string; style?: string } | undefined) | undefined;
+  declare swipeNavigation: boolean | undefined;
+  declare swipeDismiss: boolean | undefined;
+  declare dragSelect: boolean | undefined;
+  declare pickerStyle: 'calendar' | 'wheel' | undefined;
+  declare wheelLoop: boolean | undefined;
+  declare headerWheel: boolean | undefined;
+  /** No on-screen keyboard: the field only opens the picker. */
+  declare pickerOnly: boolean | undefined;
+  /** `auto` uses the platform input on touch devices when it can express the rules. */
+  declare nativeFallback: 'auto' | 'never' | undefined;
+  declare backButtonCloses: boolean | undefined;
+  /** Property values applied only while the mobile layout is active. */
+  declare mobileOverrides: Record<string, unknown> | undefined;
+  declare private wheelOpen: boolean;
+  declare private customOpen: boolean;
+  declare private staged: string | undefined;
+  declare private coarse: boolean;
+
+  private readonly packs = new Map<string, WarDateTimePickerMessages>();
+  private packRequested = new Set<string>();
+  private readonly back = new BackButton(() => {
+    this.hide();
+  });
+  private pointerStart: { x: number; y: number } | undefined;
+  private dragFrom: number | undefined;
+  private sheets: CSSStyleSheet[] | undefined;
+  private desktopValues: Record<string, unknown> | undefined;
+  private urlRead = false;
+
+  private get formatLocale(): string | undefined {
+    if (this.locale === undefined) return undefined;
+    return safeLocale(this.locale === 'auto' ? this.i18n.locale : this.locale);
+  }
+
+  private get textLocale(): string {
+    return this.uiLocale ?? this.formatLocale ?? this.i18n.locale;
+  }
+
+  private get translated(): boolean {
+    return !!(this.localizedUi || this.uiLocale || this.messages);
+  }
+
+  /** Interface text for a key, following the fallback chain. */
+  text(key: string, values: Record<string, string | number> = {}): string {
+    return translate(key, this.textLocale, values, {
+      overrides: this.messages,
+      packs: this.packs,
+      fallback: this.fallbackLocale,
+    });
+  }
+
+  /** English `fallback` unless translation was asked for. */
+  private ui(
+    key: string,
+    fallback: string,
+    values: Record<string, string | number> = {},
+  ): string {
+    return this.translated ? this.text(key, values) : fallback;
+  }
+
+  private loadPack(): void {
+    const load = this.loadMessages;
+    const locale = this.textLocale;
+    if (!load || this.packRequested.has(locale)) return;
+    this.packRequested.add(locale);
+    void load(locale).then(
+      (pack) => {
+        this.packs.set(locale, pack);
+        this.requestUpdate();
+        this.emit('messages-loaded', { locale });
+      },
+      () => this.packRequested.delete(locale),
+    );
+  }
+
+  private digits(text: string): string {
+    return toDigits(text, this.numberingSystem);
+  }
+
+  // ---- presets -----------------------------------------------------------------------------
+
+  private presetContext() {
+    return {
+      today: isoDay(this.todayWall()),
+      weekStartsOn: this.system().weekStartsOn,
+      fiscalStart: this.fiscalYearStartMonth,
+      includeToday: !this.presetExcludeToday,
+    };
+  }
+
+  private presetList(): WarDateTimePickerPreset[] {
+    return toPresets(this.presets ?? []);
+  }
+
+  private presetRange(id: string) {
+    const preset = this.presetList().find((p) => p.id === id) ?? {
+      id,
+      expression: id,
+    };
+    return resolvePreset(preset, this.presetContext());
+  }
+
+  private presetLabel(preset: WarDateTimePickerPreset): string {
+    if (preset.label) return preset.label;
+    const [head, count, unit] = (preset.expression ?? preset.id).split(':');
+    if (head === 'last' && unit)
+      return this.text(`last:${unit}`, { count: Number(count) });
+    return this.text(preset.expression ?? preset.id);
+  }
+
+  private presetAllowed(range: { start: string; end: string }): boolean {
+    const first = dayWall(range.start) ?? 0;
+    if (this.selection === 'range')
+      return rangeViolation(range, this.rangeRules()) === undefined &&
+        !dayProblem(first, this.rules()) &&
+        !dayProblem(dayWall(range.end) ?? 0, this.rules())
+        ? true
+        : false;
+    return (
+      !dayProblem(first, this.rules()) &&
+      !this.blocked(first, first + DAY_MS - 1)
+    );
+  }
+
+  /** The preset whose range equals the current value. */
+  getActivePreset(): string | undefined {
+    if (this.relativeValue) return this.relativeValue;
+    const day = this.selectedDay();
+    const current =
+      this.selection === 'range'
+        ? this.rangeValue
+        : day
+          ? { start: day, end: day }
+          : undefined;
+    return this.presetList().find((p) => {
+      const range = resolvePreset(p, this.presetContext());
+      return range && sameRange(current, range);
+    })?.id;
+  }
+
+  /** Applies a preset by id or expression; `war-before-preset` can cancel it. */
+  applyPreset(id: string): boolean {
+    const range = this.presetRange(id);
+    if (!range || this.locked || !this.presetAllowed(range)) return false;
+    if (!this.emit('before-preset', { id, ...range }, { cancelable: true }))
+      return false;
+    this.staged = undefined;
+    if (this.presetValueMode === 'relative') this.relativeValue = id;
+    this.writeRange(range);
+    this.emit('preset-select', { id, ...range });
+    this.writeUrl();
+    return true;
+  }
+
+  private writeRange(range: { start: string; end: string }): void {
+    const wall = dayWall(range.start) ?? 0;
+    this.cursor = dayWall(range.end) ?? wall;
+    if (this.selection === 'range') this.applyRange(range);
+    else {
+      const p = wallParts(wall);
+      this.api('applyPreset').selectDate(p, 'selection');
+      this.editing = undefined;
+      this.markDirty();
+      this.refresh();
+    }
+  }
+
+  /** Turns the rolling expression into fixed dates. */
+  pinRelative(): void {
+    this.relativeValue = undefined;
+    this.presetValueMode = 'absolute';
+    this.writeUrl();
+    this.syncForm();
+  }
+
+  private resolveRelative(): void {
+    if (!this.relativeValue || !this.model) return;
+    const range = this.presetRange(this.relativeValue);
+    if (!range) return;
+    const day = this.selectedDay();
+    const current =
+      this.selection === 'range'
+        ? this.rangeValue
+        : day
+          ? { start: day, end: day }
+          : undefined;
+    const single = this.selection !== 'range' && day === range.start;
+    if (!single && !sameRange(current, range)) {
+      this.writeRange(range);
+      this.emit('relative-resolve', { id: this.relativeValue, ...range });
+    }
+  }
+
+  private writeUrl(): void {
+    const name = this.presetUrlParam;
+    if (!name) return;
+    const url = new URL(location.href);
+    if (this.relativeValue) url.searchParams.set(name, this.relativeValue);
+    else url.searchParams.delete(name);
+    history.replaceState(history.state, '', url);
+  }
+
+  private readUrl(): void {
+    const name = this.presetUrlParam;
+    if (this.urlRead || !name || !this.model) return;
+    this.urlRead = true;
+    const found = new URL(location.href).searchParams.get(name);
+    if (found && this.presetRange(found)) {
+      this.presetValueMode = 'relative';
+      this.relativeValue = found;
+    }
+  }
+
+  private readonly onPresetKey = (event: KeyboardEvent): void => {
+    const buttons = [
+      ...(event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(
+        'button[data-preset]',
+      ),
+    ];
+    const at = buttons.indexOf(event.target as HTMLElement);
+    const step = ['ArrowDown', 'ArrowRight'].includes(event.key)
+      ? 1
+      : ['ArrowUp', 'ArrowLeft'].includes(event.key)
+        ? -1
+        : 0;
+    if (step && at >= 0) {
+      event.preventDefault();
+      buttons[(at + step + buttons.length) % buttons.length]?.focus();
+      return;
+    }
+    const hit = this.presetList().find((p) => p.key === event.key);
+    if (hit) {
+      event.preventDefault();
+      this.applyPreset(hit.id);
+    }
+  };
+
+  private choosePreset(id: string): void {
+    if (this.presetApply !== 'staged') {
+      if (this.applyPreset(id) && this.closeOnSelect) this.hide();
+      return;
+    }
+    this.staged = id;
+    const range = this.presetRange(id);
+    if (range) this.cursor = dayWall(range.end) ?? this.cursor;
+  }
+
+  private renderPresets() {
+    const active = this.staged ?? this.getActivePreset();
+    let group: string | undefined;
+    return html`<div
+      part="presets"
+      role="group"
+      aria-label=${this.text('presets')}
+      @keydown=${this.onPresetKey}
+    >
+      ${this.presetList().map((preset) => {
+        const range = resolvePreset(preset, this.presetContext());
+        const heading = preset.group !== group ? preset.group : undefined;
+        group = preset.group;
+        return html`${
+            heading ? html`<div part="preset-group">${heading}</div>` : nothing
+          }<button
+            type="button"
+            part="preset"
+            data-preset=${preset.id}
+            aria-pressed=${preset.id === active ? 'true' : 'false'}
+            aria-keyshortcuts=${ifDefined(preset.key)}
+            title=${ifDefined(preset.description)}
+            ?disabled=${this.locked || !range || !this.presetAllowed(range)}
+            @click=${() => {
+              this.choosePreset(preset.id);
+            }}
+          >
+            ${this.presetLabel(preset)}${
+              this.presetHints && range
+                ? html`<small
+                    >${this.formatDay(range.start)} –
+                    ${this.formatDay(range.end)}</small
+                  >`
+                : nothing
+            }
+          </button>`;
+      })}
+      ${
+        this.presetBuilder
+          ? html`<div part="preset-builder">
+              <label
+                >${this.text('lastN')}
+                <input type="number" min="1" value="3" size="3"
+              /></label>
+              <select aria-label="Unit">
+                <option value="day">day</option>
+                <option value="week">week</option>
+                <option value="month">month</option>
+              </select>
+              <button
+                type="button"
+                part="preset-build"
+                @click=${(event: Event) => {
+                  const box = (event.target as HTMLElement).parentElement!;
+                  this.choosePreset(
+                    `last:${box.querySelector('input')!.value}:${box.querySelector('select')!.value}`,
+                  );
+                }}
+              >
+                ${this.text('apply')}
+              </button>
+            </div>`
+          : nothing
+      }
+      ${
+        this.presetApply === 'staged'
+          ? html`<button
+              type="button"
+              part="preset-apply"
+              ?disabled=${!this.staged}
+              @click=${() => {
+                if (this.staged) this.applyPreset(this.staged);
+              }}
+            >
+              ${this.text('apply')}
+            </button>`
+          : nothing
+      }
+      ${
+        this.presetCompact && !this.customOpen
+          ? html`<button
+              type="button"
+              part="custom-range"
+              @click=${() => {
+                this.customOpen = true;
+              }}
+            >
+              ${this.text('customRange')}
+            </button>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private withPresets(body: unknown) {
+    const layout = this.presetLayout ?? 'side';
+    if (!this.presets?.length || layout === 'hidden') return body;
+    const calendar = this.presetCompact && !this.customOpen ? nothing : body;
+    return html`<div class="with-presets" data-preset-layout=${layout}>
+      ${layout === 'side' ? this.renderPresets() : nothing}${calendar}${
+        layout === 'footer' ? this.renderPresets() : nothing
+      }
+    </div>`;
+  }
+
+  // ---- touch -------------------------------------------------------------------------------
+
+  private readonly onPanelDown = (event: PointerEvent): void => {
+    this.pointerStart = { x: event.clientX, y: event.clientY };
+  };
+
+  private readonly onPanelUp = (event: PointerEvent): void => {
+    const start = this.pointerStart;
+    this.pointerStart = undefined;
+    if (!start || event.pointerType === 'mouse') return;
+    const way = swipeDirection(
+      event.clientX - start.x,
+      event.clientY - start.y,
+    );
+    const fromGrabber = (event.target as Element).matches?.('[part=grabber]');
+    if (way === 'down' && this.swipeDismiss && fromGrabber) this.hide();
+    else if (this.swipeNavigation && (way === 'left' || way === 'right'))
+      this.navigate(
+        (way === 'left') !== this.rtlSign() < 0 ? 'next' : 'previous',
+      );
+  };
+
+  private dragStart(view: ViewName, wall: number): void {
+    if (this.dragSelect && view === 'day' && this.selection === 'range')
+      this.dragFrom = wall;
+  }
+
+  private dragEnd(event: PointerEvent): void {
+    const from = this.dragFrom;
+    this.dragFrom = undefined;
+    if (from === undefined || this.locked) return;
+    // Touch keeps the pointer captured on the first cell, so look under the finger.
+    const under =
+      (this.renderRoot as ShadowRoot).elementFromPoint?.(
+        event.clientX,
+        event.clientY,
+      ) ?? (event.target as Element);
+    const day = under.closest?.('[data-day]')?.getAttribute('data-day');
+    const to = day ? dayWall(day) : undefined;
+    if (to === undefined || to === from) return;
+    const range = rangeFromWalls(from, to);
+    if (!rangeViolation(range, this.rangeRules())) this.applyRange(range);
+  }
+
+  private renderWheel() {
+    const p = wallParts(this.cursor);
+    const locale = this.formatLocale ?? 'en';
+    const days = new Date(Date.UTC(p.year, p.month, 0)).getUTCDate();
+    const names = monthNames(this.formatLocale, 'short');
+    const columns = {
+      year: Array.from({ length: 21 }, (_, i) => p.year - 10 + i),
+      month: Array.from({ length: 12 }, (_, i) => i + 1),
+      day: Array.from({ length: days }, (_, i) => i + 1),
+    };
+    const choose = (unit: 'year' | 'month' | 'day', value: number) => {
+      const next = { year: p.year, month: p.month, day: p.day, [unit]: value };
+      const last = new Date(Date.UTC(next.year, next.month, 0)).getUTCDate();
+      next.day = Math.min(next.day, last);
+      const wall = partsToWall(next);
+      if (wall === undefined) return;
+      this.cursor = this.clampWall(wall);
+      if (!this.locked && !dayProblem(wall, this.rules())) {
+        this.api('wheel').selectDate(next, 'selection');
+        this.editing = undefined;
+        this.refresh();
+      }
+    };
+    return html`<div part="wheel">
+      ${wheelOrder(locale).map((unit) => {
+        const items = columns[unit];
+        const loops = this.wheelLoop && unit !== 'year' ? 3 : 1;
+        return html`<div role="listbox" aria-label=${unit} data-unit=${unit}>
+          ${Array.from({ length: loops }, (_, loop) =>
+            items.map(
+              (value) =>
+                html`<button
+                  type="button"
+                  role="option"
+                  data-value=${value}
+                  data-loop=${loop}
+                  aria-selected=${value === p[unit] ? 'true' : 'false'}
+                  @click=${() => {
+                    choose(unit, value);
+                  }}
+                >
+                  ${unit === 'month' ? names[value - 1] : this.digits(String(value))}
+                </button>`,
+            ),
+          )}
+        </div>`;
+      })}
+    </div>`;
+  }
+
+  /** Centres the selected wheel row without moving the page. */
+  private centerWheel(): void {
+    for (const column of this.renderRoot.querySelectorAll<HTMLElement>(
+      '[part=wheel] [role=listbox]',
+    )) {
+      const rows = column.querySelectorAll<HTMLElement>('[aria-selected=true]');
+      const row = rows[Math.floor(rows.length / 2)];
+      if (row)
+        column.scrollTop =
+          row.offsetTop -
+          column.offsetTop -
+          (column.clientHeight - row.offsetHeight) / 2;
+    }
+  }
+
+  private syncMobile(): void {
+    const mobile = this.resolvedVariant === 'mobile';
+    this.setAttribute('data-variant', this.resolvedVariant);
+    const overrides = this.mobileOverrides;
+    const self = this as unknown as Record<string, unknown>;
+    if (overrides && mobile && !this.desktopValues) {
+      this.desktopValues = {};
+      for (const [key, value] of Object.entries(overrides)) {
+        this.desktopValues[key] = self[key];
+        self[key] = value;
+      }
+    } else if (!mobile && this.desktopValues) {
+      Object.assign(this, this.desktopValues);
+      this.desktopValues = undefined;
+    }
+    this.back.sync(
+      !!this.backButtonCloses && this.open && this.display === 'popup',
+    );
+  }
+
+  private syncTheme(): void {
+    const root = this.renderRoot as ShadowRoot;
+    if (this.unstyled) {
+      if (!this.sheets && root.adoptedStyleSheets?.length) {
+        this.sheets = [...root.adoptedStyleSheets];
+        root.adoptedStyleSheets = [];
+      }
+    } else if (this.sheets) {
+      root.adoptedStyleSheets = this.sheets;
+      this.sheets = undefined;
+    }
+    if (this.accent) {
+      this.style.setProperty('--war-dtp-accent', this.accent);
+      this.style.setProperty('--war-dtp-on-accent', onAccent(this.accent));
+    }
+    this.toggleAttribute('data-open', this.open);
+    this.toggleAttribute('data-empty', !this.selectedDay());
+    decorate(root, this.classNames, this.slotStyles);
+  }
+
+  /** The theme custom properties and their current values on this instance. */
+  getThemeTokens(): Record<string, string> {
+    const style = getComputedStyle(this);
+    return Object.fromEntries(
+      THEME_TOKENS.map((name) => [name, style.getPropertyValue(name).trim()]),
+    );
+  }
+
+  private relativeText(): string {
+    const day = this.selectedDay();
+    const wall = day ? dayWall(day) : undefined;
+    return wall === undefined
+      ? ''
+      : relativeDay(
+          Math.round((wall - this.todayWall()) / DAY_MS),
+          this.textLocale,
+        );
+  }
+
   private readonly availability = new AvailabilityStore(() => {
     this.requestUpdate();
   });
@@ -1485,7 +2111,7 @@ export class WarDateTimePicker extends WarElement {
     this.jumpBuffer += character;
     const target = typeToJumpTarget(
       this.jumpBuffer,
-      monthNames(this.locale, 'long'),
+      monthNames(this.formatLocale, 'long'),
     );
     if (!target) return;
     const p = wallParts(this.cursor);
@@ -1566,7 +2192,7 @@ export class WarDateTimePicker extends WarElement {
                 this.chooseToday();
               }}
             >
-              ${this.todayLabel ?? this.i18n.message('dtpToday')}
+              ${this.todayLabel ?? this.ui('today', this.i18n.message('dtpToday'))}
             </button>`
           : nothing
       }
@@ -1580,7 +2206,7 @@ export class WarDateTimePicker extends WarElement {
                 this.clearFromPanel();
               }}
             >
-              ${this.clearButtonLabel ?? 'Clear'}
+              ${this.clearButtonLabel ?? this.ui('clear', 'Clear')}
             </button>`
           : nothing
       }
@@ -1789,6 +2415,9 @@ export class WarDateTimePicker extends WarElement {
     this.addEventListener('focusout', this.onFocusOut);
     this.addEventListener('invalid', this.onHostInvalid);
     this.syncMedia();
+    this.coarse = window.matchMedia?.('(pointer: coarse)').matches === true;
+    this.toggleAttribute('data-pointer', this.coarse);
+    if (this.coarse) this.setAttribute('data-pointer', 'coarse');
     this.scheduleRollover();
   }
 
@@ -1809,6 +2438,7 @@ export class WarDateTimePicker extends WarElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.back.sync(false);
     clearTimeout(this.rolloverTimer);
     this.mediaQuery?.removeEventListener('change', this.onMedia);
     this.mediaQuery = undefined;
@@ -1909,6 +2539,9 @@ export class WarDateTimePicker extends WarElement {
     }
     if (changed.has('open') && this.open) {
       this.draft = undefined;
+      this.staged = undefined;
+      this.customOpen = false;
+      this.wheelOpen = false;
       this.tab = 'date';
       this.resetView();
     }
@@ -1975,6 +2608,12 @@ export class WarDateTimePicker extends WarElement {
   protected override updated(): void {
     this.asyncCheck.run(this.selectedDay(), this.asyncValidator);
     this.toggleAttribute('data-validating', this.asyncCheck.pending);
+    this.loadPack();
+    this.readUrl();
+    this.resolveRelative();
+    this.syncMobile();
+    this.syncTheme();
+    this.centerWheel();
     this.loadMonth();
     this.syncForm();
     this.syncOverlays();
@@ -2089,7 +2728,7 @@ export class WarDateTimePicker extends WarElement {
 
   /** Locale week data: provider, then Intl weekInfo, then a static table (0 = Sunday). */
   private localeWeek(): { firstDay: number; minimalDays: number } | undefined {
-    const locale = this.locale;
+    const locale = this.formatLocale;
     if (!locale) return undefined;
     const provided = this.weekInfoProvider?.(locale);
     if (provided)
@@ -2204,7 +2843,7 @@ export class WarDateTimePicker extends WarElement {
   private get formatOptions(): FormatOptions {
     const system = this.system();
     return {
-      ...(this.locale === undefined ? {} : { locale: this.locale }),
+      ...(this.locale === undefined ? {} : { locale: this.formatLocale }),
       fiscalYearStartMonth: this.fiscalYearStartMonth,
       weekStartsOn: system.weekStartsOn,
       minimalDaysInFirstWeek: system.minimalDaysInFirstWeek,
@@ -2237,9 +2876,9 @@ export class WarDateTimePicker extends WarElement {
   get effectiveFormat(): string {
     if (this.format !== undefined && this.format !== '') return this.format;
     const hour12 = this.hourCycle === 'h12';
-    if (this.locale !== undefined)
+    if (this.formatLocale !== undefined)
       return defaultPattern(this.mode, {
-        locale: this.locale,
+        locale: this.formatLocale,
         ...(this.hourCycle === undefined ? {} : { hourCycle: this.hourCycle }),
         showSeconds: this.withSeconds,
       });
@@ -2273,10 +2912,12 @@ export class WarDateTimePicker extends WarElement {
   private formatMs(ms: number | null): string {
     if (ms === null || !this.model) return '';
     const wall = this.wallOfMs(ms);
-    return formatTokens(
-      this.mode === 'decade' ? periodBounds('decade', wall).start : wall,
-      this.effectiveFormat,
-      this.formatOptions,
+    return this.digits(
+      formatTokens(
+        this.mode === 'decade' ? periodBounds('decade', wall).start : wall,
+        this.effectiveFormat,
+        this.formatOptions,
+      ),
     );
   }
 
@@ -2321,6 +2962,17 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private get native(): boolean {
+    if (
+      this.nativeFallback === 'auto' &&
+      this.coarse &&
+      this.selection !== 'range' &&
+      !this.disabledDates?.length &&
+      !this.disabledWeekdays?.length &&
+      !this.isDateDisabled &&
+      !this.presets?.length &&
+      ['date', 'time', 'datetime'].includes(this.mode)
+    )
+      return true;
     return (
       this.resolvedVariant === 'mobile' &&
       this.useNativeOnMobile &&
@@ -2337,6 +2989,7 @@ export class WarDateTimePicker extends WarElement {
     const empty = range ? !range.start : model.isEmpty;
     if (this.off || this.name === '' || (empty && this.emptySubmit === 'omit'))
       internals.setFormValue(null);
+    else if (this.relativeValue) internals.setFormValue(this.relativeValue);
     else if (this.serializeForm)
       internals.setFormValue(
         this.serializeForm(range ?? (empty ? null : model.value)),
@@ -2416,14 +3069,14 @@ export class WarDateTimePicker extends WarElement {
   private parseText(
     text: string,
   ): { wall: number } | { reason: InvalidReason } | 'empty' {
-    const trimmed = text.trim();
+    const trimmed = fromDigits(text.trim(), this.numberingSystem);
     if (trimmed === '') return 'empty';
     this.parsedWith = undefined;
     if (this.parse) {
       const out = this.parse(trimmed, {
         mode: this.mode,
         format: this.effectiveFormat,
-        ...(this.locale === undefined ? {} : { locale: this.locale }),
+        ...(this.locale === undefined ? {} : { locale: this.formatLocale }),
       });
       if (out !== undefined && out !== null) {
         const ms = out instanceof Date ? out.getTime() : out;
@@ -2465,7 +3118,12 @@ export class WarDateTimePicker extends WarElement {
 
   /** With the default ISO format, the reader's own date order is accepted too. */
   private localePatterns(): string[] {
-    if (this.mode !== 'date' || this.strictFormat || this.format || this.locale)
+    if (
+      this.mode !== 'date' ||
+      this.strictFormat ||
+      this.format ||
+      this.formatLocale
+    )
       return [];
     const short = defaultPattern('date', { locale: this.i18n.locale });
     return [short.replace(/y+/, 'yyyy')];
@@ -2689,7 +3347,7 @@ export class WarDateTimePicker extends WarElement {
   private ensureEditor(): SegmentEditor | undefined {
     if (!this.segmented) return undefined;
     const options = {
-      ...(this.locale === undefined ? {} : { locale: this.locale }),
+      ...(this.locale === undefined ? {} : { locale: this.formatLocale }),
       autoAdvance: this.autoAdvance,
       segmentWrap: this.segmentWrap,
       minuteStep: this.minuteStep ?? 1,
@@ -3053,7 +3711,12 @@ export class WarDateTimePicker extends WarElement {
   };
 
   private readonly onInputClick = (): void => {
-    if (this.openOnInputClick && !this.readonly && !this.off) this.show();
+    if (
+      (this.openOnInputClick || this.pickerOnly) &&
+      !this.readonly &&
+      !this.off
+    )
+      this.show();
   };
 
   private readonly onClear = (): void => {
@@ -3332,6 +3995,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private pickCell(view: ViewName, wall: number): void {
+    if (view === 'day' && !this.locked) this.relativeValue = undefined;
     const views = resolveViews(this.mode, this.viewConfig());
     const ladder = viewLadder(this.mode);
     const before = this.cursor;
@@ -3490,10 +4154,12 @@ export class WarDateTimePicker extends WarElement {
       partsToWall({ year, month, day: 1 }) ?? 0;
     switch (this.view) {
       case 'month':
-        return monthNames(this.locale, this.monthFormat).map((label, i) => ({
-          wall: make(p.year, i + 1),
-          label,
-        }));
+        return monthNames(this.formatLocale, this.monthFormat).map(
+          (label, i) => ({
+            wall: make(p.year, i + 1),
+            label,
+          }),
+        );
       case 'quarter': {
         const fs = this.fiscalYearStartMonth;
         const startYear = p.month >= fs ? p.year : p.year - 1;
@@ -3565,7 +4231,11 @@ export class WarDateTimePicker extends WarElement {
         ? formatTokens(wall, 'EEEE, MMMM d, yyyy', this.formatOptions)
         : label;
     const todayName = this.todayLabel ?? this.i18n.message('dtpToday');
-    const reason = view === 'day' ? dayProblem(wall, this.rules()) : undefined;
+    const found = view === 'day' ? dayProblem(wall, this.rules()) : undefined;
+    const reason = found && {
+      code: found.code,
+      message: this.errorMessages?.[found.code] ?? found.message,
+    };
     const ranged =
       view === 'day' && this.selection === 'range'
         ? this.rangePosition(wall)
@@ -3586,7 +4256,18 @@ export class WarDateTimePicker extends WarElement {
     ]
       .filter(Boolean)
       .join(', ');
+    const custom = view === 'day' ? this.dayStyle?.(new Date(wall)) : undefined;
+    const weekend =
+      view === 'day' &&
+      this.highlightWeekends &&
+      this.weekendDays().includes(new Date(wall).getUTCDay());
     return html`<button
+      part=${['day', custom?.part].filter(Boolean).join(' ')}
+      style=${ifDefined(custom?.style)}
+      ?data-weekend=${weekend}
+      @pointerdown=${() => {
+        this.dragStart(view, wall);
+      }}
       type="button"
       role="gridcell"
       data-cell
@@ -3626,8 +4307,24 @@ export class WarDateTimePicker extends WarElement {
         this.pickCell(view, wall);
       }}
     >
-      ${label}
+      ${this.digits(label)}${
+        view === 'day' && this.secondaryCalendar
+          ? html`<span class="second" aria-hidden="true"
+              >${otherCalendarDay(wall, this.secondaryCalendar, this.textLocale)}</span
+            >`
+          : nothing
+      }
     </button>`;
+  }
+
+  private weekendDays(): number[] {
+    const locale = new Intl.Locale(this.formatLocale ?? this.i18n.locale);
+    const info = locale as unknown as {
+      getWeekInfo?: () => { weekend?: number[] };
+      weekInfo?: { weekend?: number[] };
+    };
+    const days = info.getWeekInfo?.().weekend ?? info.weekInfo?.weekend;
+    return (days ?? [6, 7]).map((d) => d % 7);
   }
 
   /** Week-number system for the number column, independent of the grid start. */
@@ -3698,12 +4395,12 @@ export class WarDateTimePicker extends WarElement {
     const width = ['narrow', 'short', 'long'].includes(this.weekdayFormat)
       ? this.weekdayFormat
       : 'short';
-    const names = weekdayNames(this.locale, width);
-    const full = weekdayNames(this.locale, 'long');
+    const names = weekdayNames(this.formatLocale, width);
+    const full = weekdayNames(this.formatLocale, 'long');
     const order = Array.from({ length: 7 }, (_, i) => {
       const d = (system.weekStartsOn + i) % 7;
       return {
-        label: this.weekdayFormatter?.(d, this.locale) ?? names[d] ?? '',
+        label: this.weekdayFormatter?.(d, this.formatLocale) ?? names[d] ?? '',
         full: full[d] ?? '',
       };
     });
@@ -3801,7 +4498,7 @@ export class WarDateTimePicker extends WarElement {
         <button
           type="button"
           part="previous"
-          aria-label=${this.prevLabel ?? this.ariaLabels?.previous ?? `Previous ${labels[this.view]}`}
+          aria-label=${this.prevLabel ?? this.ariaLabels?.previous ?? this.ui('previous', `Previous ${labels[this.view]}`, { unit: this.text(labels[this.view]) })}
           @click=${() => {
             this.navigate('previous');
           }}
@@ -3813,19 +4510,23 @@ export class WarDateTimePicker extends WarElement {
           part="title"
           class="title"
           aria-live="polite"
-          ?disabled=${!canUp}
+          ?disabled=${!canUp && !this.headerWheel}
           @click=${() => {
+            if (this.headerWheel) {
+              this.wheelOpen = !this.wheelOpen;
+              return;
+            }
             const up = ladder[ladder.indexOf(this.view) + 1];
             this.emit('header-title-click', { view: this.view });
             if (up && canUp) this.changeView(up, 'drill-up');
           }}
         >
-          ${this.periodTitle()}
+          ${this.digits(this.periodTitle())}
         </button>
         <button
           type="button"
           part="next"
-          aria-label=${this.nextLabel ?? this.ariaLabels?.next ?? `Next ${labels[this.view]}`}
+          aria-label=${this.nextLabel ?? this.ariaLabels?.next ?? this.ui('next', `Next ${labels[this.view]}`, { unit: this.text(labels[this.view]) })}
           @click=${() => {
             this.navigate('next');
           }}
@@ -3833,7 +4534,13 @@ export class WarDateTimePicker extends WarElement {
           ›
         </button>
       </div>
-      ${this.view === 'day' ? this.renderDays() : this.renderCells()}
+      ${
+        this.pickerStyle === 'wheel' || this.wheelOpen
+          ? this.renderWheel()
+          : this.view === 'day'
+            ? this.renderDays()
+            : this.renderCells()
+      }
     </div>`;
   }
 
@@ -3891,7 +4598,7 @@ export class WarDateTimePicker extends WarElement {
       selected: t?.second === i * sstep,
     }));
     const pm = t !== undefined && t.hour >= 12;
-    const periods = dayPeriods(this.locale);
+    const periods = dayPeriods(this.formatLocale);
     return html`<div class="time" part="time" role="group" aria-label="Time">
       ${this.column('Hours', hours, (v) => {
         const hour = h12 ? (v % 12) + (pm ? 12 : 0) : v;
@@ -3965,7 +4672,27 @@ export class WarDateTimePicker extends WarElement {
       data-mode=${this.mode}
       data-layout=${both ? layout : 'single'}
       data-variant=${this.resolvedVariant}
+      dir=${ifDefined(this.translated && this.i18n.direction === 'rtl' ? 'rtl' : undefined)}
+      @pointerdown=${this.onPanelDown}
+      @pointerup=${(event: PointerEvent) => {
+        this.onPanelUp(event);
+        this.dragEnd(event);
+      }}
     >
+      ${
+        this.swipeDismiss && this.resolvedVariant === 'mobile'
+          ? html`<button
+              type="button"
+              part="grabber"
+              aria-label=${this.ui('cancel', 'Close')}
+              @click=${() => {
+                this.hide();
+              }}
+            >
+              ―
+            </button>`
+          : nothing
+      }
       ${this.renderSwitcher()}
       ${
         both && layout === 'tabs'
@@ -3987,27 +4714,29 @@ export class WarDateTimePicker extends WarElement {
           : nothing
       }
       ${this.renderAvailability()}
-      <div class="body">
-        ${
-          hasDate && (!both || layout !== 'tabs' || this.tab === 'date')
-            ? this.renderCalendar()
-            : nothing
-        }
-        ${
-          hasTime && (!both || layout !== 'tabs' || this.tab === 'time')
-            ? this.renderTime()
-            : nothing
-        }
-      </div>
+      ${this.withPresets(
+        html`<div class="body">
+          ${
+            hasDate && (!both || layout !== 'tabs' || this.tab === 'date')
+              ? this.renderCalendar()
+              : nothing
+          }
+          ${
+            hasTime && (!both || layout !== 'tabs' || this.tab === 'time')
+              ? this.renderTime()
+              : nothing
+          }
+        </div>`,
+      )}
       ${this.renderActions()}
       ${
         this.commitMode === 'confirm'
           ? html`<div class="footer" part="footer">
               <button type="button" part="cancel" @click=${this.onCancel}>
-                Cancel
+                ${this.ui('cancel', 'Cancel')}
               </button>
               <button type="button" part="confirm" @click=${this.onConfirm}>
-                OK
+                ${this.ui('ok', 'OK')}
               </button>
             </div>`
           : nothing
@@ -4035,13 +4764,19 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private autoPlaceholder(): string {
-    return this.effectiveFormat
-      .replace(/'([^']*)'/g, '$1')
-      .replace(/\{q\}/g, 'q');
+    const year = this.textLocale.startsWith('es') ? 'a' : undefined;
+    const pattern =
+      year && this.translated
+        ? this.effectiveFormat.replace(/y/g, year)
+        : this.effectiveFormat;
+    return pattern.replace(/'([^']*)'/g, '$1').replace(/\{q\}/g, 'q');
   }
 
   private hintText(): string {
-    return this.formatHint ?? `Format: ${this.autoPlaceholder().toUpperCase()}`;
+    const format = this.autoPlaceholder().toUpperCase();
+    return (
+      this.formatHint ?? this.ui('format', `Format: ${format}`, { format })
+    );
   }
 
   private renderSegments(invalid: boolean, describedBy: string | undefined) {
@@ -4136,7 +4871,8 @@ export class WarDateTimePicker extends WarElement {
     const showError = invalid && !!message;
     const descriptionId = `${this.id || this.uid}-description`;
     const selected = model?.displayMs ?? null;
-    const triggerName = this.ariaLabels?.trigger ?? 'Open calendar';
+    const triggerName =
+      this.ariaLabels?.trigger ?? this.ui('open', 'Open calendar');
     const describedBy =
       [
         this.description ? descriptionId : '',
@@ -4174,13 +4910,13 @@ export class WarDateTimePicker extends WarElement {
             aria-required=${ifDefined(this.required ? 'true' : undefined)}
             aria-haspopup=${ifDefined(popup ? 'dialog' : undefined)}
             autocomplete=${this.autocomplete}
-            inputmode=${ifDefined(this.inputModeHint)}
+            inputmode=${ifDefined(this.pickerOnly ? 'none' : this.inputModeHint)}
             enterkeyhint=${ifDefined(this.enterKeyHint || undefined)}
             aria-describedby=${ifDefined(describedBy)}
             placeholder=${this.placeholder === 'auto' ? this.autoPlaceholder() : this.placeholder}
             .value=${text}
             ?disabled=${this.off}
-            ?readonly=${this.readonly || !this.allowTyping || !this.inputEditable}
+            ?readonly=${this.readonly || !this.allowTyping || !this.inputEditable || !!this.pickerOnly}
             @input=${this.onInput}
             @keydown=${this.onKeydown}
             @blur=${this.onBlur}
@@ -4218,7 +4954,7 @@ export class WarDateTimePicker extends WarElement {
                 part="clear"
                 type="button"
                 data-visibility=${this.clearButtonVisibility}
-                aria-label=${this.clearButtonLabel ?? this.ariaLabels?.clear ?? 'Clear'}
+                aria-label=${this.clearButtonLabel ?? this.ariaLabels?.clear ?? this.ui('clear', 'Clear')}
                 @click=${this.onClear}
               >
                 ×
@@ -4253,7 +4989,23 @@ export class WarDateTimePicker extends WarElement {
             </div>`
           : nothing
       }
-      ${this.hintPosition === 'below' ? hint : nothing} ${error} ${live}`;
+      ${this.hintPosition === 'below' ? hint : nothing}
+      ${
+        this.relativeLabel
+          ? html`<div part="relative">${this.relativeText()}</div>`
+          : nothing
+      }
+      ${
+        this.localizedUi &&
+        ranged &&
+        this.rangeValue?.start &&
+        this.rangeValue.end
+          ? html`<div part="range-count" role="status">
+              ${this.text('selectedDays', { count: rangeLength(this.rangeValue.start, this.rangeValue.end, this.rangeUnit ?? 'days') })}
+            </div>`
+          : nothing
+      }
+      ${error} ${live}`;
     if (!popup)
       return html`<div
         part="inline"
@@ -4267,7 +5019,7 @@ export class WarDateTimePicker extends WarElement {
         part="popup"
         id=${panelId}
         role="dialog"
-        aria-label=${this.label || 'Choose date'}
+        aria-label=${this.label || this.ui('choose', 'Choose date')}
         hidden
       >
         ${this.open && desktop && !this.native ? this.renderPanel() : nothing}
@@ -4275,7 +5027,7 @@ export class WarDateTimePicker extends WarElement {
       <dialog
         part="sheet"
         data-presentation=${this.mobilePresentation}
-        aria-label=${this.label || 'Choose date'}
+        aria-label=${this.label || this.ui('choose', 'Choose date')}
         hidden
       >
         ${this.open && !desktop && !this.native ? this.renderPanel() : nothing}

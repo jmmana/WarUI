@@ -3,6 +3,8 @@ import type {
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerKeyBindings,
+  WarDateTimePickerMessages,
+  WarDateTimePickerPreset,
   WarDateTimePickerRange,
   WarDateTimePickerValidator,
 } from '@warlockcode/warui';
@@ -235,6 +237,47 @@ type NativeElement = HTMLElement & {
   rangeUnit?: 'days' | 'nights' | undefined;
   allowDisabledInRange?: boolean | undefined;
   allowOpenRange?: boolean | undefined;
+  presets?: (string | WarDateTimePickerPreset)[] | undefined;
+  presetLayout?: 'side' | 'footer' | 'hidden' | undefined;
+  presetApply?: 'immediate' | 'staged' | undefined;
+  presetExcludeToday?: boolean | undefined;
+  presetCompact?: boolean | undefined;
+  presetBuilder?: boolean | undefined;
+  presetHints?: boolean | undefined;
+  presetValueMode?: 'absolute' | 'relative' | undefined;
+  relativeValue?: string | undefined;
+  presetUrlParam?: string | undefined;
+  uiLocale?: string | undefined;
+  fallbackLocale?: string | undefined;
+  messages?: WarDateTimePickerMessages | undefined;
+  loadMessages?:
+    ((locale: string) => Promise<WarDateTimePickerMessages>) | undefined;
+  numberingSystem?: string | undefined;
+  secondaryCalendar?: string | undefined;
+  highlightWeekends?: boolean | undefined;
+  relativeLabel?: boolean | undefined;
+  localizedUi?: boolean | undefined;
+  appearance?: 'outlined' | 'filled' | 'borderless' | undefined;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  density?: 'compact' | 'comfortable' | undefined;
+  colorScheme?: 'light' | 'dark' | 'auto' | undefined;
+  accent?: string | undefined;
+  unstyled?: boolean | undefined;
+  noAnimation?: boolean | undefined;
+  classNames?: Record<string, string> | undefined;
+  slotStyles?: Record<string, string> | undefined;
+  dayStyle?:
+    ((date: Date) => { part?: string; style?: string } | undefined) | undefined;
+  swipeNavigation?: boolean | undefined;
+  swipeDismiss?: boolean | undefined;
+  dragSelect?: boolean | undefined;
+  pickerStyle?: 'calendar' | 'wheel' | undefined;
+  wheelLoop?: boolean | undefined;
+  headerWheel?: boolean | undefined;
+  pickerOnly?: boolean | undefined;
+  nativeFallback?: 'auto' | 'never' | undefined;
+  backButtonCloses?: boolean | undefined;
+  mobileOverrides?: Record<string, unknown> | undefined;
   parsedWith?: string | undefined;
 };
 
@@ -685,6 +728,94 @@ export const WarDateTimePicker = defineComponent({
       type: null as unknown as PropType<boolean | undefined>,
     },
     allowOpenRange: { type: null as unknown as PropType<boolean | undefined> },
+    presets: {
+      type: null as unknown as PropType<
+        (string | WarDateTimePickerPreset)[] | undefined
+      >,
+    },
+    presetLayout: {
+      type: null as unknown as PropType<
+        'side' | 'footer' | 'hidden' | undefined
+      >,
+    },
+    presetApply: {
+      type: null as unknown as PropType<'immediate' | 'staged' | undefined>,
+    },
+    presetExcludeToday: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    presetCompact: { type: null as unknown as PropType<boolean | undefined> },
+    presetBuilder: { type: null as unknown as PropType<boolean | undefined> },
+    presetHints: { type: null as unknown as PropType<boolean | undefined> },
+    presetValueMode: {
+      type: null as unknown as PropType<'absolute' | 'relative' | undefined>,
+    },
+    relativeValue: { type: null as unknown as PropType<string | undefined> },
+    presetUrlParam: { type: null as unknown as PropType<string | undefined> },
+    uiLocale: { type: null as unknown as PropType<string | undefined> },
+    fallbackLocale: { type: null as unknown as PropType<string | undefined> },
+    messages: {
+      type: null as unknown as PropType<WarDateTimePickerMessages | undefined>,
+    },
+    loadMessages: {
+      type: null as unknown as PropType<
+        ((locale: string) => Promise<WarDateTimePickerMessages>) | undefined
+      >,
+    },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    secondaryCalendar: {
+      type: null as unknown as PropType<string | undefined>,
+    },
+    highlightWeekends: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    relativeLabel: { type: null as unknown as PropType<boolean | undefined> },
+    localizedUi: { type: null as unknown as PropType<boolean | undefined> },
+    appearance: {
+      type: null as unknown as PropType<
+        'outlined' | 'filled' | 'borderless' | undefined
+      >,
+    },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg' | undefined> },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | undefined>,
+    },
+    colorScheme: {
+      type: null as unknown as PropType<'light' | 'dark' | 'auto' | undefined>,
+    },
+    accent: { type: null as unknown as PropType<string | undefined> },
+    unstyled: { type: null as unknown as PropType<boolean | undefined> },
+    noAnimation: { type: null as unknown as PropType<boolean | undefined> },
+    classNames: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    slotStyles: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    dayStyle: {
+      type: null as unknown as PropType<
+        | ((date: Date) => { part?: string; style?: string } | undefined)
+        | undefined
+      >,
+    },
+    swipeNavigation: { type: null as unknown as PropType<boolean | undefined> },
+    swipeDismiss: { type: null as unknown as PropType<boolean | undefined> },
+    dragSelect: { type: null as unknown as PropType<boolean | undefined> },
+    pickerStyle: {
+      type: null as unknown as PropType<'calendar' | 'wheel' | undefined>,
+    },
+    wheelLoop: { type: null as unknown as PropType<boolean | undefined> },
+    headerWheel: { type: null as unknown as PropType<boolean | undefined> },
+    pickerOnly: { type: null as unknown as PropType<boolean | undefined> },
+    nativeFallback: {
+      type: null as unknown as PropType<'auto' | 'never' | undefined>,
+    },
+    backButtonCloses: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    mobileOverrides: {
+      type: null as unknown as PropType<Record<string, unknown> | undefined>,
+    },
     parsedWith: { type: null as unknown as PropType<string | undefined> },
   },
   emits: {
@@ -991,6 +1122,70 @@ export const WarDateTimePicker = defineComponent({
           node.allowDisabledInRange = props.allowDisabledInRange;
         if (props.allowOpenRange !== undefined)
           node.allowOpenRange = props.allowOpenRange;
+        if (props.presets !== undefined) node.presets = props.presets;
+        if (props.presetLayout !== undefined)
+          node.presetLayout = props.presetLayout;
+        if (props.presetApply !== undefined)
+          node.presetApply = props.presetApply;
+        if (props.presetExcludeToday !== undefined)
+          node.presetExcludeToday = props.presetExcludeToday;
+        if (props.presetCompact !== undefined)
+          node.presetCompact = props.presetCompact;
+        if (props.presetBuilder !== undefined)
+          node.presetBuilder = props.presetBuilder;
+        if (props.presetHints !== undefined)
+          node.presetHints = props.presetHints;
+        if (props.presetValueMode !== undefined)
+          node.presetValueMode = props.presetValueMode;
+        if (props.relativeValue !== undefined)
+          node.relativeValue = props.relativeValue;
+        if (props.presetUrlParam !== undefined)
+          node.presetUrlParam = props.presetUrlParam;
+        if (props.uiLocale !== undefined) node.uiLocale = props.uiLocale;
+        if (props.fallbackLocale !== undefined)
+          node.fallbackLocale = props.fallbackLocale;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.loadMessages !== undefined)
+          node.loadMessages = props.loadMessages;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.secondaryCalendar !== undefined)
+          node.secondaryCalendar = props.secondaryCalendar;
+        if (props.highlightWeekends !== undefined)
+          node.highlightWeekends = props.highlightWeekends;
+        if (props.relativeLabel !== undefined)
+          node.relativeLabel = props.relativeLabel;
+        if (props.localizedUi !== undefined)
+          node.localizedUi = props.localizedUi;
+        if (props.appearance !== undefined) node.appearance = props.appearance;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.colorScheme !== undefined)
+          node.colorScheme = props.colorScheme;
+        if (props.accent !== undefined) node.accent = props.accent;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.noAnimation !== undefined)
+          node.noAnimation = props.noAnimation;
+        if (props.classNames !== undefined) node.classNames = props.classNames;
+        if (props.slotStyles !== undefined) node.slotStyles = props.slotStyles;
+        if (props.dayStyle !== undefined) node.dayStyle = props.dayStyle;
+        if (props.swipeNavigation !== undefined)
+          node.swipeNavigation = props.swipeNavigation;
+        if (props.swipeDismiss !== undefined)
+          node.swipeDismiss = props.swipeDismiss;
+        if (props.dragSelect !== undefined) node.dragSelect = props.dragSelect;
+        if (props.pickerStyle !== undefined)
+          node.pickerStyle = props.pickerStyle;
+        if (props.wheelLoop !== undefined) node.wheelLoop = props.wheelLoop;
+        if (props.headerWheel !== undefined)
+          node.headerWheel = props.headerWheel;
+        if (props.pickerOnly !== undefined) node.pickerOnly = props.pickerOnly;
+        if (props.nativeFallback !== undefined)
+          node.nativeFallback = props.nativeFallback;
+        if (props.backButtonCloses !== undefined)
+          node.backButtonCloses = props.backButtonCloses;
+        if (props.mobileOverrides !== undefined)
+          node.mobileOverrides = props.mobileOverrides;
         if (props.parsedWith !== undefined) node.parsedWith = props.parsedWith;
       },
       { flush: 'post' },

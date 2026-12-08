@@ -180,6 +180,45 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public string? RangeUnit { get; set; }
     [Parameter] public JsonElement? AllowDisabledInRange { get; set; }
     [Parameter] public JsonElement? AllowOpenRange { get; set; }
+    [Parameter] public JsonElement? Presets { get; set; }
+    [Parameter] public string? PresetLayout { get; set; }
+    [Parameter] public string? PresetApply { get; set; }
+    [Parameter] public JsonElement? PresetExcludeToday { get; set; }
+    [Parameter] public JsonElement? PresetCompact { get; set; }
+    [Parameter] public JsonElement? PresetBuilder { get; set; }
+    [Parameter] public JsonElement? PresetHints { get; set; }
+    [Parameter] public string? PresetValueMode { get; set; }
+    [Parameter] public string? RelativeValue { get; set; }
+    [Parameter] public string? PresetUrlParam { get; set; }
+    [Parameter] public string? UiLocale { get; set; }
+    [Parameter] public string? FallbackLocale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public JsonElement? LoadMessages { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? SecondaryCalendar { get; set; }
+    [Parameter] public JsonElement? HighlightWeekends { get; set; }
+    [Parameter] public JsonElement? RelativeLabel { get; set; }
+    [Parameter] public JsonElement? LocalizedUi { get; set; }
+    [Parameter] public string? Appearance { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? ColorScheme { get; set; }
+    [Parameter] public string? Accent { get; set; }
+    [Parameter] public JsonElement? Unstyled { get; set; }
+    [Parameter] public JsonElement? NoAnimation { get; set; }
+    [Parameter] public JsonElement? ClassNames { get; set; }
+    [Parameter] public JsonElement? SlotStyles { get; set; }
+    [Parameter] public JsonElement? DayStyle { get; set; }
+    [Parameter] public JsonElement? SwipeNavigation { get; set; }
+    [Parameter] public JsonElement? SwipeDismiss { get; set; }
+    [Parameter] public JsonElement? DragSelect { get; set; }
+    [Parameter] public string? PickerStyle { get; set; }
+    [Parameter] public JsonElement? WheelLoop { get; set; }
+    [Parameter] public JsonElement? HeaderWheel { get; set; }
+    [Parameter] public JsonElement? PickerOnly { get; set; }
+    [Parameter] public string? NativeFallback { get; set; }
+    [Parameter] public JsonElement? BackButtonCloses { get; set; }
+    [Parameter] public JsonElement? MobileOverrides { get; set; }
     [Parameter] public string? ParsedWith { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueInput { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValueChange { get; set; }
@@ -303,6 +342,22 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["start-label"] = StartLabel,
         ["end-label"] = EndLabel,
         ["range-unit"] = RangeUnit,
+        ["preset-layout"] = PresetLayout,
+        ["preset-apply"] = PresetApply,
+        ["preset-value-mode"] = PresetValueMode,
+        ["relative-value"] = RelativeValue,
+        ["preset-url-param"] = PresetUrlParam,
+        ["ui-locale"] = UiLocale,
+        ["fallback-locale"] = FallbackLocale,
+        ["numbering-system"] = NumberingSystem,
+        ["secondary-calendar"] = SecondaryCalendar,
+        ["appearance"] = Appearance,
+        ["size"] = Size,
+        ["density"] = Density,
+        ["color-scheme"] = ColorScheme,
+        ["accent"] = Accent,
+        ["picker-style"] = PickerStyle,
+        ["native-fallback"] = NativeFallback,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -487,6 +542,45 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["rangeUnit"] = RangeUnit,
             ["allowDisabledInRange"] = AllowDisabledInRange,
             ["allowOpenRange"] = AllowOpenRange,
+            ["presets"] = Presets,
+            ["presetLayout"] = PresetLayout,
+            ["presetApply"] = PresetApply,
+            ["presetExcludeToday"] = PresetExcludeToday,
+            ["presetCompact"] = PresetCompact,
+            ["presetBuilder"] = PresetBuilder,
+            ["presetHints"] = PresetHints,
+            ["presetValueMode"] = PresetValueMode,
+            ["relativeValue"] = RelativeValue,
+            ["presetUrlParam"] = PresetUrlParam,
+            ["uiLocale"] = UiLocale,
+            ["fallbackLocale"] = FallbackLocale,
+            ["messages"] = Messages,
+            ["loadMessages"] = LoadMessages,
+            ["numberingSystem"] = NumberingSystem,
+            ["secondaryCalendar"] = SecondaryCalendar,
+            ["highlightWeekends"] = HighlightWeekends,
+            ["relativeLabel"] = RelativeLabel,
+            ["localizedUi"] = LocalizedUi,
+            ["appearance"] = Appearance,
+            ["size"] = Size,
+            ["density"] = Density,
+            ["colorScheme"] = ColorScheme,
+            ["accent"] = Accent,
+            ["unstyled"] = Unstyled,
+            ["noAnimation"] = NoAnimation,
+            ["classNames"] = ClassNames,
+            ["slotStyles"] = SlotStyles,
+            ["dayStyle"] = DayStyle,
+            ["swipeNavigation"] = SwipeNavigation,
+            ["swipeDismiss"] = SwipeDismiss,
+            ["dragSelect"] = DragSelect,
+            ["pickerStyle"] = PickerStyle,
+            ["wheelLoop"] = WheelLoop,
+            ["headerWheel"] = HeaderWheel,
+            ["pickerOnly"] = PickerOnly,
+            ["nativeFallback"] = NativeFallback,
+            ["backButtonCloses"] = BackButtonCloses,
+            ["mobileOverrides"] = MobileOverrides,
             ["parsedWith"] = ParsedWith,
         });
     }
