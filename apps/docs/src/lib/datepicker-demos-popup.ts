@@ -125,8 +125,7 @@ export const popupDemos: Record<string, Feature> = {
   },
   'DATE-A03-F12': {
     title: 'Preferred placement',
-    behaviour:
-      'Pick a placement; the popup opens on that side of the field.',
+    behaviour: 'Pick a placement; the popup opens on that side of the field.',
     props: { ...popup, placement: 'top-start' },
     setup: (h) => {
       for (const p of ['top-start', 'bottom-end', 'right-start'])

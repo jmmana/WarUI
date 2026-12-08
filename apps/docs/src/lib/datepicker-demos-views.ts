@@ -21,7 +21,10 @@ export const viewDemos: Record<string, Feature> = {
     title: 'Displayed month independent of the selected value',
     behaviour:
       'The value is March 10 but viewDate shows August 2024. "Show August" moves the panel only; the value stays.',
-    props: { defaultValue: '2024-03-10', viewDate: new Date(Date.UTC(2024, 7, 5)) },
+    props: {
+      defaultValue: '2024-03-10',
+      viewDate: new Date(Date.UTC(2024, 7, 5)),
+    },
     setup: (h) => {
       h.button('Show December', () => {
         h.el.viewDate = new Date(Date.UTC(2024, 11, 5));
@@ -100,7 +103,7 @@ export const viewDemos: Record<string, Feature> = {
       watch(h, ['navigation', 'view-change']);
       h.button('navigate next', () => h.el.navigate('next'));
       h.button('navigate previous', () => h.el.navigate('previous'));
-      h.button('goToMonth(2025, 0)', () => void h.el.goToMonth(2025, 0));
+      h.button('goToMonth(2025, 1)', () => void h.el.goToMonth(2025, 1));
       h.button('goToToday()', () => h.el.goToToday());
       h.button('setView month', () => void h.el.setView('month'));
     },

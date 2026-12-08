@@ -196,7 +196,7 @@ test('A04-F24 programmatic navigation', async () => {
   const c = await open('DATE-A04-F24');
   await c.button('navigate next');
   expect(header(c)).toContain('April');
-  await c.button('goToMonth(2025, 0)');
+  await c.button('goToMonth(2025, 1)');
   expect(header(c)).toContain('2025');
   await c.button('goToToday()');
   expect(header(c)).toContain('March 2024');
@@ -219,7 +219,9 @@ test('A03 popup opening triggers', async () => {
 
   const f = await open('DATE-A03-F03');
   ($('input[part=input]', f) as HTMLElement).click();
-  ($('input[part=input]', f) as HTMLElement).dispatchEvent(new FocusEvent('focus'));
+  ($('input[part=input]', f) as HTMLElement).dispatchEvent(
+    new FocusEvent('focus'),
+  );
   await f.settle();
   expect(f.el.open).toBe(false);
 });
@@ -237,7 +239,9 @@ test('A03-F05 Escape closes', async () => {
   const c = await open('DATE-A03-F05');
   await c.button('Open');
   expect(c.el.open).toBe(true);
-  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  document.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+  );
   await press(c, 'Escape');
   expect(c.el.open).toBe(false);
 });
