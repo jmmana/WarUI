@@ -295,10 +295,27 @@ test('A03-F12 placement', async () => {
   expect(c.el.open).toBe(true);
 });
 
-test('A03-F13 offset, F21 scroll policy, F23 animation props apply', async () => {
-  expect((await open('DATE-A03-F13')).el.popupOffset).toBe(24);
-  expect((await open('DATE-A03-F21')).el.scrollPolicy).toBe('close');
-  expect((await open('DATE-A03-F23')).el.popupAnimation).toBe('fade');
+test('A03-F13 offset reaches the popup', async () => {
+  const c = await open('DATE-A03-F13');
+  await c.button('Open');
+  expect(c.el.open).toBe(true);
+  const pop = c.$('[part=popup]');
+  expect(pop.getAttribute('style') ?? '').toContain('24');
+});
+
+test('A03-F21 scrolling the page closes the popup', async () => {
+  const c = await open('DATE-A03-F21');
+  await c.button('Open');
+  expect(c.el.open).toBe(true);
+  document.dispatchEvent(new Event('scroll'));
+  await c.settle();
+  expect(c.el.open).toBe(false);
+});
+
+test('A03-F23 animation attribute on the popup', async () => {
+  const c = await open('DATE-A03-F23');
+  await c.button('Toggle');
+  expect(c.$('[part=popup]').getAttribute('data-animation')).toBe('fade');
 });
 
 test('A03-F06/F07 dismissal options are set', async () => {
