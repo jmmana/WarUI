@@ -11,6 +11,14 @@
     {
         <span slot="suffix">@SuffixContent</span>
     }
+    @if (BeforeContent is not null)
+    {
+        <span slot="before">@BeforeContent</span>
+    }
+    @if (AfterContent is not null)
+    {
+        <span slot="after">@AfterContent</span>
+    }
 </war-text-box>
 
 @if (ValueExpression is { } expression && EditContext is not null)

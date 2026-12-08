@@ -11,17 +11,32 @@ const tokens: Record<string, RegExp> = {
 interface MaskSlot {
   literal?: string;
   token?: RegExp;
+  /** Number of the `[...]` segment this slot belongs to. */
+  optional?: number;
 }
 
-function slots(mask: string): MaskSlot[] {
+/** Extra mask tokens: one character mapped to the characters it accepts. */
+export type WarTextBoxMaskTokens = Readonly<Record<string, RegExp>>;
+
+const cache = new Map<string, MaskSlot[]>();
+
+function slots(mask: string, extra?: WarTextBoxMaskTokens): MaskSlot[] {
+  const cached = extra ? undefined : cache.get(mask);
+  if (cached) return cached;
+  const all = { ...tokens, ...extra };
   const result: MaskSlot[] = [];
+  let segment = 0;
+  let open: number | undefined;
   for (let i = 0; i < mask.length; i++) {
     const char = mask[i] as string;
-    if (char === '\\' && i + 1 < mask.length) {
-      result.push({ literal: mask[++i] });
-    } else if (tokens[char]) result.push({ token: tokens[char] });
-    else result.push({ literal: char });
+    if (char === '[') open = ++segment;
+    else if (char === ']') open = undefined;
+    else if (char === '\\' && i + 1 < mask.length)
+      result.push({ literal: mask[++i], optional: open });
+    else if (all[char]) result.push({ token: all[char], optional: open });
+    else result.push({ literal: char, optional: open });
   }
+  if (!extra) cache.set(mask, result);
   return result;
 }
 
@@ -42,14 +57,16 @@ export interface MaskResult {
 export function applyMask(
   text: string,
   mask: string,
-  options: { caretRaw?: number } = {},
+  options: { caretRaw?: number; tokens?: WarTextBoxMaskTokens } = {},
 ): MaskResult {
-  const layout = slots(mask);
+  const layout = slots(mask, options.tokens);
   let next = 0;
   let display = '';
   let raw = '';
   let rejected = 0;
   let caret = options.caretRaw === 0 ? 0 : -1;
+  // Literal characters of the current gap already present in the text.
+  let seen = 0;
   for (const char of text) {
     let target = next;
     let literals = '';
@@ -57,26 +74,40 @@ export function applyMask(
       literals += layout[target]?.literal;
       target++;
     }
-    const slot = layout[target];
+    let slot = layout[target];
+    // An optional segment that does not accept the character is skipped.
+    while (slot?.optional && slot.token && !slot.token.test(char)) {
+      const skip: number = slot.optional;
+      let after = target;
+      while (layout[after]?.optional === skip) after++;
+      literals = '';
+      while (layout[after] && layout[after]?.literal !== undefined)
+        literals += layout[after++]?.literal;
+      target = after;
+      slot = layout[target];
+    }
     if (!slot?.token) {
       rejected++;
       continue;
     }
-    if (literals && char === literals[0]) continue;
+    if (literals && char === literals[seen]) {
+      seen++;
+      continue;
+    }
     if (!slot.token.test(char)) {
       rejected++;
       continue;
     }
     display += literals + char;
     raw += char;
+    seen = 0;
     next = target + 1;
     if (options.caretRaw === Array.from(raw).length) caret = display.length;
   }
-  const filled = layout.filter((slot) => slot.token).length;
   return {
     display,
     raw,
-    complete: Array.from(raw).length === filled,
+    complete: !layout.slice(next).some((slot) => slot.token && !slot.optional),
     rejected,
     caret: caret < 0 ? display.length : caret,
   };
@@ -87,10 +118,12 @@ export function maskPlaceholder(
   mask: string,
   filled: number,
   fill = '_',
+  extra?: WarTextBoxMaskTokens,
 ): string {
   let count = 0;
   let out = '';
-  for (const slot of slots(mask)) {
+  for (const slot of slots(mask, extra)) {
+    if (slot.optional) continue;
     if (slot.token) count++;
     if (count <= filled && slot.token) continue;
     out += slot.token ? fill : (slot.literal ?? '');
