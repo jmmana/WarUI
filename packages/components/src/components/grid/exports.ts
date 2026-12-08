@@ -9,6 +9,8 @@ export {
   type WarGridConfig,
   type WarGridFilterChangeDetail,
   type WarGridFilterModel,
+  type WarGridFilterOptions,
+  type WarGridPaginationOptions,
   type WarGridDetailOptions,
   type WarGridDetailPanels,
   type WarGridGroupChangeDetail,

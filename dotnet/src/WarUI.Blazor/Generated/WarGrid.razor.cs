@@ -28,6 +28,8 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public double? RowHeight { get; set; }
     [Parameter] public double? PageSize { get; set; }
     [Parameter] public double? PageIndex { get; set; }
+    [Parameter] public JsonElement? Pagination { get; set; }
+    [Parameter] public JsonElement? Filters { get; set; }
     [Parameter] public bool? Filterable { get; set; }
     [Parameter] public JsonElement? FilterModel { get; set; }
     [Parameter] public string? QuickFilter { get; set; }
@@ -93,6 +95,8 @@ public partial class WarGrid : IAsyncDisposable
             ["rowHeight"] = RowHeight,
             ["pageSize"] = PageSize,
             ["pageIndex"] = PageIndex,
+            ["pagination"] = Pagination,
+            ["filters"] = Filters,
             ["filterable"] = Filterable,
             ["filterModel"] = FilterModel,
             ["quickFilter"] = QuickFilter,

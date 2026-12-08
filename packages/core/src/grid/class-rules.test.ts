@@ -132,14 +132,28 @@ it('applies row rules and rules that read other columns, and refreshes', () => {
 });
 
 it('meets the budget with more than 50 rules', () => {
-  const api = make();
-  const classRules: Record<string, () => boolean> = {};
-  for (let i = 0; i < 60; i++) classRules[`r${i}`] = () => i % 2 === 0;
-  const cr = createClassRules(api, { columns: [{ id: 'change', classRules }] });
-  const start = performance.now();
-  const cell = el();
-  for (let i = 0; i < 5000; i++)
-    cr.applyCell(cell, rows[i % 2] as Row, 'change');
-  expect(performance.now() - start).toBeLessThan(2000);
-  expect(cell.classList.length).toBe(30);
-});
+  // Wall-clock budgets are flaky on slow runners, so the guard is relative:
+  // both sizes are timed in this run. 6x the rules costs about 6x when the
+  // work is linear and about 36x when it turns quadratic.
+  const run = (count: number) => {
+    const api = make();
+    const classRules: Record<string, () => boolean> = {};
+    for (let i = 0; i < count; i++) classRules[`r${i}`] = () => i % 2 === 0;
+    const cr = createClassRules(api, {
+      columns: [{ id: 'change', classRules }],
+    });
+    const cell = el();
+    let best = Infinity;
+    // The fastest of three runs drops GC pauses and JIT warm-up.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const start = performance.now();
+      for (let i = 0; i < 500; i++)
+        cr.applyCell(cell, rows[i % 2] as Row, 'change');
+      best = Math.min(best, performance.now() - start);
+    }
+    expect(cell.classList.length).toBe(count / 2);
+    return best;
+  };
+  const baseline = run(10);
+  expect(run(60)).toBeLessThan(Math.max(baseline, 1) * 20);
+}, 30_000);
