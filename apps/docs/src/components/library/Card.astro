@@ -1,6 +1,5 @@
 ---
 import { STATUS_LABEL, componentPath, examplesByComponent, slugOf } from '../../lib/portal.js';
-import { thumbOf } from '../../lib/library.js';
 import type { ComponentProgress } from '../../lib/progress.js';
 import Thumbnail from './Thumbnail.astro';
 
@@ -16,7 +15,7 @@ const epic = item.epic ? `https://github.com/jmmana/warui/issues/${item.epic}` :
 const docs = first?.path ?? epic;
 ---
 <li class="lib-card" data-name={item.name} data-number={Number(item.number ?? 0)} data-pct={item.pct} data-status={item.status}>
-  <div class="lib-thumb"><Thumbnail kind={thumbOf(item)} /></div>
+  <div class="lib-thumb"><Thumbnail name={item.name} /></div>
   <div class="lib-body">
     <h3>{item.number && <span class="lib-no">{item.number}</span>} {item.name}</h3>
     <span class={`lib-badge s-${item.status}`}>{STATUS_LABEL[item.status]}</span>

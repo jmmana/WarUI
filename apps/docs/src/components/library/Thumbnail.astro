@@ -1,31 +1,31 @@
 ---
-import type { Thumb } from '../../lib/library.js';
+import { thumbOf } from '../../lib/library-thumbs.js';
 
 interface Props {
-  kind: Thumb;
+  name: string;
 }
-const { kind } = Astro.props;
-type Rect = [x: number, y: number, w: number, h: number, accent?: boolean];
-const grid = (cols: number, rows: number, x: number, y: number, w: number, h: number): Rect[] =>
-  Array.from({ length: cols * rows }, (_, i) => [x + (i % cols) * (w + 4), y + Math.floor(i / cols) * (h + 4), w, h, i < cols]);
-const SHAPES: Record<Thumb, Rect[]> = {
-  table: grid(4, 4, 22, 10, 24, 9),
-  tree: [[24, 10, 60, 8, true], [36, 24, 56, 8], [48, 38, 52, 8], [36, 52, 64, 8]],
-  buttons: [[18, 26, 36, 18, true], [60, 26, 36, 18], [102, 26, 24, 18]],
-  input: [[28, 14, 30, 6], [28, 26, 88, 18], [34, 31, 2, 8, true], [28, 52, 54, 6]],
-  choice: [[36, 12, 10, 10, true], [52, 14, 50, 6], [36, 31, 10, 10], [52, 33, 40, 6], [36, 50, 10, 10], [52, 52, 46, 6]],
-  calendar: [[32, 8, 80, 8, true], ...grid(7, 3, 32, 22, 8, 11).map(([x, y, w, h], i): Rect => [x, y, w, h, i === 9])],
-  navigation: [[20, 14, 28, 8, true], [54, 14, 28, 8], [88, 14, 28, 8], [20, 26, 104, 2], [20, 36, 80, 7], [20, 49, 60, 7]],
-  layout: [[20, 10, 104, 12], [20, 26, 28, 36], [52, 26, 72, 36, true]],
-  overlay: [[18, 6, 108, 60], [38, 18, 68, 36, true], [48, 40, 22, 8], [76, 40, 22, 8]],
-  feedback: [[26, 16, 92, 16, true], [26, 44, 92, 8], [26, 44, 58, 8, true]],
-  chart: [[26, 40, 14, 22], [46, 24, 14, 38, true], [66, 32, 14, 30], [86, 12, 14, 50, true], [106, 46, 14, 16], [22, 64, 104, 2]],
-  board: [[20, 10, 32, 22], [20, 36, 32, 22], [56, 10, 32, 30, true], [92, 10, 32, 16], [92, 30, 32, 22]],
-  media: [[30, 10, 84, 52], [64, 26, 18, 18, true], [38, 48, 40, 6]],
-};
+const shapes = thumbOf(Astro.props.name)
+  .split(';')
+  .map((entry) => {
+    const code = entry.charAt(0);
+    const rest = entry.slice(2);
+    const [a, b, c, d, e] = rest.split(' ').map(Number);
+    return {
+      kind: code.toLowerCase(),
+      accent: code !== code.toLowerCase(),
+      rest,
+      a, b, c, d, e,
+    };
+  });
 ---
 <svg class="thumb" viewBox="0 0 144 72" aria-hidden="true" focusable="false">
-  {SHAPES[kind].map(([x, y, width, height, accent]) => (
-    <rect x={x} y={y} width={width} height={height} rx="2" class={accent ? 'accent' : undefined} />
-  ))}
+  {shapes.map(({ kind, accent, rest, a, b, c, d, e }) => {
+    const tone = accent ? 'accent' : '';
+    if (kind === 'r') return <rect class={tone} x={a} y={b} width={c} height={d} rx={e ?? 2} />;
+    if (kind === 't') return <rect class={`bar ${tone}`} x={a} y={b} width={c} height={d} rx={e ?? 1.5} />;
+    if (kind === 'c') return <circle class={tone} cx={a} cy={b} r={c} />;
+    if (kind === 'l') return <path class={`stroke ${tone}`} d={`M${a} ${b}L${c} ${d}`} />;
+    if (kind === 'p') return <path class={`stroke ${tone}`} d={rest} />;
+    return <path class={tone} d={rest} />;
+  })}
 </svg>

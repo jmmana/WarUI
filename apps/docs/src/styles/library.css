@@ -211,13 +211,25 @@
   inline-size: 100%;
   block-size: 76px;
 }
-.thumb rect {
+.thumb :is(rect, circle, path) {
   fill: var(--p-surface);
   stroke: var(--p-control-line);
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
-.thumb rect.accent {
+.thumb .accent {
   fill: var(--p-accent-soft);
   stroke: var(--p-accent);
+}
+.thumb rect.bar {
+  fill: var(--p-control-line);
+  stroke: none;
+}
+.thumb rect.bar.accent {
+  fill: var(--p-accent);
+}
+.thumb path.stroke {
+  fill: none;
 }
 .lib-body {
   display: grid;

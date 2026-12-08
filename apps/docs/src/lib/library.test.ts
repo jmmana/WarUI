@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import planned from '../../../../docs/progress/planned.json';
-import { sectionsOf, thumbOf } from './library.js';
+import { sectionsOf } from './library.js';
+import { THUMBNAILS, thumbOf } from './library-thumbs.js';
 import { compare } from './library-sort.js';
 
 describe('components library data', () => {
@@ -12,11 +13,13 @@ describe('components library data', () => {
     expect(names).toHaveLength(planned.length);
   });
 
-  it('picks a thumbnail from the name before the family', () => {
-    expect(thumbOf({ name: 'WarTreeGrid', family: 'Data & Grids' })).toBe(
-      'tree',
-    );
-    expect(thumbOf({ name: 'WarGrid', family: 'Data & Grids' })).toBe('table');
+  it('draws a distinct thumbnail for every component, with no fallback', () => {
+    const names = planned.map((item) => item.component).sort();
+    expect(Object.keys(THUMBNAILS).sort()).toEqual(names);
+    expect(new Set(names.map(thumbOf)).size).toBe(names.length);
+    for (const entry of names.flatMap((name) => thumbOf(name).split(';')))
+      expect(entry).toMatch(/^[rtclpf] [-\w. ]+$/i);
+    expect(() => thumbOf('WarUnknown')).toThrow('No thumbnail');
   });
 
   it('sorts by progress, name and number', () => {
