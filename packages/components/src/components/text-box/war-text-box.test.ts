@@ -194,9 +194,10 @@ it('TEXT-A02-F03 links helper and external descriptions without dangling ids', a
     { 'aria-describedby': 'note' },
   );
   const ids = input.getAttribute('aria-describedby')!.split(' ');
-  expect(ids.map((id) => root.getElementById(id)!.textContent.trim())).toEqual(
-    ['Public name', 'External'],
-  );
+  expect(ids.map((id) => root.getElementById(id)!.textContent.trim())).toEqual([
+    'Public name',
+    'External',
+  ]);
   field.helperText = '';
   field.removeAttribute('aria-describedby');
   await field.updateComplete;

@@ -13,6 +13,31 @@ import {
 
 type NativeElement = HTMLElement & {
   defaultValue?: string | undefined;
+  autofocus?: boolean;
+  mask?: string;
+  unmask?: boolean;
+  allowedChars?: string;
+  textCase?: 'none' | 'upper' | 'lower';
+  trim?: 'none' | 'blur' | 'input';
+  counter?: '' | 'used' | 'remaining';
+  countMode?: 'character' | 'word' | 'byte';
+  maxWords?: number | undefined;
+  clearable?: boolean;
+  revealable?: boolean;
+  copyable?: boolean;
+  loading?: boolean;
+  prefixText?: string;
+  suffixText?: string;
+  variant?: 'outlined' | 'filled' | 'underlined' | 'borderless';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  fullWidth?: boolean;
+  showOptional?: boolean;
+  enterKeyHint?: string;
+  spellCheck?: string;
+  autocapitalize?: string;
+  suggestions?: readonly string[] | undefined;
+  dirty?: boolean;
+  touched?: boolean;
   type?: 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
   label?: string;
   labelPlacement?: 'top' | 'hidden';
@@ -45,6 +70,41 @@ export const WarTextBox = defineComponent({
   inheritAttrs: false,
   props: {
     defaultValue: { type: null as unknown as PropType<string | undefined> },
+    autofocus: { type: Boolean, default: undefined },
+    mask: String,
+    unmask: { type: Boolean, default: undefined },
+    allowedChars: String,
+    textCase: { type: null as unknown as PropType<'none' | 'upper' | 'lower'> },
+    trim: { type: null as unknown as PropType<'none' | 'blur' | 'input'> },
+    counter: { type: null as unknown as PropType<'' | 'used' | 'remaining'> },
+    countMode: {
+      type: null as unknown as PropType<'character' | 'word' | 'byte'>,
+    },
+    maxWords: { type: null as unknown as PropType<number | undefined> },
+    clearable: { type: Boolean, default: undefined },
+    revealable: { type: Boolean, default: undefined },
+    copyable: { type: Boolean, default: undefined },
+    loading: { type: Boolean, default: undefined },
+    prefixText: String,
+    suffixText: String,
+    variant: {
+      type: null as unknown as PropType<
+        'outlined' | 'filled' | 'underlined' | 'borderless'
+      >,
+    },
+    size: {
+      type: null as unknown as PropType<'xs' | 'sm' | 'md' | 'lg' | 'xl'>,
+    },
+    fullWidth: { type: Boolean, default: undefined },
+    showOptional: { type: Boolean, default: undefined },
+    enterKeyHint: String,
+    spellCheck: String,
+    autocapitalize: String,
+    suggestions: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    dirty: { type: Boolean, default: undefined },
+    touched: { type: Boolean, default: undefined },
     type: {
       type: null as unknown as PropType<
         'text' | 'password' | 'email' | 'url' | 'tel' | 'search'
@@ -102,6 +162,36 @@ export const WarTextBox = defineComponent({
         if (!node) return;
         if (props.defaultValue !== undefined)
           node.defaultValue = props.defaultValue;
+        if (props.autofocus !== undefined) node.autofocus = props.autofocus;
+        if (props.mask !== undefined) node.mask = props.mask;
+        if (props.unmask !== undefined) node.unmask = props.unmask;
+        if (props.allowedChars !== undefined)
+          node.allowedChars = props.allowedChars;
+        if (props.textCase !== undefined) node.textCase = props.textCase;
+        if (props.trim !== undefined) node.trim = props.trim;
+        if (props.counter !== undefined) node.counter = props.counter;
+        if (props.countMode !== undefined) node.countMode = props.countMode;
+        if (props.maxWords !== undefined) node.maxWords = props.maxWords;
+        if (props.clearable !== undefined) node.clearable = props.clearable;
+        if (props.revealable !== undefined) node.revealable = props.revealable;
+        if (props.copyable !== undefined) node.copyable = props.copyable;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.prefixText !== undefined) node.prefixText = props.prefixText;
+        if (props.suffixText !== undefined) node.suffixText = props.suffixText;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.fullWidth !== undefined) node.fullWidth = props.fullWidth;
+        if (props.showOptional !== undefined)
+          node.showOptional = props.showOptional;
+        if (props.enterKeyHint !== undefined)
+          node.enterKeyHint = props.enterKeyHint;
+        if (props.spellCheck !== undefined) node.spellCheck = props.spellCheck;
+        if (props.autocapitalize !== undefined)
+          node.autocapitalize = props.autocapitalize;
+        if (props.suggestions !== undefined)
+          node.suggestions = props.suggestions;
+        if (props.dirty !== undefined) node.dirty = props.dirty;
+        if (props.touched !== undefined) node.touched = props.touched;
         if (props.type !== undefined) node.type = props.type;
         if (props.label !== undefined) node.label = props.label;
         if (props.labelPlacement !== undefined)
