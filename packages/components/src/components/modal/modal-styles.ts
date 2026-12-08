@@ -131,6 +131,26 @@ export const modalStyles = css`
     --_size: 40rem;
     margin-block: auto var(--_gap);
   }
+  dialog[data-elevation='1'] {
+    --war-modal-shadow: 0 2px 8px
+      color-mix(in srgb, var(--war-color-on-surface) 20%, transparent);
+  }
+  dialog[data-elevation='2'] {
+    --war-modal-shadow: 0 8px 24px
+      color-mix(in srgb, var(--war-color-on-surface) 25%, transparent);
+  }
+  dialog[data-elevation='3'] {
+    --war-modal-shadow: 0 16px 48px
+      color-mix(in srgb, var(--war-color-on-surface) 35%, transparent);
+  }
+  .spotlight {
+    position: fixed;
+    pointer-events: none;
+    border: 2px solid var(--war-color-focus-ring);
+    border-radius: var(--war-radius-sm);
+    box-shadow: 0 0 0 100vmax
+      color-mix(in srgb, var(--war-color-on-surface) 50%, transparent);
+  }
   .panel {
     display: flex;
     flex-direction: column;

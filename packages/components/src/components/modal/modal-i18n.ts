@@ -159,14 +159,8 @@ export function modalFormat(
   const full = locale.startsWith(safe) ? locale : safe;
   const { type, ...options } = format;
   if (type === 'date')
-    return new Intl.DateTimeFormat(
-      full,
-      options as Intl.DateTimeFormatOptions,
-    ).format(value);
-  return new Intl.NumberFormat(
-    full,
-    options as Intl.NumberFormatOptions,
-  ).format(Number(value));
+    return new Intl.DateTimeFormat(full, options).format(value);
+  return new Intl.NumberFormat(full, options).format(Number(value));
 }
 
 /** Sorts labels with the collation rules of a locale. */

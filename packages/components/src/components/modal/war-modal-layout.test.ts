@@ -4,7 +4,7 @@ import { WarModalDismissed, type WarModal } from './war-modal.js';
 
 async function open(setup: Partial<WarModal> = {}, markup = 'Body') {
   document.body.innerHTML = `<div id="host"></div><div id="target"></div>`;
-  const modal = document.createElement('war-modal') as WarModal;
+  const modal = document.createElement('war-modal');
   modal.innerHTML = markup;
   Object.assign(modal, { heading: 'Title' }, setup);
   document.getElementById('host')!.append(modal);
@@ -31,12 +31,12 @@ afterEach(() => {
 describe('WarModal layering and layout', () => {
   it('MODA-A01-F05 stacks modals and limits depth', async () => {
     const first = await open();
-    const second = document.createElement('war-modal') as WarModal;
+    const second = document.createElement('war-modal');
     document.body.append(second);
     second.show();
     await second.updateComplete;
     expect([first.dataset.depth, second.dataset.depth]).toEqual(['1', '2']);
-    const third = document.createElement('war-modal') as WarModal;
+    const third = document.createElement('war-modal');
     third.maxDepth = 2;
     document.body.append(third);
     third.show();

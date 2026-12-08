@@ -3,6 +3,7 @@ export {
   WarModalDismissed,
   type WarModalOpenChangeDetail,
   type WarModalReason,
+  type WarModalButton,
 } from './war-modal.js';
 export {
   modalFormat,
