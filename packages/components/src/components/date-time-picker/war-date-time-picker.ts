@@ -181,6 +181,17 @@ const list = (value: string | null): string[] | undefined =>
         .filter((s) => s !== '');
 
 let nextId = 0;
+export type WarDateTimePickerPlacement =
+  | 'top'
+  | 'top-start'
+  | 'top-end'
+  | 'bottom'
+  | 'bottom-start'
+  | 'bottom-end'
+  | 'left'
+  | 'right';
+export type WarDateTimePickerCollisionPadding =
+  number | Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>;
 export type DateTimeMode = PickerMode;
 export type PickerVariant = 'auto' | 'desktop' | 'mobile';
 export type DatetimeLayout = 'tabs' | 'side-by-side' | 'stacked';
@@ -262,6 +273,7 @@ function isoParts(text: string): ParsedParts | undefined {
  * @fires {CustomEvent<{value: string[], added: string[], removed: string[], source: string}>} war-dates-change - The multiple selection changed.
  * @fires {CustomEvent<{value: unknown, source: string, mode: string, setValue: (value: unknown) => void}>} war-before-selection-change - Cancelable; fired before a selection is applied.
  * @fires {CustomEvent<{max: number, day: string}>} war-max-selections-reached - A date was refused or replaced because of maxSelections.
+ * @fires {CustomEvent<{placement: string}>} war-placement-change - The popup took a side after collision handling.
  * @fires {CustomEvent<{selection: string, reason: string}>} war-selection-mode-change - Ctrl/Cmd-click upgraded single selection to multiple.
  * @fires {CustomEvent<{type: string}>} war-value-type-resolved - Auto type detection resolved.
  * @fires {CustomEvent<{pendingText: string, pendingValue: unknown, incoming: unknown, policy: string}>} war-external-update-conflict - The host set a value while the user was editing.
@@ -336,6 +348,13 @@ export class WarDateTimePicker extends WarElement {
     display: { reflect: true },
     open: { type: Boolean, reflect: true },
     placement: {},
+    flip: { attribute: false },
+    fallbackPlacements: { attribute: false },
+    flipStrategy: { attribute: 'flip-strategy' },
+    shift: { attribute: false },
+    limitShift: { type: Boolean, attribute: 'limit-shift' },
+    collisionBoundary: { attribute: false },
+    collisionPadding: { attribute: false },
     closeOnSelect: { type: Boolean, attribute: 'close-on-select' },
     startView: { attribute: 'start-view' },
     minView: { attribute: 'min-view' },
@@ -976,6 +995,14 @@ export class WarDateTimePicker extends WarElement {
   declare display: 'popup' | 'inline';
   declare open: boolean;
   declare placement: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
+  /** Popup collision handling; flip and shift are on unless set to `false`. */
+  declare flip: boolean | undefined;
+  declare fallbackPlacements: WarDateTimePickerPlacement[] | undefined;
+  declare flipStrategy: 'best-fit' | 'first-fit' | undefined;
+  declare shift: boolean | undefined;
+  declare limitShift: boolean | undefined;
+  declare collisionBoundary: Element | undefined;
+  declare collisionPadding: WarDateTimePickerCollisionPadding | undefined;
   declare closeOnSelect: boolean;
   declare startView:
     'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
@@ -3217,6 +3244,16 @@ export class WarDateTimePicker extends WarElement {
       mode: 'popover',
       placement: this.placement,
       offset: this.popupOffset ?? 4,
+      flip: this.flip,
+      fallbackPlacements: this.fallbackPlacements,
+      flipStrategy: this.flipStrategy,
+      shift: this.shift,
+      limitShift: this.limitShift,
+      boundary: this.collisionBoundary,
+      collisionPadding: this.collisionPadding,
+      onPlacement: (placement: string) => {
+        this.emit('placement-change', { placement });
+      },
       dismissPointer: !this.keepOnOutside && !this.modalPopup,
       dismissEscape: !this.keepOnEscape,
       dismissFocus: !!this.closeOnTabOut,
@@ -3407,6 +3444,20 @@ export class WarDateTimePicker extends WarElement {
     this.loadMonth();
     this.syncForm();
     this.syncPopupOptions();
+    if (
+      this.popup.isOpen &&
+      [
+        'placement',
+        'flip',
+        'fallbackPlacements',
+        'flipStrategy',
+        'shift',
+        'limitShift',
+        'collisionBoundary',
+        'collisionPadding',
+      ].some((name) => changed.has(name as never))
+    )
+      this.popup.update();
     this.syncOverlays();
     this.syncScrollPolicy();
     this.reportOpen();
