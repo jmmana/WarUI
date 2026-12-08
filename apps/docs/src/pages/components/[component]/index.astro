@@ -1,24 +1,18 @@
 ---
 import Docs from '../../../layouts/Docs.astro';
-import { featureNumber } from '../../../lib/numbering.js';
 import { componentNameFor, featureHref } from '../../../lib/feature-urls.js';
 import { FULL_WIDTH_DEMOS } from '../../../lib/layout.js';
 import { progressByName } from '../../../lib/progress.js';
 import {
   STATUS_LABEL,
-  areaStats,
-  areas,
   componentBySlug,
   componentStatus,
   components,
   examplesByComponent,
   families,
-  featurePath,
-  featureStatus,
   gridTotals,
   href,
   slugOf,
-  specs,
 } from '../../../lib/portal.js';
 
 export function getStaticPaths() {
@@ -49,9 +43,9 @@ const pct = ((gridDone / gridPlanned) * 100).toFixed(1);
       <h1>{name} <span class={`pill s-${status}`}>{STATUS_LABEL[status]}</span></h1>
       {componentNo && <p class="numbers"><span class="code">{componentNo}</span><span class="label">Component {componentNo}{counts && ` · ${counts.done} of ${counts.planned} features developed`}</span></p>}
       {isGrid
-        ? <p>The free, Apache 2.0 data grid: a framework-free core with generated wrappers for every framework. Each feature below has its own page with a live example, source for every framework, the API it adds and its acceptance criteria. Shipped features are marked with a green dot.</p>
+        ? <p>The free, Apache 2.0 data grid: a framework-free core with generated wrappers for every framework. Each feature in the left menu has its own page with a live example, source for every framework, the API it adds and its acceptance criteria. Shipped features are marked with a green dot.</p>
         : list.length
-          ? <p>Code for this component exists. Each example below is a live, tested page with controls, source for every framework and its API.</p>
+          ? <p>Code for this component exists. Each feature in the left menu is a live, tested page with controls, source for every framework and its API.</p>
           : <p>This component is specified in the WarUI backlog but has no code yet. Its live examples, source and API appear here as each feature ships.</p>}
     </div>
     {isGrid && (
@@ -72,48 +66,7 @@ const pct = ((gridDone / gridPlanned) * 100).toFixed(1);
     </section>
   )}
 
-  {isGrid ? (
-    <section aria-labelledby="areas-title">
-      <h2 id="areas-title">Capability areas</h2>
-      <p>{gridTotals.total} of the {gridPlanned} planned features are specified in detail below.</p>
-      <div class="areas">
-        {areas.map((area, index) => {
-          const stats = areaStats(area.code);
-          return (
-            <details class="area" open={index === 0}>
-              <summary>
-                
-                <span class="t">{area.title}</span>
-                <span class="meter" aria-hidden="true"><i style={`width:${(stats.done / Math.max(stats.total, 1)) * 100}%`}></i></span>
-                <span class="n">{stats.done}/{stats.total}</span>
-              </summary>
-              <ul class="flist">
-                {specs.filter((spec) => spec.area === area.code).map((spec) => {
-                  const state = featureStatus(spec.id);
-                  return (
-                    <li><a class={state} href={featureHref('grid', spec.id)}>
-                      <span class:list={['dot', state]} aria-hidden="true"></span>
-                      <span class="fid">{featureNumber(spec.id, 'WarGrid')?.featureNo}</span><span>{spec.title}</span><span class="tag">{spec.priority}</span>
-                      <span class="sr-only">{STATUS_LABEL[state]}</span>
-                    </a></li>
-                  );
-                })}
-              </ul>
-            </details>
-          );
-        })}
-      </div>
-    </section>
-  ) : list.length ? (
-    <div class="examples-list">
-      {list.map((item) => (
-        <a class="card" href={featureHref(slug, item.featureId)}>
-          <span class="top">{featureNumber(item.featureId, componentNameFor(slug)) && <span class="fno">{featureNumber(item.featureId, componentNameFor(slug))?.code}</span>}<span class="name">{item.title}</span></span>
-          <span class="note">{item.description}</span>
-        </a>
-      ))}
-    </div>
-  ) : (
+  {!list.length && !isGrid && (
     <div class="stage"><p class="placeholder">Live examples land here when the first feature of {name} ships.</p></div>
   )}
   {entry?.epic && <p style="margin-block-start:20px;color:var(--p-muted)">Tracked in <a href={`https://github.com/jmmana/warui/issues/${entry.epic}`}>epic #{entry.epic}</a>.</p>}
