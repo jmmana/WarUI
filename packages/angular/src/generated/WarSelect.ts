@@ -10,7 +10,16 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { WarSelectChangeDetail } from '@warlockcode/warui';
+import type {
+  WarSelectAccessor,
+  WarSelectChangeDetail,
+  WarSelectCloseDetail,
+  WarSelectFilter,
+  WarSelectLoader,
+  WarSelectMessages,
+  WarSelectOptionState,
+  WarSelectValidator,
+} from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -34,6 +43,48 @@ type NativeElement = HTMLElement & {
     string | ((option: unknown, index: number) => unknown) | undefined;
   optionDisabled?: string | ((option: unknown, index: number) => unknown);
   groupBy?: string | ((option: unknown, index: number) => unknown);
+  isValueEqual?: ((a: unknown, b: unknown) => boolean) | undefined;
+  renderValue?: ((option: unknown, value: unknown) => unknown) | undefined;
+  renderOption?:
+    ((option: unknown, state: WarSelectOptionState) => unknown) | undefined;
+  showGroupInValue?: boolean;
+  clearable?: boolean;
+  clearValue?: unknown;
+  allowDeselect?: boolean;
+  serialize?: ((value: unknown) => string) | undefined;
+  searchable?: boolean;
+  matchMode?: 'contains' | 'starts-with' | 'word-start' | 'fuzzy';
+  caseSensitive?: boolean;
+  accentSensitive?: boolean;
+  locale?: string | undefined;
+  searchFields?: readonly WarSelectAccessor[];
+  fuzzyThreshold?: number;
+  filter?: WarSelectFilter | undefined;
+  noHighlight?: boolean;
+  minQueryLength?: number;
+  searchDebounce?: number;
+  keepQuery?: boolean;
+  loader?: WarSelectLoader | undefined;
+  loading?: boolean;
+  cacheResults?: boolean;
+  loadRetries?: number;
+  retryDelay?: number;
+  loadTimeout?: number;
+  resolveValue?: ((value: unknown) => Promise<unknown>) | undefined;
+  open?: boolean;
+  placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
+  panelWidth?: 'trigger' | 'auto';
+  panelOffset?: number;
+  wrap?: boolean;
+  pageSize?: number;
+  validators?: readonly WarSelectValidator[];
+  validateOn?: 'submit' | 'blur' | 'change' | 'always';
+  messages?: Partial<WarSelectMessages>;
+  variant?: 'outlined' | 'filled' | 'borderless';
+  status?: 'default' | 'warning' | 'success';
+  labelPosition?: 'top' | 'inline';
+  fullWidth?: boolean;
+  stickyGroups?: boolean;
 };
 
 @Component({
@@ -51,10 +102,18 @@ type NativeElement = HTMLElement & {
     <war-select
       #control
       (war-change)="handleonChange($event)"
+      (war-before-change)="handleonBeforeChange($event)"
+      (war-before-open)="handleonBeforeOpen($event)"
       (war-open)="handleonOpen($event)"
+      (war-before-close)="handleonBeforeClose($event)"
       (war-close)="handleonClose($event)"
+      (war-search)="handleonSearch($event)"
+      (war-load)="handleonLoad($event)"
+      (war-load-error)="handleonLoadError($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='prefix']"></ng-content>
+      <ng-content select="[slot='suffix']"></ng-content>
     </war-select>
   `,
 })
@@ -87,9 +146,68 @@ export class WarSelect implements ControlValueAccessor {
   readonly groupBy = input<
     string | ((option: unknown, index: number) => unknown)
   >();
+  readonly isValueEqual = input<
+    ((a: unknown, b: unknown) => boolean) | undefined
+  >();
+  readonly renderValue = input<
+    ((option: unknown, value: unknown) => unknown) | undefined
+  >();
+  readonly renderOption = input<
+    ((option: unknown, state: WarSelectOptionState) => unknown) | undefined
+  >();
+  readonly showGroupInValue = input<boolean>();
+  readonly clearable = input<boolean>();
+  readonly clearValue = input<unknown>();
+  readonly allowDeselect = input<boolean>();
+  readonly serialize = input<((value: unknown) => string) | undefined>();
+  readonly searchable = input<boolean>();
+  readonly matchMode = input<
+    'contains' | 'starts-with' | 'word-start' | 'fuzzy'
+  >();
+  readonly caseSensitive = input<boolean>();
+  readonly accentSensitive = input<boolean>();
+  readonly locale = input<string | undefined>();
+  readonly searchFields = input<readonly WarSelectAccessor[]>();
+  readonly fuzzyThreshold = input<number>();
+  readonly filter = input<WarSelectFilter | undefined>();
+  readonly noHighlight = input<boolean>();
+  readonly minQueryLength = input<number>();
+  readonly searchDebounce = input<number>();
+  readonly keepQuery = input<boolean>();
+  readonly loader = input<WarSelectLoader | undefined>();
+  readonly loading = input<boolean>();
+  readonly cacheResults = input<boolean>();
+  readonly loadRetries = input<number>();
+  readonly retryDelay = input<number>();
+  readonly loadTimeout = input<number>();
+  readonly resolveValue = input<
+    ((value: unknown) => Promise<unknown>) | undefined
+  >();
+  readonly open = input<boolean>();
+  readonly placement = input<
+    'bottom-start' | 'bottom-end' | 'top-start' | 'top-end'
+  >();
+  readonly panelWidth = input<'trigger' | 'auto'>();
+  readonly panelOffset = input<number>();
+  readonly wrap = input<boolean>();
+  readonly pageSize = input<number>();
+  readonly validators = input<readonly WarSelectValidator[]>();
+  readonly validateOn = input<'submit' | 'blur' | 'change' | 'always'>();
+  readonly messages = input<Partial<WarSelectMessages>>();
+  readonly variant = input<'outlined' | 'filled' | 'borderless'>();
+  readonly status = input<'default' | 'warning' | 'success'>();
+  readonly labelPosition = input<'top' | 'inline'>();
+  readonly fullWidth = input<boolean>();
+  readonly stickyGroups = input<boolean>();
   readonly change = output<CustomEvent<WarSelectChangeDetail>>();
-  readonly open = output<CustomEvent<void>>();
-  readonly close = output<CustomEvent<void>>();
+  readonly beforeChange = output<CustomEvent<WarSelectChangeDetail>>();
+  readonly beforeOpen = output<CustomEvent<void>>();
+  readonly openEvent = output<CustomEvent<void>>();
+  readonly beforeClose = output<CustomEvent<WarSelectCloseDetail>>();
+  readonly close = output<CustomEvent<WarSelectCloseDetail>>();
+  readonly search = output<CustomEvent<{ query: string }>>();
+  readonly load = output<CustomEvent<{ query: string; count: number }>>();
+  readonly loadError = output<CustomEvent<{ query: string; error: unknown }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -133,6 +251,90 @@ export class WarSelect implements ControlValueAccessor {
       if (optionDisabled !== undefined) control.optionDisabled = optionDisabled;
       const groupBy = this.groupBy();
       if (groupBy !== undefined) control.groupBy = groupBy;
+      const isValueEqual = this.isValueEqual();
+      if (isValueEqual !== undefined) control.isValueEqual = isValueEqual;
+      const renderValue = this.renderValue();
+      if (renderValue !== undefined) control.renderValue = renderValue;
+      const renderOption = this.renderOption();
+      if (renderOption !== undefined) control.renderOption = renderOption;
+      const showGroupInValue = this.showGroupInValue();
+      if (showGroupInValue !== undefined)
+        control.showGroupInValue = showGroupInValue;
+      const clearable = this.clearable();
+      if (clearable !== undefined) control.clearable = clearable;
+      const clearValue = this.clearValue();
+      if (clearValue !== undefined) control.clearValue = clearValue;
+      const allowDeselect = this.allowDeselect();
+      if (allowDeselect !== undefined) control.allowDeselect = allowDeselect;
+      const serialize = this.serialize();
+      if (serialize !== undefined) control.serialize = serialize;
+      const searchable = this.searchable();
+      if (searchable !== undefined) control.searchable = searchable;
+      const matchMode = this.matchMode();
+      if (matchMode !== undefined) control.matchMode = matchMode;
+      const caseSensitive = this.caseSensitive();
+      if (caseSensitive !== undefined) control.caseSensitive = caseSensitive;
+      const accentSensitive = this.accentSensitive();
+      if (accentSensitive !== undefined)
+        control.accentSensitive = accentSensitive;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const searchFields = this.searchFields();
+      if (searchFields !== undefined) control.searchFields = searchFields;
+      const fuzzyThreshold = this.fuzzyThreshold();
+      if (fuzzyThreshold !== undefined) control.fuzzyThreshold = fuzzyThreshold;
+      const filter = this.filter();
+      if (filter !== undefined) control.filter = filter;
+      const noHighlight = this.noHighlight();
+      if (noHighlight !== undefined) control.noHighlight = noHighlight;
+      const minQueryLength = this.minQueryLength();
+      if (minQueryLength !== undefined) control.minQueryLength = minQueryLength;
+      const searchDebounce = this.searchDebounce();
+      if (searchDebounce !== undefined) control.searchDebounce = searchDebounce;
+      const keepQuery = this.keepQuery();
+      if (keepQuery !== undefined) control.keepQuery = keepQuery;
+      const loader = this.loader();
+      if (loader !== undefined) control.loader = loader;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const cacheResults = this.cacheResults();
+      if (cacheResults !== undefined) control.cacheResults = cacheResults;
+      const loadRetries = this.loadRetries();
+      if (loadRetries !== undefined) control.loadRetries = loadRetries;
+      const retryDelay = this.retryDelay();
+      if (retryDelay !== undefined) control.retryDelay = retryDelay;
+      const loadTimeout = this.loadTimeout();
+      if (loadTimeout !== undefined) control.loadTimeout = loadTimeout;
+      const resolveValue = this.resolveValue();
+      if (resolveValue !== undefined) control.resolveValue = resolveValue;
+      const open = this.open();
+      if (open !== undefined) control.open = open;
+      const placement = this.placement();
+      if (placement !== undefined) control.placement = placement;
+      const panelWidth = this.panelWidth();
+      if (panelWidth !== undefined) control.panelWidth = panelWidth;
+      const panelOffset = this.panelOffset();
+      if (panelOffset !== undefined) control.panelOffset = panelOffset;
+      const wrap = this.wrap();
+      if (wrap !== undefined) control.wrap = wrap;
+      const pageSize = this.pageSize();
+      if (pageSize !== undefined) control.pageSize = pageSize;
+      const validators = this.validators();
+      if (validators !== undefined) control.validators = validators;
+      const validateOn = this.validateOn();
+      if (validateOn !== undefined) control.validateOn = validateOn;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const status = this.status();
+      if (status !== undefined) control.status = status;
+      const labelPosition = this.labelPosition();
+      if (labelPosition !== undefined) control.labelPosition = labelPosition;
+      const fullWidth = this.fullWidth();
+      if (fullWidth !== undefined) control.fullWidth = fullWidth;
+      const stickyGroups = this.stickyGroups();
+      if (stickyGroups !== undefined) control.stickyGroups = stickyGroups;
     });
   }
 
@@ -163,15 +365,51 @@ export class WarSelect implements ControlValueAccessor {
     this.change.emit(customEvent);
   }
 
+  protected handleonBeforeChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarSelectChangeDetail>;
+
+    this.beforeChange.emit(customEvent);
+  }
+
+  protected handleonBeforeOpen(event: Event): void {
+    const customEvent = event as CustomEvent<void>;
+
+    this.beforeOpen.emit(customEvent);
+  }
+
   protected handleonOpen(event: Event): void {
     const customEvent = event as CustomEvent<void>;
 
-    this.open.emit(customEvent);
+    this.openEvent.emit(customEvent);
+  }
+
+  protected handleonBeforeClose(event: Event): void {
+    const customEvent = event as CustomEvent<WarSelectCloseDetail>;
+
+    this.beforeClose.emit(customEvent);
   }
 
   protected handleonClose(event: Event): void {
-    const customEvent = event as CustomEvent<void>;
+    const customEvent = event as CustomEvent<WarSelectCloseDetail>;
 
     this.close.emit(customEvent);
+  }
+
+  protected handleonSearch(event: Event): void {
+    const customEvent = event as CustomEvent<{ query: string }>;
+
+    this.search.emit(customEvent);
+  }
+
+  protected handleonLoad(event: Event): void {
+    const customEvent = event as CustomEvent<{ query: string; count: number }>;
+
+    this.load.emit(customEvent);
+  }
+
+  protected handleonLoadError(event: Event): void {
+    const customEvent = event as CustomEvent<{ query: string; error: unknown }>;
+
+    this.loadError.emit(customEvent);
   }
 }
