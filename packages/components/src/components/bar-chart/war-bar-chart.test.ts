@@ -267,3 +267,27 @@ describe('war-bar-chart', () => {
     expect(chart.orientation).toBe('horizontal');
   });
 });
+
+it('places the tooltip below the bar top when it does not fit above', async () => {
+  const original = Object.getOwnPropertyDescriptor(
+    HTMLElement.prototype,
+    'offsetHeight',
+  );
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+    configurable: true,
+    get: () => 50,
+  });
+  try {
+    const chart = await mount();
+    const tip = () => chart.shadowRoot!.querySelector('.tooltip')!;
+    await hover(chart, 1); // tallest bar touches the top
+    expect(tip().classList.contains('below')).toBe(true);
+    await hover(chart, 0);
+    expect(tip().classList.contains('below')).toBe(false);
+  } finally {
+    if (original)
+      Object.defineProperty(HTMLElement.prototype, 'offsetHeight', original);
+    else
+      delete (HTMLElement.prototype as { offsetHeight?: number }).offsetHeight;
+  }
+});

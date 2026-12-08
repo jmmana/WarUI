@@ -30,6 +30,11 @@ import {
   resolveButtonProviderConfig,
   watchButtonConfig,
 } from './button-config.js';
+import {
+  canonicalLocale,
+  firstStrongDirection,
+  localeDirection,
+} from './button-intl.js';
 import { renderButtonStartGraphic } from './button-icons.js';
 import {
   buttonContentStyles,
@@ -277,6 +282,8 @@ function resolveAncestorInverse(host: HTMLElement): boolean {
  * @attr {string} value - Submitter value.
  * @attr {boolean} pressed - Toggle state: `true` or `false` exposes `aria-pressed`; omitted keeps a plain button.
  * @attr {string} description - Extra accessible description of the button (`aria-description`). Not applied in link mode.
+ * @attr {'auto' | 'reduce'} motion - `reduce` stops animations and transitions even without `prefers-reduced-motion`.
+ * @attr {string} focus-fallback - ID of the element that receives focus when a focused button becomes disabled or is removed.
  * @slot - Visible label or icon.
  * @slot start - Leading content.
  * @slot end - Trailing content.
@@ -548,6 +555,14 @@ export class WarButton extends WarElement {
     badgePlacement: { attribute: 'badge-placement' },
     hideWhenZero: { type: Boolean, attribute: 'hide-when-zero' },
     locale: {},
+    numberingSystem: { attribute: 'numbering-system' },
+    autoDirFromLocale: { type: Boolean, attribute: 'auto-dir-from-locale' },
+    isolateLabel: {
+      attribute: 'isolate-label',
+      converter: (value: string | null) => value !== 'false',
+    },
+    deferAction: { type: Boolean, attribute: 'defer-action' },
+    testId: { attribute: 'test-id' },
     dot: {},
     dotLabel: { attribute: 'dot-label' },
     avatarSrc: { attribute: 'avatar-src' },
@@ -579,6 +594,8 @@ export class WarButton extends WarElement {
       converter: (value: string | null) => value !== 'false',
     },
     pendingPolicy: { attribute: 'pending-policy' },
+    motion: { reflect: true },
+    focusFallback: { attribute: 'focus-fallback' },
     successText: { attribute: 'success-text' },
     errorText: { attribute: 'error-text' },
     feedbackDuration: { type: Number, attribute: 'feedback-duration' },
@@ -806,6 +823,18 @@ export class WarButton extends WarElement {
   declare badgePlacement: 'inline' | 'corner' | undefined;
   declare hideWhenZero: boolean;
   declare locale: string | undefined;
+  /** Overrides the locale's digits in the badge, for example `arab`. */
+  declare numberingSystem: string | undefined;
+  /** Derives right-to-left from the script of `locale`. */
+  declare autoDirFromLocale: boolean;
+  /** Isolates the label's bidi run (default `true`). */
+  declare isolateLabel: boolean;
+  /** Runs `onActivate` only after the press has painted. */
+  declare deferAction: boolean;
+  /** Written as `data-testid` on the focusable element. */
+  declare testId: string | undefined;
+  private testIdName: string | undefined;
+  private warnedLocale: string | undefined;
   declare dot: 'info' | 'success' | 'warning' | 'danger' | undefined;
   declare dotLabel: string | undefined;
   declare avatarSrc: string | undefined;
@@ -845,6 +874,9 @@ export class WarButton extends WarElement {
   declare spinnerMinDuration: number;
   declare autoLoading: boolean;
   declare pendingPolicy: 'ignore' | 'restart' | 'allow';
+  declare motion: 'auto' | 'reduce' | undefined;
+  declare focusFallback: string | undefined;
+  private hadFocus = false;
   declare successText: string | undefined;
   declare errorText: string | ((error: unknown) => string) | undefined;
   /** Milliseconds before success or error resets; `0` persists. */
@@ -1093,6 +1125,9 @@ export class WarButton extends WarElement {
     this.isLabelTruncated = false;
     this.isMultiline = false;
     this.resolvedDir = 'ltr';
+    this.autoDirFromLocale = false;
+    this.isolateLabel = true;
+    this.deferAction = false;
   }
 
   /** Resolved visual variant after legacy mapping, appearance fallback, and validation. */
@@ -1226,6 +1261,8 @@ export class WarButton extends WarElement {
   }
 
   override connectedCallback(): void {
+    this.addEventListener('focusin', this.trackFocus);
+    this.addEventListener('focusout', this.trackFocus);
     super.connectedCallback();
     intentRegistryChanges.addEventListener('change', this.onIntentRegistered);
     this.unsubscribeConfig = watchButtonConfig(this.ownerDocument, () => {
@@ -1238,7 +1275,21 @@ export class WarButton extends WarElement {
     this.watchFonts();
   }
 
+  private readonly trackFocus = (event: Event): void => {
+    this.hadFocus = event.type === 'focusin';
+  };
+
+  private moveFocusToFallback(): void {
+    if (!this.focusFallback || !this.hadFocus) return;
+    this.hadFocus = false;
+    this.ownerDocument.getElementById(this.focusFallback)?.focus();
+  }
+
   override disconnectedCallback(): void {
+    const root = this.ownerDocument;
+    const id = this.hadFocus ? this.focusFallback : undefined;
+    this.hadFocus = false;
+    if (id) queueMicrotask(() => root.getElementById(id)?.focus());
     intentRegistryChanges.removeEventListener(
       'change',
       this.onIntentRegistered,
@@ -1300,8 +1351,15 @@ export class WarButton extends WarElement {
   private syncDirection(): void {
     let dir: 'ltr' | 'rtl' = this.direction;
     const ownAttr = this.getAttribute('dir')?.trim().toLowerCase();
+    const locale = canonicalLocale(this.locale);
     if (ownAttr === 'rtl' || ownAttr === 'ltr') {
       dir = ownAttr;
+    } else if (ownAttr === 'auto') {
+      dir = firstStrongDirection(
+        this.label.trim() || this.textContent?.trim() || '',
+      );
+    } else if (this.autoDirFromLocale && locale) {
+      dir = localeDirection(locale);
     } else {
       const root = this.getRootNode();
       let node: Element | null =
@@ -1322,7 +1380,51 @@ export class WarButton extends WarElement {
     }
     if (dir !== this.resolvedDir) {
       this.resolvedDir = dir;
+      if (this.hasUpdated) this.emit('direction-change', { dir });
     }
+  }
+
+  /** `locale` when valid, otherwise the inherited `lang`. */
+  get resolvedLocale(): string | undefined {
+    return canonicalLocale(this.locale) ?? this.contextLocale;
+  }
+
+  private get contextLocale(): string | undefined {
+    return canonicalLocale(
+      this.parentElement?.closest('[lang]')?.getAttribute('lang') ??
+        (this.getAttribute('lang') || undefined),
+    );
+  }
+
+  private syncLocale(previous: string | undefined): void {
+    if (
+      this.locale &&
+      !canonicalLocale(this.locale) &&
+      this.warnedLocale !== this.locale
+    ) {
+      this.warnedLocale = this.locale;
+      devWarn('war-button', `Invalid locale "${this.locale}".`, true);
+    }
+    if (this.hasUpdated && previous !== this.locale)
+      this.emit('locale-change', { locale: this.resolvedLocale });
+  }
+
+  private syncTestId(): void {
+    const name =
+      resolveButtonProviderConfig(this).testIdAttribute ?? 'data-testid';
+    const root = this.shadowRoot;
+    if (!root) return;
+    for (const [selector, suffix] of [
+      ['[part="base"]', ''],
+      ['[part="icon"]', '-icon'],
+      ['[part="spinner"]', '-spinner'],
+      ['[part="label"]', '-label'],
+    ] as const) {
+      const node = root.querySelector(selector);
+      if (this.testIdName) node?.removeAttribute(this.testIdName);
+      if (this.testId) node?.setAttribute(name, `${this.testId}${suffix}`);
+    }
+    this.testIdName = this.testId ? name : undefined;
   }
 
   private syncEnvironmentListeners(): void {
@@ -1996,6 +2098,13 @@ export class WarButton extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('locale') || changed.has('autoDirFromLocale')) {
+      const previous: unknown = changed.get('locale');
+      this.syncLocale(typeof previous === 'string' ? previous : undefined);
+      this.syncDirection();
+    } else if (this.getAttribute('dir') === 'auto') this.syncDirection();
+    this.syncTestId();
+    if (changed.has('disabled') && this.disabled) this.moveFocusToFallback();
     if (
       this.cta &&
       this.resolvedVariant !== 'link' &&
@@ -2125,7 +2234,8 @@ export class WarButton extends WarElement {
       this.badge,
       this.badgeMax,
       this.badgeFormat === 'compact',
-      this.locale,
+      canonicalLocale(this.locale),
+      this.numberingSystem,
     );
     const spoken = this.badgeLabel?.replace('{count}', exact) ?? exact;
     return { visible, spoken };
@@ -2168,6 +2278,19 @@ export class WarButton extends WarElement {
         'icon-only-missing-name',
         'aria-label',
         'icon-only buttons require an accessible name via label, aria-label or aria-labelledby.',
+      );
+    const spoken = (this.label || this.getAttribute('aria-label') || '')
+      .trim()
+      .toLowerCase();
+    const visible = (this.textContent ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+    if (!this.iconOnly && spoken && visible && !spoken.includes(visible))
+      warn(
+        'label-not-in-name',
+        'aria-label',
+        'the accessible name must contain the visible label (WCAG 2.5.3).',
       );
     if (this.iconOnly && this.dot && !this.dotLabel)
       warn(
@@ -2334,6 +2457,17 @@ export class WarButton extends WarElement {
     if (rest > 0)
       this.spinnerTimer = setTimeout(() => (this.spinnerShown = false), rest);
     else this.spinnerShown = false;
+  }
+
+  private activateAfterPaint(nativeEvent: Event): void {
+    const pointerType = this.press_.pointerType;
+    const run = () => {
+      this.press_.pointerType = pointerType;
+      this.runActivation(nativeEvent);
+    };
+    const view = this.ownerDocument.defaultView;
+    if (!this.deferAction || !view) run();
+    else view.requestAnimationFrame(() => view.setTimeout(run));
   }
 
   private runActivation(nativeEvent: Event | undefined): void {
@@ -2594,7 +2728,7 @@ export class WarButton extends WarElement {
       this.emit('button-pressed-change', { pressed: next });
       this.emit('selected-change', { selected: next, originalEvent: event });
     }
-    this.press_.schedule(() => this.runActivation(event));
+    this.press_.schedule(() => this.activateAfterPaint(event));
     if (this.href || this.as === 'a') {
       this.routeLink(event);
       return;
@@ -2695,6 +2829,18 @@ export class WarButton extends WarElement {
       aria-hidden=${ifDefined(decorative ? 'true' : undefined)}
       >${graphic}</span
     >`;
+  }
+
+  private get rootDir(): 'ltr' | 'rtl' | undefined {
+    const own = this.getAttribute('dir');
+    return own || (this.autoDirFromLocale && canonicalLocale(this.locale))
+      ? this.resolvedDir
+      : undefined;
+  }
+
+  private get rootLang(): string | undefined {
+    const own = canonicalLocale(this.locale);
+    return own === this.contextLocale ? undefined : own;
   }
 
   override render() {
@@ -3139,6 +3285,8 @@ export class WarButton extends WarElement {
       <span part="text"
         ><span
           part="label"
+          dir=${ifDefined(this.isolateLabel ? 'auto' : undefined)}
+          ?data-isolate=${this.isolateLabel}
           ?data-hidden=${labelHidden}
           ?data-stable-candidates=${hasCandidates}
           >${
@@ -3341,6 +3489,8 @@ export class WarButton extends WarElement {
           ?data-min-width=${hasMinWidth}
           ?data-mirror-rtl=${this.mirrorIconsInRtl}
           data-dir=${this.resolvedDir}
+          dir=${ifDefined(this.rootDir)}
+          lang=${ifDefined(this.rootLang)}
           data-hit-area=${ifDefined(hitAreaLen ? effHitPointer : undefined)}
           ?data-custom-intent=${isCustomIntent}
           ?data-inverse=${inverse}
@@ -3469,6 +3619,8 @@ export class WarButton extends WarElement {
         ?data-min-width=${hasMinWidth}
         ?data-mirror-rtl=${this.mirrorIconsInRtl}
         data-dir=${this.resolvedDir}
+        dir=${ifDefined(this.rootDir)}
+        lang=${ifDefined(this.rootLang)}
         data-hit-area=${ifDefined(hitAreaLen ? effHitPointer : undefined)}
         ?data-custom-intent=${isCustomIntent}
         ?data-inverse=${inverse}

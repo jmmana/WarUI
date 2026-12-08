@@ -8,6 +8,7 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  name?: string;
   value?: number | null;
   min?: number | undefined;
   max?: number | undefined;
@@ -25,7 +26,8 @@ export const WarNumericTextBox = defineComponent({
   name: 'WarNumericTextBox',
   inheritAttrs: false,
   props: {
-    value: { type: null as unknown as PropType<number | null> },
+    name: String,
+    modelValue: { type: null as unknown as PropType<number | null> },
     min: { type: null as unknown as PropType<number | undefined> },
     max: { type: null as unknown as PropType<number | undefined> },
     step: Number,
@@ -39,6 +41,7 @@ export const WarNumericTextBox = defineComponent({
   },
   emits: {
     change: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'update:modelValue': (value: unknown) => value !== undefined,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -46,7 +49,8 @@ export const WarNumericTextBox = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
-        if (props.value !== undefined) node.value = props.value;
+        if (props.name !== undefined) node.name = props.name;
+        if (props.modelValue !== undefined) node.value = props.modelValue;
         if (props.min !== undefined) node.min = props.min;
         if (props.max !== undefined) node.max = props.max;
         if (props.step !== undefined) node.step = props.step;
@@ -71,6 +75,8 @@ export const WarNumericTextBox = defineComponent({
           ref: control,
           'on:war-change': (event: CustomEvent<unknown>) => {
             emit('change', event);
+            const value = control.value?.value;
+            if (value !== undefined) emit('update:modelValue', value);
           },
         },
         [...(slots.default?.() ?? [])],

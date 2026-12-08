@@ -143,7 +143,7 @@ export const alertLayoutExample = alertArea('A05', [
     setup: ({ alert, target }) => {
       alert.open = false;
       const anchor = target.appendChild(
-        target.ownerDocument.createElement('button'),
+        target.ownerDocument.createElement('war-button'),
       );
       anchor.textContent = 'Anchor';
       anchor.addEventListener('click', () => {

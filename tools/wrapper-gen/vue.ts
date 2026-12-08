@@ -37,7 +37,7 @@ export function renderVue(element: ElementModel): string {
       `    ${JSON.stringify(eventName(name))}: (event: ${type}) => event instanceof CustomEvent,`,
   );
   const untyped = element.properties.some(
-    ({ name, type }) => name === 'value' && type === 'unknown',
+    ({ name, type }) => name === 'value' && type !== 'string',
   );
   if (modelsValue)
     emitDeclarations.push(

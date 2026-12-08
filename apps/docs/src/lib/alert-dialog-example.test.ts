@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest';
+import type { Example } from './examples.js';
+
+const modules = import.meta.glob<{ default: Example }>(
+  '../examples/alert-dialog/*.ts',
+  { eager: true },
+);
+
+describe('AlertDialog examples', () => {
+  it('renders every example with its dialog', async () => {
+    const all = Object.values(modules);
+    expect(all).toHaveLength(13);
+    for (const { default: demo } of all) {
+      const target = document.body.appendChild(document.createElement('div'));
+      await demo.render(target, {});
+      expect(
+        target.querySelector('war-alert-dialog'),
+        demo.featureId,
+      ).not.toBeNull();
+      target.remove();
+    }
+  });
+});

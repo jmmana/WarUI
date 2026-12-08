@@ -226,3 +226,29 @@ describe('WarModal', () => {
     expect(modal.open).toBe(true);
   });
 });
+
+describe('WarModal with shadow DOM controls', () => {
+  it('keeps focus on a control inside the shadow root of slotted content', async () => {
+    customElements.define(
+      'test-shadow-action',
+      class extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode: 'open' }).innerHTML =
+            '<button type="button">Go</button>';
+        }
+      },
+    );
+    const modal = document.createElement('war-modal');
+    modal.innerHTML = '<test-shadow-action slot="footer"></test-shadow-action>';
+    document.body.append(modal);
+    await open(modal);
+    const inner = modal
+      .querySelector('test-shadow-action')!
+      .shadowRoot!.querySelector('button')!;
+    inner.focus();
+    expect(
+      modal.querySelector('test-shadow-action')!.shadowRoot!.activeElement,
+    ).toBe(inner);
+  });
+});

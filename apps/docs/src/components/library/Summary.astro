@@ -1,0 +1,27 @@
+---
+import { catalogTotals as totals, progress } from '../../lib/progress.js';
+
+const done = (status: 'available' | 'progress') =>
+  progress.filter((item) => item.status === status).reduce((sum, item) => sum + item.done, 0);
+const share = (count: number) => (totals.featuresPlanned ? (count / totals.featuresPlanned) * 100 : 0);
+const number = (value: number) => value.toLocaleString('en');
+const headline = `${number(totals.featuresDone)} of ${number(totals.featuresPlanned)} features completed (${totals.pct.toFixed(1)}%)`;
+---
+<section class="lib-summary" aria-labelledby="summary-title">
+  <p class="lib-totals">
+    <span><b>{totals.components}</b> components total</span>
+    <span><b>{totals.available}</b> Available</span>
+    <span><b>{totals.inProgress}</b> In Progress</span>
+    <span><b>{totals.planned}</b> Planned</span>
+  </p>
+  <h2 id="summary-title">{headline}</h2>
+  <div class="lib-segments" role="img" aria-label={headline}>
+    <i class="s-available" style={`inline-size:${share(done('available'))}%`}></i>
+    <i class="s-progress" style={`inline-size:${share(done('progress'))}%`}></i>
+  </div>
+  <ul class="lib-legend">
+    <li class="lib-badge s-available">Available {totals.available}</li>
+    <li class="lib-badge s-progress">In progress {totals.inProgress}</li>
+    <li class="lib-badge s-planned">Planned {totals.planned}</li>
+  </ul>
+</section>

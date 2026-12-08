@@ -30,7 +30,7 @@ const features: Record<string, Feature> = {
     title: 'Options from markup and data',
     text: 'Options come from option children or from the options property.',
     setup(element, target) {
-      const button = target.ownerDocument.createElement('button');
+      const button = target.ownerDocument.createElement('war-button');
       button.type = 'button';
       button.textContent = 'Use data';
       button.addEventListener('click', () => {
@@ -109,7 +109,7 @@ const features: Record<string, Feature> = {
     attributes: [['value', 'team']],
     setup(_element, target) {
       for (const theme of ['light', 'dark', 'auto']) {
-        const button = target.ownerDocument.createElement('button');
+        const button = target.ownerDocument.createElement('war-button');
         button.type = 'button';
         button.textContent = theme;
         button.addEventListener('click', () => {

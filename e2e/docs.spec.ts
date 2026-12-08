@@ -6,7 +6,7 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 test('finds an example from the sidebar search and opens its deep link', async ({
   page,
 }) => {
-  await page.goto('/components/');
+  await page.goto('/components/fixture/');
   const nav = page.getByRole('navigation', { name: 'Components and examples' });
   await nav.getByRole('searchbox').fill('zzz-no-such-example');
   await expect(nav.getByText('No matching examples.')).toBeVisible();

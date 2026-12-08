@@ -10,7 +10,7 @@ describe('WarModal live examples', () => {
       Object.fromEntries(demo.controls.map((c) => [c.name, c.default])),
     );
     const modal = target.querySelector('war-modal')!;
-    target.querySelector('button')!.click();
+    target.querySelector('war-button')!.click();
     await modal.updateComplete;
     expect(modal.shadowRoot!.querySelector('dialog')!.open).toBe(true);
     target.remove();

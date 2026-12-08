@@ -1,0 +1,888 @@
+import { css, html } from 'lit';
+import {
+  assertDiagramViewport,
+  calculateDiagramEdgePan,
+  constrainDiagramViewport,
+  createDiagramViewportHistory,
+  createDiagramModel,
+  createDiagramViewport,
+  ensureDiagramRectVisible,
+  getDiagramContentBounds,
+  getDiagramVisibleNodes,
+  diagramModelToScreen,
+  diagramScreenToModel,
+  fitDiagramViewportToRect,
+  fitDiagramViewportToSelection,
+  getDiagramVisibleRect,
+  panDiagramViewport,
+  resizeDiagramViewport,
+  zoomDiagramViewportAt,
+  type DiagramModel,
+  type DiagramNode,
+  type DiagramPoint,
+  type DiagramRect,
+  type DiagramViewportState,
+} from '@warlockcode/warui-core';
+import { defineWarElement } from '../../base/registration.js';
+import { WarElement } from '../../base/war-element.js';
+
+function nodeLabel(node: DiagramNode): string {
+  const label = node.data?.label;
+  return typeof label === 'string' ? label : node.id;
+}
+
+/**
+ * Accessible SVG diagram surface backed by the framework-free DiagramModel.
+ * @tag war-diagram
+ * @fires {CustomEvent<{previous: DiagramViewportState, viewport: DiagramViewportState}>} war-viewport-change - The viewport changed.
+ * @fires {CustomEvent<{ids: string[]}>} war-selection-change - The selected node IDs changed.
+ * @csspart surface - The interactive diagram surface.
+ * @csspart node - A rendered node.
+ */
+export class WarDiagram extends WarElement {
+  static override properties = {
+    model: { attribute: false },
+    viewport: { attribute: false, state: true },
+    selectedIds: { attribute: false, state: true },
+    minZoom: { type: Number, attribute: 'min-zoom' },
+    maxZoom: { type: Number, attribute: 'max-zoom' },
+    label: {},
+    background: {},
+    canvasMode: { attribute: 'canvas-mode' },
+    canvasWidth: { type: Number, attribute: 'canvas-width' },
+    canvasHeight: { type: Number, attribute: 'canvas-height' },
+    panEnabled: { type: Boolean, attribute: 'pan-enabled' },
+    panTriggers: { attribute: false },
+    panBoundsMode: { attribute: 'pan-bounds-mode' },
+    panBoundsSlack: { type: Number, attribute: 'pan-bounds-slack' },
+    showScrollbars: { type: Boolean, attribute: 'show-scrollbars' },
+    virtualizationEnabled: { type: Boolean, attribute: 'virtualization' },
+    virtualizationBuffer: { type: Number, attribute: 'virtualization-buffer' },
+    wheelZoomSensitivity: { type: Number, attribute: 'wheel-zoom-sensitivity' },
+    adaptiveGrid: { type: Boolean, attribute: 'adaptive-grid' },
+    zoomStep: { type: Number, attribute: 'zoom-step' },
+    zoomPresets: { attribute: false },
+    pageWidth: { type: Number, attribute: 'page-width' },
+    pageHeight: { type: Number, attribute: 'page-height' },
+    autoExpandPages: { type: Boolean, attribute: 'auto-expand-pages' },
+    clampNodesToCanvas: { type: Boolean, attribute: 'clamp-nodes-to-canvas' },
+    showMinimap: { type: Boolean, attribute: 'minimap' },
+    autoPanEnabled: { type: Boolean, attribute: 'auto-pan' },
+    autoPanEdgeSize: { type: Number, attribute: 'auto-pan-edge-size' },
+    autoPanMaxSpeed: { type: Number, attribute: 'auto-pan-max-speed' },
+    touchOneFingerAction: { attribute: 'touch-one-finger-action' },
+    touchInertia: { type: Boolean, attribute: 'touch-inertia' },
+    touchInertiaFriction: { type: Number, attribute: 'touch-inertia-friction' },
+    motionPolicy: { attribute: 'motion-policy' },
+    motionDuration: { type: Number, attribute: 'motion-duration' },
+    motionEasing: { attribute: 'motion-easing' },
+    animationEnabled: { state: true },
+  };
+
+  static override styles = [
+    WarElement.styles,
+    css`
+      :host {
+        display: block;
+        min-inline-size: 16rem;
+        min-block-size: 12rem;
+        color: var(--war-color-on-surface);
+      }
+      .frame {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        inline-size: 100%;
+        block-size: 100%;
+        min-block-size: inherit;
+        border: 1px solid var(--war-color-border-subtle);
+        border-radius: var(--war-radius-medium);
+        overflow: hidden;
+        background: var(--war-color-surface);
+      }
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.375rem;
+        border-block-end: 1px solid var(--war-color-border-subtle);
+      }
+      .toolbar button {
+        min-inline-size: 2rem;
+        min-block-size: 2rem;
+        border: 1px solid var(--war-color-border-subtle);
+        border-radius: var(--war-radius-small);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font: inherit;
+        cursor: pointer;
+      }
+      .toolbar button:hover {
+        background: var(--war-color-primary-container);
+      }
+      .zoom-readout {
+        min-inline-size: 3.5rem;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+      .zoom-value {
+        inline-size: 4.5rem;
+        min-block-size: 2rem;
+        border: 1px solid var(--war-color-border-subtle);
+        border-radius: var(--war-radius-small);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        text-align: center;
+        font: inherit;
+      }
+      .scrollbars {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding: 0.25rem 0.5rem;
+        border-block-start: 1px solid var(--war-color-border-subtle);
+      }
+      .scrollbars input[type='range'] {
+        min-inline-size: 0;
+        accent-color: var(--war-color-primary);
+      }
+      .scrollbar-x {
+        flex: 1 1 auto;
+      }
+      .scrollbar-y {
+        inline-size: 5rem;
+        transform: rotate(-90deg);
+      }
+      .minimap {
+        position: absolute;
+        inset-block-end: 3.75rem;
+        inset-inline-end: 0.75rem;
+        inline-size: 10rem;
+        block-size: 6rem;
+        border: 1px solid var(--war-color-border-subtle);
+        border-radius: var(--war-radius-small);
+        background: var(--war-color-surface);
+        cursor: crosshair;
+      }
+      .minimap svg {
+        inline-size: 100%;
+        block-size: 100%;
+        touch-action: none;
+      }
+      .minimap-node {
+        fill: var(--war-color-primary-container);
+        stroke: var(--war-color-primary);
+        stroke-width: 0.75;
+      }
+      .minimap-viewport {
+        fill: var(--war-color-surface);
+        fill-opacity: 0.35;
+        stroke: var(--war-color-focus-ring);
+        stroke-width: 1.5;
+      }
+      .viewport-group {
+        transform-box: view-box;
+        transform-origin: 0 0;
+      }
+      .viewport-group.animate {
+        transition: transform var(--war-diagram-motion-duration, 250ms)
+          var(--war-diagram-motion-easing, ease-out);
+      }
+      svg {
+        display: block;
+        flex: 1 1 auto;
+        inline-size: 100%;
+        min-block-size: 0;
+        touch-action: none;
+        background-color: var(--war-color-surface);
+        background-image: radial-gradient(
+          var(--war-color-border-subtle) 1px,
+          var(--war-color-surface) 1px
+        );
+        background-size: 1.25rem 1.25rem;
+        cursor: grab;
+      }
+      svg:active {
+        cursor: grabbing;
+      }
+      .page {
+        fill: var(--war-color-surface);
+        stroke: var(--war-color-border-subtle);
+        stroke-width: 1;
+      }
+      .connector {
+        stroke: var(--war-color-on-surface-subtle);
+        stroke-width: 2;
+      }
+      .node {
+        fill: var(--war-color-primary-container);
+        stroke: var(--war-color-primary);
+        stroke-width: 2;
+      }
+      .node.selected {
+        stroke: var(--war-color-focus-ring);
+        stroke-width: 3;
+      }
+      .node-label {
+        fill: var(--war-color-on-surface);
+        font: 14px var(--war-font-family);
+        text-anchor: middle;
+        dominant-baseline: middle;
+        pointer-events: none;
+      }
+      .sr-only {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+    `,
+  ];
+
+  declare model: DiagramModel;
+  declare viewport: DiagramViewportState;
+  declare selectedIds: string[];
+  declare minZoom: number;
+  declare maxZoom: number;
+  declare label: string;
+  declare background: 'grid' | 'plain';
+  declare canvasMode: 'bounded' | 'infinite';
+  declare canvasWidth: number;
+  declare canvasHeight: number;
+  declare panEnabled: boolean;
+  declare panTriggers: readonly ('empty-drag' | 'space-drag' | 'middle-drag' | 'right-drag')[];
+  declare panBoundsMode: 'none' | 'content' | 'pages';
+  declare panBoundsSlack: number;
+  declare showScrollbars: boolean;
+  declare virtualizationEnabled: boolean;
+  declare virtualizationBuffer: number;
+  declare wheelZoomSensitivity: number;
+  declare adaptiveGrid: boolean;
+  declare zoomStep: number;
+  declare zoomPresets: readonly number[];
+  declare pageWidth: number;
+  declare pageHeight: number;
+  declare autoExpandPages: boolean;
+  declare clampNodesToCanvas: boolean;
+  declare showMinimap: boolean;
+  declare autoPanEnabled: boolean;
+  declare autoPanEdgeSize: number;
+  declare autoPanMaxSpeed: number;
+  declare touchOneFingerAction: 'pan' | 'select' | 'none';
+  declare touchInertia: boolean;
+  declare touchInertiaFriction: number;
+  declare motionPolicy: 'system' | 'always' | 'never';
+  declare motionDuration: number;
+  declare motionEasing: string;
+  declare private animationEnabled: boolean;
+
+  private pointer: { id: number; x: number; y: number; pointerType: string } | undefined;
+  private readonly activePointers = new Map<number, { x: number; y: number; pointerType: string }>();
+  private pinchStart: { distance: number; zoom: number; anchor: DiagramPoint } | undefined;
+  private touchVelocity: DiagramPoint = { x: 0, y: 0 };
+  private lastPointerMoveAt = 0;
+  private inertiaFrame: number | undefined;
+  private draggedNode: { id: string; offset: DiagramPoint } | undefined;
+  private minimapPointer = false;
+  private animationTimer: ReturnType<typeof setTimeout> | undefined;
+  private resizeObserver: ResizeObserver | undefined;
+  private readonly viewportHistory = createDiagramViewportHistory();
+  private spaceHeld = false;
+
+  constructor() {
+    super();
+    this.model = createDiagramModel();
+    this.viewport = createDiagramViewport(800, 480);
+    this.selectedIds = [];
+    this.minZoom = 0.1;
+    this.maxZoom = 4;
+    this.label = 'Diagram';
+    this.background = 'grid';
+    this.canvasMode = 'infinite';
+    this.canvasWidth = 1200;
+    this.canvasHeight = 800;
+    this.panEnabled = true;
+    this.panTriggers = ['empty-drag'];
+    this.panBoundsMode = 'none';
+    this.panBoundsSlack = 0;
+    this.showScrollbars = true;
+    this.virtualizationEnabled = false;
+    this.virtualizationBuffer = 160;
+    this.wheelZoomSensitivity = 0.002;
+    this.adaptiveGrid = true;
+    this.zoomStep = 0.2;
+    this.zoomPresets = [0.25, 0.5, 1, 1.5, 2, 3, 4];
+    this.pageWidth = 1200;
+    this.pageHeight = 800;
+    this.autoExpandPages = false;
+    this.clampNodesToCanvas = false;
+    this.showMinimap = false;
+    this.autoPanEnabled = false;
+    this.autoPanEdgeSize = 32;
+    this.autoPanMaxSpeed = 12;
+    this.touchOneFingerAction = 'pan';
+    this.touchInertia = false;
+    this.touchInertiaFriction = 0.12;
+    this.motionPolicy = 'system';
+    this.motionDuration = 250;
+    this.motionEasing = 'ease-out';
+    this.animationEnabled = false;
+    this.tabIndex = 0;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver((entries) => {
+        const rect = entries[0]?.contentRect;
+        if (!rect || rect.width <= 0 || rect.height <= 0) return;
+        const toolbar = this.shadowRoot?.querySelector('.toolbar')?.clientHeight ?? 0;
+        const height = rect.height - toolbar;
+        if (height > 0)
+          this.setViewport(resizeDiagramViewport(this.viewport, rect.width, height));
+      });
+      this.resizeObserver.observe(this);
+    }
+  }
+
+  override disconnectedCallback(): void {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = undefined;
+    this.pointer = undefined;
+    this.draggedNode = undefined;
+    if (this.animationTimer) clearTimeout(this.animationTimer);
+    this.animationTimer = undefined;
+    if (this.inertiaFrame !== undefined)
+      this.ownerDocument.defaultView?.cancelAnimationFrame(this.inertiaFrame);
+    this.inertiaFrame = undefined;
+    this.activePointers.clear();
+    super.disconnectedCallback();
+  }
+
+  get canNavigateBack(): boolean {
+    return this.viewportHistory.canGoBack;
+  }
+
+  get canNavigateForward(): boolean {
+    return this.viewportHistory.canGoForward;
+  }
+
+  getContentBounds(): DiagramRect | null {
+    return getDiagramContentBounds(this.model.nodes);
+  }
+
+  clientToModel(point: DiagramPoint): DiagramPoint | null {
+    const surface = this.shadowRoot?.querySelector('svg');
+    if (!surface) return null;
+    const bounds = surface.getBoundingClientRect();
+    return diagramScreenToModel(this.viewport, {
+      x: point.x - bounds.left,
+      y: point.y - bounds.top,
+    });
+  }
+
+  modelToClient(point: DiagramPoint): DiagramPoint | null {
+    const surface = this.shadowRoot?.querySelector('svg');
+    if (!surface) return null;
+    const bounds = surface.getBoundingClientRect();
+    const screen = diagramModelToScreen(this.viewport, point);
+    return { x: screen.x + bounds.left, y: screen.y + bounds.top };
+  }
+
+  ensureVisible(id: string, margin = 16): boolean {
+    const node = this.model.getNode(id);
+    if (!node) return false;
+    this.setViewport(ensureDiagramRectVisible(this.viewport, node, margin), { animate: true });
+    return true;
+  }
+
+  navigateBack(): boolean {
+    const viewport = this.viewportHistory.back();
+    if (!viewport) return false;
+    this.setViewport(viewport, { animate: true });
+    return true;
+  }
+
+  navigateForward(): boolean {
+    const viewport = this.viewportHistory.forward();
+    if (!viewport) return false;
+    this.setViewport(viewport, { animate: true });
+    return true;
+  }
+
+  setViewport(
+    viewport: DiagramViewportState,
+    options: { recordHistory?: boolean; animate?: boolean; forceMotion?: boolean } = {},
+  ): void {
+    assertDiagramViewport(viewport);
+    const previous = this.viewport;
+    let next = { ...viewport };
+    if (this.panBoundsMode !== 'none') {
+      const bounds = this.panBoundsMode === 'pages'
+        ? { x: 0, y: 0, width: this.canvasWidth, height: this.canvasHeight }
+        : this.getContentBounds();
+      if (bounds) next = constrainDiagramViewport(next, bounds, this.panBoundsSlack);
+    }
+    if (options.recordHistory) {
+      this.viewportHistory.record(previous);
+      this.viewportHistory.record(next);
+    }
+    const reducedMotion = this.ownerDocument.defaultView
+      ?.matchMedia?.('(prefers-reduced-motion: reduce)')
+      .matches ?? false;
+    const canAnimate = this.motionDuration > 0 && (
+      this.motionPolicy === 'always' ||
+      (this.motionPolicy === 'system' && !reducedMotion) ||
+      (this.motionPolicy === 'never' && options.forceMotion === true)
+    );
+    this.animationEnabled = options.animate === true && canAnimate;
+    if (this.animationTimer) clearTimeout(this.animationTimer);
+    this.animationTimer = this.animationEnabled
+      ? setTimeout(() => { this.animationEnabled = false; }, this.motionDuration)
+      : undefined;
+    this.viewport = next;
+    this.emit('viewport-change', { previous, viewport: next });
+  }
+
+  panBy(deltaX: number, deltaY: number): void {
+    this.setViewport(panDiagramViewport(this.viewport, { x: deltaX, y: deltaY }));
+  }
+
+  zoomAt(zoom: number, x = this.viewport.width / 2, y = this.viewport.height / 2): void {
+    this.setViewport(
+      zoomDiagramViewportAt(
+        this.viewport,
+        zoom,
+        { x, y },
+        { minZoom: this.minZoom, maxZoom: this.maxZoom },
+      ),
+    );
+  }
+
+  zoomIn(): void {
+    this.zoomAt(this.viewport.zoom * (1 + this.zoomStep));
+  }
+
+  zoomOut(): void {
+    this.zoomAt(this.viewport.zoom / (1 + this.zoomStep));
+  }
+
+  fitToContent(): void {
+    const bounds = this.getContentBounds();
+    if (bounds) this.setViewport(fitDiagramViewportToRect(this.viewport, bounds, { padding: 32, minZoom: this.minZoom, maxZoom: this.maxZoom }), { recordHistory: true, animate: true });
+  }
+
+  fitToSelection(): void {
+    const nodes = this.selectedIds
+      .map((id) => this.model.getNode(id))
+      .filter((node): node is DiagramNode => node !== undefined);
+    this.setViewport(
+      fitDiagramViewportToSelection(this.viewport, nodes, {
+        padding: 32,
+        minZoom: this.minZoom,
+        maxZoom: this.maxZoom,
+      }),
+      { recordHistory: true, animate: true },
+    );
+  }
+
+  addNode(node: DiagramNode): void {
+    this.model.addNode(node);
+    this.requestUpdate();
+  }
+
+  private getPageBounds(): DiagramRect {
+    if (!this.autoExpandPages)
+      return { x: 0, y: 0, width: this.canvasWidth, height: this.canvasHeight };
+    const bounds = this.getContentBounds();
+    const width = Number.isFinite(this.pageWidth) && this.pageWidth > 0 ? this.pageWidth : 1200;
+    const height = Number.isFinite(this.pageHeight) && this.pageHeight > 0 ? this.pageHeight : 800;
+    const columns = Math.min(100, Math.max(1, Math.ceil(Math.max(this.canvasWidth, (bounds?.x ?? 0) + (bounds?.width ?? 0)) / width)));
+    const rows = Math.min(100, Math.max(1, Math.ceil(Math.max(this.canvasHeight, (bounds?.y ?? 0) + (bounds?.height ?? 0)) / height)));
+    return { x: 0, y: 0, width: columns * width, height: rows * height };
+  }
+
+  private onPointerDown = (event: PointerEvent): void => {
+    const view = this.ownerDocument.defaultView;
+    if (this.inertiaFrame !== undefined) view?.cancelAnimationFrame(this.inertiaFrame);
+    this.inertiaFrame = undefined;
+    this.touchVelocity = { x: 0, y: 0 };
+    if (event.pointerType === 'touch') {
+      this.activePointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+        pointerType: event.pointerType,
+      });
+      if (this.activePointers.size >= 2) {
+        const [first, second] = [...this.activePointers.values()];
+        if (!first || !second) return;
+        const surface = event.currentTarget as SVGSVGElement;
+        const dx = second.x - first.x;
+        const dy = second.y - first.y;
+        const center = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+        const anchor = this.clientToModel(center);
+        if (anchor) {
+          this.pinchStart = {
+            distance: Math.max(1, Math.hypot(dx, dy)),
+            zoom: this.viewport.zoom,
+            anchor,
+          };
+          this.pointer = undefined;
+          this.draggedNode = undefined;
+          try {
+            surface.setPointerCapture?.(event.pointerId);
+          } catch {
+            // Some embedded and test DOMs do not implement pointer capture.
+          }
+          return;
+        }
+      }
+    }
+    const nodeGroup = (event.target as Element).closest('.diagram-node');
+    if (nodeGroup) {
+      if (event.button !== 0) return;
+      if (event.pointerType === 'touch' && this.touchOneFingerAction !== 'pan') return;
+      const id = nodeGroup.getAttribute('data-node-id');
+      const node = id ? this.model.getNode(id) : undefined;
+      const point = this.clientToModel({ x: event.clientX, y: event.clientY });
+      if (!node || !point) return;
+      this.draggedNode = { id: node.id, offset: { x: point.x - node.x, y: point.y - node.y } };
+      this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, pointerType: event.pointerType };
+      try {
+        (event.currentTarget as SVGSVGElement).setPointerCapture?.(event.pointerId);
+      } catch {
+        // Some embedded and test DOMs do not implement pointer capture.
+      }
+      return;
+    }
+    if (event.pointerType === 'touch' && this.touchOneFingerAction !== 'pan') return;
+    if (!this.panEnabled) return;
+    const trigger = event.button === 1
+      ? 'middle-drag'
+      : event.button === 2
+        ? 'right-drag'
+        : this.spaceHeld
+          ? 'space-drag'
+          : 'empty-drag';
+    if (!this.panTriggers.includes(trigger)) return;
+    if (trigger === 'right-drag') event.preventDefault();
+    this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, pointerType: event.pointerType };
+    try {
+      (event.currentTarget as SVGSVGElement).setPointerCapture?.(event.pointerId);
+    } catch {
+      // Some embedded and test DOMs do not implement pointer capture.
+    }
+  };
+
+  private onPointerMove = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch' && this.activePointers.has(event.pointerId)) {
+      this.activePointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY,
+        pointerType: event.pointerType,
+      });
+      if (this.pinchStart && this.activePointers.size >= 2) {
+        const [first, second] = [...this.activePointers.values()];
+        if (!first || !second) return;
+        const rect = (event.currentTarget as SVGSVGElement).getBoundingClientRect();
+        const distance = Math.max(1, Math.hypot(second.x - first.x, second.y - first.y));
+        const center = {
+          x: (first.x + second.x) / 2 - rect.left,
+          y: (first.y + second.y) / 2 - rect.top,
+        };
+        const zoom = Math.min(
+          this.maxZoom,
+          Math.max(this.minZoom, this.pinchStart.zoom * (distance / this.pinchStart.distance)),
+        );
+        this.setViewport({
+          ...this.viewport,
+          zoom,
+          x: center.x - this.pinchStart.anchor.x * zoom,
+          y: center.y - this.pinchStart.anchor.y * zoom,
+        });
+        return;
+      }
+    }
+    if (!this.pointer || this.pointer.id !== event.pointerId) return;
+    if (this.draggedNode) {
+      if (this.autoPanEnabled) {
+        const surface = event.currentTarget as SVGSVGElement;
+        const rect = surface.getBoundingClientRect();
+        const edgePan = calculateDiagramEdgePan(
+          { x: event.clientX - rect.left, y: event.clientY - rect.top },
+          { width: rect.width, height: rect.height },
+          this.autoPanEdgeSize,
+          this.autoPanMaxSpeed,
+        );
+        if (edgePan.x !== 0 || edgePan.y !== 0) this.panBy(-edgePan.x, -edgePan.y);
+      }
+      const point = this.clientToModel({ x: event.clientX, y: event.clientY });
+      if (!point) return;
+      const node = this.model.getNode(this.draggedNode.id);
+      if (!node) return;
+      this.model.updateNode(node.id, {
+        x: point.x - this.draggedNode.offset.x,
+        y: point.y - this.draggedNode.offset.y,
+      });
+      this.requestUpdate();
+      this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, pointerType: event.pointerType };
+      return;
+    }
+    const deltaX = event.clientX - this.pointer.x;
+    const deltaY = event.clientY - this.pointer.y;
+    if (event.pointerType === 'touch') {
+      const elapsed = Math.max(1, event.timeStamp - this.lastPointerMoveAt);
+      this.touchVelocity = { x: (deltaX / elapsed) * 16, y: (deltaY / elapsed) * 16 };
+      this.lastPointerMoveAt = event.timeStamp;
+    }
+    this.panBy(deltaX, deltaY);
+    this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, pointerType: event.pointerType };
+  };
+
+  private onPointerUp = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch') this.activePointers.delete(event.pointerId);
+    if (this.pinchStart) {
+      this.pinchStart = undefined;
+      const remaining = [...this.activePointers.entries()][0];
+      this.pointer = remaining
+        ? { id: remaining[0], x: remaining[1].x, y: remaining[1].y, pointerType: 'touch' }
+        : undefined;
+      return;
+    }
+    if (this.pointer?.id !== event.pointerId) return;
+    if (this.draggedNode) {
+      const node = this.model.getNode(this.draggedNode.id);
+      if (node && this.canvasMode === 'bounded' && this.clampNodesToCanvas) {
+        const bounds = this.getPageBounds();
+        this.model.updateNode(node.id, {
+          x: Math.max(bounds.x, Math.min(bounds.x + bounds.width - node.width, node.x)),
+          y: Math.max(bounds.y, Math.min(bounds.y + bounds.height - node.height, node.y)),
+        });
+      }
+      if (node) this.emit('node-move', { id: node.id, node: this.model.getNode(node.id) });
+    }
+    this.draggedNode = undefined;
+    this.pointer = undefined;
+    if (event.pointerType === 'touch') this.startTouchInertia();
+  };
+
+  private startTouchInertia(): void {
+    const reducedMotion = this.ownerDocument.defaultView
+      ?.matchMedia?.('(prefers-reduced-motion: reduce)')
+      .matches ?? false;
+    const view = this.ownerDocument.defaultView;
+    if (!this.touchInertia || reducedMotion || !view?.requestAnimationFrame) return;
+    let x = this.touchVelocity.x;
+    let y = this.touchVelocity.y;
+    const step = () => {
+      if (Math.hypot(x, y) < 0.5) {
+        this.inertiaFrame = undefined;
+        return;
+      }
+      this.panBy(x, y);
+      const friction = Math.max(0, Math.min(0.95, this.touchInertiaFriction));
+      x *= 1 - friction;
+      y *= 1 - friction;
+      this.inertiaFrame = view.requestAnimationFrame(step);
+    };
+    this.inertiaFrame = view.requestAnimationFrame(step);
+  }
+
+  private onWheel = (event: WheelEvent): void => {
+    event.preventDefault();
+    const bounds = (event.currentTarget as SVGSVGElement).getBoundingClientRect();
+    this.zoomAt(this.viewport.zoom * Math.exp(-event.deltaY * this.wheelZoomSensitivity), event.clientX - bounds.left, event.clientY - bounds.top);
+  };
+
+  private onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === ' ' && !event.repeat) {
+      this.spaceHeld = true;
+      event.preventDefault();
+      return;
+    }
+    const delta = 48;
+    if (event.altKey && event.key === 'ArrowLeft') this.navigateBack();
+    else if (event.altKey && event.key === 'ArrowRight') this.navigateForward();
+    else if (event.key === 'ArrowLeft') this.panBy(delta, 0);
+    else if (event.key === 'ArrowRight') this.panBy(-delta, 0);
+    else if (event.key === 'ArrowUp') this.panBy(0, delta);
+    else if (event.key === 'ArrowDown') this.panBy(0, -delta);
+    else if (event.key === '+' || event.key === '=') this.zoomIn();
+    else if (event.key === '-') this.zoomOut();
+    else if (event.key === 'Home') this.fitToContent();
+    else return;
+    event.preventDefault();
+  };
+
+  private onKeyUp = (event: KeyboardEvent): void => {
+    if (event.key === ' ') this.spaceHeld = false;
+  };
+
+  private onScrollbarInput(axis: 'x' | 'y', event: Event): void {
+    const value = Number((event.currentTarget as HTMLInputElement).value);
+    this.setViewport({ ...this.viewport, [axis]: value });
+  }
+
+  private onZoomPreset(event: Event): void {
+    const value = Number((event.currentTarget as HTMLSelectElement).value);
+    if (Number.isFinite(value) && value > 0) this.zoomAt(value);
+  }
+
+  private onZoomValue(event: Event): void {
+    const input = event.currentTarget as HTMLInputElement;
+    const value = Number(input.value) / 100;
+    if (Number.isFinite(value) && value > 0) this.zoomAt(value);
+  }
+
+  private onMinimapPointer(event: PointerEvent, begin = false): void {
+    if (begin) this.minimapPointer = true;
+    event.preventDefault();
+    const svg = event.currentTarget as SVGSVGElement;
+    const rect = svg.getBoundingClientRect();
+    const bounds = this.getContentBounds();
+    if (!bounds || rect.width <= 0 || rect.height <= 0) return;
+    const x = bounds.x + ((event.clientX - rect.left) / rect.width) * bounds.width;
+    const y = bounds.y + ((event.clientY - rect.top) / rect.height) * bounds.height;
+    this.setViewport(
+      {
+        ...this.viewport,
+        x: this.viewport.width / 2 - x * this.viewport.zoom,
+        y: this.viewport.height / 2 - y * this.viewport.zoom,
+      },
+      { recordHistory: begin },
+    );
+  }
+
+  private selectNode(id: string, event: MouseEvent | KeyboardEvent): void {
+    const selected = event.shiftKey
+      ? this.selectedIds.includes(id)
+        ? this.selectedIds.filter((selectedId) => selectedId !== id)
+        : [...this.selectedIds, id]
+      : [id];
+    this.selectedIds = selected;
+    this.emit('selection-change', { ids: selected });
+  }
+
+  private onNodeKeyDown(id: string, event: KeyboardEvent): void {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    this.selectNode(id, event);
+  }
+
+  protected override render() {
+    const nodes = this.model.nodes;
+    const nodeById = new Map(nodes.map((node) => [node.id, node]));
+    const visible = getDiagramVisibleRect(this.viewport);
+    const contentBounds = this.getContentBounds() ?? visible;
+    const pageWidth = Number.isFinite(this.pageWidth) && this.pageWidth > 0 ? this.pageWidth : 1200;
+    const pageHeight = Number.isFinite(this.pageHeight) && this.pageHeight > 0 ? this.pageHeight : 800;
+    const canvas = this.canvasMode === 'bounded' ? this.getPageBounds() : visible;
+    const pageColumns = Math.min(100, Math.max(1, Math.ceil(canvas.width / pageWidth)));
+    const pageRows = Math.min(100, Math.max(1, Math.ceil(canvas.height / pageHeight)));
+    const renderedNodes = this.virtualizationEnabled
+      ? getDiagramVisibleNodes(nodes, this.viewport, this.virtualizationBuffer)
+      : nodes;
+    const renderedIds = new Set(renderedNodes.map((node) => node.id));
+    const offscreenNodes = nodes.filter((node) => !renderedIds.has(node.id));
+    const scrollMinX = Math.min(this.viewport.width - (contentBounds.x + contentBounds.width) * this.viewport.zoom, -contentBounds.x * this.viewport.zoom);
+    const scrollMaxX = Math.max(this.viewport.width - (contentBounds.x + contentBounds.width) * this.viewport.zoom, -contentBounds.x * this.viewport.zoom);
+    const scrollMinY = Math.min(this.viewport.height - (contentBounds.y + contentBounds.height) * this.viewport.zoom, -contentBounds.y * this.viewport.zoom);
+    const scrollMaxY = Math.max(this.viewport.height - (contentBounds.y + contentBounds.height) * this.viewport.zoom, -contentBounds.y * this.viewport.zoom);
+    return html`
+      <section class="frame" aria-label=${this.label}>
+        <div class="toolbar" role="toolbar" aria-label="Diagram viewport controls">
+          <button type="button" aria-label="Zoom out" @click=${() => this.zoomOut()}>−</button>
+          <input class="zoom-value" type="number" aria-label="Zoom percentage" min=${this.minZoom * 100} max=${this.maxZoom * 100} .value=${String(Math.round(this.viewport.zoom * 100))} @change=${(event: Event) => this.onZoomValue(event)}>
+          <span class="zoom-readout" aria-live="polite">${Math.round(this.viewport.zoom * 100)}%</span>
+          <select aria-label="Zoom preset" .value=${String(this.viewport.zoom)} @change=${(event: Event) => this.onZoomPreset(event)}>
+            ${this.zoomPresets.map((zoom) => html`<option value=${zoom}>${Math.round(zoom * 100)}%</option>`)}
+          </select>
+          <button type="button" aria-label="Zoom in" @click=${() => this.zoomIn()}>+</button>
+          <button type="button" aria-label="Fit diagram" @click=${() => this.fitToContent()}>Fit</button>
+          <button type="button" aria-label="Fit selection" @click=${() => this.fitToSelection()}>Selection</button>
+          <button type="button" aria-label="Previous viewport" ?disabled=${!this.canNavigateBack} @click=${() => this.navigateBack()}>Back</button>
+          <button type="button" aria-label="Next viewport" ?disabled=${!this.canNavigateForward} @click=${() => this.navigateForward()}>Forward</button>
+        </div>
+        <svg
+          part="surface"
+          role="application"
+          tabindex="0"
+          aria-label=${`${this.label}; ${nodes.length} nodes`}
+          viewBox=${`0 0 ${this.viewport.width} ${this.viewport.height}`}
+          @pointerdown=${this.onPointerDown}
+          @pointermove=${this.onPointerMove}
+          @pointerup=${this.onPointerUp}
+          @pointercancel=${this.onPointerUp}
+          @wheel=${this.onWheel}
+          @keydown=${this.onKeyDown}
+          @keyup=${this.onKeyUp}
+          style=${this.background === 'plain'
+            ? 'background-image:none'
+            : this.adaptiveGrid
+              ? `background-size:${Math.max(10, 20 * this.viewport.zoom)}px ${Math.max(10, 20 * this.viewport.zoom)}px`
+              : ''}
+        >
+          <title>${this.label}</title>
+          <g class=${`viewport-group${this.animationEnabled ? ' animate' : ''}`} style=${`transform:translate(${this.viewport.x}px, ${this.viewport.y}px) scale(${this.viewport.zoom});--war-diagram-motion-duration:${this.motionDuration}ms;--war-diagram-motion-easing:${this.motionEasing}`}>
+          ${this.canvasMode === 'bounded' ? html`
+            ${this.autoExpandPages
+              ? Array.from({ length: pageColumns * pageRows }, (_, index) => {
+                  return html`<rect class="page" x=${(index % pageColumns) * pageWidth} y=${Math.floor(index / pageColumns) * pageHeight} width=${pageWidth} height=${pageHeight}></rect>`;
+                })
+              : html`<rect class="page" x=${canvas.x} y=${canvas.y} width=${canvas.width} height=${canvas.height}></rect>`}
+          ` : ''}
+            ${this.model.connectors.map((connector) => {
+              const source = nodeById.get(connector.source.nodeId);
+              const target = nodeById.get(connector.target.nodeId);
+              if (!source || !target) return '';
+              const start = diagramModelToScreen({ x: 0, y: 0, zoom: 1, width: 0, height: 0 }, { x: source.x + source.width / 2, y: source.y + source.height / 2 });
+              const end = diagramModelToScreen({ x: 0, y: 0, zoom: 1, width: 0, height: 0 }, { x: target.x + target.width / 2, y: target.y + target.height / 2 });
+              return html`<line class="connector" x1=${start.x} y1=${start.y} x2=${end.x} y2=${end.y}></line>`;
+            })}
+            ${renderedNodes.map((node) => html`
+              <g
+                class="diagram-node"
+                data-node-id=${node.id}
+                role="button"
+                tabindex="0"
+                aria-label=${nodeLabel(node)}
+                @click=${(event: MouseEvent) => this.selectNode(node.id, event)}
+                @keydown=${(event: KeyboardEvent) => this.onNodeKeyDown(node.id, event)}
+              >
+                <rect part="node" class=${`node${this.selectedIds.includes(node.id) ? ' selected' : ''}`} x=${node.x} y=${node.y} width=${node.width} height=${node.height} rx="8"></rect>
+                <text class="node-label" x=${node.x + node.width / 2} y=${node.y + node.height / 2}>${nodeLabel(node)}</text>
+              </g>
+            `)}
+          </g>
+        </svg>
+        ${this.showScrollbars ? html`
+          <div class="scrollbars" role="group" aria-label="Diagram scroll bars">
+            <input class="scrollbar-x" type="range" aria-label="Horizontal scroll" min=${scrollMinX} max=${scrollMaxX} .value=${String(this.viewport.x)} @input=${(event: Event) => this.onScrollbarInput('x', event)}>
+            <input class="scrollbar-y" type="range" aria-label="Vertical scroll" min=${scrollMinY} max=${scrollMaxY} .value=${String(this.viewport.y)} @input=${(event: Event) => this.onScrollbarInput('y', event)}>
+          </div>
+        ` : ''}
+        ${this.showMinimap && nodes.length > 0 ? html`
+          <div class="minimap" role="group" aria-label="Diagram overview">
+            <svg viewBox="0 0 160 96" aria-label="Minimap navigator" @pointerdown=${(event: PointerEvent) => this.onMinimapPointer(event, true)} @pointermove=${(event: PointerEvent) => { if (this.minimapPointer) this.onMinimapPointer(event); }} @pointerup=${() => { this.minimapPointer = false; }}>
+              ${nodes.map((node) => html`<rect class="minimap-node" x=${((node.x - contentBounds.x) / Math.max(contentBounds.width, 1)) * 160} y=${((node.y - contentBounds.y) / Math.max(contentBounds.height, 1)) * 96} width=${Math.max(1, (node.width / Math.max(contentBounds.width, 1)) * 160)} height=${Math.max(1, (node.height / Math.max(contentBounds.height, 1)) * 96)}></rect>`)}
+              <rect class="minimap-viewport" x=${((visible.x - contentBounds.x) / Math.max(contentBounds.width, 1)) * 160} y=${((visible.y - contentBounds.y) / Math.max(contentBounds.height, 1)) * 96} width=${Math.max(2, (visible.width / Math.max(contentBounds.width, 1)) * 160)} height=${Math.max(2, (visible.height / Math.max(contentBounds.height, 1)) * 96)}></rect>
+            </svg>
+          </div>
+        ` : ''}
+        ${offscreenNodes.length > 0 ? html`
+          <div class="sr-only" role="list" aria-label="Offscreen diagram nodes">
+            ${offscreenNodes.map((node) => html`<button type="button" aria-label=${nodeLabel(node)} @click=${() => this.ensureVisible(node.id)}>${nodeLabel(node)}</button>`)}
+          </div>
+        ` : ''}
+        <span class="sr-only" aria-live="polite">Visible area ${Math.round(visible.x)}, ${Math.round(visible.y)}</span>
+      </section>
+    `;
+  }
+}
+
+defineWarElement('diagram', WarDiagram);

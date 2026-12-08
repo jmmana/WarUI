@@ -38,6 +38,7 @@ function createClass(): CustomElementConstructor {
     private height: number | undefined;
     private themeName: string | undefined;
     private mode: string | undefined;
+    private identified = false;
     private selected: number[] = [];
     private reflecting = false;
 
@@ -185,6 +186,10 @@ function createClass(): CustomElementConstructor {
       if (!this.isConnected) return;
       try {
         const config = this.build();
+        // updateConfig cannot add or drop row identity, so remount for it.
+        // This happens when a framework assigns config after connection.
+        if (this.mounted && this.identified !== Boolean(config.getRowId))
+          this.teardown();
         if (this.mounted) {
           this.mounted.updateConfig({
             columns: config.columns,
@@ -224,6 +229,7 @@ function createClass(): CustomElementConstructor {
         );
       wrapper.addEventListener('click', (event) => this.onClick(event));
       this.mounted = mounted;
+      this.identified = Boolean(config.getRowId);
       this.look();
     }
 

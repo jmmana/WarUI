@@ -188,6 +188,9 @@ export class WarBarChart extends WarElement {
         color: var(--war-color-on-surface);
         transform: translate(-50%, calc(-100% - 0.5rem));
       }
+      .tooltip.below {
+        transform: translate(-50%, 0.5rem);
+      }
       .tooltip div {
         display: flex;
         align-items: center;
@@ -328,6 +331,15 @@ export class WarBarChart extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has('data') || changed.has('series')) this.hovered = undefined;
+  }
+
+  /** Moves the tooltip under the bar top when it does not fit above it. */
+  protected override updated(): void {
+    const tip = this.renderRoot.querySelector<HTMLElement>('.tooltip');
+    tip?.classList.toggle(
+      'below',
+      parseFloat(tip.style.top) < tip.offsetHeight + 8,
+    );
   }
 
   private format(value: number): string {

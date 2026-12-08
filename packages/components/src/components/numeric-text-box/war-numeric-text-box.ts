@@ -17,12 +17,15 @@ export interface WarNumericChangeDetail {
  * @csspart description - Helper text.
  */
 export class WarNumericTextBox extends WarElement {
+  static readonly formAssociated = true;
+
   static override shadowRootOptions: ShadowRootInit = {
     ...WarElement.shadowRootOptions,
     delegatesFocus: true,
   };
 
   static override properties = {
+    name: { reflect: true },
     value: {
       converter: (text: string | null) =>
         text === null || text.trim() === '' ? null : Number(text),
@@ -70,6 +73,8 @@ export class WarNumericTextBox extends WarElement {
     `,
   ];
 
+  /** Key used in native form submission. */
+  declare name: string;
   declare value: number | null;
   declare min: number | undefined;
   declare max: number | undefined;
@@ -83,8 +88,14 @@ export class WarNumericTextBox extends WarElement {
   declare plaintext: boolean;
   declare private draft: string | null;
 
+  private readonly internals: ElementInternals | undefined =
+    this.attachInternals?.();
+  private initialValue: number | null = null;
+  private formDisabled = false;
+
   constructor() {
     super();
+    this.name = '';
     this.value = null;
     this.step = 1;
     this.integer = false;
@@ -103,6 +114,30 @@ export class WarNumericTextBox extends WarElement {
     if (changed.has('value')) this.draft = null;
   }
 
+  protected override firstUpdated(): void {
+    this.initialValue = this.value;
+  }
+
+  protected override updated(): void {
+    this.syncForm();
+  }
+
+  private syncForm(): void {
+    const off = this.disabled || this.formDisabled || this.value === null;
+    this.internals?.setFormValue?.(off ? null : String(this.value));
+  }
+
+  formResetCallback(): void {
+    this.draft = null;
+    this.value = this.initialValue;
+    this.requestUpdate();
+  }
+
+  formDisabledCallback(disabled: boolean): void {
+    this.formDisabled = disabled;
+    this.requestUpdate();
+  }
+
   private limit(value: number): number {
     let next = this.integer ? Math.round(value) : value;
     if (typeof this.min === 'number') next = Math.max(this.min, next);
@@ -115,6 +150,7 @@ export class WarNumericTextBox extends WarElement {
     this.requestUpdate();
     if (value === this.value) return;
     this.value = value;
+    this.syncForm();
     this.emit<WarNumericChangeDetail>('change', { value });
   }
 
@@ -156,6 +192,7 @@ export class WarNumericTextBox extends WarElement {
       this.stepBy(count);
     } else if (event.key === 'Enter') {
       this.commit();
+      this.internals?.form?.requestSubmit();
     } else if (event.key === 'Escape') {
       this.draft = null;
       this.requestUpdate();
@@ -179,7 +216,7 @@ export class WarNumericTextBox extends WarElement {
         inputmode=${this.integer ? 'numeric' : 'decimal'}
         autocomplete="off"
         .value=${live(text)}
-        ?disabled=${this.disabled}
+        ?disabled=${this.disabled || this.formDisabled}
         ?readonly=${this.readonly || this.plaintext}
         aria-label=${ifDefined(this.accessibleName || undefined)}
         aria-describedby=${ifDefined(this.description ? 'description' : undefined)}
