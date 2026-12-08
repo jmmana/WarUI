@@ -50,6 +50,7 @@ const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
   WarCurrencyInput: ['WarNumericTextBox'],
   WarDropdown: ['WarPopover'],
   WarContextMenu: ['WarDropdown', 'WarPopover'],
+  WarAppBar: ['WarMenuBar'],
 };
 
 /** Imports public component event/property types in generated wrappers. */
