@@ -1,0 +1,88 @@
+import { parseButtonColor, wcagContrast } from './button-colors.js';
+import type { WarButton } from './war-button.js';
+
+export interface WarButtonA11yIssue {
+  code:
+    'missing-name' | 'label-not-in-name' | 'small-target' | 'redundant-role';
+  message: string;
+}
+
+export interface WarButtonContrastResult {
+  state: 'rest' | 'hover' | 'active' | 'focus';
+  ratio: number | undefined;
+  passes: boolean | undefined;
+}
+
+const clean = (text: string | null | undefined): string =>
+  (text ?? '').replace(/\s+/g, ' ').trim();
+
+/**
+ * Checks one rendered `war-button`: name, label in name, 24px target and role.
+ * Runs locally and sends nothing. Sizes of zero (no layout engine) are skipped.
+ */
+export async function auditWarButtonA11y(
+  button: WarButton,
+): Promise<WarButtonA11yIssue[]> {
+  await button.updateComplete;
+  const control = button.shadowRoot?.querySelector<HTMLElement>('[part=base]');
+  const issues: WarButtonA11yIssue[] = [];
+  const add = (code: WarButtonA11yIssue['code'], message: string) =>
+    issues.push({ code, message });
+  const visible = button.iconOnly ? '' : clean(button.textContent);
+  const spoken = clean(
+    control?.getAttribute('aria-label') ||
+      button.getAttribute('aria-label') ||
+      button.label,
+  );
+  if (!spoken && !visible && !button.getAttribute('aria-labelledby'))
+    add('missing-name', 'The button has no accessible name.');
+  if (
+    spoken &&
+    visible &&
+    !spoken.toLowerCase().includes(visible.toLowerCase())
+  )
+    add('label-not-in-name', `"${spoken}" does not contain "${visible}".`);
+  const box = control?.getBoundingClientRect();
+  if (box && box.width && box.height && (box.width < 24 || box.height < 24))
+    add('small-target', 'The target is smaller than 24 by 24 CSS pixels.');
+  if (
+    control?.tagName === 'BUTTON' &&
+    control.getAttribute('role') === 'button'
+  )
+    add('redundant-role', 'A native button needs no role.');
+  return issues;
+}
+
+/**
+ * Measures label contrast in each interaction state of the active theme.
+ * `ratio` is undefined when the colours cannot be resolved (no layout engine,
+ * gradients or transparent backgrounds).
+ */
+export async function auditWarButtonContrast(
+  button: WarButton,
+): Promise<WarButtonContrastResult[]> {
+  const previous = button.forcedState;
+  const results: WarButtonContrastResult[] = [];
+  for (const state of ['rest', 'hover', 'active', 'focus'] as const) {
+    button.forcedState = state;
+    await button.updateComplete;
+    const control = button.shadowRoot?.querySelector('[part=base]');
+    const style = control ? getComputedStyle(control) : undefined;
+    const text = parseButtonColor(style?.color);
+    const surface = parseButtonColor(style?.backgroundColor);
+    const ratio =
+      text && surface && surface.a === 1
+        ? wcagContrast(
+            [text.r, text.g, text.b],
+            [surface.r, surface.g, surface.b],
+          )
+        : undefined;
+    results.push({
+      state,
+      ratio,
+      passes: ratio === undefined ? undefined : ratio >= 4.5,
+    });
+  }
+  button.forcedState = previous;
+  return results;
+}

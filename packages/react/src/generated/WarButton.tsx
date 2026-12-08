@@ -133,6 +133,11 @@ type NativeElement = HTMLElement & {
   badgePlacement?: 'inline' | 'corner' | undefined;
   hideWhenZero?: boolean;
   locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  autoDirFromLocale?: boolean;
+  isolateLabel?: boolean;
+  deferAction?: boolean;
+  testId?: string | undefined;
   dot?: 'info' | 'success' | 'warning' | 'danger' | undefined;
   dotLabel?: string | undefined;
   avatarSrc?: string | undefined;
@@ -165,6 +170,8 @@ type NativeElement = HTMLElement & {
   spinnerMinDuration?: number;
   autoLoading?: boolean;
   pendingPolicy?: 'ignore' | 'restart' | 'allow';
+  motion?: 'auto' | 'reduce' | undefined;
+  focusFallback?: string | undefined;
   successText?: string | undefined;
   errorText?: string | ((error: unknown) => string) | undefined;
   feedbackDuration?: number;
@@ -332,6 +339,11 @@ export interface WarButtonProps extends Omit<
   | 'badgePlacement'
   | 'hideWhenZero'
   | 'locale'
+  | 'numberingSystem'
+  | 'autoDirFromLocale'
+  | 'isolateLabel'
+  | 'deferAction'
+  | 'testId'
   | 'dot'
   | 'dotLabel'
   | 'avatarSrc'
@@ -356,6 +368,8 @@ export interface WarButtonProps extends Omit<
   | 'spinnerMinDuration'
   | 'autoLoading'
   | 'pendingPolicy'
+  | 'motion'
+  | 'focusFallback'
   | 'successText'
   | 'errorText'
   | 'feedbackDuration'
@@ -558,6 +572,11 @@ export interface WarButtonProps extends Omit<
   badgePlacement?: 'inline' | 'corner' | undefined;
   hideWhenZero?: boolean;
   locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  autoDirFromLocale?: boolean;
+  isolateLabel?: boolean;
+  deferAction?: boolean;
+  testId?: string | undefined;
   dot?: 'info' | 'success' | 'warning' | 'danger' | undefined;
   dotLabel?: string | undefined;
   avatarSrc?: string | undefined;
@@ -590,6 +609,8 @@ export interface WarButtonProps extends Omit<
   spinnerMinDuration?: number;
   autoLoading?: boolean;
   pendingPolicy?: 'ignore' | 'restart' | 'allow';
+  motion?: 'auto' | 'reduce' | undefined;
+  focusFallback?: string | undefined;
   successText?: string | undefined;
   errorText?: string | ((error: unknown) => string) | undefined;
   feedbackDuration?: number;
@@ -780,6 +801,11 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       badgePlacement,
       hideWhenZero,
       locale,
+      numberingSystem,
+      autoDirFromLocale,
+      isolateLabel,
+      deferAction,
+      testId,
       dot,
       dotLabel,
       avatarSrc,
@@ -804,6 +830,8 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       spinnerMinDuration,
       autoLoading,
       pendingPolicy,
+      motion,
+      focusFallback,
       successText,
       errorText,
       feedbackDuration,
@@ -971,6 +999,12 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       if (badgePlacement !== undefined) node.badgePlacement = badgePlacement;
       if (hideWhenZero !== undefined) node.hideWhenZero = hideWhenZero;
       if (locale !== undefined) node.locale = locale;
+      if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+      if (autoDirFromLocale !== undefined)
+        node.autoDirFromLocale = autoDirFromLocale;
+      if (isolateLabel !== undefined) node.isolateLabel = isolateLabel;
+      if (deferAction !== undefined) node.deferAction = deferAction;
+      if (testId !== undefined) node.testId = testId;
       if (dot !== undefined) node.dot = dot;
       if (dotLabel !== undefined) node.dotLabel = dotLabel;
       if (avatarSrc !== undefined) node.avatarSrc = avatarSrc;
@@ -999,6 +1033,8 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
         node.spinnerMinDuration = spinnerMinDuration;
       if (autoLoading !== undefined) node.autoLoading = autoLoading;
       if (pendingPolicy !== undefined) node.pendingPolicy = pendingPolicy;
+      if (motion !== undefined) node.motion = motion;
+      if (focusFallback !== undefined) node.focusFallback = focusFallback;
       if (successText !== undefined) node.successText = successText;
       if (errorText !== undefined) node.errorText = errorText;
       if (feedbackDuration !== undefined)

@@ -131,6 +131,11 @@ type NativeElement = HTMLElement & {
   badgePlacement?: 'inline' | 'corner' | undefined;
   hideWhenZero?: boolean;
   locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  autoDirFromLocale?: boolean;
+  isolateLabel?: boolean;
+  deferAction?: boolean;
+  testId?: string | undefined;
   dot?: 'info' | 'success' | 'warning' | 'danger' | undefined;
   dotLabel?: string | undefined;
   avatarSrc?: string | undefined;
@@ -163,6 +168,8 @@ type NativeElement = HTMLElement & {
   spinnerMinDuration?: number;
   autoLoading?: boolean;
   pendingPolicy?: 'ignore' | 'restart' | 'allow';
+  motion?: 'auto' | 'reduce' | undefined;
+  focusFallback?: string | undefined;
   successText?: string | undefined;
   errorText?: string | ((error: unknown) => string) | undefined;
   feedbackDuration?: number;
@@ -450,6 +457,11 @@ export const WarButton = defineComponent({
     },
     hideWhenZero: { type: Boolean, default: undefined },
     locale: { type: null as unknown as PropType<string | undefined> },
+    numberingSystem: { type: null as unknown as PropType<string | undefined> },
+    autoDirFromLocale: { type: Boolean, default: undefined },
+    isolateLabel: { type: Boolean, default: undefined },
+    deferAction: { type: Boolean, default: undefined },
+    testId: { type: null as unknown as PropType<string | undefined> },
     dot: {
       type: null as unknown as PropType<
         'info' | 'success' | 'warning' | 'danger' | undefined
@@ -501,6 +513,10 @@ export const WarButton = defineComponent({
     pendingPolicy: {
       type: null as unknown as PropType<'ignore' | 'restart' | 'allow'>,
     },
+    motion: {
+      type: null as unknown as PropType<'auto' | 'reduce' | undefined>,
+    },
+    focusFallback: { type: null as unknown as PropType<string | undefined> },
     successText: { type: null as unknown as PropType<string | undefined> },
     errorText: {
       type: null as unknown as PropType<
@@ -820,6 +836,15 @@ export const WarButton = defineComponent({
         if (props.hideWhenZero !== undefined)
           node.hideWhenZero = props.hideWhenZero;
         if (props.locale !== undefined) node.locale = props.locale;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.autoDirFromLocale !== undefined)
+          node.autoDirFromLocale = props.autoDirFromLocale;
+        if (props.isolateLabel !== undefined)
+          node.isolateLabel = props.isolateLabel;
+        if (props.deferAction !== undefined)
+          node.deferAction = props.deferAction;
+        if (props.testId !== undefined) node.testId = props.testId;
         if (props.dot !== undefined) node.dot = props.dot;
         if (props.dotLabel !== undefined) node.dotLabel = props.dotLabel;
         if (props.avatarSrc !== undefined) node.avatarSrc = props.avatarSrc;
@@ -854,6 +879,9 @@ export const WarButton = defineComponent({
           node.autoLoading = props.autoLoading;
         if (props.pendingPolicy !== undefined)
           node.pendingPolicy = props.pendingPolicy;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.focusFallback !== undefined)
+          node.focusFallback = props.focusFallback;
         if (props.successText !== undefined)
           node.successText = props.successText;
         if (props.errorText !== undefined) node.errorText = props.errorText;

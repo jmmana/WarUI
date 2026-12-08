@@ -1,16 +1,9 @@
-import { buttonFeature } from '../../lib/button-example.js';
+import { buttonMarkup } from '../../lib/button-markup-example.js';
 
-export default buttonFeature({
+export default buttonMarkup({
   featureId: 'BUTT-A10-F06',
   title: 'Light, dark and system themes',
-  description:
-    'theme selects light, dark or the system preference. Set the attribute in markup to avoid a theme flash.',
-  expectedBehavior:
-    'Changing the system scheme updates the button without a reload.',
-  attributes: [['theme', 'system']],
-  setup(element, log) {
-    element.addEventListener('war-theme-change', (event) =>
-      log(JSON.stringify((event as CustomEvent).detail)),
-    );
-  },
+  description: 'theme and color-scheme re-skin without remounting.',
+  expectedBehavior: 'Each button follows its theme.',
+  markup: `<war-button theme="light">Light</war-button> <war-button theme="dark">Dark</war-button> <war-button color-scheme="system">System</war-button>`,
 });
