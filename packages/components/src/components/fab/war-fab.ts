@@ -56,6 +56,12 @@ import {
   type WarFabPermissionCheck,
 } from './fab-actions-controller.js';
 import { cssom } from './fab-cssom.js';
+import {
+  fabPseudoLocalize,
+  fabSystemClock,
+  normalizeFabDigits,
+  type WarFabClock,
+} from './fab-platform.js';
 import { formatFabMessage, type WarFabMessages } from './fab-messages.js';
 import {
   FAB_DENSITIES,
@@ -113,6 +119,14 @@ export type {
   WarFabPermissionState,
 } from './fab-actions-controller.js';
 export type { WarFabMessages, WarFabPluralForms } from './fab-messages.js';
+export type { WarFabClock } from './fab-platform.js';
+
+/** One line of the local diagnostics report. */
+export interface WarFabDiagnostics {
+  renders: number;
+  lastRenderMs: number;
+  warnings: string[];
+}
 
 export type {
   WarFabAction,
@@ -214,7 +228,7 @@ export function parseBadge(
   max: number = DEFAULT_BADGE_MAX,
 ): { kind: 'dot' } | { kind: 'count'; text: string } | undefined {
   if (typeof value !== 'string') return undefined;
-  const text = value.trim();
+  const text = normalizeFabDigits(value.trim());
   if (text === 'dot') return { kind: 'dot' };
   if (!/^\d{1,9}$/.test(text)) return undefined;
   const count = Number(text);
@@ -328,6 +342,21 @@ interface Snapshot {
  * @csspart confirm - Confirmation panel.
  * @csspart undo - Undo button.
  * @csspart text-alternative - Visible text alternative.
+ * @attr {string} numbering-system - Digits used for numbers, for example `arab` or `deva`.
+ * @attr {string} currency - ISO currency code: the badge shows the value as money.
+ * @attr {string} unit - Intl unit such as `kilobyte`: the badge shows the value with it.
+ * @attr {string} timestamp - ISO date described next to the FAB (for example last sync).
+ * @attr {string} time-zone - Time zone of `timestamp`.
+ * @attr {string} calendar - Calendar of `timestamp`, for example `islamic` or `buddhist`.
+ * @attr {boolean} sort-actions - Order actions by label with the locale collator.
+ * @attr {boolean} pseudo-locale - Test locale: accented, longer, right to left.
+ * @attr {string} writing-mode - `vertical-rl | vertical-lr` for the extended label.
+ * @attr {number} max-actions - Extra actions move into a "More" group.
+ * @attr {boolean} lazy-parts - Create the dial only when it is first opened.
+ * @attr {number} collapse-below - Hide the extended label while the container is narrower (px).
+ * @attr {string} test-id - `data-testid` of the button; actions get `<id>-<action id>`.
+ * @fires {CustomEvent<{ locale: string }>} war-locale-change - The language in use changed.
+ * @fires {CustomEvent<{ error: unknown, source: string }>} war-error - An adapter or loader failed.
  * @slot tooltip - Rich tooltip content.
  * @slot label - Custom visible label; the accessible name stays `label`.
  * @slot - Custom content (avatar, image) that replaces the icon.
@@ -480,6 +509,23 @@ export class WarFab extends WarElement {
     palette: {},
     fontScale: { type: Number, attribute: 'font-scale' },
     messages: { attribute: false },
+    numberFormat: { attribute: false },
+    numberingSystem: { attribute: 'numbering-system' },
+    currency: {},
+    unit: {},
+    timestamp: {},
+    timeZone: { attribute: 'time-zone' },
+    calendar: {},
+    sortActions: { type: Boolean, attribute: 'sort-actions' },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale' },
+    writingMode: { attribute: 'writing-mode', reflect: true },
+    adapter: { attribute: false },
+    maxActions: { type: Number, attribute: 'max-actions' },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts' },
+    loadActions: { attribute: false },
+    collapseBelow: { type: Number, attribute: 'collapse-below' },
+    testId: { attribute: 'test-id' },
+    clock: { attribute: false },
     announcement: { state: true },
     slotted: { state: true },
     tooltipOpen: { state: true },
@@ -878,6 +924,23 @@ export class WarFab extends WarElement {
         min-block-size: 32px;
         margin-inline-end: 6px;
       }
+      :host([writing-mode^='vertical']) [part='base'][data-extended] {
+        flex-direction: column;
+        block-size: auto;
+        min-block-size: var(--war-fab-size-effective);
+        inline-size: var(--war-fab-size-effective);
+        padding: var(--war-space-md, 16px) 0;
+      }
+      :host([writing-mode='vertical-rl']) [part='label'] {
+        writing-mode: vertical-rl;
+      }
+      :host([writing-mode='vertical-lr']) [part='label'] {
+        writing-mode: vertical-lr;
+      }
+      :host([writing-mode^='vertical']) [part='label'] {
+        max-inline-size: var(--war-fab-label-max-inline-size, 16rem);
+        line-height: var(--war-fab-line-height, 1.6);
+      }
       [part='base'][data-error] {
         outline: 3px solid var(--war-color-danger);
         outline-offset: 2px;
@@ -987,6 +1050,23 @@ export class WarFab extends WarElement {
   declare palette: string | readonly string[] | undefined;
   declare fontScale: number | undefined;
   declare messages: Partial<WarFabMessages> | undefined;
+  declare numberFormat: Intl.NumberFormatOptions | undefined;
+  declare numberingSystem: string | undefined;
+  declare currency: string | undefined;
+  declare unit: string | undefined;
+  declare timestamp: string | Date | undefined;
+  declare timeZone: string | undefined;
+  declare calendar: string | undefined;
+  declare sortActions: boolean;
+  declare pseudoLocale: boolean;
+  declare writingMode: string | undefined;
+  declare adapter: ((entry: unknown) => object) | undefined;
+  declare maxActions: number | undefined;
+  declare lazyParts: boolean;
+  declare loadActions: (() => Promise<readonly object[]>) | undefined;
+  declare collapseBelow: number | undefined;
+  declare testId: string | undefined;
+  declare clock: WarFabClock | undefined;
   declare private announcement: string;
   declare private slotted: ReadonlySet<string>;
   declare private tooltipOpen: boolean;
@@ -1001,9 +1081,21 @@ export class WarFab extends WarElement {
   private internals: ElementInternals | undefined;
   private hovered = false;
   private focusedWithin = false;
-  private longTimer: ReturnType<typeof setTimeout> | undefined;
+  private longTimer: unknown;
   private seen: Snapshot | undefined;
   private summary = '';
+  private spokenLocale: string | undefined;
+  private loaded: readonly object[] | undefined;
+  private loading_: 'idle' | 'pending' | 'failed' = 'idle';
+  private loadRun = 0;
+  private opened = false;
+  private held = false;
+  private narrow = false;
+  private resizer: ResizeObserver | undefined;
+  private renders = 0;
+  private renderMs = 0;
+  private renderStart = 0;
+  private readonly events: { type: string; detail: unknown }[] = [];
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly uid = `war-fab-${++nextId}`;
   private showTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1066,6 +1158,9 @@ export class WarFab extends WarElement {
     this.longPress = false;
     this.announceLevel = 'polite';
     this.showOnFocus = true;
+    this.sortActions = false;
+    this.pseudoLocale = false;
+    this.lazyParts = false;
     try {
       this.internals = this.attachInternals?.();
     } catch {
@@ -1083,7 +1178,10 @@ export class WarFab extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     if (this.open) this.listenOutside(true);
-    if (this.hasUpdated) this.applyTheme();
+    if (this.hasUpdated) {
+      this.applyTheme();
+      this.watchSize();
+    }
   }
 
   override disconnectedCallback(): void {
@@ -1092,6 +1190,10 @@ export class WarFab extends WarElement {
     this.stopLongPress();
     this.unwatchTheme?.();
     this.unwatchTheme = undefined;
+    this.resizer?.disconnect();
+    this.resizer = undefined;
+    this.loadRun++;
+    if (this.loading_ === 'pending') this.loading_ = 'idle';
   }
 
   /** True when no placement rule (scroll, route, responsive, embedded) hides the FAB. */
@@ -1147,21 +1249,196 @@ export class WarFab extends WarElement {
     key: keyof WarFabMessages,
     values: Record<string, string | number> = {},
   ): string {
-    return formatFabMessage(
-      key,
-      this.localize.locale,
-      values,
-      this.messages,
-      (value) => this.formatNumber(value),
+    return this.shownText(
+      formatFabMessage(
+        key,
+        this.localize.locale,
+        values,
+        this.messages,
+        (value) => this.formatNumber(value),
+      ),
     );
   }
 
-  private formatNumber(value: number): string {
+  private formatNumber(
+    value: number,
+    options: Intl.NumberFormatOptions = {},
+  ): string {
+    const system = this.numberingSystem;
     try {
-      return new Intl.NumberFormat(this.localize.locale).format(value);
+      return new Intl.NumberFormat(this.localize.locale, {
+        ...this.numberFormat,
+        ...options,
+        ...(system ? { numberingSystem: system } : {}),
+      } as Intl.NumberFormatOptions).format(value);
     } catch {
       return String(value);
     }
+  }
+
+  /** The badge as shown: money, a measure or a localised count. */
+  private badgeText(count: string): string {
+    const raw = Number(normalizeFabDigits((this.badge ?? '').trim()));
+    if (this.currency)
+      return this.formatNumber(raw, {
+        style: 'currency',
+        currency: this.currency,
+      });
+    if (this.unit)
+      return this.formatNumber(raw, { style: 'unit', unit: this.unit });
+    const plus = count.endsWith('+');
+    return `${this.formatNumber(Number(count.replace('+', '')))}${plus ? '+' : ''}`;
+  }
+
+  private shownText(text: string): string {
+    return this.pseudoLocale ? fabPseudoLocalize(text) : text;
+  }
+
+  /** `timestamp` in the chosen locale, calendar and time zone. */
+  get formattedTimestamp(): string {
+    const date = new Date(this.timestamp ?? Number.NaN);
+    if (Number.isNaN(date.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat(this.localize.locale, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+        timeZone: this.timeZone || undefined,
+        calendar: this.calendar || undefined,
+        numberingSystem: this.numberingSystem || undefined,
+      } as Intl.DateTimeFormatOptions).format(date);
+    } catch {
+      return date.toISOString();
+    }
+  }
+
+  /** Pauses rendering; changes are kept and drawn once by `resume()`. */
+  pause(): void {
+    this.held = true;
+  }
+
+  resume(): void {
+    this.held = false;
+    this.requestUpdate();
+  }
+
+  /** Recent `war-*` events of this element, newest last (at most 20). */
+  get eventLog(): readonly { type: string; detail: unknown }[] {
+    return this.events;
+  }
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    this.events.push({ type: `war-${name}`, detail });
+    if (this.events.length > 20) this.events.shift();
+    return super.emit(name, detail, options);
+  }
+
+  /** Local timings and configuration warnings. Nothing leaves the page. */
+  diagnostics(): WarFabDiagnostics {
+    const warnings: string[] = [];
+    if (!this.accessibleName) warnings.push('missing accessible name');
+    if (this.badge !== undefined && !parseBadge(this.badge))
+      warnings.push('invalid badge');
+    if (this.progress !== undefined && !Number.isFinite(this.progress))
+      warnings.push('invalid progress');
+    if (this.timestamp && !this.formattedTimestamp)
+      warnings.push('invalid timestamp');
+    if (this.work.failed) warnings.push(`last action ${this.work.failed}`);
+    return {
+      renders: this.renders,
+      lastRenderMs: this.renderMs,
+      warnings,
+    };
+  }
+
+  /** Builds the action list: loader result, adapter, sort and overflow. */
+  private buildItems(): WarFabActionItem[] {
+    let source: readonly unknown[] | undefined =
+      this.currentContext?.actions ?? this.loaded ?? this.actions;
+    if (this.adapter && Array.isArray(source)) {
+      const adapted: object[] = [];
+      for (const entry of source) {
+        try {
+          adapted.push(this.adapter(entry));
+        } catch (error) {
+          this.emit('error', { error, source: 'adapter' });
+        }
+      }
+      source = adapted;
+    }
+    let items = normalizeActions(source);
+    if (this.sortActions) {
+      const collator = new Intl.Collator(this.localize.locale, {
+        sensitivity: 'base',
+        numeric: true,
+      });
+      items = items.sort((a, b) => collator.compare(a.label, b.label));
+    }
+    const max = Math.floor(this.maxActions ?? 0);
+    if (max > 1 && items.length > max) {
+      const rest = items.slice(max - 1);
+      const [more] = normalizeActions([
+        { id: 'war-more', label: `+${rest.length}`, icon: '…' },
+      ]);
+      items = [...items.slice(0, max - 1), { ...more!, children: rest }];
+    }
+    return items;
+  }
+
+  /** Fetches the dial the first time it is wanted; `retry()` tries again. */
+  private fetchActions(): void {
+    if (!this.loadActions || this.loaded || this.loading_ === 'pending') return;
+    const run = ++this.loadRun;
+    this.loading_ = 'pending';
+    this.requestUpdate();
+    const failed = (error: unknown) => {
+      if (run !== this.loadRun) return;
+      this.loading_ = 'failed';
+      this.emit('error', { error, source: 'loadActions' });
+      this.announceKey('failed', { label: this.shownLabel });
+      this.requestUpdate();
+    };
+    try {
+      this.loadActions().then((actions) => {
+        if (run !== this.loadRun || !this.isConnected) return;
+        this.loaded = actions;
+        this.loading_ = 'idle';
+        this.items = this.buildItems();
+        this.open = this.items.length > 0;
+        this.requestUpdate();
+      }, failed);
+    } catch (error) {
+      failed(error);
+    }
+  }
+
+  private watchSize(): void {
+    this.resizer?.disconnect();
+    this.resizer = undefined;
+    const limit = this.collapseBelow ?? 0;
+    const box = this.parentElement;
+    if (!(limit > 0) || !box || typeof ResizeObserver !== 'function') {
+      if (this.narrow) {
+        this.narrow = false;
+        this.requestUpdate();
+      }
+      return;
+    }
+    this.resizer = new ResizeObserver(([entry]) => {
+      const width = entry?.contentRect.width ?? 0;
+      // A hidden container measures zero: keep the last answer.
+      if (!width || width < limit === this.narrow) return;
+      this.narrow = width < limit;
+      this.requestUpdate();
+    });
+    this.resizer.observe(box);
+  }
+
+  protected override shouldUpdate(): boolean {
+    return !this.held;
   }
 
   /** @internal Fires a `war-*` event for the actions controller. */
@@ -1190,7 +1467,10 @@ export class WarFab extends WarElement {
 
   /** Runs the failed activation again. */
   retry(): void {
-    this.work.retry();
+    if (this.loading_ === 'failed') {
+      this.loading_ = 'idle';
+      this.fetchActions();
+    } else this.work.retry();
   }
 
   /** Asks `checkPermission` again, for example after the user's role changed. */
@@ -1500,14 +1780,30 @@ export class WarFab extends WarElement {
         TOOLTIP_PLACEMENTS,
         'top',
       );
+    this.renderStart = performance.now();
+    if (changed.has('actions') || changed.has('loadActions')) {
+      this.loaded = undefined;
+      this.loading_ = 'idle';
+      this.loadRun++;
+    }
+    const locale = this.localize.locale;
+    const keys = [
+      'actions',
+      'context',
+      'contexts',
+      'loadActions',
+      'adapter',
+      'sortActions',
+      'maxActions',
+    ];
     if (
-      changed.has('actions') ||
-      changed.has('context') ||
-      changed.has('contexts')
+      keys.some((key) => (changed as Map<string, unknown>).has(key)) ||
+      (this.sortActions && locale !== this.spokenLocale)
     )
-      this.items = normalizeActions(
-        this.currentContext?.actions ?? this.actions,
-      );
+      this.items = this.buildItems();
+    if (this.spokenLocale && locale !== this.spokenLocale)
+      this.emit('locale-change', { locale });
+    this.spokenLocale = locale;
     if (changed.has('permission') || changed.has('checkPermission'))
       this.work.checkPermission();
     if (!this.hasUpdated) this.work.restoreOpen();
@@ -1527,6 +1823,13 @@ export class WarFab extends WarElement {
 
   protected override updated(changed: PropertyValues<this>): void {
     this.placement.afterRender();
+    this.renders++;
+    this.renderMs = performance.now() - this.renderStart;
+    if (changed.has('collapseBelow')) this.watchSize();
+    if (changed.has('pseudoLocale')) {
+      if (this.pseudoLocale) this.setAttribute('dir', 'rtl');
+      else if (changed.get('pseudoLocale')) this.removeAttribute('dir');
+    }
     if (changed.has('shortcut')) this.work.listen(Boolean(this.shortcut));
     if (changed.has('theme') || changed.has('density')) this.applyTheme();
     if (changed.has('open') && changed.get('open') !== undefined)
@@ -1625,7 +1928,7 @@ export class WarFab extends WarElement {
     clearTimeout(this.pressTimer);
     clearTimeout(this.hideTimer);
     clearTimeout(this.typeaheadTimer);
-    clearTimeout(this.longTimer);
+    (this.clock ?? fabSystemClock).clearTimeout(this.longTimer);
     this.showTimer = this.pressTimer = this.hideTimer = undefined;
   }
 
@@ -1645,7 +1948,7 @@ export class WarFab extends WarElement {
 
   private startLongPress(): void {
     this.stopLongPress();
-    this.longTimer = setTimeout(() => {
+    this.longTimer = (this.clock ?? fabSystemClock).setTimeout(() => {
       if (!this.requestOpen(true, 'long-press')) return;
       this.swallowClick = true;
       this.record('long-press', 'primary');
@@ -1654,7 +1957,7 @@ export class WarFab extends WarElement {
   }
 
   private stopLongPress(): void {
-    clearTimeout(this.longTimer);
+    (this.clock ?? fabSystemClock).clearTimeout(this.longTimer);
     this.ownerDocument.removeEventListener('pointerup', this.handleDrop);
   }
 
@@ -1697,7 +2000,7 @@ export class WarFab extends WarElement {
   };
 
   private readonly handlePointerEnd = (event: PointerEvent): void => {
-    clearTimeout(this.longTimer);
+    (this.clock ?? fabSystemClock).clearTimeout(this.longTimer);
     if (event.type === 'pointerleave') {
       this.hovered = false;
       this.applyStates();
@@ -1728,6 +2031,11 @@ export class WarFab extends WarElement {
     const detail: WarFabClickDetail = { href: this.href };
     if (!this.emit('click', detail, { cancelable: true })) {
       event.preventDefault();
+      return;
+    }
+    if (this.loadActions && !this.loaded && !this.longPress) {
+      event.preventDefault();
+      this.fetchActions();
       return;
     }
     if (!this.hasActions || this.longPress) {
@@ -2058,7 +2366,7 @@ export class WarFab extends WarElement {
       ${
         mode !== 'none'
           ? html`<span part="action-label" dir="auto" aria-hidden="true"
-              >${item.label}</span
+              >${this.shownText(item.label)}</span
             >`
           : nothing
       }
@@ -2069,6 +2377,7 @@ export class WarFab extends WarElement {
         tabindex=${ifDefined(this.menu ? -1 : undefined)}
         data-action
         data-id=${item.id}
+        data-testid=${ifDefined(this.testId ? `${this.testId}-${item.id}` : undefined)}
         data-level=${level}
         ${cssom(
           color
@@ -2230,6 +2539,7 @@ export class WarFab extends WarElement {
 
   override render() {
     const open = this.isOpen;
+    this.opened ||= open;
     const popup = this.hasActions
       ? {
           expanded: String(open),
@@ -2243,7 +2553,9 @@ export class WarFab extends WarElement {
     const work = this.work;
     const effective = this.placement.effective;
     const extended =
-      (effective.extended ?? this.extended) && !this.placement.collapsed;
+      (effective.extended ?? this.extended) &&
+      !this.placement.collapsed &&
+      !this.narrow;
     const badge = parseBadge(
       this.badge,
       clamp(this.badgeMax, 1, 999, DEFAULT_BADGE_MAX),
@@ -2273,6 +2585,8 @@ export class WarFab extends WarElement {
     const description = this.description;
     const note = [
       this.referenced(this.describedByIds),
+      this.formattedTimestamp,
+      this.loading_ === 'failed' ? this.text('failed', { label }) : '',
       work.permission === 'denied'
         ? work.permissionReason || this.text('denied')
         : '',
@@ -2311,14 +2625,15 @@ export class WarFab extends WarElement {
         label
           ? html`<span
               part="label"
+              dir="auto"
               aria-hidden="true"
               ?data-collapsed=${!extended}
-              ><slot name="label">${label}</slot></span
+              ><slot name="label">${this.shownText(label)}</slot></span
             >`
           : nothing
       }
       ${
-        this.loading || work.pending
+        this.loading || work.pending || this.loading_ === 'pending'
           ? html`<span part="spinner" aria-hidden="true"></span>`
           : nothing
       }
@@ -2328,13 +2643,14 @@ export class WarFab extends WarElement {
               part="badge"
               aria-hidden="true"
               ?data-dot=${badge.kind === 'dot'}
-              >${badge.kind === 'count' ? badge.text : nothing}</span
+              >${badge.kind === 'count' ? this.badgeText(badge.text) : nothing}</span
             >`
           : nothing
       }
       ${this.renderProgress()}
     `;
-    const spinning = this.loading || work.pending;
+    const spinning =
+      this.loading || work.pending || this.loading_ === 'pending';
     const busy = String(spinning);
     const shortcuts =
       [this.movable ? MOVE_SHORTCUTS : '', work.ariaShortcut ?? '']
@@ -2345,6 +2661,7 @@ export class WarFab extends WarElement {
       this.href !== undefined
         ? html`<a
             part="base"
+            data-testid=${ifDefined(this.testId)}
             ${cssom(styles)}
             href=${ifDefined(this.disabled ? undefined : this.href)}
             target=${ifDefined(this.target)}
@@ -2378,6 +2695,7 @@ export class WarFab extends WarElement {
           >`
         : html`<button
             part="base"
+            data-testid=${ifDefined(this.testId)}
             type="button"
             ${cssom(styles)}
             ?disabled=${this.disabled}
@@ -2424,7 +2742,11 @@ export class WarFab extends WarElement {
           >`
         : nothing
     }
-    ${this.hasActions ? this.renderList(this.items, 0, open, label) : nothing}
+    ${
+      this.hasActions && (!this.lazyParts || this.opened)
+        ? this.renderList(this.items, 0, open, label)
+        : nothing
+    }
     ${note ? html`<span class="sr-only" id="${this.uid}-note">${note}</span>` : nothing}
     ${this.renderConfirm()} ${this.renderUndo()} ${this.renderAlternative()}
     ${
@@ -2439,10 +2761,11 @@ export class WarFab extends WarElement {
         ? html`<span
             part="tooltip"
             role="tooltip"
+            dir="auto"
             id="${this.uid}-tip"
             data-placement=${this.tooltipPlacement}
             @pointerleave=${this.hideTooltip}
-            ><slot name="tooltip">${tooltip}</slot></span
+            ><slot name="tooltip">${this.shownText(tooltip)}</slot></span
           >`
         : nothing
     }`;
