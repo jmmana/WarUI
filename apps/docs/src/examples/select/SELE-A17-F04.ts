@@ -1,18 +1,17 @@
-import { selectExample } from '../../lib/select-example.js';
+import { selectDemo, plain } from '../../lib/select-demo-kit.js';
 
-export default selectExample({
-  id: 'SELE-A17-F04',
-  title: 'Light and dark themes',
-  description:
-    'Colors come from theme tokens, so the select follows the theme.',
-  setup(element, target) {
-    const button = target.ownerDocument.createElement('button');
-    button.type = 'button';
-    button.textContent = 'Toggle theme';
-    button.addEventListener('click', () => {
-      const root = target.ownerDocument.documentElement;
-      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    });
-    target.append(button);
+export default selectDemo(
+  'SELE-A17-F04',
+  'Light and Dark Themes',
+  'Switch the surface tokens between light and dark.',
+  {
+    options: plain,
+    state: (el) => `value: ${JSON.stringify(el.getValue())}`,
+    actions: {
+      Dark: (el) =>
+        (el.style.cssText =
+          '--war-color-surface: #111827; --war-color-on-surface: #f9fafb; --war-color-on-surface-muted: #9ca3af; --war-color-border: #4b5563'),
+      Light: (el) => (el.style.cssText = ''),
+    },
   },
-});
+);

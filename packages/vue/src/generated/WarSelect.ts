@@ -5,7 +5,7 @@ import type {
   WarSelectCloseDetail,
   WarSelectFilter,
   WarSelectLoader,
-  WarSelectMessages,
+  WarSelectMessageOverrides,
   WarSelectOptionState,
   WarSelectValidator,
 } from '@warlockcode/warui';
@@ -74,12 +74,55 @@ type NativeElement = HTMLElement & {
   pageSize?: number;
   validators?: readonly WarSelectValidator[];
   validateOn?: 'submit' | 'blur' | 'change' | 'always';
-  messages?: Partial<WarSelectMessages>;
+  messages?: WarSelectMessageOverrides;
   variant?: 'outlined' | 'filled' | 'borderless';
   status?: 'default' | 'warning' | 'success';
   labelPosition?: 'top' | 'inline';
   fullWidth?: boolean;
   stickyGroups?: boolean;
+  multiple?: boolean;
+  maxSelected?: number;
+  minSelected?: number;
+  selectAll?: boolean;
+  groupSelect?: boolean;
+  selectionBehavior?: 'toggle' | 'replace';
+  optionLocked?: string | ((option: unknown, index: number) => unknown);
+  maxTags?: number;
+  tagDisplay?: 'chips' | 'summary';
+  summaryThreshold?: number;
+  tagOrder?: 'selection' | 'list';
+  tagLabel?: ((option: unknown, label: string) => string) | undefined;
+  renderTag?: ((option: unknown, label: string) => unknown) | undefined;
+  confirmSelection?: boolean;
+  creatable?: boolean;
+  freeText?: boolean;
+  createOnBlur?: boolean;
+  tokenSeparators?: string;
+  canCreate?: ((text: string) => boolean) | undefined;
+  createOption?: ((text: string) => unknown) | undefined;
+  normalizeCreated?: ((text: string) => string) | undefined;
+  validateCreated?:
+    | ((
+        text: string,
+      ) => string | null | undefined | PromiseLike<string | null | undefined>)
+    | undefined;
+  minCreateLength?: number;
+  maxCreateLength?: number;
+  virtual?: boolean;
+  virtualThreshold?: number;
+  rowHeight?: number;
+  overscan?: number;
+  optionDescription?: string | ((option: unknown, index: number) => unknown);
+  optionIcon?: string | ((option: unknown, index: number) => unknown);
+  optionBadge?: string | ((option: unknown, index: number) => unknown);
+  checkIndicator?: boolean;
+  renderGroup?: ((group: string, count: number) => unknown) | undefined;
+  renderEmpty?: ((query: string) => unknown) | undefined;
+  sort?: 'none' | 'asc' | 'desc';
+  collation?: Intl.CollatorOptions | undefined;
+  density?: 'default' | 'compact' | 'comfortable';
+  mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
+  mobileBreakpoint?: number;
 };
 
 export const WarSelect = defineComponent({
@@ -195,7 +238,7 @@ export const WarSelect = defineComponent({
         'submit' | 'blur' | 'change' | 'always'
       >,
     },
-    messages: { type: null as unknown as PropType<Partial<WarSelectMessages>> },
+    messages: { type: null as unknown as PropType<WarSelectMessageOverrides> },
     variant: {
       type: null as unknown as PropType<'outlined' | 'filled' | 'borderless'>,
     },
@@ -205,8 +248,112 @@ export const WarSelect = defineComponent({
     labelPosition: { type: null as unknown as PropType<'top' | 'inline'> },
     fullWidth: { type: Boolean, default: undefined },
     stickyGroups: { type: Boolean, default: undefined },
+    multiple: { type: Boolean, default: undefined },
+    maxSelected: Number,
+    minSelected: Number,
+    selectAll: { type: Boolean, default: undefined },
+    groupSelect: { type: Boolean, default: undefined },
+    selectionBehavior: {
+      type: null as unknown as PropType<'toggle' | 'replace'>,
+    },
+    optionLocked: {
+      type: null as unknown as PropType<
+        string | ((option: unknown, index: number) => unknown)
+      >,
+    },
+    maxTags: Number,
+    tagDisplay: { type: null as unknown as PropType<'chips' | 'summary'> },
+    summaryThreshold: Number,
+    tagOrder: { type: null as unknown as PropType<'selection' | 'list'> },
+    tagLabel: {
+      type: null as unknown as PropType<
+        ((option: unknown, label: string) => string) | undefined
+      >,
+    },
+    renderTag: {
+      type: null as unknown as PropType<
+        ((option: unknown, label: string) => unknown) | undefined
+      >,
+    },
+    confirmSelection: { type: Boolean, default: undefined },
+    creatable: { type: Boolean, default: undefined },
+    freeText: { type: Boolean, default: undefined },
+    createOnBlur: { type: Boolean, default: undefined },
+    tokenSeparators: String,
+    canCreate: {
+      type: null as unknown as PropType<
+        ((text: string) => boolean) | undefined
+      >,
+    },
+    createOption: {
+      type: null as unknown as PropType<
+        ((text: string) => unknown) | undefined
+      >,
+    },
+    normalizeCreated: {
+      type: null as unknown as PropType<((text: string) => string) | undefined>,
+    },
+    validateCreated: {
+      type: null as unknown as PropType<
+        | ((
+            text: string,
+          ) =>
+            string | null | undefined | PromiseLike<string | null | undefined>)
+        | undefined
+      >,
+    },
+    minCreateLength: Number,
+    maxCreateLength: Number,
+    virtual: { type: Boolean, default: undefined },
+    virtualThreshold: Number,
+    rowHeight: Number,
+    overscan: Number,
+    optionDescription: {
+      type: null as unknown as PropType<
+        string | ((option: unknown, index: number) => unknown)
+      >,
+    },
+    optionIcon: {
+      type: null as unknown as PropType<
+        string | ((option: unknown, index: number) => unknown)
+      >,
+    },
+    optionBadge: {
+      type: null as unknown as PropType<
+        string | ((option: unknown, index: number) => unknown)
+      >,
+    },
+    checkIndicator: { type: Boolean, default: undefined },
+    renderGroup: {
+      type: null as unknown as PropType<
+        ((group: string, count: number) => unknown) | undefined
+      >,
+    },
+    renderEmpty: {
+      type: null as unknown as PropType<
+        ((query: string) => unknown) | undefined
+      >,
+    },
+    sort: { type: null as unknown as PropType<'none' | 'asc' | 'desc'> },
+    collation: {
+      type: null as unknown as PropType<Intl.CollatorOptions | undefined>,
+    },
+    density: {
+      type: null as unknown as PropType<'default' | 'compact' | 'comfortable'>,
+    },
+    mobileMode: {
+      type: null as unknown as PropType<'dropdown' | 'sheet' | 'fullscreen'>,
+    },
+    mobileBreakpoint: Number,
   },
   emits: {
+    'before-remove': (
+      event: CustomEvent<{ value: unknown; option: unknown }>,
+    ) => event instanceof CustomEvent,
+    'before-create': (event: CustomEvent<{ text: string }>) =>
+      event instanceof CustomEvent,
+    create: (event: CustomEvent<{ value: unknown; option: unknown }>) =>
+      event instanceof CustomEvent,
     change: (event: CustomEvent<WarSelectChangeDetail>) =>
       event instanceof CustomEvent,
     'before-change': (event: CustomEvent<WarSelectChangeDetail>) =>
@@ -314,6 +461,66 @@ export const WarSelect = defineComponent({
         if (props.fullWidth !== undefined) node.fullWidth = props.fullWidth;
         if (props.stickyGroups !== undefined)
           node.stickyGroups = props.stickyGroups;
+        if (props.multiple !== undefined) node.multiple = props.multiple;
+        if (props.maxSelected !== undefined)
+          node.maxSelected = props.maxSelected;
+        if (props.minSelected !== undefined)
+          node.minSelected = props.minSelected;
+        if (props.selectAll !== undefined) node.selectAll = props.selectAll;
+        if (props.groupSelect !== undefined)
+          node.groupSelect = props.groupSelect;
+        if (props.selectionBehavior !== undefined)
+          node.selectionBehavior = props.selectionBehavior;
+        if (props.optionLocked !== undefined)
+          node.optionLocked = props.optionLocked;
+        if (props.maxTags !== undefined) node.maxTags = props.maxTags;
+        if (props.tagDisplay !== undefined) node.tagDisplay = props.tagDisplay;
+        if (props.summaryThreshold !== undefined)
+          node.summaryThreshold = props.summaryThreshold;
+        if (props.tagOrder !== undefined) node.tagOrder = props.tagOrder;
+        if (props.tagLabel !== undefined) node.tagLabel = props.tagLabel;
+        if (props.renderTag !== undefined) node.renderTag = props.renderTag;
+        if (props.confirmSelection !== undefined)
+          node.confirmSelection = props.confirmSelection;
+        if (props.creatable !== undefined) node.creatable = props.creatable;
+        if (props.freeText !== undefined) node.freeText = props.freeText;
+        if (props.createOnBlur !== undefined)
+          node.createOnBlur = props.createOnBlur;
+        if (props.tokenSeparators !== undefined)
+          node.tokenSeparators = props.tokenSeparators;
+        if (props.canCreate !== undefined) node.canCreate = props.canCreate;
+        if (props.createOption !== undefined)
+          node.createOption = props.createOption;
+        if (props.normalizeCreated !== undefined)
+          node.normalizeCreated = props.normalizeCreated;
+        if (props.validateCreated !== undefined)
+          node.validateCreated = props.validateCreated;
+        if (props.minCreateLength !== undefined)
+          node.minCreateLength = props.minCreateLength;
+        if (props.maxCreateLength !== undefined)
+          node.maxCreateLength = props.maxCreateLength;
+        if (props.virtual !== undefined) node.virtual = props.virtual;
+        if (props.virtualThreshold !== undefined)
+          node.virtualThreshold = props.virtualThreshold;
+        if (props.rowHeight !== undefined) node.rowHeight = props.rowHeight;
+        if (props.overscan !== undefined) node.overscan = props.overscan;
+        if (props.optionDescription !== undefined)
+          node.optionDescription = props.optionDescription;
+        if (props.optionIcon !== undefined) node.optionIcon = props.optionIcon;
+        if (props.optionBadge !== undefined)
+          node.optionBadge = props.optionBadge;
+        if (props.checkIndicator !== undefined)
+          node.checkIndicator = props.checkIndicator;
+        if (props.renderGroup !== undefined)
+          node.renderGroup = props.renderGroup;
+        if (props.renderEmpty !== undefined)
+          node.renderEmpty = props.renderEmpty;
+        if (props.sort !== undefined) node.sort = props.sort;
+        if (props.collation !== undefined) node.collation = props.collation;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.mobileMode !== undefined) node.mobileMode = props.mobileMode;
+        if (props.mobileBreakpoint !== undefined)
+          node.mobileBreakpoint = props.mobileBreakpoint;
       },
       { flush: 'post' },
     );
@@ -324,6 +531,19 @@ export const WarSelect = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-before-remove': (
+            event: CustomEvent<{ value: unknown; option: unknown }>,
+          ) => {
+            emit('before-remove', event);
+          },
+          'on:war-before-create': (event: CustomEvent<{ text: string }>) => {
+            emit('before-create', event);
+          },
+          'on:war-create': (
+            event: CustomEvent<{ value: unknown; option: unknown }>,
+          ) => {
+            emit('create', event);
+          },
           'on:war-change': (event: CustomEvent<WarSelectChangeDetail>) => {
             emit('change', event);
             const value = control.value?.value;
@@ -374,6 +594,20 @@ export const WarSelect = defineComponent({
                 'span',
                 { slot: 'suffix', style: 'display: contents' },
                 slots['suffix']?.(),
+              )
+            : null,
+          slots['header']
+            ? h(
+                'span',
+                { slot: 'header', style: 'display: contents' },
+                slots['header']?.(),
+              )
+            : null,
+          slots['footer']
+            ? h(
+                'span',
+                { slot: 'footer', style: 'display: contents' },
+                slots['footer']?.(),
               )
             : null,
         ],
