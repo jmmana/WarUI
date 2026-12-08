@@ -1,18 +1,38 @@
-import { css, html, nothing } from 'lit';
+import { html, nothing, type TemplateResult } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { FocusRestoreController } from '../../controllers/focus-restore.js';
 import { FocusTrapController } from '../../controllers/focus-trap.js';
 import { lockScroll } from '../../controllers/overlay/scroll-lock.js';
+import { modalText } from './modal-i18n.js';
+import { modalStyles } from './modal-styles.js';
 
 export type WarModalReason =
-  'api' | 'escape' | 'backdrop' | 'close-button' | 'action' | 'submit';
+  | 'api'
+  | 'escape'
+  | 'backdrop'
+  | 'close-button'
+  | 'action'
+  | 'submit'
+  | 'timeout'
+  | 'back'
+  | 'swipe';
+
+/** Rejection of `result()` when the dialog is dismissed. */
+export class WarModalDismissed extends Error {
+  constructor(readonly reason: WarModalReason) {
+    super(`Modal dismissed by ${reason}`);
+    this.name = 'WarModalDismissed';
+  }
+}
 
 export interface WarModalOpenChangeDetail {
   open: boolean;
   reason: WarModalReason;
   returnValue: string;
 }
+
+const openModals: WarModal[] = [];
 
 const focusable =
   'button, a[href], input:not([type="hidden"]), select, textarea, [tabindex], [contenteditable="true"]';
@@ -32,125 +52,16 @@ const focusable =
  * @csspart close - Close button.
  * @csspart body - Scrollable body.
  * @csspart footer - Footer region.
+ * @csspart countdown - Auto-close countdown.
+ * @csspart move - Keyboard move handle.
+ * @csspart resize - Resize handle.
+ * @csspart minimize - Minimise button.
+ * @csspart maximize - Maximise button.
  * @fires {CustomEvent<WarModalOpenChangeDetail>} war-open-change - The user or the API asked to change the open state.
  * @fires {CustomEvent<WarModalOpenChangeDetail>} war-close-request - Cancelable; fired before a dismissal.
  */
 export class WarModal extends WarElement {
-  static override styles = [
-    WarElement.styles,
-    css`
-      :host {
-        display: contents;
-      }
-      dialog {
-        --_size: 32rem;
-        width: var(--war-modal-width, var(--_size));
-        max-width: calc(100vw - 2 * var(--war-space-md));
-        max-height: calc(100dvh - 2 * var(--war-space-md));
-        padding: 0;
-        border: 1px solid var(--war-color-border);
-        border-radius: var(--war-radius-lg);
-        background: var(--war-color-surface);
-        color: var(--war-color-on-surface);
-        overflow: hidden;
-      }
-      dialog::backdrop {
-        background: var(
-          --war-modal-backdrop,
-          color-mix(in srgb, var(--war-color-on-surface) 50%, transparent)
-        );
-      }
-      dialog[data-size='sm'] {
-        --_size: 24rem;
-      }
-      dialog[data-size='lg'] {
-        --_size: 48rem;
-      }
-      dialog[data-size='xl'] {
-        --_size: 64rem;
-      }
-      dialog[data-size='full'] {
-        --_size: 100vw;
-        height: 100dvh;
-      }
-      .panel {
-        display: flex;
-        flex-direction: column;
-        max-height: calc(100dvh - 2 * var(--war-space-md));
-        height: 100%;
-      }
-      header,
-      .body,
-      footer {
-        padding: var(--war-space-md);
-      }
-      header {
-        display: flex;
-        gap: var(--war-space-sm);
-        align-items: flex-start;
-      }
-      .titles {
-        flex: 1;
-        min-width: 0;
-      }
-      h2,
-      p {
-        margin: 0;
-      }
-      h2 {
-        font-size: var(--war-font-size-lg);
-      }
-      p {
-        font-size: var(--war-font-size-sm);
-        color: var(--war-color-on-surface-muted);
-      }
-      header button {
-        background: transparent;
-        color: inherit;
-        border: 0;
-        border-radius: var(--war-radius-sm);
-        min-width: 2rem;
-        min-height: 2rem;
-        cursor: pointer;
-      }
-      .body {
-        flex: 1;
-        overflow: auto;
-      }
-      footer {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--war-space-sm);
-        justify-content: flex-end;
-        border-top: 1px solid var(--war-color-border);
-      }
-      footer[data-layout='start'] {
-        justify-content: flex-start;
-      }
-      footer[data-layout='between'] {
-        justify-content: space-between;
-      }
-      footer[data-layout='stacked'] {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      footer[hidden] {
-        display: none;
-      }
-      @media (max-width: 40rem) {
-        dialog {
-          width: 100vw;
-          max-width: 100vw;
-          margin-block-end: 0;
-          border-radius: var(--war-radius-lg) var(--war-radius-lg) 0 0;
-        }
-        footer {
-          flex-direction: column;
-          align-items: stretch;
-        }
-      }
-    `,
-  ];
+  static override styles = [WarElement.styles, modalStyles];
 
   static override properties = {
     open: { type: Boolean, reflect: true },
@@ -167,6 +78,42 @@ export class WarModal extends WarElement {
     closeLabel: { type: String, attribute: 'close-label' },
     initialFocus: { type: String, attribute: 'initial-focus' },
     theme: { type: String },
+    nonModal: { type: Boolean, attribute: 'non-modal' },
+    busy: { type: Boolean, reflect: true },
+    backdropVariant: { type: String, attribute: 'backdrop-variant' },
+    backdropOpacity: { type: Number, attribute: 'backdrop-opacity' },
+    noScrollLock: { type: Boolean, attribute: 'no-scroll-lock' },
+    maxDepth: { type: Number, attribute: 'max-depth' },
+    transition: { type: String },
+    duration: { type: Number },
+    originElement: { attribute: false },
+    container: { type: String },
+    returnTo: { type: String, attribute: 'return-to' },
+    autoClose: { type: Number, attribute: 'auto-close' },
+    noPauseOnHover: { type: Boolean, attribute: 'no-pause-on-hover' },
+    route: { type: String },
+    closeOnBack: { type: Boolean, attribute: 'close-on-back' },
+    placement: { type: String },
+    offset: { type: String },
+    width: { type: String },
+    maxHeight: { type: String, attribute: 'max-height' },
+    fullscreen: { type: Boolean },
+    fullscreenBelow: { type: Number, attribute: 'fullscreen-below' },
+    variant: { type: String },
+    edge: { type: String },
+    noResponsive: { type: Boolean, attribute: 'no-responsive' },
+    resizable: { type: Boolean },
+    minWidth: { type: Number, attribute: 'min-width' },
+    minHeight: { type: Number, attribute: 'min-height' },
+    movable: { type: Boolean },
+    maximizable: { type: Boolean },
+    minimizable: { type: Boolean },
+    view: { type: String, reflect: true },
+    padding: { type: String },
+    flush: { type: Boolean },
+    noSafeAreas: { type: Boolean, attribute: 'no-safe-areas' },
+    noKeyboardAware: { type: Boolean, attribute: 'no-keyboard-aware' },
+    persistKey: { type: String, attribute: 'persist-key' },
   };
 
   /** Whether the dialog is shown. */
@@ -196,13 +143,97 @@ export class WarModal extends WarElement {
   /** CSS selector, inside the content, of the element focused on open. */
   declare initialFocus: string;
   /** Local theme. `auto` follows the page. */
-  declare theme: 'light' | 'dark' | 'auto';
-  declare private hasFooter: boolean;
+  declare theme: 'light' | 'dark' | 'auto' | 'high-contrast';
+  /** Leave the page usable: no backdrop, focus trap or scroll lock. */
+  declare nonModal: boolean;
+  /** A task is running: dismissals are refused. */
+  declare busy: boolean;
+  /** Backdrop style. */
+  declare backdropVariant: 'dim' | 'blur' | 'solid' | 'none';
+  /** Backdrop dimming from 0 to 1. */
+  declare backdropOpacity: number;
+  /** Keep the page scrollable while open. */
+  declare noScrollLock: boolean;
+  /** Refuse to open above this many open modals; 0 means no limit. */
+  declare maxDepth: number;
+  /** Opening animation. */
+  declare transition: 'fade' | 'zoom' | 'slide' | 'none';
+  /** Animation length in milliseconds. */
+  declare duration: number;
+  /** Element the opening animation grows from. */
+  declare originElement: HTMLElement | null;
+  /** CSS selector of the element the modal is moved into while open. */
+  declare container: string;
+  /** CSS selector focused on close when the opener is gone. */
+  declare returnTo: string;
+  /** Milliseconds until the dialog closes itself; 0 disables it. */
+  declare autoClose: number;
+  /** Keep the countdown running while hovered or focused. */
+  declare noPauseOnHover: boolean;
+  /** Hash path tied to the open state, for example `orders/42`. */
+  declare route: string;
+  /** The browser back action closes the dialog. */
+  declare closeOnBack: boolean;
+  /** Position of the dialog. */
+  declare placement: 'center' | 'top' | 'bottom' | 'start' | 'end';
+  /** Distance from the edge, as a CSS length. */
+  declare offset: string;
+  /** Custom width, as a CSS length. */
+  declare width: string;
+  /** Custom height limit, as a CSS length. */
+  declare maxHeight: string;
+  /** Fill the viewport. */
+  declare fullscreen: boolean;
+  /** Fill the viewport when it is narrower than this many pixels. */
+  declare fullscreenBelow: number;
+  /** Surface type. */
+  declare variant: 'dialog' | 'drawer' | 'sheet';
+  /** Edge of a drawer or sheet. */
+  declare edge: 'start' | 'end' | 'top' | 'bottom';
+  /** Do not dock to the bottom on narrow screens. */
+  declare noResponsive: boolean;
+  /** Allow resizing by pointer or arrow keys. */
+  declare resizable: boolean;
+  /** Smallest width in pixels when resizing. */
+  declare minWidth: number;
+  /** Smallest height in pixels when resizing. */
+  declare minHeight: number;
+  /** Allow moving by dragging the header or with arrow keys. */
+  declare movable: boolean;
+  /** Show a maximise button. */
+  declare maximizable: boolean;
+  /** Show a minimise button. */
+  declare minimizable: boolean;
+  /** Window state. */
+  declare view: 'normal' | 'minimized' | 'maximized';
+  /** Region padding, as a CSS length. */
+  declare padding: string;
+  /** Remove the body padding. */
+  declare flush: boolean;
+  /** Ignore device safe areas. */
+  declare noSafeAreas: boolean;
+  /** Ignore the on-screen keyboard. */
+  declare noKeyboardAware: boolean;
+  /** Storage key for size and dismissal memory. */
+  declare persistKey: string;
 
   private readonly restorer = new FocusRestoreController(this);
   private readonly trap = new FocusTrapController(this, () => this.stops());
   private unlock?: () => void;
   private pressedBackdrop = false;
+  private shownModal = true;
+  private home?: Comment;
+  private routed = false;
+  private left = 0;
+  private ticking?: ReturnType<typeof setInterval>;
+  private held = false;
+  private shift = { x: 0, y: 0 };
+  private box?: { width: number; height: number };
+  private narrow = false;
+  private waiting: {
+    resolve: (value: string) => void;
+    reject: (error: WarModalDismissed) => void;
+  }[] = [];
 
   constructor() {
     super();
@@ -217,9 +248,45 @@ export class WarModal extends WarElement {
     this.noEscape = false;
     this.noBackdropClose = false;
     this.hideClose = false;
-    this.closeLabel = 'Close';
+    this.closeLabel = '';
     this.initialFocus = '';
     this.theme = 'auto';
+    this.nonModal = false;
+    this.busy = false;
+    this.backdropVariant = 'dim';
+    this.backdropOpacity = 0.5;
+    this.noScrollLock = false;
+    this.maxDepth = 0;
+    this.transition = 'fade';
+    this.duration = 160;
+    this.originElement = null;
+    this.container = '';
+    this.returnTo = '';
+    this.autoClose = 0;
+    this.noPauseOnHover = false;
+    this.route = '';
+    this.closeOnBack = false;
+    this.placement = 'center';
+    this.offset = '';
+    this.width = '';
+    this.maxHeight = '';
+    this.fullscreen = false;
+    this.fullscreenBelow = 0;
+    this.variant = 'dialog';
+    this.edge = 'end';
+    this.noResponsive = false;
+    this.resizable = false;
+    this.minWidth = 240;
+    this.minHeight = 160;
+    this.movable = false;
+    this.maximizable = false;
+    this.minimizable = false;
+    this.view = 'normal';
+    this.padding = '';
+    this.flush = false;
+    this.noSafeAreas = false;
+    this.noKeyboardAware = false;
+    this.persistKey = '';
     this.addEventListener('submit', this.onSubmit);
     this.addEventListener('click', this.onAction);
   }
@@ -238,6 +305,52 @@ export class WarModal extends WarElement {
     this.announce(false, 'api', returnValue);
   }
 
+  /** Alias of `close()`. */
+  hide(returnValue = ''): void {
+    this.close(returnValue);
+  }
+
+  /**
+   * Opens the dialog and resolves with the value of the action or submit that
+   * closed it. Dismissals and API closes without a value reject.
+   */
+  result(): Promise<string> {
+    const promise = new Promise<string>((resolve, reject) => {
+      this.waiting.push({ resolve, reject });
+    });
+    this.show();
+    return promise;
+  }
+
+  /** Adds time to a running auto-close countdown. */
+  extend(milliseconds = this.autoClose): void {
+    if (!this.ticking) return;
+    this.left += milliseconds;
+    this.requestUpdate();
+  }
+
+  /** Restores the original position and size. */
+  resetPosition(): void {
+    this.shift = { x: 0, y: 0 };
+    this.box = undefined;
+    this.store('size', null);
+    this.requestUpdate();
+  }
+
+  private store(name: string, value?: string | null): string | null {
+    if (!this.persistKey) return null;
+    const key = `war-modal:${this.persistKey}:${name}`;
+    try {
+      const storage = this.ownerDocument.defaultView?.localStorage;
+      if (value === undefined) return storage?.getItem(key) ?? null;
+      if (value === null) storage?.removeItem(key);
+      else storage?.setItem(key, value);
+    } catch {
+      // Storage can be unavailable (privacy modes, sandboxed frames).
+    }
+    return null;
+  }
+
   private announce(
     open: boolean,
     reason: WarModalReason,
@@ -248,10 +361,19 @@ export class WarModal extends WarElement {
       reason,
       returnValue,
     });
+    if (!open) this.settle(reason, returnValue);
+  }
+
+  private settle(reason: WarModalReason, returnValue: string): void {
+    const waiting = this.waiting.splice(0);
+    const accepted = reason === 'action' || reason === 'submit' || returnValue;
+    for (const one of waiting)
+      if (accepted && returnValue !== 'cancel') one.resolve(returnValue);
+      else one.reject(new WarModalDismissed(reason));
   }
 
   private dismiss(reason: WarModalReason, returnValue = ''): void {
-    if (!this.open) return;
+    if (!this.open || this.busy) return;
     const detail = { open: false, reason, returnValue };
     if (!this.emit('close-request', detail, { cancelable: true })) return;
     if (!this.controlled) this.open = false;
@@ -283,29 +405,82 @@ export class WarModal extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    const view = this.ownerDocument.defaultView;
+    view?.addEventListener('popstate', this.onHistory);
+    view?.addEventListener('hashchange', this.onHistory);
+    view?.addEventListener('resize', this.onViewport);
+    view?.visualViewport?.addEventListener('resize', this.onViewport);
     if (this.hasUpdated) this.requestUpdate();
+    else this.onHistory();
   }
 
   override disconnectedCallback(): void {
+    const view = this.ownerDocument.defaultView;
+    view?.removeEventListener('popstate', this.onHistory);
+    view?.removeEventListener('hashchange', this.onHistory);
+    view?.removeEventListener('resize', this.onViewport);
+    view?.visualViewport?.removeEventListener('resize', this.onViewport);
     this.hideDialog();
     super.disconnectedCallback();
+  }
+
+  protected override willUpdate(): void {
+    this.onViewport(false);
   }
 
   protected override updated(): void {
     if (this.theme === 'light' || this.theme === 'dark')
       this.setAttribute('data-war-theme', this.theme);
     else this.removeAttribute('data-war-theme');
+    if (this.unlock && this.shownModal === this.nonModal) this.hideDialog();
     if (this.open && !this.unlock) this.showDialog();
-    else if (!this.open && this.unlock) this.hideDialog();
+    else if (!this.open) {
+      if (this.unlock) this.hideDialog();
+      this.leavePortal();
+    }
+  }
+
+  private enterPortal(): boolean {
+    if (!this.container || this.home) return false;
+    const target = this.ownerDocument.querySelector(this.container);
+    if (!target || target === this.parentNode) return false;
+    this.home = this.ownerDocument.createComment('war-modal');
+    this.before(this.home);
+    target.append(this);
+    return true;
+  }
+
+  private leavePortal(): void {
+    const home = this.home;
+    if (!home) return;
+    this.home = undefined;
+    if (home.isConnected) home.replaceWith(this);
   }
 
   private showDialog(): void {
+    if (this.enterPortal()) return;
     const dialog = this.dialog;
     if (!dialog || !this.isConnected) return;
+    const others = openModals.filter((other) => other !== this);
+    if (this.maxDepth > 0 && others.length >= this.maxDepth) {
+      this.open = false;
+      return;
+    }
+    openModals.push(this);
     this.restorer.capture();
-    if (typeof dialog.showModal === 'function') dialog.showModal();
+    this.shownModal = !this.nonModal;
+    if (this.shownModal && typeof dialog.showModal === 'function')
+      dialog.showModal();
+    else if (!this.shownModal && typeof dialog.show === 'function')
+      dialog.show();
     else dialog.setAttribute('open', '');
-    this.unlock = lockScroll(this.ownerDocument);
+    const release =
+      this.shownModal && !this.noScrollLock ? this.lockPage() : () => undefined;
+    this.unlock = release;
+    this.restoreSize();
+    this.applyOrigin(dialog);
+    this.enterRoute();
+    this.startTimer();
     const stops = this.stops();
     const target =
       (this.initialFocus
@@ -316,20 +491,214 @@ export class WarModal extends WarElement {
       stops[0] ??
       dialog;
     target.focus();
-    this.trap.activate();
+    if (this.shownModal) this.trap.activate();
+    this.dataset.depth = String(openModals.indexOf(this) + 1);
+  }
+
+  private lockPage(): () => void {
+    const doc = this.ownerDocument;
+    const root = doc.documentElement;
+    const gutter = (doc.defaultView?.innerWidth ?? 0) - root.clientWidth;
+    const padding = root.style.paddingRight;
+    // Compensate the scrollbar so the page does not jump.
+    if (gutter > 0 && root.clientWidth > 0 && !root.style.overflow)
+      root.style.paddingRight = `${gutter}px`;
+    const unlock = lockScroll(doc);
+    return () => {
+      unlock();
+      if (!root.style.overflow) root.style.paddingRight = padding;
+    };
+  }
+
+  private applyOrigin(dialog: HTMLElement): void {
+    const from = this.originElement?.getBoundingClientRect();
+    if (!from) {
+      dialog.style.transformOrigin = '';
+      return;
+    }
+    const to = dialog.getBoundingClientRect();
+    dialog.style.transformOrigin = `${from.x + from.width / 2 - to.x}px ${from.y + from.height / 2 - to.y}px`;
   }
 
   private hideDialog(): void {
     if (!this.unlock) return;
+    const index = openModals.indexOf(this);
+    if (index >= 0) openModals.splice(index, 1);
+    delete this.dataset.depth;
     this.trap.deactivate();
     this.unlock();
     this.unlock = undefined;
+    this.stopTimer();
     const dialog = this.dialog;
     if (dialog?.open) {
       if (typeof dialog.close === 'function') dialog.close();
       else dialog.removeAttribute('open');
     }
-    this.restorer.restore();
+    this.leaveRoute();
+    this.restorer.restore(
+      this.returnTo
+        ? (this.ownerDocument.querySelector<HTMLElement>(this.returnTo) ??
+            undefined)
+        : undefined,
+    );
+  }
+
+  private enterRoute(): void {
+    const view = this.ownerDocument.defaultView;
+    if (!view || (!this.route && !this.closeOnBack)) return;
+    const hash = this.route ? `#${this.route}` : view.location.hash;
+    if (this.route && view.location.hash === hash) return;
+    view.history.pushState({ warModal: true }, '', hash || view.location.href);
+    this.routed = true;
+  }
+
+  private leaveRoute(): void {
+    const view = this.ownerDocument.defaultView;
+    if (!view) return;
+    if (this.routed) {
+      this.routed = false;
+      view.history.back();
+    } else if (this.route && view.location.hash === `#${this.route}`)
+      view.history.replaceState(null, '', view.location.pathname);
+  }
+
+  private readonly onHistory = (): void => {
+    const view = this.ownerDocument.defaultView;
+    if (!view || (!this.route && !this.closeOnBack)) return;
+    const matches = this.route
+      ? view.location.hash === `#${this.route}`
+      : false;
+    if (matches) this.show();
+    else if (this.open && this.unlock) {
+      this.routed = false;
+      this.dismiss('back');
+      if (this.open) this.enterRoute();
+    }
+  };
+
+  private readonly onViewport = (update: boolean | Event = true): void => {
+    const view = this.ownerDocument.defaultView;
+    if (!view) return;
+    this.narrow =
+      this.fullscreenBelow > 0 && view.innerWidth < this.fullscreenBelow;
+    const visible = view.visualViewport?.height;
+    if (!this.noKeyboardAware && this.unlock && visible) {
+      const covered = Math.max(0, view.innerHeight - visible);
+      if (this.dialog)
+        this.dialog.style.marginBottom = covered > 80 ? `${covered}px` : '';
+    }
+    if (update !== false) this.requestUpdate();
+  };
+
+  private startTimer(): void {
+    this.stopTimer();
+    if (this.autoClose <= 0) return;
+    this.left = this.autoClose;
+    this.ticking = setInterval(() => {
+      if (this.held || this.ownerDocument.visibilityState === 'hidden') return;
+      this.left -= 250;
+      if (this.left <= 0) {
+        this.stopTimer();
+        this.dismiss('timeout');
+      } else this.requestUpdate();
+    }, 250);
+    this.requestUpdate();
+  }
+
+  private stopTimer(): void {
+    clearInterval(this.ticking);
+    this.ticking = undefined;
+    this.held = false;
+  }
+
+  private hold(value: boolean): void {
+    if (!this.noPauseOnHover) this.held = value;
+  }
+
+  private restoreSize(): void {
+    const saved = this.store('size');
+    if (!saved) return;
+    const [width, height] = saved.split('x').map(Number);
+    if (width && height) {
+      this.box = { width, height };
+      this.requestUpdate();
+    }
+  }
+
+  /** Moves the dialog by a number of pixels, kept within the viewport. */
+  moveBy(x: number, y: number): void {
+    const view = this.ownerDocument.defaultView;
+    const limitX = (view?.innerWidth ?? 1024) / 2;
+    const limitY = (view?.innerHeight ?? 768) / 2;
+    const clamp = (value: number, limit: number) =>
+      Math.max(-limit, Math.min(limit, value));
+    this.shift = {
+      x: clamp(this.shift.x + x, limitX),
+      y: clamp(this.shift.y + y, limitY),
+    };
+    this.requestUpdate();
+  }
+
+  /** Changes the size by a number of pixels, respecting the minimum size. */
+  resizeBy(width: number, height: number): void {
+    const rect = this.dialog?.getBoundingClientRect();
+    const base = this.box ?? {
+      width: rect?.width || this.minWidth,
+      height: rect?.height || this.minHeight,
+    };
+    this.box = {
+      width: Math.max(this.minWidth, base.width + width),
+      height: Math.max(this.minHeight, base.height + height),
+    };
+    this.store('size', `${this.box.width}x${this.box.height}`);
+    this.requestUpdate();
+  }
+
+  private drag(
+    event: PointerEvent,
+    apply: (x: number, y: number) => void,
+  ): void {
+    const target = event.target as HTMLElement;
+    if (event.button > 0 || target.closest('button:not(.resize)')) return;
+    const doc = this.ownerDocument;
+    let { clientX, clientY } = event;
+    const move = (next: PointerEvent) => {
+      apply(next.clientX - clientX, next.clientY - clientY);
+      ({ clientX, clientY } = next);
+    };
+    const stop = () => {
+      doc.removeEventListener('pointermove', move);
+      doc.removeEventListener('pointerup', stop);
+    };
+    doc.addEventListener('pointermove', move);
+    doc.addEventListener('pointerup', stop);
+  }
+
+  private arrows(
+    event: KeyboardEvent,
+    apply: (x: number, y: number) => void,
+  ): void {
+    const delta: Record<string, [number, number]> = {
+      ArrowLeft: [-16, 0],
+      ArrowRight: [16, 0],
+      ArrowUp: [0, -16],
+      ArrowDown: [0, 16],
+    };
+    const step = delta[event.key];
+    if (!step) return;
+    event.preventDefault();
+    apply(...step);
+  }
+
+  private swipeStart(event: PointerEvent): void {
+    if (this.variant !== 'sheet') return;
+    const start = event.clientY;
+    const doc = this.ownerDocument;
+    const end = (next: PointerEvent) => {
+      const travel = (next.clientY - start) * (this.edge === 'top' ? -1 : 1);
+      if (travel > 80) this.dismiss('swipe');
+    };
+    doc.addEventListener('pointerup', end, { once: true });
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
@@ -380,13 +749,158 @@ export class WarModal extends WarElement {
     }
   };
 
+  private windowButton(
+    state: 'minimized' | 'maximized',
+    glyph: string,
+  ): TemplateResult {
+    const active = this.view === state;
+    const key = active
+      ? 'restore'
+      : state === 'minimized'
+        ? 'minimize'
+        : 'maximize';
+    return html`<button
+      part=${state === 'minimized' ? 'minimize' : 'maximize'}
+      type="button"
+      aria-label=${this.text(key)}
+      @click=${() => {
+        this.view = active ? 'normal' : state;
+      }}
+    >
+      <span aria-hidden="true">${active ? '❐' : glyph}</span>
+    </button>`;
+  }
+
+  private text(key: string, values: Record<string, string | number> = {}) {
+    return modalText(key, values);
+  }
+
+  private renderHeader() {
+    const draggable = this.movable && this.view !== 'maximized';
+    return html`<header
+      part="header"
+      ?data-drag=${draggable}
+      @pointerdown=${(event: PointerEvent) => {
+        if (draggable) this.drag(event, (x, y) => this.moveBy(x, y));
+        this.swipeStart(event);
+      }}
+    >
+      <div class="titles">
+        ${
+          this.heading
+            ? html`<h2 part="title" id="title">${this.heading}</h2>`
+            : nothing
+        }
+        ${
+          this.subtitle
+            ? html`<p part="subtitle" id="subtitle">${this.subtitle}</p>`
+            : nothing
+        }
+        <slot name="header"></slot>
+      </div>
+      ${
+        draggable
+          ? html`<button
+              part="move"
+              type="button"
+              aria-label=${this.text('move')}
+              @keydown=${(event: KeyboardEvent) =>
+                this.arrows(event, (x, y) => this.moveBy(x, y))}
+              @dblclick=${() => this.resetPosition()}
+            >
+              <span aria-hidden="true">✥</span>
+            </button>`
+          : nothing
+      }
+      ${this.minimizable ? this.windowButton('minimized', '▁') : nothing}
+      ${this.maximizable ? this.windowButton('maximized', '□') : nothing}
+      ${
+        this.hideClose
+          ? nothing
+          : html`<button
+              part="close"
+              type="button"
+              aria-label=${this.closeLabel || this.text('close')}
+              ?disabled=${this.busy}
+              @click=${() => this.dismiss('close-button')}
+            >
+              <span aria-hidden="true">×</span>
+            </button>`
+      }
+    </header>`;
+  }
+
+  private renderBody(): unknown {
+    return html`<slot></slot>`;
+  }
+
+  private renderCountdown() {
+    if (this.autoClose <= 0 || !this.ticking) return nothing;
+    const seconds = Math.ceil(this.left / 1000);
+    return html`<div class="hint" part="countdown">
+      <span>${this.text('remaining', { count: seconds })}</span>
+      <progress
+        aria-label=${this.text('remaining', { count: seconds })}
+        max=${this.autoClose}
+        value=${Math.min(this.left, this.autoClose)}
+      ></progress>
+      <button type="button" @click=${() => this.extend()}>
+        ${this.text('extend')}
+      </button>
+    </div>`;
+  }
+
+  private surfaceStyle(): string {
+    const vars: [string, string][] = [
+      ['--war-modal-width', this.width],
+      ['--war-modal-max-height', this.maxHeight],
+      ['--war-modal-offset', this.offset],
+      ['--war-modal-padding', this.padding],
+      [
+        '--_opacity',
+        `${Math.round(Math.min(1, Math.max(0, this.backdropOpacity)) * 100)}%`,
+      ],
+      [
+        '--war-modal-duration',
+        this.duration === 160 ? '' : `${this.duration}ms`,
+      ],
+    ];
+    const rules = vars
+      .filter(([, value]) => value)
+      .map(([name, value]) => `${name}:${value}`);
+    if (this.box && this.view === 'normal')
+      rules.push(
+        `width:${this.box.width}px`,
+        `height:${this.box.height}px`,
+        'max-width:100vw',
+      );
+    if ((this.shift.x || this.shift.y) && this.view === 'normal')
+      rules.push(`translate:${this.shift.x}px ${this.shift.y}px`);
+    return rules.join(';');
+  }
+
   override render() {
+    const full =
+      this.fullscreen || this.narrow || this.view === 'maximized' || undefined;
     return html`<dialog
       part="dialog"
       tabindex="-1"
+      style=${this.surfaceStyle()}
       data-size=${this.size}
+      data-modal=${String(!this.nonModal)}
+      data-backdrop=${this.backdropVariant}
+      data-placement=${this.placement}
+      data-variant=${this.variant}
+      data-edge=${this.edge}
+      data-transition=${this.transition}
+      ?data-full=${Boolean(full)}
+      ?data-flush=${this.flush}
+      ?data-safe=${!this.noSafeAreas}
+      ?data-responsive=${!this.noResponsive && this.variant === 'dialog'}
+      ?data-minimized=${this.view === 'minimized'}
       role=${this.kind}
-      aria-modal="true"
+      aria-modal=${String(!this.nonModal)}
+      aria-busy=${this.busy ? 'true' : nothing}
       aria-labelledby=${this.heading ? 'title' : nothing}
       aria-label=${!this.heading && this.label ? this.label : nothing}
       aria-describedby=${
@@ -401,36 +915,15 @@ export class WarModal extends WarElement {
       @close=${this.onNativeClose}
       @pointerdown=${this.onPointerDown}
       @click=${this.onBackdropClick}
+      @pointerenter=${() => this.hold(true)}
+      @pointerleave=${() => this.hold(false)}
+      @focusin=${() => this.hold(true)}
+      @focusout=${() => this.hold(false)}
     >
       <div class="panel">
-        <header part="header">
-          <div class="titles">
-            ${
-              this.heading
-                ? html`<h2 part="title" id="title">${this.heading}</h2>`
-                : nothing
-            }
-            ${
-              this.subtitle
-                ? html`<p part="subtitle" id="subtitle">${this.subtitle}</p>`
-                : nothing
-            }
-            <slot name="header"></slot>
-          </div>
-          ${
-            this.hideClose
-              ? nothing
-              : html`<button
-                  part="close"
-                  type="button"
-                  aria-label=${this.closeLabel}
-                  @click=${() => this.dismiss('close-button')}
-                >
-                  <span aria-hidden="true">×</span>
-                </button>`
-          }
-        </header>
-        <div class="body" part="body" id="body"><slot></slot></div>
+        ${this.renderHeader()}
+        <div class="body" part="body" id="body">${this.renderBody()}</div>
+        ${this.renderCountdown()}
         <footer
           part="footer"
           data-layout=${this.footerLayout}
@@ -438,6 +931,22 @@ export class WarModal extends WarElement {
         >
           <slot name="footer" @slotchange=${() => this.requestUpdate()}></slot>
         </footer>
+        ${
+          this.resizable && !full
+            ? html`<button
+                class="resize"
+                part="resize"
+                type="button"
+                aria-label=${this.text('resize')}
+                @pointerdown=${(event: PointerEvent) =>
+                  this.drag(event, (x, y) => this.resizeBy(x, y))}
+                @keydown=${(event: KeyboardEvent) =>
+                  this.arrows(event, (x, y) => this.resizeBy(x, y))}
+              >
+                <span aria-hidden="true">◢</span>
+              </button>`
+            : nothing
+        }
       </div>
     </dialog>`;
   }
