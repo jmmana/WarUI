@@ -22,6 +22,49 @@ type NativeElement = HTMLElement & {
   disabled?: boolean;
   readonly?: boolean;
   plaintext?: boolean;
+  clamp?: boolean;
+  allowNegative?: boolean;
+  decimals?: number | undefined;
+  roundingMode?: 'round' | 'floor' | 'ceil' | 'trunc';
+  allowedValues?: number[] | undefined;
+  defaultValue?: number | null;
+  wheel?: boolean;
+  showSpinners?: boolean;
+  clearable?: boolean;
+  locale?: string;
+  format?: '' | 'decimal' | 'currency' | 'percent' | 'unit';
+  currency?: string;
+  currencyDisplay?: 'symbol' | 'code' | 'name' | 'narrowSymbol';
+  unit?: string;
+  unitDisplay?: 'short' | 'long' | 'narrow';
+  notation?: '' | 'standard' | 'compact' | 'scientific';
+  numberingSystem?: string;
+  prefix?: string;
+  suffix?: string;
+  parser?: ((text: string) => number | null) | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  filterKeys?: boolean;
+  liveUpdate?: boolean;
+  debounce?: number;
+  selectOnFocus?: boolean;
+  shortcuts?: boolean;
+  inputMode?: string;
+  enterKeyHint?: string;
+  placeholder?: string;
+  required?: boolean;
+  validators?: ((value: number | null) => string | null)[] | undefined;
+  warnAbove?: number | undefined;
+  warnBelow?: number | undefined;
+  hint?: string;
+  error?: string;
+  messages?: Record<string, string> | undefined;
+  size?: 'sm' | 'md' | 'lg';
+  align?: 'start' | 'center' | 'end';
+  tabularNums?: boolean;
+  dirty?: boolean;
+  touched?: boolean;
+  invalid?: boolean;
+  warning?: boolean;
 };
 
 export interface WarNumericTextBoxProps extends Omit<
@@ -38,6 +81,49 @@ export interface WarNumericTextBoxProps extends Omit<
   | 'disabled'
   | 'readonly'
   | 'plaintext'
+  | 'clamp'
+  | 'allowNegative'
+  | 'decimals'
+  | 'roundingMode'
+  | 'allowedValues'
+  | 'defaultValue'
+  | 'wheel'
+  | 'showSpinners'
+  | 'clearable'
+  | 'locale'
+  | 'format'
+  | 'currency'
+  | 'currencyDisplay'
+  | 'unit'
+  | 'unitDisplay'
+  | 'notation'
+  | 'numberingSystem'
+  | 'prefix'
+  | 'suffix'
+  | 'parser'
+  | 'formatter'
+  | 'filterKeys'
+  | 'liveUpdate'
+  | 'debounce'
+  | 'selectOnFocus'
+  | 'shortcuts'
+  | 'inputMode'
+  | 'enterKeyHint'
+  | 'placeholder'
+  | 'required'
+  | 'validators'
+  | 'warnAbove'
+  | 'warnBelow'
+  | 'hint'
+  | 'error'
+  | 'messages'
+  | 'size'
+  | 'align'
+  | 'tabularNums'
+  | 'dirty'
+  | 'touched'
+  | 'invalid'
+  | 'warning'
   | 'onChange'
 > {
   name?: string;
@@ -52,6 +138,49 @@ export interface WarNumericTextBoxProps extends Omit<
   disabled?: boolean;
   readonly?: boolean;
   plaintext?: boolean;
+  clamp?: boolean;
+  allowNegative?: boolean;
+  decimals?: number | undefined;
+  roundingMode?: 'round' | 'floor' | 'ceil' | 'trunc';
+  allowedValues?: number[] | undefined;
+  defaultValue?: number | null;
+  wheel?: boolean;
+  showSpinners?: boolean;
+  clearable?: boolean;
+  locale?: string;
+  format?: '' | 'decimal' | 'currency' | 'percent' | 'unit';
+  currency?: string;
+  currencyDisplay?: 'symbol' | 'code' | 'name' | 'narrowSymbol';
+  unit?: string;
+  unitDisplay?: 'short' | 'long' | 'narrow';
+  notation?: '' | 'standard' | 'compact' | 'scientific';
+  numberingSystem?: string;
+  prefix?: string;
+  suffix?: string;
+  parser?: ((text: string) => number | null) | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  filterKeys?: boolean;
+  liveUpdate?: boolean;
+  debounce?: number;
+  selectOnFocus?: boolean;
+  shortcuts?: boolean;
+  inputMode?: string;
+  enterKeyHint?: string;
+  placeholder?: string;
+  required?: boolean;
+  validators?: ((value: number | null) => string | null)[] | undefined;
+  warnAbove?: number | undefined;
+  warnBelow?: number | undefined;
+  hint?: string;
+  error?: string;
+  messages?: Record<string, string> | undefined;
+  size?: 'sm' | 'md' | 'lg';
+  align?: 'start' | 'center' | 'end';
+  tabularNums?: boolean;
+  dirty?: boolean;
+  touched?: boolean;
+  invalid?: boolean;
+  warning?: boolean;
   onChange?: (event: CustomEvent<unknown>) => void;
 }
 
@@ -72,6 +201,49 @@ export const WarNumericTextBox = forwardRef<
     disabled,
     readonly,
     plaintext,
+    clamp,
+    allowNegative,
+    decimals,
+    roundingMode,
+    allowedValues,
+    defaultValue,
+    wheel,
+    showSpinners,
+    clearable,
+    locale,
+    format,
+    currency,
+    currencyDisplay,
+    unit,
+    unitDisplay,
+    notation,
+    numberingSystem,
+    prefix,
+    suffix,
+    parser,
+    formatter,
+    filterKeys,
+    liveUpdate,
+    debounce,
+    selectOnFocus,
+    shortcuts,
+    inputMode,
+    enterKeyHint,
+    placeholder,
+    required,
+    validators,
+    warnAbove,
+    warnBelow,
+    hint,
+    error,
+    messages,
+    size,
+    align,
+    tabularNums,
+    dirty,
+    touched,
+    invalid,
+    warning,
     onChange,
     ...attributes
   },
@@ -95,6 +267,49 @@ export const WarNumericTextBox = forwardRef<
     if (disabled !== undefined) node.disabled = disabled;
     if (readonly !== undefined) node.readonly = readonly;
     if (plaintext !== undefined) node.plaintext = plaintext;
+    if (clamp !== undefined) node.clamp = clamp;
+    if (allowNegative !== undefined) node.allowNegative = allowNegative;
+    if (decimals !== undefined) node.decimals = decimals;
+    if (roundingMode !== undefined) node.roundingMode = roundingMode;
+    if (allowedValues !== undefined) node.allowedValues = allowedValues;
+    if (defaultValue !== undefined) node.defaultValue = defaultValue;
+    if (wheel !== undefined) node.wheel = wheel;
+    if (showSpinners !== undefined) node.showSpinners = showSpinners;
+    if (clearable !== undefined) node.clearable = clearable;
+    if (locale !== undefined) node.locale = locale;
+    if (format !== undefined) node.format = format;
+    if (currency !== undefined) node.currency = currency;
+    if (currencyDisplay !== undefined) node.currencyDisplay = currencyDisplay;
+    if (unit !== undefined) node.unit = unit;
+    if (unitDisplay !== undefined) node.unitDisplay = unitDisplay;
+    if (notation !== undefined) node.notation = notation;
+    if (numberingSystem !== undefined) node.numberingSystem = numberingSystem;
+    if (prefix !== undefined) node.prefix = prefix;
+    if (suffix !== undefined) node.suffix = suffix;
+    if (parser !== undefined) node.parser = parser;
+    if (formatter !== undefined) node.formatter = formatter;
+    if (filterKeys !== undefined) node.filterKeys = filterKeys;
+    if (liveUpdate !== undefined) node.liveUpdate = liveUpdate;
+    if (debounce !== undefined) node.debounce = debounce;
+    if (selectOnFocus !== undefined) node.selectOnFocus = selectOnFocus;
+    if (shortcuts !== undefined) node.shortcuts = shortcuts;
+    if (inputMode !== undefined) node.inputMode = inputMode;
+    if (enterKeyHint !== undefined) node.enterKeyHint = enterKeyHint;
+    if (placeholder !== undefined) node.placeholder = placeholder;
+    if (required !== undefined) node.required = required;
+    if (validators !== undefined) node.validators = validators;
+    if (warnAbove !== undefined) node.warnAbove = warnAbove;
+    if (warnBelow !== undefined) node.warnBelow = warnBelow;
+    if (hint !== undefined) node.hint = hint;
+    if (error !== undefined) node.error = error;
+    if (messages !== undefined) node.messages = messages;
+    if (size !== undefined) node.size = size;
+    if (align !== undefined) node.align = align;
+    if (tabularNums !== undefined) node.tabularNums = tabularNums;
+    if (dirty !== undefined) node.dirty = dirty;
+    if (touched !== undefined) node.touched = touched;
+    if (invalid !== undefined) node.invalid = invalid;
+    if (warning !== undefined) node.warning = warning;
     const handleonChange = (event: Event) => {
       onChange?.(event as CustomEvent<unknown>);
       if (value !== undefined) node.value = value;
