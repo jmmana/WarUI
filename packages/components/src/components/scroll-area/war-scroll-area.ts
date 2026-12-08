@@ -1,6 +1,6 @@
 import { themes } from '@warlockcode/warui-themes';
 import { html, nothing, type PropertyValues } from 'lit';
-import { devWarn, isDevMode, WarUITestMode } from '../../base/dev-warn.js';
+import { devWarn, isDevMode } from '../../base/dev-warn.js';
 import { closestAttribute, watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -1023,7 +1023,7 @@ export class WarScrollArea extends WarElement {
         `${Math.min(1, share) * 100}%`,
       );
       if (marker.dataset['color'])
-        marker.style.setProperty('background', marker.dataset['color']!);
+        marker.style.setProperty('background', marker.dataset['color']);
     }
   }
 
@@ -1607,9 +1607,9 @@ export class WarScrollArea extends WarElement {
     const link = event
       .composedPath()
       .find(
-        (node) =>
+        (node): node is HTMLAnchorElement =>
           node instanceof this.ownerDocument.defaultView!.HTMLAnchorElement,
-      ) as HTMLAnchorElement | undefined;
+      );
     const hash = link?.getAttribute('href');
     if (hash?.startsWith('#') && this.followHash(hash)) event.preventDefault();
   };
