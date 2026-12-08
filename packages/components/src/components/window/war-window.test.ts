@@ -16,6 +16,11 @@ import {
   windowPalette,
 } from './window-theme.js';
 import {
+  registerWarWindow,
+  windowAdapters,
+  windowTestUtils,
+} from './window-tools.js';
+import {
   contain,
   resizeBounds,
   snapMove,
@@ -413,5 +418,57 @@ describe('war-window accessibility, theming and locale', () => {
     expect(theme.contrast).toBeGreaterThan(4.5);
     expect(new Set(windowPalette('categorical', 5)).size).toBe(5);
     expect(exportWindowTokens(document.body)).toContain('--war-window-radius');
+  });
+});
+
+describe('war-window performance and tooling', () => {
+  it('creates no chrome until first opened', async () => {
+    const element = await mount({ open: false });
+    expect(element.shadowRoot!.querySelector('header')).toBeNull();
+    await element.show();
+    await element.updateComplete;
+    expect(element.shadowRoot!.querySelector('header')).toBeTruthy();
+  });
+
+  it('holds updates, keeps an event log and fakes the clock', async () => {
+    const element = await mount({
+      open: false,
+      testHooks: true,
+      clock: () => new Date(0),
+    });
+    await element.show();
+    expect(element.openedAt!.getTime()).toBe(0);
+    expect(element.eventLog.map((e) => e.type)).toContain('war-open');
+    await element.updateComplete;
+    element.holdUpdates();
+    element.heading = 'Later';
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(element.shadowRoot!.textContent).not.toContain('Later');
+    element.releaseUpdates();
+    await element.updateComplete;
+    expect(element.shadowRoot!.textContent).toContain('Later');
+    expect(element.diagnostics().renders).toBeGreaterThan(0);
+  });
+
+  it('adapts models, registers a prefix and drives interactions', async () => {
+    const box = { x: 1, y: 2, width: 3, height: 4 };
+    expect(
+      windowAdapters.rect.toBounds(windowAdapters.rect.fromBounds(box)),
+    ).toEqual(box);
+    expect(registerWarWindow('acme')).toBe('acme-window');
+    expect(customElements.get('acme-window')).toBeTruthy();
+    const element = await mount({ x: '10', y: '10' });
+    windowTestUtils.drag(element, 5, 5);
+    expect(windowTestUtils.read(element)).toMatchObject({ x: 15, y: 15 });
+  });
+
+  it('leaves nothing registered after many cycles', () => {
+    const before = windows.getWindows().length;
+    for (let i = 0; i < 200; i++) {
+      const element = document.createElement('war-window');
+      document.body.append(element);
+      element.remove();
+    }
+    expect(windows.getWindows().length).toBe(before);
   });
 });

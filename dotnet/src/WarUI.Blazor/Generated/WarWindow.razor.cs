@@ -103,6 +103,10 @@ public partial class WarWindow : IAsyncDisposable
     [Parameter] public JsonElement? Unit { get; set; }
     [Parameter] public bool? PseudoLocale { get; set; }
     [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public double? RenderBudget { get; set; }
+    [Parameter] public bool? TestHooks { get; set; }
+    [Parameter] public bool? DiagnosticsPanel { get; set; }
     [Parameter] public JsonElement? OpenedAt { get; set; }
     [Parameter] public JsonElement? BeforeClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCreate { get; set; }
@@ -210,6 +214,9 @@ public partial class WarWindow : IAsyncDisposable
         ["time-zone"] = TimeZone,
         ["numbering-system"] = NumberingSystem,
         ["pseudo-locale"] = PseudoLocale,
+        ["render-budget"] = RenderBudget,
+        ["test-hooks"] = TestHooks,
+        ["diagnostics-panel"] = DiagnosticsPanel,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -335,6 +342,10 @@ public partial class WarWindow : IAsyncDisposable
             ["unit"] = Unit,
             ["pseudoLocale"] = PseudoLocale,
             ["writingMode"] = WritingMode,
+            ["clock"] = Clock,
+            ["renderBudget"] = RenderBudget,
+            ["testHooks"] = TestHooks,
+            ["diagnosticsPanel"] = DiagnosticsPanel,
             ["openedAt"] = OpenedAt,
             ["beforeClose"] = BeforeClose,
         });

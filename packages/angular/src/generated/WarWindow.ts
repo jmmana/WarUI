@@ -114,6 +114,10 @@ type NativeElement = HTMLElement & {
   unit?: '' | 'inch' | 'centimeter';
   pseudoLocale?: boolean;
   writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  clock?: () => Date;
+  renderBudget?: number;
+  testHooks?: boolean;
+  diagnosticsPanel?: boolean;
   openedAt?: Date | null;
   beforeClose?: (() => boolean | Promise<boolean>) | null;
 };
@@ -248,6 +252,10 @@ export class WarWindow {
   readonly writingMode = input<
     '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
   >();
+  readonly clock = input<() => Date>();
+  readonly renderBudget = input<number>();
+  readonly testHooks = input<boolean>();
+  readonly diagnosticsPanel = input<boolean>();
   readonly openedAt = input<Date | null>();
   readonly beforeClose = input<(() => boolean | Promise<boolean>) | null>();
   readonly create = output<CustomEvent<WarWindowLifecycleDetail>>();
@@ -455,6 +463,15 @@ export class WarWindow {
       if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
       const writingMode = this.writingMode();
       if (writingMode !== undefined) control.writingMode = writingMode;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const testHooks = this.testHooks();
+      if (testHooks !== undefined) control.testHooks = testHooks;
+      const diagnosticsPanel = this.diagnosticsPanel();
+      if (diagnosticsPanel !== undefined)
+        control.diagnosticsPanel = diagnosticsPanel;
       const openedAt = this.openedAt();
       if (openedAt !== undefined) control.openedAt = openedAt;
       const beforeClose = this.beforeClose();

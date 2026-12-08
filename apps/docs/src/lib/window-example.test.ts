@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
@@ -19,7 +19,11 @@ it.each(Object.values(modules).map((m) => [m.default.featureId, m.default]))(
       target,
       Object.fromEntries(example.controls.map((c) => [c.name, c.default])),
     );
-    expect(target.querySelector('war-window')).not.toBeNull();
+    // Framework demos mount asynchronously.
+    await vi.waitFor(
+      () => expect(target.querySelector('war-window')).not.toBeNull(),
+      { timeout: 10_000 },
+    );
     for (const button of target.querySelectorAll<HTMLButtonElement>(
       ':scope > div > div > button',
     ))

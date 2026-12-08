@@ -64,6 +64,7 @@ export class WarWindowTaskbar extends WarElement {
     switcher: { type: Boolean },
     sort: {},
     short: { type: Number },
+    maxEntries: { type: Number, attribute: 'max-entries' },
     shortcut: {},
   };
 
@@ -76,6 +77,10 @@ export class WarWindowTaskbar extends WarElement {
   declare sort: 'opened' | 'name';
   /** Longest title shown before it is abbreviated; 0 shows it whole. */
   declare short: number;
+
+  /** Entries drawn before the rest collapse into "+N"; 0 draws all. */
+  declare maxEntries: number;
+  private expanded = false;
 
   private abbreviate(text: string): string {
     if (!this.short) return text;
@@ -96,6 +101,7 @@ export class WarWindowTaskbar extends WarElement {
     this.shortcut = 'Backquote';
     this.sort = 'opened';
     this.short = 0;
+    this.maxEntries = 0;
   }
 
   override connectedCallback(): void {
@@ -160,10 +166,13 @@ export class WarWindowTaskbar extends WarElement {
       open.sort((a, b) => collator.compare(a.heading, b.heading));
     }
     const order = windows.order();
+    const limit =
+      this.maxEntries > 0 && !this.expanded ? this.maxEntries : open.length;
+    const hidden = open.length - Math.min(limit, open.length);
     return html`<nav aria-label=${this.i18n.message('windowTaskbar')}>
         <ul>
           <li><span part="count">${open.length}</span></li>
-          ${open.map(
+          ${open.slice(0, limit).map(
             (window, index) =>
               html`<li>
                 <button
@@ -188,6 +197,23 @@ export class WarWindowTaskbar extends WarElement {
                 </button>
               </li>`,
           )}
+          ${
+            hidden || this.expanded
+              ? html`<li>
+                  <button
+                    type="button"
+                    part="more"
+                    aria-expanded=${this.expanded ? 'true' : 'false'}
+                    @click=${() => {
+                      this.expanded = !this.expanded;
+                      this.requestUpdate();
+                    }}
+                  >
+                    ${hidden ? `+${hidden}` : '\u2212'}
+                  </button>
+                </li>`
+              : nothing
+          }
         </ul>
       </nav>
       ${

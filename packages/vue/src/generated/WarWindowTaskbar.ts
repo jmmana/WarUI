@@ -12,6 +12,7 @@ type NativeElement = HTMLElement & {
   shortcut?: string;
   sort?: 'opened' | 'name';
   short?: number;
+  maxEntries?: number;
 };
 
 export const WarWindowTaskbar = defineComponent({
@@ -22,6 +23,7 @@ export const WarWindowTaskbar = defineComponent({
     shortcut: String,
     sort: { type: null as unknown as PropType<'opened' | 'name'> },
     short: Number,
+    maxEntries: Number,
   },
   emits: {},
   setup(props, { attrs, slots }) {
@@ -34,6 +36,7 @@ export const WarWindowTaskbar = defineComponent({
         if (props.shortcut !== undefined) node.shortcut = props.shortcut;
         if (props.sort !== undefined) node.sort = props.sort;
         if (props.short !== undefined) node.short = props.short;
+        if (props.maxEntries !== undefined) node.maxEntries = props.maxEntries;
       },
       { flush: 'post' },
     );

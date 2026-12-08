@@ -14,21 +14,23 @@ type NativeElement = HTMLElement & {
   shortcut?: string;
   sort?: 'opened' | 'name';
   short?: number;
+  maxEntries?: number;
 };
 
 export interface WarWindowTaskbarProps extends Omit<
   HTMLAttributes<HTMLElement>,
-  'switcher' | 'shortcut' | 'sort' | 'short'
+  'switcher' | 'shortcut' | 'sort' | 'short' | 'maxEntries'
 > {
   switcher?: boolean;
   shortcut?: string;
   sort?: 'opened' | 'name';
   short?: number;
+  maxEntries?: number;
 }
 
 export const WarWindowTaskbar = forwardRef<HTMLElement, WarWindowTaskbarProps>(
   function WarWindowTaskbar(
-    { switcher, shortcut, sort, short, ...attributes },
+    { switcher, shortcut, sort, short, maxEntries, ...attributes },
     ref,
   ) {
     const element = useRef<NativeElement>(null);
@@ -41,6 +43,7 @@ export const WarWindowTaskbar = forwardRef<HTMLElement, WarWindowTaskbarProps>(
       if (shortcut !== undefined) node.shortcut = shortcut;
       if (sort !== undefined) node.sort = sort;
       if (short !== undefined) node.short = short;
+      if (maxEntries !== undefined) node.maxEntries = maxEntries;
     });
 
     return createElement('war-window-taskbar', { ...attributes, ref: element });

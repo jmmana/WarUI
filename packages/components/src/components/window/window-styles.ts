@@ -423,6 +423,9 @@ export const windowStyles = css`
   :host([motion='reduce']) * {
     transition: none !important;
   }
+  :host([data-narrow]) .subtitle {
+    display: none;
+  }
   @media (prefers-reduced-motion: reduce) {
     :host([data-animating]) {
       transition: none;

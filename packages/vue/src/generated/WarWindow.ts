@@ -112,6 +112,10 @@ type NativeElement = HTMLElement & {
   unit?: '' | 'inch' | 'centimeter';
   pseudoLocale?: boolean;
   writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  clock?: () => Date;
+  renderBudget?: number;
+  testHooks?: boolean;
+  diagnosticsPanel?: boolean;
   openedAt?: Date | null;
   beforeClose?: (() => boolean | Promise<boolean>) | null;
 };
@@ -232,6 +236,10 @@ export const WarWindow = defineComponent({
         '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
       >,
     },
+    clock: { type: null as unknown as PropType<() => Date> },
+    renderBudget: Number,
+    testHooks: { type: Boolean, default: undefined },
+    diagnosticsPanel: { type: Boolean, default: undefined },
     openedAt: { type: null as unknown as PropType<Date | null> },
     beforeClose: {
       type: null as unknown as PropType<
@@ -402,6 +410,12 @@ export const WarWindow = defineComponent({
           node.pseudoLocale = props.pseudoLocale;
         if (props.writingMode !== undefined)
           node.writingMode = props.writingMode;
+        if (props.clock !== undefined) node.clock = props.clock;
+        if (props.renderBudget !== undefined)
+          node.renderBudget = props.renderBudget;
+        if (props.testHooks !== undefined) node.testHooks = props.testHooks;
+        if (props.diagnosticsPanel !== undefined)
+          node.diagnosticsPanel = props.diagnosticsPanel;
         if (props.openedAt !== undefined) node.openedAt = props.openedAt;
         if (props.beforeClose !== undefined)
           node.beforeClose = props.beforeClose;

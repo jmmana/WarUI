@@ -261,6 +261,10 @@ export class WarWindow extends WarElement {
     unit: {},
     pseudoLocale: { type: Boolean, attribute: 'pseudo-locale' },
     writingMode: { attribute: 'writing-mode' },
+    clock: { attribute: false },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    testHooks: { type: Boolean, attribute: 'test-hooks' },
+    diagnosticsPanel: { type: Boolean, attribute: 'diagnostics-panel' },
   };
 
   declare open: boolean;
@@ -375,6 +379,22 @@ export class WarWindow extends WarElement {
   /** Lengthens and brackets built-in strings to find layout problems. */
   declare pseudoLocale: boolean;
   declare writingMode: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  /** Time source; replace it for repeatable output. */
+  declare clock: () => Date;
+  /** Milliseconds a render may take before a diagnostic warning. */
+  declare renderBudget: number;
+  /** Adds `data-testid` to parts and keeps `eventLog`. */
+  declare testHooks: boolean;
+  declare diagnosticsPanel: boolean;
+  /** The last 50 events, kept only with `testHooks`. */
+  readonly eventLog: { type: string; detail: unknown }[] = [];
+  private renders = 0;
+  private renderStart = 0;
+  private renderTime = 0;
+  private slowRenders = 0;
+  private everShown = false;
+  private held: (() => void) | null = null;
+  private holding = false;
   /** When the window was last opened. */
   openedAt: Date | null = null;
   /** Async close guard; resolving `false` keeps the window open. */
@@ -502,6 +522,58 @@ export class WarWindow extends WarElement {
     this.unit = '';
     this.pseudoLocale = false;
     this.writingMode = '';
+    this.clock = () => new Date();
+    this.renderBudget = 16;
+    this.testHooks = false;
+    this.diagnosticsPanel = false;
+  }
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    if (this.testHooks) {
+      this.eventLog.push({ type: `war-${name}`, detail });
+      if (this.eventLog.length > 50) this.eventLog.shift();
+    }
+    return super.emit(name, detail, options);
+  }
+
+  /** Stops rendering until `releaseUpdates()`; changes are kept. */
+  holdUpdates(): void {
+    this.holding = true;
+  }
+
+  releaseUpdates(): void {
+    this.holding = false;
+    this.held?.();
+    this.held = null;
+  }
+
+  protected override async scheduleUpdate(): Promise<void> {
+    if (this.holding)
+      await new Promise<void>((resolve) => (this.held = resolve));
+    super.scheduleUpdate();
+  }
+
+  /** Local timings and warnings; nothing leaves the page. */
+  diagnostics(): {
+    renders: number;
+    averageRenderMs: number;
+    slowRenders: number;
+    renderBudget: number;
+    openWindows: number;
+  } {
+    return {
+      renders: this.renders,
+      averageRenderMs: this.renders
+        ? Math.round((this.renderTime / this.renders) * 100) / 100
+        : 0,
+      slowRenders: this.slowRenders,
+      renderBudget: this.renderBudget,
+      openWindows: windows.getWindows(true).length,
+    };
   }
 
   override connectedCallback(): void {
@@ -897,6 +969,7 @@ export class WarWindow extends WarElement {
     this.style.top = `${box.y}px`;
     this.style.width = `${box.width}px`;
     this.style.height = this.collapsed ? 'auto' : `${box.height}px`;
+    this.toggleAttribute('data-narrow', box.width < 240);
   }
 
   async show(cause: WarWindowCause = 'programmatic'): Promise<boolean> {
@@ -1157,7 +1230,8 @@ export class WarWindow extends WarElement {
   private present(cause: WarWindowCause): void {
     this.shown = true;
     this.open = true;
-    this.openedAt = new Date();
+    this.openedAt = this.clock();
+    this.everShown = true;
     this.returnFocus = this.ownerDocument.activeElement as HTMLElement | null;
     this.bounds ??= this.initialBounds();
     this.setAttribute('data-shown', '');
@@ -1817,11 +1891,16 @@ export class WarWindow extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    this.renderStart = performance.now();
     if (changed.has('windowState') && this.windowState !== this.appliedState)
       this.syncState('programmatic');
   }
 
   protected override updated(changed: PropertyValues): void {
+    const took = performance.now() - this.renderStart;
+    this.renders += 1;
+    this.renderTime += took;
+    if (took > this.renderBudget) this.slowRenders += 1;
     this.syncLocale();
     if (changed.has('writingMode')) this.style.writingMode = this.writingMode;
     if (changed.has('opacity') || changed.has('backgroundBlur')) {
@@ -2001,6 +2080,10 @@ export class WarWindow extends WarElement {
   }
 
   override render() {
+    // Windows never opened create no chrome, so hundreds of them stay cheap.
+    if (!this.everShown) return nothing;
+    const id = (part: string) =>
+      this.testHooks ? `war-window-${part}` : nothing;
     const name = this.label || this.heading || this.text('windowLabel');
     return html`${
         this.modal
@@ -2010,6 +2093,7 @@ export class WarWindow extends WarElement {
       <div
         class="frame"
         part="frame"
+        data-testid=${id('frame')}
         role="dialog"
         tabindex="-1"
         aria-label=${name}
@@ -2019,6 +2103,7 @@ export class WarWindow extends WarElement {
       >
         <header
           part="header"
+          data-testid=${id('header')}
           tabindex=${this.keyboardMove || this.mode ? '0' : nothing}
           @dblclick=${(event: Event) => {
             if (
@@ -2089,7 +2174,13 @@ export class WarWindow extends WarElement {
               </div>`
             : nothing
         }
-        <div class="body" part="body" role="group" aria-label=${name}>
+        <div
+          class="body"
+          part="body"
+          data-testid=${id('body')}
+          role="group"
+          aria-label=${name}
+        >
           ${
             this.busy
               ? html`<div class="busy" part="busy" role="status">
@@ -2176,6 +2267,12 @@ export class WarWindow extends WarElement {
       <div class="sr" role="status" aria-live="polite">
         ${this.announcement}
       </div>
+      ${
+        this.diagnosticsPanel
+          ? html`<pre part="diagnostics" class="alt">
+${JSON.stringify(this.diagnostics())}</pre>`
+          : nothing
+      }
       ${this.overlay()}`;
   }
 }

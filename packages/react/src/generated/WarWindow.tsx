@@ -114,6 +114,10 @@ type NativeElement = HTMLElement & {
   unit?: '' | 'inch' | 'centimeter';
   pseudoLocale?: boolean;
   writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  clock?: () => Date;
+  renderBudget?: number;
+  testHooks?: boolean;
+  diagnosticsPanel?: boolean;
   openedAt?: Date | null;
   beforeClose?: (() => boolean | Promise<boolean>) | null;
 };
@@ -206,6 +210,10 @@ export interface WarWindowProps extends Omit<
   | 'unit'
   | 'pseudoLocale'
   | 'writingMode'
+  | 'clock'
+  | 'renderBudget'
+  | 'testHooks'
+  | 'diagnosticsPanel'
   | 'openedAt'
   | 'beforeClose'
   | 'onCreate'
@@ -318,6 +326,10 @@ export interface WarWindowProps extends Omit<
   unit?: '' | 'inch' | 'centimeter';
   pseudoLocale?: boolean;
   writingMode?: '' | 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  clock?: () => Date;
+  renderBudget?: number;
+  testHooks?: boolean;
+  diagnosticsPanel?: boolean;
   openedAt?: Date | null;
   beforeClose?: (() => boolean | Promise<boolean>) | null;
   onCreate?: (event: CustomEvent<WarWindowLifecycleDetail>) => void;
@@ -434,6 +446,10 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
       unit,
       pseudoLocale,
       writingMode,
+      clock,
+      renderBudget,
+      testHooks,
+      diagnosticsPanel,
       openedAt,
       beforeClose,
       onCreate,
@@ -555,6 +571,11 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
       if (unit !== undefined) node.unit = unit;
       if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
       if (writingMode !== undefined) node.writingMode = writingMode;
+      if (clock !== undefined) node.clock = clock;
+      if (renderBudget !== undefined) node.renderBudget = renderBudget;
+      if (testHooks !== undefined) node.testHooks = testHooks;
+      if (diagnosticsPanel !== undefined)
+        node.diagnosticsPanel = diagnosticsPanel;
       if (openedAt !== undefined) node.openedAt = openedAt;
       if (beforeClose !== undefined) node.beforeClose = beforeClose;
       const handleonCreate = (event: Event) => {

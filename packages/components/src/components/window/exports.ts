@@ -62,3 +62,11 @@ export {
   type WarWindowPalette,
   type WarWindowTheme,
 } from './window-theme.js';
+export {
+  registerWarWindow,
+  windowAdapters,
+  windowReferenceStates,
+  windowTestUtils,
+  type WarWindowAdapter,
+  type WarWindowRect,
+} from './window-tools.js';
