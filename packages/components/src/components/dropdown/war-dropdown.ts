@@ -327,7 +327,8 @@ export class WarDropdown extends WarPopover {
   }
 
   protected get source(): readonly WarDropdownItem[] {
-    return this.loaded_ ?? this.items ?? [];
+    // Malformed entries are skipped rather than allowed to break rendering.
+    return (this.loaded_ ?? this.items ?? []).filter((item) => !!item?.id);
   }
 
   override connectedCallback(): void {

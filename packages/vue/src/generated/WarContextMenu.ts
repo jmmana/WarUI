@@ -35,6 +35,7 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  items?: readonly WarPopoverItem[] | undefined;
   targets?: string;
   contextItems?:
     ((context: unknown) => readonly WarContextMenuItem[]) | undefined;
@@ -45,7 +46,6 @@ type NativeElement = HTMLElement & {
   selectionCount?: number;
   stagger?: number;
   lastCommand?: string;
-  items?: readonly WarPopoverItem[] | undefined;
   placeholder?: string;
   selectable?: boolean;
   multiple?: boolean;
@@ -219,6 +219,9 @@ export const WarContextMenu = defineComponent({
   name: 'WarContextMenu',
   inheritAttrs: false,
   props: {
+    items: {
+      type: null as unknown as PropType<readonly WarPopoverItem[] | undefined>,
+    },
     targets: String,
     contextItems: {
       type: null as unknown as PropType<
@@ -232,9 +235,6 @@ export const WarContextMenu = defineComponent({
     selectionCount: Number,
     stagger: Number,
     lastCommand: String,
-    items: {
-      type: null as unknown as PropType<readonly WarPopoverItem[] | undefined>,
-    },
     placeholder: String,
     selectable: { type: Boolean, default: undefined },
     multiple: { type: Boolean, default: undefined },
@@ -539,6 +539,7 @@ export const WarContextMenu = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.items !== undefined) node.items = props.items;
         if (props.targets !== undefined) node.targets = props.targets;
         if (props.contextItems !== undefined)
           node.contextItems = props.contextItems;
@@ -554,7 +555,6 @@ export const WarContextMenu = defineComponent({
         if (props.stagger !== undefined) node.stagger = props.stagger;
         if (props.lastCommand !== undefined)
           node.lastCommand = props.lastCommand;
-        if (props.items !== undefined) node.items = props.items;
         if (props.placeholder !== undefined)
           node.placeholder = props.placeholder;
         if (props.selectable !== undefined) node.selectable = props.selectable;

@@ -40,6 +40,7 @@ import type {
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
+  items?: readonly WarPopoverItem[] | undefined;
   targets?: string;
   contextItems?:
     ((context: unknown) => readonly WarContextMenuItem[]) | undefined;
@@ -50,7 +51,6 @@ type NativeElement = HTMLElement & {
   selectionCount?: number;
   stagger?: number;
   lastCommand?: string;
-  items?: readonly WarPopoverItem[] | undefined;
   placeholder?: string;
   selectable?: boolean;
   multiple?: boolean;
@@ -267,6 +267,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarContextMenu implements ControlValueAccessor {
+  readonly items = input<readonly WarPopoverItem[] | undefined>();
   readonly targets = input<string>();
   readonly contextItems = input<
     ((context: unknown) => readonly WarContextMenuItem[]) | undefined
@@ -278,7 +279,6 @@ export class WarContextMenu implements ControlValueAccessor {
   readonly selectionCount = input<number>();
   readonly stagger = input<number>();
   readonly lastCommand = input<string>();
-  readonly items = input<readonly WarPopoverItem[] | undefined>();
   readonly placeholder = input<string>();
   readonly selectable = input<boolean>();
   readonly multiple = input<boolean>();
@@ -491,6 +491,8 @@ export class WarContextMenu implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const items = this.items();
+      if (items !== undefined) control.items = items;
       const targets = this.targets();
       if (targets !== undefined) control.targets = targets;
       const contextItems = this.contextItems();
@@ -510,8 +512,6 @@ export class WarContextMenu implements ControlValueAccessor {
       if (stagger !== undefined) control.stagger = stagger;
       const lastCommand = this.lastCommand();
       if (lastCommand !== undefined) control.lastCommand = lastCommand;
-      const items = this.items();
-      if (items !== undefined) control.items = items;
       const placeholder = this.placeholder();
       if (placeholder !== undefined) control.placeholder = placeholder;
       const selectable = this.selectable();

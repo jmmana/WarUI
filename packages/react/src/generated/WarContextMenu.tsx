@@ -37,6 +37,7 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  items?: readonly WarPopoverItem[] | undefined;
   targets?: string;
   contextItems?:
     ((context: unknown) => readonly WarContextMenuItem[]) | undefined;
@@ -47,7 +48,6 @@ type NativeElement = HTMLElement & {
   selectionCount?: number;
   stagger?: number;
   lastCommand?: string;
-  items?: readonly WarPopoverItem[] | undefined;
   placeholder?: string;
   selectable?: boolean;
   multiple?: boolean;
@@ -219,6 +219,7 @@ type NativeElement = HTMLElement & {
 
 export interface WarContextMenuProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'items'
   | 'targets'
   | 'contextItems'
   | 'contextData'
@@ -228,7 +229,6 @@ export interface WarContextMenuProps extends Omit<
   | 'selectionCount'
   | 'stagger'
   | 'lastCommand'
-  | 'items'
   | 'placeholder'
   | 'selectable'
   | 'multiple'
@@ -408,6 +408,7 @@ export interface WarContextMenuProps extends Omit<
   | 'onError'
   | 'onAnnounce'
 > {
+  items?: readonly WarPopoverItem[] | undefined;
   targets?: string;
   contextItems?:
     ((context: unknown) => readonly WarContextMenuItem[]) | undefined;
@@ -418,7 +419,6 @@ export interface WarContextMenuProps extends Omit<
   selectionCount?: number;
   stagger?: number;
   lastCommand?: string;
-  items?: readonly WarPopoverItem[] | undefined;
   placeholder?: string;
   selectable?: boolean;
   multiple?: boolean;
@@ -615,6 +615,7 @@ export interface WarContextMenuProps extends Omit<
 export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
   function WarContextMenu(
     {
+      items,
       targets,
       contextItems,
       contextData,
@@ -624,7 +625,6 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
       selectionCount,
       stagger,
       lastCommand,
-      items,
       placeholder,
       selectable,
       multiple,
@@ -813,6 +813,7 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (items !== undefined) node.items = items;
       if (targets !== undefined) node.targets = targets;
       if (contextItems !== undefined) node.contextItems = contextItems;
       if (contextData !== undefined) node.contextData = contextData;
@@ -823,7 +824,6 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
       if (selectionCount !== undefined) node.selectionCount = selectionCount;
       if (stagger !== undefined) node.stagger = stagger;
       if (lastCommand !== undefined) node.lastCommand = lastCommand;
-      if (items !== undefined) node.items = items;
       if (placeholder !== undefined) node.placeholder = placeholder;
       if (selectable !== undefined) node.selectable = selectable;
       if (multiple !== undefined) node.multiple = multiple;

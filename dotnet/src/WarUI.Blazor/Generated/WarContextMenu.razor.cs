@@ -30,6 +30,7 @@ public partial class WarContextMenu : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? Items { get; set; }
     [Parameter] public string? Targets { get; set; }
     [Parameter] public JsonElement? ContextItems { get; set; }
     [Parameter] public JsonElement? ContextData { get; set; }
@@ -39,7 +40,6 @@ public partial class WarContextMenu : IAsyncDisposable
     [Parameter] public double? SelectionCount { get; set; }
     [Parameter] public double? Stagger { get; set; }
     [Parameter] public string? LastCommand { get; set; }
-    [Parameter] public JsonElement? Items { get; set; }
     [Parameter] public string? Placeholder { get; set; }
     [Parameter] public bool? Selectable { get; set; }
     [Parameter] public bool? Multiple { get; set; }
@@ -389,6 +389,7 @@ public partial class WarContextMenu : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["items"] = Items,
             ["targets"] = Targets,
             ["contextItems"] = ContextItems,
             ["contextData"] = ContextData,
@@ -398,7 +399,6 @@ public partial class WarContextMenu : IAsyncDisposable
             ["selectionCount"] = SelectionCount,
             ["stagger"] = Stagger,
             ["lastCommand"] = LastCommand,
-            ["items"] = Items,
             ["placeholder"] = Placeholder,
             ["selectable"] = Selectable,
             ["multiple"] = Multiple,

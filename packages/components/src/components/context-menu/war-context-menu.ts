@@ -111,6 +111,7 @@ export class WarContextMenu extends WarDropdown {
     `,
   ];
 
+  declare items: readonly WarContextMenuItem[] | undefined;
   /** CSS selector of elements anywhere in the page that open this menu. */
   declare targets: string;
   /** Builds the items for what was right-clicked. */
@@ -299,11 +300,10 @@ export class WarContextMenu extends WarDropdown {
       void this.hide('select');
       return;
     }
-    const found = (
+    const found: WarContextMenuItem | undefined =
       typeof item === 'string'
         ? this.visibleItems().find((i) => i.id === id)
-        : item
-    ) as WarContextMenuItem | undefined;
+        : item;
     if (!found) return;
     if (!found.disabled && !found.children && !found.load) {
       if (!this.fire('before-select', { id }, true)) return;
@@ -357,7 +357,7 @@ export class WarContextMenu extends WarDropdown {
       }
       return undefined;
     };
-    const item = find(this.source as readonly WarContextMenuItem[]);
+    const item = find(this.source);
     if (item?.load && !item.children?.length) {
       if (this.loadingChildren.has(id)) return;
       this.loadingChildren.add(id);
