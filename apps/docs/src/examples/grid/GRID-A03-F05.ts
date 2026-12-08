@@ -144,6 +144,10 @@ export default {
         latency = Number(value);
       },
     );
-    random = demo.toggle('Randomise latency (300-2000 ms)', false, () => undefined);
+    random = demo.toggle(
+      'Randomise latency (300-2000 ms)',
+      false,
+      () => undefined,
+    );
   },
 } satisfies Example;

@@ -1,6 +1,11 @@
 import type { Example } from '../../lib/examples.js';
 import { mountGridDemo } from './_demo/index.js';
-import { createDemoBridges, createDemoKit, createStateGrid, type FilterModelHolder } from './_demo/state-demo.js';
+import {
+  createDemoBridges,
+  createDemoKit,
+  createStateGrid,
+  type FilterModelHolder,
+} from './_demo/state-demo.js';
 
 const source = `kit.setState({ pagination: { pageIndex: 99, pageSize: 25 } }); // clamped to the last page`;
 
@@ -14,8 +19,16 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'setState', description: 'Clamps pageIndex to the last valid page.' },
-    { kind: 'Function', name: 'getState', description: 'include viewport for the scroll anchor.' },
+    {
+      kind: 'Function',
+      name: 'setState',
+      description: 'Clamps pageIndex to the last valid page.',
+    },
+    {
+      kind: 'Function',
+      name: 'getState',
+      description: 'include viewport for the scroll anchor.',
+    },
   ],
   sources: {
     html: source,
@@ -34,10 +47,34 @@ export default {
     void kit;
     const json = demo.code('Pagination and scroll');
     const result = demo.output('Pagination result', '', 'Pagination');
-    const show = () => { const s = kit.getState({ include: ['pagination', 'viewport'] }); json.textContent = JSON.stringify({ pagination: s.pagination, scroll: s.viewport }, null, 1); };
+    const show = () => {
+      const s = kit.getState({ include: ['pagination', 'viewport'] });
+      json.textContent = JSON.stringify(
+        { pagination: s.pagination, scroll: s.viewport },
+        null,
+        1,
+      );
+    };
     let size = 25;
-    demo.select('Page size', [['25', '25'], ['50', '50'], ['100', '100']], (v) => { size = Number(v); });
-    demo.button('Go to page 99', () => { const r = kit.setState({ pagination: { pageIndex: 99, pageSize: size } }, { include: ['pagination'] }); result.value = r.issues.map((i) => i.code).join(',') || 'No issues'; show(); });
+    demo.select(
+      'Page size',
+      [
+        ['25', '25'],
+        ['50', '50'],
+        ['100', '100'],
+      ],
+      (v) => {
+        size = Number(v);
+      },
+    );
+    demo.button('Go to page 99', () => {
+      const r = kit.setState(
+        { pagination: { pageIndex: 99, pageSize: size } },
+        { include: ['pagination'] },
+      );
+      result.value = r.issues.map((i) => i.code).join(',') || 'No issues';
+      show();
+    });
     demo.button('Capture scroll anchor', show);
     show();
   },

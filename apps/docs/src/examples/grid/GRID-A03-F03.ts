@@ -86,19 +86,21 @@ export default {
       ),
     );
     demo.button('Clear all rows', () => grid.setRows([]));
-    const message = demo.input('No-rows message', { type: 'text', value: 'No rows to show' }, (text) => {
-      overlay.setOverlayNoRowsText(text);
-      show();
-    });
+    const message = demo.input(
+      'No-rows message',
+      { type: 'text', value: 'No rows to show' },
+      (text) => {
+        overlay.setOverlayNoRowsText(text);
+        show();
+      },
+    );
     message.value = 'No rows to show';
     demo.toggle('suppressNoRowsOverlay', false, (on) => {
       overlay.setSuppressNoRowsOverlay(on);
       show();
     });
     demo.input('Quick filter', { type: 'text' }, (text) => {
-      grid.setPipeline(
-        text ? { filterText: { columnId: 'name', text } } : {},
-      );
+      grid.setPipeline(text ? { filterText: { columnId: 'name', text } } : {});
       show();
     });
     show();

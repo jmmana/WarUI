@@ -6,6 +6,7 @@ import type {
   WarGridCellEditDetail,
   WarGridColumn,
   WarGridConfig,
+  WarGridContextMenu,
   WarGridDetailOptions,
   WarGridErrorDetail,
   WarGridFilterChangeDetail,
@@ -14,14 +15,19 @@ import type {
   WarGridGroupChangeDetail,
   WarGridGroupExpandChangeDetail,
   WarGridGroupingOptions,
+  WarGridHeaderMenu,
   WarGridOptions,
   WarGridPageChangeDetail,
   WarGridPaginationOptions,
   WarGridRow,
   WarGridSelectionChangeDetail,
   WarGridSortChangeDetail,
+  WarGridStatusBarOptions,
+  WarGridToolbarOptions,
   WarGridTreeExpandChangeDetail,
   WarGridTreeOptions,
+  WarGridValidationIssue,
+  WarGridValidationOptions,
   WarGridViewOptions,
 } from '@warlockcode/warui';
 import {
@@ -52,6 +58,11 @@ type NativeElement = HTMLElement & {
   grouping?: WarGridGroupingOptions | undefined;
   treeData?: WarGridTreeOptions | undefined;
   detail?: WarGridDetailOptions | undefined;
+  validation?: WarGridValidationOptions | undefined;
+  toolbar?: WarGridToolbarOptions | undefined;
+  statusBar?: boolean | WarGridStatusBarOptions | undefined;
+  headerMenu?: WarGridHeaderMenu | undefined;
+  contextMenu?: WarGridContextMenu | undefined;
   label?: string | undefined;
   theme?: string | undefined;
 };
@@ -99,6 +110,23 @@ export const WarGrid = defineComponent({
     detail: {
       type: null as unknown as PropType<WarGridDetailOptions | undefined>,
     },
+    validation: {
+      type: null as unknown as PropType<WarGridValidationOptions | undefined>,
+    },
+    toolbar: {
+      type: null as unknown as PropType<WarGridToolbarOptions | undefined>,
+    },
+    statusBar: {
+      type: null as unknown as PropType<
+        boolean | WarGridStatusBarOptions | undefined
+      >,
+    },
+    headerMenu: {
+      type: null as unknown as PropType<WarGridHeaderMenu | undefined>,
+    },
+    contextMenu: {
+      type: null as unknown as PropType<WarGridContextMenu | undefined>,
+    },
     label: { type: null as unknown as PropType<string | undefined> },
     theme: { type: null as unknown as PropType<string | undefined> },
   },
@@ -124,6 +152,9 @@ export const WarGrid = defineComponent({
     ) => event instanceof CustomEvent,
     'tree-expand-change': (event: CustomEvent<WarGridTreeExpandChangeDetail>) =>
       event instanceof CustomEvent,
+    'validation-change': (
+      event: CustomEvent<{ issues: readonly WarGridValidationIssue[] }>,
+    ) => event instanceof CustomEvent,
     error: (event: CustomEvent<WarGridErrorDetail>) =>
       event instanceof CustomEvent,
   },
@@ -157,6 +188,12 @@ export const WarGrid = defineComponent({
         if (props.grouping !== undefined) node.grouping = props.grouping;
         if (props.treeData !== undefined) node.treeData = props.treeData;
         if (props.detail !== undefined) node.detail = props.detail;
+        if (props.validation !== undefined) node.validation = props.validation;
+        if (props.toolbar !== undefined) node.toolbar = props.toolbar;
+        if (props.statusBar !== undefined) node.statusBar = props.statusBar;
+        if (props.headerMenu !== undefined) node.headerMenu = props.headerMenu;
+        if (props.contextMenu !== undefined)
+          node.contextMenu = props.contextMenu;
         if (props.label !== undefined) node.label = props.label;
         if (props.theme !== undefined) node.theme = props.theme;
       },
@@ -214,6 +251,11 @@ export const WarGrid = defineComponent({
             event: CustomEvent<WarGridTreeExpandChangeDetail>,
           ) => {
             emit('tree-expand-change', event);
+          },
+          'on:war-validation-change': (
+            event: CustomEvent<{ issues: readonly WarGridValidationIssue[] }>,
+          ) => {
+            emit('validation-change', event);
           },
           'on:war-error': (event: CustomEvent<WarGridErrorDetail>) => {
             emit('error', event);

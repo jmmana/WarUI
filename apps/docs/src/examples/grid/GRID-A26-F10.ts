@@ -1,6 +1,13 @@
-import { applyCellTypes, createCellTypeRegistry } from '@warlockcode/warui-core';
+import {
+  applyCellTypes,
+  createCellTypeRegistry,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { createPeopleGrid, mountGridDemo, mountGridView } from './_demo/index.js';
+import {
+  createPeopleGrid,
+  mountGridDemo,
+  mountGridView,
+} from './_demo/index.js';
 
 const source = `const page = createCellTypeRegistry();
 page.registerCellType("money", { formatter: (v) => "$" + v });
@@ -16,8 +23,17 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'createCellTypeRegistry', description: 'Registry with a parent page-level registry and text fallback.' },
-    { kind: 'Function', name: 'applyCellTypes', description: 'Adds formatter and comparator from the cell type.' },
+    {
+      kind: 'Function',
+      name: 'createCellTypeRegistry',
+      description:
+        'Registry with a parent page-level registry and text fallback.',
+    },
+    {
+      kind: 'Function',
+      name: 'applyCellTypes',
+      description: 'Adds formatter and comparator from the cell type.',
+    },
   ],
   sources: {
     html: source,
@@ -28,21 +44,48 @@ export default {
   },
   render(target) {
     const grid = createPeopleGrid(500);
-    const demo = mountGridDemo(target, { grid, label: 'First grid', height: 260 });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'First grid',
+      height: 260,
+    });
     const second = createPeopleGrid(500);
-    mountGridView(demo.box('Second grid'), second, { label: 'Second grid', height: 220 });
+    mountGridView(demo.box('Second grid'), second, {
+      label: 'Second grid',
+      height: 220,
+    });
     void second;
     const warnings = demo.log('Registry warnings');
     const page = createCellTypeRegistry(undefined, (m) => warnings.add(m));
-    page.registerCellType('money', { formatter: (v) => `$${String(v as number)}` });
+    page.registerCellType('money', {
+      formatter: (v) => `$${String(v as number)}`,
+    });
     const first = createCellTypeRegistry(page, (m) => warnings.add(m));
     const other = createCellTypeRegistry(page, (m) => warnings.add(m));
     const a = demo.output('First grid formats 1234', '', 'Cell types');
     const b = demo.output('Second grid formats 1234', '', 'Cell types');
-    const show = () => { a.value = first.resolve('money').formatter?.(1234) ?? ''; b.value = other.resolve('money').formatter?.(1234) ?? ''; };
-    demo.button('Override money in first grid', () => { first.registerCellType('money', { formatter: (v) => `EUR ${String(v as number)}` }); show(); });
-    demo.button('Use unknown type', () => { first.resolve('fancy'); });
-    demo.button('Preview typed column', () => { warnings.add(JSON.stringify(applyCellTypes([{ id: 'balance', cellType: 'money' }], other).map((c) => typeof (c as { valueFormatter?: unknown }).valueFormatter))); });
+    const show = () => {
+      a.value = first.resolve('money').formatter?.(1234) ?? '';
+      b.value = other.resolve('money').formatter?.(1234) ?? '';
+    };
+    demo.button('Override money in first grid', () => {
+      first.registerCellType('money', {
+        formatter: (v) => `EUR ${String(v as number)}`,
+      });
+      show();
+    });
+    demo.button('Use unknown type', () => {
+      first.resolve('fancy');
+    });
+    demo.button('Preview typed column', () => {
+      warnings.add(
+        JSON.stringify(
+          applyCellTypes([{ id: 'balance', cellType: 'money' }], other).map(
+            (c) => typeof (c as { valueFormatter?: unknown }).valueFormatter,
+          ),
+        ),
+      );
+    });
     show();
   },
 } satisfies Example;

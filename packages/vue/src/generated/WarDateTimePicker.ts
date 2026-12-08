@@ -11,9 +11,11 @@ import type {
   WarDateTimePickerRange,
   WarDateTimePickerRangeValidator,
   WarDateTimePickerReversePolicy,
+  WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
+  WarDateTimePickerYearRange,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -254,6 +256,18 @@ type NativeElement = HTMLElement & {
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
+  numberOfMonths?: number | undefined;
+  panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
+  responsiveBreakpoint?: number | undefined;
+  panelGap?: number | undefined;
+  navigationStep?: number | undefined;
+  pagedNavigation?: boolean | undefined;
+  showFastJump?: boolean | undefined;
+  fastJumpStep?: number | undefined;
+  monthDropdown?: boolean | undefined;
+  yearDropdown?: boolean | undefined;
+  yearRange?: WarDateTimePickerYearRange | undefined;
+  yearOrder?: 'asc' | 'desc' | undefined;
   rangeSummary?: boolean | undefined;
   rangeValidator?: WarDateTimePickerRangeValidator | undefined;
   rangeTimes?: boolean | undefined;
@@ -277,7 +291,20 @@ type NativeElement = HTMLElement & {
   shortcutHelp?: boolean | undefined;
   showTodayButton?: boolean | undefined;
   showClearButton?: boolean | undefined;
-  selection?: 'single' | 'range' | undefined;
+  selection?: WarDateTimePickerSelection | undefined;
+  selectedDates?: string[] | undefined;
+  defaultSelectedDates?: string[] | undefined;
+  selectionOrder?: 'chronological' | 'pick-order' | undefined;
+  maxSelections?: number | undefined;
+  minSelections?: number | undefined;
+  maxSelectionsBehavior?: 'block' | 'replace-oldest' | undefined;
+  allowDeselect?: boolean | undefined;
+  modifierSelection?: boolean | undefined;
+  allowModifierUpgrade?: boolean | undefined;
+  modifierPlatform?: 'mac' | 'other' | undefined;
+  multiSerialization?: 'repeated' | 'joined' | undefined;
+  multiSeparator?: string | undefined;
+  sortOnSubmit?: boolean | undefined;
   rangeValue?: WarDateTimePickerRange | undefined;
   defaultRangeValue?: WarDateTimePickerRange | undefined;
   rangeSeparator?: string | undefined;
@@ -784,6 +811,28 @@ export const WarDateTimePicker = defineComponent({
     showRangeEnds: { type: null as unknown as PropType<boolean | undefined> },
     noSameDay: { type: null as unknown as PropType<boolean | undefined> },
     rangeMonths: { type: null as unknown as PropType<number | undefined> },
+    numberOfMonths: { type: null as unknown as PropType<number | undefined> },
+    panelOrientation: {
+      type: null as unknown as PropType<
+        'horizontal' | 'vertical' | 'auto' | undefined
+      >,
+    },
+    responsiveBreakpoint: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    panelGap: { type: null as unknown as PropType<number | undefined> },
+    navigationStep: { type: null as unknown as PropType<number | undefined> },
+    pagedNavigation: { type: null as unknown as PropType<boolean | undefined> },
+    showFastJump: { type: null as unknown as PropType<boolean | undefined> },
+    fastJumpStep: { type: null as unknown as PropType<number | undefined> },
+    monthDropdown: { type: null as unknown as PropType<boolean | undefined> },
+    yearDropdown: { type: null as unknown as PropType<boolean | undefined> },
+    yearRange: {
+      type: null as unknown as PropType<WarDateTimePickerYearRange | undefined>,
+    },
+    yearOrder: {
+      type: null as unknown as PropType<'asc' | 'desc' | undefined>,
+    },
     rangeSummary: { type: null as unknown as PropType<boolean | undefined> },
     rangeValidator: {
       type: null as unknown as PropType<
@@ -850,8 +899,37 @@ export const WarDateTimePicker = defineComponent({
     showTodayButton: { type: null as unknown as PropType<boolean | undefined> },
     showClearButton: { type: null as unknown as PropType<boolean | undefined> },
     selection: {
-      type: null as unknown as PropType<'single' | 'range' | undefined>,
+      type: null as unknown as PropType<WarDateTimePickerSelection | undefined>,
     },
+    selectedDates: { type: null as unknown as PropType<string[] | undefined> },
+    defaultSelectedDates: {
+      type: null as unknown as PropType<string[] | undefined>,
+    },
+    selectionOrder: {
+      type: null as unknown as PropType<
+        'chronological' | 'pick-order' | undefined
+      >,
+    },
+    maxSelections: { type: null as unknown as PropType<number | undefined> },
+    minSelections: { type: null as unknown as PropType<number | undefined> },
+    maxSelectionsBehavior: {
+      type: null as unknown as PropType<'block' | 'replace-oldest' | undefined>,
+    },
+    allowDeselect: { type: null as unknown as PropType<boolean | undefined> },
+    modifierSelection: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    allowModifierUpgrade: {
+      type: null as unknown as PropType<boolean | undefined>,
+    },
+    modifierPlatform: {
+      type: null as unknown as PropType<'mac' | 'other' | undefined>,
+    },
+    multiSerialization: {
+      type: null as unknown as PropType<'repeated' | 'joined' | undefined>,
+    },
+    multiSeparator: { type: null as unknown as PropType<string | undefined> },
+    sortOnSubmit: { type: null as unknown as PropType<boolean | undefined> },
     rangeValue: {
       type: null as unknown as PropType<WarDateTimePickerRange | undefined>,
     },
@@ -984,6 +1062,28 @@ export const WarDateTimePicker = defineComponent({
         limit: unknown;
         policy: string;
       }>,
+    ) => event instanceof CustomEvent,
+    'dates-change': (
+      event: CustomEvent<{
+        value: string[];
+        added: string[];
+        removed: string[];
+        source: string;
+      }>,
+    ) => event instanceof CustomEvent,
+    'before-selection-change': (
+      event: CustomEvent<{
+        value: unknown;
+        source: string;
+        mode: string;
+        setValue: (value: unknown) => void;
+      }>,
+    ) => event instanceof CustomEvent,
+    'max-selections-reached': (
+      event: CustomEvent<{ max: number; day: string }>,
+    ) => event instanceof CustomEvent,
+    'selection-mode-change': (
+      event: CustomEvent<{ selection: string; reason: string }>,
     ) => event instanceof CustomEvent,
     'value-type-resolved': (event: CustomEvent<{ type: string }>) =>
       event instanceof CustomEvent,
@@ -1283,6 +1383,27 @@ export const WarDateTimePicker = defineComponent({
         if (props.noSameDay !== undefined) node.noSameDay = props.noSameDay;
         if (props.rangeMonths !== undefined)
           node.rangeMonths = props.rangeMonths;
+        if (props.numberOfMonths !== undefined)
+          node.numberOfMonths = props.numberOfMonths;
+        if (props.panelOrientation !== undefined)
+          node.panelOrientation = props.panelOrientation;
+        if (props.responsiveBreakpoint !== undefined)
+          node.responsiveBreakpoint = props.responsiveBreakpoint;
+        if (props.panelGap !== undefined) node.panelGap = props.panelGap;
+        if (props.navigationStep !== undefined)
+          node.navigationStep = props.navigationStep;
+        if (props.pagedNavigation !== undefined)
+          node.pagedNavigation = props.pagedNavigation;
+        if (props.showFastJump !== undefined)
+          node.showFastJump = props.showFastJump;
+        if (props.fastJumpStep !== undefined)
+          node.fastJumpStep = props.fastJumpStep;
+        if (props.monthDropdown !== undefined)
+          node.monthDropdown = props.monthDropdown;
+        if (props.yearDropdown !== undefined)
+          node.yearDropdown = props.yearDropdown;
+        if (props.yearRange !== undefined) node.yearRange = props.yearRange;
+        if (props.yearOrder !== undefined) node.yearOrder = props.yearOrder;
         if (props.rangeSummary !== undefined)
           node.rangeSummary = props.rangeSummary;
         if (props.rangeValidator !== undefined)
@@ -1323,6 +1444,32 @@ export const WarDateTimePicker = defineComponent({
         if (props.showClearButton !== undefined)
           node.showClearButton = props.showClearButton;
         if (props.selection !== undefined) node.selection = props.selection;
+        if (props.selectedDates !== undefined)
+          node.selectedDates = props.selectedDates;
+        if (props.defaultSelectedDates !== undefined)
+          node.defaultSelectedDates = props.defaultSelectedDates;
+        if (props.selectionOrder !== undefined)
+          node.selectionOrder = props.selectionOrder;
+        if (props.maxSelections !== undefined)
+          node.maxSelections = props.maxSelections;
+        if (props.minSelections !== undefined)
+          node.minSelections = props.minSelections;
+        if (props.maxSelectionsBehavior !== undefined)
+          node.maxSelectionsBehavior = props.maxSelectionsBehavior;
+        if (props.allowDeselect !== undefined)
+          node.allowDeselect = props.allowDeselect;
+        if (props.modifierSelection !== undefined)
+          node.modifierSelection = props.modifierSelection;
+        if (props.allowModifierUpgrade !== undefined)
+          node.allowModifierUpgrade = props.allowModifierUpgrade;
+        if (props.modifierPlatform !== undefined)
+          node.modifierPlatform = props.modifierPlatform;
+        if (props.multiSerialization !== undefined)
+          node.multiSerialization = props.multiSerialization;
+        if (props.multiSeparator !== undefined)
+          node.multiSeparator = props.multiSeparator;
+        if (props.sortOnSubmit !== undefined)
+          node.sortOnSubmit = props.sortOnSubmit;
         if (props.rangeValue !== undefined) node.rangeValue = props.rangeValue;
         if (props.defaultRangeValue !== undefined)
           node.defaultRangeValue = props.defaultRangeValue;
@@ -1446,6 +1593,36 @@ export const WarDateTimePicker = defineComponent({
             }>,
           ) => {
             emit('range-violation', event);
+          },
+          'on:war-dates-change': (
+            event: CustomEvent<{
+              value: string[];
+              added: string[];
+              removed: string[];
+              source: string;
+            }>,
+          ) => {
+            emit('dates-change', event);
+          },
+          'on:war-before-selection-change': (
+            event: CustomEvent<{
+              value: unknown;
+              source: string;
+              mode: string;
+              setValue: (value: unknown) => void;
+            }>,
+          ) => {
+            emit('before-selection-change', event);
+          },
+          'on:war-max-selections-reached': (
+            event: CustomEvent<{ max: number; day: string }>,
+          ) => {
+            emit('max-selections-reached', event);
+          },
+          'on:war-selection-mode-change': (
+            event: CustomEvent<{ selection: string; reason: string }>,
+          ) => {
+            emit('selection-mode-change', event);
           },
           'on:war-value-type-resolved': (
             event: CustomEvent<{ type: string }>,

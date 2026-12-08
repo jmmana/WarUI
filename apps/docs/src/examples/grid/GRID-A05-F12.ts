@@ -16,9 +16,21 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'canonicalize', description: 'Returns the idempotent canonical AST.' },
-    { kind: 'Function', name: 'queryHash', description: 'Stable SHA-256 hex of the canonical AST.' },
-    { kind: 'Function', name: 'isEquivalent', description: 'True when two ASTs share a canonical form.' },
+    {
+      kind: 'Function',
+      name: 'canonicalize',
+      description: 'Returns the idempotent canonical AST.',
+    },
+    {
+      kind: 'Function',
+      name: 'queryHash',
+      description: 'Stable SHA-256 hex of the canonical AST.',
+    },
+    {
+      kind: 'Function',
+      name: 'isEquivalent',
+      description: 'True when two ASTs share a canonical form.',
+    },
   ],
   sources: {
     html: source,
@@ -37,13 +49,25 @@ export default {
     const verdict = demo.output('Equivalence', '', 'Query hash');
     const update = () => {
       const x = astFromGrid(grid, { columnId: 'Name', text: filter });
-      const y = { ...x, sort: x.sort.map((s) => ({ ...s })), page: { ...x.page, offset: 0 } };
+      const y = {
+        ...x,
+        sort: x.sort.map((s) => ({ ...s })),
+        page: { ...x.page, offset: 0 },
+      };
       a.value = queryHash(x, { canonicalize: canon });
-      b.value = queryHash(canon ? y : { ...y, sort: [] }, { canonicalize: canon });
+      b.value = queryHash(canon ? y : { ...y, sort: [] }, {
+        canonicalize: canon,
+      });
       verdict.value = isEquivalent(x, y) ? 'Equivalent' : 'Different';
     };
-    demo.toggle('Canonicalize before hash', true, (on) => { canon = on; update(); });
-    demo.input('Filter', { type: 'search' }, (t) => { filter = t; update(); });
+    demo.toggle('Canonicalize before hash', true, (on) => {
+      canon = on;
+      update();
+    });
+    demo.input('Filter', { type: 'search' }, (t) => {
+      filter = t;
+      update();
+    });
     grid.on('sortChanged', update);
     update();
   },

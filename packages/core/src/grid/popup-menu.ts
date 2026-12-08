@@ -31,6 +31,8 @@ export function openPopupMenu(
   menu.setAttribute('aria-label', options.label ?? 'Menu');
   Object.assign(menu.style, {
     position: 'fixed',
+    fontFamily: 'var(--war-font-family, system-ui, sans-serif)',
+    fontSize: '13px',
     zIndex: '1000',
     minWidth: '180px',
     maxHeight: '60vh',

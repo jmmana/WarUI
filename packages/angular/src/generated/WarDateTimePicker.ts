@@ -22,9 +22,11 @@ import type {
   WarDateTimePickerRange,
   WarDateTimePickerRangeValidator,
   WarDateTimePickerReversePolicy,
+  WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
+  WarDateTimePickerYearRange,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
@@ -259,6 +261,18 @@ type NativeElement = HTMLElement & {
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
+  numberOfMonths?: number | undefined;
+  panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
+  responsiveBreakpoint?: number | undefined;
+  panelGap?: number | undefined;
+  navigationStep?: number | undefined;
+  pagedNavigation?: boolean | undefined;
+  showFastJump?: boolean | undefined;
+  fastJumpStep?: number | undefined;
+  monthDropdown?: boolean | undefined;
+  yearDropdown?: boolean | undefined;
+  yearRange?: WarDateTimePickerYearRange | undefined;
+  yearOrder?: 'asc' | 'desc' | undefined;
   rangeSummary?: boolean | undefined;
   rangeValidator?: WarDateTimePickerRangeValidator | undefined;
   rangeTimes?: boolean | undefined;
@@ -282,7 +296,20 @@ type NativeElement = HTMLElement & {
   shortcutHelp?: boolean | undefined;
   showTodayButton?: boolean | undefined;
   showClearButton?: boolean | undefined;
-  selection?: 'single' | 'range' | undefined;
+  selection?: WarDateTimePickerSelection | undefined;
+  selectedDates?: string[] | undefined;
+  defaultSelectedDates?: string[] | undefined;
+  selectionOrder?: 'chronological' | 'pick-order' | undefined;
+  maxSelections?: number | undefined;
+  minSelections?: number | undefined;
+  maxSelectionsBehavior?: 'block' | 'replace-oldest' | undefined;
+  allowDeselect?: boolean | undefined;
+  modifierSelection?: boolean | undefined;
+  allowModifierUpgrade?: boolean | undefined;
+  modifierPlatform?: 'mac' | 'other' | undefined;
+  multiSerialization?: 'repeated' | 'joined' | undefined;
+  multiSeparator?: string | undefined;
+  sortOnSubmit?: boolean | undefined;
   rangeValue?: WarDateTimePickerRange | undefined;
   defaultRangeValue?: WarDateTimePickerRange | undefined;
   rangeSeparator?: string | undefined;
@@ -355,6 +382,10 @@ type NativeElement = HTMLElement & {
       (war-value-change)="handleonValueChange($event)"
       (war-invalid)="handleonInvalid($event)"
       (war-range-violation)="handleonRangeViolation($event)"
+      (war-dates-change)="handleonDatesChange($event)"
+      (war-before-selection-change)="handleonBeforeSelectionChange($event)"
+      (war-max-selections-reached)="handleonMaxSelectionsReached($event)"
+      (war-selection-mode-change)="handleonSelectionModeChange($event)"
       (war-value-type-resolved)="handleonValueTypeResolved($event)"
       (war-external-update-conflict)="handleonExternalUpdateConflict($event)"
       (war-reset-request)="handleonResetRequest($event)"
@@ -631,6 +662,20 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly showRangeEnds = input<boolean | undefined>();
   readonly noSameDay = input<boolean | undefined>();
   readonly rangeMonths = input<number | undefined>();
+  readonly numberOfMonths = input<number | undefined>();
+  readonly panelOrientation = input<
+    'horizontal' | 'vertical' | 'auto' | undefined
+  >();
+  readonly responsiveBreakpoint = input<number | undefined>();
+  readonly panelGap = input<number | undefined>();
+  readonly navigationStep = input<number | undefined>();
+  readonly pagedNavigation = input<boolean | undefined>();
+  readonly showFastJump = input<boolean | undefined>();
+  readonly fastJumpStep = input<number | undefined>();
+  readonly monthDropdown = input<boolean | undefined>();
+  readonly yearDropdown = input<boolean | undefined>();
+  readonly yearRange = input<WarDateTimePickerYearRange | undefined>();
+  readonly yearOrder = input<'asc' | 'desc' | undefined>();
   readonly rangeSummary = input<boolean | undefined>();
   readonly rangeValidator = input<
     WarDateTimePickerRangeValidator | undefined
@@ -667,7 +712,22 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly shortcutHelp = input<boolean | undefined>();
   readonly showTodayButton = input<boolean | undefined>();
   readonly showClearButton = input<boolean | undefined>();
-  readonly selection = input<'single' | 'range' | undefined>();
+  readonly selection = input<WarDateTimePickerSelection | undefined>();
+  readonly selectedDates = input<string[] | undefined>();
+  readonly defaultSelectedDates = input<string[] | undefined>();
+  readonly selectionOrder = input<'chronological' | 'pick-order' | undefined>();
+  readonly maxSelections = input<number | undefined>();
+  readonly minSelections = input<number | undefined>();
+  readonly maxSelectionsBehavior = input<
+    'block' | 'replace-oldest' | undefined
+  >();
+  readonly allowDeselect = input<boolean | undefined>();
+  readonly modifierSelection = input<boolean | undefined>();
+  readonly allowModifierUpgrade = input<boolean | undefined>();
+  readonly modifierPlatform = input<'mac' | 'other' | undefined>();
+  readonly multiSerialization = input<'repeated' | 'joined' | undefined>();
+  readonly multiSeparator = input<string | undefined>();
+  readonly sortOnSubmit = input<boolean | undefined>();
   readonly rangeValue = input<WarDateTimePickerRange | undefined>();
   readonly defaultRangeValue = input<WarDateTimePickerRange | undefined>();
   readonly rangeSeparator = input<string | undefined>();
@@ -742,6 +802,26 @@ export class WarDateTimePicker implements ControlValueAccessor {
       policy: string;
     }>
   >();
+  readonly datesChange = output<
+    CustomEvent<{
+      value: string[];
+      added: string[];
+      removed: string[];
+      source: string;
+    }>
+  >();
+  readonly beforeSelectionChange = output<
+    CustomEvent<{
+      value: unknown;
+      source: string;
+      mode: string;
+      setValue: (value: unknown) => void;
+    }>
+  >();
+  readonly maxSelectionsReached =
+    output<CustomEvent<{ max: number; day: string }>>();
+  readonly selectionModeChange =
+    output<CustomEvent<{ selection: string; reason: string }>>();
   readonly valueTypeResolved = output<CustomEvent<{ type: string }>>();
   readonly externalUpdateConflict = output<
     CustomEvent<{
@@ -1143,6 +1223,33 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (noSameDay !== undefined) control.noSameDay = noSameDay;
       const rangeMonths = this.rangeMonths();
       if (rangeMonths !== undefined) control.rangeMonths = rangeMonths;
+      const numberOfMonths = this.numberOfMonths();
+      if (numberOfMonths !== undefined) control.numberOfMonths = numberOfMonths;
+      const panelOrientation = this.panelOrientation();
+      if (panelOrientation !== undefined)
+        control.panelOrientation = panelOrientation;
+      const responsiveBreakpoint = this.responsiveBreakpoint();
+      if (responsiveBreakpoint !== undefined)
+        control.responsiveBreakpoint = responsiveBreakpoint;
+      const panelGap = this.panelGap();
+      if (panelGap !== undefined) control.panelGap = panelGap;
+      const navigationStep = this.navigationStep();
+      if (navigationStep !== undefined) control.navigationStep = navigationStep;
+      const pagedNavigation = this.pagedNavigation();
+      if (pagedNavigation !== undefined)
+        control.pagedNavigation = pagedNavigation;
+      const showFastJump = this.showFastJump();
+      if (showFastJump !== undefined) control.showFastJump = showFastJump;
+      const fastJumpStep = this.fastJumpStep();
+      if (fastJumpStep !== undefined) control.fastJumpStep = fastJumpStep;
+      const monthDropdown = this.monthDropdown();
+      if (monthDropdown !== undefined) control.monthDropdown = monthDropdown;
+      const yearDropdown = this.yearDropdown();
+      if (yearDropdown !== undefined) control.yearDropdown = yearDropdown;
+      const yearRange = this.yearRange();
+      if (yearRange !== undefined) control.yearRange = yearRange;
+      const yearOrder = this.yearOrder();
+      if (yearOrder !== undefined) control.yearOrder = yearOrder;
       const rangeSummary = this.rangeSummary();
       if (rangeSummary !== undefined) control.rangeSummary = rangeSummary;
       const rangeValidator = this.rangeValidator();
@@ -1193,6 +1300,38 @@ export class WarDateTimePicker implements ControlValueAccessor {
         control.showClearButton = showClearButton;
       const selection = this.selection();
       if (selection !== undefined) control.selection = selection;
+      const selectedDates = this.selectedDates();
+      if (selectedDates !== undefined) control.selectedDates = selectedDates;
+      const defaultSelectedDates = this.defaultSelectedDates();
+      if (defaultSelectedDates !== undefined)
+        control.defaultSelectedDates = defaultSelectedDates;
+      const selectionOrder = this.selectionOrder();
+      if (selectionOrder !== undefined) control.selectionOrder = selectionOrder;
+      const maxSelections = this.maxSelections();
+      if (maxSelections !== undefined) control.maxSelections = maxSelections;
+      const minSelections = this.minSelections();
+      if (minSelections !== undefined) control.minSelections = minSelections;
+      const maxSelectionsBehavior = this.maxSelectionsBehavior();
+      if (maxSelectionsBehavior !== undefined)
+        control.maxSelectionsBehavior = maxSelectionsBehavior;
+      const allowDeselect = this.allowDeselect();
+      if (allowDeselect !== undefined) control.allowDeselect = allowDeselect;
+      const modifierSelection = this.modifierSelection();
+      if (modifierSelection !== undefined)
+        control.modifierSelection = modifierSelection;
+      const allowModifierUpgrade = this.allowModifierUpgrade();
+      if (allowModifierUpgrade !== undefined)
+        control.allowModifierUpgrade = allowModifierUpgrade;
+      const modifierPlatform = this.modifierPlatform();
+      if (modifierPlatform !== undefined)
+        control.modifierPlatform = modifierPlatform;
+      const multiSerialization = this.multiSerialization();
+      if (multiSerialization !== undefined)
+        control.multiSerialization = multiSerialization;
+      const multiSeparator = this.multiSeparator();
+      if (multiSeparator !== undefined) control.multiSeparator = multiSeparator;
+      const sortOnSubmit = this.sortOnSubmit();
+      if (sortOnSubmit !== undefined) control.sortOnSubmit = sortOnSubmit;
       const rangeValue = this.rangeValue();
       if (rangeValue !== undefined) control.rangeValue = rangeValue;
       const defaultRangeValue = this.defaultRangeValue();
@@ -1361,6 +1500,43 @@ export class WarDateTimePicker implements ControlValueAccessor {
     }>;
 
     this.rangeViolation.emit(customEvent);
+  }
+
+  protected handleonDatesChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: string[];
+      added: string[];
+      removed: string[];
+      source: string;
+    }>;
+
+    this.datesChange.emit(customEvent);
+  }
+
+  protected handleonBeforeSelectionChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      source: string;
+      mode: string;
+      setValue: (value: unknown) => void;
+    }>;
+
+    this.beforeSelectionChange.emit(customEvent);
+  }
+
+  protected handleonMaxSelectionsReached(event: Event): void {
+    const customEvent = event as CustomEvent<{ max: number; day: string }>;
+
+    this.maxSelectionsReached.emit(customEvent);
+  }
+
+  protected handleonSelectionModeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      selection: string;
+      reason: string;
+    }>;
+
+    this.selectionModeChange.emit(customEvent);
   }
 
   protected handleonValueTypeResolved(event: Event): void {

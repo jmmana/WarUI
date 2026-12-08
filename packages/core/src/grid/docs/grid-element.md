@@ -62,38 +62,57 @@ Renderer: `mountGridView`, `GridView`, `GridViewOptions`, `GridViewTexts`
 
 Element, after `defineWarGrid()`:
 
-| Property                | Attribute        | Meaning                                                                                                                                                                            |
-| ----------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `columns`               |                  | `WarGridColumn[]`: every core column option plus `editable` and `pinned`                                                                                                           |
-| `rowData`               |                  | Rows. A new array keeps sorting, widths and history                                                                                                                                |
-| `config`                |                  | Serializable `GridConfig` (`columns`, `rowData`, `getRowId`)                                                                                                                       |
-| `gridOptions`           |                  | Extra `createGrid` options: plugins, history, `defaultColDef`                                                                                                                      |
-| `grid`                  |                  | Shows an existing `GridApi`; the element never disposes it                                                                                                                         |
-| `viewOptions`           |                  | Renderer hooks: `renderCell`, `cellClass`, `rowClass`, pinned rows, spans, `texts`                                                                                                 |
-| `selectionMode`         | `selection-mode` | `none` (default), `single`, `multiple`                                                                                                                                             |
-| `pageSize`, `pageIndex` | `page-size`      | Client paging with a pager under the grid                                                                                                                                          |
-| `filterable`            | `filterable`     | A filter box under every header (contains, case-insensitive, on the shown text)                                                                                                    |
-| `pagination`            |                  | `WarGridPaginationOptions` (`createPagination` options); turns paging on. `paginationApi` is the kit                                                                               |
-| `filters`               |                  | `WarGridFilterOptions`: the typed `createFilterStore` (operators, groups, set filter, fuzzy quick search, external predicate). `filterApi` is the store                            |
-| `filterModel`           |                  | Filter text per column id                                                                                                                                                          |
-| `quickFilter`           | `quick-filter`   | Keeps rows where any cell contains the text                                                                                                                                        |
-| `grouping`              |                  | `WarGridGroupingOptions`: group by, display mode, subtotals, grand total, group sort, `columnMenu`, `checkboxes`, `renderGroup`, `texts`. Columns take `aggregate` and `groupable` |
-| `treeData`              |                  | `WarGridTreeOptions`: parent ids or paths, expansion, lazy children, filter mode, selection, aggregates, `checkboxes`, `texts`                                                     |
-| `detail`                |                  | `WarGridDetailOptions`: master-detail panel under a row (`render`, `load`, `height`); works with or without `treeData`                                                             |
-| `treeApi`, `detailApi`  |                  | The `createTreeGrid` kit and the `createDetailPanels` controller while set                                                                                                         |
-| `groupingApi`           |                  | The `createRowGrouping` kit while grouping is on: `expandAll`, `collapseAll`, `setGroupBy`, `setFilter`...                                                                         |
-| `height`                | `height`         | Scrolling area in px, default 400                                                                                                                                                  |
-| `rowHeight`             | `row-height`     | Sets `--war-grid-row-height`                                                                                                                                                       |
-| `label`                 | `label`          | Accessible name of the grid                                                                                                                                                        |
-| `theme`                 | `theme`          | Sets `data-war-theme` on the host                                                                                                                                                  |
-| `api`, `view`           |                  | The `GridApi` and the `GridView`, while connected                                                                                                                                  |
+| Property                | Attribute        | Meaning                                                                                                                                                                                                                  |
+| ----------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `columns`               |                  | `WarGridColumn[]`: every core column option plus `editable` and `pinned`                                                                                                                                                 |
+| `rowData`               |                  | Rows. A new array keeps sorting, widths and history                                                                                                                                                                      |
+| `config`                |                  | Serializable `GridConfig` (`columns`, `rowData`, `getRowId`)                                                                                                                                                             |
+| `gridOptions`           |                  | Extra `createGrid` options: plugins, history, `defaultColDef`                                                                                                                                                            |
+| `grid`                  |                  | Shows an existing `GridApi`; the element never disposes it                                                                                                                                                               |
+| `viewOptions`           |                  | Renderer hooks: `renderCell`, `cellClass`, `rowClass`, pinned rows, spans, `texts`                                                                                                                                       |
+| `selectionMode`         | `selection-mode` | `none` (default), `single`, `multiple`                                                                                                                                                                                   |
+| `pageSize`, `pageIndex` | `page-size`      | Client paging with a pager under the grid                                                                                                                                                                                |
+| `filterable`            | `filterable`     | A filter box under every header (contains, case-insensitive, on the shown text)                                                                                                                                          |
+| `pagination`            |                  | `WarGridPaginationOptions` (`createPagination` options); turns paging on. `paginationApi` is the kit                                                                                                                     |
+| `filters`               |                  | `WarGridFilterOptions`: the typed `createFilterStore` (operators, groups, set filter, fuzzy quick search, external predicate). `filterApi` is the store                                                                  |
+| `filterModel`           |                  | Filter text per column id                                                                                                                                                                                                |
+| `quickFilter`           | `quick-filter`   | Keeps rows where any cell contains the text                                                                                                                                                                              |
+| `grouping`              |                  | `WarGridGroupingOptions`: group by, display mode, subtotals, grand total, group sort, `columnMenu`, `checkboxes`, `renderGroup`, `texts`. Columns take `aggregate` and `groupable`                                       |
+| `treeData`              |                  | `WarGridTreeOptions`: parent ids or paths, expansion, lazy children, filter mode, selection, aggregates, `checkboxes`, `texts`                                                                                           |
+| `detail`                |                  | `WarGridDetailOptions`: master-detail panel under a row (`render`, `load`, `height`); works with or without `treeData`                                                                                                   |
+| `treeApi`, `detailApi`  |                  | The `createTreeGrid` kit and the `createDetailPanels` controller while set                                                                                                                                               |
+| `groupingApi`           |                  | The `createRowGrouping` kit while grouping is on: `expandAll`, `collapseAll`, `setGroupBy`, `setFilter`...                                                                                                               |
+| `validation`            |                  | `WarGridValidationOptions`: `rules`, `validators`, `warnings`, `rowValidators`, `gridValidators`, `trigger`, `invalidEdit`, `savePolicy`, `summary`. `validationApi`: `validate`, `save`, `setServerErrors`, `getIssues` |
+| `toolbar`               |                  | `WarGridToolbarOptions`: `search`, `density`, `columns` chooser, `items`                                                                                                                                                 |
+| `statusBar`             |                  | `true` or `WarGridStatusBarOptions`: row count, selection count, sum and average of selected rows, `custom` panels                                                                                                       |
+| `headerMenu`            |                  | `true`, or a function that edits the default sort and visibility items                                                                                                                                                   |
+| `contextMenu`           |                  | Function returning the items of a cell menu (right click, Shift+F10)                                                                                                                                                     |
+| `height`                | `height`         | Scrolling area in px, default 400                                                                                                                                                                                        |
+| `rowHeight`             | `row-height`     | Sets `--war-grid-row-height`                                                                                                                                                                                             |
+| `label`                 | `label`          | Accessible name of the grid                                                                                                                                                                                              |
+| `theme`                 | `theme`          | Sets `data-war-theme` on the host                                                                                                                                                                                        |
+| `api`, `view`           |                  | The `GridApi` and the `GridView`, while connected                                                                                                                                                                        |
+
+Two bindings connect kits that own their rows or columns:
+`attachColumnLayout(element, { rows, columnDefs, columns })` (widths, order,
+pinning, visibility, group headers over `createColumnLayout`) and
+`attachPopupEditing(element, { rows, fields })` (editors, validation messages,
+Tab/Enter over `createEditStore`, with `createInputEditor` and
+`createChoiceEditor`).
+
+Two bindings connect kits that own their rows or columns:
+`attachColumnLayout(element, { rows, columnDefs, columns })` (widths, order,
+pinning, visibility, group headers over `createColumnLayout`) and
+`attachPopupEditing(element, { rows, fields })` (editors, validation messages,
+Tab/Enter over `createEditStore`, with `createInputEditor` and
+`createChoiceEditor`).
 
 Methods: `refresh()`, `startEditing(rowId, columnId)`, `stopEditing(cancel?)`,
 `scrollToRow(index)`, `focusRow(rowId, columnId?)`, `focus()`.
 
 Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
 `war-sort-change`, `war-filter-change`, `war-page-change`, `war-cell-edit`, `war-active-cell-change`, `war-group-change`,
-`war-group-expand-change`, `war-tree-expand-change`, `war-error`.
+`war-group-expand-change`, `war-tree-expand-change`, `war-validation-change`, `war-error`.
 
 In Blazor, `Columns`, `RowData`, `Config` and `FilterModel` are `JsonElement`
 values (`JsonSerializer.SerializeToElement`); functions such as formatters need
@@ -126,3 +145,11 @@ Public tokens: `--war-grid-bg`, `--war-grid-fg`, `--war-grid-line`,
    `headerName` over it; Angular stays hand-written for `provideWarGrid` and
    `injectWarGrid`. `<war-grid-view>` and `useWarGrid` remain as the headless
    adapter kernel (`framework-adapters.md`).
+
+## Example snippets
+
+The code tab of a Grid example is a self-contained script: it imports from
+`@warlockcode/warui-core`, builds `<war-grid>` inside an element called
+`target` and creates its own data and controls. `lib/grid-snippet.ts` wraps it
+for each framework tab. `lib/grid-snippets.test.ts` rejects docs-only helpers
+and runs the rewritten snippets as they are shown.

@@ -15,6 +15,7 @@ import type {
   WarGridCellEditDetail,
   WarGridColumn,
   WarGridConfig,
+  WarGridContextMenu,
   WarGridDetailOptions,
   WarGridErrorDetail,
   WarGridFilterChangeDetail,
@@ -23,14 +24,19 @@ import type {
   WarGridGroupChangeDetail,
   WarGridGroupExpandChangeDetail,
   WarGridGroupingOptions,
+  WarGridHeaderMenu,
   WarGridOptions,
   WarGridPageChangeDetail,
   WarGridPaginationOptions,
   WarGridRow,
   WarGridSelectionChangeDetail,
   WarGridSortChangeDetail,
+  WarGridStatusBarOptions,
+  WarGridToolbarOptions,
   WarGridTreeExpandChangeDetail,
   WarGridTreeOptions,
+  WarGridValidationIssue,
+  WarGridValidationOptions,
   WarGridViewOptions,
 } from '@warlockcode/warui';
 
@@ -54,6 +60,11 @@ type NativeElement = HTMLElement & {
   grouping?: WarGridGroupingOptions | undefined;
   treeData?: WarGridTreeOptions | undefined;
   detail?: WarGridDetailOptions | undefined;
+  validation?: WarGridValidationOptions | undefined;
+  toolbar?: WarGridToolbarOptions | undefined;
+  statusBar?: boolean | WarGridStatusBarOptions | undefined;
+  headerMenu?: WarGridHeaderMenu | undefined;
+  contextMenu?: WarGridContextMenu | undefined;
   label?: string | undefined;
   theme?: string | undefined;
 };
@@ -76,6 +87,7 @@ type NativeElement = HTMLElement & {
       (war-group-change)="handleonGroupChange($event)"
       (war-group-expand-change)="handleonGroupExpandChange($event)"
       (war-tree-expand-change)="handleonTreeExpandChange($event)"
+      (war-validation-change)="handleonValidationChange($event)"
       (war-error)="handleonError($event)"
     >
     </war-grid>
@@ -101,6 +113,11 @@ export class WarGrid {
   readonly grouping = input<WarGridGroupingOptions | undefined>();
   readonly treeData = input<WarGridTreeOptions | undefined>();
   readonly detail = input<WarGridDetailOptions | undefined>();
+  readonly validation = input<WarGridValidationOptions | undefined>();
+  readonly toolbar = input<WarGridToolbarOptions | undefined>();
+  readonly statusBar = input<boolean | WarGridStatusBarOptions | undefined>();
+  readonly headerMenu = input<WarGridHeaderMenu | undefined>();
+  readonly contextMenu = input<WarGridContextMenu | undefined>();
   readonly label = input<string | undefined>();
   readonly theme = input<string | undefined>();
   readonly cellClick = output<CustomEvent<WarGridCellClickDetail>>();
@@ -117,6 +134,8 @@ export class WarGrid {
     output<CustomEvent<WarGridGroupExpandChangeDetail>>();
   readonly treeExpandChange =
     output<CustomEvent<WarGridTreeExpandChangeDetail>>();
+  readonly validationChange =
+    output<CustomEvent<{ issues: readonly WarGridValidationIssue[] }>>();
   readonly error = output<CustomEvent<WarGridErrorDetail>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -163,6 +182,16 @@ export class WarGrid {
       if (treeData !== undefined) control.treeData = treeData;
       const detail = this.detail();
       if (detail !== undefined) control.detail = detail;
+      const validation = this.validation();
+      if (validation !== undefined) control.validation = validation;
+      const toolbar = this.toolbar();
+      if (toolbar !== undefined) control.toolbar = toolbar;
+      const statusBar = this.statusBar();
+      if (statusBar !== undefined) control.statusBar = statusBar;
+      const headerMenu = this.headerMenu();
+      if (headerMenu !== undefined) control.headerMenu = headerMenu;
+      const contextMenu = this.contextMenu();
+      if (contextMenu !== undefined) control.contextMenu = contextMenu;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const theme = this.theme();
@@ -228,6 +257,14 @@ export class WarGrid {
     const customEvent = event as CustomEvent<WarGridTreeExpandChangeDetail>;
 
     this.treeExpandChange.emit(customEvent);
+  }
+
+  protected handleonValidationChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      issues: readonly WarGridValidationIssue[];
+    }>;
+
+    this.validationChange.emit(customEvent);
   }
 
   protected handleonError(event: Event): void {
