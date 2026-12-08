@@ -8,6 +8,16 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarFabActionSuccessDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("label")] string Label, [property: JsonPropertyName("source")] string Source);
+public sealed record WarFabActionErrorDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("label")] string Label, [property: JsonPropertyName("source")] string Source, [property: JsonPropertyName("kind")] string Kind);
+public sealed record WarFabConfirmedDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("label")] string Label, [property: JsonPropertyName("source")] string Source);
+public sealed record WarFabCancelDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("label")] string Label, [property: JsonPropertyName("source")] string Source);
+public sealed record WarFabUndoDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("label")] string Label, [property: JsonPropertyName("source")] string Source);
+public sealed record WarFabCommitDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("label")] string Label, [property: JsonPropertyName("source")] string Source);
+public sealed record WarFabTargetMissingDetail([property: JsonPropertyName("id")] string Id);
+public sealed record WarFabContextChangeDetail([property: JsonPropertyName("context")] string Context);
+public sealed record WarFabInteractionDetail([property: JsonPropertyName("type")] string Type, [property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("timestamp")] double Timestamp);
+public sealed record WarFabChangeSummaryDetail([property: JsonPropertyName("summary")] string Summary);
 public sealed record WarFabCollapseChangeDetail([property: JsonPropertyName("collapsed")] bool Collapsed);
 public sealed record WarFabAvoidChangeDetail([property: JsonPropertyName("inset")] double Inset);
 
@@ -48,7 +58,7 @@ public partial class WarFab : IAsyncDisposable
     [Parameter] public bool? Open { get; set; }
     [Parameter] public bool? Controlled { get; set; }
     [Parameter] public JsonElement? Actions { get; set; }
-    [Parameter] public JsonElement? DialDirection { get; set; }
+    [Parameter] public string? DialDirection { get; set; }
     [Parameter] public string? Trigger { get; set; }
     [Parameter] public string? ShowLabels { get; set; }
     [Parameter] public double? Stagger { get; set; }
@@ -80,6 +90,40 @@ public partial class WarFab : IAsyncDisposable
     [Parameter] public JsonElement? ZIndex { get; set; }
     [Parameter] public bool? SafeArea { get; set; }
     [Parameter] public string? PrintHidden { get; set; }
+    [Parameter] public string? Opens { get; set; }
+    [Parameter] public string? Confirm { get; set; }
+    [Parameter] public JsonElement? Undo { get; set; }
+    [Parameter] public JsonElement? ActionTimeout { get; set; }
+    [Parameter] public JsonElement? ActionHandler { get; set; }
+    [Parameter] public string? Shortcut { get; set; }
+    [Parameter] public bool? LongPress { get; set; }
+    [Parameter] public string? Context { get; set; }
+    [Parameter] public JsonElement? Contexts { get; set; }
+    [Parameter] public string? Permission { get; set; }
+    [Parameter] public JsonElement? CheckPermission { get; set; }
+    [Parameter] public JsonElement? AnnounceLevel { get; set; }
+    [Parameter] public JsonElement? TextAlternative { get; set; }
+    [Parameter] public string? AccessibleLabel { get; set; }
+    [Parameter] public string? LabelledBy { get; set; }
+    [Parameter] public string? DescribedByIds { get; set; }
+    [Parameter] public bool? ShowOnFocus { get; set; }
+    [Parameter] public JsonElement? Motion { get; set; }
+    [Parameter] public string? TouchTargets { get; set; }
+    [Parameter] public JsonElement? Theme { get; set; }
+    [Parameter] public JsonElement? Density { get; set; }
+    [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public JsonElement? FontScale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public EventCallback<WarFabActionSuccessDetail> OnActionSuccess { get; set; }
+    [Parameter] public EventCallback<WarFabActionErrorDetail> OnActionError { get; set; }
+    [Parameter] public EventCallback<WarFabConfirmedDetail> OnConfirmed { get; set; }
+    [Parameter] public EventCallback<WarFabCancelDetail> OnCancel { get; set; }
+    [Parameter] public EventCallback<WarFabUndoDetail> OnUndo { get; set; }
+    [Parameter] public EventCallback<WarFabCommitDetail> OnCommit { get; set; }
+    [Parameter] public EventCallback<WarFabTargetMissingDetail> OnTargetMissing { get; set; }
+    [Parameter] public EventCallback<WarFabContextChangeDetail> OnContextChange { get; set; }
+    [Parameter] public EventCallback<WarFabInteractionDetail> OnInteraction { get; set; }
+    [Parameter] public EventCallback<WarFabChangeSummaryDetail> OnChangeSummary { get; set; }
     [Parameter] public EventCallback<JsonElement> OnClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpenChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAction { get; set; }
@@ -87,6 +131,8 @@ public partial class WarFab : IAsyncDisposable
     [Parameter] public EventCallback<WarFabCollapseChangeDetail> OnCollapseChange { get; set; }
     [Parameter] public EventCallback<WarFabAvoidChangeDetail> OnAvoidChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnMove { get; set; }
+    [Parameter] public RenderFragment? TooltipContent { get; set; }
+    [Parameter] public RenderFragment? LabelContent { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? IconContent { get; set; }
     [Parameter] public RenderFragment? ActiveIconContent { get; set; }
@@ -118,6 +164,7 @@ public partial class WarFab : IAsyncDisposable
         ["rel"] = Rel,
         ["open"] = Open,
         ["controlled"] = Controlled,
+        ["dial-direction"] = DialDirection,
         ["trigger"] = Trigger,
         ["show-labels"] = ShowLabels,
         ["stagger"] = Stagger,
@@ -142,6 +189,17 @@ public partial class WarFab : IAsyncDisposable
         ["persist-key"] = PersistKey,
         ["safe-area"] = SafeArea,
         ["print-hidden"] = PrintHidden,
+        ["opens"] = Opens,
+        ["confirm"] = Confirm,
+        ["shortcut"] = Shortcut,
+        ["long-press"] = LongPress,
+        ["context"] = Context,
+        ["permission"] = Permission,
+        ["aria-label"] = AccessibleLabel,
+        ["aria-labelledby"] = LabelledBy,
+        ["aria-describedby"] = DescribedByIds,
+        ["show-on-focus"] = ShowOnFocus,
+        ["touch-targets"] = TouchTargets,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -152,6 +210,16 @@ public partial class WarFab : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-action-success"] = nameof(ReceiveOnActionSuccess),
+                ["war-action-error"] = nameof(ReceiveOnActionError),
+                ["war-confirmed"] = nameof(ReceiveOnConfirmed),
+                ["war-cancel"] = nameof(ReceiveOnCancel),
+                ["war-undo"] = nameof(ReceiveOnUndo),
+                ["war-commit"] = nameof(ReceiveOnCommit),
+                ["war-target-missing"] = nameof(ReceiveOnTargetMissing),
+                ["war-context-change"] = nameof(ReceiveOnContextChange),
+                ["war-interaction"] = nameof(ReceiveOnInteraction),
+                ["war-change-summary"] = nameof(ReceiveOnChangeSummary),
                 ["war-click"] = nameof(ReceiveOnClick),
                 ["war-open-change"] = nameof(ReceiveOnOpenChange),
                 ["war-action"] = nameof(ReceiveOnAction),
@@ -226,7 +294,91 @@ public partial class WarFab : IAsyncDisposable
             ["zIndex"] = ZIndex,
             ["safeArea"] = SafeArea,
             ["printHidden"] = PrintHidden,
+            ["opens"] = Opens,
+            ["confirm"] = Confirm,
+            ["undo"] = Undo,
+            ["actionTimeout"] = ActionTimeout,
+            ["actionHandler"] = ActionHandler,
+            ["shortcut"] = Shortcut,
+            ["longPress"] = LongPress,
+            ["context"] = Context,
+            ["contexts"] = Contexts,
+            ["permission"] = Permission,
+            ["checkPermission"] = CheckPermission,
+            ["announceLevel"] = AnnounceLevel,
+            ["textAlternative"] = TextAlternative,
+            ["accessibleLabel"] = AccessibleLabel,
+            ["labelledBy"] = LabelledBy,
+            ["describedByIds"] = DescribedByIds,
+            ["showOnFocus"] = ShowOnFocus,
+            ["motion"] = Motion,
+            ["touchTargets"] = TouchTargets,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
+            ["messages"] = Messages,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActionSuccess(WarFabActionSuccessDetail detail)
+    {
+        await OnActionSuccess.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActionError(WarFabActionErrorDetail detail)
+    {
+        await OnActionError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnConfirmed(WarFabConfirmedDetail detail)
+    {
+        await OnConfirmed.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCancel(WarFabCancelDetail detail)
+    {
+        await OnCancel.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnUndo(WarFabUndoDetail detail)
+    {
+        await OnUndo.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCommit(WarFabCommitDetail detail)
+    {
+        await OnCommit.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTargetMissing(WarFabTargetMissingDetail detail)
+    {
+        await OnTargetMissing.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContextChange(WarFabContextChangeDetail detail)
+    {
+        await OnContextChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnInteraction(WarFabInteractionDetail detail)
+    {
+        await OnInteraction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChangeSummary(WarFabChangeSummaryDetail detail)
+    {
+        await OnChangeSummary.InvokeAsync(detail);
     }
 
     [JSInvokable]
