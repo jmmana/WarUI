@@ -850,7 +850,15 @@ export class WarDropdown extends WarPopover {
   }
 
   private content_(item: WarDropdownItem): unknown {
-    if (this.itemTemplate) return this.itemTemplate(item);
+    if (this.itemTemplate) {
+      // A broken template costs its decoration, not the whole menu.
+      try {
+        return this.itemTemplate(item);
+      } catch (error) {
+        queueMicrotask(() => this.fire('error', { error: String(error) }));
+        return html`<span part="label">${item.label}</span>`;
+      }
+    }
     const checkable =
       this.selectable ||
       this.multiple ||
