@@ -704,6 +704,11 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
       }
       this.persist(value);
     }
+    // A new choice stops any preview that is still playing.
+    for (const media of this.renderRoot.querySelectorAll<HTMLMediaElement>(
+      'audio, video',
+    ))
+      media.pause();
     this.requestUpdate();
     const item = this.items.find((entry) => entry.value === value);
     let message = value
@@ -1091,10 +1096,9 @@ export class WarRadioGroup extends FormAssociatedMixin(WarElement) {
     super.updated(changed);
     if (changed.has('breakpoint') && this.breakpoint && !this.unwatch)
       this.unwatch = watchWidth(this, (width) => {
-        this.toggleAttribute(
-          'data-narrow',
-          width > 0 && width < this.breakpoint,
-        );
+        // A hidden container reports no width; keep the last layout.
+        if (width > 0)
+          this.toggleAttribute('data-narrow', width < this.breakpoint);
       });
     if (changed.has('loadItems') && this.loadItems) void this.retry();
     if (changed.has('parent') || changed.has('exclusive')) {

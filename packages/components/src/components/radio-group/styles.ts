@@ -73,6 +73,10 @@ export const radioGroupStyles = css`
     display: flex;
     flex-direction: column;
   }
+  :host([data-narrow]) .description,
+  :host([data-narrow]) .note {
+    display: none;
+  }
   :host([align-items='center']) label {
     align-items: center;
   }

@@ -310,7 +310,22 @@ test('RADI-A03-F10 collapses by container width', async () => {
   );
   expect(e.hasAttribute('data-narrow')).toBe(true);
   expect(e.value).toBe('a');
+  // RADI-A11-F09: a hidden container (zero width) changes nothing.
+  report?.(
+    [
+      {
+        target: e,
+        contentRect: { width: 0 },
+      } as unknown as ResizeObserverEntry,
+    ],
+    {} as ResizeObserver,
+  );
+  expect(e.hasAttribute('data-narrow')).toBe(true);
   vi.unstubAllGlobals();
+});
+
+test('RADI-A11-F09 drops detail when narrow and ignores hidden sizes', () => {
+  expect(css).toContain(':host([data-narrow]) .description');
 });
 
 test('RADI-A04-F01 shows images and icons with fallback', async () => {
@@ -447,6 +462,9 @@ test('RADI-A04-F12 previews media without selecting', async () => {
   $(e, 'audio').click();
   expect(e.value).toBe('');
   expect($(e, 'audio').closest('label')).toBeNull();
+  const pause = vi.spyOn($<HTMLMediaElement>(e, 'audio'), 'pause');
+  await click(e, 'a');
+  expect(pause).toHaveBeenCalled();
 });
 
 test('RADI-A05-F01 enforces required and links the message', async () => {
