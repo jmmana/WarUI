@@ -1,0 +1,167 @@
+import { position } from './select-position.js';
+
+import { SelectQuery } from './select-query.js';
+
+/** Internal layer of `war-select`. */
+export abstract class SelectPopup extends SelectQuery {
+  protected apply(open: boolean): void {
+    if (open === this.shown) return;
+    this.shown = open;
+    if (!open) {
+      const panel = this.renderRoot.querySelector<HTMLElement>('[part=panel]');
+      if (panel?.popover && panel.matches(':popover-open')) panel.hidePopover();
+      this.unlisten();
+      clearTimeout(this.searchTimer);
+      this.composing = false;
+      this.draft = undefined;
+      return;
+    }
+    this.notice = '';
+    this.scrolled = 0;
+    this.draft = this.multiple && this.confirmSelection ? this.list : undefined;
+    if (!this.keepQuery) this.typedQuery = this.appliedQuery = '';
+    this.snapshot = this.multiple
+      ? this.list
+      : this.empty
+        ? []
+        : [this.getValue()];
+    this.computeView();
+    this.resetActive(false);
+    this.checkAvailability();
+    document.addEventListener('pointerdown', this.onOutside, true);
+    window.addEventListener('blur', this.onWindowBlur);
+    window.addEventListener('resize', this.place);
+    window.addEventListener('scroll', this.place, true);
+    if (this.loader) this.load(this.appliedQuery);
+    if (this.searching)
+      void this.updateComplete.then(() =>
+        this.renderRoot
+          .querySelector<HTMLInputElement>('[part=search]')
+          ?.focus({ preventScroll: true }),
+      );
+  }
+
+  protected unlisten(): void {
+    document.removeEventListener('pointerdown', this.onOutside, true);
+    window.removeEventListener('blur', this.onWindowBlur);
+    window.removeEventListener('resize', this.place);
+    window.removeEventListener('scroll', this.place, true);
+    this.observer?.disconnect();
+    this.observer = undefined;
+  }
+
+  protected readonly onOutside = (event: Event): void => {
+    if (!event.composedPath().includes(this)) this.hide('outside');
+  };
+
+  protected readonly onWindowBlur = (): void => this.hide('blur');
+
+  protected get presentation(): 'dropdown' | 'sheet' | 'fullscreen' {
+    return window.innerWidth <= this.mobileBreakpoint
+      ? this.mobileMode
+      : 'dropdown';
+  }
+
+  protected get virtualised(): boolean {
+    return (
+      (this.virtual ||
+        (this.virtualThreshold > 0 &&
+          this.view.length > this.virtualThreshold)) &&
+      !this.view.some((item) => item.group)
+    );
+  }
+
+  protected get listHeight(): number {
+    return (
+      this.renderRoot?.querySelector<HTMLElement>('[part=listbox]')
+        ?.clientHeight || 256
+    );
+  }
+
+  /** Places the popup below or above, within the viewport. */
+  protected readonly place = (event?: Event): void => {
+    if (!this.shown || (event && event.composedPath().includes(this))) return;
+    const panel = this.renderRoot.querySelector<HTMLElement>('[part=panel]');
+    const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+    const box = this.renderRoot.querySelector<HTMLElement>('.box');
+    if (!panel || !list || !box) return;
+    const mode = this.presentation;
+    if (mode !== 'dropdown') {
+      panel.style.cssText = '';
+      list.style.maxBlockSize = '';
+      if (typeof panel.showPopover === 'function') {
+        panel.popover = 'manual';
+        if (!panel.matches(':popover-open')) panel.showPopover();
+      }
+      return;
+    }
+    list.style.maxBlockSize = '';
+    panel.style.translate = '';
+    // The top layer keeps scrolling or clipping ancestors from cutting the list.
+    const layered = typeof panel.showPopover === 'function';
+    if (layered) {
+      panel.popover = 'manual';
+      if (!panel.matches(':popover-open')) panel.showPopover();
+      const width = `${box.getBoundingClientRect().width}px`;
+      panel.style.inlineSize = this.panelWidth === 'auto' ? '' : width;
+      panel.style.minInlineSize = width;
+    }
+    const [side, align] = this.placement.split('-') as [
+      'top' | 'bottom',
+      'start' | 'end',
+    ];
+    const view = document.documentElement;
+    const anchor = box.getBoundingClientRect();
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const result = position({
+      anchor,
+      panel: { width: panel.offsetWidth, height: panel.offsetHeight },
+      viewport: {
+        width: view.clientWidth || window.innerWidth,
+        height: view.clientHeight || window.innerHeight,
+      },
+      side,
+      align,
+      offset: this.panelOffset,
+      rtl,
+    });
+    panel.dataset.side = result.side;
+    if (panel.offsetHeight > result.available) {
+      const chrome = panel.offsetHeight - list.offsetHeight;
+      list.style.maxBlockSize = `${Math.max(48, result.available - chrome)}px`;
+    }
+    if (!layered) {
+      if (result.shift) panel.style.translate = `${result.shift}px 0`;
+      return;
+    }
+    const left =
+      (align === 'start') !== rtl
+        ? anchor.left
+        : anchor.right - panel.offsetWidth;
+    const top =
+      result.side === 'bottom'
+        ? anchor.bottom + this.panelOffset
+        : anchor.top - this.panelOffset - panel.offsetHeight;
+    panel.style.inset = `${top}px auto auto ${left + result.shift}px`;
+  };
+
+  /** Text of light-DOM elements referenced by id, which shadow ARIA cannot point at. */
+  protected textOf(ids: string | null): string {
+    const root = this.getRootNode() as Document | ShadowRoot;
+    return (ids ?? '')
+      .split(/\s+/)
+      .map((id) => (id ? root.getElementById?.(id)?.textContent : ''))
+      .join(' ')
+      .trim();
+  }
+
+  protected get accessibleName(): string {
+    const labels = [...(this.internals?.labels ?? [])];
+    return (
+      this.textOf(this.labelledBy) ||
+      this.hostLabel ||
+      this.label ||
+      labels.map((node) => node.textContent?.trim()).join(' ')
+    );
+  }
+}

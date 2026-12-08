@@ -10,3 +10,24 @@ export {
   type WarSelectOptionState,
   type WarSelectValidator,
 } from './war-select.js';
+export type {
+  WarSelectAvailability,
+  WarSelectContext,
+  WarSelectGroupState,
+  WarSelectOptionAvailability,
+  WarSelectPredicate,
+  WarSelectRule,
+} from './select-availability.js';
+export type {
+  WarSelectComparator,
+  WarSelectRecentStorage,
+  WarSelectSection,
+  WarSelectSortChoice,
+} from './select-order.js';
+export type {
+  WarSelectBoost,
+  WarSelectScorer,
+  WarSelectSearchField,
+  WarSelectTieBreaker,
+} from './select-rank.js';
+export { WarSelectError, type WarSelectResult } from './select-types.js';

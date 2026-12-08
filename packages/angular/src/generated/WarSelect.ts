@@ -12,17 +12,91 @@ import {
 } from '@angular/core';
 import type {
   WarSelectAccessor,
+  WarSelectBoost,
   WarSelectChangeDetail,
   WarSelectCloseDetail,
+  WarSelectComparator,
+  WarSelectContext,
   WarSelectFilter,
+  WarSelectGroupState,
   WarSelectLoader,
   WarSelectMessageOverrides,
   WarSelectOptionState,
+  WarSelectPredicate,
+  WarSelectRecentStorage,
+  WarSelectRule,
+  WarSelectScorer,
+  WarSelectSearchField,
+  WarSelectSection,
+  WarSelectSortChoice,
+  WarSelectTieBreaker,
   WarSelectValidator,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
+  hasMore?: boolean;
+  scrollEndThreshold?: number;
+  sortBy?: WarSelectAccessor | undefined;
+  sortComparator?: WarSelectComparator | undefined;
+  sortNulls?: 'first' | 'last';
+  groupSort?: 'source' | 'asc' | 'desc' | ((a: string, b: string) => number);
+  sortMode?: 'client' | 'server';
+  disabledPosition?: 'inline' | 'end';
+  selectedFirst?: 'off' | 'open' | 'live';
+  pinnedValues?: readonly unknown[];
+  showPinnedInList?: boolean;
+  allowPinning?: boolean;
+  maxPinned?: number;
+  showRecent?: boolean;
+  recentLimit?: number;
+  recentValues?: readonly unknown[];
+  recentStorage?: 'memory' | 'local' | WarSelectRecentStorage;
+  recentStorageKey?: string;
+  recentClearable?: boolean;
+  sectionOrder?: readonly WarSelectSection[];
+  repeatInSections?: boolean;
+  searchRanking?: 'none' | 'relevance';
+  searchScorer?: WarSelectScorer | undefined;
+  searchMinScore?: number;
+  searchTieBreaker?: WarSelectTieBreaker;
+  searchBoost?: WarSelectBoost | undefined;
+  sortMenu?: readonly WarSelectSortChoice[];
+  activeSort?: string;
+  resetActiveOnReorder?: boolean;
+  reorderableValues?: boolean;
+  isOptionDisabled?: WarSelectPredicate | undefined;
+  isOptionHidden?:
+    ((option: unknown, context: WarSelectContext) => boolean) | undefined;
+  disabledReasonField?: string;
+  disabledReasonDisplay?: 'tooltip' | 'inline' | 'both' | 'none';
+  disabledFocusMode?: 'skip' | 'focusable';
+  hiddenSelectedDisplay?: 'trigger' | 'list' | 'clear';
+  lockDisabledSelected?: boolean;
+  groupStates?: Readonly<Record<string, WarSelectGroupState>>;
+  emptyGroupBehavior?: 'remove' | 'placeholder' | 'keep-header';
+  optionRules?: readonly WarSelectRule[];
+  conflicts?: readonly (readonly [unknown, unknown])[];
+  conflictPolicy?: 'disable' | 'replace';
+  exclusiveBehavior?: 'clear-others' | 'disable-others';
+  requiresPolicy?: 'select' | 'block';
+  formValues?: Readonly<Record<string, unknown>>;
+  watchFields?: readonly string[];
+  parentValue?: unknown;
+  optionsFrom?:
+    | ((parent: unknown) => readonly unknown[] | Promise<readonly unknown[]>)
+    | undefined;
+  onParentChange?: 'clear' | 'keep' | 'first';
+  staleSelectionPolicy?: 'keep' | 'remove' | 'flag';
+  searchExcludesDisabled?: boolean;
+  showUnavailableToggle?: boolean;
+  resolveAvailability?:
+    | ((
+        values: readonly unknown[],
+      ) => Promise<ReadonlyMap<unknown, string | undefined>>)
+    | undefined;
+  availabilityTtl?: number;
+  devInspector?: boolean;
   options?: readonly unknown[];
   value?: unknown;
   defaultValue?: unknown;
@@ -57,7 +131,7 @@ type NativeElement = HTMLElement & {
   caseSensitive?: boolean;
   accentSensitive?: boolean;
   locale?: string | undefined;
-  searchFields?: readonly WarSelectAccessor[];
+  searchFields?: readonly (WarSelectAccessor | WarSelectSearchField)[];
   fuzzyThreshold?: number;
   filter?: WarSelectFilter | undefined;
   noHighlight?: boolean;
@@ -95,7 +169,8 @@ type NativeElement = HTMLElement & {
   maxTags?: number;
   tagDisplay?: 'chips' | 'summary';
   summaryThreshold?: number;
-  tagOrder?: 'selection' | 'list';
+  tagOrder?:
+    'selection' | 'list' | 'label' | ((a: unknown, b: unknown) => number);
   tagLabel?: ((option: unknown, label: string) => string) | undefined;
   renderTag?: ((option: unknown, label: string) => unknown) | undefined;
   confirmSelection?: boolean;
@@ -128,6 +203,7 @@ type NativeElement = HTMLElement & {
   density?: 'default' | 'compact' | 'comfortable';
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
+  pendingTimeout?: number;
 };
 
 @Component({
@@ -147,6 +223,22 @@ type NativeElement = HTMLElement & {
       (war-before-remove)="handleonBeforeRemove($event)"
       (war-before-create)="handleonBeforeCreate($event)"
       (war-create)="handleonCreate($event)"
+      (war-remove)="handleonRemove($event)"
+      (war-focus)="handleonFocus($event)"
+      (war-blur)="handleonBlur($event)"
+      (war-scroll-end)="handleonScrollEnd($event)"
+      (war-highlight-change)="handleonHighlightChange($event)"
+      (war-ready)="handleonReady($event)"
+      (war-destroy)="handleonDestroy($event)"
+      (war-selection-rejected)="handleonSelectionRejected($event)"
+      (war-selection-replaced)="handleonSelectionReplaced($event)"
+      (war-option-state-change)="handleonOptionStateChange($event)"
+      (war-dependency-change)="handleonDependencyChange($event)"
+      (war-availability-resolved)="handleonAvailabilityResolved($event)"
+      (war-recent-change)="handleonRecentChange($event)"
+      (war-pin-change)="handleonPinChange($event)"
+      (war-sort-change)="handleonSortChange($event)"
+      (war-reorder)="handleonReorder($event)"
       (war-change)="handleonChange($event)"
       (war-before-change)="handleonBeforeChange($event)"
       (war-before-open)="handleonBeforeOpen($event)"
@@ -166,6 +258,77 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarSelect implements ControlValueAccessor {
+  readonly hasMore = input<boolean>();
+  readonly scrollEndThreshold = input<number>();
+  readonly sortBy = input<WarSelectAccessor | undefined>();
+  readonly sortComparator = input<WarSelectComparator | undefined>();
+  readonly sortNulls = input<'first' | 'last'>();
+  readonly groupSort = input<
+    'source' | 'asc' | 'desc' | ((a: string, b: string) => number)
+  >();
+  readonly sortMode = input<'client' | 'server'>();
+  readonly disabledPosition = input<'inline' | 'end'>();
+  readonly selectedFirst = input<'off' | 'open' | 'live'>();
+  readonly pinnedValues = input<readonly unknown[]>();
+  readonly showPinnedInList = input<boolean>();
+  readonly allowPinning = input<boolean>();
+  readonly maxPinned = input<number>();
+  readonly showRecent = input<boolean>();
+  readonly recentLimit = input<number>();
+  readonly recentValues = input<readonly unknown[]>();
+  readonly recentStorage = input<'memory' | 'local' | WarSelectRecentStorage>();
+  readonly recentStorageKey = input<string>();
+  readonly recentClearable = input<boolean>();
+  readonly sectionOrder = input<readonly WarSelectSection[]>();
+  readonly repeatInSections = input<boolean>();
+  readonly searchRanking = input<'none' | 'relevance'>();
+  readonly searchScorer = input<WarSelectScorer | undefined>();
+  readonly searchMinScore = input<number>();
+  readonly searchTieBreaker = input<WarSelectTieBreaker>();
+  readonly searchBoost = input<WarSelectBoost | undefined>();
+  readonly sortMenu = input<readonly WarSelectSortChoice[]>();
+  readonly activeSort = input<string>();
+  readonly resetActiveOnReorder = input<boolean>();
+  readonly reorderableValues = input<boolean>();
+  readonly isOptionDisabled = input<WarSelectPredicate | undefined>();
+  readonly isOptionHidden = input<
+    ((option: unknown, context: WarSelectContext) => boolean) | undefined
+  >();
+  readonly disabledReasonField = input<string>();
+  readonly disabledReasonDisplay = input<
+    'tooltip' | 'inline' | 'both' | 'none'
+  >();
+  readonly disabledFocusMode = input<'skip' | 'focusable'>();
+  readonly hiddenSelectedDisplay = input<'trigger' | 'list' | 'clear'>();
+  readonly lockDisabledSelected = input<boolean>();
+  readonly groupStates = input<Readonly<Record<string, WarSelectGroupState>>>();
+  readonly emptyGroupBehavior = input<
+    'remove' | 'placeholder' | 'keep-header'
+  >();
+  readonly optionRules = input<readonly WarSelectRule[]>();
+  readonly conflicts = input<readonly (readonly [unknown, unknown])[]>();
+  readonly conflictPolicy = input<'disable' | 'replace'>();
+  readonly exclusiveBehavior = input<'clear-others' | 'disable-others'>();
+  readonly requiresPolicy = input<'select' | 'block'>();
+  readonly formValues = input<Readonly<Record<string, unknown>>>();
+  readonly watchFields = input<readonly string[]>();
+  readonly parentValue = input<unknown>();
+  readonly optionsFrom = input<
+    | ((parent: unknown) => readonly unknown[] | Promise<readonly unknown[]>)
+    | undefined
+  >();
+  readonly onParentChange = input<'clear' | 'keep' | 'first'>();
+  readonly staleSelectionPolicy = input<'keep' | 'remove' | 'flag'>();
+  readonly searchExcludesDisabled = input<boolean>();
+  readonly showUnavailableToggle = input<boolean>();
+  readonly resolveAvailability = input<
+    | ((
+        values: readonly unknown[],
+      ) => Promise<ReadonlyMap<unknown, string | undefined>>)
+    | undefined
+  >();
+  readonly availabilityTtl = input<number>();
+  readonly devInspector = input<boolean>();
   readonly options = input<readonly unknown[]>();
   readonly value = input<unknown>();
   readonly defaultValue = input<unknown>();
@@ -215,7 +378,8 @@ export class WarSelect implements ControlValueAccessor {
   readonly caseSensitive = input<boolean>();
   readonly accentSensitive = input<boolean>();
   readonly locale = input<string | undefined>();
-  readonly searchFields = input<readonly WarSelectAccessor[]>();
+  readonly searchFields =
+    input<readonly (WarSelectAccessor | WarSelectSearchField)[]>();
   readonly fuzzyThreshold = input<number>();
   readonly filter = input<WarSelectFilter | undefined>();
   readonly noHighlight = input<boolean>();
@@ -259,7 +423,9 @@ export class WarSelect implements ControlValueAccessor {
   readonly maxTags = input<number>();
   readonly tagDisplay = input<'chips' | 'summary'>();
   readonly summaryThreshold = input<number>();
-  readonly tagOrder = input<'selection' | 'list'>();
+  readonly tagOrder = input<
+    'selection' | 'list' | 'label' | ((a: unknown, b: unknown) => number)
+  >();
   readonly tagLabel = input<
     ((option: unknown, label: string) => string) | undefined
   >();
@@ -305,10 +471,32 @@ export class WarSelect implements ControlValueAccessor {
   readonly density = input<'default' | 'compact' | 'comfortable'>();
   readonly mobileMode = input<'dropdown' | 'sheet' | 'fullscreen'>();
   readonly mobileBreakpoint = input<number>();
+  readonly pendingTimeout = input<number>();
   readonly beforeRemove =
     output<CustomEvent<{ value: unknown; option: unknown }>>();
   readonly beforeCreate = output<CustomEvent<{ text: string }>>();
   readonly create = output<CustomEvent<{ value: unknown; option: unknown }>>();
+  readonly remove =
+    output<CustomEvent<{ value: unknown; option: unknown; method: string }>>();
+  readonly focus = output<CustomEvent<{ relatedTarget: EventTarget | null }>>();
+  readonly blur = output<CustomEvent<{ relatedTarget: EventTarget | null }>>();
+  readonly scrollEnd = output<CustomEvent<{ page: number }>>();
+  readonly highlightChange = output<CustomEvent<{ value: unknown }>>();
+  readonly ready = output<CustomEvent<void>>();
+  readonly destroy = output<CustomEvent<void>>();
+  readonly selectionRejected =
+    output<CustomEvent<{ value: unknown; reason: string }>>();
+  readonly selectionReplaced =
+    output<CustomEvent<{ value: unknown; replaced: unknown[] }>>();
+  readonly optionStateChange = output<CustomEvent<{ value: unknown }>>();
+  readonly dependencyChange =
+    output<CustomEvent<{ parent: unknown; count: number }>>();
+  readonly availabilityResolved = output<CustomEvent<{ count: number }>>();
+  readonly recentChange = output<CustomEvent<{ values: unknown[] }>>();
+  readonly pinChange = output<CustomEvent<{ values: unknown[] }>>();
+  readonly sortChange = output<CustomEvent<{ id: string }>>();
+  readonly reorder =
+    output<CustomEvent<{ value: unknown; from: number; to: number }>>();
   readonly change = output<CustomEvent<WarSelectChangeDetail>>();
   readonly beforeChange = output<CustomEvent<WarSelectChangeDetail>>();
   readonly beforeOpen = output<CustomEvent<void>>();
@@ -325,6 +513,138 @@ export class WarSelect implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const hasMore = this.hasMore();
+      if (hasMore !== undefined) control.hasMore = hasMore;
+      const scrollEndThreshold = this.scrollEndThreshold();
+      if (scrollEndThreshold !== undefined)
+        control.scrollEndThreshold = scrollEndThreshold;
+      const sortBy = this.sortBy();
+      if (sortBy !== undefined) control.sortBy = sortBy;
+      const sortComparator = this.sortComparator();
+      if (sortComparator !== undefined) control.sortComparator = sortComparator;
+      const sortNulls = this.sortNulls();
+      if (sortNulls !== undefined) control.sortNulls = sortNulls;
+      const groupSort = this.groupSort();
+      if (groupSort !== undefined) control.groupSort = groupSort;
+      const sortMode = this.sortMode();
+      if (sortMode !== undefined) control.sortMode = sortMode;
+      const disabledPosition = this.disabledPosition();
+      if (disabledPosition !== undefined)
+        control.disabledPosition = disabledPosition;
+      const selectedFirst = this.selectedFirst();
+      if (selectedFirst !== undefined) control.selectedFirst = selectedFirst;
+      const pinnedValues = this.pinnedValues();
+      if (pinnedValues !== undefined) control.pinnedValues = pinnedValues;
+      const showPinnedInList = this.showPinnedInList();
+      if (showPinnedInList !== undefined)
+        control.showPinnedInList = showPinnedInList;
+      const allowPinning = this.allowPinning();
+      if (allowPinning !== undefined) control.allowPinning = allowPinning;
+      const maxPinned = this.maxPinned();
+      if (maxPinned !== undefined) control.maxPinned = maxPinned;
+      const showRecent = this.showRecent();
+      if (showRecent !== undefined) control.showRecent = showRecent;
+      const recentLimit = this.recentLimit();
+      if (recentLimit !== undefined) control.recentLimit = recentLimit;
+      const recentValues = this.recentValues();
+      if (recentValues !== undefined) control.recentValues = recentValues;
+      const recentStorage = this.recentStorage();
+      if (recentStorage !== undefined) control.recentStorage = recentStorage;
+      const recentStorageKey = this.recentStorageKey();
+      if (recentStorageKey !== undefined)
+        control.recentStorageKey = recentStorageKey;
+      const recentClearable = this.recentClearable();
+      if (recentClearable !== undefined)
+        control.recentClearable = recentClearable;
+      const sectionOrder = this.sectionOrder();
+      if (sectionOrder !== undefined) control.sectionOrder = sectionOrder;
+      const repeatInSections = this.repeatInSections();
+      if (repeatInSections !== undefined)
+        control.repeatInSections = repeatInSections;
+      const searchRanking = this.searchRanking();
+      if (searchRanking !== undefined) control.searchRanking = searchRanking;
+      const searchScorer = this.searchScorer();
+      if (searchScorer !== undefined) control.searchScorer = searchScorer;
+      const searchMinScore = this.searchMinScore();
+      if (searchMinScore !== undefined) control.searchMinScore = searchMinScore;
+      const searchTieBreaker = this.searchTieBreaker();
+      if (searchTieBreaker !== undefined)
+        control.searchTieBreaker = searchTieBreaker;
+      const searchBoost = this.searchBoost();
+      if (searchBoost !== undefined) control.searchBoost = searchBoost;
+      const sortMenu = this.sortMenu();
+      if (sortMenu !== undefined) control.sortMenu = sortMenu;
+      const activeSort = this.activeSort();
+      if (activeSort !== undefined) control.activeSort = activeSort;
+      const resetActiveOnReorder = this.resetActiveOnReorder();
+      if (resetActiveOnReorder !== undefined)
+        control.resetActiveOnReorder = resetActiveOnReorder;
+      const reorderableValues = this.reorderableValues();
+      if (reorderableValues !== undefined)
+        control.reorderableValues = reorderableValues;
+      const isOptionDisabled = this.isOptionDisabled();
+      if (isOptionDisabled !== undefined)
+        control.isOptionDisabled = isOptionDisabled;
+      const isOptionHidden = this.isOptionHidden();
+      if (isOptionHidden !== undefined) control.isOptionHidden = isOptionHidden;
+      const disabledReasonField = this.disabledReasonField();
+      if (disabledReasonField !== undefined)
+        control.disabledReasonField = disabledReasonField;
+      const disabledReasonDisplay = this.disabledReasonDisplay();
+      if (disabledReasonDisplay !== undefined)
+        control.disabledReasonDisplay = disabledReasonDisplay;
+      const disabledFocusMode = this.disabledFocusMode();
+      if (disabledFocusMode !== undefined)
+        control.disabledFocusMode = disabledFocusMode;
+      const hiddenSelectedDisplay = this.hiddenSelectedDisplay();
+      if (hiddenSelectedDisplay !== undefined)
+        control.hiddenSelectedDisplay = hiddenSelectedDisplay;
+      const lockDisabledSelected = this.lockDisabledSelected();
+      if (lockDisabledSelected !== undefined)
+        control.lockDisabledSelected = lockDisabledSelected;
+      const groupStates = this.groupStates();
+      if (groupStates !== undefined) control.groupStates = groupStates;
+      const emptyGroupBehavior = this.emptyGroupBehavior();
+      if (emptyGroupBehavior !== undefined)
+        control.emptyGroupBehavior = emptyGroupBehavior;
+      const optionRules = this.optionRules();
+      if (optionRules !== undefined) control.optionRules = optionRules;
+      const conflicts = this.conflicts();
+      if (conflicts !== undefined) control.conflicts = conflicts;
+      const conflictPolicy = this.conflictPolicy();
+      if (conflictPolicy !== undefined) control.conflictPolicy = conflictPolicy;
+      const exclusiveBehavior = this.exclusiveBehavior();
+      if (exclusiveBehavior !== undefined)
+        control.exclusiveBehavior = exclusiveBehavior;
+      const requiresPolicy = this.requiresPolicy();
+      if (requiresPolicy !== undefined) control.requiresPolicy = requiresPolicy;
+      const formValues = this.formValues();
+      if (formValues !== undefined) control.formValues = formValues;
+      const watchFields = this.watchFields();
+      if (watchFields !== undefined) control.watchFields = watchFields;
+      const parentValue = this.parentValue();
+      if (parentValue !== undefined) control.parentValue = parentValue;
+      const optionsFrom = this.optionsFrom();
+      if (optionsFrom !== undefined) control.optionsFrom = optionsFrom;
+      const onParentChange = this.onParentChange();
+      if (onParentChange !== undefined) control.onParentChange = onParentChange;
+      const staleSelectionPolicy = this.staleSelectionPolicy();
+      if (staleSelectionPolicy !== undefined)
+        control.staleSelectionPolicy = staleSelectionPolicy;
+      const searchExcludesDisabled = this.searchExcludesDisabled();
+      if (searchExcludesDisabled !== undefined)
+        control.searchExcludesDisabled = searchExcludesDisabled;
+      const showUnavailableToggle = this.showUnavailableToggle();
+      if (showUnavailableToggle !== undefined)
+        control.showUnavailableToggle = showUnavailableToggle;
+      const resolveAvailability = this.resolveAvailability();
+      if (resolveAvailability !== undefined)
+        control.resolveAvailability = resolveAvailability;
+      const availabilityTtl = this.availabilityTtl();
+      if (availabilityTtl !== undefined)
+        control.availabilityTtl = availabilityTtl;
+      const devInspector = this.devInspector();
+      if (devInspector !== undefined) control.devInspector = devInspector;
       const options = this.options();
       if (options !== undefined) control.options = options;
       const value = this.value() ?? this.formValue();
@@ -534,6 +854,8 @@ export class WarSelect implements ControlValueAccessor {
       const mobileBreakpoint = this.mobileBreakpoint();
       if (mobileBreakpoint !== undefined)
         control.mobileBreakpoint = mobileBreakpoint;
+      const pendingTimeout = this.pendingTimeout();
+      if (pendingTimeout !== undefined) control.pendingTimeout = pendingTimeout;
     });
   }
 
@@ -579,6 +901,123 @@ export class WarSelect implements ControlValueAccessor {
     }>;
 
     this.create.emit(customEvent);
+  }
+
+  protected handleonRemove(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      option: unknown;
+      method: string;
+    }>;
+
+    this.remove.emit(customEvent);
+  }
+
+  protected handleonFocus(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      relatedTarget: EventTarget | null;
+    }>;
+
+    this.focus.emit(customEvent);
+  }
+
+  protected handleonBlur(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      relatedTarget: EventTarget | null;
+    }>;
+
+    this.blur.emit(customEvent);
+  }
+
+  protected handleonScrollEnd(event: Event): void {
+    const customEvent = event as CustomEvent<{ page: number }>;
+
+    this.scrollEnd.emit(customEvent);
+  }
+
+  protected handleonHighlightChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown }>;
+
+    this.highlightChange.emit(customEvent);
+  }
+
+  protected handleonReady(event: Event): void {
+    const customEvent = event as CustomEvent<void>;
+
+    this.ready.emit(customEvent);
+  }
+
+  protected handleonDestroy(event: Event): void {
+    const customEvent = event as CustomEvent<void>;
+
+    this.destroy.emit(customEvent);
+  }
+
+  protected handleonSelectionRejected(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      reason: string;
+    }>;
+
+    this.selectionRejected.emit(customEvent);
+  }
+
+  protected handleonSelectionReplaced(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      replaced: unknown[];
+    }>;
+
+    this.selectionReplaced.emit(customEvent);
+  }
+
+  protected handleonOptionStateChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown }>;
+
+    this.optionStateChange.emit(customEvent);
+  }
+
+  protected handleonDependencyChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      parent: unknown;
+      count: number;
+    }>;
+
+    this.dependencyChange.emit(customEvent);
+  }
+
+  protected handleonAvailabilityResolved(event: Event): void {
+    const customEvent = event as CustomEvent<{ count: number }>;
+
+    this.availabilityResolved.emit(customEvent);
+  }
+
+  protected handleonRecentChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ values: unknown[] }>;
+
+    this.recentChange.emit(customEvent);
+  }
+
+  protected handleonPinChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ values: unknown[] }>;
+
+    this.pinChange.emit(customEvent);
+  }
+
+  protected handleonSortChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string }>;
+
+    this.sortChange.emit(customEvent);
+  }
+
+  protected handleonReorder(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      from: number;
+      to: number;
+    }>;
+
+    this.reorder.emit(customEvent);
   }
 
   protected handleonChange(event: Event): void {
