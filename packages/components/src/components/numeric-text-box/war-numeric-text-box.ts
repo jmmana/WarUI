@@ -4,6 +4,7 @@ import { live } from 'lit/directives/live.js';
 import { evaluateExpression } from './numeric-expression.js';
 import { exactDecimal } from './numeric-i18n.js';
 import { Repeater } from './numeric-repeat.js';
+import { matches } from './numeric-shared.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { numericStyles } from './numeric-styles.js';
@@ -124,7 +125,7 @@ export class WarNumericTextBox extends WarElement {
     align: { reflect: true },
     tabularNums: { type: Boolean, attribute: 'tabular-nums', reflect: true },
     draft: { state: true },
-    focused: { state: true },
+    focused: { type: Boolean, reflect: true },
     notice: { state: true },
     badInput: { state: true },
     dirty: { type: Boolean, reflect: true },
@@ -152,6 +153,24 @@ export class WarNumericTextBox extends WarElement {
     persistKey: { attribute: 'persist-key' },
     interaction: { type: Boolean },
     testing: { type: Boolean, reflect: true },
+    labelPosition: { attribute: 'label-position', reflect: true },
+    startAdornment: { attribute: 'start-adornment' },
+    endAdornment: { attribute: 'end-adornment' },
+    spinnerStyle: { attribute: 'spinner-style', reflect: true },
+    width: { reflect: true },
+    digits: { type: Number },
+    inline: { type: Boolean, reflect: true },
+    signColors: { type: Boolean, attribute: 'sign-colors' },
+    sign: { reflect: true },
+    thresholds: {},
+    band: { type: Number, reflect: true },
+    animateChanges: { type: Boolean, attribute: 'animate' },
+    duration: { type: Number },
+    motion: {},
+    density: { reflect: true },
+    caption: {},
+    showRange: { type: Boolean, attribute: 'show-range' },
+    shown: { state: true },
   };
 
   static override styles = numericStyles;
@@ -246,8 +265,26 @@ export class WarNumericTextBox extends WarElement {
   declare persistKey: string;
   declare interaction: boolean;
   declare testing: boolean;
+  declare labelPosition: 'top' | 'start' | 'floating' | 'hidden';
+  declare startAdornment: string;
+  declare endAdornment: string;
+  declare spinnerStyle: 'inline' | 'stacked' | 'split';
+  declare width: 'auto' | 'content' | 'full';
+  declare digits: number;
+  declare inline: boolean;
+  declare signColors: boolean;
+  declare sign: '' | 'positive' | 'negative' | 'zero';
+  declare thresholds: string;
+  declare band: number;
+  declare animateChanges: boolean;
+  declare duration: number;
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare density: 'compact' | 'comfortable' | 'spacious';
+  declare caption: string;
+  declare showRange: boolean;
+  declare private shown: number | null;
   declare private draft: string | null;
-  declare private focused: boolean;
+  declare focused: boolean;
   declare private notice: string;
   declare private badInput: boolean;
 
@@ -262,6 +299,7 @@ export class WarNumericTextBox extends WarElement {
   private features: Promise<void> | undefined;
   private expression: typeof evaluateExpression | undefined;
   private unlink: (() => void) | undefined;
+  private frame = 0;
   private unformula: (() => void) | undefined;
   private formulaKey = '';
   private unpair: (() => void) | undefined;
@@ -362,6 +400,24 @@ export class WarNumericTextBox extends WarElement {
     this.convertTo = '';
     this.interaction = false;
     this.testing = false;
+    this.labelPosition = 'top';
+    this.startAdornment = '';
+    this.endAdornment = '';
+    this.spinnerStyle = 'inline';
+    this.width = 'auto';
+    this.digits = 0;
+    this.inline = false;
+    this.signColors = false;
+    this.sign = '';
+    this.thresholds = '';
+    this.band = 0;
+    this.animateChanges = false;
+    this.duration = 400;
+    this.motion = 'auto';
+    this.density = 'comfortable';
+    this.caption = '';
+    this.showRange = false;
+    this.shown = null;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -379,6 +435,27 @@ export class WarNumericTextBox extends WarElement {
         this.exact = null;
     }
     if (changed.has('value') && this.asyncValidator) this.runAsync();
+    this.sign =
+      this.signColors && this.value !== null
+        ? this.value > 0
+          ? 'positive'
+          : this.value < 0
+            ? 'negative'
+            : 'zero'
+        : '';
+    const marks = this.thresholds
+      .split(',')
+      .map(Number)
+      .filter(Number.isFinite);
+    this.band =
+      this.value === null
+        ? 0
+        : marks.filter((mark) => this.value! >= mark).length;
+    if (changed.has('value') && this.animateChanges && this.draft === null)
+      this.animateTo(
+        changed.get('value') as number | null | undefined,
+        this.value,
+      );
     if (this.allowExpressions || this.formula) void this.loadFeatures();
     const message = this.validationMessage();
     this.invalid = message !== '';
@@ -420,6 +497,37 @@ export class WarNumericTextBox extends WarElement {
         },
       );
     }, this.debounce);
+  }
+
+  /** True when motion should be skipped, by the motion option or the system setting. */
+  get reducedMotion(): boolean {
+    return (
+      this.motion === 'reduce' ||
+      (this.motion === 'auto' && matches('(prefers-reduced-motion: reduce)'))
+    );
+  }
+
+  private animateTo(from: number | null | undefined, to: number | null): void {
+    cancelAnimationFrame(this.frame);
+    if (
+      typeof from !== 'number' ||
+      to === null ||
+      this.reducedMotion ||
+      this.duration <= 0
+    ) {
+      this.shown = null;
+      return;
+    }
+    const places = String(to).split('.')[1]?.length ?? 0;
+    const start = performance.now();
+    const tick = (): void => {
+      const done = Math.min(1, (performance.now() - start) / this.duration);
+      this.shown =
+        done >= 1 ? null : Number((from + (to - from) * done).toFixed(places));
+      if (done < 1) this.frame = requestAnimationFrame(tick);
+    };
+    this.frame = requestAnimationFrame(tick);
+    this.shown = from;
   }
 
   private watchLink(): void {
@@ -521,6 +629,7 @@ export class WarNumericTextBox extends WarElement {
   override disconnectedCallback(): void {
     clearTimeout(this.timer);
     this.repeater.stop();
+    cancelAnimationFrame(this.frame);
     clearTimeout(this.asyncTimer);
     this.unlink?.();
     this.unformula?.();
@@ -670,7 +779,7 @@ export class WarNumericTextBox extends WarElement {
       void this.loadFeatures().then(() => {
         const variables: Record<string, number> = {};
         for (const node of sources) {
-          const other = (node as Partial<WarNumericTextBox>).value;
+          const other = (node as unknown as Partial<WarNumericTextBox>).value;
           variables[node.id.replace(/\W/g, '_')] =
             typeof other === 'number' ? other : 0;
         }
@@ -1250,19 +1359,73 @@ export class WarNumericTextBox extends WarElement {
     </div>`;
   }
 
+  private spinner(direction: 1 | -1) {
+    const up = direction === 1;
+    const stacked = this.spinnerStyle === 'stacked';
+    return html`<button
+      type="button"
+      part="spinner spinner-${up ? 'up' : 'down'}"
+      data-testid="numeric-${up ? 'up' : 'down'}"
+      tabindex="-1"
+      aria-label=${up ? this.text('increase', 'Increase') : this.text('decrease', 'Decrease')}
+      @mousedown=${(e: Event) => e.preventDefault()}
+      @click=${() => !this.repeat && this.stepBy(direction)}
+      @pointerdown=${() => this.repeat && this.repeater.start(direction)}
+      @pointerup=${() => this.repeater.stop()}
+      @pointerleave=${() => this.repeater.stop()}
+      @pointercancel=${() => this.repeater.stop()}
+    >
+      ${stacked ? (up ? html`▲` : html`▼`) : up ? html`+` : html`&minus;`}
+    </button>`;
+  }
+
+  private captionText(): string {
+    const range =
+      this.showRange &&
+      typeof this.min === 'number' &&
+      typeof this.max === 'number'
+        ? `${this.display(this.min)} – ${this.display(this.max)}`
+        : '';
+    return [this.caption, range].filter(Boolean).join(' · ');
+  }
+
   override render() {
     const text =
       this.draft ??
-      (this.focused ? this.editText(this.value) : this.display(this.value));
+      (this.shown !== null
+        ? this.display(this.shown)
+        : this.focused
+          ? this.editText(this.value)
+          : this.display(this.value));
     const message = this.validationMessage();
     const warn = this.warningMessage();
     const note = message || warn || this.hint;
     const noteKind = message ? 'error' : warn ? 'warning' : 'hint';
     const canEdit = !this.disabled && !this.readonly && !this.plaintext;
+    const canSpin = this.showSpinners && canEdit;
     const mode = this.inputMode || (this.integer ? 'numeric' : 'decimal');
+    const raised = this.focused || this.value !== null || this.draft !== null;
+    const width =
+      this.digits > 0
+        ? `inline-size:calc(${this.digits}ch + 1.4em)`
+        : this.width === 'content'
+          ? `inline-size:calc(${Math.max(text.length, 1)}ch + 1.4em)`
+          : undefined;
+    const caption = this.captionText();
     return html`
-      ${this.label ? html`<label for="field" part="label">${this.label}</label>` : nothing}
+      ${
+        this.label
+          ? html`<label
+              for="field"
+              part="label"
+              class=${this.labelPosition === 'floating' && !raised ? 'low' : ''}
+              >${this.label}</label
+            >`
+          : nothing
+      }
       <div class="row" part="row">
+        ${canSpin && this.spinnerStyle === 'split' ? this.spinner(-1) : nothing}
+        <slot name="start" part="adornment-start">${this.startAdornment}</slot>
         <input
           id="field"
           data-testid="numeric-input"
@@ -1273,6 +1436,7 @@ export class WarNumericTextBox extends WarElement {
           enterkeyhint=${ifDefined(this.enterKeyHint || undefined)}
           placeholder=${ifDefined(this.placeholder || undefined)}
           autocomplete="off"
+          style=${ifDefined(width)}
           list=${ifDefined(this.hasSuggestions() ? 'suggestions' : undefined)}
           aria-busy=${ifDefined(this.pending ? 'true' : undefined)}
           @paste=${this.handlePaste}
@@ -1314,6 +1478,7 @@ export class WarNumericTextBox extends WarElement {
           }}
           @keydown=${this.handleKey}
         />
+        <slot name="end" part="adornment-end">${this.endAdornment}</slot>
         ${
           this.clearable && canEdit && this.value !== null
             ? html`<button
@@ -1329,44 +1494,27 @@ export class WarNumericTextBox extends WarElement {
             : nothing
         }
         ${
-          this.showSpinners && canEdit
-            ? html`<button
-                  type="button"
-                  part="spinner"
-                  tabindex="-1"
-                  aria-label=${this.text('decrease', 'Decrease')}
-                  @mousedown=${(e: Event) => e.preventDefault()}
-                  @click=${() => !this.repeat && this.stepBy(-1)}
-                  @pointerdown=${() => this.repeat && this.repeater.start(-1)}
-                  @pointerup=${() => this.repeater.stop()}
-                  @pointerleave=${() => this.repeater.stop()}
-                  @pointercancel=${() => this.repeater.stop()}
-                >
-                  &minus;</button
-                ><button
-                  type="button"
-                  part="spinner"
-                  tabindex="-1"
-                  aria-label=${this.text('increase', 'Increase')}
-                  @mousedown=${(e: Event) => e.preventDefault()}
-                  @click=${() => !this.repeat && this.stepBy(1)}
-                  @pointerdown=${() => this.repeat && this.repeater.start(1)}
-                  @pointerup=${() => this.repeater.stop()}
-                  @pointerleave=${() => this.repeater.stop()}
-                  @pointercancel=${() => this.repeater.stop()}
-                >
-                  +
-                </button>`
-            : nothing
-        }
-        ${
           this.showValid && this.valid
             ? html`<span part="valid" class="valid" aria-hidden="true"
                 >&check;</span
               >`
             : nothing
         }
+        ${
+          canSpin && this.spinnerStyle === 'split'
+            ? this.spinner(1)
+            : canSpin
+              ? html`<span class="spin" part="spinners"
+                  >${
+                    this.spinnerStyle === 'stacked'
+                      ? html`${this.spinner(1)}${this.spinner(-1)}`
+                      : html`${this.spinner(-1)}${this.spinner(1)}`
+                  }</span
+                >`
+              : nothing
+        }
       </div>
+      ${caption ? html`<div part="caption" class="caption">${caption}</div>` : nothing}
       ${this.renderRange()}
       ${
         this.convertTo && this.convertedValue !== null
