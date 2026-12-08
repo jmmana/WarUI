@@ -137,6 +137,7 @@ it('NUME-A08-F02 styles only through theme tokens', () => {
 
 it('takes part in native forms by name', async () => {
   const proto = HTMLElement.prototype;
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- restored below
   const original = proto.attachInternals;
   const setFormValue = vi.fn();
   proto.attachInternals = () => ({ setFormValue }) as never;
