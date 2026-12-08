@@ -119,6 +119,18 @@ export const gridViewCss = /* css */ `
 .wg-issues { padding: 6px 12px; max-block-size: 160px; overflow: auto; border-block-start: 1px solid var(--wg-line); color: var(--wg-fg); font-size: 12.5px; }
 .wg-issues p { margin: 0 0 4px; font-weight: 600; }
 .wg-issues ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; justify-items: start; }
+.wg-changes, .wg-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 12px; border-block-end: 1px solid var(--wg-line); background: var(--wg-head-bg); color: var(--wg-fg); font-size: 12.5px; }
+.wg-banner[hidden] { display: none; }
+.wg-banner { border-inline-start: 4px solid var(--war-color-danger, Mark); }
+.wg-btn:disabled { opacity: 0.55; cursor: default; }
+.wg-dialog { padding: 8px 12px; max-block-size: 260px; overflow: auto; border-block-start: 2px solid var(--wg-strong-line); background: var(--wg-bg); color: var(--wg-fg); font-size: 12.5px; }
+.wg-dialog fieldset { display: flex; flex-wrap: wrap; gap: 4px 16px; border: 1px solid var(--wg-line); border-radius: 6px; margin-block: 4px; }
+.wg-dialog-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-block-start: 6px; }
+.wg-cell.is-dirty { background-image: linear-gradient(225deg, var(--war-color-primary, Highlight) 6px, transparent 6px); }
+.wg-cell.is-added { font-weight: 600; background-image: linear-gradient(225deg, var(--war-color-success, Highlight) 6px, transparent 6px); }
+.wg-cell.is-syncing { font-style: italic; opacity: 0.7; }
+.wg-cell.is-failed { box-shadow: inset 0 0 0 2px var(--war-color-danger, Mark); }
+.wg-cell.is-conflict { box-shadow: inset 0 0 0 2px var(--war-color-warning, Mark); }
 .wg-cell.is-invalid { box-shadow: inset 0 0 0 2px var(--war-color-danger, Mark); text-decoration: underline wavy; }
 .wg-cell.is-warning { box-shadow: inset 0 0 0 1px var(--war-color-warning, CanvasText); text-decoration: underline dotted; }
 .wg-cell.is-pending { opacity: 0.6; }

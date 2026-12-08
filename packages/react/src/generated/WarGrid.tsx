@@ -5,6 +5,7 @@ import type {
   WarGridApi,
   WarGridCellClickDetail,
   WarGridCellEditDetail,
+  WarGridChangesOptions,
   WarGridColumn,
   WarGridConfig,
   WarGridContextMenu,
@@ -62,6 +63,7 @@ type NativeElement = HTMLElement & {
   treeData?: WarGridTreeOptions | undefined;
   detail?: WarGridDetailOptions | undefined;
   validation?: WarGridValidationOptions | undefined;
+  changes?: WarGridChangesOptions | undefined;
   toolbar?: WarGridToolbarOptions | undefined;
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
   headerMenu?: WarGridHeaderMenu | undefined;
@@ -94,6 +96,7 @@ export interface WarGridProps extends Omit<
   | 'treeData'
   | 'detail'
   | 'validation'
+  | 'changes'
   | 'toolbar'
   | 'statusBar'
   | 'headerMenu'
@@ -113,6 +116,8 @@ export interface WarGridProps extends Omit<
   | 'onGroupExpandChange'
   | 'onTreeExpandChange'
   | 'onValidationChange'
+  | 'onChangesChange'
+  | 'onSaveError'
   | 'onError'
 > {
   columns?: readonly WarGridColumn[] | undefined;
@@ -135,6 +140,7 @@ export interface WarGridProps extends Omit<
   treeData?: WarGridTreeOptions | undefined;
   detail?: WarGridDetailOptions | undefined;
   validation?: WarGridValidationOptions | undefined;
+  changes?: WarGridChangesOptions | undefined;
   toolbar?: WarGridToolbarOptions | undefined;
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
   headerMenu?: WarGridHeaderMenu | undefined;
@@ -164,6 +170,12 @@ export interface WarGridProps extends Omit<
   onValidationChange?: (
     event: CustomEvent<{ issues: readonly WarGridValidationIssue[] }>,
   ) => void;
+  onChangesChange?: (
+    event: CustomEvent<{ changes: readonly object[]; history: object }>,
+  ) => void;
+  onSaveError?: (
+    event: CustomEvent<{ rowId: string; message: string }>,
+  ) => void;
   onError?: (event: CustomEvent<WarGridErrorDetail>) => void;
 }
 
@@ -189,6 +201,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     treeData,
     detail,
     validation,
+    changes,
     toolbar,
     statusBar,
     headerMenu,
@@ -208,6 +221,8 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     onGroupExpandChange,
     onTreeExpandChange,
     onValidationChange,
+    onChangesChange,
+    onSaveError,
     onError,
     ...attributes
   },
@@ -239,6 +254,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (treeData !== undefined) node.treeData = treeData;
     if (detail !== undefined) node.detail = detail;
     if (validation !== undefined) node.validation = validation;
+    if (changes !== undefined) node.changes = changes;
     if (toolbar !== undefined) node.toolbar = toolbar;
     if (statusBar !== undefined) node.statusBar = statusBar;
     if (headerMenu !== undefined) node.headerMenu = headerMenu;
@@ -295,6 +311,16 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
       );
     };
     node.addEventListener('war-validation-change', handleonValidationChange);
+    const handleonChangesChange = (event: Event) => {
+      onChangesChange?.(
+        event as CustomEvent<{ changes: readonly object[]; history: object }>,
+      );
+    };
+    node.addEventListener('war-changes-change', handleonChangesChange);
+    const handleonSaveError = (event: Event) => {
+      onSaveError?.(event as CustomEvent<{ rowId: string; message: string }>);
+    };
+    node.addEventListener('war-save-error', handleonSaveError);
     const handleonError = (event: Event) => {
       onError?.(event as CustomEvent<WarGridErrorDetail>);
     };
@@ -323,6 +349,8 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
         'war-validation-change',
         handleonValidationChange,
       );
+      node.removeEventListener('war-changes-change', handleonChangesChange);
+      node.removeEventListener('war-save-error', handleonSaveError);
       node.removeEventListener('war-error', handleonError);
     };
   });

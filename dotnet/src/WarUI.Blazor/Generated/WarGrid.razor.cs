@@ -8,6 +8,7 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarGridSaveErrorDetail([property: JsonPropertyName("rowId")] string RowId, [property: JsonPropertyName("message")] string Message);
 
 public partial class WarGrid : IAsyncDisposable
 {
@@ -37,6 +38,7 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public JsonElement? TreeData { get; set; }
     [Parameter] public JsonElement? Detail { get; set; }
     [Parameter] public JsonElement? Validation { get; set; }
+    [Parameter] public JsonElement? Changes { get; set; }
     [Parameter] public JsonElement? Toolbar { get; set; }
     [Parameter] public JsonElement? StatusBar { get; set; }
     [Parameter] public JsonElement? HeaderMenu { get; set; }
@@ -56,6 +58,8 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnGroupExpandChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTreeExpandChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChangesChange { get; set; }
+    [Parameter] public EventCallback<WarGridSaveErrorDetail> OnSaveError { get; set; }
     [Parameter] public EventCallback<JsonElement> OnError { get; set; }
 
 
@@ -87,6 +91,8 @@ public partial class WarGrid : IAsyncDisposable
                 ["war-group-expand-change"] = nameof(ReceiveOnGroupExpandChange),
                 ["war-tree-expand-change"] = nameof(ReceiveOnTreeExpandChange),
                 ["war-validation-change"] = nameof(ReceiveOnValidationChange),
+                ["war-changes-change"] = nameof(ReceiveOnChangesChange),
+                ["war-save-error"] = nameof(ReceiveOnSaveError),
                 ["war-error"] = nameof(ReceiveOnError),
             });
         }
@@ -114,6 +120,7 @@ public partial class WarGrid : IAsyncDisposable
             ["treeData"] = TreeData,
             ["detail"] = Detail,
             ["validation"] = Validation,
+            ["changes"] = Changes,
             ["toolbar"] = Toolbar,
             ["statusBar"] = StatusBar,
             ["headerMenu"] = HeaderMenu,
@@ -189,6 +196,18 @@ public partial class WarGrid : IAsyncDisposable
     public async Task ReceiveOnValidationChange(JsonElement detail)
     {
         await OnValidationChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChangesChange(JsonElement detail)
+    {
+        await OnChangesChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSaveError(WarGridSaveErrorDetail detail)
+    {
+        await OnSaveError.InvokeAsync(detail);
     }
 
     [JSInvokable]
