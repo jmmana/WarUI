@@ -1,5 +1,7 @@
 export { getWarGridClass } from './element.js';
 export type {
+  WarGridActiveCellChangeDetail,
+  WarGridErrorDetail,
   WarGridCellClickDetail,
   WarGridCellEditDetail,
   WarGridColumn,

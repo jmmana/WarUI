@@ -25,8 +25,7 @@ what the docs showed without writing its own renderer.
 2. **One element.** `<war-grid>` (`defineWarGrid()`) is the public element. It
    owns a `GridApi` built from `columns` and `rows` (or takes an existing one
    through `grid`) and draws it with `mountGridView`. No third element is added;
-   `<war-grid-view>` stays as the adapter conformance fixture until the
-   wrappers move to `<war-grid>`.
+   `<war-grid-view>` stays as the adapter conformance fixture.
 3. **Light DOM, scoped classes.** The grid renders into the light DOM of its
    host with `wg-` prefixed classes. Reasons: cell renderers, `cellClass` and
    `rowClass` take application markup and classes, which must be styleable by
@@ -88,6 +87,10 @@ Methods: `refresh()`, `startEditing(rowId, columnId)`, `stopEditing(cancel?)`,
 Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
 `war-sort-change`, `war-filter-change`, `war-page-change`, `war-cell-edit`, `war-active-cell-change`, `war-error`.
 
+In Blazor, `Columns`, `RowData`, `Config` and `FilterModel` are `JsonElement`
+values (`JsonSerializer.SerializeToElement`); functions such as formatters need
+JavaScript.
+
 Public tokens: `--war-grid-bg`, `--war-grid-fg`, `--war-grid-line`,
 `--war-grid-border`, `--war-grid-header-bg`, `--war-grid-header-fg`,
 `--war-grid-row-alt-bg`, `--war-grid-row-hover-bg`, `--war-grid-selected-bg`,
@@ -104,9 +107,9 @@ Public tokens: `--war-grid-bg`, `--war-grid-fg`, `--war-grid-line`,
    Grouping and tree rows: next.
 4. Register `<war-grid>` in `@warlockcode/warui` (`components/grid/war-grid`),
    with its types and manifest entry. (done)
-5. Framework wrappers. React's hand-written `WarGrid` already wraps
-   `<war-grid>`, so it draws the real grid. Vue's `WarGrid` and Angular's
-   `war-grid-view` still draw the thin adapter view (`framework-adapter/`);
-   they move to `<war-grid>` next, and then the generated wrappers can replace
-   the hand-written ones (the names collide today, so none is generated).
-   Blazor has no grid wrapper yet.
+5. Framework wrappers. (done) `WarGrid` in React, Vue and Blazor and
+   `war-grid-angular` in Angular all render `<war-grid>` with every property and
+   event. Vue and Blazor use the generated wrapper; React adds `getRowId` and
+   `headerName` over it; Angular stays hand-written for `provideWarGrid` and
+   `injectWarGrid`. `<war-grid-view>` and `useWarGrid` remain as the headless
+   adapter kernel (`framework-adapters.md`).

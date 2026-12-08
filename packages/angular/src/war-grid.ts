@@ -4,13 +4,27 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  NgModule,
   NgZone,
   effect,
   inject,
   input,
   output,
   viewChild,
+  type OutputEmitterRef,
 } from '@angular/core';
+import { defineWarGrid } from '@warlockcode/warui-core';
+import type {
+  GridApi,
+  WarGridActiveCellChangeDetail,
+  WarGridCellEditDetail,
+  WarGridElement,
+  WarGridErrorDetail,
+  WarGridFilterChangeDetail,
+  WarGridFilterModel,
+  WarGridPageChangeDetail,
+  WarGridSortChangeDetail,
+} from '@warlockcode/warui-core';
 import {
   mergeWarGridOptions,
   WAR_GRID_OPTIONS,
@@ -21,33 +35,19 @@ import {
 } from './war-grid-options.js';
 import { WAR_GRID_API, type GridApiLike } from './war-grid-state.js';
 
-type NativeGrid = HTMLElement & {
-  rowData?: readonly Record<string, unknown>[];
-  config?: Record<string, unknown>;
-  rowHeight?: number;
-  theme?: string;
-  selectionMode?: string;
-  api?: { dispose?: () => void };
-};
+type Row = Record<string, unknown>;
+type NativeGrid = WarGridElement<Row>;
 
 /**
- * Standalone wrapper for `<war-grid>`. Call `defineWarGrid()` from
- * `@warlockcode/warui-core` once before the component renders.
+ * Standalone wrapper for `<war-grid>`: every element property is an input and
+ * every `war-*` event an output. Creating the component registers the element.
  *
  * Provides `WAR_GRID_API` so descendant components can call `injectWarGrid()`
  * to access the headless `GridApi`.
  *
- * Uses `ChangeDetectionStrategy.OnPush` so the component is only checked
- * when signal inputs change, an output emits, or `markForCheck()` is called
- * explicitly. Internal scroll, resize, and pointer handlers run on the native
- * custom element and do not trigger Angular change detection on their own.
- *
- * Compatible with zoneless applications (`provideZonelessChangeDetection`):
- * native DOM events on the `<war-grid>` element are registered outside the
- * Angular zone when zone.js is present, so scroll frames add zero
- * application-wide CD cycles. Output emissions (cellClick, selectionChange)
- * re-enter the zone/scheduler so the host view is updated exactly once per
- * event.
+ * Compatible with zoneless applications. With zone.js the native listeners are
+ * registered outside the Angular zone, so scrolling the grid adds no
+ * application-wide change detection.
  */
 @Component({
   selector: 'war-grid-angular',
@@ -56,20 +56,37 @@ type NativeGrid = HTMLElement & {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display:block' },
   providers: [{ provide: WAR_GRID_API, useExisting: WarGridComponent }],
-  template: `
-    <war-grid #grid></war-grid>
-  `,
+  template: ` <war-grid #grid></war-grid> `,
 })
 export class WarGridComponent {
-  readonly rowData = input<readonly Record<string, unknown>[]>();
+  readonly rowData = input<readonly Row[]>();
   readonly columns = input<readonly WarGridColumn[]>();
   readonly config = input<Record<string, unknown>>();
+  readonly gridOptions = input<NativeGrid['gridOptions']>();
+  /** An existing headless grid to show; the component never disposes it. */
+  readonly grid = input<GridApi<Row>>();
+  readonly viewOptions = input<NativeGrid['viewOptions']>();
   readonly rowHeight = input<number>();
+  readonly height = input<number>();
   readonly theme = input<string>();
+  readonly label = input<string>();
   readonly selectionMode = input<'none' | 'single' | 'multiple'>();
+  readonly pageSize = input<number>();
+  readonly pageIndex = input<number>();
+  readonly filterable = input<boolean>();
+  readonly filterModel = input<WarGridFilterModel>();
+  readonly quickFilter = input<string>();
+
   readonly cellClick = output<CustomEvent<WarGridCellClickDetail>>();
   readonly selectionChange =
     output<CustomEvent<WarGridSelectionChangeDetail>>();
+  readonly sortChange = output<CustomEvent<WarGridSortChangeDetail>>();
+  readonly filterChange = output<CustomEvent<WarGridFilterChangeDetail>>();
+  readonly pageChange = output<CustomEvent<WarGridPageChangeDetail>>();
+  readonly cellEdit = output<CustomEvent<WarGridCellEditDetail>>();
+  readonly activeCellChange =
+    output<CustomEvent<WarGridActiveCellChangeDetail>>();
+  readonly gridError = output<CustomEvent<WarGridErrorDetail>>();
 
   private readonly gridRef = viewChild<ElementRef<NativeGrid>>('grid');
   private readonly defaults = inject<WarGridOptions | null>(WAR_GRID_OPTIONS, {
@@ -84,19 +101,15 @@ export class WarGridComponent {
   }
 
   /** Implements the WAR_GRID_API token — exposes the headless grid API. */
-  get gridApi(): GridApiLike<Record<string, unknown>> | undefined {
-    return this.gridRef()?.nativeElement.api as
-      | GridApiLike<Record<string, unknown>>
-      | undefined;
+  get gridApi(): GridApiLike<Row> | undefined {
+    return this.gridElement?.api;
   }
 
   constructor() {
-    // Apply signal inputs to the native element inside an effect so that
-    // only the inputs that actually changed are re-applied. With OnPush this
-    // effect runs only when a tracked signal changes, keeping CD lean.
-    effect(() => {
-      const element = this.gridRef()?.nativeElement;
-      if (!element) return;
+    defineWarGrid();
+
+    // One effect per input, so a change re-applies only what it touches.
+    this.apply((element) => {
       const rowHeight = this.rowHeight();
       const theme = this.theme();
       const selectionMode = this.selectionMode();
@@ -107,58 +120,80 @@ export class WarGridComponent {
         ...(selectionMode !== undefined && { selectionMode }),
         ...(config && { config }),
       });
-      const columns = this.columns();
-      const full = {
-        ...merged.config,
-        ...(columns && { columns }),
-      };
-      element.config = Object.keys(full).length ? full : undefined;
-      element.rowData = this.rowData();
+      element.config = merged.config;
       element.rowHeight = merged.rowHeight;
       element.theme = merged.theme;
       if (merged.selectionMode !== undefined)
         element.selectionMode = merged.selectionMode;
     });
+    this.forward(this.columns, (element, columns) => {
+      element.columns = columns.map((column) =>
+        column.headerName !== undefined && column.header === undefined
+          ? { ...column, header: column.headerName }
+          : column,
+      );
+    });
+    this.forward(this.gridOptions, (e, value) => (e.gridOptions = value));
+    this.forward(this.grid, (e, value) => (e.grid = value));
+    this.forward(this.rowData, (e, value) => (e.rowData = value));
+    this.forward(this.viewOptions, (e, value) => (e.viewOptions = value));
+    this.forward(this.height, (e, value) => (e.height = value));
+    this.forward(this.label, (e, value) => (e.label = value));
+    this.forward(this.pageSize, (e, value) => (e.pageSize = value));
+    this.forward(this.pageIndex, (e, value) => (e.pageIndex = value));
+    this.forward(this.filterable, (e, value) => (e.filterable = value));
+    this.forward(this.filterModel, (e, value) => (e.filterModel = value));
+    this.forward(this.quickFilter, (e, value) => (e.quickFilter = value));
 
-    // Register native event listeners on the <war-grid> element.
-    // With zone.js present we run outside the zone so scroll/pointer events
-    // on the grid do not trigger application-wide CD.
-    // The output.emit() calls below re-enter the zone (Angular's output()
-    // primitive handles that automatically) so the host view is updated.
+    this.listen('war-cell-click', this.cellClick);
+    this.listen('war-selection-change', this.selectionChange);
+    this.listen('war-sort-change', this.sortChange);
+    this.listen('war-filter-change', this.filterChange);
+    this.listen('war-page-change', this.pageChange);
+    this.listen('war-cell-edit', this.cellEdit);
+    this.listen('war-active-cell-change', this.activeCellChange);
+    this.listen('war-error', this.gridError);
+
+    inject(DestroyRef).onDestroy(() => this.gridElement?.remove());
+  }
+
+  private apply(write: (element: NativeGrid) => void): void {
     effect(() => {
       const element = this.gridRef()?.nativeElement;
-      if (!element) return;
-
-      const addListener = this.zone
-        ? (type: string, fn: (e: Event) => void) =>
-            this.zone!.runOutsideAngular(() =>
-              element.addEventListener(type, fn),
-            )
-        : (type: string, fn: (e: Event) => void) =>
-            element.addEventListener(type, fn);
-
-      const onCellClick = (event: Event): void => {
-        this.cellClick.emit(event as CustomEvent<WarGridCellClickDetail>);
-      };
-      const onSelectionChange = (event: Event): void => {
-        this.selectionChange.emit(
-          event as CustomEvent<WarGridSelectionChangeDetail>,
-        );
-      };
-
-      addListener('war-cell-click', onCellClick);
-      addListener('war-selection-change', onSelectionChange);
-
-      return () => {
-        element.removeEventListener('war-cell-click', onCellClick);
-        element.removeEventListener('war-selection-change', onSelectionChange);
-      };
+      if (element) write(element);
     });
+  }
 
-    inject(DestroyRef).onDestroy(() => {
+  /** Assigns an input to the element once it has a value. */
+  private forward<T>(
+    source: () => T | undefined,
+    write: (element: NativeGrid, value: T) => void,
+  ): void {
+    this.apply((element) => {
+      const value = source();
+      if (value !== undefined) write(element, value);
+    });
+  }
+
+  private listen<T extends Event>(
+    type: string,
+    target: OutputEmitterRef<T>,
+  ): void {
+    effect((onCleanup) => {
       const element = this.gridRef()?.nativeElement;
-      element?.api?.dispose?.();
-      element?.remove();
+      if (!element) return;
+      const listener = (event: Event) => target.emit(event as T);
+      const add = () => element.addEventListener(type, listener);
+      if (this.zone) this.zone.runOutsideAngular(add);
+      else add();
+      onCleanup(() => element.removeEventListener(type, listener));
     });
   }
 }
+
+/** NgModule entry point for applications that do not import standalone components directly. */
+@NgModule({
+  imports: [WarGridComponent],
+  exports: [WarGridComponent],
+})
+export class WarGridModule {}

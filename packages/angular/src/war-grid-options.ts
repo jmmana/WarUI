@@ -1,12 +1,10 @@
 import { InjectionToken, type Provider } from '@angular/core';
+import type { WarGridColumn as WarGridElementColumn } from '@warlockcode/warui-core';
 
-/** Column definition accepted by the standalone grid component. */
-export interface WarGridColumn {
-  readonly id: string;
-  readonly field?: string;
+/** A column of the grid; `headerName` is accepted as an alias of `header`. */
+export type WarGridColumn = WarGridElementColumn & {
   readonly headerName?: string;
-  readonly width?: number;
-}
+};
 
 /** Global defaults supplied through `provideWarGrid`. */
 export interface WarGridOptions {
