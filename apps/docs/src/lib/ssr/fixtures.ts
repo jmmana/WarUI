@@ -18,8 +18,7 @@ export const ssrModules: Record<string, () => Promise<unknown>> = {
     import('@warlockcode/warui/components/bottom-sheet/war-bottom-sheet'),
   'alert-dialog': () =>
     import('@warlockcode/warui/components/alert-dialog/war-alert-dialog'),
-  'gauge': () =>
-    import('@warlockcode/warui/components/gauge/war-gauge'),
+  gauge: () => import('@warlockcode/warui/components/gauge/war-gauge'),
   'masked-input': () =>
     import('@warlockcode/warui/components/masked-input/war-masked-input'),
   'numeric-text-box': () =>
@@ -28,14 +27,11 @@ export const ssrModules: Record<string, () => Promise<unknown>> = {
     import('@warlockcode/warui/components/scroll-area/war-scroll-area'),
   'search-box': () =>
     import('@warlockcode/warui/components/search-box/war-search-box'),
-  'sidebar': () =>
-    import('@warlockcode/warui/components/sidebar/war-sidebar'),
-  'tabs': () =>
-    import('@warlockcode/warui/components/tabs/war-tabs'),
+  sidebar: () => import('@warlockcode/warui/components/sidebar/war-sidebar'),
+  tabs: () => import('@warlockcode/warui/components/tabs/war-tabs'),
   'text-box': () =>
     import('@warlockcode/warui/components/text-box/war-text-box'),
-  'timeline': () =>
-    import('@warlockcode/warui/components/timeline/war-timeline'),
+  timeline: () => import('@warlockcode/warui/components/timeline/war-timeline'),
 };
 
 const links = [
@@ -142,8 +138,6 @@ const localized = (key: keyof typeof base, lang: string): SsrFixture => {
   const fixture: SsrFixture = base[key];
   return { ...fixture, attributes: { ...fixture.attributes, lang } };
 };
-
-export type SsrFixtureKey = keyof typeof ssrFixtures;
 
 export const ssrFixtures = {
   ...base,

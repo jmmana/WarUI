@@ -1,5 +1,10 @@
 import type { Example } from '../examples.js';
-import { ssrFixtures, type SsrFixtureKey } from './fixtures.js';
+import {
+  ssrFixtures,
+  ssrModules,
+  type SsrFixture,
+  type SsrFixtureKey,
+} from './fixtures.js';
 
 /**
  * The live side of a server rendering example: the real server rendered page in
@@ -61,7 +66,7 @@ await import('@warlockcode/warui/components/${fixture.component}/${tag}');`;
       vue: source,
       blazor: `@* Blazor prerenders its own markup; Declarative Shadow DOM comes from the JavaScript server renderer. *@\n<War${fixture.component.replace(/(^|-)(\w)/g, (_, __, c: string) => c.toUpperCase())} />`,
     },
-    render(target, values) {
+    async render(target, values) {
       const doc = target.ownerDocument;
       const key = String(values['fixture'] ?? fixtures[0]);
       const base = (import.meta.env.BASE_URL ?? '/').replace(/\/$/, '');
@@ -125,6 +130,16 @@ await import('@warlockcode/warui/components/${fixture.component}/${tag}');`;
         node('h4', 'Server HTML'),
         html,
       );
+      // The same record rendered by the browser alone, to compare. Overlays
+      // stay closed so they do not cover the page.
+      const record: SsrFixture = ssrFixtures[key as SsrFixtureKey];
+      await ssrModules[record.component]!();
+      const client = doc.createElement(record.tag);
+      for (const [name, value] of Object.entries(record.attributes))
+        if (name !== 'open') client.setAttribute(name, value);
+      Object.assign(client, record.properties);
+      client.innerHTML = record.children ?? '';
+      target.append(node('h4', 'Client rendered, for comparison'), client);
     },
   };
 }

@@ -75,7 +75,7 @@ function install(prototype: object): void {
 }
 
 if (isServer) {
-  install(Object.getPrototypeOf(ReactiveElement.prototype));
+  install(Object.getPrototypeOf(ReactiveElement.prototype) as object);
   // Only used to build selectors, which match nothing on the server.
   (globalThis as { CSS?: unknown }).CSS ??= {
     escape: (value: string) => value,
@@ -84,10 +84,7 @@ if (isServer) {
 }
 
 const escape = (text: string) =>
-  text.replace(
-    /[&<>"]/g,
-    (char) => `&#${char.charCodeAt(0).toString()};`,
-  );
+  text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0).toString()};`);
 
 /**
  * Markup that keeps a text field usable without JavaScript. A shadow root input

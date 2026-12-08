@@ -1,8 +1,8 @@
 import { Messages } from '@warlockcode/warui-core';
-import { html, isServer, nothing, type PropertyValues } from 'lit';
+import { html, nothing, type PropertyValues } from 'lit';
 import { devWarn, WarUITestMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
-import { releaseServerDialog } from '../../base/server-dialog.js';
+import { onServer, releaseServerDialog } from '../../base/server-dialog.js';
 import { enumOr } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
 import { WarUIConfig } from '../../base/war-ui-config.js';
@@ -2390,9 +2390,9 @@ export class WarBottomSheet extends WarElement {
           : nothing
       }
       <dialog
-        ?open=${isServer && this.open}
-        ?data-ssr=${isServer && this.open}
-        ?data-visible=${isServer && this.open}
+        ?open=${onServer() && this.open}
+        ?data-ssr=${onServer() && this.open}
+        ?data-visible=${onServer() && this.open}
         class="root ${this.hasAttribute('data-instant') ? 'instant' : ''}"
         role="dialog"
         aria-modal=${this.modal && !this.contained ? 'true' : 'false'}

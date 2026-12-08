@@ -9,7 +9,8 @@ import {
   type Message,
 } from '@warlockcode/warui-core';
 import { createTheme, paletteTokens } from '@warlockcode/warui-themes';
-import { html, isServer, nothing } from 'lit';
+import { html, nothing } from 'lit';
+import { onServer } from '../../base/server-dialog.js';
 import { watchLocale } from '../../base/locale-watch.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -2636,7 +2637,7 @@ export class WarTabs extends WarElement {
             </button>
           </div>`
         : nothing;
-    if (!isServer)
+    if (!onServer())
       queueMicrotask(() => {
         this.paint(colors);
         this.placeMenu();

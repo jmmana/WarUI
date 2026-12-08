@@ -1,14 +1,8 @@
 import { palettes } from '@warlockcode/warui-themes';
-import {
-  html,
-  isServer,
-  nothing,
-  type PropertyValues,
-  type TemplateResult,
-} from 'lit';
+import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
-import { releaseServerDialog } from '../../base/server-dialog.js';
+import { onServer, releaseServerDialog } from '../../base/server-dialog.js';
 import { WarElement } from '../../base/war-element.js';
 import { FocusRestoreController } from '../../controllers/focus-restore.js';
 import { FocusTrapController } from '../../controllers/focus-trap.js';
@@ -2120,8 +2114,8 @@ export class WarModal extends WarElement {
       this.fullscreen || this.narrow || this.view === 'maximized' || undefined;
     // The server paints an open dialog; the client then promotes it to modal.
     return html`<dialog
-      ?open=${isServer && this.open}
-      ?data-ssr=${isServer && this.open}
+      ?open=${onServer() && this.open}
+      ?data-ssr=${onServer() && this.open}
       part="dialog"
       tabindex="-1"
       style=${styleMap(this.surfaceStyle())}

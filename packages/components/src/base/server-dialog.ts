@@ -7,3 +7,6 @@ export function releaseServerDialog(dialog: HTMLDialogElement): void {
   dialog.removeAttribute('data-ssr');
   dialog.removeAttribute('open');
 }
+
+/** True only without a DOM, unlike `isServer`, which Node test DOMs also set. */
+export const onServer = (): boolean => typeof window === 'undefined';

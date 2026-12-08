@@ -229,7 +229,11 @@ describe('CHIP-A08-F06 form and state integration', () => {
     group.append(a, b);
     form.append(group);
     document.body.append(form);
-    await Promise.all([group.updateComplete, a.updateComplete, b.updateComplete]);
+    await Promise.all([
+      group.updateComplete,
+      a.updateComplete,
+      b.updateComplete,
+    ]);
 
     expect(WarChipGroup.formAssociated).toBe(true);
     expect(group.activeValues).toEqual(['alpha']);
@@ -257,7 +261,9 @@ describe('CHIP-A08-F07 server-side rendering and hydration', () => {
     });
     expect(html).toContain('label="Design &amp; &lt;Ops&gt;"');
     expect(html).toContain('selected');
-    expect(html).toContain('<span slot="label">Design &amp; &lt;Ops&gt;</span>');
+    expect(html).toContain(
+      '<span slot="label">Design &amp; &lt;Ops&gt;</span>',
+    );
 
     const container = document.createElement('div');
     container.innerHTML = renderChipHtml({
@@ -399,9 +405,7 @@ describe('CHIP-A08-F10 portals and micro-frontends', () => {
 
 describe('CHIP-A08-F11 lazy loading and tree-shaking', () => {
   test('package.json marks only entrypoints and war-*.js as sideEffects and war-chip avoids group/input imports', () => {
-    const pkgJson = JSON.parse(
-      readRepoFile('../../../package.json'),
-    ) as {
+    const pkgJson = JSON.parse(readRepoFile('../../../package.json')) as {
       exports: Record<string, unknown>;
       sideEffects: string[];
     };
@@ -409,6 +413,7 @@ describe('CHIP-A08-F11 lazy loading and tree-shaking', () => {
     expect(pkgJson.sideEffects).toEqual([
       './dist/index.js',
       './dist/components/**/war-*.js',
+      './dist/ssr.js',
     ]);
     const warChipSource = readRepoFile('./war-chip.ts');
     expect(warChipSource).not.toContain('./war-chip-group');
