@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
@@ -39,6 +39,9 @@ describe('Grid examples for app migration', () => {
     const root = await render(id);
     expect(root.querySelector('[role=grid]')).not.toBeNull();
     if (button) await click(root, button);
-    expect(root.textContent).toContain(text);
+    // React roots commit on their own schedule, later than 20ms on a busy runner.
+    await vi.waitFor(() => expect(root.textContent).toContain(text), {
+      timeout: 5000,
+    });
   });
 });
