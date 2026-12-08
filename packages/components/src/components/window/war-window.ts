@@ -1,0 +1,1438 @@
+import { html, nothing, type PropertyValues } from 'lit';
+import { defineWarElement } from '../../base/registration.js';
+import { WarElement } from '../../base/war-element.js';
+import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  contain,
+  resizeBounds,
+  resolveLength,
+  snapMove,
+  zoneAt,
+  zoneBounds,
+  type WarWindowBounds,
+  type WarWindowEdge,
+  type WarWindowGuide,
+  type WarWindowLimits,
+  type WarWindowSize,
+  type WarWindowZone,
+} from './window-geometry.js';
+import { readStored, windows, windowStorage } from './window-manager.js';
+import { windowStyles } from './window-styles.js';
+
+export type WarWindowState =
+  'normal' | 'minimized' | 'maximized' | 'fullscreen';
+export type WarWindowLayer = 'background' | 'normal' | 'top';
+/** `user`, `programmatic`, or a custom reason such as `limit` or `parent`. */
+export type WarWindowCause = string;
+export type WarWindowArea = WarWindowBounds;
+export interface WarWindowSnapshot extends WarWindowBounds {
+  id: string;
+  open: boolean;
+  windowState: WarWindowState;
+}
+export interface WarWindowTemplate {
+  heading?: string;
+  subtitle?: string;
+  icon?: string;
+  width?: string;
+  height?: string;
+  x?: string;
+  y?: string;
+  modal?: boolean;
+  resizable?: boolean;
+  layer?: WarWindowLayer;
+  singleton?: string;
+  boundary?: 'viewport' | 'parent';
+  id?: string;
+  content?: string;
+}
+export interface WarWindowLifecycleDetail {
+  cause: WarWindowCause;
+  /** Before-events only: resolving `false` or rejecting cancels the change. */
+  waitUntil?: (promise: Promise<unknown>) => void;
+}
+export interface WarWindowOpenChangeDetail {
+  open: boolean;
+  cause: WarWindowCause;
+}
+export interface WarWindowBoundsDetail extends WarWindowBounds {
+  cause: WarWindowCause;
+}
+export interface WarWindowStateDetail {
+  previous: WarWindowState;
+  current: WarWindowState;
+  cause: WarWindowCause;
+}
+export interface WarWindowChangeRequestDetail {
+  open?: boolean;
+  windowState?: WarWindowState;
+  bounds?: WarWindowBounds;
+  cause: WarWindowCause;
+}
+export interface WarWindowVisibilityDetail {
+  visible: boolean;
+}
+export interface WarWindowTransferDetail {
+  from: Element | null;
+  to: Element;
+}
+export interface WarWindowDropDetail {
+  data: string;
+  source: WarWindow | null;
+  originalEvent: DragEvent;
+}
+
+const ALL_ZONES: readonly WarWindowZone[] = [
+  'left',
+  'right',
+  'top',
+  'top-left',
+  'top-right',
+  'bottom-left',
+  'bottom-right',
+];
+const EDGES: readonly WarWindowEdge[] = [
+  'n',
+  's',
+  'e',
+  'w',
+  'ne',
+  'nw',
+  'se',
+  'sw',
+];
+const PRESETS: Record<string, WarWindowSize> = {
+  small: { width: 280, height: 180 },
+  medium: { width: 440, height: 300 },
+  large: { width: 640, height: 440 },
+};
+const ARROWS: Record<string, readonly [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+const FOCUSABLE =
+  'button:not([disabled]),[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])';
+
+let dragged: WarWindow | null = null;
+
+/**
+ * Movable, resizable desktop-like window with states, stacking and modal mode.
+ * @tag war-window
+ * @slot - Body content. A direct child `<template>` is lazy content.
+ * @slot header - Replaces the title and subtitle.
+ * @slot icon - Replaces the text icon.
+ * @slot actions - Extra buttons in the title bar.
+ * @slot footer - Actions pinned to the bottom.
+ * @fires {CustomEvent<WarWindowLifecycleDetail>} war-create - First render; order is create, before-open, activate, open.
+ * @fires {CustomEvent<WarWindowLifecycleDetail>} war-before-open - Cancelable.
+ * @fires {CustomEvent<WarWindowLifecycleDetail>} war-before-close - Cancelable.
+ * @fires {CustomEvent<WarWindowLifecycleDetail>} war-open - The window is shown.
+ * @fires {CustomEvent<WarWindowLifecycleDetail>} war-close - The window is hidden.
+ * @fires {CustomEvent<WarWindowOpenChangeDetail>} war-open-change - `open` changed.
+ * @fires {CustomEvent<WarWindowLifecycleDetail>} war-activate - Became the front window.
+ * @fires {CustomEvent<WarWindowLifecycleDetail>} war-deactivate - Is no longer in front.
+ * @fires {CustomEvent<WarWindowBoundsDetail>} war-move - Position changed.
+ * @fires {CustomEvent<WarWindowBoundsDetail>} war-resize - Size changed.
+ * @fires {CustomEvent<WarWindowStateDetail>} war-window-state-change - Normal, minimized, maximized or fullscreen.
+ * @fires {CustomEvent<WarWindowChangeRequestDetail>} war-change-request - Controlled mode: the user asked for a change.
+ * @fires {CustomEvent<WarWindowVisibilityDetail>} war-visibility-change - Content became visible or hidden; pause heavy work.
+ * @fires {CustomEvent<WarWindowLifecycleDetail>} war-content-load - Cancelable work: call `waitUntil` with the load.
+ * @fires {CustomEvent<WarWindowTransferDetail>} war-transfer - Cancelable; moving to another container.
+ * @fires {CustomEvent<WarWindowDropDetail>} war-drop - Something was dropped on a `drop-target` window.
+ */
+export class WarWindow extends WarElement {
+  static override styles = [WarElement.styles, windowStyles];
+
+  static override properties = {
+    open: { type: Boolean, reflect: true },
+    heading: {},
+    subtitle: {},
+    icon: {},
+    x: {},
+    y: {},
+    width: {},
+    height: {},
+    minWidth: { type: Number, attribute: 'min-width' },
+    minHeight: { type: Number, attribute: 'min-height' },
+    maxWidth: { type: Number, attribute: 'max-width' },
+    maxHeight: { type: Number, attribute: 'max-height' },
+    modal: { type: Boolean, reflect: true },
+    controlled: { type: Boolean },
+    windowState: { attribute: 'window-state' },
+    boundary: { reflect: true },
+    limitArea: { attribute: false },
+    transferTo: { attribute: 'transfer-to' },
+    keepVisible: { type: Number, attribute: 'keep-visible' },
+    noDrag: { type: Boolean, attribute: 'no-drag', reflect: true },
+    handle: {},
+    cancel: {},
+    resizable: { type: Boolean, reflect: true },
+    aspectRatio: { type: Number, attribute: 'aspect-ratio' },
+    keyboardMove: { type: Boolean, attribute: 'keyboard-move' },
+    step: { type: Number },
+    snap: { type: Boolean },
+    zones: {},
+    snapToWindows: { type: Boolean, attribute: 'snap-to-windows' },
+    grid: { type: Number },
+    snapDistance: { type: Number, attribute: 'snap-distance' },
+    inertia: { type: Boolean },
+    friction: { type: Number },
+    scheduleFrame: { attribute: false },
+    smooth: { type: Boolean },
+    sizePresets: { attribute: false },
+    persistKey: { attribute: 'persist-key' },
+    layer: { reflect: true },
+    alwaysOnTop: { type: Boolean, attribute: 'always-on-top', reflect: true },
+    parentId: { attribute: 'parent' },
+    singleton: {},
+    group: { reflect: true },
+    pinned: { type: Boolean, reflect: true },
+    lazy: { type: Boolean },
+    unload: { type: Boolean },
+    dropTarget: { type: Boolean, attribute: 'drop-target' },
+    buttons: {},
+    closeOnEscape: { type: Boolean, attribute: 'close-on-escape' },
+    label: {},
+  };
+
+  declare open: boolean;
+  declare heading: string;
+  declare subtitle: string;
+  declare icon: string;
+  declare x: string;
+  declare y: string;
+  declare width: string;
+  declare height: string;
+  declare minWidth: number;
+  declare minHeight: number;
+  declare maxWidth: number;
+  declare maxHeight: number;
+  declare modal: boolean;
+  declare controlled: boolean;
+  declare windowState: WarWindowState;
+  /** `viewport` (default) or `parent`, the positioned container. */
+  declare boundary: 'viewport' | 'parent';
+  /** Pixels that must stay inside the area; unset keeps the whole window in. */
+  declare keepVisible: number;
+  declare noDrag: boolean;
+  /** Custom rectangle, inside the area, that the window cannot leave. */
+  declare limitArea: WarWindowArea | null;
+  /** Selector of containers the window can be dragged into. */
+  declare transferTo: string;
+  /** Selector of the parts that drag; default is the title bar. */
+  declare handle: string;
+  /** Selector of parts that never drag. */
+  declare cancel: string;
+  declare resizable: boolean;
+  declare aspectRatio: number;
+  declare keyboardMove: boolean;
+  declare step: number;
+  declare snap: boolean;
+  declare zones: string;
+  declare snapToWindows: boolean;
+  declare grid: number;
+  declare snapDistance: number;
+  declare inertia: boolean;
+  /** Share of the release speed kept per frame, 0 to 1. */
+  declare friction: number;
+  /** Hook that moves the window with inertia; replaceable in tests. */
+  declare scheduleFrame: (frame: () => void) => void;
+  declare smooth: boolean;
+  declare sizePresets: Record<string, WarWindowSize>;
+  declare persistKey: string;
+  declare layer: WarWindowLayer;
+  declare alwaysOnTop: boolean;
+  declare parentId: string;
+  declare singleton: string;
+  declare group: string;
+  declare pinned: boolean;
+  declare lazy: boolean;
+  declare unload: boolean;
+  declare dropTarget: boolean;
+  /** Space-separated list, in order: `minimize maximize fullscreen close`. */
+  declare buttons: string;
+  declare closeOnEscape: boolean;
+  declare label: string;
+
+  private readonly i18n = new LocalizeController(this);
+  private shown = false;
+  private bounds: WarWindowBounds | null = null;
+  private restored: WarWindowBounds | null = null;
+  private appliedState: WarWindowState = 'normal';
+  private isActive = false;
+  private visible = false;
+  private loadState: 'idle' | 'loading' | 'ready' | 'error' = 'idle';
+  private loadToken = 0;
+  private content: Node[] = [];
+  private footerFilled = false;
+  private mode: 'move' | 'resize' | null = null;
+  private modeStart: WarWindowBounds | null = null;
+  private previewBox: WarWindowBounds | null = null;
+  private guides: WarWindowGuide[] = [];
+  private inerted: Element[] = [];
+  private returnFocus: HTMLElement | null = null;
+  private pending = false;
+  private transferring = false;
+
+  constructor() {
+    super();
+    this.open = false;
+    this.heading = '';
+    this.subtitle = '';
+    this.icon = '';
+    this.x = '';
+    this.y = '';
+    this.width = '';
+    this.height = '';
+    this.minWidth = 160;
+    this.minHeight = 80;
+    this.maxWidth = Number.POSITIVE_INFINITY;
+    this.maxHeight = Number.POSITIVE_INFINITY;
+    this.modal = false;
+    this.controlled = false;
+    this.windowState = 'normal';
+    this.boundary = 'viewport';
+    this.keepVisible = Number.POSITIVE_INFINITY;
+    this.noDrag = false;
+    this.limitArea = null;
+    this.transferTo = '';
+    this.handle = '';
+    this.cancel = 'button,input,select,textarea,a,[data-no-drag]';
+    this.resizable = false;
+    this.aspectRatio = 0;
+    this.keyboardMove = false;
+    this.step = 10;
+    this.snap = false;
+    this.zones = '';
+    this.snapToWindows = false;
+    this.grid = 0;
+    this.snapDistance = 12;
+    this.inertia = false;
+    this.friction = 0.9;
+    this.scheduleFrame = (frame) => void requestAnimationFrame(frame);
+    this.smooth = false;
+    this.sizePresets = PRESETS;
+    this.persistKey = '';
+    this.layer = 'normal';
+    this.alwaysOnTop = false;
+    this.parentId = '';
+    this.singleton = '';
+    this.group = '';
+    this.pinned = false;
+    this.lazy = false;
+    this.unload = false;
+    this.dropTarget = false;
+    this.buttons = 'minimize maximize close';
+    this.closeOnEscape = false;
+    this.label = '';
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    windows.register(this);
+    this.addEventListener('keydown', this.onKeydown);
+    this.addEventListener('pointerdown', this.onActivate);
+    this.addEventListener('focusin', this.onActivate);
+    this.addEventListener('dragover', this.onDragOver);
+    this.addEventListener('dragleave', this.onDragLeave);
+    this.addEventListener('drop', this.onDrop);
+    this.addEventListener('dragstart', this.onDragStart);
+    const view = this.ownerDocument.defaultView;
+    const rescue = (): void => this.refit();
+    view?.addEventListener('resize', rescue);
+    const observer =
+      typeof ResizeObserver === 'function' && this.parentElement
+        ? new ResizeObserver(rescue)
+        : null;
+    if (this.parentElement) observer?.observe(this.parentElement);
+    const hidden = (): void => this.syncVisibility();
+    this.ownerDocument.addEventListener('visibilitychange', hidden);
+    this.disposables.add(() => {
+      view?.removeEventListener('resize', rescue);
+      this.ownerDocument.removeEventListener('visibilitychange', hidden);
+      observer?.disconnect();
+    });
+    if (this.shown) windows.shown(this);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.release();
+    if (!this.transferring) windows.unregister(this);
+  }
+
+  /** The size of the space the window lives in. */
+  area(): WarWindowSize {
+    const parent = this.boundary === 'parent' ? this.parentElement : null;
+    const view = this.ownerDocument.defaultView;
+    return {
+      width: parent?.clientWidth || view?.innerWidth || 1024,
+      height: parent?.clientHeight || view?.innerHeight || 768,
+    };
+  }
+
+  private limits(): WarWindowLimits {
+    return {
+      minWidth: this.minWidth,
+      minHeight: this.minHeight,
+      maxWidth: this.maxWidth,
+      maxHeight: this.maxHeight,
+    };
+  }
+
+  private origin(): { x: number; y: number } {
+    const parent = this.boundary === 'parent' ? this.parentElement : null;
+    const rect = parent?.getBoundingClientRect();
+    return { x: rect?.left ?? 0, y: rect?.top ?? 0 };
+  }
+
+  private initialBounds(): WarWindowBounds {
+    const stored = this.persistKey
+      ? readStored<WarWindowBounds>(this.persistKey)
+      : null;
+    const area = this.area();
+    if (stored && Number.isFinite(stored.x + stored.y + stored.width))
+      return contain(stored, area, this.limits(), this.keepVisible);
+    const width = resolveLength(this.width, area.width, 0, 360);
+    const height = resolveLength(this.height, area.height, 0, 240);
+    // Unplaced windows cascade so they do not fully cover one another.
+    const offset = (windows.getWindows(true).length % 6) * 24;
+    return contain(
+      {
+        x: resolveLength(
+          this.x,
+          area.width,
+          width,
+          (area.width - width) / 2 + offset,
+        ),
+        y: resolveLength(
+          this.y,
+          area.height,
+          height,
+          (area.height - height) / 3 + offset,
+        ),
+        width,
+        height,
+      },
+      area,
+      this.limits(),
+      this.keepVisible,
+    );
+  }
+
+  /** Bounds of the normal state, in pixels relative to the area. */
+  getBounds(): WarWindowBounds {
+    return { ...(this.bounds ?? this.initialBounds()) };
+  }
+
+  /** Applies bounds; non-numbers are ignored and limits always hold. */
+  setBounds(
+    next: Partial<WarWindowBounds>,
+    cause: WarWindowCause = 'programmatic',
+  ): boolean {
+    const current = this.getBounds();
+    const wanted = { ...current };
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      const value = next[key];
+      if (typeof value === 'number' && Number.isFinite(value))
+        wanted[key] = value;
+    }
+    const result = this.fit(wanted);
+    const moved = result.x !== current.x || result.y !== current.y;
+    const resized =
+      result.width !== current.width || result.height !== current.height;
+    if (!moved && !resized) return false;
+    if (this.controlled && cause === 'user') {
+      this.emit<WarWindowChangeRequestDetail>('change-request', {
+        bounds: result,
+        cause,
+      });
+      return false;
+    }
+    this.bounds = result;
+    this.applyBounds();
+    if (moved) this.emit<WarWindowBoundsDetail>('move', { ...result, cause });
+    if (resized)
+      this.emit<WarWindowBoundsDetail>('resize', { ...result, cause });
+    this.persist();
+    return true;
+  }
+
+  moveTo(x: number, y: number): boolean {
+    this.toggleAttribute('data-animating', this.smooth);
+    return this.setBounds({ x, y });
+  }
+
+  resizeTo(width: number, height: number): boolean {
+    return this.setBounds({ width, height });
+  }
+
+  /** Applies a named size from `sizePresets`. */
+  applyPreset(name: string): boolean {
+    const preset = this.sizePresets[name];
+    if (!preset) return false;
+    const ratio = this.aspectRatio;
+    return this.setBounds({
+      width: preset.width,
+      height: ratio > 0 ? preset.width / ratio : preset.height,
+    });
+  }
+
+  /** Forgets the stored layout and returns to the declared position. */
+  resetLayout(): void {
+    if (this.persistKey) windowStorage()?.removeItem(this.persistKey);
+    this.bounds = null;
+    const key = this.persistKey;
+    this.persistKey = '';
+    this.bounds = this.initialBounds();
+    this.persistKey = key;
+    this.applyBounds();
+  }
+
+  getState(): WarWindowSnapshot {
+    return {
+      id: this.id,
+      open: this.open,
+      windowState: this.windowState,
+      ...this.getBounds(),
+    };
+  }
+
+  setState(snapshot: Partial<WarWindowSnapshot>): void {
+    if (snapshot.open !== undefined) this.open = snapshot.open;
+    this.setBounds(snapshot);
+    if (snapshot.windowState) this.windowState = snapshot.windowState;
+  }
+
+  private persist(): void {
+    if (this.persistKey && this.bounds)
+      windowStorage()?.setItem(this.persistKey, JSON.stringify(this.bounds));
+  }
+
+  private fit(bounds: WarWindowBounds): WarWindowBounds {
+    const box = this.limitArea;
+    if (!box)
+      return contain(bounds, this.area(), this.limits(), this.keepVisible);
+    const inner = contain(
+      { ...bounds, x: bounds.x - box.x, y: bounds.y - box.y },
+      box,
+      this.limits(),
+      this.keepVisible,
+    );
+    return { ...inner, x: inner.x + box.x, y: inner.y + box.y };
+  }
+
+  /** Brings the window back inside after the area changed. */
+  refit(): void {
+    if (!this.shown || !this.bounds) return;
+    this.setBounds(this.fit(this.bounds));
+    this.applyBounds();
+  }
+
+  private applyBounds(): void {
+    const box =
+      this.appliedState === 'maximized' || this.appliedState === 'fullscreen'
+        ? { x: 0, y: 0, ...this.area() }
+        : this.bounds;
+    if (!box) return;
+    this.style.left = `${box.x}px`;
+    this.style.top = `${box.y}px`;
+    this.style.width = `${box.width}px`;
+    this.style.height = `${box.height}px`;
+  }
+
+  async show(cause: WarWindowCause = 'programmatic'): Promise<boolean> {
+    return this.request(true, cause);
+  }
+
+  /** Closes unless a listener, a guard or `pinned` refuses. */
+  async close(cause: WarWindowCause = 'programmatic'): Promise<boolean> {
+    return this.request(false, cause);
+  }
+
+  private async request(
+    next: boolean,
+    cause: WarWindowCause,
+    fromProperty = false,
+  ): Promise<boolean> {
+    if (next === this.shown || this.pending) return false;
+    const refuse = (): boolean => {
+      this.open = this.shown;
+      return false;
+    };
+    if (!next && this.pinned && cause === 'user') return refuse();
+    if (next) {
+      const twin = windows.existing(this);
+      if (twin) {
+        twin.restore();
+        twin.focus();
+        return refuse();
+      }
+    }
+    const waits: Promise<unknown>[] = [];
+    const allowed = this.emit<WarWindowLifecycleDetail>(
+      next ? 'before-open' : 'before-close',
+      { cause, waitUntil: (promise) => void waits.push(promise) },
+      { cancelable: true },
+    );
+    if (!allowed) return refuse();
+    if (waits.length) {
+      this.pending = true;
+      const ok = await Promise.all(waits).then(
+        (values) => !values.includes(false),
+        () => false,
+      );
+      this.pending = false;
+      if (!ok) return refuse();
+    }
+    if (this.controlled && !fromProperty) {
+      this.emit<WarWindowChangeRequestDetail>('change-request', {
+        open: next,
+        cause,
+      });
+      return false;
+    }
+    if (next && !windows.admit(this)) return refuse();
+    if (next) this.present(cause);
+    else this.dismiss(cause);
+    return true;
+  }
+
+  private present(cause: WarWindowCause): void {
+    this.shown = true;
+    this.open = true;
+    this.returnFocus = this.ownerDocument.activeElement as HTMLElement | null;
+    this.bounds ??= this.initialBounds();
+    this.setAttribute('data-shown', '');
+    this.syncState(cause);
+    this.applyBounds();
+    windows.shown(this);
+    this.syncGroup();
+    this.syncModal();
+    this.syncVisibility();
+    void this.load(cause);
+    this.emit<WarWindowOpenChangeDetail>('open-change', { open: true, cause });
+    this.emit<WarWindowLifecycleDetail>('open', { cause });
+    void this.updateComplete.then(() => {
+      if (this.shown && (this.modal || cause === 'user')) this.focus();
+    });
+  }
+
+  private dismiss(cause: WarWindowCause): void {
+    const had = this.contains(this.ownerDocument.activeElement);
+    this.shown = false;
+    this.open = false;
+    this.removeAttribute('data-shown');
+    this.release();
+    windows.hidden(this);
+    this.syncGroup();
+    this.syncVisibility();
+    if (this.unload) this.destroyContent();
+    if (had) this.returnFocus?.focus();
+    for (const child of windows.children(this)) void child.close('parent');
+    this.syncParent();
+    this.emit<WarWindowOpenChangeDetail>('open-change', {
+      open: false,
+      cause,
+    });
+    this.emit<WarWindowLifecycleDetail>('close', { cause });
+  }
+
+  private async load(cause: WarWindowCause): Promise<void> {
+    if (this.loadState === 'ready' || this.loadState === 'loading') return;
+    const token = ++this.loadToken;
+    const template =
+      this.querySelector<HTMLTemplateElement>(':scope > template');
+    if (template && !this.content.length) {
+      const fragment = document.importNode(template.content, true);
+      this.content = [...fragment.childNodes];
+      this.append(fragment);
+    }
+    const waits: Promise<unknown>[] = [];
+    this.emit<WarWindowLifecycleDetail>('content-load', {
+      cause,
+      waitUntil: (promise) => void waits.push(promise),
+    });
+    if (!waits.length) {
+      this.loadState = 'ready';
+      return;
+    }
+    this.loadState = 'loading';
+    this.requestUpdate();
+    const ok = await Promise.all(waits).then(
+      () => true,
+      () => false,
+    );
+    // Closing with `unload` cancels the load; its result is ignored.
+    if (token !== this.loadToken) return;
+    this.loadState = ok ? 'ready' : 'error';
+    this.requestUpdate();
+  }
+
+  retry(): void {
+    this.loadState = 'idle';
+    void this.load('user');
+  }
+
+  private destroyContent(): void {
+    this.loadToken += 1;
+    this.loadState = 'idle';
+    for (const node of this.content.splice(0))
+      node.parentNode?.removeChild(node);
+  }
+
+  minimize(cause: WarWindowCause = 'programmatic'): void {
+    this.changeState('minimized', cause);
+  }
+
+  maximize(cause: WarWindowCause = 'programmatic'): void {
+    this.changeState('maximized', cause);
+  }
+
+  restore(cause: WarWindowCause = 'programmatic'): void {
+    this.changeState('normal', cause);
+  }
+
+  /** Fills the screen, using the Fullscreen API where the browser allows it. */
+  fullscreen(cause: WarWindowCause = 'programmatic'): void {
+    this.changeState('fullscreen', cause);
+    if (this.windowState === 'fullscreen')
+      void this.requestFullscreen?.().catch(() => {});
+  }
+
+  private changeState(next: WarWindowState, cause: WarWindowCause): void {
+    if (next === this.windowState) return;
+    if (this.controlled && cause === 'user') {
+      this.emit<WarWindowChangeRequestDetail>('change-request', {
+        windowState: next,
+        cause,
+      });
+      return;
+    }
+    this.windowState = next;
+    this.syncState(cause);
+  }
+
+  private syncState(cause: WarWindowCause): void {
+    const previous = this.appliedState;
+    const current = this.windowState;
+    this.setAttribute('data-window-state', current);
+    if (previous === current) return;
+    if (previous === 'normal' && this.bounds)
+      this.restored = { ...this.bounds };
+    if (current === 'normal' && this.restored) this.bounds = this.restored;
+    if (previous === 'fullscreen' && this.ownerDocument.fullscreenElement)
+      void this.ownerDocument.exitFullscreen?.().catch(() => {});
+    this.appliedState = current;
+    this.applyBounds();
+    if (this.shown) {
+      if (current === 'minimized') windows.front(this);
+      else if (previous === 'minimized') windows.front(this);
+      windows.changed();
+    }
+    this.syncVisibility();
+    this.requestUpdate();
+    this.emit<WarWindowStateDetail>('window-state-change', {
+      previous,
+      current,
+      cause,
+    });
+  }
+
+  private syncVisibility(): void {
+    const visible =
+      this.shown &&
+      this.windowState !== 'minimized' &&
+      !this.hasAttribute('data-tab-hidden') &&
+      this.ownerDocument.visibilityState !== 'hidden';
+    if (visible === this.visible) return;
+    this.visible = visible;
+    this.emit<WarWindowVisibilityDetail>('visibility-change', { visible });
+  }
+
+  override focus(options?: FocusOptions): void {
+    windows.front(this);
+    const target =
+      this.querySelector<HTMLElement>(`[autofocus]`) ??
+      this.querySelector<HTMLElement>(FOCUSABLE) ??
+      this.renderRoot.querySelector<HTMLElement>('.frame');
+    target?.focus(options);
+  }
+
+  bringToFront(): void {
+    windows.front(this);
+  }
+
+  sendToBack(): void {
+    windows.back(this);
+  }
+
+  bringForward(): void {
+    windows.step(this, 1);
+  }
+
+  sendBackward(): void {
+    windows.step(this, -1);
+  }
+
+  /** Whether this is the front window. */
+  get active(): boolean {
+    return this.isActive;
+  }
+
+  /** @internal Called by the window manager. */
+  setActive(active: boolean): void {
+    if (active === this.isActive) return;
+    this.isActive = active;
+    this.toggleAttribute('data-active', active);
+    this.emit<WarWindowLifecycleDetail>(active ? 'activate' : 'deactivate', {
+      cause: 'user',
+    });
+  }
+
+  /** @internal Called by the window manager. */
+  setLayerIndex(index: number): void {
+    this.style.zIndex = String(index);
+  }
+
+  private readonly onActivate = (): void => {
+    if (this.shown && !this.isActive) windows.front(this);
+  };
+
+  /** Makes everything outside a modal inert; a child blocks only its parent. */
+  private syncModal(): void {
+    if (!this.modal) return;
+    const owner = this.parentId ? windows.get(this.parentId) : undefined;
+    if (owner) {
+      owner.inert = true;
+      this.inerted.push(owner);
+      return;
+    }
+    const chain: Element[] = [];
+    for (
+      let node = this.parentElement;
+      node && node !== this.ownerDocument.body;
+      node = node.parentElement
+    )
+      chain.push(node);
+    // A contained modal blocks its container only.
+    const nodes: Element[] =
+      this.boundary === 'parent' ? [this] : [this, ...chain];
+    for (const node of nodes) {
+      for (const other of node.parentElement?.children ?? []) {
+        if (other === node || other.hasAttribute('inert')) continue;
+        other.setAttribute('inert', '');
+        this.inerted.push(other);
+      }
+    }
+  }
+
+  private release(): void {
+    for (const element of this.inerted.splice(0))
+      element.removeAttribute('inert');
+  }
+
+  private syncParent(): void {
+    const owner = this.parentId ? windows.get(this.parentId) : undefined;
+    if (owner?.open) owner.focus();
+  }
+
+  /** Moves the window into another container, keeping its state. */
+  transfer(to: Element): boolean {
+    const from = this.parentElement;
+    if (from === to) return false;
+    const allowed = this.emit<WarWindowTransferDetail>(
+      'transfer',
+      { from, to },
+      { cancelable: true },
+    );
+    if (!allowed) return false;
+    this.transferring = true;
+    to.append(this);
+    this.transferring = false;
+    this.syncModal();
+    this.refit();
+    return true;
+  }
+
+  /** Windows that share this window's `group`, this one included. */
+  groupMembers(): WarWindow[] {
+    if (!this.group) return [this];
+    return windows
+      .getWindows(true)
+      .filter((window) => window.group === this.group);
+  }
+
+  /** Shows this window as the visible tab of its group. */
+  select(): void {
+    const members = this.groupMembers();
+    const shown = members.find(
+      (member) => !member.hasAttribute('data-tab-hidden'),
+    );
+    if (shown && shown !== this) this.setBounds(shown.getBounds());
+    for (const member of members) {
+      member.toggleAttribute('data-tab-hidden', member !== this);
+      member.syncVisibility();
+      member.requestUpdate();
+    }
+    windows.front(this);
+  }
+
+  /** Leaves the group and floats beside it. */
+  detach(): void {
+    const rest = this.groupMembers().filter((member) => member !== this);
+    const bounds = this.getBounds();
+    this.group = '';
+    this.removeAttribute('data-tab-hidden');
+    this.setBounds({ x: bounds.x + 32, y: bounds.y + 32 });
+    rest[0]?.select();
+    this.focus();
+  }
+
+  private syncGroup(): void {
+    if (!this.group) return;
+    if (this.shown) {
+      this.select();
+      return;
+    }
+    this.removeAttribute('data-tab-hidden');
+    const rest = windows
+      .getWindows(true)
+      .filter((window) => window.group === this.group && window !== this);
+    rest[0]?.select();
+  }
+
+  /** Enters keyboard move or resize mode. */
+  startKeyboard(mode: 'move' | 'resize'): void {
+    this.mode = mode;
+    this.modeStart = this.getBounds();
+    this.requestUpdate();
+    void this.updateComplete.then(() =>
+      this.renderRoot.querySelector<HTMLElement>('header')?.focus(),
+    );
+  }
+
+  private readonly onKeydown = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented) return;
+    const arrow = ARROWS[event.key];
+    if (this.mode) {
+      if (arrow) {
+        event.preventDefault();
+        const amount = this.step * (event.shiftKey ? 5 : 1);
+        const box = this.getBounds();
+        const [dx, dy] = arrow;
+        this.setBounds(
+          this.mode === 'move'
+            ? { x: box.x + dx * amount, y: box.y + dy * amount }
+            : {
+                width: box.width + dx * amount,
+                height: box.height + dy * amount,
+              },
+          'user',
+        );
+      } else if (event.key === 'Enter' || event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.key === 'Escape' && this.modeStart)
+          this.setBounds(this.modeStart, 'user');
+        this.mode = null;
+        this.requestUpdate();
+      }
+      return;
+    }
+    if (
+      this.keyboardMove &&
+      (event.ctrlKey || event.metaKey) &&
+      !event.altKey
+    ) {
+      const mode =
+        event.key === 'm' ? 'move' : event.key === 'e' ? 'resize' : 0;
+      if (mode) {
+        event.preventDefault();
+        this.startKeyboard(mode);
+        return;
+      }
+    }
+    if (event.altKey && event.key === 'Enter') {
+      event.preventDefault();
+      if (this.windowState === 'normal') this.maximize('user');
+      else this.restore('user');
+    } else if (event.key === 'Escape' && (this.modal || this.closeOnEscape)) {
+      event.preventDefault();
+      event.stopPropagation();
+      void this.close('user');
+    } else if (event.key === 'Tab' && this.modal) {
+      this.trap(event);
+    }
+  };
+
+  private trap(event: KeyboardEvent): void {
+    const items = [
+      ...this.renderRoot.querySelectorAll<HTMLElement>('header button'),
+      ...this.querySelectorAll<HTMLElement>(FOCUSABLE),
+    ];
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!first || !last) return;
+    const current = event.composedPath()[0];
+    if (event.shiftKey && current === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && current === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private others(): WarWindowBounds[] {
+    return windows
+      .getWindows(true)
+      .filter(
+        (window) =>
+          window !== this &&
+          window.windowState === 'normal' &&
+          window.parentElement === this.parentElement,
+      )
+      .map((window) => window.getBounds());
+  }
+
+  private zoneList(): readonly WarWindowZone[] {
+    if (!this.zones) return ALL_ZONES;
+    return this.zones.split(/[\s,]+/) as WarWindowZone[];
+  }
+
+  private track(
+    event: PointerEvent,
+    move: (dx: number, dy: number, event: PointerEvent) => void,
+    done: (event: PointerEvent) => void,
+  ): void {
+    event.preventDefault();
+    this.removeAttribute('data-animating');
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const target = this.ownerDocument;
+    const onMove = (next: PointerEvent): void =>
+      move(next.clientX - startX, next.clientY - startY, next);
+    const stop = (next: PointerEvent): void => {
+      target.removeEventListener('pointermove', onMove);
+      target.removeEventListener('pointerup', stop);
+      target.removeEventListener('pointercancel', stop);
+      this.disposables.delete(cleanup);
+      done(next);
+    };
+    const cleanup = (): void => {
+      target.removeEventListener('pointermove', onMove);
+      target.removeEventListener('pointerup', stop);
+      target.removeEventListener('pointercancel', stop);
+    };
+    this.disposables.add(cleanup);
+    target.addEventListener('pointermove', onMove);
+    target.addEventListener('pointerup', stop);
+    target.addEventListener('pointercancel', stop);
+  }
+
+  private readonly onDragPointer = (event: PointerEvent): void => {
+    if (this.noDrag || event.button > 0 || this.windowState === 'fullscreen')
+      return;
+    const path = event.composedPath().filter((n) => n instanceof Element);
+    const inside = path.slice(0, path.indexOf(this) + 1);
+    const matches = (selector: string): boolean =>
+      !!selector && inside.some((node) => node.matches(selector));
+    if (matches(this.cancel)) return;
+    const onHeader = inside.some((node) => node.tagName === 'HEADER');
+    if (this.handle ? !matches(this.handle) : !onHeader) return;
+    let start = this.getBounds();
+    let last = { x: 0, y: 0, vx: 0, vy: 0 };
+    this.track(
+      event,
+      (dx, dy, move) => {
+        if (this.windowState === 'maximized') {
+          // Dragging a maximized window restores it under the pointer.
+          if (Math.abs(dx) + Math.abs(dy) < 5) return;
+          this.restore('user');
+          const box = this.getBounds();
+          start = { ...box, x: move.clientX - box.width / 2 - dx, y: -dy };
+        }
+        last = { x: dx, y: dy, vx: dx - last.x, vy: dy - last.y };
+        const area = this.area();
+        let next = { ...start, x: start.x + dx, y: start.y + dy };
+        const snapped = snapMove(
+          next,
+          this.snapToWindows ? this.others() : [],
+          this.grid,
+          this.snapToWindows ? this.snapDistance : -1,
+        );
+        next = snapped.bounds;
+        this.guides = snapped.guides;
+        const origin = this.origin();
+        const zone = this.snap
+          ? zoneAt(
+              move.clientX - origin.x,
+              move.clientY - origin.y,
+              area,
+              this.snapDistance,
+              this.zoneList(),
+            )
+          : null;
+        this.previewBox = zone ? zoneBounds(zone, area) : null;
+        this.setBounds(next, 'user');
+        this.markDropTarget(move.clientX, move.clientY);
+        this.requestUpdate();
+      },
+      () => {
+        const snapTo = this.previewBox;
+        this.previewBox = null;
+        this.guides = [];
+        this.requestUpdate();
+        const target = this.dropContainer;
+        this.markDropTarget(-1, -1);
+        if (target && this.transfer(target)) return;
+        if (snapTo) this.setBounds(snapTo, 'user');
+        else if (this.inertia) this.glide(last.vx, last.vy);
+      },
+    );
+  };
+
+  private dropContainer: Element | null = null;
+
+  private markDropTarget(x: number, y: number): void {
+    const found = this.transferTo
+      ? [...this.ownerDocument.querySelectorAll(this.transferTo)].find(
+          (element) => {
+            const rect = element.getBoundingClientRect();
+            return (
+              element !== this.parentElement &&
+              x >= rect.left &&
+              x <= rect.right &&
+              y >= rect.top &&
+              y <= rect.bottom
+            );
+          },
+        )
+      : undefined;
+    if (found === this.dropContainer) return;
+    this.dropContainer?.removeAttribute('data-war-window-drop');
+    found?.setAttribute('data-war-window-drop', '');
+    this.dropContainer = found ?? null;
+  }
+
+  private get reducedMotion(): boolean {
+    return !!this.ownerDocument.defaultView?.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+  }
+
+  private glide(vx: number, vy: number): void {
+    if (this.reducedMotion) return;
+    const frame = (): void => {
+      vx *= this.friction;
+      vy *= this.friction;
+      if (!this.shown || Math.abs(vx) + Math.abs(vy) < 1) return;
+      const box = this.getBounds();
+      if (this.setBounds({ x: box.x + vx, y: box.y + vy }, 'user'))
+        this.scheduleFrame(frame);
+    };
+    this.scheduleFrame(frame);
+  }
+
+  private onGripPointer(edge: WarWindowEdge, event: PointerEvent): void {
+    if (event.button > 0) return;
+    event.stopPropagation();
+    const start = this.getBounds();
+    this.track(
+      event,
+      (dx, dy) =>
+        void this.setBounds(
+          resizeBounds(start, edge, dx, dy, this.limits(), this.aspectRatio),
+          'user',
+        ),
+      () => {},
+    );
+  }
+
+  private readonly onDragStart = (event: Event): void => {
+    dragged = event.currentTarget as WarWindow;
+  };
+
+  private readonly onDragOver = (event: DragEvent): void => {
+    if (!this.dropTarget) return;
+    event.preventDefault();
+    this.setAttribute('data-drop-over', '');
+  };
+
+  private readonly onDragLeave = (event: DragEvent): void => {
+    if (!this.contains(event.relatedTarget as Node | null))
+      this.removeAttribute('data-drop-over');
+  };
+
+  private readonly onDrop = (event: DragEvent): void => {
+    if (!this.dropTarget) return;
+    event.preventDefault();
+    this.removeAttribute('data-drop-over');
+    this.emit<WarWindowDropDetail>('drop', {
+      data: event.dataTransfer?.getData('text/plain') ?? '',
+      source: dragged,
+      originalEvent: event,
+    });
+    dragged = null;
+  };
+
+  private readonly onFooterSlot = (event: Event): void => {
+    const filled = (event.target as HTMLSlotElement).assignedNodes().length > 0;
+    if (filled === this.footerFilled) return;
+    this.footerFilled = filled;
+    this.requestUpdate();
+  };
+
+  protected override firstUpdated(): void {
+    this.emit<WarWindowLifecycleDetail>('create', { cause: 'programmatic' });
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has('windowState') && this.windowState !== this.appliedState)
+      this.syncState('programmatic');
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    if (changed.has('open') && this.open !== this.shown) {
+      if (this.pending) return;
+      void this.request(this.open, 'programmatic', true);
+      return;
+    }
+    const moved = (['x', 'y', 'width', 'height'] as const).filter(
+      (key) => changed.has(key) && changed.get(key) !== undefined,
+    );
+    if (moved.length && this.bounds) {
+      const area = this.area();
+      const next: Partial<WarWindowBounds> = {};
+      for (const key of moved) {
+        const horizontal = key === 'x' || key === 'width';
+        next[key] = resolveLength(
+          this[key],
+          horizontal ? area.width : area.height,
+          horizontal ? this.bounds.width : this.bounds.height,
+          this.bounds[key],
+        );
+      }
+      this.setBounds(next);
+    }
+  }
+
+  private button(name: string, label: string, glyph: string, run: () => void) {
+    return html`<button
+      type="button"
+      part="button ${name}-button"
+      aria-label=${label}
+      title=${label}
+      @click=${run}
+    >
+      <span aria-hidden="true">${glyph}</span>
+    </button>`;
+  }
+
+  private controls() {
+    const t = (key: string): string => this.i18n.message(key);
+    const state = this.windowState;
+    return this.buttons.split(/\s+/).map((name) => {
+      if (name === 'minimize')
+        return this.button(name, t('windowMinimize'), '–', () =>
+          this.minimize('user'),
+        );
+      if (name === 'maximize')
+        return state === 'maximized'
+          ? this.button(name, t('windowRestore'), '❐', () =>
+              this.restore('user'),
+            )
+          : this.button(name, t('windowMaximize'), '□', () =>
+              this.maximize('user'),
+            );
+      if (name === 'fullscreen')
+        return this.button(name, t('windowFullscreen'), '⛶', () =>
+          state === 'fullscreen'
+            ? this.restore('user')
+            : this.fullscreen('user'),
+        );
+      if (name === 'move')
+        return this.button(name, t('windowMove'), '✥', () =>
+          this.startKeyboard('move'),
+        );
+      if (name === 'resize')
+        return this.button(name, t('windowResize'), '⤡', () =>
+          this.startKeyboard('resize'),
+        );
+      if (name === 'close' && !this.pinned)
+        return this.button(
+          name,
+          t('windowClose'),
+          '✕',
+          () => void this.close('user'),
+        );
+      return nothing;
+    });
+  }
+
+  private tabs() {
+    const members = this.groupMembers();
+    if (members.length < 2) return nothing;
+    return html`<div
+      class="tabs"
+      role="tablist"
+      aria-label=${this.i18n.message('windowTabs')}
+    >
+      ${members.map(
+        (member) =>
+          html`<button
+            type="button"
+            role="tab"
+            aria-selected=${member === this ? 'true' : 'false'}
+            @click=${() => member.select()}
+            @dblclick=${() => member.detach()}
+          >
+            ${member.heading || member.id}
+          </button>`,
+      )}
+      ${this.button('detach', this.i18n.message('windowDetach'), '↗', () =>
+        this.detach(),
+      )}
+    </div>`;
+  }
+
+  private overlay() {
+    const origin = this.origin();
+    const area = this.area();
+    return html`${
+      this.previewBox
+        ? html`<div
+            class="preview"
+            part="snap-preview"
+            style="left:${origin.x + this.previewBox.x}px;top:${
+              origin.y + this.previewBox.y
+            }px;width:${this.previewBox.width}px;height:${this.previewBox.height}px"
+          ></div>`
+        : nothing
+    }
+    ${this.guides.map(
+      (guide) =>
+        html`<div
+          class="guide"
+          part="guide"
+          style=${
+            guide.axis === 'x'
+              ? `left:${origin.x + guide.at}px;top:${origin.y}px;width:1px;height:${area.height}px`
+              : `top:${origin.y + guide.at}px;left:${origin.x}px;height:1px;width:${area.width}px`
+          }
+        ></div>`,
+    )}`;
+  }
+
+  override render() {
+    const name = this.label || this.heading || this.i18n.message('windowLabel');
+    return html`${
+        this.modal
+          ? html`<div class="backdrop" part="backdrop"></div>`
+          : nothing
+      }
+      <div
+        class="frame"
+        part="frame"
+        role="dialog"
+        tabindex="-1"
+        aria-label=${name}
+        aria-modal=${this.modal ? 'true' : nothing}
+        @pointerdown=${this.onDragPointer}
+      >
+        <header
+          part="header"
+          tabindex=${this.keyboardMove || this.mode ? '0' : nothing}
+          @dblclick=${(event: Event) => {
+            if (
+              !this.buttons.includes('maximize') ||
+              (event.composedPath()[0] as Element).closest('button')
+            )
+              return;
+            if (this.windowState === 'maximized') this.restore('user');
+            else this.maximize('user');
+          }}
+        >
+          <slot name="icon">
+            ${
+              this.icon
+                ? html`<span aria-hidden="true">${this.icon}</span>`
+                : nothing
+            }
+          </slot>
+          <div class="titles">
+            <slot name="header">
+              <div class="heading" part="heading" title=${this.heading}>
+                ${this.heading}
+              </div>
+              ${
+                this.subtitle
+                  ? html`<div class="subtitle" part="subtitle">
+                      ${this.subtitle}
+                    </div>`
+                  : nothing
+              }
+            </slot>
+          </div>
+          <slot name="actions"></slot>
+          ${this.controls()}
+        </header>
+        ${this.tabs()}
+        ${
+          this.mode
+            ? html`<div class="hint" role="status">
+                ${this.i18n.message(
+                  this.mode === 'move' ? 'windowMoveHint' : 'windowResizeHint',
+                )}
+              </div>`
+            : nothing
+        }
+        <div class="body" part="body" role="group" aria-label=${name}>
+          ${
+            this.loadState === 'loading'
+              ? html`<div class="status" role="status">
+                  ${this.i18n.message('windowLoading')}
+                </div>`
+              : this.loadState === 'error'
+                ? html`<div class="status" role="alert">
+                    ${this.i18n.message('windowLoadError')}
+                    <button type="button" @click=${() => this.retry()}>
+                      ${this.i18n.message('windowRetry')}
+                    </button>
+                  </div>`
+                : nothing
+          }
+          <slot></slot>
+        </div>
+        <footer part="footer" class=${this.footerFilled ? 'filled' : ''}>
+          <slot name="footer" @slotchange=${this.onFooterSlot}></slot>
+        </footer>
+      </div>
+      ${
+        this.resizable && this.windowState === 'normal'
+          ? EDGES.map(
+              (edge) =>
+                html`<div
+                  class="grip ${edge}"
+                  part="grip"
+                  data-edge=${edge}
+                  @pointerdown=${(event: PointerEvent) =>
+                    this.onGripPointer(edge, event)}
+                ></div>`,
+            )
+          : nothing
+      }
+      ${this.overlay()}`;
+  }
+}
+
+defineWarElement('window', WarWindow);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'war-window': WarWindow;
+  }
+}
