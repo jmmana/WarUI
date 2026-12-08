@@ -133,7 +133,7 @@
     position: fixed;
     inset: 0;
     z-index: 55;
-    background: rgb(0 0 0 / 0.5);
+    background: color-mix(in srgb, var(--p-hero) 60%, transparent);
     display: none;
   }
   .v2.nav-open .nav-backdrop {
@@ -674,7 +674,7 @@ html[data-docs-tab='example'] #tab-example::after {
   box-shadow: var(--p-shadow);
 }
 .search-dialog::backdrop {
-  background: rgb(0 0 0 / 0.5);
+  background: color-mix(in srgb, var(--p-hero) 60%, transparent);
 }
 .sd-box {
   display: grid;
