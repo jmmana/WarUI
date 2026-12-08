@@ -46,17 +46,17 @@ export const specs = wargridData.features as Spec[];
 export const specById = new Map(specs.map((spec) => [spec.id, spec]));
 export const areaByCode = new Map(areas.map((area) => [area.code, area]));
 
-/** Example folders whose name differs from the catalog name. */
+/** Example folders whose name is not the kebab case of the catalog name. */
 const FOLDER: Record<string, string> = {
   WarGrid: 'grid',
-  WarButton: 'button',
-  WarCollapse: 'collapse',
-  WarEmptyState: 'empty-state',
-  WarCalendar: 'calendar',
   WarDockManager: 'dock',
 };
 export const slugOf = (name: string): string =>
-  FOLDER[name] ?? name.replace(/^War/, '').toLowerCase();
+  FOLDER[name] ??
+  name
+    .replace(/^War/, '')
+    .replace(/(?<=[a-z0-9])(?=[A-Z])/g, '-')
+    .toLowerCase();
 export const componentBySlug = new Map(
   components.map((component) => [slugOf(component.name), component]),
 );
@@ -89,12 +89,16 @@ export const STATUS_LABEL: Record<Status, string> = {
 
 export function areaStats(code: string): { total: number; done: number } {
   const list = specs.filter((spec) => spec.area === code);
-  return { total: list.length, done: list.filter((spec) => shippedGrid.has(spec.id)).length };
+  return {
+    total: list.length,
+    done: list.filter((spec) => shippedGrid.has(spec.id)).length,
+  };
 }
 
 export const featurePath = (component: string, id: string): string =>
   href(`/components/${component}/${id}/`);
-export const componentPath = (slug: string): string => href(`/components/${slug}/`);
+export const componentPath = (slug: string): string =>
+  href(`/components/${slug}/`);
 
 export const gridTotals = {
   total: specs.length,

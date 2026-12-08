@@ -23,9 +23,9 @@ interface Spec {
 }
 
 const actions =
-  '<button type="button" slot="footer" data-war-close="cancel">Cancel</button><button type="button" slot="footer" data-war-close="ok">Confirm</button>';
+  '<war-button slot="footer" data-war-close="cancel">Cancel</war-button><war-button slot="footer" data-war-close="ok">Confirm</war-button>';
 const form =
-  '<form method="dialog"><label>Name <input name="name" required /></label> <button value="save">Save</button></form>';
+  '<form method="dialog"><label>Name <input name="name" required /></label> <war-button type="submit" value="save">Save</war-button></form>';
 
 const specs: Record<string, Spec> = {
   'MODA-A01-F01': {
@@ -162,7 +162,7 @@ export function modalExample(featureId: string) {
       controls: spec.control ? [spec.control[0]] : [],
       render(target, values) {
         const doc = target.ownerDocument;
-        const button = doc.createElement('button');
+        const button = doc.createElement('war-button');
         button.type = 'button';
         button.textContent = 'Open dialog';
         const status = doc.createElement('output');

@@ -36,7 +36,7 @@ function demoFor(alert: WarAlert, target: HTMLElement): Demo {
     target,
     log,
     button(label, run) {
-      const button = target.appendChild(doc.createElement('button'));
+      const button = target.appendChild(doc.createElement('war-button'));
       button.type = 'button';
       button.textContent = label;
       button.addEventListener('click', run);
