@@ -179,7 +179,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarPasswordInput | Form Inputs | [#2645](https://github.com/jmmana/warui/issues/2645) | 108 | 108 | ██████████ 100.0% |
 | WarNumericTextBox | Form Inputs | [#62](https://github.com/jmmana/warui/issues/62) | 132 | 130 | ██████████ 98.5% |
 | WarMaskedInput | Form Inputs | [#2092](https://github.com/jmmana/warui/issues/2092) | 132 | 121 | █████████░ 91.7% |
-| WarCurrencyInput | Form Inputs | [#1924](https://github.com/jmmana/warui/issues/1924) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCurrencyInput | Form Inputs | [#1924](https://github.com/jmmana/warui/issues/1924) | 132 | 73 | ██████░░░░ 55.3% |
 | WarSearchBox | Form Inputs | [#2299](https://github.com/jmmana/warui/issues/2299) | 132 | 130 | ██████████ 98.5% |
 | WarPinInput | Form Inputs | [#2656](https://github.com/jmmana/warui/issues/2656) | 108 | 108 | ██████████ 100.0% |
 | WarInPlaceEditor | Form Inputs | [#1993](https://github.com/jmmana/warui/issues/1993) | 132 | 0 | ░░░░░░░░░░ 0.0% |
