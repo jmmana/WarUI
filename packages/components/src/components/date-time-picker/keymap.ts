@@ -15,6 +15,11 @@ export const DATE_KEYMAP = {
   select: ['Enter', 'Space'],
   today: ['t'],
   clear: ['Delete', 'Backspace'],
+  extendPreviousDay: ['Shift+ArrowLeft'],
+  extendNextDay: ['Shift+ArrowRight'],
+  extendPreviousWeek: ['Shift+ArrowUp'],
+  extendNextWeek: ['Shift+ArrowDown'],
+  toggleDate: ['Ctrl+Space'],
 } as const;
 
 export type WarDateTimePickerCommand = keyof typeof DATE_KEYMAP;
