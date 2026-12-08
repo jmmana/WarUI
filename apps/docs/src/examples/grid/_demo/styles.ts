@@ -71,6 +71,10 @@ export const demoCss = /* css */ `
 .wgd-grid { position: relative; overflow: auto; block-size: var(--wgd-height, 360px); background: var(--wgd-bg); overscroll-behavior: contain; scrollbar-color: var(--wgd-strong-line) transparent; }
 .wgd-head { position: sticky; inset-block-start: 0; z-index: 2; display: flex; min-inline-size: 100%; inline-size: max-content; background: var(--wgd-head-bg); color: var(--wgd-head-fg); border-block-end: 1px solid var(--wgd-strong-line); }
 .wgd-body { position: relative; min-inline-size: 100%; }
+.wgd-pinned-rows { position: sticky; z-index: 1; min-inline-size: 100%; background: var(--wgd-bg); }
+.wgd-pinned-top { border-block-end: 2px solid var(--wgd-strong-line); }
+.wgd-pinned-bottom { inset-block-end: 0; border-block-start: 2px solid var(--wgd-strong-line); font-weight: 600; }
+.wgd-pinned-row { position: static; }
 .wgd-row { position: absolute; inset-inline-start: 0; display: flex; min-inline-size: 100%; block-size: var(--wgd-row-h); background: var(--wgd-bg); }
 .wgd-row.even { background: var(--wgd-zebra); }
 .wgd-row:hover { background: var(--wgd-hover); }
