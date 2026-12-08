@@ -8,7 +8,12 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import type { WarModalOpenChangeDetail } from '@warlockcode/warui';
+import type {
+  WarModalButton,
+  WarModalMedia,
+  WarModalOpenChangeDetail,
+  WarModalReason,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   open?: boolean;
@@ -24,7 +29,108 @@ type NativeElement = HTMLElement & {
   hideClose?: boolean;
   closeLabel?: string;
   initialFocus?: string;
-  theme?: 'light' | 'dark' | 'auto';
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast';
+  nonModal?: boolean;
+  busy?: boolean;
+  backdropVariant?: 'dim' | 'blur' | 'solid' | 'none';
+  backdropOpacity?: number;
+  noScrollLock?: boolean;
+  maxDepth?: number;
+  transition?: 'fade' | 'zoom' | 'slide' | 'none';
+  duration?: number;
+  originElement?: HTMLElement | null;
+  container?: string;
+  returnTo?: string;
+  autoClose?: number;
+  noPauseOnHover?: boolean;
+  route?: string;
+  closeOnBack?: boolean;
+  placement?: 'center' | 'top' | 'bottom' | 'start' | 'end';
+  offset?: string;
+  width?: string;
+  maxHeight?: string;
+  fullscreen?: boolean;
+  fullscreenBelow?: number;
+  variant?: 'dialog' | 'drawer' | 'sheet';
+  edge?: 'start' | 'end' | 'top' | 'bottom';
+  noResponsive?: boolean;
+  resizable?: boolean;
+  minWidth?: number;
+  minHeight?: number;
+  movable?: boolean;
+  maximizable?: boolean;
+  minimizable?: boolean;
+  view?: 'normal' | 'minimized' | 'maximized';
+  padding?: string;
+  flush?: boolean;
+  noSafeAreas?: boolean;
+  noKeyboardAware?: boolean;
+  persistKey?: string;
+  noTrap?: boolean;
+  noRestoreFocus?: boolean;
+  shortcuts?: Record<string, string>;
+  announcements?: 'off' | 'polite' | 'assertive';
+  noFocusOnError?: boolean;
+  showKeys?: boolean;
+  severity?: '' | 'info' | 'success' | 'warning' | 'danger';
+  icon?: string;
+  buttons?: WarModalButton[];
+  defaultAction?: string;
+  loading?: boolean;
+  loadingText?: string;
+  heroHeight?: string;
+  elevation?: number;
+  dividers?: boolean;
+  spotlight?: string;
+  spotlightPadding?: number;
+  headerBadge?: string;
+  noSticky?: boolean;
+  attentionEffect?: 'shake' | 'pulse' | 'outline';
+  description?: string;
+  textAlternative?: string;
+  motion?: 'auto' | 'reduce' | 'full';
+  mode?: 'dialog' | 'toast' | 'banner';
+  layout?: 'default' | 'consent';
+  dangerLevel?: 'none' | 'type';
+  confirmText?: string;
+  dirty?: boolean;
+  guard?: ((reason: WarModalReason) => boolean | Promise<boolean>) | null;
+  steps?: string[];
+  step?: number;
+  media?: WarModalMedia[];
+  mediaIndex?: number;
+  template?: ((data: unknown) => unknown) | null;
+  data?: unknown;
+  loader?: (() => Promise<unknown>) | null;
+  keepAlive?: boolean;
+  onConfirm?: ((value: string, modal: HTMLElement) => unknown) | null;
+  resetOnClose?: boolean;
+  frameSrc?: string;
+  frameSandbox?: string;
+  frameOrigin?: string;
+  printLayout?: 'content' | 'full';
+  dontShowAgain?: boolean;
+  dismissDays?: number;
+  storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
+  density?: 'normal' | 'compact' | 'comfortable';
+  brand?: string;
+  palette?: '' | 'categorical' | 'sequential' | 'diverging';
+  fontScale?: number;
+  writingMode?: '' | 'vertical-rl' | 'vertical-lr';
+  locale?: string;
+  messages?: Record<
+    string,
+    string | Partial<Record<Intl.LDMLPluralRule, string>>
+  > | null;
+  pseudoLocale?: boolean;
+  numberingSystem?: string;
+  lazyParts?: boolean;
+  empty?: boolean;
+  emptyContent?: string;
+  invalid?: boolean;
+  compactBelow?: number;
+  testId?: string;
+  clock?: (() => number) | null;
 };
 
 @Component({
@@ -36,10 +142,22 @@ type NativeElement = HTMLElement & {
     <war-modal
       #control
       (war-open-change)="handleonOpenChange($event)"
+      (war-locale-change)="handleonLocaleChange($event)"
+      (war-before-open)="handleonBeforeOpen($event)"
+      (war-after-open)="handleonAfterOpen($event)"
+      (war-after-close)="handleonAfterClose($event)"
+      (war-error)="handleonError($event)"
+      (war-message)="handleonMessage($event)"
+      (war-action)="handleonAction($event)"
+      (war-diagnostic)="handleonDiagnostic($event)"
       (war-close-request)="handleonCloseRequest($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='hero']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
+      <ng-content select="[slot='invalid']"></ng-content>
+      <ng-content select="[slot='loading']"></ng-content>
       <ng-content select="[slot='footer']"></ng-content>
     </war-modal>
   `,
@@ -58,8 +176,124 @@ export class WarModal {
   readonly hideClose = input<boolean>();
   readonly closeLabel = input<string>();
   readonly initialFocus = input<string>();
-  readonly theme = input<'light' | 'dark' | 'auto'>();
+  readonly theme = input<'light' | 'dark' | 'auto' | 'high-contrast'>();
+  readonly nonModal = input<boolean>();
+  readonly busy = input<boolean>();
+  readonly backdropVariant = input<'dim' | 'blur' | 'solid' | 'none'>();
+  readonly backdropOpacity = input<number>();
+  readonly noScrollLock = input<boolean>();
+  readonly maxDepth = input<number>();
+  readonly transition = input<'fade' | 'zoom' | 'slide' | 'none'>();
+  readonly duration = input<number>();
+  readonly originElement = input<HTMLElement | null>();
+  readonly container = input<string>();
+  readonly returnTo = input<string>();
+  readonly autoClose = input<number>();
+  readonly noPauseOnHover = input<boolean>();
+  readonly route = input<string>();
+  readonly closeOnBack = input<boolean>();
+  readonly placement = input<'center' | 'top' | 'bottom' | 'start' | 'end'>();
+  readonly offset = input<string>();
+  readonly width = input<string>();
+  readonly maxHeight = input<string>();
+  readonly fullscreen = input<boolean>();
+  readonly fullscreenBelow = input<number>();
+  readonly variant = input<'dialog' | 'drawer' | 'sheet'>();
+  readonly edge = input<'start' | 'end' | 'top' | 'bottom'>();
+  readonly noResponsive = input<boolean>();
+  readonly resizable = input<boolean>();
+  readonly minWidth = input<number>();
+  readonly minHeight = input<number>();
+  readonly movable = input<boolean>();
+  readonly maximizable = input<boolean>();
+  readonly minimizable = input<boolean>();
+  readonly view = input<'normal' | 'minimized' | 'maximized'>();
+  readonly padding = input<string>();
+  readonly flush = input<boolean>();
+  readonly noSafeAreas = input<boolean>();
+  readonly noKeyboardAware = input<boolean>();
+  readonly persistKey = input<string>();
+  readonly noTrap = input<boolean>();
+  readonly noRestoreFocus = input<boolean>();
+  readonly shortcuts = input<Record<string, string>>();
+  readonly announcements = input<'off' | 'polite' | 'assertive'>();
+  readonly noFocusOnError = input<boolean>();
+  readonly showKeys = input<boolean>();
+  readonly severity = input<'' | 'info' | 'success' | 'warning' | 'danger'>();
+  readonly icon = input<string>();
+  readonly buttons = input<WarModalButton[]>();
+  readonly defaultAction = input<string>();
+  readonly loading = input<boolean>();
+  readonly loadingText = input<string>();
+  readonly heroHeight = input<string>();
+  readonly elevation = input<number>();
+  readonly dividers = input<boolean>();
+  readonly spotlight = input<string>();
+  readonly spotlightPadding = input<number>();
+  readonly headerBadge = input<string>();
+  readonly noSticky = input<boolean>();
+  readonly attentionEffect = input<'shake' | 'pulse' | 'outline'>();
+  readonly description = input<string>();
+  readonly textAlternative = input<string>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly mode = input<'dialog' | 'toast' | 'banner'>();
+  readonly layout = input<'default' | 'consent'>();
+  readonly dangerLevel = input<'none' | 'type'>();
+  readonly confirmText = input<string>();
+  readonly dirty = input<boolean>();
+  readonly guard = input<
+    ((reason: WarModalReason) => boolean | Promise<boolean>) | null
+  >();
+  readonly steps = input<string[]>();
+  readonly step = input<number>();
+  readonly media = input<WarModalMedia[]>();
+  readonly mediaIndex = input<number>();
+  readonly template = input<((data: unknown) => unknown) | null>();
+  readonly data = input<unknown>();
+  readonly loader = input<(() => Promise<unknown>) | null>();
+  readonly keepAlive = input<boolean>();
+  readonly onConfirm = input<
+    ((value: string, modal: HTMLElement) => unknown) | null
+  >();
+  readonly resetOnClose = input<boolean>();
+  readonly frameSrc = input<string>();
+  readonly frameSandbox = input<string>();
+  readonly frameOrigin = input<string>();
+  readonly printLayout = input<'content' | 'full'>();
+  readonly dontShowAgain = input<boolean>();
+  readonly dismissDays = input<number>();
+  readonly storage = input<Pick<
+    Storage,
+    'getItem' | 'setItem' | 'removeItem'
+  > | null>();
+  readonly density = input<'normal' | 'compact' | 'comfortable'>();
+  readonly brand = input<string>();
+  readonly palette = input<'' | 'categorical' | 'sequential' | 'diverging'>();
+  readonly fontScale = input<number>();
+  readonly writingMode = input<'' | 'vertical-rl' | 'vertical-lr'>();
+  readonly locale = input<string>();
+  readonly messages = input<Record<
+    string,
+    string | Partial<Record<Intl.LDMLPluralRule, string>>
+  > | null>();
+  readonly pseudoLocale = input<boolean>();
+  readonly numberingSystem = input<string>();
+  readonly lazyParts = input<boolean>();
+  readonly empty = input<boolean>();
+  readonly emptyContent = input<string>();
+  readonly invalid = input<boolean>();
+  readonly compactBelow = input<number>();
+  readonly testId = input<string>();
+  readonly clock = input<(() => number) | null>();
   readonly openChange = output<CustomEvent<WarModalOpenChangeDetail>>();
+  readonly localeChange = output<CustomEvent<{ locale: string }>>();
+  readonly beforeOpen = output<CustomEvent<object>>();
+  readonly afterOpen = output<CustomEvent<object>>();
+  readonly afterClose = output<CustomEvent<object>>();
+  readonly error = output<CustomEvent<{ error: unknown }>>();
+  readonly message = output<CustomEvent<{ data: unknown }>>();
+  readonly action = output<CustomEvent<{ value: string }>>();
+  readonly diagnostic = output<CustomEvent<{ message: string }>>();
   readonly closeRequest = output<CustomEvent<WarModalOpenChangeDetail>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -97,6 +331,210 @@ export class WarModal {
       if (initialFocus !== undefined) control.initialFocus = initialFocus;
       const theme = this.theme();
       if (theme !== undefined) control.theme = theme;
+      const nonModal = this.nonModal();
+      if (nonModal !== undefined) control.nonModal = nonModal;
+      const busy = this.busy();
+      if (busy !== undefined) control.busy = busy;
+      const backdropVariant = this.backdropVariant();
+      if (backdropVariant !== undefined)
+        control.backdropVariant = backdropVariant;
+      const backdropOpacity = this.backdropOpacity();
+      if (backdropOpacity !== undefined)
+        control.backdropOpacity = backdropOpacity;
+      const noScrollLock = this.noScrollLock();
+      if (noScrollLock !== undefined) control.noScrollLock = noScrollLock;
+      const maxDepth = this.maxDepth();
+      if (maxDepth !== undefined) control.maxDepth = maxDepth;
+      const transition = this.transition();
+      if (transition !== undefined) control.transition = transition;
+      const duration = this.duration();
+      if (duration !== undefined) control.duration = duration;
+      const originElement = this.originElement();
+      if (originElement !== undefined) control.originElement = originElement;
+      const container = this.container();
+      if (container !== undefined) control.container = container;
+      const returnTo = this.returnTo();
+      if (returnTo !== undefined) control.returnTo = returnTo;
+      const autoClose = this.autoClose();
+      if (autoClose !== undefined) control.autoClose = autoClose;
+      const noPauseOnHover = this.noPauseOnHover();
+      if (noPauseOnHover !== undefined) control.noPauseOnHover = noPauseOnHover;
+      const route = this.route();
+      if (route !== undefined) control.route = route;
+      const closeOnBack = this.closeOnBack();
+      if (closeOnBack !== undefined) control.closeOnBack = closeOnBack;
+      const placement = this.placement();
+      if (placement !== undefined) control.placement = placement;
+      const offset = this.offset();
+      if (offset !== undefined) control.offset = offset;
+      const width = this.width();
+      if (width !== undefined) control.width = width;
+      const maxHeight = this.maxHeight();
+      if (maxHeight !== undefined) control.maxHeight = maxHeight;
+      const fullscreen = this.fullscreen();
+      if (fullscreen !== undefined) control.fullscreen = fullscreen;
+      const fullscreenBelow = this.fullscreenBelow();
+      if (fullscreenBelow !== undefined)
+        control.fullscreenBelow = fullscreenBelow;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const edge = this.edge();
+      if (edge !== undefined) control.edge = edge;
+      const noResponsive = this.noResponsive();
+      if (noResponsive !== undefined) control.noResponsive = noResponsive;
+      const resizable = this.resizable();
+      if (resizable !== undefined) control.resizable = resizable;
+      const minWidth = this.minWidth();
+      if (minWidth !== undefined) control.minWidth = minWidth;
+      const minHeight = this.minHeight();
+      if (minHeight !== undefined) control.minHeight = minHeight;
+      const movable = this.movable();
+      if (movable !== undefined) control.movable = movable;
+      const maximizable = this.maximizable();
+      if (maximizable !== undefined) control.maximizable = maximizable;
+      const minimizable = this.minimizable();
+      if (minimizable !== undefined) control.minimizable = minimizable;
+      const view = this.view();
+      if (view !== undefined) control.view = view;
+      const padding = this.padding();
+      if (padding !== undefined) control.padding = padding;
+      const flush = this.flush();
+      if (flush !== undefined) control.flush = flush;
+      const noSafeAreas = this.noSafeAreas();
+      if (noSafeAreas !== undefined) control.noSafeAreas = noSafeAreas;
+      const noKeyboardAware = this.noKeyboardAware();
+      if (noKeyboardAware !== undefined)
+        control.noKeyboardAware = noKeyboardAware;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const noTrap = this.noTrap();
+      if (noTrap !== undefined) control.noTrap = noTrap;
+      const noRestoreFocus = this.noRestoreFocus();
+      if (noRestoreFocus !== undefined) control.noRestoreFocus = noRestoreFocus;
+      const shortcuts = this.shortcuts();
+      if (shortcuts !== undefined) control.shortcuts = shortcuts;
+      const announcements = this.announcements();
+      if (announcements !== undefined) control.announcements = announcements;
+      const noFocusOnError = this.noFocusOnError();
+      if (noFocusOnError !== undefined) control.noFocusOnError = noFocusOnError;
+      const showKeys = this.showKeys();
+      if (showKeys !== undefined) control.showKeys = showKeys;
+      const severity = this.severity();
+      if (severity !== undefined) control.severity = severity;
+      const icon = this.icon();
+      if (icon !== undefined) control.icon = icon;
+      const buttons = this.buttons();
+      if (buttons !== undefined) control.buttons = buttons;
+      const defaultAction = this.defaultAction();
+      if (defaultAction !== undefined) control.defaultAction = defaultAction;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const loadingText = this.loadingText();
+      if (loadingText !== undefined) control.loadingText = loadingText;
+      const heroHeight = this.heroHeight();
+      if (heroHeight !== undefined) control.heroHeight = heroHeight;
+      const elevation = this.elevation();
+      if (elevation !== undefined) control.elevation = elevation;
+      const dividers = this.dividers();
+      if (dividers !== undefined) control.dividers = dividers;
+      const spotlight = this.spotlight();
+      if (spotlight !== undefined) control.spotlight = spotlight;
+      const spotlightPadding = this.spotlightPadding();
+      if (spotlightPadding !== undefined)
+        control.spotlightPadding = spotlightPadding;
+      const headerBadge = this.headerBadge();
+      if (headerBadge !== undefined) control.headerBadge = headerBadge;
+      const noSticky = this.noSticky();
+      if (noSticky !== undefined) control.noSticky = noSticky;
+      const attentionEffect = this.attentionEffect();
+      if (attentionEffect !== undefined)
+        control.attentionEffect = attentionEffect;
+      const description = this.description();
+      if (description !== undefined) control.description = description;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const mode = this.mode();
+      if (mode !== undefined) control.mode = mode;
+      const layout = this.layout();
+      if (layout !== undefined) control.layout = layout;
+      const dangerLevel = this.dangerLevel();
+      if (dangerLevel !== undefined) control.dangerLevel = dangerLevel;
+      const confirmText = this.confirmText();
+      if (confirmText !== undefined) control.confirmText = confirmText;
+      const dirty = this.dirty();
+      if (dirty !== undefined) control.dirty = dirty;
+      const guard = this.guard();
+      if (guard !== undefined) control.guard = guard;
+      const steps = this.steps();
+      if (steps !== undefined) control.steps = steps;
+      const step = this.step();
+      if (step !== undefined) control.step = step;
+      const media = this.media();
+      if (media !== undefined) control.media = media;
+      const mediaIndex = this.mediaIndex();
+      if (mediaIndex !== undefined) control.mediaIndex = mediaIndex;
+      const template = this.template();
+      if (template !== undefined) control.template = template;
+      const data = this.data();
+      if (data !== undefined) control.data = data;
+      const loader = this.loader();
+      if (loader !== undefined) control.loader = loader;
+      const keepAlive = this.keepAlive();
+      if (keepAlive !== undefined) control.keepAlive = keepAlive;
+      const onConfirm = this.onConfirm();
+      if (onConfirm !== undefined) control.onConfirm = onConfirm;
+      const resetOnClose = this.resetOnClose();
+      if (resetOnClose !== undefined) control.resetOnClose = resetOnClose;
+      const frameSrc = this.frameSrc();
+      if (frameSrc !== undefined) control.frameSrc = frameSrc;
+      const frameSandbox = this.frameSandbox();
+      if (frameSandbox !== undefined) control.frameSandbox = frameSandbox;
+      const frameOrigin = this.frameOrigin();
+      if (frameOrigin !== undefined) control.frameOrigin = frameOrigin;
+      const printLayout = this.printLayout();
+      if (printLayout !== undefined) control.printLayout = printLayout;
+      const dontShowAgain = this.dontShowAgain();
+      if (dontShowAgain !== undefined) control.dontShowAgain = dontShowAgain;
+      const dismissDays = this.dismissDays();
+      if (dismissDays !== undefined) control.dismissDays = dismissDays;
+      const storage = this.storage();
+      if (storage !== undefined) control.storage = storage;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const brand = this.brand();
+      if (brand !== undefined) control.brand = brand;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const empty = this.empty();
+      if (empty !== undefined) control.empty = empty;
+      const emptyContent = this.emptyContent();
+      if (emptyContent !== undefined) control.emptyContent = emptyContent;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const compactBelow = this.compactBelow();
+      if (compactBelow !== undefined) control.compactBelow = compactBelow;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
     });
   }
 
@@ -104,6 +542,54 @@ export class WarModal {
     const customEvent = event as CustomEvent<WarModalOpenChangeDetail>;
 
     this.openChange.emit(customEvent);
+  }
+
+  protected handleonLocaleChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ locale: string }>;
+
+    this.localeChange.emit(customEvent);
+  }
+
+  protected handleonBeforeOpen(event: Event): void {
+    const customEvent = event as CustomEvent<object>;
+
+    this.beforeOpen.emit(customEvent);
+  }
+
+  protected handleonAfterOpen(event: Event): void {
+    const customEvent = event as CustomEvent<object>;
+
+    this.afterOpen.emit(customEvent);
+  }
+
+  protected handleonAfterClose(event: Event): void {
+    const customEvent = event as CustomEvent<object>;
+
+    this.afterClose.emit(customEvent);
+  }
+
+  protected handleonError(event: Event): void {
+    const customEvent = event as CustomEvent<{ error: unknown }>;
+
+    this.error.emit(customEvent);
+  }
+
+  protected handleonMessage(event: Event): void {
+    const customEvent = event as CustomEvent<{ data: unknown }>;
+
+    this.message.emit(customEvent);
+  }
+
+  protected handleonAction(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: string }>;
+
+    this.action.emit(customEvent);
+  }
+
+  protected handleonDiagnostic(event: Event): void {
+    const customEvent = event as CustomEvent<{ message: string }>;
+
+    this.diagnostic.emit(customEvent);
   }
 
   protected handleonCloseRequest(event: Event): void {

@@ -16,7 +16,7 @@ const modules = import.meta.glob<{ default: Example }>(
 
 test('every RadioGroup ID renders the real component', async () => {
   const examples = Object.values(modules).map((module) => module.default);
-  expect(examples).toHaveLength(14);
+  expect(examples).toHaveLength(132);
   for (const example of examples) {
     const target = document.createElement('div');
     document.body.append(target);
