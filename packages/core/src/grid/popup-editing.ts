@@ -21,7 +21,7 @@ import type { WarGridElement } from './element.js';
 export type EditRow = Record<string, any> & { id: string };
 
 const text = (value: unknown): string =>
-  value === undefined || value === null ? '' : String(value as string);
+  value === undefined || value === null ? '' : (value as string).toString();
 
 export interface EditField {
   readonly field: string;
