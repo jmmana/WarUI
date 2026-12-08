@@ -1330,7 +1330,11 @@ export class WarAppBar extends WarElement {
             : nothing
         }
         <div part="row"><slot name="top-bar"></slot></div>
-        <div part="inner" role=${this.toolbarNavigation ? 'toolbar' : nothing}>
+        <div
+          part="inner"
+          role=${this.toolbarNavigation ? 'toolbar' : nothing}
+          ?data-has-nav=${!collapsedNav && !!this.items?.length}
+        >
           ${
             this.selectionMode
               ? html`<div class="zone" data-zone="start">

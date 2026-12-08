@@ -68,6 +68,10 @@ export const appBarStyles = css`
       )
       max(var(--war-appbar-padding-inline, 0.75rem), env(safe-area-inset-right));
   }
+  /* Navigation takes the free space so Priority+ can measure it. */
+  [part='inner'][data-has-nav] {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
   .zone {
     display: flex;
     align-items: center;
