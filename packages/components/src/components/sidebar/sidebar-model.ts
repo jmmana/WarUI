@@ -88,9 +88,9 @@ const record = <T>(
   type: 'string' | 'number',
 ): Record<string, T> | undefined =>
   value && typeof value === 'object'
-    ? (Object.fromEntries(
+    ? Object.fromEntries(
         Object.entries(value).filter(([, entry]) => typeof entry === type),
-      ) as Record<string, T>)
+      )
     : undefined;
 
 /** Reads untrusted saved state, keeping only well-formed fields. */
@@ -273,7 +273,9 @@ export function fromRows<T>(
   const build = (parent: string | undefined): WarSidebarItem[] =>
     mapped
       .filter((row) => row.parentId === parent)
-      .map(({ parentId: _parent, ...item }) => {
+      .map((row) => {
+        const item: WarSidebarItem = { ...row };
+        delete (item as { parentId?: string }).parentId;
         const children = build(item.id);
         return children.length ? { ...item, children } : item;
       });

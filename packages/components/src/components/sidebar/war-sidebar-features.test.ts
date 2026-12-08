@@ -49,6 +49,10 @@ const qa = (e: WarSidebar, s: string) => [
   ...root(e).querySelectorAll<HTMLElement>(s),
 ];
 const texts = (e: WarSidebar) => qa(e, '.item .text').map((n) => n.textContent);
+const detail = (call: unknown[] | undefined) =>
+  (call?.[0] as CustomEvent<Record<string, unknown>>).detail;
+const saved = (name: string) =>
+  JSON.parse(localStorage.getItem(name) ?? '{}') as Record<string, unknown>;
 const key = (t: EventTarget, name: string, init: KeyboardEventInit = {}) =>
   t.dispatchEvent(
     new KeyboardEvent('keydown', {
@@ -121,12 +125,12 @@ test('SIDE-A01-F12 / A06-F01 methods mark events as programmatic', async () => {
   e.expandItem('courses');
   e.setActive('home');
   await e.updateComplete;
-  expect(expand.mock.calls[0]?.[0].detail).toMatchObject({
+  expect(detail(expand.mock.calls[0])).toMatchObject({
     id: 'courses',
     expanded: true,
     programmatic: true,
   });
-  expect(change.mock.calls[0]?.[0].detail.programmatic).toBe(true);
+  expect(detail(change.mock.calls[0]).programmatic).toBe(true);
   expect(texts(e)).toContain('Maths');
   e.focus({ id: 'home' });
   expect(root(e).activeElement?.getAttribute('data-id')).toBe('home');
@@ -160,9 +164,7 @@ test('SIDE-A02-F06 pins and remembers the choice', async () => {
     ?.click();
   await e.updateComplete;
   expect(e.pinned).toBe(true);
-  expect(JSON.parse(localStorage.getItem('war-sidebar:p') ?? '{}').pinned).toBe(
-    true,
-  );
+  expect(saved('war-sidebar:p').pinned).toBe(true);
 });
 
 test('SIDE-A02-F07 resizes by keyboard within limits and resets', async () => {
@@ -216,9 +218,7 @@ test('SIDE-A02-F11 collapses automatically and restores the user choice', async 
 test('SIDE-A02-F12 / A06-F12 saves state and merges a new version', async () => {
   const e = await mount({ persistKey: 'k', collapsible: true });
   e.toggle();
-  expect(
-    JSON.parse(localStorage.getItem('war-sidebar:k') ?? '{}').collapsed,
-  ).toBe(true);
+  expect(saved('war-sidebar:k').collapsed).toBe(true);
   expect(parseState('{bad')).toEqual({});
   const merged = mergeConfig(
     tree,
@@ -285,7 +285,7 @@ test('SIDE-A03-F07 opens an actions menu and reports the action', async () => {
   qa(e, '.extra .tool')[0]?.click();
   await e.updateComplete;
   q(e, '.menu button')?.click();
-  expect(action.mock.calls[0]?.[0].detail).toMatchObject({
+  expect(detail(action.mock.calls[0])).toMatchObject({
     id: 'home',
     action: 'del',
   });
@@ -427,11 +427,13 @@ test('SIDE-A05-F04 quick actions emit', async () => {
   const action = vi.fn();
   e.addEventListener('war-action', action);
   q(e, '.bar .tool')?.click();
-  expect(action.mock.calls[0]?.[0].detail.id).toBe('new');
+  expect(detail(action.mock.calls[0]).id).toBe('new');
 });
 
 test('SIDE-A05-F05 loads children on first expand', async () => {
-  const loadChildren = vi.fn(async () => [{ id: 'l1', label: 'Loaded' }]);
+  const loadChildren = vi.fn(() =>
+    Promise.resolve([{ id: 'l1', label: 'Loaded' }]),
+  );
   const e = await mount({ loadChildren });
   e.expandItem('courses');
   e.expandItem('lab');
@@ -679,7 +681,7 @@ test('SIDE-A09-F03 / A09-F06 / A09-F09 format numbers by locale', async () => {
       { id: 'b', label: 'B', value: 3, currency: 'EUR' },
     ],
     lang: 'de',
-  } as never);
+  });
   await vi.waitFor(() =>
     expect(qa(e, '.description')[0]?.textContent).toBe('12.500,5'),
   );

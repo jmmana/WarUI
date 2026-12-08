@@ -633,7 +633,7 @@ export class WarSidebar extends WarElement {
       ...(this.numberingSystem
         ? { numberingSystem: this.numberingSystem }
         : {}),
-    } as Intl.NumberFormatOptions).format(value);
+    }).format(value);
   }
 
   private date(value: string | number | Date): string {
@@ -1648,8 +1648,7 @@ export class WarSidebar extends WarElement {
     const parent = Boolean(item.children || item.lazy);
     const href = item.disabled ? undefined : safeUrl(item.href);
     const name = this.rail ? this.name(item) : nothing;
-    const expands =
-      parent && !href ? String(this.isOpen(item)) : (nothing as typeof nothing);
+    const expands = parent && !href ? String(this.isOpen(item)) : nothing;
     const described = item.tooltip ?? nothing;
     const click = (event: MouseEvent) => this.activate(event, item);
     const content = this.content(item, current);
