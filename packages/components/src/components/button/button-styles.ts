@@ -101,16 +101,36 @@ export const buttonStyles: CSSResult = css`
     text-decoration: none;
     cursor: pointer;
     transition:
-      background-color var(--war-duration-fast, 120ms)
-        var(--war-easing-standard, ease-in-out),
-      border-color var(--war-duration-fast, 120ms)
-        var(--war-easing-standard, ease-in-out),
-      color var(--war-duration-fast, 120ms)
-        var(--war-easing-standard, ease-in-out),
-      box-shadow var(--war-duration-fast, 120ms)
-        var(--war-easing-standard, ease-in-out),
-      filter var(--war-duration-fast, 120ms)
-        var(--war-easing-standard, ease-in-out);
+      background-color
+        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+        var(
+          --war-button-transition-easing,
+          var(--war-easing-standard, ease-in-out)
+        ),
+      border-color
+        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+        var(
+          --war-button-transition-easing,
+          var(--war-easing-standard, ease-in-out)
+        ),
+      color
+        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+        var(
+          --war-button-transition-easing,
+          var(--war-easing-standard, ease-in-out)
+        ),
+      box-shadow
+        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+        var(
+          --war-button-transition-easing,
+          var(--war-easing-standard, ease-in-out)
+        ),
+      filter
+        var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+        var(
+          --war-button-transition-easing,
+          var(--war-easing-standard, ease-in-out)
+        );
   }
 
   [part='base']::before {
@@ -121,8 +141,12 @@ export const buttonStyles: CSSResult = css`
     background: currentColor;
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--war-duration-fast, 120ms)
-      var(--war-easing-standard, ease-in-out);
+    transition: opacity
+      var(--war-button-transition-duration, var(--war-duration-fast, 120ms))
+      var(
+        --war-button-transition-easing,
+        var(--war-easing-standard, ease-in-out)
+      );
   }
 
   [part='base']:focus-visible,
@@ -1193,5 +1217,21 @@ export const buttonStyles: CSSResult = css`
   :host([forced-colors]) [part='base'][data-forced-state='focus'] {
     outline: 2px solid Highlight;
     outline-offset: 2px;
+  }
+
+  [part='base']:active:not([aria-disabled='true']) {
+    transform: scale(var(--war-button-press-scale, 1));
+  }
+
+  :host([unstyled]) [part] {
+    all: revert;
+  }
+
+  :host([unstyled]) [part='base']:focus-visible {
+    outline: var(--war-focus-ring-width, 2px) solid currentcolor;
+  }
+
+  :host([unstyled]:not([keep-focus-ring])) [part='base']:focus-visible {
+    outline: revert;
   }
 `;

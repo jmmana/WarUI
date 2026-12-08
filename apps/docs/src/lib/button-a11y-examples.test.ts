@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  '../examples/button/BUTT-A{08,09,10,11,13}-*.ts',
+  '../examples/button/BUTT-A{08,09,10,11,12,13,14}-*.ts',
   { eager: true },
 );
 

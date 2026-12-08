@@ -86,3 +86,65 @@ export async function auditWarButtonContrast(
   button.forcedState = previous;
   return results;
 }
+
+/** Reads the public state contract of a button without touching internals. */
+export function getButtonState(button: WarButton): {
+  state: string;
+  busy: boolean;
+  pressed: boolean | undefined;
+  disabled: boolean;
+} {
+  const snapshot = button.getState();
+  return {
+    state: button.getAttribute('data-war-state') ?? snapshot.state,
+    busy: snapshot.loading,
+    pressed: button.pressed,
+    disabled: snapshot.disabled,
+  };
+}
+
+/** Throws when the button is not in the expected state. */
+export function expectButtonState(button: WarButton, expected: string): void {
+  const actual = getButtonState(button).state;
+  if (actual !== expected)
+    throw new Error(
+      `Expected button state "${expected}" but found "${actual}".`,
+    );
+}
+
+/** Resolves once loading and cooldown have ended. */
+export async function waitForButtonIdle(
+  button: WarButton,
+  timeoutMs = 2000,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    await button.updateComplete;
+    const { state } = getButtonState(button);
+    if (state !== 'loading' && state !== 'cooldown') return;
+    if (Date.now() > deadline)
+      throw new Error(`Button still "${state}" after ${timeoutMs}ms.`);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
+
+/** The first `war-button` whose accessible name matches. */
+export function findWarButton(
+  root: ParentNode,
+  name: string | RegExp,
+): WarButton | undefined {
+  return [...root.querySelectorAll<WarButton>('war-button')].find((button) => {
+    const control = button.shadowRoot?.querySelector('[part=base]');
+    const label = (
+      control?.getAttribute('aria-label') ??
+      button.getAttribute('aria-label') ??
+      button.textContent
+    )
+      ?.replace(/\s+/gu, ' ')
+      .trim();
+    return (
+      label !== undefined &&
+      (typeof name === 'string' ? label === name : name.test(label))
+    );
+  });
+}

@@ -13,10 +13,13 @@ import {
 import type {
   WarButtonActivateEvent,
   WarButtonBreakpointMap,
+  WarButtonClasses,
   WarButtonContrastWarning,
   WarButtonCustomSize,
   WarButtonDevWarning,
+  WarButtonI18nProvider,
   WarButtonIgnoredEvent,
+  WarButtonLabels,
   WarButtonPressEvent,
   WarButtonVetoEvent,
 } from '@warlockcode/warui';
@@ -176,6 +179,15 @@ type NativeElement = HTMLElement & {
   motion?: 'auto' | 'reduce' | undefined;
   focusFallback?: string | undefined;
   successText?: string | undefined;
+  labels?: WarButtonLabels | undefined;
+  classes?: WarButtonClasses | undefined;
+  unstyled?: boolean;
+  keepFocusRing?: boolean;
+  i18nProvider?: WarButtonI18nProvider | undefined;
+  sanitizeBidi?: 'strip' | 'balance' | 'off';
+  copyText?: string | undefined;
+  announceLoaded?: boolean;
+  textOrientation?: 'mixed' | 'upright' | 'sideways' | undefined;
   errorText?: string | ((error: unknown) => string) | undefined;
   feedbackDuration?: number;
   onActivate?: ((event: WarButtonActivateEvent) => unknown) | undefined;
@@ -188,6 +200,10 @@ type NativeElement = HTMLElement & {
   touchSlop?: number;
   disarmOnBlur?: boolean;
   ripple?: boolean;
+  rippleMaxConcurrent?: number;
+  ripplePoolSize?: number;
+  perfMarks?: boolean;
+  cooldownMs?: number;
   haptic?: boolean;
   rearmOnReenter?: boolean;
   submitGuard?: boolean;
@@ -477,6 +493,17 @@ export class WarButton implements ControlValueAccessor {
   readonly motion = input<'auto' | 'reduce' | undefined>();
   readonly focusFallback = input<string | undefined>();
   readonly successText = input<string | undefined>();
+  readonly labels = input<WarButtonLabels | undefined>();
+  readonly classes = input<WarButtonClasses | undefined>();
+  readonly unstyled = input<boolean>();
+  readonly keepFocusRing = input<boolean>();
+  readonly i18nProvider = input<WarButtonI18nProvider | undefined>();
+  readonly sanitizeBidi = input<'strip' | 'balance' | 'off'>();
+  readonly copyText = input<string | undefined>();
+  readonly announceLoaded = input<boolean>();
+  readonly textOrientation = input<
+    'mixed' | 'upright' | 'sideways' | undefined
+  >();
   readonly errorText = input<
     string | ((error: unknown) => string) | undefined
   >();
@@ -493,6 +520,10 @@ export class WarButton implements ControlValueAccessor {
   readonly touchSlop = input<number>();
   readonly disarmOnBlur = input<boolean>();
   readonly ripple = input<boolean>();
+  readonly rippleMaxConcurrent = input<number>();
+  readonly ripplePoolSize = input<number>();
+  readonly perfMarks = input<boolean>();
+  readonly cooldownMs = input<number>();
   readonly haptic = input<boolean>();
   readonly rearmOnReenter = input<boolean>();
   readonly submitGuard = input<boolean>();
@@ -601,27 +632,25 @@ export class WarButton implements ControlValueAccessor {
   readonly click = output<CustomEvent<{ type: string }>>();
   readonly buttonPressedChange = output<CustomEvent<{ pressed: boolean }>>();
   readonly buttonOverflowChange = output<CustomEvent<{ truncated: boolean }>>();
-  readonly buttonContrastWarning =
-    output<
-      CustomEvent<{
-        ratio: number;
-        required: number;
-        foreground: string;
-        background: string;
-        variant: string;
-        intent: string;
-      }>
-    >();
-  readonly buttonDevWarning =
-    output<
-      CustomEvent<{
-        code: string;
-        message: string;
-        prop: string;
-        value: string;
-        suggestion: string;
-      }>
-    >();
+  readonly buttonContrastWarning = output<
+    CustomEvent<{
+      ratio: number;
+      required: number;
+      foreground: string;
+      background: string;
+      variant: string;
+      intent: string;
+    }>
+  >();
+  readonly buttonDevWarning = output<
+    CustomEvent<{
+      code: string;
+      message: string;
+      prop: string;
+      value: string;
+      suggestion: string;
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -835,6 +864,25 @@ export class WarButton implements ControlValueAccessor {
       if (focusFallback !== undefined) control.focusFallback = focusFallback;
       const successText = this.successText();
       if (successText !== undefined) control.successText = successText;
+      const labels = this.labels();
+      if (labels !== undefined) control.labels = labels;
+      const classes = this.classes();
+      if (classes !== undefined) control.classes = classes;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const keepFocusRing = this.keepFocusRing();
+      if (keepFocusRing !== undefined) control.keepFocusRing = keepFocusRing;
+      const i18nProvider = this.i18nProvider();
+      if (i18nProvider !== undefined) control.i18nProvider = i18nProvider;
+      const sanitizeBidi = this.sanitizeBidi();
+      if (sanitizeBidi !== undefined) control.sanitizeBidi = sanitizeBidi;
+      const copyText = this.copyText();
+      if (copyText !== undefined) control.copyText = copyText;
+      const announceLoaded = this.announceLoaded();
+      if (announceLoaded !== undefined) control.announceLoaded = announceLoaded;
+      const textOrientation = this.textOrientation();
+      if (textOrientation !== undefined)
+        control.textOrientation = textOrientation;
       const errorText = this.errorText();
       if (errorText !== undefined) control.errorText = errorText;
       const feedbackDuration = this.feedbackDuration();
@@ -862,6 +910,15 @@ export class WarButton implements ControlValueAccessor {
       if (disarmOnBlur !== undefined) control.disarmOnBlur = disarmOnBlur;
       const ripple = this.ripple();
       if (ripple !== undefined) control.ripple = ripple;
+      const rippleMaxConcurrent = this.rippleMaxConcurrent();
+      if (rippleMaxConcurrent !== undefined)
+        control.rippleMaxConcurrent = rippleMaxConcurrent;
+      const ripplePoolSize = this.ripplePoolSize();
+      if (ripplePoolSize !== undefined) control.ripplePoolSize = ripplePoolSize;
+      const perfMarks = this.perfMarks();
+      if (perfMarks !== undefined) control.perfMarks = perfMarks;
+      const cooldownMs = this.cooldownMs();
+      if (cooldownMs !== undefined) control.cooldownMs = cooldownMs;
       const haptic = this.haptic();
       if (haptic !== undefined) control.haptic = haptic;
       const rearmOnReenter = this.rearmOnReenter();

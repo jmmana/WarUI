@@ -78,6 +78,10 @@ export {
   auditWarButtonContrast,
   type WarButtonA11yIssue,
   type WarButtonContrastResult,
+  expectButtonState,
+  findWarButton,
+  getButtonState,
+  waitForButtonIdle,
 } from './button-testing.js';
 export {
   delegateWarButtons,
@@ -85,3 +89,19 @@ export {
   warVar,
   type WarButtonTokenPath,
 } from './button-tooling.js';
+export {
+  BUTTON_STRINGS,
+  pseudoLocalise,
+  resolveButtonString,
+  sanitizeBidi,
+  setButtonStringDebug,
+  setGlobalI18nProvider,
+  setPseudoLocale,
+  setScopedI18nProvider,
+  type WarButtonBidiMode,
+  type WarButtonLabels,
+  type WarButtonStringKey,
+  type WarButtonI18nProvider,
+  type WarPseudoLocale,
+} from './button-strings.js';
+export { type WarButtonClasses } from './button-parts.js';
