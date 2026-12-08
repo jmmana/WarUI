@@ -114,12 +114,13 @@ export const f06 = gauge({
     button('Animate to 100 and hide the tab', () => {
       element.value = 100;
       setTimeout(() => {
+        if (!element.isConnected) return;
         // Simulates the browser reporting a hidden page.
         Object.defineProperty(doc, 'hidden', {
           configurable: true,
           value: true,
         });
-        doc.dispatchEvent(new Event('visibilitychange'));
+        doc.dispatchEvent(new doc.defaultView!.Event('visibilitychange'));
         delete (doc as { hidden?: boolean }).hidden;
         setTimeout(() => {
           out.textContent = needle(element).getAttribute('style');
