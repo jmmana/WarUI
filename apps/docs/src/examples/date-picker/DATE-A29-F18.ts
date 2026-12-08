@@ -1,4 +1,7 @@
 import { testingSafetyDemos } from '../../lib/datepicker-demos-testing-safety.js';
 import { featureExample } from '../../lib/datetime-feature.js';
 
-export default featureExample('DATE-A29-F18', testingSafetyDemos['DATE-A29-F18']!);
+export default featureExample(
+  'DATE-A29-F18',
+  testingSafetyDemos['DATE-A29-F18']!,
+);
