@@ -11,6 +11,7 @@ const context = (row: object = {}) => ({
 describe('WarNgValidationAdapter', () => {
   it('maps built-in validators to messages', () => {
     const { email } = WarNgValidationAdapter({
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- Angular's validators are static functions
       email: { ngValidators: [Validators.required, Validators.email] },
     });
     expect(email![0]!('', context())).toBe('This value is required');
