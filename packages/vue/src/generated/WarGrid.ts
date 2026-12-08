@@ -23,6 +23,7 @@ import type {
   WarGridSelectionChangeDetail,
   WarGridSortChangeDetail,
   WarGridStatusBarOptions,
+  WarGridTexts,
   WarGridToolbarOptions,
   WarGridTreeExpandChangeDetail,
   WarGridTreeOptions,
@@ -63,6 +64,8 @@ type NativeElement = HTMLElement & {
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
   headerMenu?: WarGridHeaderMenu | undefined;
   contextMenu?: WarGridContextMenu | undefined;
+  locale?: string | undefined;
+  localeText?: Partial<WarGridTexts> | undefined;
   label?: string | undefined;
   theme?: string | undefined;
 };
@@ -126,6 +129,10 @@ export const WarGrid = defineComponent({
     },
     contextMenu: {
       type: null as unknown as PropType<WarGridContextMenu | undefined>,
+    },
+    locale: { type: null as unknown as PropType<string | undefined> },
+    localeText: {
+      type: null as unknown as PropType<Partial<WarGridTexts> | undefined>,
     },
     label: { type: null as unknown as PropType<string | undefined> },
     theme: { type: null as unknown as PropType<string | undefined> },
@@ -194,6 +201,8 @@ export const WarGrid = defineComponent({
         if (props.headerMenu !== undefined) node.headerMenu = props.headerMenu;
         if (props.contextMenu !== undefined)
           node.contextMenu = props.contextMenu;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.localeText !== undefined) node.localeText = props.localeText;
         if (props.label !== undefined) node.label = props.label;
         if (props.theme !== undefined) node.theme = props.theme;
       },

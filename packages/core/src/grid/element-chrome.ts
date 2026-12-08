@@ -4,6 +4,7 @@
  */
 import type { ColumnDef } from './create-grid.js';
 import type { WarGridElement } from './element.js';
+import type { WarGridTexts } from './element-texts.js';
 import type { WarGridValidationIssue } from './element-validation.js';
 import {
   openPopupMenu,
@@ -36,7 +37,7 @@ export interface WarGridStatusBarOptions {
     readonly id: string;
     readonly text: (element: HTMLElement) => string;
   }[];
-  readonly texts?: Partial<typeof statusTexts>;
+  readonly texts?: Partial<WarGridStatusTexts>;
 }
 
 /** Items of a header menu; `defaults` are sort, hide and show all columns. */
@@ -59,34 +60,33 @@ export type WarGridContextMenu = (
 ) => readonly PopupMenuItem[];
 
 export interface WarGridChromeOptions {
+  readonly texts: WarGridTexts;
   readonly toolbar: WarGridToolbarOptions | undefined;
   readonly statusBar: boolean | WarGridStatusBarOptions | undefined;
   readonly headerMenu: WarGridHeaderMenu | undefined;
   readonly contextMenu: WarGridContextMenu | undefined;
 }
 
-export const statusTexts = {
-  rows: (shown: number, total: number) =>
-    shown === total ? `Rows: ${total}` : `Rows: ${shown} of ${total}`,
-  selected: (count: number) => `Selected: ${count}`,
-  aggregates: (header: string, sum: number, avg: number) =>
-    `${header}: sum ${sum.toLocaleString()}, average ${avg.toLocaleString(undefined, { maximumFractionDigits: 2 })}`,
-};
+/** Texts of the status bar, as `statusBar.texts` overrides them. */
+export interface WarGridStatusTexts {
+  readonly rows: WarGridTexts['statusRows'];
+  readonly selected: WarGridTexts['statusSelected'];
+  readonly aggregates: WarGridTexts['statusAggregates'];
+}
 
 const columnsOf = (element: WarGridElement<Row>) =>
-  element.columns ?? element.api?.getColumns() ?? [];
+  element.api?.getColumns() ?? element.columns ?? [];
 
-/** Hides or shows a column and keeps the sort order. */
+/** Hides or shows columns in place: sort, widths, filters and scroll stay. */
 function setHidden(
   element: WarGridElement<Row>,
   hidden: (column: ColumnDef<Row>) => boolean,
 ): void {
-  const sort = element.api?.getSortModel() ?? [];
-  element.columns = columnsOf(element).map((column) => ({
-    ...column,
-    hidden: hidden(column),
-  }));
-  element.api?.setSort(sort);
+  element.api?.setColumnsHidden(
+    Object.fromEntries(
+      columnsOf(element).map((column) => [column.id, hidden(column)]),
+    ),
+  );
 }
 
 /** Adds the toolbar, status bar and menus to a mounted element. Returns the cleanup. */
@@ -98,6 +98,7 @@ export function mountChrome(
   const grid = element.api;
   if (!view || !grid) return () => undefined;
   const doc = element.ownerDocument;
+  const words = options.texts;
   const releases: (() => void)[] = [];
   let menu: PopupMenu | undefined;
   releases.push(() => menu?.close());
@@ -136,7 +137,7 @@ export function mountChrome(
     const host = doc.createElement('div');
     host.className = 'wg-toolbar';
     host.setAttribute('role', 'group');
-    host.setAttribute('aria-label', 'Grid tools');
+    host.setAttribute('aria-label', words.toolbarLabel);
     const button = (label: string, run: (self: HTMLElement) => void) => {
       const item = doc.createElement('button');
       item.type = 'button';
@@ -149,19 +150,23 @@ export function mountChrome(
     if (bar.search) {
       const box = doc.createElement('input');
       box.type = 'search';
-      box.placeholder = 'Search';
-      box.setAttribute('aria-label', 'Search all columns');
+      box.placeholder = words.search;
+      box.setAttribute('aria-label', words.searchAll);
       box.value = element.quickFilter;
       box.addEventListener('input', () => (element.quickFilter = box.value));
       host.append(box);
     }
     if (bar.density) {
       const list = doc.createElement('select');
-      list.setAttribute('aria-label', 'Density');
-      for (const value of ['compact', 'standard', 'comfortable']) {
+      list.setAttribute('aria-label', words.density);
+      for (const [value, text] of [
+        ['compact', words.densityCompact],
+        ['standard', words.densityStandard],
+        ['comfortable', words.densityComfortable],
+      ] as const) {
         const option = list.appendChild(doc.createElement('option'));
         option.value = value;
-        option.textContent = value;
+        option.textContent = text;
       }
       list.value = element.getAttribute('data-war-density') ?? 'standard';
       list.addEventListener('change', () => {
@@ -171,7 +176,7 @@ export function mountChrome(
       host.append(list);
     }
     if (bar.columns)
-      button('Columns', (self) => open(self, columnItems(), 'Columns'));
+      button(words.columns, (self) => open(self, columnItems(), words.columns));
     for (const item of bar.items ?? [])
       button(item.label, () => item.run(element)).dataset['item'] = item.id;
     view.element.prepend(host);
@@ -181,7 +186,12 @@ export function mountChrome(
   if (options.statusBar) {
     const config = options.statusBar === true ? {} : options.statusBar;
     const panels = config.panels ?? ['rows', 'selected', 'aggregates'];
-    const texts = { ...statusTexts, ...config.texts };
+    const texts: WarGridStatusTexts = {
+      rows: words.statusRows,
+      selected: words.statusSelected,
+      aggregates: words.statusAggregates,
+      ...config.texts,
+    };
     const host = doc.createElement('div');
     host.className = 'wg-status';
     host.setAttribute('role', 'status');
@@ -242,19 +252,19 @@ export function mountChrome(
     const defaults: PopupMenuItem[] = [
       {
         id: 'sort-asc',
-        label: 'Sort ascending',
+        label: words.sortAscending,
         disabled: !sortable,
         run: () => api.setSort([{ columnId, direction: 'asc' }]),
       },
       {
         id: 'sort-desc',
-        label: 'Sort descending',
+        label: words.sortDescending,
         disabled: !sortable,
         run: () => api.setSort([{ columnId, direction: 'desc' }]),
       },
       {
         id: 'sort-clear',
-        label: 'Clear sort',
+        label: words.sortClear,
         disabled: !sorted,
         run: () =>
           api.setSort(
@@ -263,14 +273,14 @@ export function mountChrome(
       },
       {
         id: 'hide',
-        label: 'Hide column',
+        label: words.hideColumn,
         disabled: visible().length === 1,
         run: () =>
           setHidden(element, (item) => item.id === columnId || !!item.hidden),
       },
       {
         id: 'show-all',
-        label: 'Show all columns',
+        label: words.showAllColumns,
         disabled: columnsOf(element).every((column) => !column.hidden),
         run: () => setHidden(element, () => false),
       },
@@ -289,7 +299,7 @@ export function mountChrome(
     const defaults: PopupMenuItem[] = [
       {
         id: 'copy',
-        label: 'Copy',
+        label: words.copy,
         run: () =>
           void doc.defaultView?.navigator.clipboard?.writeText(
             cell.textContent ?? '',
@@ -313,13 +323,13 @@ export function mountChrome(
       const column = visible()[Number(header.dataset['col'])];
       if (!column) return false;
       const items = headerItems(column.id);
-      open(header, items, `${headerOf(column)} column menu`, position);
+      open(header, items, words.columnMenu(headerOf(column)), position);
       return items.length > 0;
     }
     const cell = target.closest<HTMLElement>('[role="gridcell"]');
     if (!cell) return false;
     const items = cellItems(cell);
-    open(cell, items, 'Cell menu', position);
+    open(cell, items, words.cellMenu, position);
     return items.length > 0;
   };
   if (options.headerMenu || options.contextMenu) {
@@ -349,14 +359,17 @@ export function mountChrome(
 }
 
 /** The list of validation issues under the grid; choosing one focuses its cell. */
-export function mountIssueSummary(element: WarGridElement<Row>): {
+export function mountIssueSummary(
+  element: WarGridElement<Row>,
+  words: WarGridTexts,
+): {
   draw(issues: readonly WarGridValidationIssue[]): void;
   destroy(): void;
 } {
   const doc = element.ownerDocument;
   const host = doc.createElement('section');
   host.className = 'wg-issues';
-  host.setAttribute('aria-label', 'Validation summary');
+  host.setAttribute('aria-label', words.validationSummary);
   element.view?.element.append(host);
   return {
     draw(issues) {
@@ -364,8 +377,8 @@ export function mountIssueSummary(element: WarGridElement<Row>): {
       title.setAttribute('role', 'status');
       const errors = issues.filter((issue) => issue.severity === 'error');
       title.textContent = issues.length
-        ? `${errors.length} errors, ${issues.length - errors.length} warnings`
-        : 'No validation errors';
+        ? words.validationCounts(errors.length, issues.length - errors.length)
+        : words.validationNone;
       const list = doc.createElement('ul');
       const ordered = [...errors, ...issues.filter((i) => !errors.includes(i))];
       for (const issue of ordered.slice(0, 100)) {
@@ -375,7 +388,11 @@ export function mountIssueSummary(element: WarGridElement<Row>): {
         const header = element.api
           ?.getColumns()
           .find((column) => column.id === issue.columnId)?.header;
-        button.textContent = `Row ${issue.rowId}${issue.columnId ? `, ${header ?? issue.columnId}` : ''}: ${issue.message}`;
+        button.textContent = words.validationIssue(
+          issue.rowId,
+          issue.columnId && (header ?? issue.columnId),
+          issue.message,
+        );
         button.addEventListener('click', () =>
           element.focusRow(issue.rowId, issue.columnId),
         );

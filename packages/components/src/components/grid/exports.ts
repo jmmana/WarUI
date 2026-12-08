@@ -20,6 +20,7 @@ export {
   type WarGridValidation,
   type WarGridValidationIssue,
   type WarGridValidationOptions,
+  type WarGridTexts,
   type WarGridGroupChangeDetail,
   type WarGridGroupDisplayRow,
   type WarGridGroupExpandChangeDetail,
