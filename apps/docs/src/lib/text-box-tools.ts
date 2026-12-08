@@ -1,4 +1,4 @@
-import type { WarTextBox } from '@warlockcode/warui-components';
+import type { WarTextBox } from '@warlockcode/warui';
 
 /** Helpers shared by the interactive TextBox examples. */
 export function demoTools(element: HTMLElement) {

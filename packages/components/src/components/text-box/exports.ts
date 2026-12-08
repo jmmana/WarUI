@@ -18,3 +18,17 @@ export {
   registerTextBoxTheme,
   type WarTextBoxThemeTokens,
 } from './text-box-theme.js';
+export {
+  autocompleteToken,
+  diagnoseAutocomplete,
+  textBoxPurposes,
+  type WarTextBoxInputAdapter,
+  type WarTextBoxPurpose,
+} from './text-box-assist.js';
+export {
+  collectTextBoxErrors,
+  type WarTextBoxAsyncValidator,
+  type WarTextBoxMessage,
+  type WarTextBoxRule,
+  type WarTextBoxSummaryEntry,
+} from './text-box-validation.js';

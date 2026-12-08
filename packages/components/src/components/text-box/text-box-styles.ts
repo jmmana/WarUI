@@ -362,4 +362,57 @@ export const textBoxStyles = css`
       border-style: dashed;
     }
   }
+  .note {
+    font-size: var(--war-font-size-sm, 0.875rem);
+    color: var(--war-color-on-surface-muted, GrayText);
+  }
+  .note[data-severity='warning'] {
+    color: var(--war-textbox-warning-color, var(--war-color-warning, Mark));
+  }
+  .note[data-severity='success'] {
+    color: var(
+      --war-textbox-success-color,
+      var(--war-color-success, CanvasText)
+    );
+  }
+  .note[data-severity='info'] {
+    color: var(--war-textbox-info-color, var(--war-color-on-surface-muted));
+  }
+  :host([data-validation-state='warning']) .field {
+    border-color: var(
+      --war-textbox-warning-border-color,
+      var(--war-color-warning, Mark)
+    );
+  }
+  :host([data-validation-state='success']) .field {
+    border-color: var(
+      --war-textbox-valid-border-color,
+      var(--war-color-success, GrayText)
+    );
+  }
+  .error ul {
+    margin: 0;
+    padding-inline-start: 1.2em;
+  }
+  input:-webkit-autofill {
+    animation: war-autofill-start 1ms;
+    box-shadow: 0 0 0 100vmax var(--war-textbox-autofill-bg, Field) inset;
+  }
+  input:not(:-webkit-autofill) {
+    animation: war-autofill-end 1ms;
+  }
+  @keyframes war-autofill-start {
+    from {
+      opacity: 1;
+    }
+  }
+  @keyframes war-autofill-end {
+    from {
+      opacity: 1;
+    }
+  }
+  :host([data-autofilled]) .field {
+    background: var(--war-textbox-autofill-bg, Field);
+    border-inline-start-width: 4px;
+  }
 `;
