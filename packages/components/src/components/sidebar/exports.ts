@@ -15,3 +15,8 @@ export {
   type WarSidebarState,
 } from './sidebar-model.js';
 export { createSidebarTheme, type WarSidebarTheme } from './sidebar-theme.js';
+export {
+  exportSidebarTokens,
+  loadSidebar,
+  warSidebarTestUtils,
+} from './sidebar-tooling.js';

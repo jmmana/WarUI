@@ -32,6 +32,13 @@ import {
   toPng,
   toSvgText,
 } from './bar-chart-export.js';
+import {
+  axisGroups,
+  collapseRows,
+  planAxis,
+  renderCategoryAxis,
+  responsiveAxis,
+} from './bar-chart-axis.js';
 import { renderGrid, type Geometry } from './bar-chart-annotations.js';
 import { AnnotationController } from './bar-chart-annotation-control.js';
 import type {
@@ -151,6 +158,11 @@ const json = {
  * @fires war-bar-hover-start - The pointer or focus entered a bar.
  * @fires war-bar-hover-end - It left the bar.
  * @fires war-selection-change - Detail has `keys`.
+ * @fires war-category-click - A category label was activated; needs `categoryAxis.interactive`.
+ * @fires war-category-hover - The pointer entered a category label.
+ * @fires war-category-focus - A category label took focus.
+ * @fires war-label-layout - The overlap chain changed; detail has `strategy` and `hidden`.
+ * @fires war-group-toggle - A parent level was folded or opened.
  * @fires war-resize - The measured width changed; detail has `width`.
  * @cssprop --war-barchart-bar-fill - Fill of the first series.
  * @cssprop --war-barchart-bar-fill-negative - Fill of negative bars.
@@ -266,6 +278,9 @@ export class WarBarChart extends WarElement {
     stackOrder: { attribute: 'stack-order' },
     collapseEmptySlots: { type: Boolean, attribute: 'collapse-empty-slots' },
     categoryAxis: { attribute: false },
+    collapsedGroups: { attribute: false },
+    focusedLabel: { state: true },
+    hoveredLabel: { state: true },
     hover: { attribute: false },
     selectionMode: { attribute: 'selection-mode' },
     selectedKeys: { attribute: false },
@@ -913,6 +928,12 @@ export class WarBarChart extends WarElement {
   declare colorRules: WarBarChartColorRule[] | undefined;
   /** Category axis options. */
   declare categoryAxis: WarBarChartCategoryAxis | undefined;
+  /** Folded groups of `categoryAxis.levels`, as `Parent/Child` paths. */
+  declare collapsedGroups: string[];
+  declare private focusedLabel: number;
+  declare private hoveredLabel: number | undefined;
+  private labelLayout = { strategy: '', hidden: [] as number[] };
+  private labelsReported = '';
   /** Value axis options. */
   declare valueAxis: WarBarChartValueAxis | undefined;
   /** Direction of the bars. */
@@ -1206,7 +1227,7 @@ export class WarBarChart extends WarElement {
     const chart = () => this;
     return {
       get zoom() {
-        return chart().zoom;
+        return chart().zoomOptions;
       },
       get viewport() {
         return chart().viewport;
@@ -1331,6 +1352,90 @@ export class WarBarChart extends WarElement {
     this.driller.invalidate();
   }
 
+  /** `zoom`, or a scrolling window when bands would get too narrow. */
+  private get zoomOptions(): WarBarChartZoom | undefined {
+    const narrowest = this.categoryAxis?.minBandWidth;
+    if (this.zoom || !narrowest) return this.zoom;
+    const length =
+      this.direct === 'horizontal'
+        ? this.boxHeight - 40
+        : (this.width || this.measured || 600) - 48;
+    const fit = Math.max(1, Math.floor(length / narrowest));
+    return fit < this.allRows.length
+      ? {
+          enabled: true,
+          visibleCategories: fit,
+          scrollbar: true,
+          drag: 'pan',
+          autoFitValue: false,
+        }
+      : undefined;
+  }
+
+  /** Scrolls a `minBandWidth` or zoomed axis so a category is centred. */
+  scrollCategoryIntoView(category: string): boolean {
+    const index = this.allRows.findIndex((r) => r.category === category);
+    if (index < 0) return false;
+    const { start, end } = this.zoomer.view;
+    const size = end - start;
+    const from = Math.max(
+      0,
+      Math.min(this.allRows.length - size, index - Math.floor(size / 2)),
+    );
+    this.zoomer.set({ start: from, end: from + size });
+    return true;
+  }
+
+  private labelEvent(type: 'click' | 'hover' | 'focus', index: number): void {
+    if (type === 'focus') this.focusedLabel = index;
+    if (type !== 'click') this.hoveredLabel = index;
+    if (this.categoryAxis?.interactive)
+      this.emit(`category-${type}`, {
+        category: this.rawCategory(index),
+        index,
+      });
+  }
+
+  private labelKey(index: number, event: KeyboardEvent): void {
+    if (this.editing?.reorderable)
+      return this.editor.labelKey(this.rawCategory(index), event);
+    if (!this.categoryAxis?.interactive) return;
+    const move = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[
+      event.key
+    ];
+    let next = index + (move ?? 0);
+    if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = this.rows.length - 1;
+    else if (event.key === 'Enter' || event.key === ' ') {
+      this.labelEvent('click', index);
+    } else if (!move) return;
+    event.preventDefault();
+    event.stopPropagation();
+    next = Math.max(0, Math.min(this.rows.length - 1, next));
+    this.focusedLabel = next;
+    this.renderRoot
+      .querySelector<SVGElement>(`.category-tick[data-index="${next}"]`)
+      ?.focus();
+  }
+
+  /** Folds or opens a group of `categoryAxis.levels`. */
+  toggleGroup(path: string): void {
+    const collapsed = !this.collapsedGroups.includes(path);
+    this.collapsedGroups = collapsed
+      ? [...this.collapsedGroups, path]
+      : this.collapsedGroups.filter((p) => p !== path);
+    this.emit('group-toggle', { path, collapsed });
+  }
+
+  private axisSummary(): string {
+    if (!this.rows.length) return '';
+    const title = this.categoryAxis?.title;
+    const levels = this.categoryAxis?.levels
+      ?.map((level) => String(level.field))
+      .join(', ');
+    return `${title ? `${title}: ` : ''}${this.rows.length} categories, from ${this.categoryText(0)} to ${this.categoryText(this.rows.length - 1)}.${levels ? ` Grouped by ${levels}.` : ''}`;
+  }
+
   private get level() {
     return this.driller.depth
       ? this.drilldown?.levels?.[this.driller.depth - 1]
@@ -1368,6 +1473,8 @@ export class WarBarChart extends WarElement {
     this.selectionMode = 'none';
     this.selectedKeys = [];
     this.tableToggle = false;
+    this.collapsedGroups = [];
+    this.focusedLabel = 0;
     this.palette = 'default';
     this.hiddenSeries = [];
     this.pinned = false;
@@ -1592,9 +1699,14 @@ export class WarBarChart extends WarElement {
       const sign = this.localeSort === 'desc' ? -1 : 1;
       rows.sort((a, b) => sign * collator.compare(a.category, b.category));
     }
-    this.allRows = rows;
+    const levels = this.categoryAxis?.levels;
+    this.allRows = levels
+      ? collapseRows(rows, levels, this.collapsedGroups)
+      : rows;
     const { start, end } = this.zoomer.view;
-    this.rows = this.zoomer.enabled ? rows.slice(start, end) : rows;
+    this.rows = this.zoomer.enabled
+      ? this.allRows.slice(start, end)
+      : this.allRows;
     this.items = series;
     this.warnings = warnings;
     if (changed.has('series'))
@@ -1618,6 +1730,12 @@ export class WarBarChart extends WarElement {
       this.degraded = tier;
       if (tier)
         this.emit('animation-degrade', { tier, count: this.shapes.length });
+    }
+    const layoutKey = JSON.stringify(this.labelLayout);
+    if (layoutKey !== this.labelsReported) {
+      this.labelsReported = layoutKey;
+      if (this.labelLayout.strategy)
+        this.emit('label-layout', { ...this.labelLayout });
     }
     const position = this.legend && this.legendOptions.position;
     if (position) this.dataset.legend = position;
@@ -1865,14 +1983,16 @@ export class WarBarChart extends WarElement {
     plot: { x: number; y: number; width: number; height: number },
     width: number,
     height: number,
+    labelEnd: boolean,
   ) {
     const horizontal = this.direct === 'horizontal';
     const category = this.categoryAxis?.title;
     const value = this.valueAxis?.title;
     const side = horizontal ? category : value;
     const bottom = horizontal ? value : category;
-    const sideX =
-      !horizontal && this.valueAxis?.position === 'end' ? width - 10 : 10;
+    const sideX = (horizontal ? labelEnd : this.valueAxis?.position === 'end')
+      ? width - 10
+      : 10;
     const middle = plot.y + plot.height / 2;
     return svg`${
       side
@@ -1882,7 +2002,7 @@ export class WarBarChart extends WarElement {
     }${
       bottom
         ? svg`<text class="axis-title" part="axis-title" x=${plot.x + plot.width / 2}
-            y=${height - 4} text-anchor="middle">${bottom}</text>`
+            y=${!horizontal && labelEnd ? 12 : height - 4} text-anchor="middle">${bottom}</text>`
         : nothing
     }`;
   }
@@ -2080,12 +2200,6 @@ export class WarBarChart extends WarElement {
     );
   }
 
-  private fit(text: string): string {
-    const max = this.categoryAxis?.maxWidth;
-    const chars = max ? Math.max(1, Math.floor(max / 7)) : Infinity;
-    return text.length > chars ? `${text.slice(0, chars - 1)}…` : text;
-  }
-
   /** Rectangle of one bar, rounded on every corner or on its value end. */
   private barPath(shape: BarShape): string {
     const { x, y, width: w, height: h } = shape;
@@ -2127,7 +2241,7 @@ export class WarBarChart extends WarElement {
     const beside = side === 'left' || side === 'right' ? 140 : 0;
     const width = this.width || Math.max(80, (this.measured || 600) - beside);
     const height = this.boxHeight;
-    const categoryAxis = this.categoryAxis ?? {};
+    const categoryAxis = responsiveAxis(this.categoryAxis ?? {}, width);
     let valueAxis = this.valueAxis ?? {};
     if (this.zoomer.enabled && this.zoom?.autoFitValue === false) {
       const all = this.allRows.flatMap((row) =>
@@ -2167,48 +2281,76 @@ export class WarBarChart extends WarElement {
       .map((_, i) => i)
       .filter((i) => !this.isHidden(i));
     const visible = shown.map((i) => this.seriesList[i]!);
-    const layout = barLayout({
-      data: this.rows,
-      keys: shown.map(
-        (i) => (row: unknown) => (row as WarBarChartRow).values[i],
-      ),
-      stacks: visible.map((s) =>
-        this.isStacked ? (s.stack ?? '') : undefined,
-      ),
-      lowKeys: visible.map((s) =>
-        s.lowKey === undefined
-          ? undefined
-          : (row: unknown) =>
-              readPath((row as WarBarChartRow).datum, s.lowKey!),
-      ),
-      stackOrder: this.stackOrder,
-      categoryAxis: categoryOptions,
-      categoryEnd: rtl && horizontal,
-      valueAxis,
-      padding: this.padding,
-      gapRatio: this.categoryGapRatio,
-      outerRatio: this.outerPaddingRatio,
-      barPadding: this.barPadding,
-      overlap: this.layout === 'overlapped' ? (this.barOverlap ?? 0.5) : 0,
-      barWidth: this.barWidth,
-      minWidth: this.barMinWidth,
-      maxWidth: this.barMaxWidth,
-      baseline: this.baseline,
-      minLength: this.minBarLength,
-      collapse: this.collapseEmptySlots,
+    const texts = this.rows.map((_, i) => this.categoryText(i));
+    const labelEnd = categoryAxis.position
+      ? categoryAxis.position === (horizontal ? 'right' : 'top')
+      : rtl && horizontal;
+    const levels = categoryAxis.levels ?? [];
+    const groups = levels.length ? axisGroups(this.rows, levels) : [];
+    const levelRoom =
+      levels.filter((l) => l.visible !== false).length * (horizontal ? 70 : 20);
+    let plan = planAxis(
+      texts,
+      categoryOptions,
+      (width - 56) / Math.max(1, this.rows.length),
       horizontal,
-      width,
-      height,
-      ratio: this.barRatio,
-      tickCount: this.tickCount,
-      labelLength: (ticks) =>
-        Math.max(
-          0,
-          ...(horizontal
-            ? this.rows.map((_, i) => this.categoryText(i).length)
-            : ticks.map((t) => tickText(t).length)),
+    );
+    const compute = () =>
+      barLayout({
+        data: this.rows,
+        keys: shown.map(
+          (i) => (row: unknown) => (row as WarBarChartRow).values[i],
         ),
-    });
+        stacks: visible.map((s) =>
+          this.isStacked ? (s.stack ?? '') : undefined,
+        ),
+        lowKeys: visible.map((s) =>
+          s.lowKey === undefined
+            ? undefined
+            : (row: unknown) =>
+                readPath((row as WarBarChartRow).datum, s.lowKey!),
+        ),
+        stackOrder: this.stackOrder,
+        categoryAxis: categoryOptions,
+        categoryEnd: labelEnd && horizontal,
+        categoryTop: labelEnd && !horizontal,
+        categoryRoom: plan.height,
+        levelRoom,
+        valueAxis,
+        padding: this.padding,
+        gapRatio: this.categoryGapRatio,
+        outerRatio: this.outerPaddingRatio,
+        barPadding: this.barPadding,
+        overlap: this.layout === 'overlapped' ? (this.barOverlap ?? 0.5) : 0,
+        barWidth: this.barWidth,
+        minWidth: this.barMinWidth,
+        maxWidth: this.barMaxWidth,
+        baseline: this.baseline,
+        minLength: this.minBarLength,
+        collapse: this.collapseEmptySlots,
+        horizontal,
+        width,
+        height,
+        ratio: this.barRatio,
+        tickCount: this.tickCount,
+        labelLength: (ticks) =>
+          Math.max(
+            0,
+            ...(horizontal
+              ? plan.lines.flat().map((line) => line.length)
+              : ticks.map((t) => tickText(t).length)),
+          ),
+      });
+    let layout = compute();
+    if (!horizontal) {
+      const height = plan.height;
+      plan = planAxis(texts, categoryOptions, layout.band, horizontal);
+      if (plan.height !== height) layout = compute();
+    }
+    this.labelLayout = {
+      strategy: plan.strategy ?? '',
+      hidden: [...plan.hidden],
+    };
     this.shapes = layout.shapes.map((shape) => ({
       ...shape,
       series: shown[shape.series]!,
@@ -2266,7 +2408,7 @@ export class WarBarChart extends WarElement {
           this.rows.map((_, i) => ({
             name: this.rawCategory(i),
             at: bandStart(i) + band / 2,
-            size: horizontal ? 14 : this.fit(this.categoryText(i)).length * 7,
+            size: horizontal ? 14 : plan.lines[i]![0]!.length * 7,
           })),
           collision.minGap,
           collision.priority,
@@ -2332,7 +2474,16 @@ export class WarBarChart extends WarElement {
         <desc id="${this.uid}-desc">${this.description} ${this.summary()}</desc>
         ${this.renderPatterns()} ${this.renderGridLines('below')}
         ${this.notes.under()}
-        <g aria-hidden=${this.editing?.reorderable ? nothing : 'true'}>
+        <g
+          aria-hidden=${
+            this.editing?.reorderable ||
+            categoryAxis.interactive ||
+            levels.some((l) => l.collapsible)
+              ? nothing
+              : 'true'
+          }
+          @pointerleave=${() => (this.hoveredLabel = undefined)}
+        >
           ${ticks.map((tick) => {
             const at = scale(tick);
             return svg`${
@@ -2353,33 +2504,32 @@ export class WarBarChart extends WarElement {
               x1=${horizontal ? at : edge - 3} x2=${horizontal ? at : edge}
               y1=${horizontal ? edge : at} y2=${horizontal ? edge + 3 : at}></line>`;
           })}
-          ${this.rows.map((_, i) => {
-            if (i % every || labelled?.has(i) === false) return nothing;
-            const at = bandStart(i) + band / 2;
-            const x = !horizontal
-              ? at
-              : rtl
-                ? plot.x + plot.width + 6
-                : plot.x - 6;
-            const y = horizontal ? at : plot.y + plot.height + 16;
-            const turn = horizontal ? 0 : (categoryAxis.rotation ?? 0);
-            const movable = this.editing?.reorderable;
-            const name = this.rawCategory(i);
-            return svg`<text class="category-tick ${movable ? 'movable' : ''} ${
-              this.editor.picked?.category === name ? 'picked' : ''
-            }" part="tick" data-category=${name}
-              tabindex=${movable ? 0 : nothing}
-              role=${movable ? 'button' : nothing}
-              @pointerdown=${(e: PointerEvent) => this.editor.dragLabel(name, e)}
-              @keydown=${(e: KeyboardEvent) => this.editor.labelKey(name, e)}
-              x=${x} y=${y}
-              transform=${turn ? `rotate(${turn} ${x} ${y})` : nothing}
-              text-anchor=${horizontal ? (rtl ? 'start' : 'end') : turn < 0 ? 'end' : turn > 0 ? 'start' : 'middle'}
-              dominant-baseline=${horizontal ? 'middle' : 'auto'}>${
-                this.fit(this.categoryText(i)) === this.categoryText(i)
-                  ? nothing
-                  : svg`<title>${this.categoryText(i)}</title>`
-              }${this.fit(this.categoryText(i))}</text>`;
+          ${renderCategoryAxis({
+            axis: categoryOptions,
+            plan,
+            names: this.rows.map((_, i) => this.rawCategory(i)),
+            texts,
+            horizontal,
+            end: labelEnd,
+            plot,
+            band,
+            bandStart,
+            groups,
+            collapsed: this.collapsedGroups,
+            hovered: hoveredShape?.category ?? this.hoveredLabel,
+            selected: new Set(
+              this.shapes
+                .filter((s) => this.selectedKeys.includes(this.barEvent(s).key))
+                .map((s) => s.category),
+            ),
+            focused: Math.min(this.focusedLabel, this.rows.length - 1),
+            skip: (i) => Boolean(i % every) || labelled?.has(i) === false,
+            movable: Boolean(this.editing?.reorderable),
+            picked: this.editor.picked?.category,
+            emit: (type, i) => this.labelEvent(type, i),
+            toggle: (path) => this.toggleGroup(path),
+            drag: (name, e) => this.editor.dragLabel(name, e),
+            key: (i, e) => this.labelKey(i, e),
           })}
           ${
             this.baselineLine?.visible === false
@@ -2395,7 +2545,7 @@ export class WarBarChart extends WarElement {
                   y1=${horizontal ? plot.y : base}
                   y2=${horizontal ? plot.y + plot.height : base}></line>`
           }
-          ${this.renderAxisTitles(plot, width, height)}
+          ${this.renderAxisTitles(plot, width, height, labelEnd)}
           ${
             this.tooltipOptions?.crosshair && hoveredShape
               ? (() => {
@@ -2568,6 +2718,7 @@ export class WarBarChart extends WarElement {
       ${this.showDataTable ? this.renderTable() : nothing} ${this.notes.below()}
       ${this.editor.below()}
       <p class="sr">${this.summary()}</p>
+      <p class="sr axis-summary">${this.axisSummary()}</p>
       <p class="sr data-summary">
         ${this.perf.summary(this.rows.map(rowTotal))}
       </p>

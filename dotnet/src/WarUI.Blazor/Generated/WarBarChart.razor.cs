@@ -82,6 +82,7 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public string? Palette { get; set; }
     [Parameter] public JsonElement? ColorRules { get; set; }
     [Parameter] public JsonElement? CategoryAxis { get; set; }
+    [Parameter] public JsonElement? CollapsedGroups { get; set; }
     [Parameter] public JsonElement? ValueAxis { get; set; }
     [Parameter] public string? Orientation { get; set; }
     [Parameter] public JsonElement? Width { get; set; }
@@ -131,6 +132,11 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnBarHoverStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBarHoverEnd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCategoryClick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCategoryHover { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCategoryFocus { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLabelLayout { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnGroupToggle { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataWarning { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnimationStart { get; set; }
@@ -203,6 +209,11 @@ public partial class WarBarChart : IAsyncDisposable
                 ["war-bar-hover-start"] = nameof(ReceiveOnBarHoverStart),
                 ["war-bar-hover-end"] = nameof(ReceiveOnBarHoverEnd),
                 ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
+                ["war-category-click"] = nameof(ReceiveOnCategoryClick),
+                ["war-category-hover"] = nameof(ReceiveOnCategoryHover),
+                ["war-category-focus"] = nameof(ReceiveOnCategoryFocus),
+                ["war-label-layout"] = nameof(ReceiveOnLabelLayout),
+                ["war-group-toggle"] = nameof(ReceiveOnGroupToggle),
                 ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-data-warning"] = nameof(ReceiveOnDataWarning),
                 ["war-animation-start"] = nameof(ReceiveOnAnimationStart),
@@ -288,6 +299,7 @@ public partial class WarBarChart : IAsyncDisposable
             ["palette"] = Palette,
             ["colorRules"] = ColorRules,
             ["categoryAxis"] = CategoryAxis,
+            ["collapsedGroups"] = CollapsedGroups,
             ["valueAxis"] = ValueAxis,
             ["orientation"] = Orientation,
             ["width"] = Width,
@@ -373,6 +385,36 @@ public partial class WarBarChart : IAsyncDisposable
     public async Task ReceiveOnSelectionChange(JsonElement detail)
     {
         await OnSelectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCategoryClick(JsonElement detail)
+    {
+        await OnCategoryClick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCategoryHover(JsonElement detail)
+    {
+        await OnCategoryHover.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCategoryFocus(JsonElement detail)
+    {
+        await OnCategoryFocus.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLabelLayout(JsonElement detail)
+    {
+        await OnLabelLayout.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnGroupToggle(JsonElement detail)
+    {
+        await OnGroupToggle.InvokeAsync(detail);
     }
 
     [JSInvokable]

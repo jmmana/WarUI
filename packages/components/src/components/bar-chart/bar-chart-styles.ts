@@ -35,6 +35,21 @@ export const barChartStyles = css`
     fill: var(--war-barchart-axis-title-color, var(--war-color-on-surface));
     font-weight: 600;
   }
+  .level-label text {
+    fill: var(--war-barchart-axis-label-color, var(--war-color-on-surface));
+  }
+  .category-tick.active {
+    font-weight: 700;
+  }
+  .category-tick.faded {
+    opacity: 0.75;
+  }
+  .interactive {
+    cursor: pointer;
+  }
+  .interactive:focus-visible {
+    outline: 2px solid var(--war-color-focus-ring);
+  }
   .bar {
     transform-box: view-box;
     transition: var(--war-bar-update, opacity 150ms);
