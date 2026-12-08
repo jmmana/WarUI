@@ -98,8 +98,8 @@ const next = index >= 0 && index < sequence.length - 1 ? sequence[index + 1] : u
           )}
         </div>
         <div role="tabpanel" id="demo" aria-labelledby="tab-demo" data-tabpanel="demo">
-          <section aria-labelledby="demo-title">
-          <h2 id="demo-title" class="sr-only">Live example</h2>
+          <section aria-label="Live example">
+          <h2 class="sr-only">Live example</h2>
           <div class:list={['stage', { small: !FULL_WIDTH_DEMOS.includes(component) }]} id="preview">
             {example ? (
               <>

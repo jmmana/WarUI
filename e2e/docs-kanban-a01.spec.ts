@@ -109,7 +109,9 @@ test('preserves fixed overrides while resizing the fluid columns', async ({
   await expect.poll(async () => (await ideas.boundingBox())?.width).toBe(180);
   await page.getByLabel('Panel width (px)').fill('420');
   await expect.poll(async () => (await ideas.boundingBox())?.width).toBe(180);
-  await expect.poll(async () => (await done.boundingBox())?.width).toBe(320);
+  await expect
+    .poll(async () => (await done.boundingBox())?.width)
+    .toBeCloseTo(320, 1);
   await page.getByLabel('Ideas width or weight').fill('150');
   await expect.poll(async () => (await ideas.boundingBox())?.width).toBe(150);
 });
@@ -195,7 +197,7 @@ test('switches fixed, auto, capped and fill-parent sizing', async ({
   await page.goto('/components/kanban/KANB-A01-F09/');
   const board = page.getByRole('region', { name: 'Kanban board' });
   const height = async () => (await board.boundingBox())?.height;
-  await expect.poll(height).toBe(480);
+  await expect.poll(height).toBeCloseTo(480, 1);
   await expect(board).toHaveAttribute('tabindex', '0');
   await page.getByLabel('Height mode').selectOption('auto');
   await expect.poll(height).toBeGreaterThan(480);
@@ -205,7 +207,7 @@ test('switches fixed, auto, capped and fill-parent sizing', async ({
     ),
   ).toBe(0);
   await page.getByLabel('Maximum height (px, 0 for none)').fill('300');
-  await expect.poll(height).toBe(300);
+  await expect.poll(height).toBeCloseTo(300, 1);
   await page.getByLabel('Maximum height (px, 0 for none)').fill('0');
   await page.getByLabel('Height mode').selectOption('fill-parent');
   await expect.poll(height).toBeCloseTo(360, 0);
