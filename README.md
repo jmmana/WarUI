@@ -213,7 +213,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarAppBar | Navigation | [#1756](https://github.com/jmmana/warui/issues/1756) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarSidebar | Navigation | [#2312](https://github.com/jmmana/warui/issues/2312) | 132 | 127 | ██████████ 96.2% |
 | WarMenuBar | Navigation | [#90](https://github.com/jmmana/warui/issues/90) | 132 | 0 | ░░░░░░░░░░ 0.0% |
-| WarContextMenu | Navigation | [#1785](https://github.com/jmmana/warui/issues/1785) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarContextMenu | Navigation | [#1785](https://github.com/jmmana/warui/issues/1785) | 132 | 116 | █████████░ 87.9% |
 | WarMegaMenu | Navigation | [#2104](https://github.com/jmmana/warui/issues/2104) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarBreadcrumb | Navigation | [#1886](https://github.com/jmmana/warui/issues/1886) | 132 | 132 | ██████████ 100.0% |
 | WarTabs | Navigation | [#89](https://github.com/jmmana/warui/issues/89) | 132 | 129 | ██████████ 97.7% |
@@ -267,7 +267,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarSankeyDiagram | Charts & Data Viz | [#2274](https://github.com/jmmana/warui/issues/2274) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarFunnelChart | Charts & Data Viz | [#1959](https://github.com/jmmana/warui/issues/1959) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarGauge | Charts & Data Viz | [#1667](https://github.com/jmmana/warui/issues/1667) | 111 | 0 | ░░░░░░░░░░ 0.0% |
-| WarSparkline | Charts & Data Viz | [#1844](https://github.com/jmmana/warui/issues/1844) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSparkline | Charts & Data Viz | [#1844](https://github.com/jmmana/warui/issues/1844) | 108 | 106 | ██████████ 98.1% |
 | WarCandlestickChart | Charts & Data Viz | [#1898](https://github.com/jmmana/warui/issues/1898) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarGeoMap | Charts & Data Viz | [#609](https://github.com/jmmana/warui/issues/609) | 791 | 0 | ░░░░░░░░░░ 0.0% |
 | WarOrgChart | Charts & Data Viz | [#2172](https://github.com/jmmana/warui/issues/2172) | 132 | 0 | ░░░░░░░░░░ 0.0% |
