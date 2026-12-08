@@ -57,9 +57,8 @@ export abstract class SelectPopup extends SelectQuery {
   protected readonly onWindowBlur = (): void => this.hide('blur');
 
   protected get presentation(): 'dropdown' | 'sheet' | 'fullscreen' {
-    return window.innerWidth <= this.mobileBreakpoint
-      ? this.mobileMode
-      : 'dropdown';
+    const width = this.ownerDocument.defaultView?.innerWidth ?? Infinity;
+    return width <= this.mobileBreakpoint ? this.mobileMode : 'dropdown';
   }
 
   protected get virtualised(): boolean {
@@ -112,7 +111,7 @@ export abstract class SelectPopup extends SelectQuery {
     ];
     const view = document.documentElement;
     const anchor = box.getBoundingClientRect();
-    const rtl = getComputedStyle(this).direction === 'rtl';
+    const rtl = this.direction === 'rtl';
     const result = position({
       anchor,
       panel: { width: panel.offsetWidth, height: panel.offsetHeight },
