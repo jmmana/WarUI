@@ -5,6 +5,10 @@ export interface Suggestion {
   value?: string;
   group?: string;
   detail?: string;
+  /** Shown formatted for the locale next to the label. */
+  date?: string | number | Date;
+  /** Shown as money (`currency`), a unit (`unit`) or a number. */
+  amount?: number;
 }
 
 export interface Match {

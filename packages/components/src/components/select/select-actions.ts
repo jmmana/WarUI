@@ -458,7 +458,7 @@ export abstract class SelectActions extends SelectRender {
     const wanted = 'a[href], button:not(:disabled), input, [tabindex="0"]';
     const own = [
       ...panel.querySelectorAll<HTMLElement>(
-        '[part=panel-footer] :is(a[href], button), [part=actions] button:not(:disabled), [part=footer] button:not(:disabled)',
+        'button[part=group-label], [part=group-toggle], [part=panel-footer] :is(a[href], button), [part=actions] button:not(:disabled), [part=footer] button:not(:disabled)',
       ),
     ];
     const slotted = [

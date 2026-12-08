@@ -63,6 +63,19 @@ export type {
  * @csspart clear-all - Clear-all button.
  * @csspart selected-only - Selected-only toggle.
  * @csspart count - Selected count.
+ * @fires {CustomEvent<{ buffer: string }>} war-typeahead - The type-ahead word changed.
+ * @fires {CustomEvent<{ query: string, count: number }>} war-filter - Local filtering ran.
+ * @fires {CustomEvent<{ query: string }>} war-load-start - The loader was called.
+ * @fires {CustomEvent<{ page: number, count: number }>} war-load-more - A further page arrived.
+ * @csspart load-more - Button that loads the next page.
+ * @csspart list-end - End of a paged list.
+ * @csspart total - How many options are loaded.
+ * @fires {CustomEvent<{ group: string, expanded: boolean, collapsedGroups: string[] }>} war-group-toggle - A group was opened or closed.
+ * @fires {CustomEvent<{ action: string, value: unknown, option: unknown }>} war-option-action - A control inside an option was used.
+ * @csspart avatar - Picture or initials of an option.
+ * @csspart option-action - Control inside an option.
+ * @csspart group-count - Count in a group heading.
+ * @csspart group-toggle - Collapse button of a selectable group heading.
  * @fires {CustomEvent<{ value: unknown, option: unknown }>} war-before-remove - Cancelable, before a tag is removed.
  * @fires {CustomEvent<{ text: string }>} war-before-create - Cancelable, before an option is created.
  * @fires {CustomEvent<{ value: unknown, option: unknown }>} war-create - An option was created.
