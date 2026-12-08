@@ -45,7 +45,26 @@ export const barChartStyles = css`
     stroke-width: 3;
   }
   .bar.dim {
-    opacity: 0.55;
+    opacity: var(--war-barchart-dim-opacity, 0.55);
+  }
+  .bar.selected {
+    stroke: var(--war-color-on-surface);
+    stroke-width: 2;
+  }
+  .pattern-ink {
+    fill: var(--war-color-surface);
+    opacity: 0.45;
+  }
+  svg {
+    background: var(--war-barchart-background, transparent);
+  }
+  th button {
+    display: inline;
+    font-weight: 600;
+  }
+  .table-toggle {
+    margin-top: 0.5rem;
+    text-decoration: underline;
   }
   .inside {
     fill: var(--war-color-surface);

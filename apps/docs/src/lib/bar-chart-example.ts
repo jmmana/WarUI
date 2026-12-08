@@ -39,6 +39,13 @@ export const axisTokens = {
   '--war-barchart-axis-line-color': 'var(--war-color-primary)',
   '--war-barchart-axis-title-color': 'var(--war-color-primary)',
 };
+export const chartTokens = {
+  '--war-barchart-bar-fill': 'var(--war-color-info)',
+  '--war-barchart-background': 'var(--war-color-surface)',
+};
+export const negativeTokens = {
+  '--war-barchart-bar-fill-negative': 'var(--war-color-warning)',
+};
 export const twoSeries = [
   { key: 'sales', label: 'Sales' },
   { key: 'costs', label: 'Costs' },
@@ -53,6 +60,42 @@ function sourceOf(frame: Framework, code: string): string {
   if (frame === 'blazor')
     return `<WarBarChart Data="data" CategoryKey="month" />`;
   return `<war-bar-chart category-key="month" value-key="sales"></war-bar-chart>\n<script type="module">\n${setup}\nObject.assign(document.querySelector('war-bar-chart'), props);\n</script>`;
+}
+
+/** Adds the event log, method buttons and resize handle a demo asks for. */
+function decorate(
+  chart: WarBarChart,
+  target: HTMLElement,
+  extras: { onEvent?: unknown; actions?: unknown; resizable?: unknown },
+): void {
+  const page = target.ownerDocument;
+  if (extras.resizable) {
+    const box = page.createElement('div');
+    box.style.cssText =
+      'resize:horizontal;overflow:auto;max-width:100%;min-width:16rem;border:1px dashed var(--war-color-border);padding:0.5rem';
+    box.append(chart);
+    target.append(box);
+  } else target.append(chart);
+  for (const [text, method, key] of (extras.actions ?? []) as [
+    string,
+    'select' | 'clearSelection',
+    string?,
+  ][]) {
+    const button = page.createElement('button');
+    button.type = 'button';
+    button.textContent = text;
+    button.addEventListener('click', () => chart[method](key ?? []));
+    target.append(button);
+  }
+  if (typeof extras.onEvent !== 'string') return;
+  const log = page.createElement('output');
+  log.style.display = 'block';
+  log.textContent = `Waiting for ${extras.onEvent}`;
+  chart.addEventListener(extras.onEvent, (event) => {
+    const { detail } = event as CustomEvent<unknown>;
+    log.textContent = `${event.type} ${JSON.stringify(detail)}`;
+  });
+  target.append(log);
 }
 
 /** One live `war-bar-chart` configured with the given properties. */
@@ -71,7 +114,7 @@ export function barChartExample(demo: {
       controls: [],
       render(target) {
         const chart = create(target.ownerDocument, '') as WarBarChart;
-        const { style, ...rest } = props ?? {};
+        const { style, onEvent, actions, resizable, ...rest } = props ?? {};
         for (const [name, value] of Object.entries(style ?? {}))
           chart.style.setProperty(name, String(value));
         Object.assign(chart, {
@@ -82,7 +125,7 @@ export function barChartExample(demo: {
           ...rest,
         });
         chart.style.width = '100%';
-        target.append(chart);
+        decorate(chart, target, { onEvent, actions, resizable });
       },
     },
     (frame) => sourceOf(frame, code),

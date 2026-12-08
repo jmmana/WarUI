@@ -130,3 +130,32 @@ export interface WarBarChartTooltip {
   /** Line through the hovered category. */
   crosshair?: boolean;
 }
+
+export interface WarBarChartHover {
+  /** Fade the bars that are not hovered. Default true. */
+  dimOthers?: boolean;
+  dimOpacity?: number;
+  /** What lights up together. */
+  scope?: 'bar' | 'category' | 'series';
+}
+
+export interface WarBarChartBarEvent {
+  /** `category|series`, the key used by selection. */
+  key: string;
+  category: string;
+  series: string;
+  value: number;
+  datum: unknown;
+}
+
+export interface WarBarChartBreakpoint {
+  maxWidth: number;
+  orientation?: 'vertical' | 'horizontal';
+}
+
+export interface WarBarChartColorRule {
+  op: 'lt' | 'lte' | 'gt' | 'gte' | 'eq' | 'between';
+  value: number | [number, number];
+  color: string;
+  label?: string;
+}

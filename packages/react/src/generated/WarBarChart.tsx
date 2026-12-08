@@ -2,10 +2,14 @@
 import '@warlockcode/warui/components/bar-chart/war-bar-chart';
 import type {
   WarBarChartAccessor,
+  WarBarChartBarEvent,
   WarBarChartBaselineLine,
+  WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
+  WarBarChartColorRule,
   WarBarChartDataLabels,
   WarBarChartFilterRule,
+  WarBarChartHover,
   WarBarChartLegend,
   WarBarChartPadding,
   WarBarChartSort,
@@ -31,6 +35,8 @@ type NativeElement = HTMLElement & {
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** Texture that tells the series apart without color. */
+    pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
     /** Heading under which the legend lists the series. */
@@ -79,6 +85,15 @@ type NativeElement = HTMLElement & {
   stackTotals?: boolean;
   stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
   collapseEmptySlots?: boolean;
+  hover?: WarBarChartHover | undefined;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selectedKeys?: string[];
+  barLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
+  tableToggle?: boolean;
+  breakpoints?: WarBarChartBreakpoint[] | undefined;
+  compactBelow?: number | undefined;
+  palette?: 'default' | 'status' | 'cool' | 'mono';
+  colorRules?: WarBarChartColorRule[] | undefined;
   categoryAxis?: WarBarChartCategoryAxis | undefined;
   valueAxis?: WarBarChartValueAxis | undefined;
   orientation?: 'vertical' | 'horizontal';
@@ -157,6 +172,15 @@ export interface WarBarChartProps extends Omit<
   | 'stackTotals'
   | 'stackOrder'
   | 'collapseEmptySlots'
+  | 'hover'
+  | 'selectionMode'
+  | 'selectedKeys'
+  | 'barLabelFormatter'
+  | 'tableToggle'
+  | 'breakpoints'
+  | 'compactBelow'
+  | 'palette'
+  | 'colorRules'
   | 'categoryAxis'
   | 'valueAxis'
   | 'orientation'
@@ -185,6 +209,13 @@ export interface WarBarChartProps extends Omit<
   | 'label'
   | 'description'
   | 'onSeriesVisibility'
+  | 'onBarClick'
+  | 'onBarDblclick'
+  | 'onBarContextmenu'
+  | 'onBarHoverStart'
+  | 'onBarHoverEnd'
+  | 'onSelectionChange'
+  | 'onResize'
   | 'onDataWarning'
 > {
   data?: unknown;
@@ -195,6 +226,8 @@ export interface WarBarChartProps extends Omit<
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** Texture that tells the series apart without color. */
+    pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
     /** Heading under which the legend lists the series. */
@@ -243,6 +276,15 @@ export interface WarBarChartProps extends Omit<
   stackTotals?: boolean;
   stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
   collapseEmptySlots?: boolean;
+  hover?: WarBarChartHover | undefined;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selectedKeys?: string[];
+  barLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
+  tableToggle?: boolean;
+  breakpoints?: WarBarChartBreakpoint[] | undefined;
+  compactBelow?: number | undefined;
+  palette?: 'default' | 'status' | 'cool' | 'mono';
+  colorRules?: WarBarChartColorRule[] | undefined;
   categoryAxis?: WarBarChartCategoryAxis | undefined;
   valueAxis?: WarBarChartValueAxis | undefined;
   orientation?: 'vertical' | 'horizontal';
@@ -281,6 +323,13 @@ export interface WarBarChartProps extends Omit<
   label?: string;
   description?: string;
   onSeriesVisibility?: (event: CustomEvent<unknown>) => void;
+  onBarClick?: (event: CustomEvent<unknown>) => void;
+  onBarDblclick?: (event: CustomEvent<unknown>) => void;
+  onBarContextmenu?: (event: CustomEvent<unknown>) => void;
+  onBarHoverStart?: (event: CustomEvent<unknown>) => void;
+  onBarHoverEnd?: (event: CustomEvent<unknown>) => void;
+  onSelectionChange?: (event: CustomEvent<unknown>) => void;
+  onResize?: (event: CustomEvent<unknown>) => void;
   onDataWarning?: (event: CustomEvent<unknown>) => void;
 }
 
@@ -324,6 +373,15 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       stackTotals,
       stackOrder,
       collapseEmptySlots,
+      hover,
+      selectionMode,
+      selectedKeys,
+      barLabelFormatter,
+      tableToggle,
+      breakpoints,
+      compactBelow,
+      palette,
+      colorRules,
       categoryAxis,
       valueAxis,
       orientation,
@@ -352,6 +410,13 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       label,
       description,
       onSeriesVisibility,
+      onBarClick,
+      onBarDblclick,
+      onBarContextmenu,
+      onBarHoverStart,
+      onBarHoverEnd,
+      onSelectionChange,
+      onResize,
       onDataWarning,
       ...attributes
     },
@@ -406,6 +471,16 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (stackOrder !== undefined) node.stackOrder = stackOrder;
       if (collapseEmptySlots !== undefined)
         node.collapseEmptySlots = collapseEmptySlots;
+      if (hover !== undefined) node.hover = hover;
+      if (selectionMode !== undefined) node.selectionMode = selectionMode;
+      if (selectedKeys !== undefined) node.selectedKeys = selectedKeys;
+      if (barLabelFormatter !== undefined)
+        node.barLabelFormatter = barLabelFormatter;
+      if (tableToggle !== undefined) node.tableToggle = tableToggle;
+      if (breakpoints !== undefined) node.breakpoints = breakpoints;
+      if (compactBelow !== undefined) node.compactBelow = compactBelow;
+      if (palette !== undefined) node.palette = palette;
+      if (colorRules !== undefined) node.colorRules = colorRules;
       if (categoryAxis !== undefined) node.categoryAxis = categoryAxis;
       if (valueAxis !== undefined) node.valueAxis = valueAxis;
       if (orientation !== undefined) node.orientation = orientation;
@@ -442,6 +517,34 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
         onSeriesVisibility?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-series-visibility', handleonSeriesVisibility);
+      const handleonBarClick = (event: Event) => {
+        onBarClick?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-bar-click', handleonBarClick);
+      const handleonBarDblclick = (event: Event) => {
+        onBarDblclick?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-bar-dblclick', handleonBarDblclick);
+      const handleonBarContextmenu = (event: Event) => {
+        onBarContextmenu?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-bar-contextmenu', handleonBarContextmenu);
+      const handleonBarHoverStart = (event: Event) => {
+        onBarHoverStart?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-bar-hover-start', handleonBarHoverStart);
+      const handleonBarHoverEnd = (event: Event) => {
+        onBarHoverEnd?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-bar-hover-end', handleonBarHoverEnd);
+      const handleonSelectionChange = (event: Event) => {
+        onSelectionChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-selection-change', handleonSelectionChange);
+      const handleonResize = (event: Event) => {
+        onResize?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-resize', handleonResize);
       const handleonDataWarning = (event: Event) => {
         onDataWarning?.(event as CustomEvent<unknown>);
       };
@@ -451,6 +554,16 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
           'war-series-visibility',
           handleonSeriesVisibility,
         );
+        node.removeEventListener('war-bar-click', handleonBarClick);
+        node.removeEventListener('war-bar-dblclick', handleonBarDblclick);
+        node.removeEventListener('war-bar-contextmenu', handleonBarContextmenu);
+        node.removeEventListener('war-bar-hover-start', handleonBarHoverStart);
+        node.removeEventListener('war-bar-hover-end', handleonBarHoverEnd);
+        node.removeEventListener(
+          'war-selection-change',
+          handleonSelectionChange,
+        );
+        node.removeEventListener('war-resize', handleonResize);
         node.removeEventListener('war-data-warning', handleonDataWarning);
       };
     });

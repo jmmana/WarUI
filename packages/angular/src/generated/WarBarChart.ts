@@ -10,10 +10,14 @@ import {
 } from '@angular/core';
 import type {
   WarBarChartAccessor,
+  WarBarChartBarEvent,
   WarBarChartBaselineLine,
+  WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
+  WarBarChartColorRule,
   WarBarChartDataLabels,
   WarBarChartFilterRule,
+  WarBarChartHover,
   WarBarChartLegend,
   WarBarChartPadding,
   WarBarChartSort,
@@ -31,6 +35,8 @@ type NativeElement = HTMLElement & {
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** Texture that tells the series apart without color. */
+    pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
     visible?: boolean;
     /** Heading under which the legend lists the series. */
@@ -79,6 +85,15 @@ type NativeElement = HTMLElement & {
   stackTotals?: boolean;
   stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
   collapseEmptySlots?: boolean;
+  hover?: WarBarChartHover | undefined;
+  selectionMode?: 'none' | 'single' | 'multiple';
+  selectedKeys?: string[];
+  barLabelFormatter?: ((bar: WarBarChartBarEvent) => string) | undefined;
+  tableToggle?: boolean;
+  breakpoints?: WarBarChartBreakpoint[] | undefined;
+  compactBelow?: number | undefined;
+  palette?: 'default' | 'status' | 'cool' | 'mono';
+  colorRules?: WarBarChartColorRule[] | undefined;
   categoryAxis?: WarBarChartCategoryAxis | undefined;
   valueAxis?: WarBarChartValueAxis | undefined;
   orientation?: 'vertical' | 'horizontal';
@@ -127,6 +142,13 @@ type NativeElement = HTMLElement & {
     <war-bar-chart
       #control
       (war-series-visibility)="handleonSeriesVisibility($event)"
+      (war-bar-click)="handleonBarClick($event)"
+      (war-bar-dblclick)="handleonBarDblclick($event)"
+      (war-bar-contextmenu)="handleonBarContextmenu($event)"
+      (war-bar-hover-start)="handleonBarHoverStart($event)"
+      (war-bar-hover-end)="handleonBarHoverEnd($event)"
+      (war-selection-change)="handleonSelectionChange($event)"
+      (war-resize)="handleonResize($event)"
       (war-data-warning)="handleonDataWarning($event)"
     >
     </war-bar-chart>
@@ -142,6 +164,8 @@ export class WarBarChart {
       stack?: string;
       /** Field of the start value, which makes floating range bars. */
       lowKey?: WarBarChartAccessor;
+      /** Texture that tells the series apart without color. */
+      pattern?: 'diagonal' | 'dots' | 'horizontal';
       /** False starts the series hidden. */
       visible?: boolean;
       /** Heading under which the legend lists the series. */
@@ -200,6 +224,17 @@ export class WarBarChart {
     'none' | 'reverse' | 'ascending' | 'descending'
   >();
   readonly collapseEmptySlots = input<boolean>();
+  readonly hover = input<WarBarChartHover | undefined>();
+  readonly selectionMode = input<'none' | 'single' | 'multiple'>();
+  readonly selectedKeys = input<string[]>();
+  readonly barLabelFormatter = input<
+    ((bar: WarBarChartBarEvent) => string) | undefined
+  >();
+  readonly tableToggle = input<boolean>();
+  readonly breakpoints = input<WarBarChartBreakpoint[] | undefined>();
+  readonly compactBelow = input<number | undefined>();
+  readonly palette = input<'default' | 'status' | 'cool' | 'mono'>();
+  readonly colorRules = input<WarBarChartColorRule[] | undefined>();
   readonly categoryAxis = input<WarBarChartCategoryAxis | undefined>();
   readonly valueAxis = input<WarBarChartValueAxis | undefined>();
   readonly orientation = input<'vertical' | 'horizontal'>();
@@ -247,6 +282,13 @@ export class WarBarChart {
   readonly label = input<string>();
   readonly description = input<string>();
   readonly seriesVisibility = output<CustomEvent<unknown>>();
+  readonly barClick = output<CustomEvent<unknown>>();
+  readonly barDblclick = output<CustomEvent<unknown>>();
+  readonly barContextmenu = output<CustomEvent<unknown>>();
+  readonly barHoverStart = output<CustomEvent<unknown>>();
+  readonly barHoverEnd = output<CustomEvent<unknown>>();
+  readonly selectionChange = output<CustomEvent<unknown>>();
+  readonly resize = output<CustomEvent<unknown>>();
   readonly dataWarning = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -335,6 +377,25 @@ export class WarBarChart {
       const collapseEmptySlots = this.collapseEmptySlots();
       if (collapseEmptySlots !== undefined)
         control.collapseEmptySlots = collapseEmptySlots;
+      const hover = this.hover();
+      if (hover !== undefined) control.hover = hover;
+      const selectionMode = this.selectionMode();
+      if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const selectedKeys = this.selectedKeys();
+      if (selectedKeys !== undefined) control.selectedKeys = selectedKeys;
+      const barLabelFormatter = this.barLabelFormatter();
+      if (barLabelFormatter !== undefined)
+        control.barLabelFormatter = barLabelFormatter;
+      const tableToggle = this.tableToggle();
+      if (tableToggle !== undefined) control.tableToggle = tableToggle;
+      const breakpoints = this.breakpoints();
+      if (breakpoints !== undefined) control.breakpoints = breakpoints;
+      const compactBelow = this.compactBelow();
+      if (compactBelow !== undefined) control.compactBelow = compactBelow;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const colorRules = this.colorRules();
+      if (colorRules !== undefined) control.colorRules = colorRules;
       const categoryAxis = this.categoryAxis();
       if (categoryAxis !== undefined) control.categoryAxis = categoryAxis;
       const valueAxis = this.valueAxis();
@@ -401,6 +462,48 @@ export class WarBarChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.seriesVisibility.emit(customEvent);
+  }
+
+  protected handleonBarClick(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.barClick.emit(customEvent);
+  }
+
+  protected handleonBarDblclick(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.barDblclick.emit(customEvent);
+  }
+
+  protected handleonBarContextmenu(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.barContextmenu.emit(customEvent);
+  }
+
+  protected handleonBarHoverStart(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.barHoverStart.emit(customEvent);
+  }
+
+  protected handleonBarHoverEnd(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.barHoverEnd.emit(customEvent);
+  }
+
+  protected handleonSelectionChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.selectionChange.emit(customEvent);
+  }
+
+  protected handleonResize(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.resize.emit(customEvent);
   }
 
   protected handleonDataWarning(event: Event): void {

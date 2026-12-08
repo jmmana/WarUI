@@ -54,6 +54,15 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public bool? StackTotals { get; set; }
     [Parameter] public string? StackOrder { get; set; }
     [Parameter] public bool? CollapseEmptySlots { get; set; }
+    [Parameter] public JsonElement? Hover { get; set; }
+    [Parameter] public string? SelectionMode { get; set; }
+    [Parameter] public JsonElement? SelectedKeys { get; set; }
+    [Parameter] public JsonElement? BarLabelFormatter { get; set; }
+    [Parameter] public bool? TableToggle { get; set; }
+    [Parameter] public JsonElement? Breakpoints { get; set; }
+    [Parameter] public JsonElement? CompactBelow { get; set; }
+    [Parameter] public string? Palette { get; set; }
+    [Parameter] public JsonElement? ColorRules { get; set; }
     [Parameter] public JsonElement? CategoryAxis { get; set; }
     [Parameter] public JsonElement? ValueAxis { get; set; }
     [Parameter] public string? Orientation { get; set; }
@@ -82,6 +91,13 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Description { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSeriesVisibility { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBarClick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBarDblclick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBarContextmenu { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBarHoverStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBarHoverEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataWarning { get; set; }
 
 
@@ -101,6 +117,9 @@ public partial class WarBarChart : IAsyncDisposable
         ["stack-totals"] = StackTotals,
         ["stack-order"] = StackOrder,
         ["collapse-empty-slots"] = CollapseEmptySlots,
+        ["selection-mode"] = SelectionMode,
+        ["table-toggle"] = TableToggle,
+        ["palette"] = Palette,
         ["orientation"] = Orientation,
         ["height"] = Height,
         ["bar-ratio"] = BarRatio,
@@ -127,6 +146,13 @@ public partial class WarBarChart : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-series-visibility"] = nameof(ReceiveOnSeriesVisibility),
+                ["war-bar-click"] = nameof(ReceiveOnBarClick),
+                ["war-bar-dblclick"] = nameof(ReceiveOnBarDblclick),
+                ["war-bar-contextmenu"] = nameof(ReceiveOnBarContextmenu),
+                ["war-bar-hover-start"] = nameof(ReceiveOnBarHoverStart),
+                ["war-bar-hover-end"] = nameof(ReceiveOnBarHoverEnd),
+                ["war-selection-change"] = nameof(ReceiveOnSelectionChange),
+                ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-data-warning"] = nameof(ReceiveOnDataWarning),
             });
         }
@@ -171,6 +197,15 @@ public partial class WarBarChart : IAsyncDisposable
             ["stackTotals"] = StackTotals,
             ["stackOrder"] = StackOrder,
             ["collapseEmptySlots"] = CollapseEmptySlots,
+            ["hover"] = Hover,
+            ["selectionMode"] = SelectionMode,
+            ["selectedKeys"] = SelectedKeys,
+            ["barLabelFormatter"] = BarLabelFormatter,
+            ["tableToggle"] = TableToggle,
+            ["breakpoints"] = Breakpoints,
+            ["compactBelow"] = CompactBelow,
+            ["palette"] = Palette,
+            ["colorRules"] = ColorRules,
             ["categoryAxis"] = CategoryAxis,
             ["valueAxis"] = ValueAxis,
             ["orientation"] = Orientation,
@@ -205,6 +240,48 @@ public partial class WarBarChart : IAsyncDisposable
     public async Task ReceiveOnSeriesVisibility(JsonElement detail)
     {
         await OnSeriesVisibility.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBarClick(JsonElement detail)
+    {
+        await OnBarClick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBarDblclick(JsonElement detail)
+    {
+        await OnBarDblclick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBarContextmenu(JsonElement detail)
+    {
+        await OnBarContextmenu.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBarHoverStart(JsonElement detail)
+    {
+        await OnBarHoverStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBarHoverEnd(JsonElement detail)
+    {
+        await OnBarHoverEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectionChange(JsonElement detail)
+    {
+        await OnSelectionChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnResize(JsonElement detail)
+    {
+        await OnResize.InvokeAsync(detail);
     }
 
     [JSInvokable]
