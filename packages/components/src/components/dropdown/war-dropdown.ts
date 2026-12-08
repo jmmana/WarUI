@@ -127,6 +127,8 @@ export class WarDropdown extends WarPopover {
     allowCreate: { type: Boolean, attribute: 'allow-create' },
     createLabel: { attribute: 'create-label' },
     emptyMessage: { attribute: 'empty-message' },
+    searchPlaceholder: { attribute: 'search-placeholder' },
+    submenuIcon: { attribute: 'submenu-icon' },
     sortItems: { type: Boolean, attribute: 'sort-items' },
     comparer: { attribute: false },
     stickyHeadings: { type: Boolean, attribute: 'sticky-headings' },
@@ -205,6 +207,9 @@ export class WarDropdown extends WarPopover {
   declare allowCreate: boolean;
   declare createLabel: string;
   declare emptyMessage: string;
+  declare searchPlaceholder: string;
+  /** Replaces the chevron of items with children. */
+  declare submenuIcon: string;
   declare sortItems: boolean;
   declare comparer:
     ((a: WarDropdownItem, b: WarDropdownItem) => number) | undefined;
@@ -287,6 +292,8 @@ export class WarDropdown extends WarPopover {
       allowCreate: false,
       createLabel: '',
       emptyMessage: '',
+      searchPlaceholder: '',
+      submenuIcon: '',
       sortItems: false,
       stickyHeadings: false,
       collapsible: false,
@@ -319,8 +326,9 @@ export class WarDropdown extends WarPopover {
     return /Mac|iPhone|iPad/.test(navigator.platform);
   }
 
-  private get source(): readonly WarDropdownItem[] {
-    return this.loaded_ ?? this.items ?? [];
+  protected get source(): readonly WarDropdownItem[] {
+    // Malformed entries are skipped rather than allowed to break rendering.
+    return (this.loaded_ ?? this.items ?? []).filter((item) => !!item?.id);
   }
 
   override connectedCallback(): void {
@@ -492,7 +500,7 @@ export class WarDropdown extends WarPopover {
     return true;
   }
 
-  private warn(text: string): void {
+  protected warn(text: string): void {
     this.note = text;
     this.fire('announce', { message: text });
   }
@@ -654,7 +662,7 @@ export class WarDropdown extends WarPopover {
     }
   };
 
-  private openSubmenu(id: string, focusChild: boolean): void {
+  protected openSubmenu(id: string, focusChild: boolean): void {
     clearTimeout(this.subTimer);
     const parents = this.parentsOf(id);
     if (this.layout === 'tree') {
@@ -1153,6 +1161,7 @@ export class WarDropdown extends WarPopover {
               role="combobox"
               aria-expanded="true"
               aria-label=${this.label_()}
+              placeholder=${this.searchPlaceholder || nothing}
               .value=${this.query}
               @input=${(e: Event) =>
                 void this.search((e.target as HTMLInputElement).value)}
@@ -1232,6 +1241,11 @@ export class WarDropdown extends WarPopover {
       super.resolveAnchor() ??
       this.renderRoot.querySelector('[part~="trigger"]')
     );
+  }
+
+  /** The plain trigger slot, without the built-in button. */
+  protected renderTriggerSlot(): unknown {
+    return super.renderTrigger();
   }
 
   protected override renderTrigger(): unknown {

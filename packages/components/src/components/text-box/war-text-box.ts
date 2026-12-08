@@ -309,7 +309,7 @@ export class WarTextBox extends WarElement {
   declare dirty: boolean;
   /** True once the field lost focus. */
   declare touched: boolean;
-  declare private revealed: boolean;
+  declare protected revealed: boolean;
   declare private copied: boolean;
   declare type: 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
   declare label: string;
@@ -379,8 +379,8 @@ export class WarTextBox extends WarElement {
   declare private announcement: string;
   private announceTimer?: ReturnType<typeof setTimeout>;
   private lengthSeen?: number;
-  private history: string[] = [];
-  private future: string[] = [];
+  protected history: string[] = [];
+  protected future: string[] = [];
   declare private formDisabled: boolean;
 
   declare multiline: boolean;
@@ -466,7 +466,7 @@ export class WarTextBox extends WarElement {
   private assigned = false;
   private hostSet = false;
   private committed = '';
-  private composing = false;
+  protected composing = false;
   private warnedSwitch = false;
   private warnedName = false;
   private reportedInvalid = false;
@@ -713,6 +713,18 @@ export class WarTextBox extends WarElement {
     });
   }
 
+  /** Text the single line input displays; subclasses may redact it. */
+  protected get shownText(): string {
+    return this.text;
+  }
+
+  /** Placeholder derived from the mask when none is set. */
+  protected get maskHint(): string | undefined {
+    return this.mask
+      ? maskPlaceholder(this.mask, 0, '_', this.maskTokens)
+      : undefined;
+  }
+
   /** Native input element inside the shadow root. */
   get inputElement(): HTMLInputElement | null {
     // A textarea shares the text selection API this class relies on.
@@ -929,7 +941,7 @@ export class WarTextBox extends WarElement {
     return false;
   }
 
-  private write(next: string): void {
+  protected write(next: string): void {
     this.text = next;
     const input = this.inputElement;
     if (input && !this.composing && input.value !== next) {
@@ -1070,7 +1082,7 @@ export class WarTextBox extends WarElement {
   };
 
   /** Applies case, filter, trim and mask to what the user typed. */
-  private shape(input: HTMLInputElement): string {
+  protected shape(input: HTMLInputElement): string {
     const typed = input.value;
     let next = typed;
     if (!this.composing) {
@@ -1125,13 +1137,13 @@ export class WarTextBox extends WarElement {
     return next;
   }
 
-  private reject(rejected: number): void {
+  protected reject(rejected: number): void {
     this.emit('reject', { rejected });
     if (this.rejectFeedback)
       this.announcement = this.localize.message('textBoxRejected');
   }
 
-  private get formValue(): string {
+  protected get formValue(): string {
     if (this.multiline && this.wrapColumn) return this.getWrappedValue();
     return this.unmask ? this.rawValue : this.text;
   }
@@ -1377,11 +1389,11 @@ export class WarTextBox extends WarElement {
   };
 
   /** The value is rewritten while typing, which drops the native undo stack. */
-  private get rewrites(): boolean {
+  protected get rewrites(): boolean {
     return Boolean(this.mask || this.masks || this.maskType);
   }
 
-  private step(redo: boolean): void {
+  protected step(redo: boolean): void {
     if (this.readonly || this.blocked) return;
     const next = (redo ? this.future : this.history).pop();
     if (next === undefined) return;
@@ -1653,8 +1665,8 @@ export class WarTextBox extends WarElement {
       id=${id}
       part="input"
       type=${this.inputType}
-      .value=${this.composing ? (this.inputElement?.value ?? '') : this.text}
-      placeholder=${ifDefined(this.placeholder || (this.mask ? maskPlaceholder(this.mask, 0, '_', this.maskTokens) : undefined))}
+      .value=${this.composing ? (this.inputElement?.value ?? '') : this.shownText}
+      placeholder=${ifDefined(this.placeholder || this.maskHint)}
       enterkeyhint=${ifDefined((this.enterKeyHint || undefined) as 'enter' | undefined)}
       spellcheck=${ifDefined(this.spellCheck || undefined)}
       autocapitalize=${ifDefined(this.autocapitalize || undefined)}

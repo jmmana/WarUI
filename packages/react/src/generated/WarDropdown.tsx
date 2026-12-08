@@ -76,6 +76,8 @@ type NativeElement = HTMLElement & {
   allowCreate?: boolean;
   createLabel?: string;
   emptyMessage?: string;
+  searchPlaceholder?: string;
+  submenuIcon?: string;
   sortItems?: boolean;
   comparer?: ((a: WarDropdownItem, b: WarDropdownItem) => number) | undefined;
   stickyHeadings?: boolean;
@@ -239,6 +241,8 @@ export interface WarDropdownProps extends Omit<
   | 'allowCreate'
   | 'createLabel'
   | 'emptyMessage'
+  | 'searchPlaceholder'
+  | 'submenuIcon'
   | 'sortItems'
   | 'comparer'
   | 'stickyHeadings'
@@ -422,6 +426,8 @@ export interface WarDropdownProps extends Omit<
   allowCreate?: boolean;
   createLabel?: string;
   emptyMessage?: string;
+  searchPlaceholder?: string;
+  submenuIcon?: string;
   sortItems?: boolean;
   comparer?: ((a: WarDropdownItem, b: WarDropdownItem) => number) | undefined;
   stickyHeadings?: boolean;
@@ -608,6 +614,8 @@ export const WarDropdown = forwardRef<HTMLElement, WarDropdownProps>(
       allowCreate,
       createLabel,
       emptyMessage,
+      searchPlaceholder,
+      submenuIcon,
       sortItems,
       comparer,
       stickyHeadings,
@@ -793,6 +801,9 @@ export const WarDropdown = forwardRef<HTMLElement, WarDropdownProps>(
       if (allowCreate !== undefined) node.allowCreate = allowCreate;
       if (createLabel !== undefined) node.createLabel = createLabel;
       if (emptyMessage !== undefined) node.emptyMessage = emptyMessage;
+      if (searchPlaceholder !== undefined)
+        node.searchPlaceholder = searchPlaceholder;
+      if (submenuIcon !== undefined) node.submenuIcon = submenuIcon;
       if (sortItems !== undefined) node.sortItems = sortItems;
       if (comparer !== undefined) node.comparer = comparer;
       if (stickyHeadings !== undefined) node.stickyHeadings = stickyHeadings;

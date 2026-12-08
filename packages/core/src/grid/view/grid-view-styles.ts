@@ -5,6 +5,7 @@
  * readable in light, dark and forced-colors modes even without a theme.
  */
 export const gridViewCss = /* css */ `
+:where([data-war-grid-host]) { display: block; min-inline-size: 0; }
 .wg-frame {
   --wg-bg: var(--war-grid-bg, var(--war-color-surface, Canvas));
   --wg-fg: var(--war-grid-fg, var(--war-color-on-surface, CanvasText));

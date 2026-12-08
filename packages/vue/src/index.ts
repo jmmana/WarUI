@@ -23,3 +23,5 @@ export { WarFileUploader } from './generated/WarFileUploader.js';
 export { WarDrawer } from './generated/WarDrawer.js';
 export { WarResultPage } from './generated/WarResultPage.js';
 export { WarSparkline } from './generated/WarSparkline.js';
+export { WarWindow } from './generated/WarWindow.js';
+export { WarWindowTaskbar } from './generated/WarWindowTaskbar.js';

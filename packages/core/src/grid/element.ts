@@ -1,10 +1,42 @@
-import type { GridConfig } from './config.js';
-import type { GridApi } from './create-grid.js';
-import { mountGrid, type MountedGrid } from './mount.js';
+import { validateConfig, type GridConfig } from './config.js';
+import {
+  createGrid,
+  type ColumnDef,
+  type GridApi,
+  type GridOptions,
+} from './create-grid.js';
+import type { GridSort } from './state.js';
+import {
+  mountGridView,
+  type GridView,
+  type GridViewEdit,
+  type GridViewOptions,
+} from './view/grid-view.js';
 
 type Row = Record<string, unknown>;
 
 export type WarGridSelectionMode = 'none' | 'single' | 'multiple';
+
+/** A column of `<war-grid>`: a core column plus what the element draws for it. */
+export type WarGridColumn<TRow extends object = Row> = ColumnDef<TRow> & {
+  /** Opens an inline editor on double-click, Enter, F2 or typing. */
+  readonly editable?: boolean;
+  /** Keeps the column visible while the grid scrolls sideways. */
+  readonly pinned?: 'left' | 'right';
+};
+
+/**
+ * Renderer hooks of `<war-grid>`: cell and row classes, custom cell content,
+ * pinned rows, spans and texts. The element owns the rest.
+ */
+export type WarGridViewOptions<TRow extends object = Row> = Partial<
+  Omit<GridViewOptions<TRow>, 'label' | 'selection' | 'height'>
+>;
+
+/** Extra `createGrid` options for the grid the element creates. */
+export type WarGridOptions<TRow extends object = Row> = Partial<
+  Omit<GridOptions<TRow>, 'rows' | 'columns'>
+>;
 
 export interface DefineWarGridOptions {
   /** Tag name to register. Defaults to `war-grid`. */
@@ -17,63 +49,175 @@ export interface WarCellClickDetail {
   readonly rowIndex: number;
   readonly columnId: string;
   readonly value: string;
+  /** Id of the clicked row in the grid's row model. */
+  readonly rowId?: string;
 }
 
 /** Detail of the `war-selection-change` event. */
 export interface WarSelectionChangeDetail {
+  /** Positions of the selected rows among the rows currently shown. */
   readonly rowIndices: readonly number[];
+  readonly rowIds?: readonly string[];
 }
 
-const css = `:host{display:block}.root{--_h:var(--war-grid-row-height,24px)}[role=row]{display:flex;align-items:center;min-height:var(--_h)}[role=columnheader],[role=gridcell]{flex:1;padding:0 6px}[role=columnheader]{font-weight:600}[role=row][aria-selected=true]{background:#8884}.root[data-theme=dark]{background:#111;color:#eee}`;
+/** Detail of the `war-sort-change` event. */
+export interface WarGridSortChangeDetail {
+  readonly sort: readonly GridSort[];
+}
+
+/** Detail of the `war-cell-edit` event: a committed edit. */
+export type WarGridCellEditDetail<TRow extends object = Row> =
+  GridViewEdit<TRow>;
+
+/** The `<war-grid>` element: a complete data grid over the headless WarGrid core. */
+export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
+  /** Columns with every core option. Wins over `config.columns`. */
+  columns: readonly WarGridColumn<TRow>[] | undefined;
+  /** Rows to show. Assigning a new array keeps sorting and column widths. */
+  rowData: readonly TRow[] | undefined;
+  /** Serializable configuration: columns, rows and row identity. */
+  config: Partial<GridConfig<TRow>> | undefined;
+  /** Extra options for the grid the element creates (plugins, history, default column options). */
+  gridOptions: WarGridOptions<TRow> | undefined;
+  /** Shows an existing headless grid instead of creating one. The element never disposes it. */
+  grid: GridApi<TRow> | undefined;
+  /** Renderer hooks: custom cells, classes, pinned rows, spans, texts. */
+  viewOptions: WarGridViewOptions<TRow> | undefined;
+  /** `none` (default), `single` or `multiple`. Attribute: `selection-mode`. */
+  selectionMode: WarGridSelectionMode;
+  /** Height of a row in px. Attribute: `row-height`. */
+  rowHeight: number | undefined;
+  /** Height of the scrolling area in px. Attribute: `height`. Defaults to 400. */
+  height: number | undefined;
+  /** Accessible name of the grid. Attribute: `label`. */
+  label: string | undefined;
+  /** `light`, `dark` or `high-contrast`; omit it to follow the page. Attribute: `theme`. */
+  theme: string | undefined;
+  /** The headless grid behind the element, while connected. */
+  readonly api: GridApi<TRow> | undefined;
+  /** The renderer, while connected. */
+  readonly view: GridView<TRow> | undefined;
+  /** Re-reads the grid and redraws. State changes redraw on their own. */
+  refresh(): void;
+  startEditing(rowId: string, columnId: string): boolean;
+  stopEditing(cancel?: boolean): boolean;
+  scrollToRow(index: number): void;
+  focusRow(rowId: string, columnId?: string): boolean;
+}
 
 function createClass(): CustomElementConstructor {
-  class WarGridElement extends HTMLElement {
-    static observedAttributes = ['row-height', 'theme', 'selection-mode'];
+  class WarGrid extends HTMLElement {
+    static observedAttributes = [
+      'row-height',
+      'theme',
+      'selection-mode',
+      'height',
+      'label',
+      'aria-label',
+    ];
 
-    private readonly shadow: ShadowRoot;
-    private wrapper: HTMLElement | undefined;
-    private mounted: MountedGrid<Row> | undefined;
+    private currentView: GridView<Row> | undefined;
+    private current: GridApi<Row> | undefined;
+    private owned = false;
+    private releases: (() => void)[] = [];
+    private watching: (() => void)[] = [];
     private cfg: Partial<GridConfig<Row>> | undefined;
     private data: readonly Row[] | undefined;
-    private height: number | undefined;
+    private cols: readonly WarGridColumn<Row>[] | undefined;
+    private extra: WarGridOptions<Row> | undefined;
+    private external: GridApi<Row> | undefined;
+    private hooks: WarGridViewOptions<Row> | undefined;
+    private rowPx: number | undefined;
+    private heightPx: number | undefined;
     private themeName: string | undefined;
     private mode: string | undefined;
-    private identified = false;
-    private selected: number[] = [];
+    private name: string | undefined;
     private reflecting = false;
-
-    constructor() {
-      super();
-      this.shadow = this.attachShadow({ mode: 'open', delegatesFocus: true });
-    }
 
     get config(): Partial<GridConfig<Row>> | undefined {
       return this.cfg;
     }
-    set config(value: Partial<GridConfig<Row>> | undefined) {
+    set config(value: Partial<GridConfig<Row>> | undefined | null) {
       this.cfg = value ?? undefined;
-      this.render();
+      this.rebuild();
+    }
+    get columns(): readonly WarGridColumn<Row>[] | undefined {
+      return this.cols;
+    }
+    set columns(value: readonly WarGridColumn<Row>[] | undefined | null) {
+      this.cols = value ?? undefined;
+      this.rebuild();
+    }
+    get gridOptions(): WarGridOptions<Row> | undefined {
+      return this.extra;
+    }
+    set gridOptions(value: WarGridOptions<Row> | undefined | null) {
+      this.extra = value ?? undefined;
+      this.rebuild();
     }
     get rowData(): readonly Row[] | undefined {
       return this.data;
     }
-    set rowData(value: readonly Row[] | undefined) {
+    set rowData(value: readonly Row[] | undefined | null) {
       this.data = value ?? undefined;
-      this.selected = [];
-      this.render();
+      // New rows keep the grid, and with it sorting, widths and history.
+      if (this.current && this.owned && !this.current.isDisposed()) {
+        try {
+          // Columns derived from the first row may change with the rows.
+          if (this.cols || this.cfg?.columns) {
+            this.current.setRows(this.rows());
+            return;
+          }
+        } catch {
+          /* fall through to a rebuild, which reports the error */
+        }
+      }
+      this.rebuild();
+    }
+    get grid(): GridApi<Row> | undefined {
+      return this.external;
+    }
+    set grid(value: GridApi<Row> | undefined | null) {
+      const next = value ?? undefined;
+      const swap = this.external && next && this.currentView && !this.owned;
+      this.external = next;
+      if (!swap || !next || !this.currentView) {
+        this.rebuild();
+        return;
+      }
+      // Another external instance: same view and DOM, new subscriptions.
+      this.unwatch();
+      this.current = next;
+      this.currentView.setGrid(next);
+      this.watch(next);
+    }
+    get viewOptions(): WarGridViewOptions<Row> | undefined {
+      return this.hooks;
+    }
+    set viewOptions(value: WarGridViewOptions<Row> | undefined | null) {
+      this.hooks = value ?? undefined;
+      this.remount();
     }
     get api(): GridApi<Row> | undefined {
-      return this.mounted?.getGrid();
+      return this.current;
+    }
+    get view(): GridView<Row> | undefined {
+      return this.currentView;
     }
     get rowHeight(): number | undefined {
-      return this.height;
+      return this.rowPx;
     }
     set rowHeight(value: number | undefined | null) {
-      this.height =
-        typeof value === 'number' && Number.isFinite(value) && value > 0
-          ? value
-          : undefined;
-      this.reflect('row-height', this.height?.toString());
+      this.rowPx = positive(value);
+      this.reflect('row-height', this.rowPx?.toString());
+      this.look(true);
+    }
+    get height(): number | undefined {
+      return this.heightPx;
+    }
+    set height(value: number | undefined | null) {
+      this.heightPx = positive(value);
+      this.reflect('height', this.heightPx?.toString());
       this.look();
     }
     get theme(): string | undefined {
@@ -84,6 +228,14 @@ function createClass(): CustomElementConstructor {
       this.reflect('theme', this.themeName);
       this.look();
     }
+    get label(): string | undefined {
+      return this.name;
+    }
+    set label(value: string | undefined | null) {
+      this.name = value || undefined;
+      this.reflect('label', this.name);
+      this.look();
+    }
     get selectionMode(): WarGridSelectionMode {
       if (this.mode === '') return 'single';
       return this.mode === 'single' || this.mode === 'multiple'
@@ -91,8 +243,10 @@ function createClass(): CustomElementConstructor {
         : 'none';
     }
     set selectionMode(value: string | undefined | null) {
+      const before = this.selectionMode;
       this.mode = value ?? undefined;
       this.reflect('selection-mode', this.mode);
+      if (before !== this.selectionMode) this.remount();
     }
 
     attributeChangedCallback(
@@ -102,14 +256,23 @@ function createClass(): CustomElementConstructor {
     ): void {
       if (this.reflecting) return;
       if (name === 'row-height') {
-        const n = value === null || value === '' ? NaN : Number(value);
-        this.height = Number.isFinite(n) && n > 0 ? n : undefined;
+        this.rowPx = positive(value === null || value === '' ? NaN : +value);
+        this.look(true);
+      } else if (name === 'height') {
+        this.heightPx = positive(value === null || value === '' ? NaN : +value);
         this.look();
       } else if (name === 'theme') {
         this.themeName = value || undefined;
         this.look();
+      } else if (name === 'label') {
+        this.name = value || undefined;
+        this.look();
+      } else if (name === 'aria-label') {
+        this.look();
       } else if (name === 'selection-mode') {
+        const before = this.selectionMode;
         this.mode = value ?? undefined;
+        if (before !== this.selectionMode) this.remount();
       }
     }
 
@@ -117,8 +280,14 @@ function createClass(): CustomElementConstructor {
       // Lazy property pattern: values set before the element was upgraded win.
       for (const name of [
         'config',
+        'columns',
+        'gridOptions',
         'rowData',
+        'grid',
+        'viewOptions',
         'rowHeight',
+        'height',
+        'label',
         'theme',
         'selectionMode',
       ]) {
@@ -129,7 +298,8 @@ function createClass(): CustomElementConstructor {
           holder[name] = value;
         }
       }
-      this.render();
+      this.toggleAttribute('data-war-grid-host', true);
+      this.rebuild();
     }
 
     disconnectedCallback(): void {
@@ -138,7 +308,28 @@ function createClass(): CustomElementConstructor {
 
     adoptedCallback(): void {
       this.teardown();
-      if (this.isConnected) this.render();
+      if (this.isConnected) this.rebuild();
+    }
+
+    override focus(): void {
+      if (this.currentView) this.currentView.focus();
+      else super.focus();
+    }
+
+    refresh(): void {
+      this.currentView?.refresh();
+    }
+    startEditing(rowId: string, columnId: string): boolean {
+      return this.currentView?.startEditing(rowId, columnId) ?? false;
+    }
+    stopEditing(cancel = false): boolean {
+      return this.currentView?.stopEditing(cancel) ?? true;
+    }
+    scrollToRow(index: number): void {
+      this.currentView?.scrollToRow(index);
+    }
+    focusRow(rowId: string, columnId?: string): boolean {
+      return this.currentView?.focusRow(rowId, columnId) ?? false;
     }
 
     private reflect(name: string, value: string | undefined): void {
@@ -152,148 +343,250 @@ function createClass(): CustomElementConstructor {
       }
     }
 
-    private look(): void {
-      if (this.height === undefined)
+    /** Applies what does not need a remount: tokens, theme, height and name. */
+    private look(redraw = false): void {
+      if (this.rowPx === undefined)
         this.style.removeProperty('--war-grid-row-height');
-      else this.style.setProperty('--war-grid-row-height', `${this.height}px`);
-      if (this.wrapper) {
-        if (this.themeName) this.wrapper.dataset.theme = this.themeName;
-        else delete this.wrapper.dataset.theme;
-      }
+      else this.style.setProperty('--war-grid-row-height', `${this.rowPx}px`);
+      if (this.themeName) this.dataset['warTheme'] = this.themeName;
+      else delete this.dataset['warTheme'];
+      const view = this.currentView;
+      if (!view) return;
+      view.gridElement.style.setProperty(
+        '--wg-height',
+        `${this.heightPx ?? 400}px`,
+      );
+      view.gridElement.setAttribute('aria-label', this.accessibleName());
+      if (redraw) view.refresh();
+    }
+
+    private accessibleName(): string {
+      return this.name ?? this.getAttribute('aria-label') ?? 'Data grid';
+    }
+
+    private unwatch(): void {
+      for (const release of this.watching.splice(0)) release();
+    }
+
+    /** Turns state changes of the grid into DOM events. */
+    private watch(grid: GridApi<Row>): void {
+      if (grid.isDisposed()) return;
+      this.watching.push(
+        grid.subscribe(
+          (state) => state.selection.rowIds,
+          (rowIds) => {
+            const detail: WarSelectionChangeDetail = {
+              rowIndices: rowIds
+                .map((id) => this.indexOf(id))
+                .filter((index) => index >= 0)
+                .sort((a, b) => a - b),
+              rowIds: [...rowIds],
+            };
+            this.emit('war-selection-change', detail);
+          },
+        ),
+        grid.subscribe(
+          (state) => state.query.sort,
+          (sort) => {
+            const detail: WarGridSortChangeDetail = { sort: [...sort] };
+            this.emit('war-sort-change', detail);
+          },
+        ),
+      );
     }
 
     private teardown(): void {
-      const mounted = this.mounted;
-      this.mounted = undefined;
+      this.unwatch();
+      for (const release of this.releases.splice(0)) release();
+      const view = this.currentView;
+      const grid = this.current;
+      this.currentView = undefined;
+      this.current = undefined;
       try {
-        mounted?.destroy();
+        view?.destroy();
       } finally {
-        this.wrapper?.remove();
-        this.wrapper = undefined;
+        if (this.owned && grid && !grid.isDisposed()) grid.dispose();
+        this.owned = false;
       }
     }
 
-    private build(): GridConfig<Row> {
-      const base = this.cfg ?? {};
-      const rowData = this.data ?? base.rowData ?? [];
-      const columns =
-        base.columns ??
-        Object.keys(rowData[0] ?? {}).map((id) => ({ id, field: id }));
-      return { ...base, columns, rowData };
+    private rows(): readonly Row[] {
+      return this.data ?? this.cfg?.rowData ?? [];
     }
 
-    private render(): void {
-      if (!this.isConnected) return;
-      try {
-        const config = this.build();
-        // updateConfig cannot add or drop row identity, so remount for it.
-        // This happens when a framework assigns config after connection.
-        if (this.mounted && this.identified !== Boolean(config.getRowId))
-          this.teardown();
-        if (this.mounted) {
-          this.mounted.updateConfig({
-            columns: config.columns,
-            rowData: config.rowData,
-          });
-        } else {
-          this.mount(config);
-        }
-        this.markSelection();
-      } catch (error) {
-        this.dispatchEvent(
-          new CustomEvent('war-error', {
-            detail: {
-              message: error instanceof Error ? error.message : String(error),
-            },
-            bubbles: true,
-            composed: true,
+    private definitions(): readonly WarGridColumn<Row>[] {
+      if (this.cols) return this.cols;
+      const configured = this.cfg?.columns;
+      if (configured)
+        return configured.map((column) => ({
+          id: column.id,
+          ...(column.field !== undefined && { field: column.field }),
+          ...(column.headerName !== undefined && { header: column.headerName }),
+          ...((column.width ?? this.cfg?.defaultColDef?.width) !==
+            undefined && {
+            width: column.width ?? this.cfg?.defaultColDef?.width,
           }),
-        );
+          ...(column.valueGetter && { valueGetter: column.valueGetter }),
+        }));
+      return Object.keys(this.rows()[0] ?? {}).map((id) => ({
+        id,
+        field: id,
+      }));
+    }
+
+    private create(): GridApi<Row> {
+      const definitions = this.definitions();
+      if (this.cfg) {
+        const checked = validateConfig({
+          ...this.cfg,
+          columns:
+            this.cfg.columns ??
+            definitions.map((column) => ({ id: column.id })),
+          rowData: this.rows(),
+        });
+        const first = checked.errors[0];
+        if (first) throw new Error(`${first.code}: ${first.message}`);
+      }
+      const getRowId = this.cfg?.getRowId;
+      return createGrid<Row>({
+        batching: 'sync',
+        defaultColDef: { sortable: true },
+        ...(getRowId && { getRowId }),
+        ...this.extra,
+        rows: this.rows(),
+        columns: definitions.map(coreColumn),
+      } as GridOptions<Row>);
+    }
+
+    /** Replaces the grid (unless it is external) and the view. */
+    private rebuild(): void {
+      if (!this.isConnected) return;
+      this.teardown();
+      try {
+        if (this.external) {
+          this.current = this.external;
+          this.owned = false;
+        } else {
+          this.current = this.create();
+          this.owned = true;
+        }
+        this.mount();
+      } catch (error) {
+        this.fail(error);
       }
     }
 
-    private mount(config: GridConfig<Row>): void {
-      const doc = this.ownerDocument;
-      const wrapper = doc.createElement('div');
-      wrapper.className = 'root';
-      const style = doc.createElement('style');
-      style.textContent = css;
-      this.shadow.replaceChildren(style, wrapper);
-      this.wrapper = wrapper;
-      const mounted = mountGrid<Row>(wrapper, config);
-      mounted
-        .getRoot()
-        .setAttribute(
-          'aria-label',
-          this.getAttribute('aria-label') ?? 'Data grid',
-        );
-      wrapper.addEventListener('click', (event) => this.onClick(event));
-      this.mounted = mounted;
-      this.identified = Boolean(config.getRowId);
+    /** Replaces only the view, keeping the grid and its state. */
+    private remount(): void {
+      if (!this.isConnected || !this.current) return;
+      this.unwatch();
+      for (const release of this.releases.splice(0)) release();
+      this.currentView?.destroy();
+      this.currentView = undefined;
+      try {
+        this.mount();
+      } catch (error) {
+        this.fail(error);
+      }
+    }
+
+    private fail(error: unknown): void {
+      this.dispatchEvent(
+        new CustomEvent('war-error', {
+          detail: {
+            message: error instanceof Error ? error.message : String(error),
+          },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    }
+
+    private emit(name: string, detail: unknown): void {
+      this.dispatchEvent(
+        new CustomEvent(name, { detail, bubbles: true, composed: true }),
+      );
+    }
+
+    private mount(): void {
+      const grid = this.current;
+      if (!grid) return;
+      const hooks = this.hooks ?? {};
+      const definitions = this.owned ? this.definitions() : [];
+      const editable = definitions
+        .filter((column) => column.editable)
+        .map((column) => column.id);
+      const pinned: Record<string, 'left' | 'right'> = {};
+      for (const column of definitions)
+        if (column.pinned) pinned[column.id] = column.pinned;
+      const hasPinned = Object.keys(pinned).length > 0;
+      const view = mountGridView<Row>(this, grid, {
+        ...(editable.length > 0 && { editable }),
+        ...(hasPinned && { pinned: () => pinned }),
+        ...hooks,
+        label: this.accessibleName(),
+        selection: this.selectionMode,
+        height: this.heightPx ?? 400,
+        onEdit: (edit) => {
+          hooks.onEdit?.(edit);
+          this.emit('war-cell-edit', edit);
+        },
+        onActiveCellChange: (cell) => {
+          hooks.onActiveCellChange?.(cell);
+          this.emit('war-active-cell-change', cell);
+        },
+      });
+      this.currentView = view;
+      const onClick = (event: Event) => this.onClick(event);
+      view.gridElement.addEventListener('click', onClick);
+      this.releases.push(() =>
+        view.gridElement.removeEventListener('click', onClick),
+      );
+      this.watch(grid);
       this.look();
     }
 
-    private rowElements(): Element[] {
-      const root = this.mounted?.getRoot();
-      return root ? Array.from(root.children).slice(1) : [];
-    }
-
-    private markSelection(): void {
-      this.rowElements().forEach((row, index) => {
-        if (this.selectionMode === 'none') row.removeAttribute('aria-selected');
-        else
-          row.setAttribute(
-            'aria-selected',
-            String(this.selected.includes(index)),
-          );
-      });
+    private indexOf(rowId: string): number {
+      const row = this.current?.getRowNode(rowId)?.data;
+      return row === undefined
+        ? -1
+        : (this.current?.getVisibleRows().indexOf(row) ?? -1);
     }
 
     private onClick(event: Event): void {
       const target = event.target;
-      if (!(target instanceof Element) || !this.mounted) return;
-      const cell = target.closest('[role=gridcell]');
-      const row = cell?.parentElement;
-      if (!cell || !row) return;
-      const rowIndex = this.rowElements().indexOf(row);
-      if (rowIndex < 0) return;
-      const columnIndex = Array.from(row.children).indexOf(cell);
-      const columnId = this.build().columns[columnIndex]?.id ?? '';
+      if (!(target instanceof Element)) return;
+      const cell = target.closest<HTMLElement>('[role=gridcell]');
+      const line = cell?.closest<HTMLElement>('[data-row]');
+      if (!cell || !line) return;
+      const column = this.current?.getColumns().filter((item) => !item.hidden)[
+        Number(cell.dataset['col'])
+      ];
+      const rowId = line.dataset['rowId'];
       const detail: WarCellClickDetail = {
-        rowIndex,
-        columnId,
+        rowIndex: Number(line.dataset['row']),
+        columnId: column?.id ?? '',
         value: cell.textContent ?? '',
+        ...(rowId !== undefined && { rowId }),
       };
-      this.dispatchEvent(
-        new CustomEvent('war-cell-click', {
-          detail,
-          bubbles: true,
-          composed: true,
-        }),
-      );
-      const mode = this.selectionMode;
-      if (mode === 'none') return;
-      const has = this.selected.includes(rowIndex);
-      this.selected =
-        mode === 'single'
-          ? [rowIndex]
-          : has
-            ? this.selected.filter((i) => i !== rowIndex)
-            : [...this.selected, rowIndex].sort((a, b) => a - b);
-      this.markSelection();
-      const change: WarSelectionChangeDetail = {
-        rowIndices: [...this.selected],
-      };
-      this.dispatchEvent(
-        new CustomEvent('war-selection-change', {
-          detail: change,
-          bubbles: true,
-          composed: true,
-        }),
-      );
+      this.emit('war-cell-click', detail);
     }
   }
-  return WarGridElement;
+  return WarGrid;
+}
+
+/** Drops what only the element understands before the core validates the column. */
+function coreColumn(column: WarGridColumn<Row>): ColumnDef<Row> {
+  const copy: Record<string, unknown> = { ...column };
+  delete copy['editable'];
+  delete copy['pinned'];
+  return copy as unknown as ColumnDef<Row>;
+}
+
+function positive(value: number | undefined | null): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+    ? value
+    : undefined;
 }
 
 /**
