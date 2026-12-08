@@ -665,6 +665,11 @@ export interface GridApi<TRow extends object> {
   setRows(rows: readonly TRow[]): void;
   setPipeline(config: GridPipeline<TRow>): void;
   setColumnWidth(id: string, width: number): void;
+  /**
+   * Shows or hides columns without replacing the grid: sorting, widths,
+   * filters, selection and scroll are kept. Unknown ids are ignored.
+   */
+  setColumnsHidden(hidden: Readonly<Record<string, boolean>>): void;
   focusCell(rowId: string, columnId: string): void;
   /** Logical focus position, or undefined when nothing is focused. */
   getFocusedCell(): FocusPosition | undefined;
@@ -2727,6 +2732,20 @@ function createGridCore<TRow extends object>(
           record('column-width', { id, previous: beforeWidth, next: width }),
         commandLog.enabled ? { type: 'column-width', id, width } : undefined,
       );
+    },
+    setColumnsHidden(hidden) {
+      active();
+      store.change((snapshot) => {
+        let changed = false;
+        const columns = snapshot.columns.map((column) => {
+          if (!Object.hasOwn(hidden, column.id)) return column;
+          const next = hidden[column.id] === true;
+          if (next === (column.hidden === true)) return column;
+          changed = true;
+          return freeze({ ...column, hidden: next });
+        });
+        return changed ? { ...snapshot, columns: freeze(columns) } : snapshot;
+      });
     },
     focusCell(rowId, columnId) {
       active();
