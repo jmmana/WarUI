@@ -251,8 +251,11 @@ export const radioGroupStyles = css`
     background: var(--war-color-primary);
     color: var(--war-color-on-primary);
   }
-  :host([variant='segmented']) label[data-checked] .description {
+  :host([variant='segmented']) label[data-checked] :is(.description, .note),
+  :host([variant='scale']) label[data-checked] :is(.description, .note),
+  :host([variant='button']) label[data-checked] :is(.description, .note) {
     color: inherit;
+    opacity: 1;
   }
   :host([variant='card']) label[data-checked],
   :host([variant='plan']) label[data-checked],

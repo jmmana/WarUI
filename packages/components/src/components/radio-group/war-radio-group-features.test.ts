@@ -1136,3 +1136,11 @@ test('RADI-A11-F12 lists reference states and diagnostics', async () => {
   expect(e.diagnostics().errors).toContain('Invalid');
   expect($(e, 'pre')).toBeNull();
 });
+
+test('keeps secondary text readable on filled selected options', () => {
+  const css = String(radioGroupStyles);
+  for (const variant of ['segmented', 'scale', 'button'])
+    expect(css).toContain(
+      `:host([variant='${variant}']) label[data-checked] :is(.description, .note)`,
+    );
+});
