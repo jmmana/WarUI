@@ -1,9 +1,9 @@
 import { warSpeedDialExample } from '../../lib/speed-dial-example.js';
 
 export default warSpeedDialExample(
-  "SPEE-A01-F01",
-  "Open and closed state management (open, defaultOpen)",
-  "open, defaultOpen, isOpen and setOpen manage the state.",
+  'SPEE-A01-F01',
+  'Open and closed state management (open, defaultOpen)',
+  'open, defaultOpen, isOpen and setOpen manage the state.',
   {
     setup: ({ d, log, button }) => {
       d.defaultOpen = true;

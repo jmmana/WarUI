@@ -1,9 +1,9 @@
 import { warSpeedDialExample } from '../../lib/speed-dial-example.js';
 
 export default warSpeedDialExample(
-  "SPEE-A04-F01",
-  "Pointer hover and active press feedback on trigger & action buttons",
-  "Trigger and actions react to hover and press.",
+  'SPEE-A04-F01',
+  'Pointer hover and active press feedback on trigger & action buttons',
+  'Trigger and actions react to hover and press.',
   {
     setup: ({ d, log }) => {
       d.openDial();

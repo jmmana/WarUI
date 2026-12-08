@@ -1,9 +1,9 @@
 import { warSpeedDialExample } from '../../lib/speed-dial-example.js';
 
 export default warSpeedDialExample(
-  "SPEE-A06-F07",
-  "Size presets (size=\"sm\" | \"md\" | \"lg\") for trigger & action buttons",
-  "size scales trigger and actions.",
+  'SPEE-A06-F07',
+  'Size presets (size="sm" | "md" | "lg") for trigger & action buttons',
+  'size scales trigger and actions.',
   {
     setup: ({ d, make }) => {
       for (const size of ['sm', 'md', 'lg'] as const) {

@@ -1,9 +1,9 @@
 import { warSpeedDialExample } from '../../lib/speed-dial-example.js';
 
 export default warSpeedDialExample(
-  "SPEE-A04-F10",
-  "Clean hover grace / bridge between trigger and adjacent action items",
-  "With hover opening, the pointer can cross the gap to the actions.",
+  'SPEE-A04-F10',
+  'Clean hover grace / bridge between trigger and adjacent action items',
+  'With hover opening, the pointer can cross the gap to the actions.',
   {
     setup: ({ d, log }) => {
       d.style.margin = '9rem 3rem';

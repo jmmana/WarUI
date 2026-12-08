@@ -1,9 +1,9 @@
 import { warSpeedDialExample } from '../../lib/speed-dial-example.js';
 
 export default warSpeedDialExample(
-  "SPEE-A09-F06",
-  "Ergonomic test driver (@warui/testing createSpeedDialDriver)",
-  "createSpeedDialDriver drives the dial through its public surface.",
+  'SPEE-A09-F06',
+  'Ergonomic test driver (@warui/testing createSpeedDialDriver)',
+  'createSpeedDialDriver drives the dial through its public surface.',
   {
     setup: async ({ d, log, button }) => {
       const { createSpeedDialDriver } = await import('@warlockcode/warui');

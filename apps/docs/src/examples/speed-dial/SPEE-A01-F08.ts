@@ -1,9 +1,9 @@
 import { warSpeedDialExample } from '../../lib/speed-dial-example.js';
 
 export default warSpeedDialExample(
-  "SPEE-A01-F08",
-  "Imperative openDial(), closeDial(), and toggleDial() methods",
-  "openDial, closeDial and toggleDial drive the dial from code.",
+  'SPEE-A01-F08',
+  'Imperative openDial(), closeDial(), and toggleDial() methods',
+  'openDial, closeDial and toggleDial drive the dial from code.',
   {
     setup: ({ d, button }) => {
       button('openDial()', () => d.openDial());

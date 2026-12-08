@@ -1,9 +1,9 @@
 import { warSpeedDialExample } from '../../lib/speed-dial-example.js';
 
 export default warSpeedDialExample(
-  "SPEE-A04-F04",
-  "Focus preservation when open, color, size, or direction updates while focused",
-  "Focus stays on the same action while properties change.",
+  'SPEE-A04-F04',
+  'Focus preservation when open, color, size, or direction updates while focused',
+  'Focus stays on the same action while properties change.',
   {
     setup: async ({ d, log, button }) => {
       d.closeOnOutsideClick = false;
@@ -14,7 +14,9 @@ export default warSpeedDialExample(
         setTimeout(async () => {
           d.color = 'tonal';
           await d.updateComplete;
-          log(`focused after update: ${d.shadowRoot?.activeElement?.getAttribute('data-id')}`);
+          log(
+            `focused after update: ${d.shadowRoot?.activeElement?.getAttribute('data-id')}`,
+          );
         }, 1000);
       });
     },

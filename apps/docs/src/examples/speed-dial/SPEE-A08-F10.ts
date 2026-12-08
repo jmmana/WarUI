@@ -1,9 +1,9 @@
 import { warSpeedDialExample } from '../../lib/speed-dial-example.js';
 
 export default warSpeedDialExample(
-  "SPEE-A08-F10",
-  "Tree-shakeable ESM subpaths & zero third-party runtime dependencies",
-  "Only the speed dial module is imported.",
+  'SPEE-A08-F10',
+  'Tree-shakeable ESM subpaths & zero third-party runtime dependencies',
+  'Only the speed dial module is imported.',
   {
     setup: async ({ d, stage, log, button, el, make }) => {
       d.remove();

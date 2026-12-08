@@ -48,7 +48,9 @@ describe('WarSpeedDial', () => {
     const el = await create({ defaultOpen: true });
     await el.updateComplete;
     expect(
-      el.shadowRoot!.querySelector('[data-id="b"]')!.getAttribute('data-intent'),
+      el
+        .shadowRoot!.querySelector('[data-id="b"]')!
+        .getAttribute('data-intent'),
     ).toBe('danger');
   });
 

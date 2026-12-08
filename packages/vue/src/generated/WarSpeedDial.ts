@@ -11,6 +11,7 @@ import type {
   WarFabTextAlternative,
   WarFabTheme,
   WarSpeedDialAlign,
+  WarSpeedDialCorner,
   WarSpeedDialResponsiveRule,
   WarSpeedDialSelectDetail,
   WarSpeedDialShape,
@@ -30,7 +31,7 @@ type NativeElement = HTMLElement & {
   reverseActions?: boolean;
   actionShape?: WarSpeedDialShape;
   gap?: string;
-  dialPlacement?: WarFab['position'];
+  dialPlacement?: WarSpeedDialCorner | undefined;
   fixed?: boolean;
   align?: WarSpeedDialAlign | undefined;
   responsiveDirection?: readonly WarSpeedDialResponsiveRule[] | undefined;
@@ -171,7 +172,9 @@ export const WarSpeedDial = defineComponent({
     reverseActions: { type: Boolean, default: undefined },
     actionShape: { type: null as unknown as PropType<WarSpeedDialShape> },
     gap: String,
-    dialPlacement: { type: null as unknown as PropType<WarFab['position']> },
+    dialPlacement: {
+      type: null as unknown as PropType<WarSpeedDialCorner | undefined>,
+    },
     fixed: { type: Boolean, default: undefined },
     align: { type: null as unknown as PropType<WarSpeedDialAlign | undefined> },
     responsiveDirection: {

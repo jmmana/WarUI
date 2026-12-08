@@ -3,10 +3,7 @@ import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
   // The Angular wrapper needs its ng-packagr build; the docs build covers it.
-  [
-    '../examples/speed-dial/*.ts',
-    '!../examples/speed-dial/SPEE-A08-F03.ts',
-  ],
+  ['../examples/speed-dial/*.ts', '!../examples/speed-dial/SPEE-A08-F03.ts'],
   { eager: true },
 );
 
@@ -17,6 +14,7 @@ afterEach(() => {
 
 it('runs every WarSpeedDial example and its actions with the real element', async () => {
   window.confirm = () => true;
+  window.print = () => {};
   const errors: string[] = [];
   for (const { default: example } of Object.values(modules)) {
     const target = document.body.appendChild(document.createElement('div'));

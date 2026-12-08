@@ -348,8 +348,7 @@ export class WarSpeedDial extends WarFab {
     const width = this.ownerDocument.defaultView?.innerWidth ?? 0;
     const rule = this.responsiveDirection?.find(
       (entry) =>
-        width >= (entry.minWidth ?? 0) &&
-        width <= (entry.maxWidth ?? Infinity),
+        width >= (entry.minWidth ?? 0) && width <= (entry.maxWidth ?? Infinity),
     );
     if (rule) this.dialDirection = rule.direction;
   }
@@ -399,9 +398,8 @@ export class WarSpeedDial extends WarFab {
 
   /** Puts reversed order and intent colours on the rendered actions. */
   private paint(): void {
-    const list = this.shadowRoot?.querySelector<HTMLElement>(
-      '[part~="actions"]',
-    );
+    const list =
+      this.shadowRoot?.querySelector<HTMLElement>('[part~="actions"]');
     if (list) list.toggleAttribute('data-reverse', this.reverseActions);
     const actions = (this.actions ?? []) as readonly WarSpeedDialAction[];
     this.shadowRoot
