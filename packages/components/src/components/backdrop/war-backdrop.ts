@@ -969,6 +969,43 @@ export class WarBackdrop extends WarElement {
     this.spotlightRadius = 8;
     this.safeArea = false;
     this.phase = 'hidden';
+    for (const name of ['show', 'shown', 'hide', 'hidden'])
+      this.addEventListener(`war-${name}`, (event) => {
+        const cause = (event as CustomEvent<WarBackdropEventDetail>).detail
+          ?.cause;
+        this.#eventLog.push(`${name}:${cause ?? ''}`);
+        if (this.#eventLog.length > 50) this.#eventLog.shift();
+      });
+  }
+
+  #eventLog: string[] = [];
+
+  /** Recent visibility events, newest last (at most 50), for tests and diagnostics. */
+  get eventLog(): readonly string[] {
+    return [...this.#eventLog];
+  }
+
+  /** A snapshot of the state for tests; it does not depend on the markup. */
+  getState(): {
+    state: string;
+    visible: boolean;
+    loading: boolean;
+    failed: boolean;
+    modal: boolean;
+  } {
+    return {
+      state: this.phase,
+      visible: this.visible,
+      loading: this.loading,
+      failed: this.failed,
+      modal: this.modal,
+    };
+  }
+
+  /** Releases listeners, timers and observers now; the element can be attached again later. */
+  destroy(): void {
+    this.remove();
+    this.#eventLog = [];
   }
 
   /** Lifecycle state: `hidden | pending (waiting for delay) | opening | open | closing`. */
@@ -1066,6 +1103,12 @@ export class WarBackdrop extends WarElement {
 
   protected override updated(changed: PropertyValues): void {
     this.setAttribute('data-state', this.phase);
+    for (const el of this.renderRoot.querySelectorAll('[part]'))
+      if (!el.hasAttribute('data-testid'))
+        el.setAttribute(
+          'data-testid',
+          `war-backdrop-${el.getAttribute('part')}`,
+        );
     this.setAttribute('data-scope', this.scope);
     this.toggleAttribute('data-loading', this.loading);
     this.toggleAttribute('data-failed', this.failed);
