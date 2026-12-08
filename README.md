@@ -172,7 +172,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarSplitButton | Buttons & Triggers | [#1818](https://github.com/jmmana/warui/issues/1818) | 108 | 36 | ███░░░░░░░ 33.3% |
 | WarDropdownButton | Buttons & Triggers | [#2579](https://github.com/jmmana/warui/issues/2579) | 108 | 0 | ░░░░░░░░░░ 0.0% |
 | WarFAB | Buttons & Triggers | [#2599](https://github.com/jmmana/warui/issues/2599) | 108 | 108 | ██████████ 100.0% |
-| WarSpeedDial | Buttons & Triggers | [#2005](https://github.com/jmmana/warui/issues/2005) | 108 | 0 | ░░░░░░░░░░ 0.0% |
+| WarSpeedDial | Buttons & Triggers | [#2005](https://github.com/jmmana/warui/issues/2005) | 108 | 102 | █████████░ 94.4% |
 | WarCopyButton | Buttons & Triggers | [#2539](https://github.com/jmmana/warui/issues/2539) | 108 | 108 | ██████████ 100.0% |
 | WarTextBox | Form Inputs | [#64](https://github.com/jmmana/warui/issues/64) | 291 | 264 | █████████░ 90.7% |
 | WarTextArea | Form Inputs | [#68](https://github.com/jmmana/warui/issues/68) | 132 | 132 | ██████████ 100.0% |
@@ -202,7 +202,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarCascadingSelect | Selection & Pickers | [#1910](https://github.com/jmmana/warui/issues/1910) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarTransferList | Selection & Pickers | [#1136](https://github.com/jmmana/warui/issues/1136) | 267 | 0 | ░░░░░░░░░░ 0.0% |
 | WarListBox | Selection & Pickers | [#2080](https://github.com/jmmana/warui/issues/2080) | 132 | 129 | ██████████ 97.7% |
-| WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 401 | █████░░░░░ 53.0% |
+| WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 423 | ██████░░░░ 56.0% |
 | WarDateRangePicker | Date & Time | [#272](https://github.com/jmmana/warui/issues/272) | 700 | 0 | ░░░░░░░░░░ 0.0% |
 | WarTimePicker | Date & Time | [#1131](https://github.com/jmmana/warui/issues/1131) | 292 | 0 | ░░░░░░░░░░ 0.0% |
 | WarDateTimePicker | Date & Time | [#276](https://github.com/jmmana/warui/issues/276) | 777 | 200 | ███░░░░░░░ 25.7% |
@@ -255,7 +255,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarAvatar | Feedback & Indicators | [#2459](https://github.com/jmmana/warui/issues/2459) | 108 | 108 | ██████████ 100.0% |
 | WarEmptyState | Feedback & Indicators | [#2589](https://github.com/jmmana/warui/issues/2589) | 108 | 108 | ██████████ 100.0% |
 | WarResultPage | Feedback & Indicators | [#2116](https://github.com/jmmana/warui/issues/2116) | 108 | 107 | ██████████ 99.1% |
-| WarTour | Feedback & Indicators | [#2439](https://github.com/jmmana/warui/issues/2439) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarTour | Feedback & Indicators | [#2439](https://github.com/jmmana/warui/issues/2439) | 132 | 127 | ██████████ 96.2% |
 | WarLineChart | Charts & Data Viz | [#598](https://github.com/jmmana/warui/issues/598) | 738 | 0 | ░░░░░░░░░░ 0.0% |
 | WarBarChart | Charts & Data Viz | [#587](https://github.com/jmmana/warui/issues/587) | 761 | 427 | ██████░░░░ 56.1% |
 | WarPieChart | Charts & Data Viz | [#2185](https://github.com/jmmana/warui/issues/2185) | 132 | 0 | ░░░░░░░░░░ 0.0% |

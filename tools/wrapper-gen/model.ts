@@ -29,6 +29,7 @@ export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-modal': openModel,
   'war-popover': openModel,
   'war-split-button': openModel,
+  'war-speed-dial': openModel,
   'war-window': openModel,
   'war-tabs': { property: 'value', event: 'war-value-change' },
   'war-gauge': { property: 'value', event: 'war-value-change' },
@@ -55,6 +56,7 @@ const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
   WarDropdown: ['WarPopover'],
   WarContextMenu: ['WarDropdown', 'WarPopover'],
   WarAppBar: ['WarMenuBar'],
+  WarSpeedDial: ['WarFab'],
   WarSplitButton: ['WarDropdown', 'WarPopover'],
 };
 

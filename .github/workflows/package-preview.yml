@@ -82,6 +82,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/warui-npm"
           pnpm --filter './packages/**' --filter '!@warlockcode/warui-angular' --recursive pack --pack-destination "$RUNNER_TEMP/warui-npm"
           cd packages/angular/dist
+          # npm does not translate pnpm's workspace: ranges; 1.2.0 shipped them and could not be installed.
+          node -e '
+            const fs = require("node:fs");
+            const m = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            for (const group of ["dependencies", "peerDependencies"])
+              for (const [name, range] of Object.entries(m[group] ?? {}))
+                if (range.startsWith("workspace:")) m[group][name] = m.version;
+            fs.writeFileSync("package.json", JSON.stringify(m, null, 2) + "\n");
+          '
+          if grep -q '"workspace:' package.json; then echo 'workspace: range left in the Angular package'; exit 1; fi
           npm pack --pack-destination "$RUNNER_TEMP/warui-npm"
       - name: Pack Blazor with bundled Web Components
         run: |

@@ -12,12 +12,14 @@ import {
 } from '@angular/core';
 import type {
   WarDateTimePickerAsyncValidator,
+  WarDateTimePickerCollisionPadding,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
+  WarDateTimePickerPlacement,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
   WarDateTimePickerRangeValidator,
@@ -104,6 +106,13 @@ type NativeElement = HTMLElement & {
   display?: 'popup' | 'inline';
   open?: boolean;
   placement?: 'bottom-start' | 'bottom-end' | 'top-start' | 'top-end';
+  flip?: boolean | undefined;
+  fallbackPlacements?: WarDateTimePickerPlacement[] | undefined;
+  flipStrategy?: 'best-fit' | 'first-fit' | undefined;
+  shift?: boolean | undefined;
+  limitShift?: boolean | undefined;
+  collisionBoundary?: Element | undefined;
+  collisionPadding?: WarDateTimePickerCollisionPadding | undefined;
   closeOnSelect?: boolean;
   startView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
   minView?: 'day' | 'month' | 'quarter' | 'year' | 'decade' | undefined;
@@ -385,6 +394,7 @@ type NativeElement = HTMLElement & {
       (war-dates-change)="handleonDatesChange($event)"
       (war-before-selection-change)="handleonBeforeSelectionChange($event)"
       (war-max-selections-reached)="handleonMaxSelectionsReached($event)"
+      (war-placement-change)="handleonPlacementChange($event)"
       (war-selection-mode-change)="handleonSelectionModeChange($event)"
       (war-value-type-resolved)="handleonValueTypeResolved($event)"
       (war-external-update-conflict)="handleonExternalUpdateConflict($event)"
@@ -480,6 +490,17 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly open = input<boolean>();
   readonly placement = input<
     'bottom-start' | 'bottom-end' | 'top-start' | 'top-end'
+  >();
+  readonly flip = input<boolean | undefined>();
+  readonly fallbackPlacements = input<
+    WarDateTimePickerPlacement[] | undefined
+  >();
+  readonly flipStrategy = input<'best-fit' | 'first-fit' | undefined>();
+  readonly shift = input<boolean | undefined>();
+  readonly limitShift = input<boolean | undefined>();
+  readonly collisionBoundary = input<Element | undefined>();
+  readonly collisionPadding = input<
+    WarDateTimePickerCollisionPadding | undefined
   >();
   readonly closeOnSelect = input<boolean>();
   readonly startView = input<
@@ -820,6 +841,7 @@ export class WarDateTimePicker implements ControlValueAccessor {
   >();
   readonly maxSelectionsReached =
     output<CustomEvent<{ max: number; day: string }>>();
+  readonly placementChange = output<CustomEvent<{ placement: string }>>();
   readonly selectionModeChange =
     output<CustomEvent<{ selection: string; reason: string }>>();
   readonly valueTypeResolved = output<CustomEvent<{ type: string }>>();
@@ -956,6 +978,23 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (open !== undefined) control.open = open;
       const placement = this.placement();
       if (placement !== undefined) control.placement = placement;
+      const flip = this.flip();
+      if (flip !== undefined) control.flip = flip;
+      const fallbackPlacements = this.fallbackPlacements();
+      if (fallbackPlacements !== undefined)
+        control.fallbackPlacements = fallbackPlacements;
+      const flipStrategy = this.flipStrategy();
+      if (flipStrategy !== undefined) control.flipStrategy = flipStrategy;
+      const shift = this.shift();
+      if (shift !== undefined) control.shift = shift;
+      const limitShift = this.limitShift();
+      if (limitShift !== undefined) control.limitShift = limitShift;
+      const collisionBoundary = this.collisionBoundary();
+      if (collisionBoundary !== undefined)
+        control.collisionBoundary = collisionBoundary;
+      const collisionPadding = this.collisionPadding();
+      if (collisionPadding !== undefined)
+        control.collisionPadding = collisionPadding;
       const closeOnSelect = this.closeOnSelect();
       if (closeOnSelect !== undefined) control.closeOnSelect = closeOnSelect;
       const startView = this.startView();
@@ -1528,6 +1567,12 @@ export class WarDateTimePicker implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ max: number; day: string }>;
 
     this.maxSelectionsReached.emit(customEvent);
+  }
+
+  protected handleonPlacementChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ placement: string }>;
+
+    this.placementChange.emit(customEvent);
   }
 
   protected handleonSelectionModeChange(event: Event): void {
