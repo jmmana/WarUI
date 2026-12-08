@@ -114,7 +114,7 @@ export default {
       decorateHeader: (cell, columnId) => {
         if (columnId !== '__select' || !select) return;
         cell.setAttribute('aria-label', select.header);
-        cell.querySelector('.wgd-label')?.replaceChildren();
+        cell.querySelector('.wg-label')?.replaceChildren();
       },
       renderCell: (cell, row, columnId) => {
         if (columnId !== '__select') return false;

@@ -81,17 +81,17 @@ export function mountColumnDemo(
   const state = demo.code('Column state');
   const events = demo.log('Column event log', 'Events');
   const band = doc.createElement('div');
-  band.className = 'wgd-groups';
+  band.className = 'wg-groups';
   if (options.groups) demo.view.element.prepend(band);
   const hooks: (() => void)[] = [];
 
   const drawBand = () => {
     const track = doc.createElement('div');
-    track.className = 'wgd-groups-track';
+    track.className = 'wg-groups-track';
     track.style.transform = `translateX(${-gridEl.scrollLeft}px)`;
     for (const span of layout.groupSpans()) {
       const cell = doc.createElement('div');
-      cell.className = 'wgd-group';
+      cell.className = 'wg-group';
       cell.style.inlineSize = `${span.width}px`;
       const name = span.group;
       if (name) {
@@ -231,9 +231,9 @@ export function mountColumnDemo(
       label: string,
       items: readonly { label: string; disabled?: boolean; run(): void }[],
     ) {
-      demo.view.element.querySelector('.wgd-menu')?.remove();
+      demo.view.element.querySelector('.wg-menu')?.remove();
       const menu = doc.createElement('div');
-      menu.className = 'wgd-menu';
+      menu.className = 'wg-menu';
       menu.setAttribute('role', 'menu');
       menu.setAttribute('aria-label', label);
       for (const item of items) {
