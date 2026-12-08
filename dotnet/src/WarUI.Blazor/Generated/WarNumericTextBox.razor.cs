@@ -29,6 +29,49 @@ public partial class WarNumericTextBox : IAsyncDisposable
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? Readonly { get; set; }
     [Parameter] public bool? Plaintext { get; set; }
+    [Parameter] public bool? Clamp { get; set; }
+    [Parameter] public bool? AllowNegative { get; set; }
+    [Parameter] public JsonElement? Decimals { get; set; }
+    [Parameter] public string? RoundingMode { get; set; }
+    [Parameter] public JsonElement? AllowedValues { get; set; }
+    [Parameter] public JsonElement? DefaultValue { get; set; }
+    [Parameter] public bool? Wheel { get; set; }
+    [Parameter] public bool? ShowSpinners { get; set; }
+    [Parameter] public bool? Clearable { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Format { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? CurrencyDisplay { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? UnitDisplay { get; set; }
+    [Parameter] public JsonElement? Notation { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public string? Prefix { get; set; }
+    [Parameter] public string? Suffix { get; set; }
+    [Parameter] public JsonElement? Parser { get; set; }
+    [Parameter] public JsonElement? Formatter { get; set; }
+    [Parameter] public bool? FilterKeys { get; set; }
+    [Parameter] public bool? LiveUpdate { get; set; }
+    [Parameter] public double? Debounce { get; set; }
+    [Parameter] public bool? SelectOnFocus { get; set; }
+    [Parameter] public bool? Shortcuts { get; set; }
+    [Parameter] public string? InputMode { get; set; }
+    [Parameter] public string? EnterKeyHint { get; set; }
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public JsonElement? Validators { get; set; }
+    [Parameter] public JsonElement? WarnAbove { get; set; }
+    [Parameter] public JsonElement? WarnBelow { get; set; }
+    [Parameter] public string? Hint { get; set; }
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Align { get; set; }
+    [Parameter] public bool? TabularNums { get; set; }
+    [Parameter] public bool? Dirty { get; set; }
+    [Parameter] public bool? Touched { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public bool? Warning { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
 
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
@@ -46,6 +89,38 @@ public partial class WarNumericTextBox : IAsyncDisposable
         ["disabled"] = Disabled,
         ["readonly"] = Readonly,
         ["plaintext"] = Plaintext,
+        ["clamp"] = Clamp,
+        ["allow-negative"] = AllowNegative,
+        ["rounding-mode"] = RoundingMode,
+        ["wheel"] = Wheel,
+        ["show-spinners"] = ShowSpinners,
+        ["clearable"] = Clearable,
+        ["locale"] = Locale,
+        ["currency"] = Currency,
+        ["currency-display"] = CurrencyDisplay,
+        ["unit"] = Unit,
+        ["unit-display"] = UnitDisplay,
+        ["numbering-system"] = NumberingSystem,
+        ["prefix"] = Prefix,
+        ["suffix"] = Suffix,
+        ["filter-keys"] = FilterKeys,
+        ["live-update"] = LiveUpdate,
+        ["debounce"] = Debounce,
+        ["select-on-focus"] = SelectOnFocus,
+        ["shortcuts"] = Shortcuts,
+        ["inputmode"] = InputMode,
+        ["enterkeyhint"] = EnterKeyHint,
+        ["placeholder"] = Placeholder,
+        ["required"] = Required,
+        ["hint"] = Hint,
+        ["error"] = Error,
+        ["size"] = Size,
+        ["align"] = Align,
+        ["tabular-nums"] = TabularNums,
+        ["dirty"] = Dirty,
+        ["touched"] = Touched,
+        ["invalid"] = Invalid,
+        ["warning"] = Warning,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -75,6 +150,49 @@ public partial class WarNumericTextBox : IAsyncDisposable
             ["disabled"] = Disabled,
             ["readonly"] = Readonly,
             ["plaintext"] = Plaintext,
+            ["clamp"] = Clamp,
+            ["allowNegative"] = AllowNegative,
+            ["decimals"] = Decimals,
+            ["roundingMode"] = RoundingMode,
+            ["allowedValues"] = AllowedValues,
+            ["defaultValue"] = DefaultValue,
+            ["wheel"] = Wheel,
+            ["showSpinners"] = ShowSpinners,
+            ["clearable"] = Clearable,
+            ["locale"] = Locale,
+            ["format"] = Format,
+            ["currency"] = Currency,
+            ["currencyDisplay"] = CurrencyDisplay,
+            ["unit"] = Unit,
+            ["unitDisplay"] = UnitDisplay,
+            ["notation"] = Notation,
+            ["numberingSystem"] = NumberingSystem,
+            ["prefix"] = Prefix,
+            ["suffix"] = Suffix,
+            ["parser"] = Parser,
+            ["formatter"] = Formatter,
+            ["filterKeys"] = FilterKeys,
+            ["liveUpdate"] = LiveUpdate,
+            ["debounce"] = Debounce,
+            ["selectOnFocus"] = SelectOnFocus,
+            ["shortcuts"] = Shortcuts,
+            ["inputMode"] = InputMode,
+            ["enterKeyHint"] = EnterKeyHint,
+            ["placeholder"] = Placeholder,
+            ["required"] = Required,
+            ["validators"] = Validators,
+            ["warnAbove"] = WarnAbove,
+            ["warnBelow"] = WarnBelow,
+            ["hint"] = Hint,
+            ["error"] = Error,
+            ["messages"] = Messages,
+            ["size"] = Size,
+            ["align"] = Align,
+            ["tabularNums"] = TabularNums,
+            ["dirty"] = Dirty,
+            ["touched"] = Touched,
+            ["invalid"] = Invalid,
+            ["warning"] = Warning,
         });
     }
 

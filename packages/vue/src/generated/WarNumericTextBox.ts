@@ -20,6 +20,49 @@ type NativeElement = HTMLElement & {
   disabled?: boolean;
   readonly?: boolean;
   plaintext?: boolean;
+  clamp?: boolean;
+  allowNegative?: boolean;
+  decimals?: number | undefined;
+  roundingMode?: 'round' | 'floor' | 'ceil' | 'trunc';
+  allowedValues?: number[] | undefined;
+  defaultValue?: number | null;
+  wheel?: boolean;
+  showSpinners?: boolean;
+  clearable?: boolean;
+  locale?: string;
+  format?: '' | 'decimal' | 'currency' | 'percent' | 'unit';
+  currency?: string;
+  currencyDisplay?: 'symbol' | 'code' | 'name' | 'narrowSymbol';
+  unit?: string;
+  unitDisplay?: 'short' | 'long' | 'narrow';
+  notation?: '' | 'standard' | 'compact' | 'scientific';
+  numberingSystem?: string;
+  prefix?: string;
+  suffix?: string;
+  parser?: ((text: string) => number | null) | undefined;
+  formatter?: ((value: number) => string) | undefined;
+  filterKeys?: boolean;
+  liveUpdate?: boolean;
+  debounce?: number;
+  selectOnFocus?: boolean;
+  shortcuts?: boolean;
+  inputMode?: string;
+  enterKeyHint?: string;
+  placeholder?: string;
+  required?: boolean;
+  validators?: ((value: number | null) => string | null)[] | undefined;
+  warnAbove?: number | undefined;
+  warnBelow?: number | undefined;
+  hint?: string;
+  error?: string;
+  messages?: Record<string, string> | undefined;
+  size?: 'sm' | 'md' | 'lg';
+  align?: 'start' | 'center' | 'end';
+  tabularNums?: boolean;
+  dirty?: boolean;
+  touched?: boolean;
+  invalid?: boolean;
+  warning?: boolean;
 };
 
 export const WarNumericTextBox = defineComponent({
@@ -38,6 +81,79 @@ export const WarNumericTextBox = defineComponent({
     disabled: { type: Boolean, default: undefined },
     readonly: { type: Boolean, default: undefined },
     plaintext: { type: Boolean, default: undefined },
+    clamp: { type: Boolean, default: undefined },
+    allowNegative: { type: Boolean, default: undefined },
+    decimals: { type: null as unknown as PropType<number | undefined> },
+    roundingMode: {
+      type: null as unknown as PropType<'round' | 'floor' | 'ceil' | 'trunc'>,
+    },
+    allowedValues: { type: null as unknown as PropType<number[] | undefined> },
+    defaultValue: { type: null as unknown as PropType<number | null> },
+    wheel: { type: Boolean, default: undefined },
+    showSpinners: { type: Boolean, default: undefined },
+    clearable: { type: Boolean, default: undefined },
+    locale: String,
+    format: {
+      type: null as unknown as PropType<
+        '' | 'decimal' | 'currency' | 'percent' | 'unit'
+      >,
+    },
+    currency: String,
+    currencyDisplay: {
+      type: null as unknown as PropType<
+        'symbol' | 'code' | 'name' | 'narrowSymbol'
+      >,
+    },
+    unit: String,
+    unitDisplay: {
+      type: null as unknown as PropType<'short' | 'long' | 'narrow'>,
+    },
+    notation: {
+      type: null as unknown as PropType<
+        '' | 'standard' | 'compact' | 'scientific'
+      >,
+    },
+    numberingSystem: String,
+    prefix: String,
+    suffix: String,
+    parser: {
+      type: null as unknown as PropType<
+        ((text: string) => number | null) | undefined
+      >,
+    },
+    formatter: {
+      type: null as unknown as PropType<
+        ((value: number) => string) | undefined
+      >,
+    },
+    filterKeys: { type: Boolean, default: undefined },
+    liveUpdate: { type: Boolean, default: undefined },
+    debounce: Number,
+    selectOnFocus: { type: Boolean, default: undefined },
+    shortcuts: { type: Boolean, default: undefined },
+    inputMode: String,
+    enterKeyHint: String,
+    placeholder: String,
+    required: { type: Boolean, default: undefined },
+    validators: {
+      type: null as unknown as PropType<
+        ((value: number | null) => string | null)[] | undefined
+      >,
+    },
+    warnAbove: { type: null as unknown as PropType<number | undefined> },
+    warnBelow: { type: null as unknown as PropType<number | undefined> },
+    hint: String,
+    error: String,
+    messages: {
+      type: null as unknown as PropType<Record<string, string> | undefined>,
+    },
+    size: { type: null as unknown as PropType<'sm' | 'md' | 'lg'> },
+    align: { type: null as unknown as PropType<'start' | 'center' | 'end'> },
+    tabularNums: { type: Boolean, default: undefined },
+    dirty: { type: Boolean, default: undefined },
+    touched: { type: Boolean, default: undefined },
+    invalid: { type: Boolean, default: undefined },
+    warning: { type: Boolean, default: undefined },
   },
   emits: {
     change: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
@@ -63,6 +179,61 @@ export const WarNumericTextBox = defineComponent({
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.readonly !== undefined) node.readonly = props.readonly;
         if (props.plaintext !== undefined) node.plaintext = props.plaintext;
+        if (props.clamp !== undefined) node.clamp = props.clamp;
+        if (props.allowNegative !== undefined)
+          node.allowNegative = props.allowNegative;
+        if (props.decimals !== undefined) node.decimals = props.decimals;
+        if (props.roundingMode !== undefined)
+          node.roundingMode = props.roundingMode;
+        if (props.allowedValues !== undefined)
+          node.allowedValues = props.allowedValues;
+        if (props.defaultValue !== undefined)
+          node.defaultValue = props.defaultValue;
+        if (props.wheel !== undefined) node.wheel = props.wheel;
+        if (props.showSpinners !== undefined)
+          node.showSpinners = props.showSpinners;
+        if (props.clearable !== undefined) node.clearable = props.clearable;
+        if (props.locale !== undefined) node.locale = props.locale;
+        if (props.format !== undefined) node.format = props.format;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.currencyDisplay !== undefined)
+          node.currencyDisplay = props.currencyDisplay;
+        if (props.unit !== undefined) node.unit = props.unit;
+        if (props.unitDisplay !== undefined)
+          node.unitDisplay = props.unitDisplay;
+        if (props.notation !== undefined) node.notation = props.notation;
+        if (props.numberingSystem !== undefined)
+          node.numberingSystem = props.numberingSystem;
+        if (props.prefix !== undefined) node.prefix = props.prefix;
+        if (props.suffix !== undefined) node.suffix = props.suffix;
+        if (props.parser !== undefined) node.parser = props.parser;
+        if (props.formatter !== undefined) node.formatter = props.formatter;
+        if (props.filterKeys !== undefined) node.filterKeys = props.filterKeys;
+        if (props.liveUpdate !== undefined) node.liveUpdate = props.liveUpdate;
+        if (props.debounce !== undefined) node.debounce = props.debounce;
+        if (props.selectOnFocus !== undefined)
+          node.selectOnFocus = props.selectOnFocus;
+        if (props.shortcuts !== undefined) node.shortcuts = props.shortcuts;
+        if (props.inputMode !== undefined) node.inputMode = props.inputMode;
+        if (props.enterKeyHint !== undefined)
+          node.enterKeyHint = props.enterKeyHint;
+        if (props.placeholder !== undefined)
+          node.placeholder = props.placeholder;
+        if (props.required !== undefined) node.required = props.required;
+        if (props.validators !== undefined) node.validators = props.validators;
+        if (props.warnAbove !== undefined) node.warnAbove = props.warnAbove;
+        if (props.warnBelow !== undefined) node.warnBelow = props.warnBelow;
+        if (props.hint !== undefined) node.hint = props.hint;
+        if (props.error !== undefined) node.error = props.error;
+        if (props.messages !== undefined) node.messages = props.messages;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.align !== undefined) node.align = props.align;
+        if (props.tabularNums !== undefined)
+          node.tabularNums = props.tabularNums;
+        if (props.dirty !== undefined) node.dirty = props.dirty;
+        if (props.touched !== undefined) node.touched = props.touched;
+        if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.warning !== undefined) node.warning = props.warning;
       },
       { flush: 'post' },
     );
