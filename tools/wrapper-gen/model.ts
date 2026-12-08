@@ -41,6 +41,11 @@ export interface ElementModel {
   eventMap?: string;
 }
 
+/** Elements that extend another one also expose its public types. */
+const baseClasses: Record<string, string> = {
+  WarMaskedInput: 'WarTextBox',
+};
+
 /** Imports public component event/property types in generated wrappers. */
 export function publicTypeImport(element: ElementModel): string {
   const source = [
@@ -48,7 +53,11 @@ export function publicTypeImport(element: ElementModel): string {
     ...element.events.map(({ type }) => type),
   ].join(' ');
   const prefix = element.name;
-  const componentTypePattern = new RegExp(`\\b${prefix}[A-Za-z0-9_]+\\b`, 'g');
+  const prefixes = [prefix, baseClasses[prefix]].filter(Boolean).join('|');
+  const componentTypePattern = new RegExp(
+    `\\b(?:${prefixes})[A-Za-z0-9_]+\\b`,
+    'g',
+  );
   const componentTypes = [...new Set(source.match(componentTypePattern) ?? [])]
     // `nativeTypeImport` already brings the event map of native-typed elements.
     .filter((name) => name !== `${prefix}Props` && name !== element.eventMap)
