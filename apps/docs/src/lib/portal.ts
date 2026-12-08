@@ -1,6 +1,7 @@
 import catalogData from '../data/catalog.json';
 import wargridData from '../data/wargrid.json';
 import { examples } from './examples.js';
+import { progressByName } from './progress.js';
 
 export const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 export const href = (path: string): string => `${base}${path}`;
@@ -75,9 +76,8 @@ export const featureStatus = (id: string): Status =>
   shippedGrid.has(id) ? 'shipped' : 'planned';
 
 export function componentStatus(name: string): Status {
-  const count = examplesByComponent.get(slugOf(name))?.length ?? 0;
-  if (!count) return 'planned';
-  return name === 'WarButton' ? 'available' : 'progress';
+  // Same numbers as the README table (scripts/progress.mjs): see lib/progress.ts.
+  return progressByName.get(name)?.status ?? 'planned';
 }
 
 export const STATUS_LABEL: Record<Status, string> = {

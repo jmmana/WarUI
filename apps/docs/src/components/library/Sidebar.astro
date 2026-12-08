@@ -1,0 +1,33 @@
+---
+import { componentPath, href } from '../../lib/portal.js';
+import { sectionsOf } from '../../lib/library.js';
+import { progress } from '../../lib/progress.js';
+
+const sections = sectionsOf(progress);
+---
+<nav class="lib-side" aria-label="Library">
+  <a class="lib-brand" href={href('/')}>
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" class="lib-logo" /><path d="M6 9l3.2 11L14 11.5 18.8 20 22 9" class="lib-logo-mark" /></svg>
+    WarUI
+  </a>
+  <button type="button" class="lib-find" data-find aria-keyshortcuts="Meta+K Control+K">Search <kbd>⌘K</kbd></button>
+  <ul>
+    <li><a href="#main" aria-current="page">Overview</a></li>
+    {sections.map((section) => (
+      <li><a href={`#${section.id}`}>{section.title} <span class="lib-n">{section.items.length}</span></a></li>
+    ))}
+    <li><a href={componentPath('grid')}>WarGrid Extension</a></li>
+  </ul>
+  <ul class="lib-foot">
+    <li><a href="https://github.com/jmmana/warui#readme">Documentation</a></li>
+    <li><a href="https://github.com/jmmana/warui">GitHub Repo</a></li>
+  </ul>
+  <label class="lib-theme">Theme
+    <select data-preference="theme">
+      <option value="system">System</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+      <option value="high-contrast">High contrast</option>
+    </select>
+  </label>
+</nav>
