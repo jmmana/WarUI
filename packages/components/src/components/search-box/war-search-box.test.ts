@@ -76,3 +76,19 @@ it('SEAR-A08-F02 styles only through theme tokens', () => {
   expect(css).toContain('var(--war-color-surface');
   expect(css).toContain('var(--war-color-border');
 });
+
+it('puts the query in the war-input and war-search detail', async () => {
+  const { field, input, changed } = await mount();
+  const searched = vi.fn();
+  field.addEventListener('war-search', searched);
+  input.value = 'abc';
+  input.dispatchEvent(new InputEvent('input'));
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  field.clear();
+  expect(
+    changed.mock.calls.map(([event]) => (event as CustomEvent<unknown>).detail),
+  ).toEqual([{ value: 'abc' }, { value: '' }]);
+  expect((searched.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({
+    value: 'abc',
+  });
+});
