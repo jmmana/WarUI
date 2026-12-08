@@ -21,6 +21,15 @@ export abstract class SelectRender extends SelectInput {
   abstract cancel(): void;
   abstract done(): void;
 
+  /** Escape also closes from the header and footer controls. */
+  private readonly onPanelKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || !this.shown) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.hide('escape');
+    this.focusTrigger();
+  };
+
   protected renderLabel(item: Item) {
     const ranges =
       this.searching && !this.noHighlight
@@ -105,12 +114,13 @@ export abstract class SelectRender extends SelectInput {
       ?data-disabled=${item.disabled || full}
       ?data-active=${index === this.active}
       ?data-create=${item.value === CREATE}
+      data-action=${item.action ?? nothing}
       @pointermove=${() => !item.disabled && (this.active = index)}
       @mousedown=${(event: Event) => event.preventDefault()}
       @click=${(event: MouseEvent) => this.choose(index, 'pointer', event)}
     >
       ${
-        check && item.value !== CREATE
+        check && item.value !== CREATE && !item.action
           ? html`<span class="check" aria-hidden="true"
               >${selected ? '✓' : ''}</span
             >`
@@ -141,7 +151,7 @@ export abstract class SelectRender extends SelectInput {
   }
 
   private renderRowActions(item: Item) {
-    if (item.value === CREATE) return nothing;
+    if (item.value === CREATE || item.action) return nothing;
     const pinned = this.pinnedValues.some((v) => this.equal(v, item.value));
     return [
       this.allowPinning
@@ -384,6 +394,26 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
     </button>`;
   }
 
+  protected renderHeaderArea(): unknown {
+    return html`<slot name="header"></slot>`;
+  }
+
+  protected renderFooterArea(): unknown {
+    return html`<slot name="footer"></slot>`;
+  }
+
+  protected renderCommitBar(): unknown {
+    return nothing;
+  }
+
+  protected renderPendingMark(): unknown {
+    return nothing;
+  }
+
+  protected get listDescription(): string {
+    return '';
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   protected onListScroll(_list: HTMLElement): void {}
 
@@ -459,6 +489,7 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
                       >${this.renderSelected(selected, value)}</span
                     >`
             }
+            ${this.renderPendingMark()}
             <span aria-hidden="true">${busy ? '…' : '▾'}</span>
           </button>
           ${
@@ -477,13 +508,14 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
         </div>
         <div
           part="panel"
+          @keydown=${this.onPanelKeydown}
           data-align=${this.placement.endsWith('end') ? 'end' : 'start'}
           data-width=${this.panelWidth}
           data-mode=${this.presentation}
           style="--war-select-offset: ${this.panelOffset}px"
           ?hidden=${!this.shown}
         >
-          <slot name="header"></slot>
+          ${this.renderHeaderArea()}
           ${
             this.searching
               ? html`<input
@@ -562,6 +594,7 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
             tabindex="-1"
             id="${this.uid}-listbox"
             aria-label=${name || nothing}
+            aria-description=${this.listDescription || nothing}
             aria-busy=${busy ? 'true' : nothing}
             aria-multiselectable=${this.multiple ? 'true' : nothing}
             ?hidden=${!this.shown}
@@ -574,19 +607,7 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
             ${this.renderList()}
           </div>
           ${this.renderUnavailable()} ${this.renderInspector()}
-          <slot name="footer"></slot>
-          ${
-            this.multiple && this.confirmSelection
-              ? html`<div part="footer">
-                  <button type="button" @click=${() => this.cancel()}>
-                    ${this.text('cancel')}
-                  </button>
-                  <button type="button" @click=${() => this.done()}>
-                    ${this.text('done')}
-                  </button>
-                </div>`
-              : nothing
-          }
+          ${this.renderFooterArea()} ${this.renderCommitBar()}
         </div>
       </div>
       <div part="hint" id="${this.uid}-hint" ?hidden=${!this.hint}>

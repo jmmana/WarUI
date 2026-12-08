@@ -6,6 +6,7 @@ import { WarElement } from '../../base/war-element.js';
 import { type WarSelectLoader } from './select-loader.js';
 import { type Item, type WarSelectAccessor } from './select-model.js';
 import { type WarSelectMessageOverrides } from './select-messages.js';
+import { selectActionStyles } from './select-action-styles.js';
 import { selectMultiStyles } from './select-multi-styles.js';
 import { type WarSelectFilter } from './select-search.js';
 import { selectStyles } from './select-styles.js';
@@ -153,6 +154,7 @@ export abstract class SelectElement extends WarElement {
     forcedColors,
     selectStyles,
     selectMultiStyles,
+    selectActionStyles,
   ];
 
   /** Strings, numbers, option objects, or `{ label, options }` groups. */

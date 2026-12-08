@@ -6,6 +6,8 @@ export interface WarSelectChangeDetail {
   previousOption: unknown;
   reason: 'select' | 'reset' | 'clear' | 'deselect' | 'api' | 'reorder';
   source: 'pointer' | 'keyboard' | 'programmatic';
+  /** The bulk action that made the change, or `option`. */
+  action?: 'option' | 'selectAll' | 'clearAll' | 'apply';
   /** Values added by a multiple selection change. */
   added?: unknown[];
   /** Values removed by a multiple selection change. */

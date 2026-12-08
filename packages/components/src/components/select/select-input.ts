@@ -1,3 +1,4 @@
+import type { Item } from './select-model.js';
 import { add } from './select-multi.js';
 
 import { CREATE } from './select-types.js';
@@ -13,6 +14,7 @@ export abstract class SelectInput extends SelectPopup {
     const item = this.view[index];
     if (!item || this.locked) return;
     if (item.disabled) return this.reject(item);
+    if (item.action) return this.runAction(item);
     if (item.value === CREATE) return this.createFrom(this.typedQuery, source);
     if (this.multiple) return this.chooseMany(index, source, event);
     const again = this.isSame(item.value, this.getValue());
@@ -82,6 +84,7 @@ export abstract class SelectInput extends SelectPopup {
       return;
     }
     if (key === 'Tab') {
+      if (this.tabIntoPanel(event)) return;
       if (inSearch) this.focusTrigger();
       this.hide('tab');
       return;
@@ -133,7 +136,7 @@ export abstract class SelectInput extends SelectPopup {
       const from = this.view[this.active];
       this.active = this.next(this.active, key === 'ArrowDown' ? 1 : -1);
       const values = [from, this.view[this.active]]
-        .filter((item) => item && item.value !== CREATE)
+        .filter((item) => item && this.isOption(item))
         .map((item) => item!.value);
       this.pick(
         add(this.working, values, this.maxSelected, this.equal),
@@ -142,6 +145,13 @@ export abstract class SelectInput extends SelectPopup {
       );
       return true;
     }
+    return false;
+  }
+
+  protected abstract runAction(item: Item): void;
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected tabIntoPanel(_event: KeyboardEvent): boolean {
     return false;
   }
 
