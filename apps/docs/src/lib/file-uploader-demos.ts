@@ -1,3 +1,6 @@
+import { demosMedia } from './file-uploader-demos-a05.js';
+import { demosA10 } from './file-uploader-demos-a10.js';
+import { demosA11 } from './file-uploader-demos-a11.js';
 import type { Demo } from './file-uploader-example.js';
 import { demosA01 } from './file-uploader-demos-a01.js';
 import { demosA03 } from './file-uploader-demos-a03.js';
@@ -12,4 +15,12 @@ export const demos: Record<string, Demo> = {
   ...demosA01,
   ...demosA02,
   ...demosA03,
+  ...demosA04,
+  ...demosA06,
+  ...demosA07,
+  ...demosA08,
+  ...demosA09,
+  ...demosMedia,
+  ...demosA10,
+  ...demosA11,
 };

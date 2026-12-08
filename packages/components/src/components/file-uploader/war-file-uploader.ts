@@ -50,6 +50,39 @@ import {
   withToken,
   type MappedResult,
 } from './server.js';
+import {
+  processFile,
+  readMetadata,
+  renderImage,
+  type WarFileUploaderImageOps,
+  type WarFileUploaderImageRenderer,
+  type WarFileUploaderMetadata,
+  type WarFileUploaderProcessing,
+} from './processing.js';
+import {
+  grabFrame,
+  openStream,
+  record,
+  stopStream,
+  type WarFileUploaderCaptureKind,
+  type WarFileUploaderMediaDevices,
+} from './capture.js';
+import {
+  captureBody,
+  EDIT_DEFAULTS,
+  editOps,
+  editorBody,
+  mediaKind,
+  viewBody,
+  type WarFileUploaderDialog,
+} from './dialogs.js';
+import {
+  BACKGROUND_PREFIX,
+  defaultRegistration,
+  follow,
+  takeStoredResults,
+  type WarFileUploaderBackgroundRegistration,
+} from './background.js';
 
 /** One row of the file list. The application owns the upload and updates it. */
 export interface WarFileUploaderItem {
@@ -106,6 +139,24 @@ export interface WarFileUploaderReject {
 export type WarFileUploaderTransport = Transport;
 export type WarFileUploaderRequest = UploadRequest;
 export type WarFileUploaderResult = MappedResult;
+
+/** Counts and support flags; no names and no content. */
+export interface WarFileUploaderDiagnostics {
+  rows: number;
+  byStatus: Record<string, number>;
+  activeUploads: number;
+  objectUrls: number;
+  errors: { source: string; message: string }[];
+  support: Record<string, boolean>;
+}
+
+const CAPTURE_KEYS = {
+  photo: 'filePhoto',
+  video: 'fileVideo',
+  audio: 'fileAudio',
+  screenshot: 'fileScreenshot',
+  screen: 'fileScreen',
+} as const;
 
 let nextId = 0;
 
@@ -254,6 +305,22 @@ export class WarFileUploader extends WarElement {
     usedBytes: { type: Number },
     announce: { type: Boolean },
     announceLevel: { attribute: 'announce-level' },
+    previews: { type: Boolean },
+    editable: { type: Boolean },
+    processing: { attribute: false },
+    imageRenderer: { attribute: false },
+    maxReadSize: { type: Number },
+    captureModes: { attribute: false },
+    mediaDevices: { attribute: false },
+    maxRecordingTime: { type: Number },
+    background: { type: Boolean },
+    backgroundRegistration: { attribute: false },
+    virtualRows: { type: Number },
+    rowHeight: { type: Number },
+    now: { attribute: false },
+    generateId: { attribute: false },
+    dialog: { state: true },
+    scrolled: { state: true },
     announcement: { state: true },
     rejected: { state: true },
     dragging: { state: true },
@@ -410,6 +477,36 @@ export class WarFileUploader extends WarElement {
   /** Bytes the user may store in total; 0 means no limit. */
   declare quota: number;
   declare usedBytes: number;
+  /** Shows thumbnails, type icons and a preview button. */
+  declare previews: boolean;
+  /** Adds an edit button to images: crop, rotate and adjust. */
+  declare editable: boolean;
+  /** Changes made to every accepted file before it is sent. */
+  declare processing: WarFileUploaderProcessing | undefined;
+  /** Replaces the canvas drawing, e.g. in tests. */
+  declare imageRenderer: WarFileUploaderImageRenderer | undefined;
+  /** Files larger than this are never read into memory; 0 means no limit. */
+  declare maxReadSize: number;
+  /** Capture buttons to offer. */
+  declare captureModes: WarFileUploaderCaptureKind[];
+  /** Replaces `navigator.mediaDevices`. */
+  declare mediaDevices: WarFileUploaderMediaDevices | undefined;
+  /** Longest recording in milliseconds; 0 means no limit. */
+  declare maxRecordingTime: number;
+  /** Hands uploads to Background Fetch when a service worker allows it. */
+  declare background: boolean;
+  declare backgroundRegistration: () => Promise<
+    WarFileUploaderBackgroundRegistration | undefined
+  >;
+  /** Renders only this many rows of a long list; 0 renders all. */
+  declare virtualRows: number;
+  /** Height of one virtual row in pixels. */
+  declare rowHeight: number;
+  /** Clock used for names and speed limits. */
+  declare now: () => number;
+  declare generateId: (() => string) | undefined;
+  declare private dialog: WarFileUploaderDialog | undefined;
+  declare private scrolled: number;
   declare announce: boolean;
   declare announceLevel: 'all' | 'errors';
   declare private announcement: string;
@@ -565,6 +662,22 @@ export class WarFileUploader extends WarElement {
     this.route = undefined;
     this.quota = 0;
     this.usedBytes = 0;
+    this.previews = false;
+    this.editable = false;
+    this.processing = undefined;
+    this.imageRenderer = undefined;
+    this.maxReadSize = 0;
+    this.captureModes = [];
+    this.mediaDevices = undefined;
+    this.maxRecordingTime = 0;
+    this.background = false;
+    this.backgroundRegistration = defaultRegistration;
+    this.virtualRows = 0;
+    this.rowHeight = 40;
+    this.now = () => Date.now();
+    this.generateId = undefined;
+    this.dialog = undefined;
+    this.scrolled = 0;
     this.announce = false;
     this.announceLevel = 'all';
     this.announcement = '';
@@ -583,7 +696,7 @@ export class WarFileUploader extends WarElement {
           ? f
           : renameFile(
               f,
-              `pasted-${String(Date.now())}-${String(i + 1)}.${f.type.split('/')[1] ?? 'bin'}`,
+              `pasted-${String(this.now())}-${String(i + 1)}.${f.type.split('/')[1] ?? 'bin'}`,
             ),
       );
       if (files.length === 0) return;
@@ -618,7 +731,305 @@ export class WarFileUploader extends WarElement {
       doc.removeEventListener('dragover', over);
       doc.removeEventListener('dragleave', leave);
       doc.removeEventListener('drop', drop);
+      // A move reconnects at once; only a real removal releases resources.
+      queueMicrotask(() => {
+        if (!this.isConnected) this.release();
+      });
     });
+  }
+
+  private readonly objectUrls = new Map<Blob, string>();
+  private readonly errors: { source: string; message: string }[] = [];
+  private recorder: { stop(): void } | undefined;
+  private captureTicket = 0;
+  private returnFocus: HTMLElement | null = null;
+
+  private urlFor(file: Blob): string {
+    if (!this.isConnected) return '';
+    let url = this.objectUrls.get(file);
+    if (!url) {
+      url = URL.createObjectURL(file);
+      this.objectUrls.set(file, url);
+    }
+    return url;
+  }
+
+  /** Frees object URLs that no row needs any more. */
+  private pruneUrls(): void {
+    const used = new Set<Blob>(
+      this.items.flatMap((i) => (i.file ? [i.file] : [])),
+    );
+    for (const [blob, url] of this.objectUrls)
+      if (!used.has(blob)) {
+        URL.revokeObjectURL(url);
+        this.objectUrls.delete(blob);
+      }
+  }
+
+  /** Aborts uploads, stops devices and clears timers and object URLs. */
+  release(): void {
+    this.closeDialog();
+    for (const [id, run] of this.runs) {
+      run.stop = 'pause';
+      run.ctrl.abort();
+      this.runs.delete(id);
+      this.updateItem(id, { status: 'paused' });
+    }
+    for (const timer of this.undoTimers.values()) clearTimeout(timer);
+    this.undoTimers.clear();
+    for (const url of this.objectUrls.values()) URL.revokeObjectURL(url);
+    this.objectUrls.clear();
+  }
+
+  /** Runs host code so that its mistakes stay inside one row. */
+  private report(source: string, error: unknown): string {
+    const message = error instanceof Error ? error.message : String(error);
+    this.errors.push({ source, message });
+    if (this.errors.length > 20) this.errors.shift();
+    this.emit('error', { source, message });
+    return message;
+  }
+
+  /** Local snapshot for bug reports. Nothing is sent anywhere. */
+  getDiagnostics(): WarFileUploaderDiagnostics {
+    const byStatus: Record<string, number> = {};
+    for (const i of this.items)
+      byStatus[i.status] = (byStatus[i.status] ?? 0) + 1;
+    const g = globalThis as Record<string, unknown>;
+    return {
+      rows: this.items.length,
+      byStatus,
+      activeUploads: this.runs.size,
+      objectUrls: this.objectUrls.size,
+      errors: [...this.errors],
+      support: {
+        worker: typeof g.Worker === 'function',
+        offscreenCanvas: typeof g.OffscreenCanvas === 'function',
+        compression: typeof g.CompressionStream === 'function',
+        mediaRecorder: typeof g.MediaRecorder === 'function',
+        formAssociated: this.internals !== undefined,
+      },
+    };
+  }
+
+  /** Resolves when no row is being checked or uploaded. */
+  async whenIdle(): Promise<void> {
+    while (
+      this.runs.size > 0 ||
+      this.items.some(
+        (i) => i.status === 'checking' || i.status === 'uploading',
+      )
+    )
+      await new Promise((r) => setTimeout(r, 10));
+    await this.updateComplete;
+  }
+
+  /** Adds a long list in slices and lets the page paint between them. */
+  async addInBatches(files: readonly File[], size = 50): Promise<void> {
+    const scheduler = (
+      globalThis as { scheduler?: { yield?(): Promise<void> } }
+    ).scheduler;
+    for (let at = 0; at < files.length; at += Math.max(1, size)) {
+      this.addFiles(files.slice(at, at + Math.max(1, size)));
+      this.emit('batch', {
+        added: Math.min(at + size, files.length),
+        total: files.length,
+      });
+      if (scheduler?.yield) await scheduler.yield();
+      else await new Promise((r) => setTimeout(r, 0));
+    }
+  }
+
+  private readable(file: Blob): boolean {
+    return this.maxReadSize <= 0 || file.size <= this.maxReadSize;
+  }
+
+  /** EXIF and text blocks of one row. */
+  async metadataOf(id: string): Promise<WarFileUploaderMetadata | undefined> {
+    const file = this.items.find((i) => i.id === id)?.file;
+    return file && this.readable(file) ? readMetadata(file) : undefined;
+  }
+
+  private async open(next: WarFileUploaderDialog): Promise<void> {
+    if (!this.dialog)
+      this.returnFocus =
+        (this.shadowRoot?.activeElement as HTMLElement | null) ?? null;
+    this.dialog = next;
+    await this.updateComplete;
+    const el = this.shadowRoot?.querySelector('dialog');
+    if (!el || el.open) return;
+    if (typeof el.showModal === 'function') el.showModal();
+    else el.setAttribute('open', '');
+    el.querySelector<HTMLElement>('[data-action="close"]')?.focus();
+  }
+
+  /** Closes the preview, editor or capture dialog. */
+  closeDialog(): void {
+    const dialog = this.dialog;
+    if (!dialog) return;
+    this.captureTicket += 1;
+    if (dialog.type === 'capture') {
+      this.recorder?.stop();
+      this.recorder = undefined;
+      stopStream(dialog.stream);
+      if (dialog.url) URL.revokeObjectURL(dialog.url);
+    }
+    this.dialog = undefined;
+    const back = this.returnFocus;
+    void this.updateComplete.then(() => {
+      if (back?.isConnected) back.focus();
+      else this.focus();
+    });
+  }
+
+  /** Opens the viewer on one row. */
+  async preview(id: string): Promise<void> {
+    const item = this.items.find((i) => i.id === id);
+    if (!item) return;
+    await this.open({ type: 'view', id, zoom: false });
+    const file = item.file;
+    if (file && mediaKind(file.type, file.name) === 'text') {
+      const text = await file.slice(0, 20_000).text();
+      if (this.dialog?.type === 'view' && this.dialog.id === id)
+        this.dialog = { ...this.dialog, text };
+    }
+  }
+
+  private step(delta: number): void {
+    const rows = this.items.filter((i) => !i.hidden && (i.file ?? i.url));
+    const dialog = this.dialog;
+    if (dialog?.type !== 'view' || rows.length === 0) return;
+    const at = rows.findIndex((i) => i.id === dialog.id);
+    const next = rows[(at + delta + rows.length) % rows.length];
+    if (next) void this.preview(next.id);
+  }
+
+  /** Opens the crop, rotate and adjust editor on an image row. */
+  edit(id: string): void {
+    const file = this.items.find((i) => i.id === id)?.file;
+    if (!file?.type.startsWith('image/') || !this.readable(file)) return;
+    void this.open({
+      type: 'edit',
+      id,
+      ops: { ...EDIT_DEFAULTS },
+      busy: false,
+    });
+  }
+
+  /** Draws an image row again with `ops` and replaces its file. */
+  async applyImageOps(id: string, ops: WarFileUploaderImageOps): Promise<void> {
+    const file = this.items.find((i) => i.id === id)?.file;
+    if (!file) return;
+    try {
+      const blob = await (this.imageRenderer ?? renderImage)(file, ops);
+      if (this.items.find((i) => i.id === id)?.file !== file) return;
+      const next = new File([blob], file.name, {
+        type: blob.type || file.type,
+      });
+      this.replace(id, next);
+      this.announcement = this.t('fileApplied', { name: file.name });
+      this.pump();
+    } catch (error) {
+      this.report('edit', error);
+    }
+  }
+
+  /** Asks for the device and opens the capture dialog. */
+  async openCapture(kind: WarFileUploaderCaptureKind): Promise<void> {
+    if (this.disabled) return;
+    if (this.dialog) this.closeDialog();
+    const ticket = ++this.captureTicket;
+    await this.open({ type: 'capture', kind, phase: 'asking' });
+    try {
+      const stream = await openStream(
+        kind,
+        this.mediaDevices ?? globalThis.navigator?.mediaDevices,
+      );
+      if (ticket !== this.captureTicket) return stopStream(stream);
+      await this.open({ type: 'capture', kind, phase: 'live', stream });
+    } catch (error) {
+      if (ticket !== this.captureTicket) return;
+      this.report('capture', error);
+      // Phones without getUserMedia still have the camera picker.
+      await this.open({ type: 'capture', kind, phase: 'denied' });
+    }
+  }
+
+  private async captureAction(
+    action: 'shot' | 'record' | 'stop' | 'retake' | 'use',
+  ): Promise<void> {
+    const state = this.dialog;
+    if (state?.type !== 'capture') return;
+    const { kind, stream } = state;
+    const review = (file: File): void => {
+      if (this.dialog?.type !== 'capture') return;
+      stopStream(stream);
+      this.dialog = {
+        type: 'capture',
+        kind,
+        phase: 'review',
+        file,
+        url: URL.createObjectURL(file),
+      };
+    };
+    try {
+      if (action === 'shot') {
+        const video = this.shadowRoot?.querySelector('video');
+        if (video && (kind === 'photo' || kind === 'screenshot'))
+          review(await grabFrame(video, kind, this.now()));
+      } else if (action === 'record' && stream) {
+        const session = record(stream, kind, this.maxRecordingTime, this.now());
+        this.recorder = session;
+        this.dialog = { ...state, phase: 'recording' };
+        const ticket = this.captureTicket;
+        void session.file.then((file) => {
+          if (ticket === this.captureTicket) review(file);
+        });
+      } else if (action === 'stop') this.recorder?.stop();
+      else if (action === 'retake') await this.openCapture(kind);
+      else if (action === 'use' && state.file) {
+        const file = state.file;
+        this.closeDialog();
+        this.addFiles([file]);
+      }
+    } catch (error) {
+      this.report('capture', error);
+    }
+  }
+
+  /** Reads the results of uploads that finished while the page was away. */
+  async restoreBackground(): Promise<void> {
+    const registration = await this.backgroundRegistration();
+    const manager = registration?.backgroundFetch;
+    if (!manager) return;
+    for (const done of await takeStoredResults()) {
+      if (!done.id.startsWith(BACKGROUND_PREFIX)) continue;
+      this.backgroundRow(done.id, done.result);
+    }
+    for (const key of await manager.getIds()) {
+      const transfer = await manager.get(key);
+      if (!transfer || !key.startsWith(BACKGROUND_PREFIX)) continue;
+      const id = this.backgroundRow(key, '');
+      void follow(transfer, (progress) => {
+        this.updateItem(id, { progress });
+      }).then((result) => {
+        this.backgroundRow(key, result);
+      });
+    }
+  }
+
+  private backgroundRow(
+    key: string,
+    result: '' | 'success' | 'failure',
+  ): string {
+    const [, id = '', ...rest] = key.split(':');
+    const status =
+      result === 'success' ? 'done' : result ? 'error' : 'uploading';
+    if (this.items.some((i) => i.id === id)) this.updateItem(id, { status });
+    else
+      this.items = [...this.items, { id, name: rest.join(':') || id, status }];
+    if (result) this.emit('background-result', { id, result });
+    return id;
   }
 
   get validity(): ValidityState | undefined {
@@ -710,6 +1121,17 @@ export class WarFileUploader extends WarElement {
       this.emit('consentchange', { consent: this.consent });
       this.pump();
     }
+    if (changed.has('items')) this.pruneUrls();
+    const live =
+      this.shadowRoot?.querySelector<HTMLVideoElement>('video[data-live]');
+    const stream =
+      this.dialog?.type === 'capture' ? this.dialog.stream : undefined;
+    if (live && stream && live.srcObject !== stream)
+      try {
+        live.srcObject = stream;
+      } catch (error) {
+        this.report('capture', error);
+      }
     if (this.persistQueue && changed.has('items'))
       localStorage.setItem(this.persistQueue, serialize(this.items));
     if (changed.has('sortBy') && this.sortBy) this.sort();
@@ -722,6 +1144,10 @@ export class WarFileUploader extends WarElement {
         this.t('fileLost'),
       );
     if (this.initialFiles.length > 0) this.addFiles(this.initialFiles);
+    if (this.background)
+      void this.restoreBackground().catch((error: unknown) => {
+        this.report('background', error);
+      });
   }
 
   override focus(options?: FocusOptions): void {
@@ -845,10 +1271,40 @@ export class WarFileUploader extends WarElement {
     this.rejected = rejected;
     if (rejected.length > 0) this.emit('files-reject', { rejected });
     if (added.length === 0) return;
-    const checks = added.map((file) => this.asyncChecks(file));
+    const checks = added.map((file) => {
+      const check = this.asyncChecks(file);
+      const options = this.processing;
+      if (!options || !this.readable(file)) return check;
+      return (async () => {
+        const failure = await check;
+        if (failure) return failure;
+        // Rows exist by now: `check` is awaited after they are added.
+        await Promise.resolve();
+        try {
+          const out = await processFile(file, options, this.imageRenderer);
+          const row = this.items.find((i) => i.file === file);
+          if (row && out !== file) {
+            this.updateItem(row.id, {
+              file: out,
+              name: out.name,
+              size: out.size,
+            });
+            this.emit('file-processed', {
+              id: row.id,
+              before: file.size,
+              after: out.size,
+            });
+          }
+        } catch (error) {
+          // The original file is still good to send.
+          this.report('processing', error);
+        }
+        return undefined;
+      })();
+    });
     const items: WarFileUploaderItem[] = added.map((file, i) => {
       const item: WarFileUploaderItem = {
-        id: `${this.uid}-${++nextId}`,
+        id: this.generateId?.() ?? `${this.uid}-${++nextId}`,
         name: file.name,
         size: file.size,
         file,
@@ -866,6 +1322,9 @@ export class WarFileUploader extends WarElement {
       const check = checks[i];
       if (!check) return;
       void check.then((failure) => {
+        // The row may have been removed while it was being checked.
+        const row = this.items.find((x) => x.id === item.id);
+        if (!row) return;
         if (failure) {
           this.items = this.items.filter((x) => x.id !== item.id);
           const entry = { file: added[i] as File, ...failure };
@@ -1025,7 +1484,7 @@ export class WarFileUploader extends WarElement {
       for (const [k, v] of Object.entries(first.meta ?? {}))
         fields[`meta.${k}`] = v;
       if (first.group) fields.group = first.group;
-      if (this.checksum) {
+      if (this.checksum && this.readable(file)) {
         const sum = await digest(file, this.checksum);
         fields.checksum = sum;
         fields.checksumAlgorithm = this.checksum;
@@ -1040,13 +1499,41 @@ export class WarFileUploader extends WarElement {
             method: this.method,
             headers: this.headers,
           };
+      const manager = this.background
+        ? (await this.backgroundRegistration())?.backgroundFetch
+        : undefined;
+      if (manager) {
+        const form = new FormData();
+        for (const [k, v] of Object.entries(fields)) form.append(k, v);
+        form.append('file', file, file.name);
+        const transfer = await manager.fetch(
+          `${BACKGROUND_PREFIX}${id}:${file.name}`,
+          [
+            new Request(new URL(target.url, this.ownerDocument.baseURI).href, {
+              method: target.method ?? this.method,
+              headers: target.headers ?? {},
+              body: form,
+            }),
+          ],
+          { title: file.name, uploadTotal: file.size },
+        );
+        ctrl.signal.addEventListener('abort', () => void transfer.abort());
+        this.emit('background-start', { id });
+        const outcome = await follow(transfer, (progress) => {
+          this.updateItem(id, { progress });
+        });
+        if (outcome === 'failure') throw new UploadError('Upload failed', 0);
+        this.updateItem(id, { status: 'done', progress: 100 });
+        this.emit('file-uploaded', { id, response: undefined });
+        return;
+      }
       const chunks = this.chunked
         ? planChunks(file.size, this.chunkSize)
         : planChunks(file.size, 0);
       let response: unknown;
       for (const chunk of chunks) {
         if (chunk.end <= offset && chunks.length > 1) continue;
-        const began = Date.now();
+        const began = this.now();
         const result = await sendWithRetry(
           transport,
           (signal, progress): UploadRequest => ({
@@ -1110,14 +1597,21 @@ export class WarFileUploader extends WarElement {
             Math.max(
               0,
               ((chunk.end - chunk.offset) / this.maxSpeed) * 1000 -
-                (Date.now() - began),
+                (this.now() - began),
             ),
             ctrl.signal,
           );
       }
+      if (this.runs.get(id) !== state) return;
       this.offsets.delete(id);
       if (this.resumable) localStorage.removeItem(key);
-      const result = mapResponse(response, this.responseMapper);
+      let result: MappedResult;
+      try {
+        result = mapResponse(response, this.responseMapper);
+      } catch (error) {
+        this.report('responseMapper', error);
+        result = mapResponse(response, undefined);
+      }
       this.updateItem(id, {
         status: 'done',
         progress: 100,
@@ -1133,6 +1627,7 @@ export class WarFileUploader extends WarElement {
       if (this.items.every((i) => i.status === 'done'))
         this.emit('complete', this.summaryData);
     } catch (error) {
+      if (this.runs.get(id) !== state) return;
       const stop = state.stop;
       if (stop === 'pause') this.updateItem(id, { status: 'paused' });
       else if (stop === 'offline') this.updateItem(id, { status: 'pending' });
@@ -1148,7 +1643,7 @@ export class WarFileUploader extends WarElement {
         this.emit('file-failed', { id, error: message });
       }
     } finally {
-      this.runs.delete(id);
+      if (this.runs.get(id) === state) this.runs.delete(id);
       this.pump();
     }
   }
@@ -1266,7 +1761,13 @@ export class WarFileUploader extends WarElement {
       );
     for (const validator of this.validators)
       steps.push(async () => {
-        const message = await validator(file);
+        let message: string | undefined;
+        try {
+          message = await validator(file);
+        } catch (error) {
+          this.report('validator', error);
+          return fail('custom', 'fileInvalid');
+        }
         return message === undefined
           ? undefined
           : { reason: 'custom' as const, message };
@@ -1274,7 +1775,10 @@ export class WarFileUploader extends WarElement {
     if (steps.length === 0) return undefined;
     return (async () => {
       for (const step of steps) {
-        const failure = await step();
+        const failure = await step().catch((error: unknown) => {
+          this.report('check', error);
+          return fail('custom', 'fileInvalid');
+        });
         if (failure) return failure;
       }
       return undefined;
@@ -1296,6 +1800,10 @@ export class WarFileUploader extends WarElement {
 
   /** Swaps the file of one row for a new file. */
   replace(id: string, file: File): void {
+    // The old request must not finish on behalf of the new file.
+    this.cancel(id);
+    this.runs.delete(id);
+    this.offsets.delete(id);
     this.items = this.items.map((item) =>
       item.id === id
         ? { ...item, name: file.name, size: file.size, file, status: 'pending' }
@@ -1467,7 +1975,13 @@ export class WarFileUploader extends WarElement {
       done: 'fileDone',
       error: 'fileError',
     }[item.status];
-    return html`<li part="item" tabindex="-1" data-status=${item.status}>
+    return html`<li
+      part="item"
+      tabindex="-1"
+      data-status=${item.status}
+      data-id=${item.id}
+      data-testid="war-file-row"
+    >
       ${
         this.selectable
           ? html`<input
@@ -1483,13 +1997,8 @@ export class WarFileUploader extends WarElement {
             />`
           : nothing
       }
-      ${
-        this.itemTemplate
-          ? this.itemTemplate(item)
-          : html`<span part="name" title=${item.name}
-              ><bdi>${this.displayName(item)}</bdi></span
-            >`
-      }
+      ${this.previews ? this.renderThumb(item) : nothing}
+      ${this.renderName(item)}
       ${
         item.size === undefined
           ? nothing
@@ -1559,6 +2068,7 @@ export class WarFileUploader extends WarElement {
           ? html`<button
               type="button"
               data-action="pause"
+              aria-label=${t('filePause')}
               @click=${() => {
                 this.pause(item.id);
               }}
@@ -1572,6 +2082,7 @@ export class WarFileUploader extends WarElement {
           ? html`<button
               type="button"
               data-action="resume"
+              aria-label=${t('fileResume')}
               @click=${() => {
                 this.resume(item.id);
               }}
@@ -1585,6 +2096,7 @@ export class WarFileUploader extends WarElement {
           ? html`<button
               type="button"
               data-action="cancel"
+              aria-label=${t('fileCancel')}
               @click=${() => {
                 this.cancel(item.id);
               }}
@@ -1608,6 +2120,33 @@ export class WarFileUploader extends WarElement {
             </button>`
           : nothing
       }
+      ${
+        this.previews && (item.file ?? item.url)
+          ? html`<button
+              type="button"
+              data-action="preview"
+              aria-label=${t('filePreview')}
+              @click=${() => void this.preview(item.id)}
+            >
+              🔍
+            </button>`
+          : nothing
+      }
+      ${
+        this.editable && item.file?.type.startsWith('image/')
+          ? html`<button
+              type="button"
+              data-action="edit"
+              aria-label=${t('fileEdit')}
+              ?disabled=${this.disabled}
+              @click=${() => {
+                this.edit(item.id);
+              }}
+            >
+              ✎
+            </button>`
+          : nothing
+      }
       <button
         type="button"
         data-action="remove"
@@ -1621,6 +2160,166 @@ export class WarFileUploader extends WarElement {
       </button>
     </li>`;
   }
+
+  private renderName(item: WarFileUploaderItem) {
+    if (this.itemTemplate)
+      try {
+        return this.itemTemplate(item);
+      } catch (error) {
+        queueMicrotask(() => this.report('itemTemplate', error));
+      }
+    return html`<span part="name" title=${item.name}
+      ><bdi>${this.displayName(item)}</bdi></span
+    >`;
+  }
+
+  private renderThumb(item: WarFileUploaderItem) {
+    const file = item.file;
+    const kind = mediaKind(file?.type ?? '', item.name);
+    if (kind === 'image' && (item.url || (file && this.readable(file))))
+      return html`<img
+        part="thumbnail"
+        src=${file ? this.urlFor(file) : item.url}
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />`;
+    const ext = item.name.includes('.') ? item.name.split('.').pop() : '';
+    return html`<span part="icon" data-kind=${kind} aria-hidden="true"
+      >${(ext || 'file').slice(0, 4).toUpperCase()}</span
+    >`;
+  }
+
+  private renderDialog() {
+    const dialog = this.dialog;
+    if (!dialog) return nothing;
+    const t = (key: string, params?: Record<string, string>) =>
+      this.t(key, params);
+    const item =
+      dialog.type === 'capture'
+        ? undefined
+        : this.items.find((i) => i.id === dialog.id);
+    if (dialog.type !== 'capture' && !item) return nothing;
+    const url = item?.file ? this.urlFor(item.file) : (item?.url ?? '');
+    const title =
+      dialog.type === 'capture'
+        ? t(CAPTURE_KEYS[dialog.kind])
+        : t(dialog.type === 'edit' ? 'fileEdit' : 'filePreview', {
+            name: item?.name ?? '',
+          });
+    const nav = (delta: number, key: string, mark: string) =>
+      html`<button
+        type="button"
+        data-action=${delta < 0 ? 'previous' : 'next'}
+        aria-label=${t(key)}
+        @click=${() => {
+          this.step(delta);
+        }}
+      >
+        ${mark}
+      </button>`;
+    return html`<dialog
+      part="dialog"
+      aria-modal="true"
+      aria-label=${title}
+      @cancel=${(e: Event) => {
+        e.preventDefault();
+        this.closeDialog();
+      }}
+      @keydown=${this.onDialogKey}
+    >
+      <header>
+        <strong>${title}</strong>
+        <button
+          type="button"
+          data-action="close"
+          aria-label=${t('fileClose')}
+          @click=${() => {
+            this.closeDialog();
+          }}
+        >
+          ×
+        </button>
+      </header>
+      ${
+        dialog.type === 'capture'
+          ? captureBody(t, dialog, (a) => void this.captureAction(a))
+          : dialog.type === 'view'
+            ? html`${viewBody(
+                  t,
+                  item?.name ?? '',
+                  item?.file?.type ?? '',
+                  url,
+                  dialog.text,
+                  dialog.zoom,
+                  () => {
+                    this.dialog = { ...dialog, zoom: !dialog.zoom };
+                  },
+                )}
+                <div class="tools">
+                  ${nav(-1, 'filePrevious', '‹')} ${nav(1, 'fileNext', '›')}
+                </div>`
+            : html`${editorBody(
+                  t,
+                  item?.name ?? '',
+                  url,
+                  dialog.ops,
+                  (patch) => {
+                    this.dialog = {
+                      ...dialog,
+                      ops: { ...dialog.ops, ...patch },
+                    };
+                  },
+                )}
+                <div class="tools">
+                  <button
+                    type="button"
+                    data-action="apply"
+                    ?disabled=${dialog.busy}
+                    @click=${() => {
+                      this.dialog = { ...dialog, busy: true };
+                      void this.applyImageOps(
+                        dialog.id,
+                        editOps(dialog.ops),
+                      ).then(() => {
+                        this.closeDialog();
+                      });
+                    }}
+                  >
+                    ${t('fileApply')}
+                  </button>
+                </div>`
+      }
+    </dialog>`;
+  }
+
+  private readonly onDialogKey = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeDialog();
+      return;
+    }
+    if (this.dialog?.type === 'view') {
+      if (event.key === 'ArrowRight') this.step(1);
+      if (event.key === 'ArrowLeft') this.step(-1);
+    }
+    if (event.key !== 'Tab') return;
+    const stops = Array.from(
+      (event.currentTarget as HTMLElement).querySelectorAll<HTMLElement>(
+        'button:not(:disabled), input, video[controls], audio, iframe, pre',
+      ),
+    );
+    const first = stops[0];
+    const last = stops[stops.length - 1];
+    const active = this.shadowRoot?.activeElement;
+    if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  };
 
   private renderQuota() {
     const q = quotaState(
@@ -1653,14 +2352,47 @@ export class WarFileUploader extends WarElement {
 
   private renderLists() {
     const visible = this.items.filter((i) => !i.hidden);
-    const list = (items: WarFileUploaderItem[]) =>
-      html`<ul aria-label=${this.t('fileList')} @keydown=${this.onListKey}>
+    const list = (all: WarFileUploaderItem[]) => {
+      const count = this.virtualRows;
+      const virtual = count > 0 && all.length > count;
+      const start = virtual
+        ? Math.max(
+            0,
+            Math.min(
+              all.length - count,
+              Math.floor(this.scrolled / this.rowHeight),
+            ),
+          )
+        : 0;
+      const items = virtual ? all.slice(start, start + count) : all;
+      const ul = html`<ul
+        aria-label=${this.t('fileList')}
+        @keydown=${this.onListKey}
+        style=${
+          virtual
+            ? `margin:0;padding-block:${String(start * this.rowHeight)}px ${String((all.length - start - items.length) * this.rowHeight)}px`
+            : nothing
+        }
+      >
         ${repeat(
           items,
           (item) => item.id,
           (item) => this.renderItem(item),
         )}
       </ul>`;
+      return virtual
+        ? html`<div
+            part="viewport"
+            style="overflow:auto;max-block-size:${count * this.rowHeight}px;--war-uploader-row-height:${this.rowHeight}px"
+            data-virtual
+            @scroll=${(e: Event) => {
+              this.scrolled = (e.target as HTMLElement).scrollTop;
+            }}
+          >
+            ${ul}
+          </div>`
+        : ul;
+    };
     if (this.groups.length === 0) return list(visible);
     return html`${this.groups.map(
       (g) =>
@@ -1719,7 +2451,24 @@ export class WarFileUploader extends WarElement {
         ?disabled=${this.disabled}
         @change=${this.onChange}
       />
-      ${this.quota > 0 ? this.renderQuota() : nothing}
+      ${
+        this.captureModes.length > 0
+          ? html`<div part="capture">
+              ${this.captureModes.map(
+                (kind) =>
+                  html`<button
+                    type="button"
+                    data-action="capture-${kind}"
+                    ?disabled=${this.disabled}
+                    @click=${() => void this.openCapture(kind)}
+                  >
+                    ${this.t(CAPTURE_KEYS[kind])}
+                  </button>`,
+              )}
+            </div>`
+          : nothing
+      }
+      ${this.renderDialog()} ${this.quota > 0 ? this.renderQuota() : nothing}
       ${
         this.requireConsent
           ? html`<label part="consent"
@@ -1736,7 +2485,7 @@ export class WarFileUploader extends WarElement {
           : nothing
       }
       ${this.showTypes && this.accept ? html`<div part="types">${typeLabels(this.accept, this.typeNames)}</div>` : nothing}
-      ${this.announce ? html`<div class="sr" role="status" aria-live="polite">${this.announcement}</div>` : nothing}
+      ${this.announce || this.editable ? html`<div class="sr" role="status" aria-live="polite">${this.announcement}</div>` : nothing}
       ${this.hint ? html`<div part="hint" id=${hintId}>${this.hint}</div>` : nothing}
       ${this.pageDragging ? html`<div class="overlay" part="overlay">${this.t('fileDrop')}</div>` : nothing}
       <div role="alert" id=${`${this.uid}-errors`}>

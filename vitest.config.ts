@@ -78,6 +78,9 @@ export default defineConfig({
             '@warlockcode/warui-react': fileURLToPath(
               new URL('./packages/react/src/index.ts', import.meta.url),
             ),
+            '@warlockcode/warui-vue': fileURLToPath(
+              new URL('./packages/vue/src/index.ts', import.meta.url),
+            ),
             '@warlockcode/warui/components': fileURLToPath(
               new URL('./packages/components/src/components', import.meta.url),
             ),
