@@ -885,7 +885,7 @@ export class WarGauge extends WarElement {
   }
 
   private ratio(value: number): number {
-    return clamp(toRatio(value, this.domain), 0, 1);
+    return clamp(finite(toRatio(value, this.domain), 0), 0, 1);
   }
 
   private rangeOf(value: number): WarGaugeRange | undefined {
@@ -1954,8 +1954,13 @@ export class WarGauge extends WarElement {
         };
     // Half and quarter dials have no room below the centre.
     const lift = center && center.y > 75 ? -50 : 0;
+    // Keep the readout clear of the needle and its cap.
+    const needleDrop =
+      center && this.option('showNeedle')
+        ? ((g.inner * 0.45) / view.height) * 100
+        : 0;
     const style = center
-      ? `left:${center.x}%;top:${center.y + (lift ? -12 : 0)}%;--war-gauge-inner-width:${center.width}%;--war-gauge-inner-height:${center.height}%`
+      ? `left:${center.x}%;top:${center.y + (lift ? -12 : 0) + needleDrop}%;--war-gauge-inner-width:${center.width}%;--war-gauge-inner-height:${center.height}%`
       : nothing;
     const patterns = (this.ranges ?? []).some((r) => r.pattern);
     return html`<div
