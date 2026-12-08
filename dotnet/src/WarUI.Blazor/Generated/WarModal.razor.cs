@@ -145,7 +145,7 @@ public partial class WarModal : IAsyncDisposable
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? HeroContent { get; set; }
-    [Parameter] public RenderFragment? EmptyContent { get; set; }
+    [Parameter] public RenderFragment? EmptySlotContent { get; set; }
     [Parameter] public RenderFragment? InvalidContent { get; set; }
     [Parameter] public RenderFragment? LoadingContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
