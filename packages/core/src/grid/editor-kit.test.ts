@@ -141,7 +141,11 @@ describe('editor kit (GRID-A14)', () => {
       () => Promise.reject(new Error('no')),
       settings,
     );
-    await saveEditChange(change, () => Promise.resolve({ conflict: 3 }), settings);
+    await saveEditChange(
+      change,
+      () => Promise.resolve({ conflict: 3 }),
+      settings,
+    );
     expect(rollback).toHaveBeenCalledWith(change);
     expect(states).toEqual(['pending', 'error', 'pending', 'conflict']);
   });
