@@ -2,7 +2,7 @@ import { html, nothing, type PropertyValues } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { live } from 'lit/directives/live.js';
 import { styleMap } from 'lit/directives/style-map.js';
-import { evaluateExpression } from './numeric-expression.js';
+import type { evaluateExpression } from './numeric-expression.js';
 import {
   displayValue,
   editText,
@@ -11,7 +11,7 @@ import {
   separators,
   type NumericHooks,
 } from './numeric-format.js';
-import { exactDecimal, pseudoLocalize, sortByDisplay } from './numeric-i18n.js';
+import { exactDecimal, pseudoLocalize } from './numeric-i18n.js';
 import { diagnose, numericReferenceStates } from './numeric-diagnostics.js';
 import { Repeater } from './numeric-repeat.js';
 import { matches, watchMedia, watchWidth } from './numeric-shared.js';
@@ -1184,13 +1184,9 @@ export class WarNumericTextBox extends WarElement {
     super.addEventListener(type, listener, options);
   }
 
-  /** Sorts numbers by how this field displays them, with locale-aware rules. */
+  /** Sorts numbers by value, so abbreviated or localized labels stay in order. */
   sortValues(values: readonly number[]): number[] {
-    return sortByDisplay(
-      values,
-      (value) => this.display(value),
-      this.activeLocale,
-    );
+    return [...values].sort((a, b) => a - b);
   }
 
   /** Validity flags of the current value, in the shape of ValidityState. */
@@ -1906,11 +1902,18 @@ export class WarNumericTextBox extends WarElement {
             this.liveInput(this.draft);
           }}
           @focus=${(event: FocusEvent) => {
+            const field = event.currentTarget as HTMLInputElement;
+            // Tabbing in selects all; swapping to the edit text would lose it.
+            const all =
+              field.value !== '' &&
+              field.selectionStart === 0 &&
+              field.selectionEnd === field.value.length;
             this.focused = true;
-            if (this.selectOnFocus || this.cell) {
-              const field = event.currentTarget as HTMLInputElement;
+            // Swap now, so a selection made right after focus() survives.
+            this.performUpdate();
+            if (all) field.select();
+            if (this.selectOnFocus || this.cell)
               setTimeout(() => field.select(), 0);
-            }
           }}
           @blur=${() => {
             this.commit();

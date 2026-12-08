@@ -1,11 +1,17 @@
-import { warNumericTextBoxExample } from '../../lib/numeric-text-box-example.js';
+import { warNumericTextBoxDemo } from '../../lib/numeric-text-box-demo.js';
 
-export default warNumericTextBoxExample(
+export default warNumericTextBoxDemo(
   'NUME-A01-F08',
   'Null, zero and empty handling',
   'Empty is null, zero stays zero.',
-  [
-    ['label', 'Quantity'],
-    ['value', '0'],
-  ],
+  {
+    fields: [
+      [
+        ['label', 'Quantity'],
+        ['value', '0'],
+      ],
+    ],
+    actions: [['clear()', (f) => f[0]!.clear()]],
+    readout: (f) => `value: ${JSON.stringify(f[0]!.value)}`,
+  },
 );

@@ -1,13 +1,29 @@
-import { warNumericTextBoxExample } from '../../lib/numeric-text-box-example.js';
+import { warNumericTextBoxDemo } from '../../lib/numeric-text-box-demo.js';
 
-export default warNumericTextBoxExample(
+export default warNumericTextBoxDemo(
   'NUME-A06-F05',
   'Spin button styles',
   'Inline, stacked or split spin buttons.',
-  [
-    ['label', 'Stacked'],
-    ['show-spinners', true],
-    ['spinner-style', 'stacked'],
-    ['value', '2'],
-  ],
+  {
+    fields: [
+      [
+        ['label', 'inline'],
+        ['show-spinners', true],
+        ['spinner-style', 'inline'],
+        ['value', '2'],
+      ],
+      [
+        ['label', 'stacked'],
+        ['show-spinners', true],
+        ['spinner-style', 'stacked'],
+        ['value', '2'],
+      ],
+      [
+        ['label', 'split'],
+        ['show-spinners', true],
+        ['spinner-style', 'split'],
+        ['value', '2'],
+      ],
+    ],
+  },
 );

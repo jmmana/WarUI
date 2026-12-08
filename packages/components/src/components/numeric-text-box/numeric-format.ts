@@ -147,6 +147,11 @@ export function parseText(
   } else if (hasDot || hasComma) {
     const mark = hasDot ? '.' : ',';
     const count = text.split(mark).length - 1;
+    // Repeated marks are only valid as digit grouping (also 12,34,567).
+    const grouped = new RegExp(
+      `^[+-]?\\d{1,3}(\\${mark}\\d{2,3})*\\${mark}\\d{3}$`,
+    );
+    if (count > 1 && !grouped.test(text)) return null;
     if (count > 1 || (mark === group && o.locale && mark !== decimal))
       text = text.split(mark).join('');
     else text = text.replace(mark, '.');

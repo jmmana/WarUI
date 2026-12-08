@@ -1,8 +1,11 @@
-import { warNumericTextBoxExample } from '../../lib/numeric-text-box-example.js';
+import { warNumericTextBoxDemo } from '../../lib/numeric-text-box-demo.js';
 
-export default warNumericTextBoxExample(
+export default warNumericTextBoxDemo(
   'NUME-A03-F02',
   'Commit on blur and Enter',
   'Typing is committed on blur or Enter.',
-  [['label', 'Quantity']],
+  {
+    fields: [[['label', 'Quantity']]],
+    readout: (f) => `committed value: ${f[0]!.value}`,
+  },
 );

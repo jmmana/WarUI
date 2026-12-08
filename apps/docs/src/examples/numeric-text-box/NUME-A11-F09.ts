@@ -1,15 +1,33 @@
-import { warNumericTextBoxExample } from '../../lib/numeric-text-box-example.js';
+import { warNumericTextBoxDemo } from '../../lib/numeric-text-box-demo.js';
 
-export default warNumericTextBoxExample(
+export default warNumericTextBoxDemo(
   'NUME-A11-F09',
   'Resize and container responsiveness',
   'Extras hide when the field gets narrow.',
-  [
-    ['label', 'Narrow container'],
-    ['resize-mode', 'fluid'],
-    ['min-size', '260'],
-    ['show-spinners', true],
-    ['start-adornment', '$'],
-    ['value', '5'],
-  ],
+  {
+    fields: [
+      [
+        ['label', 'Resizable'],
+        ['resize-mode', 'fluid'],
+        ['min-size', '260'],
+        ['show-spinners', true],
+        ['start-adornment', '$'],
+        ['value', '5'],
+      ],
+    ],
+    actions: [
+      [
+        'Narrow',
+        (f) => {
+          f[0]!.style.width = '200px';
+        },
+      ],
+      [
+        'Wide',
+        (f) => {
+          f[0]!.style.width = '360px';
+        },
+      ],
+    ],
+  },
 );

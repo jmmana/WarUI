@@ -67,16 +67,6 @@ export function formatPlural(
   );
 }
 
-/** Sorts numbers by their displayed text with locale rules (numeric collation). */
-export function sortByDisplay(
-  values: readonly number[],
-  show: (value: number) => string,
-  locale?: string,
-): number[] {
-  const collator = new Intl.Collator(locale || undefined, { numeric: true });
-  return [...values].sort((a, b) => collator.compare(show(a), show(b)));
-}
-
 /** Canonical decimal text of typed digits, keeping every digit (no rounding to a double). */
 export function exactDecimal(
   input: string,
