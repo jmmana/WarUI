@@ -11,29 +11,64 @@ import {
 import type {
   WarBarChartAccessor,
   WarBarChartAnimation,
+  WarBarChartAnnotation,
+  WarBarChartAnnotationMode,
+  WarBarChartAnnotationOptions,
+  WarBarChartBand,
   WarBarChartBarEvent,
   WarBarChartBaselineLine,
   WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
   WarBarChartColorRule,
   WarBarChartDataLabels,
+  WarBarChartDataPipeline,
   WarBarChartDrilldown,
+  WarBarChartEditing,
   WarBarChartEncoding,
   WarBarChartExport,
   WarBarChartFilterRule,
+  WarBarChartGridLines,
   WarBarChartHover,
   WarBarChartLegend,
+  WarBarChartLiveOptions,
+  WarBarChartLiveRender,
   WarBarChartMessages,
   WarBarChartPadding,
+  WarBarChartPerformance,
+  WarBarChartPlayback,
+  WarBarChartRace,
+  WarBarChartReferenceLine,
   WarBarChartSort,
+  WarBarChartStatBand,
+  WarBarChartStatLine,
+  WarBarChartStreaming,
   WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
+  WarBarChartValueAxisRef,
   WarBarChartViewport,
   WarBarChartZoom,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  performance?: WarBarChartPerformance | undefined;
+  pipeline?: WarBarChartDataPipeline | undefined;
+  streaming?: WarBarChartStreaming | undefined;
+  liveRender?: WarBarChartLiveRender | undefined;
+  race?: WarBarChartRace | undefined;
+  playback?: WarBarChartPlayback | undefined;
+  liveOptions?: WarBarChartLiveOptions | undefined;
+  editing?: WarBarChartEditing | undefined;
+  defaultData?: unknown;
+  gridLines?: WarBarChartGridLines | undefined;
+  referenceLines?: WarBarChartReferenceLine[] | undefined;
+  bands?: WarBarChartBand[] | undefined;
+  valueAxes?: WarBarChartValueAxisRef[] | undefined;
+  statLines?: WarBarChartStatLine[] | undefined;
+  statBands?: WarBarChartStatBand[] | undefined;
+  annotations?: WarBarChartAnnotation[] | undefined;
+  annotationMode?: WarBarChartAnnotationMode | undefined;
+  annotationOptions?: WarBarChartAnnotationOptions | undefined;
   data?: unknown;
   series?: {
     key: WarBarChartAccessor;
@@ -50,6 +85,8 @@ type NativeElement = HTMLElement & {
     legendGroup?: string;
     /** False hides the value labels of this series. */
     dataLabels?: boolean;
+    /** False makes the series read-only while editing. */
+    editable?: boolean;
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
@@ -191,6 +228,26 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarBarChart {
+  readonly performance = input<WarBarChartPerformance | undefined>();
+  readonly pipeline = input<WarBarChartDataPipeline | undefined>();
+  readonly streaming = input<WarBarChartStreaming | undefined>();
+  readonly liveRender = input<WarBarChartLiveRender | undefined>();
+  readonly race = input<WarBarChartRace | undefined>();
+  readonly playback = input<WarBarChartPlayback | undefined>();
+  readonly liveOptions = input<WarBarChartLiveOptions | undefined>();
+  readonly editing = input<WarBarChartEditing | undefined>();
+  readonly defaultData = input<unknown>();
+  readonly gridLines = input<WarBarChartGridLines | undefined>();
+  readonly referenceLines = input<WarBarChartReferenceLine[] | undefined>();
+  readonly bands = input<WarBarChartBand[] | undefined>();
+  readonly valueAxes = input<WarBarChartValueAxisRef[] | undefined>();
+  readonly statLines = input<WarBarChartStatLine[] | undefined>();
+  readonly statBands = input<WarBarChartStatBand[] | undefined>();
+  readonly annotations = input<WarBarChartAnnotation[] | undefined>();
+  readonly annotationMode = input<WarBarChartAnnotationMode | undefined>();
+  readonly annotationOptions = input<
+    WarBarChartAnnotationOptions | undefined
+  >();
   readonly data = input<unknown>();
   readonly series = input<
     {
@@ -208,6 +265,8 @@ export class WarBarChart {
       legendGroup?: string;
       /** False hides the value labels of this series. */
       dataLabels?: boolean;
+      /** False makes the series read-only while editing. */
+      editable?: boolean;
     }[]
   >();
   readonly categoryKey = input<WarBarChartAccessor>();
@@ -363,6 +422,43 @@ export class WarBarChart {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const performance = this.performance();
+      if (performance !== undefined) control.performance = performance;
+      const pipeline = this.pipeline();
+      if (pipeline !== undefined) control.pipeline = pipeline;
+      const streaming = this.streaming();
+      if (streaming !== undefined) control.streaming = streaming;
+      const liveRender = this.liveRender();
+      if (liveRender !== undefined) control.liveRender = liveRender;
+      const race = this.race();
+      if (race !== undefined) control.race = race;
+      const playback = this.playback();
+      if (playback !== undefined) control.playback = playback;
+      const liveOptions = this.liveOptions();
+      if (liveOptions !== undefined) control.liveOptions = liveOptions;
+      const editing = this.editing();
+      if (editing !== undefined) control.editing = editing;
+      const defaultData = this.defaultData();
+      if (defaultData !== undefined) control.defaultData = defaultData;
+      const gridLines = this.gridLines();
+      if (gridLines !== undefined) control.gridLines = gridLines;
+      const referenceLines = this.referenceLines();
+      if (referenceLines !== undefined) control.referenceLines = referenceLines;
+      const bands = this.bands();
+      if (bands !== undefined) control.bands = bands;
+      const valueAxes = this.valueAxes();
+      if (valueAxes !== undefined) control.valueAxes = valueAxes;
+      const statLines = this.statLines();
+      if (statLines !== undefined) control.statLines = statLines;
+      const statBands = this.statBands();
+      if (statBands !== undefined) control.statBands = statBands;
+      const annotations = this.annotations();
+      if (annotations !== undefined) control.annotations = annotations;
+      const annotationMode = this.annotationMode();
+      if (annotationMode !== undefined) control.annotationMode = annotationMode;
+      const annotationOptions = this.annotationOptions();
+      if (annotationOptions !== undefined)
+        control.annotationOptions = annotationOptions;
       const data = this.data();
       if (data !== undefined) control.data = data;
       const series = this.series();

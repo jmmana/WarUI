@@ -297,6 +297,8 @@ export type WarBarChartMessages = Record<
 >;
 
 export interface WarBarChartExport {
+  /** False leaves reference lines and annotations out of images. */
+  includeAnnotations?: boolean;
   /** Buttons above the chart: built-in ids or custom actions. */
   toolbar?: (
     | 'png'

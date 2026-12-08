@@ -3,24 +3,41 @@ import '@warlockcode/warui/components/bar-chart/war-bar-chart';
 import type {
   WarBarChartAccessor,
   WarBarChartAnimation,
+  WarBarChartAnnotation,
+  WarBarChartAnnotationMode,
+  WarBarChartAnnotationOptions,
+  WarBarChartBand,
   WarBarChartBarEvent,
   WarBarChartBaselineLine,
   WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
   WarBarChartColorRule,
   WarBarChartDataLabels,
+  WarBarChartDataPipeline,
   WarBarChartDrilldown,
+  WarBarChartEditing,
   WarBarChartEncoding,
   WarBarChartExport,
   WarBarChartFilterRule,
+  WarBarChartGridLines,
   WarBarChartHover,
   WarBarChartLegend,
+  WarBarChartLiveOptions,
+  WarBarChartLiveRender,
   WarBarChartMessages,
   WarBarChartPadding,
+  WarBarChartPerformance,
+  WarBarChartPlayback,
+  WarBarChartRace,
+  WarBarChartReferenceLine,
   WarBarChartSort,
+  WarBarChartStatBand,
+  WarBarChartStatLine,
+  WarBarChartStreaming,
   WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
+  WarBarChartValueAxisRef,
   WarBarChartViewport,
   WarBarChartZoom,
 } from '@warlockcode/warui';
@@ -34,6 +51,24 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  performance?: WarBarChartPerformance | undefined;
+  pipeline?: WarBarChartDataPipeline | undefined;
+  streaming?: WarBarChartStreaming | undefined;
+  liveRender?: WarBarChartLiveRender | undefined;
+  race?: WarBarChartRace | undefined;
+  playback?: WarBarChartPlayback | undefined;
+  liveOptions?: WarBarChartLiveOptions | undefined;
+  editing?: WarBarChartEditing | undefined;
+  defaultData?: unknown;
+  gridLines?: WarBarChartGridLines | undefined;
+  referenceLines?: WarBarChartReferenceLine[] | undefined;
+  bands?: WarBarChartBand[] | undefined;
+  valueAxes?: WarBarChartValueAxisRef[] | undefined;
+  statLines?: WarBarChartStatLine[] | undefined;
+  statBands?: WarBarChartStatBand[] | undefined;
+  annotations?: WarBarChartAnnotation[] | undefined;
+  annotationMode?: WarBarChartAnnotationMode | undefined;
+  annotationOptions?: WarBarChartAnnotationOptions | undefined;
   data?: unknown;
   series?: {
     key: WarBarChartAccessor;
@@ -50,6 +85,8 @@ type NativeElement = HTMLElement & {
     legendGroup?: string;
     /** False hides the value labels of this series. */
     dataLabels?: boolean;
+    /** False makes the series read-only while editing. */
+    editable?: boolean;
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
@@ -159,6 +196,24 @@ type NativeElement = HTMLElement & {
 
 export interface WarBarChartProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'performance'
+  | 'pipeline'
+  | 'streaming'
+  | 'liveRender'
+  | 'race'
+  | 'playback'
+  | 'liveOptions'
+  | 'editing'
+  | 'defaultData'
+  | 'gridLines'
+  | 'referenceLines'
+  | 'bands'
+  | 'valueAxes'
+  | 'statLines'
+  | 'statBands'
+  | 'annotations'
+  | 'annotationMode'
+  | 'annotationOptions'
   | 'data'
   | 'series'
   | 'categoryKey'
@@ -270,6 +325,24 @@ export interface WarBarChartProps extends Omit<
   | 'onDrillError'
   | 'onDrillThrough'
 > {
+  performance?: WarBarChartPerformance | undefined;
+  pipeline?: WarBarChartDataPipeline | undefined;
+  streaming?: WarBarChartStreaming | undefined;
+  liveRender?: WarBarChartLiveRender | undefined;
+  race?: WarBarChartRace | undefined;
+  playback?: WarBarChartPlayback | undefined;
+  liveOptions?: WarBarChartLiveOptions | undefined;
+  editing?: WarBarChartEditing | undefined;
+  defaultData?: unknown;
+  gridLines?: WarBarChartGridLines | undefined;
+  referenceLines?: WarBarChartReferenceLine[] | undefined;
+  bands?: WarBarChartBand[] | undefined;
+  valueAxes?: WarBarChartValueAxisRef[] | undefined;
+  statLines?: WarBarChartStatLine[] | undefined;
+  statBands?: WarBarChartStatBand[] | undefined;
+  annotations?: WarBarChartAnnotation[] | undefined;
+  annotationMode?: WarBarChartAnnotationMode | undefined;
+  annotationOptions?: WarBarChartAnnotationOptions | undefined;
   data?: unknown;
   series?: {
     key: WarBarChartAccessor;
@@ -286,6 +359,8 @@ export interface WarBarChartProps extends Omit<
     legendGroup?: string;
     /** False hides the value labels of this series. */
     dataLabels?: boolean;
+    /** False makes the series read-only while editing. */
+    editable?: boolean;
   }[];
   categoryKey?: WarBarChartAccessor;
   valueKey?: WarBarChartAccessor;
@@ -417,6 +492,24 @@ export interface WarBarChartProps extends Omit<
 export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
   function WarBarChart(
     {
+      performance,
+      pipeline,
+      streaming,
+      liveRender,
+      race,
+      playback,
+      liveOptions,
+      editing,
+      defaultData,
+      gridLines,
+      referenceLines,
+      bands,
+      valueAxes,
+      statLines,
+      statBands,
+      annotations,
+      annotationMode,
+      annotationOptions,
       data,
       series,
       categoryKey,
@@ -537,6 +630,25 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (performance !== undefined) node.performance = performance;
+      if (pipeline !== undefined) node.pipeline = pipeline;
+      if (streaming !== undefined) node.streaming = streaming;
+      if (liveRender !== undefined) node.liveRender = liveRender;
+      if (race !== undefined) node.race = race;
+      if (playback !== undefined) node.playback = playback;
+      if (liveOptions !== undefined) node.liveOptions = liveOptions;
+      if (editing !== undefined) node.editing = editing;
+      if (defaultData !== undefined) node.defaultData = defaultData;
+      if (gridLines !== undefined) node.gridLines = gridLines;
+      if (referenceLines !== undefined) node.referenceLines = referenceLines;
+      if (bands !== undefined) node.bands = bands;
+      if (valueAxes !== undefined) node.valueAxes = valueAxes;
+      if (statLines !== undefined) node.statLines = statLines;
+      if (statBands !== undefined) node.statBands = statBands;
+      if (annotations !== undefined) node.annotations = annotations;
+      if (annotationMode !== undefined) node.annotationMode = annotationMode;
+      if (annotationOptions !== undefined)
+        node.annotationOptions = annotationOptions;
       if (data !== undefined) node.data = data;
       if (series !== undefined) node.series = series;
       if (categoryKey !== undefined) node.categoryKey = categoryKey;

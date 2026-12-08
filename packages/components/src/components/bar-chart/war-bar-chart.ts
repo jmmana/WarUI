@@ -32,6 +32,46 @@ import {
   toPng,
   toSvgText,
 } from './bar-chart-export.js';
+import { renderGrid, type Geometry } from './bar-chart-annotations.js';
+import { AnnotationController } from './bar-chart-annotation-control.js';
+import type {
+  WarBarChartAnnotation,
+  WarBarChartAnnotationMode,
+  WarBarChartAnnotationOptions,
+  WarBarChartAnnotationState,
+  WarBarChartBand,
+  WarBarChartGridLines,
+  WarBarChartReferenceLine,
+  WarBarChartStatBand,
+  WarBarChartStatLine,
+  WarBarChartValueAxisRef,
+} from './bar-chart-annotation-types.js';
+import { EditController } from './bar-chart-edit.js';
+import type {
+  WarBarChartChange,
+  WarBarChartEditing,
+} from './bar-chart-edit-types.js';
+import { StreamController } from './bar-chart-stream.js';
+import type {
+  WarBarChartBufferInfo,
+  WarBarChartLiveOptions,
+  WarBarChartLiveRender,
+  WarBarChartPlayback,
+  WarBarChartRace,
+  WarBarChartRecord,
+  WarBarChartSnapshot,
+  WarBarChartStreaming,
+} from './bar-chart-stream-types.js';
+import { PerfController } from './bar-chart-perf.js';
+import { applyTransaction, visibleLabels } from './bar-chart-perf-rules.js';
+import type {
+  WarBarChartCapabilities,
+  WarBarChartDataPipeline,
+  WarBarChartPerformance,
+  WarBarChartRenderMode,
+  WarBarChartRenderStats,
+  WarBarChartTransaction,
+} from './bar-chart-perf-types.js';
 import { ZoomController } from './bar-chart-zoom.js';
 import { DrillController } from './bar-chart-drill.js';
 import { barLayout, readPath, type BarShape } from './bar-chart-layout.js';
@@ -149,6 +189,24 @@ const json = {
  */
 export class WarBarChart extends WarElement {
   static override properties = {
+    performance: { attribute: false },
+    pipeline: { attribute: false },
+    streaming: { attribute: false },
+    liveRender: { attribute: false },
+    race: { attribute: false },
+    playback: { attribute: false },
+    liveOptions: { attribute: false },
+    editing: { attribute: false },
+    defaultData: { attribute: false },
+    gridLines: { attribute: false },
+    referenceLines: { attribute: false },
+    bands: { attribute: false },
+    valueAxes: { attribute: false },
+    statLines: { attribute: false },
+    statBands: { attribute: false },
+    annotations: { attribute: false },
+    annotationMode: { attribute: false },
+    annotationOptions: { attribute: false },
     animation: { attribute: false },
     encoding: { attribute: false },
     numberOptions: { attribute: false },
@@ -253,6 +311,489 @@ export class WarBarChart extends WarElement {
 
   static override styles: CSSResultGroup = [WarElement.styles, barChartStyles];
 
+  /** Render mode, budgets and scheduling of large charts. */
+  declare performance: WarBarChartPerformance | undefined;
+  /** Reductions, virtualization and paging of large data. */
+  declare pipeline: WarBarChartDataPipeline | undefined;
+  private perf = new PerfController(this.perfHost());
+  private batch: Promise<void> | undefined;
+
+  private perfHost() {
+    const chart = () => this;
+    return {
+      get perf() {
+        return chart().performance;
+      },
+      get pipeline() {
+        return chart().pipeline;
+      },
+      get categoryKey() {
+        return String(chart().categoryKey);
+      },
+      get valueKey() {
+        return String(chart().valueKey);
+      },
+      get geometry() {
+        return chart().notes.geometry;
+      },
+      get element() {
+        return chart();
+      },
+      get chartWidth() {
+        return chart().width || chart().measured || 600;
+      },
+      emit: (name: string, detail: unknown) => this.emit(name, detail),
+      color: (shape: BarShape) => this.colorOf(shape),
+      requestUpdate: () => this.requestUpdate(),
+    };
+  }
+
+  protected override scheduleUpdate(): void | Promise<unknown> {
+    const wait =
+      this.batch ??
+      (this.performance?.renderScheduling === 'raf'
+        ? new Promise<unknown>((done) => requestAnimationFrame(done))
+        : undefined);
+    if (!wait) return super.scheduleUpdate();
+    return wait.then(() => {
+      if (this.isUpdatePending) void super.scheduleUpdate();
+    });
+  }
+
+  /** Applies every change made by `run` with one render. */
+  batchUpdates(run: () => void): void {
+    let release!: () => void;
+    this.batch = new Promise<void>((done) => (release = done));
+    try {
+      run();
+    } finally {
+      this.batch = undefined;
+      release();
+    }
+  }
+
+  getActiveRenderMode(): WarBarChartRenderMode {
+    return this.perf.mode;
+  }
+  getRenderStats(): WarBarChartRenderStats | undefined {
+    return this.perf.stats;
+  }
+  getCapabilities(): WarBarChartCapabilities {
+    return this.perf.capabilities();
+  }
+  getPipelineStats(): { hits: number; misses: number } {
+    return { ...this.perf.pipelineStats };
+  }
+  /** Forgets the cached data stage. */
+  invalidate(): void {
+    this.perf.invalidate();
+  }
+  getMemoryStats(): { records: number; bytes: number } {
+    const data = this.data as {
+      values?: { byteLength?: number; length: number };
+      categoryCodes?: { byteLength?: number };
+      length?: number;
+    };
+    if (data.values?.byteLength !== undefined)
+      return {
+        records: data.values.length,
+        bytes: data.values.byteLength + (data.categoryCodes?.byteLength ?? 0),
+      };
+    return {
+      records: data.length ?? 0,
+      bytes: JSON.stringify(data).length * 2,
+    };
+  }
+  /** Bar at a point of the drawing, in its coordinates. */
+  getBarAtPoint(x: number, y: number): WarBarChartBarEvent | undefined {
+    const shape = this.perf.hit(x, y);
+    return shape && this.barEvent(shape);
+  }
+  /** Adds, updates and removes rows by id with one render. */
+  applyTransaction(change: WarBarChartTransaction): {
+    added: number;
+    updated: number;
+    removed: number;
+  } {
+    const id =
+      this.pipeline?.getRowId ??
+      ((row: unknown) => String(readPath(row, this.categoryKey)));
+    const { rows, ...counts } = applyTransaction(
+      this.data as unknown[],
+      change,
+      id,
+    );
+    this.data = rows;
+    this.perf.dataVersion += 1;
+    this.emit('transaction-applied', counts);
+    return counts;
+  }
+  /** Scrolls a virtualized axis to a category or index. */
+  scrollToCategory(category: string | number): void {
+    const index =
+      typeof category === 'number'
+        ? category
+        : (this.data as unknown[]).findIndex(
+            (row) => String(readPath(row, this.categoryKey)) === category,
+          );
+    if (index >= 0) this.perf.scrollTo(index);
+  }
+  simulateContextLoss(): boolean {
+    return this.perf.simulateContextLoss();
+  }
+  /** CSV built in slices, so a large export does not freeze the page. */
+  async exportDataAsync(
+    options: { signal?: AbortSignal; chunkSize?: number } = {},
+  ): Promise<string> {
+    const rows = this.exportRows();
+    const size = options.chunkSize ?? 2000;
+    const parts: string[] = [];
+    for (let at = 0; at < rows.length; at += size) {
+      options.signal?.throwIfAborted();
+      const text = toCsv(
+        this.header(),
+        rows.slice(at, at + size),
+        this.exportOptions,
+      );
+      parts.push(at ? text.slice(text.indexOf('\n') + 1) : text);
+      this.emit('export-progress', {
+        done: Math.min(rows.length, at + size),
+        total: rows.length,
+      });
+      await new Promise((done) => setTimeout(done));
+    }
+    return parts.join('\n');
+  }
+
+  /** Ingest, window, pause and source settings of live data. */
+  declare streaming: WarBarChartStreaming | undefined;
+  /** How live updates are coalesced into renders. */
+  declare liveRender: WarBarChartLiveRender | undefined;
+  /** Live re-sorting, bar-race style. */
+  declare race: WarBarChartRace | undefined;
+  /** Speed and controls of frame playback. */
+  declare playback: WarBarChartPlayback | undefined;
+  /** Axis, motion and announcement behaviour of live charts. */
+  declare liveOptions: WarBarChartLiveOptions | undefined;
+  private live = new StreamController(this.streamHost());
+
+  private streamHost() {
+    const chart = () => this;
+    return {
+      get data() {
+        return chart().data;
+      },
+      set data(value) {
+        chart().data = value;
+      },
+      get streaming() {
+        return chart().streaming;
+      },
+      get liveRender() {
+        return chart().liveRender;
+      },
+      get race() {
+        return chart().race;
+      },
+      get playback() {
+        return chart().playback;
+      },
+      get liveOptions() {
+        return chart().liveOptions;
+      },
+      get categoryKey() {
+        return String(chart().categoryKey);
+      },
+      get numericFields() {
+        const list = chart().series ?? [];
+        return (list.length ? list.map((s) => s.key) : [chart().valueKey]).map(
+          String,
+        );
+      },
+      get geometry() {
+        return chart().notes.geometry;
+      },
+      get element() {
+        return chart();
+      },
+      get updateComplete() {
+        return chart().updateComplete;
+      },
+      emit: (name: string, detail: unknown) => this.emit(name, detail),
+      announce: (message: string) => (this.notice = message),
+      requestUpdate: () => this.requestUpdate(),
+    };
+  }
+
+  /** Adds one record, or a batch committed with a single render. */
+  appendData(records: WarBarChartRecord | WarBarChartRecord[]): void {
+    this.live.append(records);
+  }
+  shiftData(count?: number): WarBarChartRecord[] {
+    return this.live.shift(count);
+  }
+  updateValues(
+    changes: WarBarChartRecord[],
+    mode?: 'set' | 'increment',
+  ): number {
+    return this.live.update(changes, mode);
+  }
+  /** Renders pending live data now. */
+  flush(): void {
+    if (this.streaming || this.liveRender || this.race) this.live.flush();
+    if (this.isUpdatePending) this.performUpdate();
+  }
+  pause(): void {
+    this.live.pause();
+  }
+  resume(): void {
+    this.live.resume();
+  }
+  isPaused(): boolean {
+    return this.live.paused;
+  }
+  getBufferInfo(): WarBarChartBufferInfo {
+    return this.live.bufferInfo();
+  }
+  getLastUpdateTime(): number {
+    return this.live.lastUpdateTime();
+  }
+  getSnapshot(source?: 'rendered' | 'latest'): WarBarChartSnapshot {
+    return this.live.snapshot(source);
+  }
+  setFrames(frames: WarBarChartRecord[][]): void {
+    this.live.setFrames(frames);
+  }
+  seekToFrame(index: number): void {
+    this.live.seek(index);
+  }
+  play(): void {
+    this.live.play();
+  }
+  stopPlayback(): void {
+    this.live.stop();
+  }
+  connectSource(): void {
+    this.live.connect();
+  }
+  disconnectSource(): void {
+    this.live.disconnect();
+  }
+
+  /** Direct manipulation of values and category order. */
+  declare editing: WarBarChartEditing | undefined;
+  /** Initial rows when the chart owns its data. */
+  declare defaultData: unknown;
+  private editor = new EditController(this.editHost());
+
+  private editHost() {
+    const chart = () => this;
+    return {
+      get options() {
+        return chart().editing;
+      },
+      get data() {
+        return chart().data;
+      },
+      set data(value) {
+        chart().data = value;
+      },
+      get defaultData() {
+        return chart().defaultData;
+      },
+      get geometry() {
+        return chart().notes.geometry;
+      },
+      get categoryKey() {
+        return chart().categoryKey;
+      },
+      get seriesKeys() {
+        const list = chart().series ?? [];
+        return list.length ? list.map((s) => s.key) : [chart().valueKey];
+      },
+      get seriesNames() {
+        return chart().seriesList.map((_, i) => chart().seriesLabel(i));
+      },
+      get seriesEditable() {
+        return (chart().series ?? []).map((s) => s.editable ?? true);
+      },
+      get selectedKeys() {
+        return chart().selectedKeys;
+      },
+      get renderRoot() {
+        return chart().renderRoot;
+      },
+      get updateComplete() {
+        return chart().updateComplete;
+      },
+      emit: (
+        name: string,
+        detail: unknown,
+        options?: { cancelable: boolean },
+      ) => this.emit(name, detail, options),
+      format: (value: number) => this.format(value),
+      announce: (message: string) => (this.notice = message),
+      requestUpdate: () => this.requestUpdate(),
+    };
+  }
+
+  /** Changes one value through bounds, validation, history and events. */
+  setValue(
+    category: string,
+    series: string | undefined,
+    value: number,
+    options?: { recordHistory?: boolean; validate?: boolean },
+  ): Promise<boolean> {
+    return this.editor.setValue(category, series, value, options);
+  }
+  beginEdit(category: string, series?: string): boolean {
+    return this.editor.begin(category, series);
+  }
+  commitEdit(value?: number): Promise<boolean> {
+    return this.editor.commit(value);
+  }
+  cancelEdit(): void {
+    this.editor.cancel();
+  }
+  /** Focuses one bar. */
+  focusBar(category: string, series?: string): boolean {
+    const shape = this.shapes.find(
+      (s) =>
+        this.rawCategory(s.category) === category &&
+        (series === undefined || this.seriesLabel(s.series) === series),
+    );
+    if (!shape) return false;
+    this.active = shape.id;
+    this.renderRoot
+      .querySelector<SVGElement>(`[data-id="${shape.id}"]`)
+      ?.focus();
+    return true;
+  }
+  undo(): boolean {
+    return this.editor.undo();
+  }
+  redo(): boolean {
+    return this.editor.redo();
+  }
+  get canUndo(): boolean {
+    return this.editor.canUndo;
+  }
+  get canRedo(): boolean {
+    return this.editor.canRedo;
+  }
+  beginTransaction(): void {
+    this.editor.beginTransaction();
+  }
+  endTransaction(): void {
+    this.editor.endTransaction();
+  }
+  /** Groups every change made by `run` into one undo step. */
+  transaction(run: () => unknown): Promise<void> {
+    return this.editor.transaction(run);
+  }
+  moveCategory(category: string, to: number): boolean {
+    return this.editor.reorder(category, to);
+  }
+  get isDirty(): boolean {
+    return this.editor.isDirty;
+  }
+  getChanges(): WarBarChartChange[] {
+    return this.editor.changes();
+  }
+  revertChanges(): void {
+    this.editor.revert();
+  }
+  acceptChanges(): void {
+    this.editor.acceptChanges();
+  }
+
+  /** Major, minor, category and zero grid lines. */
+  declare gridLines: WarBarChartGridLines | undefined;
+  /** Fixed values drawn as lines, optionally draggable. */
+  declare referenceLines: WarBarChartReferenceLine[] | undefined;
+  /** Shaded value or category ranges. */
+  declare bands: WarBarChartBand[] | undefined;
+  /** Secondary value axes that lines and bands can bind to. */
+  declare valueAxes: WarBarChartValueAxisRef[] | undefined;
+  /** Mean, median and percentile lines computed from the data. */
+  declare statLines: WarBarChartStatLine[] | undefined;
+  /** Standard deviation bands. */
+  declare statBands: WarBarChartStatBand[] | undefined;
+  /** Text, shape and callout annotations. */
+  declare annotations: WarBarChartAnnotation[] | undefined;
+  /** Lets users add and edit notes. */
+  declare annotationMode: WarBarChartAnnotationMode | undefined;
+  /** Collision and accessibility settings of the annotations. */
+  declare annotationOptions: WarBarChartAnnotationOptions | undefined;
+  private notes = new AnnotationController(this.annotationHost());
+
+  private annotationHost() {
+    const chart = () => this;
+    return {
+      get referenceLines() {
+        return chart().referenceLines;
+      },
+      set referenceLines(value) {
+        chart().referenceLines = value;
+      },
+      get bands() {
+        return chart().bands;
+      },
+      set bands(value) {
+        chart().bands = value;
+      },
+      get annotations() {
+        return chart().annotations;
+      },
+      set annotations(value) {
+        chart().annotations = value;
+      },
+      get annotationMode() {
+        return chart().annotationMode;
+      },
+      get annotationOptions() {
+        return chart().annotationOptions;
+      },
+      get statLines() {
+        return chart().statLines;
+      },
+      get statBands() {
+        return chart().statBands;
+      },
+      get valueAxes() {
+        return chart().valueAxes;
+      },
+      get renderRoot() {
+        return chart().renderRoot;
+      },
+      emit: (name: string, detail: unknown) => this.emit(name, detail),
+      format: (value: number) => this.format(value),
+      requestUpdate: () => this.requestUpdate(),
+    };
+  }
+
+  /** Adds an annotation and returns its id. */
+  addAnnotation(note: Partial<WarBarChartAnnotation>): string {
+    return this.notes.add(note);
+  }
+  updateAnnotation(id: string, patch: Partial<WarBarChartAnnotation>): boolean {
+    return this.notes.update(id, patch);
+  }
+  removeAnnotation(id: string): boolean {
+    return this.notes.remove(id);
+  }
+  /** Moves a reference line, applying its snap and limits. */
+  setReferenceLine(id: string, value: number): number | undefined {
+    return this.notes.setLine(id, value);
+  }
+  /** Reference lines, bands and annotations as plain JSON. */
+  getAnnotationState(): WarBarChartAnnotationState {
+    return this.notes.state();
+  }
+  setAnnotationState(state: Partial<WarBarChartAnnotationState>): void {
+    this.notes.restore(state);
+  }
+
   /** Rows, a `{category: value}` map, a `Map` or an object of column arrays. */
   declare data: unknown;
   /** Series to draw; empty draws the single `valueKey` series. */
@@ -271,6 +812,8 @@ export class WarBarChart extends WarElement {
     legendGroup?: string;
     /** False hides the value labels of this series. */
     dataLabels?: boolean;
+    /** False makes the series read-only while editing. */
+    editable?: boolean;
   }[];
   /** Field path or function that gives the category of a datum. */
   declare categoryKey: WarBarChartAccessor;
@@ -861,6 +1404,7 @@ export class WarBarChart extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.live.attach();
     if (typeof ResizeObserver === 'undefined') return;
     this.observer = new ResizeObserver(([entry]) => {
       const width = Math.round(entry?.contentRect.width ?? 0);
@@ -873,6 +1417,8 @@ export class WarBarChart extends WarElement {
 
   override disconnectedCallback(): void {
     this.observer?.disconnect();
+    this.live.detach();
+    this.perf.stop();
     super.disconnectedCallback();
   }
 
@@ -972,6 +1518,7 @@ export class WarBarChart extends WarElement {
     if (this.zoomer.dragged) return;
     const detail = this.barEvent(shape);
     this.emit('bar-click', detail);
+    this.notes.clickBar(detail.category, detail.series, detail.value);
     if (this.driller.enabled && this.drilldown?.trigger !== 'dblclick')
       void this.driller.down(shape.datum);
     if (this.selectionMode === 'none') return;
@@ -1014,7 +1561,7 @@ export class WarBarChart extends WarElement {
 
   private process() {
     return processData({
-      data: this.driller.data,
+      data: this.perf.prepare(this.driller.data),
       categoryKey: this.level?.categoryKey ?? this.categoryKey,
       valueKey: this.level?.valueKey ?? this.valueKey,
       series: this.series ?? [],
@@ -1033,6 +1580,8 @@ export class WarBarChart extends WarElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    this.perf.start();
+    this.editor.seed();
     if (changed.has('data') || changed.has('series')) this.hovered = undefined;
     if (changed.has('data') && this.driller.depth) this.driller.refresh();
     const { rows, series, warnings } = this.process();
@@ -1058,6 +1607,9 @@ export class WarBarChart extends WarElement {
 
   /** Moves the tooltip under the bar top when it does not fit above it. */
   protected override updated(): void {
+    this.live.sync();
+    this.live.slide();
+    this.perf.finish();
     const tier = degradeTier(
       this.shapes.length,
       (this.animation || undefined)?.threshold,
@@ -1206,6 +1758,11 @@ export class WarBarChart extends WarElement {
   }
 
   private onKeydown(event: KeyboardEvent, shape: BarShape): void {
+    const category = this.rawCategory(shape.category);
+    if (this.editor.barKey(event, category, shape.series)) {
+      event.preventDefault();
+      return;
+    }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       this.clickBar(shape, event);
@@ -1376,7 +1933,32 @@ export class WarBarChart extends WarElement {
     ];
   }
 
+  /** Pointer events of bars painted on a canvas. */
+  private pickPainted(event: MouseEvent, type: 'hover' | 'click'): boolean {
+    if (this.perf.mode === 'svg') return false;
+    const box = (event.currentTarget as Element).getBoundingClientRect();
+    const shape = this.perf.hit(
+      event.clientX - box.left,
+      event.clientY - box.top,
+    );
+    if (type === 'click') {
+      if (!shape) return false;
+      this.clickBar(shape, event);
+    } else if (shape?.id !== this.hovered && shape)
+      this.emit('bar-hover-start', this.barEvent(shape));
+    this.hovered = shape?.id;
+    return true;
+  }
+
+  private renderGridLines(layer: 'below' | 'above') {
+    const options = this.gridLines;
+    if (!options || (options.layer ?? 'below') !== layer) return nothing;
+    return renderGrid(this.notes.geometry, options);
+  }
+
   private fillOf(shape: BarShape): string {
+    const zone = this.notes.colorFor(shape.value);
+    if (zone) return zone;
     const pattern = this.styles_.get(shape.id)?.pattern;
     if (pattern) {
       const at = this.patternKeys().indexOf(
@@ -1448,42 +2030,43 @@ export class WarBarChart extends WarElement {
             : a.name.localeCompare(b.name)),
       );
     return html`<table part="data-table">
-      <caption>
-        ${this.label}
-      </caption>
-      <thead>
-        <tr>
-          ${heads.map(
-            (head, i) =>
-              html`<th
-                scope="col"
-                aria-sort=${
-                  sort?.column === i
-                    ? sort.sign === 1
-                      ? 'ascending'
-                      : 'descending'
-                    : 'none'
-                }
-              >
-                <button type="button" @click=${() => this.sortBy(i)}>
-                  ${head}
-                </button>
-              </th>`,
+        <caption>
+          ${this.label}
+        </caption>
+        <thead>
+          <tr>
+            ${heads.map(
+              (head, i) =>
+                html`<th
+                  scope="col"
+                  aria-sort=${
+                    sort?.column === i
+                      ? sort.sign === 1
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                  }
+                >
+                  <button type="button" @click=${() => this.sortBy(i)}>
+                    ${head}
+                  </button>
+                </th>`,
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          ${this.perf.paged(body).map(
+            (row) =>
+              html`<tr>
+                <th scope="row">${row.name}</th>
+                ${row.cells.map(
+                  (v) => html`<td>${v === null ? '–' : this.format(v)}</td>`,
+                )}
+              </tr>`,
           )}
-        </tr>
-      </thead>
-      <tbody>
-        ${body.map(
-          (row) =>
-            html`<tr>
-              <th scope="row">${row.name}</th>
-              ${row.cells.map(
-                (v) => html`<td>${v === null ? '–' : this.format(v)}</td>`,
-              )}
-            </tr>`,
-        )}
-      </tbody>
-    </table>`;
+        </tbody>
+      </table>
+      ${this.perf.pager(body.length)}`;
   }
 
   private get boxHeight(): number {
@@ -1558,6 +2141,17 @@ export class WarBarChart extends WarElement {
         ...valueAxis,
       };
     }
+    const peak = Math.max(
+      0,
+      ...this.rows.map((row) =>
+        this.isStacked
+          ? rowTotal(row)
+          : Math.max(0, ...row.values.map((v) => v ?? 0)),
+      ),
+    );
+    const top = this.live.domainMax(peak);
+    if (top !== undefined) valueAxis = { max: top, ...valueAxis };
+    if (this.editor.expand) valueAxis = { ...valueAxis, ...this.editor.expand };
     const horizontal = this.direct === 'horizontal';
     let categoryOptions = categoryAxis;
     const rtl = this.mirrored;
@@ -1631,6 +2225,16 @@ export class WarBarChart extends WarElement {
     );
     const values = this.shapes.map((shape) => shape.value);
     const { plot, ticks, scale, band, bandStart } = layout;
+    this.notes.geometry = {
+      ...layout,
+      horizontal,
+      categories: this.rows.map((_, i) => this.rawCategory(i)),
+      shapes: this.shapes,
+      rows: this.rows.map((row) => row.values),
+      seriesNames: this.seriesList.map((_, i) => this.seriesLabel(i)),
+      seriesColors: this.seriesList.map((_, i) => this.seriesColor(i)),
+      stacked: this.isStacked,
+    } satisfies Geometry;
     const base = scale(Math.max(layout.low, this.baseline));
     const valueSide = valueAxis.position === 'end';
     const minor = valueAxis.minorTicks
@@ -1650,9 +2254,28 @@ export class WarBarChart extends WarElement {
       ? this.active
       : this.shapes[0]?.id;
     const hoveredShape = this.shapes.find((s) => s.id === this.hovered);
+    const mode = this.perf.select(this.shapes.length);
+    const drawn =
+      mode === 'svg'
+        ? this.shapes.slice(0, this.perf.limit(this.shapes.length))
+        : [];
+    const still = this.noAnimation || this.perf.still(this.shapes.length);
+    const collision = this.pipeline?.labelCollision;
+    const labelled = collision
+      ? visibleLabels(
+          this.rows.map((_, i) => ({
+            name: this.rawCategory(i),
+            at: bandStart(i) + band / 2,
+            size: horizontal ? 14 : this.fit(this.categoryText(i)).length * 7,
+          })),
+          collision.minGap,
+          collision.priority,
+        )
+      : undefined;
 
     return html`${this.driller.render((key) => this.text(key))}
       ${this.renderZoomButtons()} ${this.renderExportTools()}
+      ${this.live.controls()} ${this.perf.controls()}
       <svg
         part="svg"
         role="group"
@@ -1669,29 +2292,47 @@ export class WarBarChart extends WarElement {
         @animationstart=${this.motionStart}
         @animationend=${this.motionEnd}
         @animationcancel=${this.motionEnd}
-        @wheel=${{ handleEvent: this.zoomer.wheel, passive: false }}
+        @wheel=${{
+          handleEvent: (event: WheelEvent) => {
+            if (!this.perf.wheel(event)) this.zoomer.wheel(event);
+          },
+          passive: false,
+        }}
         @pointerdown=${this.zoomer.down}
-        @pointermove=${this.zoomer.move}
+        @pointermove=${(event: PointerEvent) => {
+          this.zoomer.move(event);
+          this.pickPainted(event, 'hover');
+        }}
         @pointerup=${this.zoomer.up}
         @pointercancel=${this.zoomer.up}
-        @keydown=${this.zoomer.key}
+        @keydown=${(event: KeyboardEvent) => {
+          if (this.editor.shortcut(event)) return;
+          this.notes.key(event);
+          if (!event.defaultPrevented) this.zoomer.key(event);
+        }}
         @dblclick=${(event: Event) => {
           if (!(event.target as Element).classList.contains('bar'))
             this.zoomer.reset();
         }}
+        @pointerenter=${() => this.live.hold('hover', true)}
+        @focusin=${() => this.live.hold('focus', true)}
+        @focusout=${() => this.live.hold('focus', false)}
         @pointerleave=${() => {
+          this.live.hold('hover', false);
           if (!this.pinned) this.hovered = undefined;
         }}
-        @click=${(event: Event) => {
+        @click=${(event: MouseEvent) => {
           if ((event.target as Element).classList.contains('bar')) return;
+          if (this.pickPainted(event, 'click')) return;
           this.pinned = false;
           this.hovered = undefined;
         }}
       >
         <title id="${this.uid}-title">${this.label}</title>
         <desc id="${this.uid}-desc">${this.description} ${this.summary()}</desc>
-        ${this.renderPatterns()}
-        <g aria-hidden="true">
+        ${this.renderPatterns()} ${this.renderGridLines('below')}
+        ${this.notes.under()}
+        <g aria-hidden=${this.editing?.reorderable ? nothing : 'true'}>
           ${ticks.map((tick) => {
             const at = scale(tick);
             return svg`${
@@ -1713,7 +2354,7 @@ export class WarBarChart extends WarElement {
               y1=${horizontal ? edge : at} y2=${horizontal ? edge + 3 : at}></line>`;
           })}
           ${this.rows.map((_, i) => {
-            if (i % every) return nothing;
+            if (i % every || labelled?.has(i) === false) return nothing;
             const at = bandStart(i) + band / 2;
             const x = !horizontal
               ? at
@@ -1722,7 +2363,15 @@ export class WarBarChart extends WarElement {
                 : plot.x - 6;
             const y = horizontal ? at : plot.y + plot.height + 16;
             const turn = horizontal ? 0 : (categoryAxis.rotation ?? 0);
-            return svg`<text class="category-tick" part="tick"
+            const movable = this.editing?.reorderable;
+            const name = this.rawCategory(i);
+            return svg`<text class="category-tick ${movable ? 'movable' : ''} ${
+              this.editor.picked?.category === name ? 'picked' : ''
+            }" part="tick" data-category=${name}
+              tabindex=${movable ? 0 : nothing}
+              role=${movable ? 'button' : nothing}
+              @pointerdown=${(e: PointerEvent) => this.editor.dragLabel(name, e)}
+              @keydown=${(e: KeyboardEvent) => this.editor.labelKey(name, e)}
               x=${x} y=${y}
               transform=${turn ? `rotate(${turn} ${x} ${y})` : nothing}
               text-anchor=${horizontal ? (rtl ? 'start' : 'end') : turn < 0 ? 'end' : turn > 0 ? 'start' : 'middle'}
@@ -1758,13 +2407,16 @@ export class WarBarChart extends WarElement {
               : nothing
           }
         </g>
+        ${this.perf.canvas()}
         ${repeat(
-          this.shapes,
+          drawn,
           (shape) => `${this.rawCategory(shape.category)}|${shape.series}`,
           (shape, index) =>
             svg`<path class="bar ${
               this.driller.canDrill(shape.datum) ? 'drillable' : ''
             } ${this.isDim(shape, hoveredShape) ? 'dim' : ''} ${
+              this.editor.pending.has(this.barEvent(shape).key) ? 'pending' : ''
+            } ${this.notes.isOutlier(shape.value) ? 'outlier' : ''} ${
               this.selectedKeys.includes(this.barEvent(shape).key)
                 ? 'selected'
                 : ''
@@ -1787,7 +2439,7 @@ export class WarBarChart extends WarElement {
               x=${shape.x} y=${shape.y} width=${shape.width} height=${shape.height}
               style="fill:${this.fillOf(shape)};${this.barLook(shape)}${barMotion(
                 {
-                  options: this.noAnimation ? false : this.animation,
+                  options: still ? false : this.animation,
                   series: (
                     this.seriesList[shape.series] as {
                       animation?: WarBarChartAnimation;
@@ -1806,6 +2458,11 @@ export class WarBarChart extends WarElement {
               )}transform-origin:${horizontal ? base : 0}px ${horizontal ? 0 : base}px"
               @dblclick=${() => {
                 this.emit('bar-dblclick', this.barEvent(shape));
+                this.editor.openEditor(
+                  this.rawCategory(shape.category),
+                  shape.series,
+                  'dblclick',
+                );
                 if (this.drilldown?.trigger === 'dblclick')
                   void this.driller.down(shape.datum);
               }}
@@ -1876,6 +2533,8 @@ export class WarBarChart extends WarElement {
           }
         </g>
         ${this.showValues || this.dataLabels ? this.renderValueLabels() : nothing}
+        ${this.renderGridLines('above')} ${this.notes.over()}
+        ${this.editor.overlay()} ${this.live.overlay()}
         ${
           this.zoomer.brush
             ? svg`<rect class="brush"
@@ -1906,8 +2565,12 @@ export class WarBarChart extends WarElement {
             </button>`
           : nothing
       }
-      ${this.showDataTable ? this.renderTable() : nothing}
+      ${this.showDataTable ? this.renderTable() : nothing} ${this.notes.below()}
+      ${this.editor.below()}
       <p class="sr">${this.summary()}</p>
+      <p class="sr data-summary">
+        ${this.perf.summary(this.rows.map(rowTotal))}
+      </p>
       <p class="sr" role="status">${this.notice}</p>`;
   }
 }

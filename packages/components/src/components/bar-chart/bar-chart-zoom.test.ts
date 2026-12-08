@@ -37,7 +37,7 @@ describe('chart zoom', () => {
       data: days,
       zoom: { ...zoom, visibleCategories: 5 },
     });
-    const seen = vi.fn();
+    const seen = vi.fn<(detail: unknown) => void>();
     chart.addEventListener('war-viewport-change', seen);
     expect(bars(chart)).toBe(5);
     chart.panBy(5);
