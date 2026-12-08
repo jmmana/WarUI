@@ -1946,7 +1946,8 @@ export class WarTabs extends WarElement {
         this.style.removeProperty(name);
     };
     token('--war-tabs-min-width', this.minTabWidth);
-    token('--war-tabs-list-width', this.listWidth);
+    // A collapsed list shrinks to its icons, whatever width it had expanded.
+    token('--war-tabs-list-width', this.collapsed ? '' : this.listWidth);
     token(
       '--war-tabs-writing-mode',
       this.writingMode === 'horizontal-tb' ? '' : this.writingMode,
@@ -2307,6 +2308,24 @@ export class WarTabs extends WarElement {
     ];
   }
 
+  /** Puts the actions menu under its tab, inside the host's inline edges. */
+  private placeMenu(): void {
+    if (this.menu?.type !== 'actions') return;
+    const popup = this.renderRoot.querySelector<HTMLElement>('.menu');
+    const tab = this.button(this.menu.value);
+    if (!popup || !tab) return;
+    popup.style.left = popup.style.top = '0px';
+    const origin = popup.getBoundingClientRect();
+    const anchor = tab.getBoundingClientRect();
+    const host = this.getBoundingClientRect();
+    const left = Math.max(
+      host.left,
+      Math.min(anchor.left, host.right - origin.width),
+    );
+    popup.style.left = `${left - origin.left}px`;
+    popup.style.top = `${anchor.bottom - origin.top}px`;
+  }
+
   private renderMenu(hidden: Tab[]) {
     if (!this.menu) return nothing;
     const { type, value } = this.menu;
@@ -2617,7 +2636,10 @@ export class WarTabs extends WarElement {
             </button>
           </div>`
         : nothing;
-    queueMicrotask(() => this.paint(colors));
+    queueMicrotask(() => {
+      this.paint(colors);
+      this.placeMenu();
+    });
     return html`${
       this.layout === 'accordion'
         ? html`<div class="panels">${this.renderAccordion(tabs, current)}</div>`

@@ -337,3 +337,34 @@ describe('WarTabs content and text', () => {
     expect(tabs.isConnected).toBe(false);
   });
 });
+
+it('drops the fixed list width while collapsed', async () => {
+  const tabs = document.createElement('war-tabs');
+  tabs.orientation = 'vertical';
+  tabs.listWidth = '10rem';
+  document.body.append(tabs);
+  await tabs.updateComplete;
+  expect(tabs.style.getPropertyValue('--war-tabs-list-width')).toBe('10rem');
+  tabs.collapsed = true;
+  await tabs.updateComplete;
+  expect(tabs.style.getPropertyValue('--war-tabs-list-width')).toBe('');
+  tabs.remove();
+});
+
+it('places the actions menu under its tab', async () => {
+  const tabs = document.createElement('war-tabs');
+  tabs.items = [{ value: 'a', label: 'A' }];
+  tabs.contextMenu = true;
+  document.body.append(tabs);
+  await tabs.updateComplete;
+  tabs
+    .shadowRoot!.querySelector('[role=tab]')!
+    .dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
+    );
+  await tabs.updateComplete;
+  await Promise.resolve();
+  const menu = tabs.shadowRoot!.querySelector<HTMLElement>('.menu')!;
+  expect(menu.style.top).not.toBe('');
+  tabs.remove();
+});

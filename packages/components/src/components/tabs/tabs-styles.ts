@@ -257,6 +257,13 @@ export const tabsStyles = css`
     border: 1px solid var(--war-color-border);
     border-radius: var(--war-space-xs);
     padding: var(--war-space-xs);
+    white-space: nowrap;
+  }
+  .anchor .popup {
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+    max-block-size: 16rem;
+    overflow-y: auto;
   }
   .popup button {
     background: transparent;
@@ -270,6 +277,26 @@ export const tabsStyles = css`
   }
   .anchor {
     position: relative;
+  }
+  h3 {
+    margin: 0;
+    font-size: inherit;
+  }
+  .section-title.tab {
+    inline-size: 100%;
+    justify-content: flex-start;
+  }
+  select {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--war-tabs-min-height, 2.25rem);
+    margin-block: var(--war-space-xs);
+    padding-inline: var(--war-space-sm);
+    font: inherit;
+    color: var(--war-color-on-surface);
+    background: var(--war-color-surface);
+    border: 1px solid var(--war-color-border);
+    border-radius: var(--war-space-xs);
   }
   .panels {
     flex: 1;
