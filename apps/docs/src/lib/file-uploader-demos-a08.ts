@@ -137,9 +137,7 @@ export const demosA08: Record<string, Demo> = {
     controls: [select('template', 'Template', ['default', 'card', 'minimal'])],
     setup: ({ el, v }) => {
       if (v.template === 'card')
-        el.itemTemplate = (i) =>
-          html`<strong>${i.name}</strong
-            ><small>${String(i.size ?? 0)} bytes</small>`;
+        el.itemTemplate = (i) => `${i.name} (${String(i.size ?? 0)} bytes)`;
       if (v.template === 'minimal') el.itemTemplate = (i) => i.name;
       el.addFiles(three());
     },
