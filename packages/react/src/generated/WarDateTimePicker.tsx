@@ -12,6 +12,7 @@ import type {
   WarDateTimePickerRange,
   WarDateTimePickerRangeValidator,
   WarDateTimePickerReversePolicy,
+  WarDateTimePickerSelection,
   WarDateTimePickerShorthands,
   WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
@@ -279,7 +280,20 @@ type NativeElement = HTMLElement & {
   shortcutHelp?: boolean | undefined;
   showTodayButton?: boolean | undefined;
   showClearButton?: boolean | undefined;
-  selection?: 'single' | 'range' | undefined;
+  selection?: WarDateTimePickerSelection | undefined;
+  selectedDates?: string[] | undefined;
+  defaultSelectedDates?: string[] | undefined;
+  selectionOrder?: 'chronological' | 'pick-order' | undefined;
+  maxSelections?: number | undefined;
+  minSelections?: number | undefined;
+  maxSelectionsBehavior?: 'block' | 'replace-oldest' | undefined;
+  allowDeselect?: boolean | undefined;
+  modifierSelection?: boolean | undefined;
+  allowModifierUpgrade?: boolean | undefined;
+  modifierPlatform?: 'mac' | 'other' | undefined;
+  multiSerialization?: 'repeated' | 'joined' | undefined;
+  multiSeparator?: string | undefined;
+  sortOnSubmit?: boolean | undefined;
   rangeValue?: WarDateTimePickerRange | undefined;
   defaultRangeValue?: WarDateTimePickerRange | undefined;
   rangeSeparator?: string | undefined;
@@ -529,6 +543,19 @@ export interface WarDateTimePickerProps extends Omit<
   | 'showTodayButton'
   | 'showClearButton'
   | 'selection'
+  | 'selectedDates'
+  | 'defaultSelectedDates'
+  | 'selectionOrder'
+  | 'maxSelections'
+  | 'minSelections'
+  | 'maxSelectionsBehavior'
+  | 'allowDeselect'
+  | 'modifierSelection'
+  | 'allowModifierUpgrade'
+  | 'modifierPlatform'
+  | 'multiSerialization'
+  | 'multiSeparator'
+  | 'sortOnSubmit'
   | 'rangeValue'
   | 'defaultRangeValue'
   | 'rangeSeparator'
@@ -583,6 +610,10 @@ export interface WarDateTimePickerProps extends Omit<
   | 'onValueChange'
   | 'onInvalid'
   | 'onRangeViolation'
+  | 'onDatesChange'
+  | 'onBeforeSelectionChange'
+  | 'onMaxSelectionsReached'
+  | 'onSelectionModeChange'
   | 'onValueTypeResolved'
   | 'onExternalUpdateConflict'
   | 'onResetRequest'
@@ -840,7 +871,20 @@ export interface WarDateTimePickerProps extends Omit<
   shortcutHelp?: boolean | undefined;
   showTodayButton?: boolean | undefined;
   showClearButton?: boolean | undefined;
-  selection?: 'single' | 'range' | undefined;
+  selection?: WarDateTimePickerSelection | undefined;
+  selectedDates?: string[] | undefined;
+  defaultSelectedDates?: string[] | undefined;
+  selectionOrder?: 'chronological' | 'pick-order' | undefined;
+  maxSelections?: number | undefined;
+  minSelections?: number | undefined;
+  maxSelectionsBehavior?: 'block' | 'replace-oldest' | undefined;
+  allowDeselect?: boolean | undefined;
+  modifierSelection?: boolean | undefined;
+  allowModifierUpgrade?: boolean | undefined;
+  modifierPlatform?: 'mac' | 'other' | undefined;
+  multiSerialization?: 'repeated' | 'joined' | undefined;
+  multiSeparator?: string | undefined;
+  sortOnSubmit?: boolean | undefined;
   rangeValue?: WarDateTimePickerRange | undefined;
   defaultRangeValue?: WarDateTimePickerRange | undefined;
   rangeSeparator?: string | undefined;
@@ -915,6 +959,28 @@ export interface WarDateTimePickerProps extends Omit<
       limit: unknown;
       policy: string;
     }>,
+  ) => void;
+  onDatesChange?: (
+    event: CustomEvent<{
+      value: string[];
+      added: string[];
+      removed: string[];
+      source: string;
+    }>,
+  ) => void;
+  onBeforeSelectionChange?: (
+    event: CustomEvent<{
+      value: unknown;
+      source: string;
+      mode: string;
+      setValue: (value: unknown) => void;
+    }>,
+  ) => void;
+  onMaxSelectionsReached?: (
+    event: CustomEvent<{ max: number; day: string }>,
+  ) => void;
+  onSelectionModeChange?: (
+    event: CustomEvent<{ selection: string; reason: string }>,
   ) => void;
   onValueTypeResolved?: (event: CustomEvent<{ type: string }>) => void;
   onExternalUpdateConflict?: (
@@ -1126,6 +1192,19 @@ export const WarDateTimePicker = forwardRef<
     showTodayButton,
     showClearButton,
     selection,
+    selectedDates,
+    defaultSelectedDates,
+    selectionOrder,
+    maxSelections,
+    minSelections,
+    maxSelectionsBehavior,
+    allowDeselect,
+    modifierSelection,
+    allowModifierUpgrade,
+    modifierPlatform,
+    multiSerialization,
+    multiSeparator,
+    sortOnSubmit,
     rangeValue,
     defaultRangeValue,
     rangeSeparator,
@@ -1180,6 +1259,10 @@ export const WarDateTimePicker = forwardRef<
     onValueChange,
     onInvalid,
     onRangeViolation,
+    onDatesChange,
+    onBeforeSelectionChange,
+    onMaxSelectionsReached,
+    onSelectionModeChange,
     onValueTypeResolved,
     onExternalUpdateConflict,
     onResetRequest,
@@ -1427,6 +1510,25 @@ export const WarDateTimePicker = forwardRef<
     if (showTodayButton !== undefined) node.showTodayButton = showTodayButton;
     if (showClearButton !== undefined) node.showClearButton = showClearButton;
     if (selection !== undefined) node.selection = selection;
+    if (selectedDates !== undefined) node.selectedDates = selectedDates;
+    if (defaultSelectedDates !== undefined)
+      node.defaultSelectedDates = defaultSelectedDates;
+    if (selectionOrder !== undefined) node.selectionOrder = selectionOrder;
+    if (maxSelections !== undefined) node.maxSelections = maxSelections;
+    if (minSelections !== undefined) node.minSelections = minSelections;
+    if (maxSelectionsBehavior !== undefined)
+      node.maxSelectionsBehavior = maxSelectionsBehavior;
+    if (allowDeselect !== undefined) node.allowDeselect = allowDeselect;
+    if (modifierSelection !== undefined)
+      node.modifierSelection = modifierSelection;
+    if (allowModifierUpgrade !== undefined)
+      node.allowModifierUpgrade = allowModifierUpgrade;
+    if (modifierPlatform !== undefined)
+      node.modifierPlatform = modifierPlatform;
+    if (multiSerialization !== undefined)
+      node.multiSerialization = multiSerialization;
+    if (multiSeparator !== undefined) node.multiSeparator = multiSeparator;
+    if (sortOnSubmit !== undefined) node.sortOnSubmit = sortOnSubmit;
     if (rangeValue !== undefined) node.rangeValue = rangeValue;
     if (defaultRangeValue !== undefined)
       node.defaultRangeValue = defaultRangeValue;
@@ -1518,6 +1620,49 @@ export const WarDateTimePicker = forwardRef<
       );
     };
     node.addEventListener('war-range-violation', handleonRangeViolation);
+    const handleonDatesChange = (event: Event) => {
+      onDatesChange?.(
+        event as CustomEvent<{
+          value: string[];
+          added: string[];
+          removed: string[];
+          source: string;
+        }>,
+      );
+    };
+    node.addEventListener('war-dates-change', handleonDatesChange);
+    const handleonBeforeSelectionChange = (event: Event) => {
+      onBeforeSelectionChange?.(
+        event as CustomEvent<{
+          value: unknown;
+          source: string;
+          mode: string;
+          setValue: (value: unknown) => void;
+        }>,
+      );
+    };
+    node.addEventListener(
+      'war-before-selection-change',
+      handleonBeforeSelectionChange,
+    );
+    const handleonMaxSelectionsReached = (event: Event) => {
+      onMaxSelectionsReached?.(
+        event as CustomEvent<{ max: number; day: string }>,
+      );
+    };
+    node.addEventListener(
+      'war-max-selections-reached',
+      handleonMaxSelectionsReached,
+    );
+    const handleonSelectionModeChange = (event: Event) => {
+      onSelectionModeChange?.(
+        event as CustomEvent<{ selection: string; reason: string }>,
+      );
+    };
+    node.addEventListener(
+      'war-selection-mode-change',
+      handleonSelectionModeChange,
+    );
     const handleonValueTypeResolved = (event: Event) => {
       onValueTypeResolved?.(event as CustomEvent<{ type: string }>);
     };
@@ -1545,6 +1690,19 @@ export const WarDateTimePicker = forwardRef<
       node.removeEventListener('war-value-change', handleonValueChange);
       node.removeEventListener('war-invalid', handleonInvalid);
       node.removeEventListener('war-range-violation', handleonRangeViolation);
+      node.removeEventListener('war-dates-change', handleonDatesChange);
+      node.removeEventListener(
+        'war-before-selection-change',
+        handleonBeforeSelectionChange,
+      );
+      node.removeEventListener(
+        'war-max-selections-reached',
+        handleonMaxSelectionsReached,
+      );
+      node.removeEventListener(
+        'war-selection-mode-change',
+        handleonSelectionModeChange,
+      );
       node.removeEventListener(
         'war-value-type-resolved',
         handleonValueTypeResolved,
