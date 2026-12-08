@@ -11,11 +11,13 @@ import type {
   WarGridErrorDetail,
   WarGridFilterChangeDetail,
   WarGridFilterModel,
+  WarGridFilterOptions,
   WarGridGroupChangeDetail,
   WarGridGroupExpandChangeDetail,
   WarGridGroupingOptions,
   WarGridOptions,
   WarGridPageChangeDetail,
+  WarGridPaginationOptions,
   WarGridRow,
   WarGridSelectionChangeDetail,
   WarGridSortChangeDetail,
@@ -44,6 +46,8 @@ type NativeElement = HTMLElement & {
   rowHeight?: number | undefined;
   pageSize?: number | undefined;
   pageIndex?: number;
+  pagination?: WarGridPaginationOptions | undefined;
+  filters?: WarGridFilterOptions | undefined;
   filterable?: boolean;
   filterModel?: WarGridFilterModel;
   quickFilter?: string;
@@ -67,6 +71,8 @@ export interface WarGridProps extends Omit<
   | 'rowHeight'
   | 'pageSize'
   | 'pageIndex'
+  | 'pagination'
+  | 'filters'
   | 'filterable'
   | 'filterModel'
   | 'quickFilter'
@@ -98,6 +104,8 @@ export interface WarGridProps extends Omit<
   rowHeight?: number | undefined;
   pageSize?: number | undefined;
   pageIndex?: number;
+  pagination?: WarGridPaginationOptions | undefined;
+  filters?: WarGridFilterOptions | undefined;
   filterable?: boolean;
   filterModel?: WarGridFilterModel;
   quickFilter?: string;
@@ -140,6 +148,8 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     rowHeight,
     pageSize,
     pageIndex,
+    pagination,
+    filters,
     filterable,
     filterModel,
     quickFilter,
@@ -180,6 +190,8 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (rowHeight !== undefined) node.rowHeight = rowHeight;
     if (pageSize !== undefined) node.pageSize = pageSize;
     if (pageIndex !== undefined) node.pageIndex = pageIndex;
+    if (pagination !== undefined) node.pagination = pagination;
+    if (filters !== undefined) node.filters = filters;
     if (filterable !== undefined) node.filterable = filterable;
     if (filterModel !== undefined) node.filterModel = filterModel;
     if (quickFilter !== undefined) node.quickFilter = quickFilter;

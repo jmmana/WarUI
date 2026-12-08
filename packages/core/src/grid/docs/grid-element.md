@@ -73,6 +73,8 @@ Element, after `defineWarGrid()`:
 | `selectionMode`         | `selection-mode` | `none` (default), `single`, `multiple`                                                                                                                                             |
 | `pageSize`, `pageIndex` | `page-size`      | Client paging with a pager under the grid                                                                                                                                          |
 | `filterable`            | `filterable`     | A filter box under every header (contains, case-insensitive, on the shown text)                                                                                                    |
+| `pagination`            |                  | `WarGridPaginationOptions` (`createPagination` options); turns paging on. `paginationApi` is the kit                                                                               |
+| `filters`               |                  | `WarGridFilterOptions`: the typed `createFilterStore` (operators, groups, set filter, fuzzy quick search, external predicate). `filterApi` is the store                            |
 | `filterModel`           |                  | Filter text per column id                                                                                                                                                          |
 | `quickFilter`           | `quick-filter`   | Keeps rows where any cell contains the text                                                                                                                                        |
 | `grouping`              |                  | `WarGridGroupingOptions`: group by, display mode, subtotals, grand total, group sort, `columnMenu`, `checkboxes`, `renderGroup`, `texts`. Columns take `aggregate` and `groupable` |
@@ -112,8 +114,10 @@ Public tokens: `--war-grid-bg`, `--war-grid-fg`, `--war-grid-line`,
 3. Declarative filtering, pagination and pinned columns on the element. (done)
    Grouping: done (`grouping`, `groupingApi`; the element owns the kit and the
    display rows, the grid is rebuilt when the group columns change). Tree rows and master-detail: done (`treeData`, `detail`, `treeApi`,
-   `detailApi`; they cannot be combined with `grouping`). Pager texts and the
-   filter and pagination examples: next.
+   `detailApi`; they cannot be combined with `grouping`). Pager texts
+   (`texts.pagerFirst`, `pagerPrevious`, `pagerNext`, `pagerLast`, `pagerButton`,
+   `pagerStatus`), `pagination` and `filters`: done; the filter (A10) and
+   pagination (A11, A19) examples set them.
 4. Register `<war-grid>` in `@warlockcode/warui` (`components/grid/war-grid`),
    with its types and manifest entry. (done)
 5. Framework wrappers. (done) `WarGrid` in React, Vue and Blazor and
