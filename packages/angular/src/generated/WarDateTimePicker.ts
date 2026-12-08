@@ -12,10 +12,14 @@ import {
 } from '@angular/core';
 import type {
   WarDateTimePickerAsyncValidator,
+  WarDateTimePickerBadge,
+  WarDateTimePickerCellContext,
   WarDateTimePickerDisabledRange,
   WarDateTimePickerDisabledTime,
   WarDateTimePickerFormatStyle,
   WarDateTimePickerHeaderFormats,
+  WarDateTimePickerIndicator,
+  WarDateTimePickerIndicatorCategory,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
   WarDateTimePickerPreset,
@@ -349,6 +353,17 @@ type NativeElement = HTMLElement & {
   noAnimation?: boolean | undefined;
   classNames?: Record<string, string> | undefined;
   slotStyles?: Record<string, string> | undefined;
+  renderDayCell?:
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined;
+  getCellDescription?:
+    ((context: WarDateTimePickerCellContext) => string) | undefined;
+  dayBadges?: WarDateTimePickerBadge[] | undefined;
+  badgeMax?: number | undefined;
+  hideZeroBadges?: boolean | undefined;
+  dayIndicators?: WarDateTimePickerIndicator[] | undefined;
+  indicatorCategories?: WarDateTimePickerIndicatorCategory[] | undefined;
+  maxIndicators?: number | undefined;
+  indicatorPosition?: 'bottom' | 'top' | 'corner' | undefined;
   dayStyle?:
     ((date: Date) => { part?: string; style?: string } | undefined) | undefined;
   swipeNavigation?: boolean | undefined;
@@ -391,6 +406,7 @@ type NativeElement = HTMLElement & {
       (war-reset-request)="handleonResetRequest($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='day-yyyy-MM-dd']"></ng-content>
     </war-date-time-picker>
   `,
 })
@@ -770,6 +786,21 @@ export class WarDateTimePicker implements ControlValueAccessor {
   readonly noAnimation = input<boolean | undefined>();
   readonly classNames = input<Record<string, string> | undefined>();
   readonly slotStyles = input<Record<string, string> | undefined>();
+  readonly renderDayCell = input<
+    ((context: WarDateTimePickerCellContext) => unknown) | undefined
+  >();
+  readonly getCellDescription = input<
+    ((context: WarDateTimePickerCellContext) => string) | undefined
+  >();
+  readonly dayBadges = input<WarDateTimePickerBadge[] | undefined>();
+  readonly badgeMax = input<number | undefined>();
+  readonly hideZeroBadges = input<boolean | undefined>();
+  readonly dayIndicators = input<WarDateTimePickerIndicator[] | undefined>();
+  readonly indicatorCategories = input<
+    WarDateTimePickerIndicatorCategory[] | undefined
+  >();
+  readonly maxIndicators = input<number | undefined>();
+  readonly indicatorPosition = input<'bottom' | 'top' | 'corner' | undefined>();
   readonly dayStyle = input<
     ((date: Date) => { part?: string; style?: string } | undefined) | undefined
   >();
@@ -1415,6 +1446,27 @@ export class WarDateTimePicker implements ControlValueAccessor {
       if (classNames !== undefined) control.classNames = classNames;
       const slotStyles = this.slotStyles();
       if (slotStyles !== undefined) control.slotStyles = slotStyles;
+      const renderDayCell = this.renderDayCell();
+      if (renderDayCell !== undefined) control.renderDayCell = renderDayCell;
+      const getCellDescription = this.getCellDescription();
+      if (getCellDescription !== undefined)
+        control.getCellDescription = getCellDescription;
+      const dayBadges = this.dayBadges();
+      if (dayBadges !== undefined) control.dayBadges = dayBadges;
+      const badgeMax = this.badgeMax();
+      if (badgeMax !== undefined) control.badgeMax = badgeMax;
+      const hideZeroBadges = this.hideZeroBadges();
+      if (hideZeroBadges !== undefined) control.hideZeroBadges = hideZeroBadges;
+      const dayIndicators = this.dayIndicators();
+      if (dayIndicators !== undefined) control.dayIndicators = dayIndicators;
+      const indicatorCategories = this.indicatorCategories();
+      if (indicatorCategories !== undefined)
+        control.indicatorCategories = indicatorCategories;
+      const maxIndicators = this.maxIndicators();
+      if (maxIndicators !== undefined) control.maxIndicators = maxIndicators;
+      const indicatorPosition = this.indicatorPosition();
+      if (indicatorPosition !== undefined)
+        control.indicatorPosition = indicatorPosition;
       const dayStyle = this.dayStyle();
       if (dayStyle !== undefined) control.dayStyle = dayStyle;
       const swipeNavigation = this.swipeNavigation();

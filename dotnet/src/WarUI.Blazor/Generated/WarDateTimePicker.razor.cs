@@ -277,6 +277,15 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? NoAnimation { get; set; }
     [Parameter] public JsonElement? ClassNames { get; set; }
     [Parameter] public JsonElement? SlotStyles { get; set; }
+    [Parameter] public JsonElement? RenderDayCell { get; set; }
+    [Parameter] public JsonElement? GetCellDescription { get; set; }
+    [Parameter] public JsonElement? DayBadges { get; set; }
+    [Parameter] public JsonElement? BadgeMax { get; set; }
+    [Parameter] public JsonElement? HideZeroBadges { get; set; }
+    [Parameter] public JsonElement? DayIndicators { get; set; }
+    [Parameter] public JsonElement? IndicatorCategories { get; set; }
+    [Parameter] public JsonElement? MaxIndicators { get; set; }
+    [Parameter] public string? IndicatorPosition { get; set; }
     [Parameter] public JsonElement? DayStyle { get; set; }
     [Parameter] public JsonElement? SwipeNavigation { get; set; }
     [Parameter] public JsonElement? SwipeDismiss { get; set; }
@@ -300,7 +309,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public EventCallback<WarDateTimePickerValueTypeResolvedDetail> OnValueTypeResolved { get; set; }
     [Parameter] public EventCallback<JsonElement> OnExternalUpdateConflict { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResetRequest { get; set; }
-
+    [Parameter] public RenderFragment? DayYyyy-MMDdContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -446,6 +455,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["density"] = Density,
         ["color-scheme"] = ColorScheme,
         ["accent"] = Accent,
+        ["indicator-position"] = IndicatorPosition,
         ["picker-style"] = PickerStyle,
         ["native-fallback"] = NativeFallback,
     };
@@ -731,6 +741,15 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["noAnimation"] = NoAnimation,
             ["classNames"] = ClassNames,
             ["slotStyles"] = SlotStyles,
+            ["renderDayCell"] = RenderDayCell,
+            ["getCellDescription"] = GetCellDescription,
+            ["dayBadges"] = DayBadges,
+            ["badgeMax"] = BadgeMax,
+            ["hideZeroBadges"] = HideZeroBadges,
+            ["dayIndicators"] = DayIndicators,
+            ["indicatorCategories"] = IndicatorCategories,
+            ["maxIndicators"] = MaxIndicators,
+            ["indicatorPosition"] = IndicatorPosition,
             ["dayStyle"] = DayStyle,
             ["swipeNavigation"] = SwipeNavigation,
             ["swipeDismiss"] = SwipeDismiss,

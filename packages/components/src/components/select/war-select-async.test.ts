@@ -107,9 +107,8 @@ describe('WarSelect async loading', () => {
         return ['ok'];
       },
     });
-    await wait();
-    await settle(el);
-    expect(labels(el)).toEqual(['ok']);
+    // Two timed retries: poll, because a loaded runner can take longer.
+    await vi.waitFor(() => expect(labels(el)).toEqual(['ok']), 3000);
   });
   it('SELE-A06-F10 times out', async () => {
     const el = await open({

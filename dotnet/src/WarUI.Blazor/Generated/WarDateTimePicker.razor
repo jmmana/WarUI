@@ -3,7 +3,10 @@
 @using Microsoft.AspNetCore.Components.Forms
 
 <war-date-time-picker @ref="element" @attributes="ElementAttributes">
-
+    @if (DayYyyy-MMDdContent is not null)
+    {
+        <span slot="day-yyyy-MM-dd">@DayYyyy-MMDdContent</span>
+    }
 </war-date-time-picker>
 
 @if (ValueExpression is { } expression && EditContext is not null)
