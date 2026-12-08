@@ -40,6 +40,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public bool? NormalizeOnReceive { get; set; }
     [Parameter] public JsonElement? Adapter { get; set; }
     [Parameter] public JsonElement? ParseValue { get; set; }
+    [Parameter] public string? ValueFormat { get; set; }
+    [Parameter] public JsonElement? OpenOnFocus { get; set; }
+    [Parameter] public JsonElement? Mask { get; set; }
+    [Parameter] public JsonElement? Lenient { get; set; }
+    [Parameter] public JsonElement? PartialDateCompletion { get; set; }
     [Parameter] public JsonElement? SerializeValue { get; set; }
     [Parameter] public JsonElement? ReferenceDate { get; set; }
     [Parameter] public string? DefaultTime { get; set; }
@@ -283,6 +288,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["out-of-range"] = OutOfRange,
         ["commit-on"] = CommitOn,
         ["normalize-on-receive"] = NormalizeOnReceive,
+        ["value-format"] = ValueFormat,
         ["default-time"] = DefaultTime,
         ["preserve-time-on-date-change"] = PreserveTimeOnDateChange,
         ["equality-granularity"] = EqualityGranularity,
@@ -449,6 +455,11 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["normalizeOnReceive"] = NormalizeOnReceive,
             ["adapter"] = Adapter,
             ["parseValue"] = ParseValue,
+            ["valueFormat"] = ValueFormat,
+            ["openOnFocus"] = OpenOnFocus,
+            ["mask"] = Mask,
+            ["lenient"] = Lenient,
+            ["partialDateCompletion"] = PartialDateCompletion,
             ["serializeValue"] = SerializeValue,
             ["referenceDate"] = ReferenceDate,
             ["defaultTime"] = DefaultTime,
