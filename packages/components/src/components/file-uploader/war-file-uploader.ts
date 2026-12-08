@@ -43,6 +43,13 @@ import {
   type Transport,
   type UploadRequest,
 } from './upload.js';
+import {
+  isDangerousName,
+  mapResponse,
+  quotaState,
+  withToken,
+  type MappedResult,
+} from './server.js';
 
 /** One row of the file list. The application owns the upload and updates it. */
 export interface WarFileUploaderItem {
@@ -64,6 +71,12 @@ export interface WarFileUploaderItem {
   meta?: Record<string, string>;
   selected?: boolean;
   hidden?: boolean;
+  /** Mapped server answer. */
+  result?: MappedResult;
+  /** Address of a stored file. */
+  url?: string;
+  /** The row came from the server, not from the picker. */
+  existing?: boolean;
   /** Path relative to a dropped or picked folder. */
   path?: string;
   /** Percent from 0 to 100; omit while uploading for an indeterminate bar. */
@@ -131,6 +144,12 @@ export const TOKENS = [
  * @csspart error - An error message.
  */
 export class WarFileUploader extends WarElement {
+  static formAssociated = true;
+  private readonly internals =
+    typeof this.attachInternals === 'function'
+      ? this.attachInternals()
+      : undefined;
+
   static override properties = {
     accept: {},
     multiple: { type: Boolean, reflect: true },
@@ -211,6 +230,24 @@ export class WarFileUploader extends WarElement {
     showDates: { type: Boolean },
     motion: { reflect: true },
     touchTargets: { type: Boolean, reflect: true, attribute: 'touch-targets' },
+    buildRequest: { attribute: false },
+    getToken: { attribute: false },
+    responseMapper: { attribute: false },
+    onRemove: { attribute: false },
+    undoWindow: { type: Number },
+    name: {},
+    required: { type: Boolean, reflect: true },
+    blockSubmit: { type: Boolean },
+    security: {},
+    scanHook: { attribute: false },
+    requireConsent: { type: Boolean },
+    consent: { type: Boolean },
+    existingFiles: { attribute: false },
+    openMode: {},
+    targets: { attribute: false },
+    route: { attribute: false },
+    quota: { type: Number },
+    usedBytes: { type: Number },
     announce: { type: Boolean },
     announceLevel: { attribute: 'announce-level' },
     announcement: { state: true },
@@ -345,6 +382,30 @@ export class WarFileUploader extends WarElement {
   /** Writes status changes to a live region. */
   declare motion: 'auto' | 'reduce' | 'full';
   declare touchTargets: boolean;
+  /** Last chance to change a request: URL, headers or fields. */
+  declare buildRequest: ((request: UploadRequest) => UploadRequest) | undefined;
+  declare getToken: ((refresh: boolean) => Promise<string>) | undefined;
+  declare responseMapper: ((body: unknown) => MappedResult) | undefined;
+  /** Called when a removal is final, e.g. to delete on the server. */
+  declare onRemove:
+    ((item: WarFileUploaderItem) => void | Promise<void>) | undefined;
+  /** Milliseconds during which a removal can be undone; 0 removes at once. */
+  declare undoWindow: number;
+  declare name: string;
+  declare required: boolean;
+  /** Makes the form invalid while files are uploading. */
+  declare blockSubmit: boolean;
+  declare security: 'off' | 'strict';
+  declare scanHook: ((file: File) => Promise<boolean>) | undefined;
+  declare requireConsent: boolean;
+  declare consent: boolean;
+  declare existingFiles: WarFileUploaderItem[];
+  declare openMode: 'download' | 'tab';
+  declare targets: Record<string, string>;
+  declare route: ((file: File) => string) | undefined;
+  /** Bytes the user may store in total; 0 means no limit. */
+  declare quota: number;
+  declare usedBytes: number;
   declare announce: boolean;
   declare announceLevel: 'all' | 'errors';
   declare private announcement: string;
@@ -391,6 +452,11 @@ export class WarFileUploader extends WarElement {
       offset: number;
       stop: 'pause' | 'cancel' | 'offline' | undefined;
     }
+  >();
+  private problem = '';
+  private readonly undoTimers = new Map<
+    string,
+    ReturnType<typeof setTimeout>
   >();
   private readonly offsets = new Map<string, number>();
   private readonly uid = `war-file-uploader-${++nextId}`;
@@ -477,6 +543,24 @@ export class WarFileUploader extends WarElement {
     this.showDates = false;
     this.motion = 'auto';
     this.touchTargets = false;
+    this.buildRequest = undefined;
+    this.getToken = undefined;
+    this.responseMapper = undefined;
+    this.onRemove = undefined;
+    this.undoWindow = 0;
+    this.name = '';
+    this.required = false;
+    this.blockSubmit = false;
+    this.security = 'off';
+    this.scanHook = undefined;
+    this.requireConsent = false;
+    this.consent = false;
+    this.existingFiles = [];
+    this.openMode = 'download';
+    this.targets = {};
+    this.route = undefined;
+    this.quota = 0;
+    this.usedBytes = 0;
     this.announce = false;
     this.announceLevel = 'all';
     this.announcement = '';
@@ -533,7 +617,90 @@ export class WarFileUploader extends WarElement {
     });
   }
 
+  get validity(): ValidityState | undefined {
+    return this.internals?.validity;
+  }
+
+  checkValidity(): boolean {
+    return this.internals?.checkValidity() ?? this.problem === '';
+  }
+
+  reportValidity(): boolean {
+    return this.internals?.reportValidity() ?? true;
+  }
+
+  /** Server ids of finished files, as submitted with a form. */
+  get value(): string[] {
+    return this.items.flatMap((i) =>
+      i.status === 'done' ? [i.result?.id ?? i.id] : [],
+    );
+  }
+
+  /** Downloads or opens a stored file, following `openMode`. */
+  download(id: string): void {
+    const item = this.items.find((i) => i.id === id);
+    const href =
+      item?.url ?? (item?.file ? URL.createObjectURL(item.file) : '');
+    if (!item || !href) return;
+    const a = this.ownerDocument.createElement('a');
+    a.href = href;
+    if (this.openMode === 'download') a.download = item.name;
+    else {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
+    a.click();
+  }
+
   override updated(changed: Map<string, unknown>): void {
+    if (changed.has('existingFiles') && this.existingFiles.length > 0) {
+      const have = new Set(this.items.map((i) => i.id));
+      this.items = [
+        ...this.existingFiles
+          .filter((e) => !have.has(e.id))
+          .map((e) => ({ ...e, status: 'done' as const, existing: true })),
+        ...this.items,
+      ];
+    }
+    if (
+      changed.has('items') ||
+      changed.has('required') ||
+      changed.has('blockSubmit')
+    ) {
+      const data = new FormData();
+      for (const id of this.value) data.append(this.name || 'files', id);
+      this.internals?.setFormValue(this.name ? data : null);
+      const busy =
+        this.blockSubmit &&
+        this.items.some(
+          (i) =>
+            i.status === 'uploading' ||
+            i.status === 'pending' ||
+            i.status === 'checking',
+        );
+      const flags: ValidityStateFlags = busy
+        ? { customError: true }
+        : this.required && this.value.length === 0
+          ? { valueMissing: true }
+          : {};
+      this.problem = busy
+        ? this.t('fileUploading')
+        : flags.valueMissing
+          ? this.t('fileBrowse')
+          : '';
+      this.internals?.setValidity(flags, this.problem);
+    }
+    if (changed.has('items') && this.quota > 0) {
+      const q = quotaState(
+        this.quota,
+        this.usedBytes + this.items.reduce((n, i) => n + (i.size ?? 0), 0),
+      );
+      if (q.warning) this.emit('quotawarning', q);
+    }
+    if (changed.has('consent') && changed.get('consent') !== undefined) {
+      this.emit('consentchange', { consent: this.consent });
+      this.pump();
+    }
     if (this.persistQueue && changed.has('items'))
       localStorage.setItem(this.persistQueue, serialize(this.items));
     if (changed.has('sortBy') && this.sortBy) this.sort();
@@ -594,6 +761,7 @@ export class WarFileUploader extends WarElement {
   /** Validates and adds files, as the picker and the drop zone do. */
   addFiles(files: readonly File[], group?: string): void {
     if (this.disabled || files.length === 0) return;
+    if (!this.emit('beforeadd', { files }, { cancelable: true })) return;
     const base = this.multiple ? this.items : [];
     const rejected: WarFileUploaderReject[] = [];
     const added: File[] = [];
@@ -623,7 +791,14 @@ export class WarFileUploader extends WarElement {
       const limit = this.limitFor(file);
       const accept =
         this.groups.find((g) => g.id === group)?.accept ?? this.accept;
-      if (!accepts(file, accept)) reject(file, 'type', 'fileBadType');
+      if (this.security === 'strict' && isDangerousName(file.name))
+        reject(file, 'name', 'fileBadName');
+      else if (
+        this.quota > 0 &&
+        this.usedBytes + total + file.size > this.quota
+      )
+        reject(file, 'total', 'fileTotalBig', { max: formatSize(this.quota) });
+      else if (!accepts(file, accept)) reject(file, 'type', 'fileBadType');
       else if (!this.multiple && added.length > 0)
         reject(file, 'count', 'fileOnlyOne');
       else if (this.maxFiles > 0 && base.length + added.length >= this.maxFiles)
@@ -753,6 +928,7 @@ export class WarFileUploader extends WarElement {
 
   private startPending(): void {
     if (this.networkAware && this.offline) return;
+    if (this.requireConsent && !this.consent) return;
     const running = this.items.filter((i) => i.status === 'uploading').length;
     const waiting = this.items
       .filter((i) => i.status === 'pending' && i.file && !this.runs.has(i.id))
@@ -825,7 +1001,16 @@ export class WarFileUploader extends WarElement {
       stop: undefined as 'pause' | 'cancel' | 'offline' | undefined,
     };
     this.runs.set(id, state);
-    const transport = this.transport ?? xhrTransport;
+    if (!this.emit('beforeupload', { id, file }, { cancelable: true })) {
+      this.runs.delete(id);
+      this.updateItem(id, { status: 'pending' });
+      return;
+    }
+    const base = this.transport ?? xhrTransport;
+    const getToken = this.getToken;
+    const build = this.buildRequest;
+    const authed = getToken ? withToken(base, getToken) : base;
+    const transport: Transport = build ? (r) => authed(build(r)) : authed;
     try {
       const fields: Record<string, string> = { ...this.fields };
       for (const [k, v] of Object.entries(first.meta ?? {}))
@@ -839,7 +1024,13 @@ export class WarFileUploader extends WarElement {
       }
       const target = this.signer
         ? await this.signer(file)
-        : { url: this.action, method: this.method, headers: this.headers };
+        : {
+            url: this.route
+              ? (this.targets[this.route(file)] ?? this.action)
+              : this.action,
+            method: this.method,
+            headers: this.headers,
+          };
       const chunks = this.chunked
         ? planChunks(file.size, this.chunkSize)
         : planChunks(file.size, 0);
@@ -917,7 +1108,14 @@ export class WarFileUploader extends WarElement {
       }
       this.offsets.delete(id);
       if (this.resumable) localStorage.removeItem(key);
-      this.updateItem(id, { status: 'done', progress: 100, response });
+      const result = mapResponse(response, this.responseMapper);
+      this.updateItem(id, {
+        status: 'done',
+        progress: 100,
+        response,
+        result,
+        ...(result.url ? { url: result.url } : {}),
+      });
       this.emit('file-uploaded', { id, response });
       if (this.hideAfter > 0)
         setTimeout(() => {
@@ -1052,6 +1250,11 @@ export class WarFileUploader extends WarElement {
           ? fail('document', 'fileInvalid')
           : undefined;
       });
+    const scan = this.scanHook;
+    if (scan)
+      steps.push(async () =>
+        (await scan(file)) ? undefined : fail('custom', 'fileInvalid'),
+      );
     for (const validator of this.validators)
       steps.push(async () => {
         const message = await validator(file);
@@ -1162,7 +1365,37 @@ export class WarFileUploader extends WarElement {
 
   /** Removes one row. */
   removeItem(id: string): void {
-    this.items = this.items.filter((item) => item.id !== id);
+    this.cancel(id);
+    const item = this.items.find((i) => i.id === id);
+    if (item && this.undoWindow > 0) {
+      this.updateItem(id, { hidden: true });
+      this.emit('file-remove-pending', { id });
+      this.undoTimers.set(
+        id,
+        setTimeout(() => {
+          this.undoTimers.delete(id);
+          this.finishRemove(id);
+        }, this.undoWindow),
+      );
+      return;
+    }
+    this.finishRemove(id);
+  }
+
+  /** Restores a row removed during `undoWindow`. */
+  undo(id: string): void {
+    const timer = this.undoTimers.get(id);
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    this.undoTimers.delete(id);
+    this.updateItem(id, { hidden: false });
+    this.emit('file-remove-undone', { id });
+  }
+
+  private finishRemove(id: string): void {
+    const item = this.items.find((i) => i.id === id);
+    this.items = this.items.filter((i) => i.id !== id);
+    if (item) void this.onRemove?.(item);
     this.emit('file-remove', { id });
     void this.updateComplete.then(() => {
       this.focus();
@@ -1380,6 +1613,21 @@ export class WarFileUploader extends WarElement {
     </li>`;
   }
 
+  private renderQuota() {
+    const q = quotaState(
+      this.quota,
+      this.usedBytes + this.items.reduce((n, i) => n + (i.size ?? 0), 0),
+    );
+    const text = `${formatBytes(q.used, { locale: this.locale })} / ${formatBytes(q.limit, { locale: this.locale })}`;
+    return html`<div
+      part="quota"
+      data-quota=${q.exceeded ? 'exceeded' : q.warning ? 'warning' : 'ok'}
+    >
+      <progress max="100" value=${q.percent} aria-label=${text}></progress>
+      <span>${text}</span>
+    </div>`;
+  }
+
   private renderSummary() {
     const sum = this.summaryData;
     return html`<div part="summary" data-summary>
@@ -1462,6 +1710,22 @@ export class WarFileUploader extends WarElement {
         ?disabled=${this.disabled}
         @change=${this.onChange}
       />
+      ${this.quota > 0 ? this.renderQuota() : nothing}
+      ${
+        this.requireConsent
+          ? html`<label part="consent"
+              ><input
+                type="checkbox"
+                data-action="consent"
+                .checked=${this.consent}
+                @change=${(e: Event) => {
+                  this.consent = (e.target as HTMLInputElement).checked;
+                }}
+              />
+              ${this.t('fileConsent')}</label
+            >`
+          : nothing
+      }
       ${this.showTypes && this.accept ? html`<div part="types">${typeLabels(this.accept, this.typeNames)}</div>` : nothing}
       ${this.announce ? html`<div class="sr" role="status" aria-live="polite">${this.announcement}</div>` : nothing}
       ${this.hint ? html`<div part="hint" id=${hintId}>${this.hint}</div>` : nothing}
