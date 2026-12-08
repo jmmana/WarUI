@@ -1,5 +1,6 @@
-import { createColumnModel } from '@warlockcode/warui-core';
+import { createColumnModel, createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const model = createColumnModel({
   columns: [{ id: 'name' }, { id: 'internal-cost', hidden: true }],
@@ -63,11 +64,6 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const logPanel = doc.createElement('ul');
-    logPanel.setAttribute('role', 'log');
-    logPanel.setAttribute('aria-label', 'Event log');
-    logPanel.style.cssText = 'max-height:6rem;overflow:auto;margin:0.5rem 0';
     const model = createColumnModel({
       columns: names.map((name) => ({
         id: slug(name),
@@ -75,115 +71,92 @@ export default {
       })),
       defaultColumnDef: { width: WIDTH },
       onColumnVisibilityChanged: (e) => {
-        const item = doc.createElement('li');
-        item.textContent = `columnVisibilityChanged ${e.columnIds.join(',')} visible=${e.visible} source=${e.source}`;
-        logPanel.append(item);
+        log.add(
+          `columnVisibilityChanged ${e.columnIds.join(',')} visible=${e.visible} source=${e.source}`,
+        );
       },
     });
     const labels = new Map(names.map((n) => [slug(n), n] as const));
-
-    const fieldset = doc.createElement('fieldset');
-    const legend = doc.createElement('legend');
-    legend.textContent = 'Visible columns';
-    fieldset.append(legend);
-    const boxes = new Map<string, HTMLInputElement>();
-    for (const name of names) {
-      const input = doc.createElement('input');
-      input.type = 'checkbox';
-      input.addEventListener('change', () => {
-        model.setColumnsVisible([slug(name)], input.checked);
-        render();
+    type Cell = { n: number };
+    const rows: Cell[] = Array.from({ length: 500 }, (_, n) => ({ n }));
+    const build = () =>
+      createGrid<Cell>({
+        batching: 'sync',
+        rows,
+        columns: model.getDisplayOrder().map((id) => ({
+          id,
+          header: labels.get(id) ?? id,
+          width: WIDTH,
+          valueGetter: (row: Cell) => `${labels.get(id)} ${row.n + 1}`,
+        })),
+        getRowId: (row) => String(row.n),
       });
-      const label = doc.createElement('label');
-      label.style.marginRight = '0.75rem';
-      label.append(input, ' ' + name);
-      boxes.set(slug(name), input);
-      fieldset.append(label);
-    }
-    const showAll = doc.createElement('button');
-    showAll.type = 'button';
-    showAll.textContent = 'Show all';
-    showAll.addEventListener('click', () => {
-      model.setColumnsVisible([...boxes.keys()], true);
-      render();
+    const demo = mountGridDemo(target, {
+      grid: build(),
+      label: 'Products',
+      selection: 'none',
+      editable: [],
+      height: 300,
     });
-    const role = doc.createElement('select');
-    role.add(new Option('Viewer', 'viewer'));
-    role.add(new Option('Admin', 'admin'));
-    const roleLabel = doc.createElement('label');
-    roleLabel.append('Role ', role);
-    roleLabel.style.marginLeft = '1rem';
-    role.addEventListener('change', () => {
-      model.setColumnsVisible(
-        ['internal-cost', 'margin'],
-        role.value === 'admin',
-      );
-      render();
-    });
-
-    const empty = doc.createElement('p');
-    empty.setAttribute('role', 'status');
-    const scroller = doc.createElement('div');
-    scroller.style.cssText = 'overflow-x:auto;border:1px solid #8886';
-    const grid = doc.createElement('div');
-    grid.setAttribute('role', 'grid');
-    grid.setAttribute('aria-label', 'Products');
-    scroller.append(grid);
-
-    function render(focusedHidden?: string) {
+    const log = demo.log('Event log', 'Event log');
+    const empty = demo.output('Column state', '', 'Column state');
+    const boxes = new Map<string, HTMLInputElement>();
+    const render = (focusedHidden?: string) => {
+      demo.grid.dispose();
+      demo.setGrid(build());
       const order = model.getDisplayOrder();
-      grid.setAttribute('aria-colcount', String(order.length));
       for (const [id, input] of boxes)
         input.checked = model.isColumnVisible(id);
-      const style = `box-sizing:border-box;width:${WIDTH}px;flex:none;padding:4px 8px;overflow:hidden;white-space:nowrap`;
-      const rows: HTMLElement[] = [];
-      for (let r = -1; r < 4; r++) {
-        const row = doc.createElement('div');
-        row.setAttribute('role', 'row');
-        row.style.cssText = `display:flex${r < 0 ? ';font-weight:600' : ''}`;
-        for (const id of order) {
-          const cell = doc.createElement('div');
-          cell.setAttribute('role', r < 0 ? 'columnheader' : 'gridcell');
-          cell.setAttribute('aria-colindex', String(model.getAriaColIndex(id)));
-          cell.dataset.column = id;
-          cell.style.cssText = style;
-          if (r < 0) cell.tabIndex = 0;
-          cell.textContent =
-            r < 0 ? labels.get(id)! : `${labels.get(id)!} ${r + 1}`;
-          row.append(cell);
-        }
-        rows.push(row);
-      }
-      grid.replaceChildren(...(order.length ? rows : []));
-      empty.textContent = order.length ? '' : 'All columns are hidden.';
+      empty.value = order.length ? '' : 'All columns are hidden.';
+      demo.view.setMessage(
+        order.length ? undefined : 'All columns are hidden.',
+      );
       if (focusedHidden) {
         const next = model.getFocusFallback(focusedHidden);
-        grid
+        const index = order.indexOf(next ?? '');
+        demo.view.gridElement
           .querySelector<HTMLElement>(
-            `[role="columnheader"][data-column="${next}"]`,
+            `[role="columnheader"][data-col="${index}"]`,
           )
           ?.focus();
       }
+    };
+    for (const name of names) {
+      const input = demo.toggle(
+        name,
+        model.isColumnVisible(slug(name)),
+        (on) => {
+          model.setColumnsVisible([slug(name)], on);
+          render();
+        },
+      );
+      boxes.set(slug(name), input);
     }
-
-    grid.addEventListener('keydown', (event) => {
-      const id = (event.target as HTMLElement).dataset.column;
-      if (event.key !== 'Delete' || !id) return;
+    demo.button('Show all', () => {
+      model.setColumnsVisible([...boxes.keys()], true);
+      render();
+    });
+    demo.select(
+      'Role',
+      [
+        ['viewer', 'Viewer'],
+        ['admin', 'Admin'],
+      ],
+      (value) => {
+        model.setColumnsVisible(['internal-cost', 'margin'], value === 'admin');
+        render();
+      },
+    );
+    demo.view.gridElement.addEventListener('keydown', (event) => {
+      const header = (event.target as HTMLElement).closest<HTMLElement>(
+        '[role="columnheader"]',
+      );
+      if (event.key !== 'Delete' || !header) return;
+      const id = model.getDisplayOrder()[Number(header.dataset.col)];
+      if (!id) return;
       model.setColumnsVisible([id], false);
       render(id);
     });
-    const hint = doc.createElement('p');
-    hint.textContent = 'Focus a header and press Delete to hide its column.';
-
-    target.append(
-      hint,
-      fieldset,
-      showAll,
-      roleLabel,
-      scroller,
-      empty,
-      logPanel,
-    );
-    render();
+    demo.stat('Tip', 'Focus a header and press Delete to hide its column');
   },
 } satisfies Example;

@@ -31,6 +31,34 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
     [Parameter] public bool? Disabled { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public bool? Required { get; set; }
+    [Parameter] public bool? AllowIndeterminateAsValid { get; set; }
+    [Parameter] public bool? SubmitWhenIndeterminate { get; set; }
+    [Parameter] public bool? SubmitWhenUnchecked { get; set; }
+    [Parameter] public JsonElement? Validator { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public string? ValidationTiming { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public bool? ShowRequiredIndicator { get; set; }
+    [Parameter] public bool? ErrorShown { get; set; }
+    [Parameter] public bool? AnnounceChanges { get; set; }
+    [Parameter] public JsonElement? AnnouncementFormatter { get; set; }
+    [Parameter] public string? UncheckedLabel { get; set; }
+    [Parameter] public string? IndeterminateLabel { get; set; }
+    [Parameter] public string? CheckedLabel { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public string? Announcement { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? CheckedIcon { get; set; }
+    [Parameter] public string? IndeterminateIcon { get; set; }
+    [Parameter] public string? LabelPosition { get; set; }
+    [Parameter] public string? LabelAlign { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public double? TransitionDuration { get; set; }
+    [Parameter] public bool? ShowStateBadge { get; set; }
+    [Parameter] public bool? TrackHistory { get; set; }
     [Parameter] public string? State { get; set; }
     [Parameter] public bool? Indeterminate { get; set; }
     [Parameter] public string? Value { get; set; }
@@ -54,6 +82,32 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
         ["disabled"] = Disabled,
         ["readonly"] = ReadOnly,
         ["invalid"] = Invalid,
+        ["required"] = Required,
+        ["allow-indeterminate-as-valid"] = AllowIndeterminateAsValid,
+        ["submit-when-indeterminate"] = SubmitWhenIndeterminate,
+        ["submit-when-unchecked"] = SubmitWhenUnchecked,
+        ["error-message"] = ErrorMessage,
+        ["validation-timing"] = ValidationTiming,
+        ["description"] = Description,
+        ["show-required-indicator"] = ShowRequiredIndicator,
+        ["errorShown"] = ErrorShown,
+        ["announce-changes"] = AnnounceChanges,
+        ["unchecked-label"] = UncheckedLabel,
+        ["indeterminate-label"] = IndeterminateLabel,
+        ["checked-label"] = CheckedLabel,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["announcement"] = Announcement,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["checked-icon"] = CheckedIcon,
+        ["indeterminate-icon"] = IndeterminateIcon,
+        ["label-position"] = LabelPosition,
+        ["label-align"] = LabelAlign,
+        ["variant"] = Variant,
+        ["animated"] = Animated,
+        ["transition-duration"] = TransitionDuration,
+        ["show-state-badge"] = ShowStateBadge,
+        ["track-history"] = TrackHistory,
         ["state"] = State,
         ["indeterminate"] = Indeterminate,
     };
@@ -86,6 +140,34 @@ public partial class WarTriStateCheckbox : IAsyncDisposable
             ["disabled"] = Disabled,
             ["readOnly"] = ReadOnly,
             ["invalid"] = Invalid,
+            ["required"] = Required,
+            ["allowIndeterminateAsValid"] = AllowIndeterminateAsValid,
+            ["submitWhenIndeterminate"] = SubmitWhenIndeterminate,
+            ["submitWhenUnchecked"] = SubmitWhenUnchecked,
+            ["validator"] = Validator,
+            ["errorMessage"] = ErrorMessage,
+            ["validationTiming"] = ValidationTiming,
+            ["description"] = Description,
+            ["showRequiredIndicator"] = ShowRequiredIndicator,
+            ["errorShown"] = ErrorShown,
+            ["announceChanges"] = AnnounceChanges,
+            ["announcementFormatter"] = AnnouncementFormatter,
+            ["uncheckedLabel"] = UncheckedLabel,
+            ["indeterminateLabel"] = IndeterminateLabel,
+            ["checkedLabel"] = CheckedLabel,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["announcement"] = Announcement,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["checkedIcon"] = CheckedIcon,
+            ["indeterminateIcon"] = IndeterminateIcon,
+            ["labelPosition"] = LabelPosition,
+            ["labelAlign"] = LabelAlign,
+            ["variant"] = Variant,
+            ["animated"] = Animated,
+            ["transitionDuration"] = TransitionDuration,
+            ["showStateBadge"] = ShowStateBadge,
+            ["trackHistory"] = TrackHistory,
             ["state"] = State,
             ["indeterminate"] = Indeterminate,
             ["value"] = Value,

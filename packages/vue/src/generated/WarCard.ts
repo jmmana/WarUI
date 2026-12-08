@@ -20,6 +20,53 @@ type NativeElement = HTMLElement & {
   mediaRatio?: string;
   mediaDecorative?: boolean;
   mediaLabel?: string;
+  mediaSrc?: string;
+  mediaSrcset?: string;
+  mediaSizes?: string;
+  mediaAlt?: string;
+  mediaKind?: 'image' | 'video';
+  objectFit?: 'cover' | 'contain' | 'fill' | 'none' | 'scale-down' | '';
+  objectPosition?: string;
+  lazyMedia?: boolean;
+  poster?: string;
+  autoplay?: boolean;
+  muted?: boolean;
+  mediaLoop?: boolean;
+  mediaControls?: boolean;
+  playOnHover?: boolean;
+  mediaTracks?: Array<{
+    src: string;
+    kind?: 'subtitles' | 'captions' | 'descriptions' | 'chapters' | 'metadata';
+    srclang?: string;
+    label?: string;
+    default?: boolean;
+  }>;
+  titleLines?: number;
+  bodyLines?: number;
+  lineClamp?: number;
+  clampTitle?: boolean;
+  clampExpandable?: boolean;
+  bodyColumns?: number;
+  columnGap?: string;
+  icon?: string;
+  avatar?: string;
+  avatarLabel?: string;
+  mediaHideBelow?: number;
+  mediaReplaceBelow?: number;
+  mediaWidth?: string;
+  stackBelow?: number;
+  align?: 'start' | 'center' | 'end' | '';
+  headerAlign?: 'start' | 'center' | 'end' | '';
+  contentAlign?: 'start' | 'center' | 'end' | '';
+  footerAlign?: 'start' | 'center' | 'end' | '';
+  actionsAlign?: 'start' | 'center' | 'end' | '';
+  verticalAlign?: 'start' | 'center' | 'end' | '';
+  minWidth?: string;
+  maxWidth?: string;
+  minHeight?: string;
+  maxHeight?: string;
+  maxBodyHeight?: string;
+  bodyScroll?: boolean;
   badge?: string;
   badgeLabel?: string;
   overlayPosition?: 'top-start' | 'top-end' | 'bottom-start' | 'bottom-end';
@@ -28,6 +75,24 @@ type NativeElement = HTMLElement & {
   showDivider?: boolean;
   collapsible?: boolean;
   expanded?: boolean;
+  focusOnExpand?: boolean;
+  restoreFocus?: boolean;
+  announceChanges?: boolean;
+  politeness?: 'polite' | 'assertive' | 'off';
+  liveRegion?: string;
+  announceDelay?: number;
+  forcedColors?: 'auto' | 'on' | 'off';
+  respectReducedMotion?: boolean;
+  minTouchTarget?: number;
+  reorderInstructions?: string;
+  controlled?: boolean;
+  defaultExpanded?: boolean;
+  ssrExpanded?: boolean;
+  validationFor?: string;
+  validationErrors?: string[];
+  hideWhenValid?: boolean;
+  visible?: boolean;
+  liveUpdates?: boolean;
   loading?: boolean;
   skeletonLines?: number;
   empty?: string;
@@ -48,6 +113,87 @@ type NativeElement = HTMLElement & {
   checked?: boolean;
   checkable?: boolean;
   disabled?: boolean;
+  name?: string;
+  href?: string;
+  target?: '_self' | '_blank';
+  rovingTabindex?: boolean;
+  orientation?: 'both' | 'horizontal' | 'vertical';
+  favouritable?: boolean;
+  favourited?: boolean;
+  pending?: boolean;
+  reorderable?: boolean;
+  longPressDelay?: number;
+  doubleActivateDelay?: number;
+  focusRing?: 'auto' | 'always';
+  contextActions?: Array<{
+    id: string;
+    label: string;
+    disabled?: boolean;
+  }>;
+  primaryAction?:
+    | {
+        id: string;
+        label: string;
+        icon?: string;
+        iconOnly?: boolean;
+        tooltip?: string;
+        actionType?: 'button' | 'link' | 'toggle' | 'switch';
+        href?: string;
+        target?: '_self' | '_blank';
+        destructive?: boolean;
+        confirm?: boolean;
+        confirmMessage?: string;
+        pressed?: boolean;
+        shortcut?: string;
+        items?: Array<{ id: string; label: string; disabled?: boolean }>;
+        successMessage?: string;
+        errorMessage?: string;
+      }
+    | undefined;
+  secondaryActions?: Array<{
+    id: string;
+    label: string;
+    icon?: string;
+    iconOnly?: boolean;
+    tooltip?: string;
+    actionType?: 'button' | 'link' | 'toggle' | 'switch';
+    href?: string;
+    target?: '_self' | '_blank';
+    destructive?: boolean;
+    confirm?: boolean;
+    confirmMessage?: string;
+    pressed?: boolean;
+    shortcut?: string;
+    items?: Array<{ id: string; label: string; disabled?: boolean }>;
+    successMessage?: string;
+    errorMessage?: string;
+  }>;
+  actionOrder?: string;
+  amount?: string;
+  currency?: string;
+  published?: string;
+  timeZone?: string;
+  calendar?: string;
+  dateStyle?: string;
+  timeStyle?: string;
+  maxVisibleActions?: number;
+  confirmDestructive?: boolean;
+  confirmTimeout?: number;
+  actionLoading?: string[];
+  actionDisabled?: string[];
+  actionShortcut?: Record<string, string>;
+  shortcutHints?: boolean;
+  busy?: boolean;
+  actionsDisabled?: boolean;
+  fullWidthAction?: boolean;
+  actionResult?:
+    | {
+        status: 'success' | 'error';
+        message: string;
+        duration?: number;
+        locked?: boolean;
+      }
+    | undefined;
   readOnly?: boolean;
   surface?: 'solid' | 'glass';
   blurRadius?: string;
@@ -55,6 +201,45 @@ type NativeElement = HTMLElement & {
   surfaceTone?: string;
   lightDirection?: 'top' | 'bottom' | 'start' | 'end' | 'top-start' | 'top-end';
   printVariant?: 'simplified' | 'preserve';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  unstyled?: boolean;
+  tokenMap?: Record<string, string> | null;
+  lazyContent?: boolean;
+  releaseContent?: boolean;
+  animateExpand?: boolean;
+  observeSize?: boolean;
+  fallbackText?: string;
+  errorHandler?:
+    | ((error: unknown, info: { source: string; count: number }) => void)
+    | undefined;
+  collectMetrics?: boolean;
+  metricsHandler?:
+    | ((metrics: {
+        type: 'expand' | 'collapse';
+        renderMs: number;
+        animationMs: number;
+        queuedMs: number;
+        totalMs: number;
+        contentHeight: number;
+        animated: boolean;
+        reducedMotion: boolean;
+      }) => void)
+    | undefined;
+  deterministic?: boolean;
+  testId?: string | undefined;
+  testIds?:
+    | {
+        toggle?: string;
+        header?: string;
+        body?: string;
+        footer?: string;
+        actions?: string;
+        media?: string;
+        fallback?: string;
+        retry?: string;
+      }
+    | undefined;
 };
 
 export const WarCard = defineComponent({
@@ -75,6 +260,74 @@ export const WarCard = defineComponent({
     mediaRatio: String,
     mediaDecorative: { type: Boolean, default: undefined },
     mediaLabel: String,
+    mediaSrc: String,
+    mediaSrcset: String,
+    mediaSizes: String,
+    mediaAlt: String,
+    mediaKind: { type: null as unknown as PropType<'image' | 'video'> },
+    objectFit: {
+      type: null as unknown as PropType<
+        'cover' | 'contain' | 'fill' | 'none' | 'scale-down' | ''
+      >,
+    },
+    objectPosition: String,
+    lazyMedia: { type: Boolean, default: undefined },
+    poster: String,
+    autoplay: { type: Boolean, default: undefined },
+    muted: { type: Boolean, default: undefined },
+    mediaLoop: { type: Boolean, default: undefined },
+    mediaControls: { type: Boolean, default: undefined },
+    playOnHover: { type: Boolean, default: undefined },
+    mediaTracks: {
+      type: null as unknown as PropType<
+        Array<{
+          src: string;
+          kind?:
+            'subtitles' | 'captions' | 'descriptions' | 'chapters' | 'metadata';
+          srclang?: string;
+          label?: string;
+          default?: boolean;
+        }>
+      >,
+    },
+    titleLines: Number,
+    bodyLines: Number,
+    lineClamp: Number,
+    clampTitle: { type: Boolean, default: undefined },
+    clampExpandable: { type: Boolean, default: undefined },
+    bodyColumns: Number,
+    columnGap: String,
+    icon: String,
+    avatar: String,
+    avatarLabel: String,
+    mediaHideBelow: Number,
+    mediaReplaceBelow: Number,
+    mediaWidth: String,
+    stackBelow: Number,
+    align: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    headerAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    contentAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    footerAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    actionsAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    verticalAlign: {
+      type: null as unknown as PropType<'start' | 'center' | 'end' | ''>,
+    },
+    minWidth: String,
+    maxWidth: String,
+    minHeight: String,
+    maxHeight: String,
+    maxBodyHeight: String,
+    bodyScroll: { type: Boolean, default: undefined },
     badge: String,
     badgeLabel: String,
     overlayPosition: {
@@ -87,6 +340,26 @@ export const WarCard = defineComponent({
     showDivider: { type: Boolean, default: undefined },
     collapsible: { type: Boolean, default: undefined },
     expanded: { type: Boolean, default: undefined },
+    focusOnExpand: { type: Boolean, default: undefined },
+    restoreFocus: { type: Boolean, default: undefined },
+    announceChanges: { type: Boolean, default: undefined },
+    politeness: {
+      type: null as unknown as PropType<'polite' | 'assertive' | 'off'>,
+    },
+    liveRegion: String,
+    announceDelay: Number,
+    forcedColors: { type: null as unknown as PropType<'auto' | 'on' | 'off'> },
+    respectReducedMotion: { type: Boolean, default: undefined },
+    minTouchTarget: Number,
+    reorderInstructions: String,
+    controlled: { type: Boolean, default: undefined },
+    defaultExpanded: { type: Boolean, default: undefined },
+    ssrExpanded: { type: Boolean, default: undefined },
+    validationFor: String,
+    validationErrors: { type: null as unknown as PropType<string[]> },
+    hideWhenValid: { type: Boolean, default: undefined },
+    visible: { type: Boolean, default: undefined },
+    liveUpdates: { type: Boolean, default: undefined },
     loading: { type: Boolean, default: undefined },
     skeletonLines: Number,
     empty: String,
@@ -123,6 +396,105 @@ export const WarCard = defineComponent({
     checked: { type: Boolean, default: undefined },
     checkable: { type: Boolean, default: undefined },
     disabled: { type: Boolean, default: undefined },
+    name: String,
+    href: String,
+    target: { type: null as unknown as PropType<'_self' | '_blank'> },
+    rovingTabindex: { type: Boolean, default: undefined },
+    orientation: {
+      type: null as unknown as PropType<'both' | 'horizontal' | 'vertical'>,
+    },
+    favouritable: { type: Boolean, default: undefined },
+    favourited: { type: Boolean, default: undefined },
+    pending: { type: Boolean, default: undefined },
+    reorderable: { type: Boolean, default: undefined },
+    longPressDelay: Number,
+    doubleActivateDelay: Number,
+    focusRing: { type: null as unknown as PropType<'auto' | 'always'> },
+    contextActions: {
+      type: null as unknown as PropType<
+        Array<{
+          id: string;
+          label: string;
+          disabled?: boolean;
+        }>
+      >,
+    },
+    primaryAction: {
+      type: null as unknown as PropType<
+        | {
+            id: string;
+            label: string;
+            icon?: string;
+            iconOnly?: boolean;
+            tooltip?: string;
+            actionType?: 'button' | 'link' | 'toggle' | 'switch';
+            href?: string;
+            target?: '_self' | '_blank';
+            destructive?: boolean;
+            confirm?: boolean;
+            confirmMessage?: string;
+            pressed?: boolean;
+            shortcut?: string;
+            items?: Array<{ id: string; label: string; disabled?: boolean }>;
+            successMessage?: string;
+            errorMessage?: string;
+          }
+        | undefined
+      >,
+    },
+    secondaryActions: {
+      type: null as unknown as PropType<
+        Array<{
+          id: string;
+          label: string;
+          icon?: string;
+          iconOnly?: boolean;
+          tooltip?: string;
+          actionType?: 'button' | 'link' | 'toggle' | 'switch';
+          href?: string;
+          target?: '_self' | '_blank';
+          destructive?: boolean;
+          confirm?: boolean;
+          confirmMessage?: string;
+          pressed?: boolean;
+          shortcut?: string;
+          items?: Array<{ id: string; label: string; disabled?: boolean }>;
+          successMessage?: string;
+          errorMessage?: string;
+        }>
+      >,
+    },
+    actionOrder: String,
+    amount: String,
+    currency: String,
+    published: String,
+    timeZone: String,
+    calendar: String,
+    dateStyle: String,
+    timeStyle: String,
+    maxVisibleActions: Number,
+    confirmDestructive: { type: Boolean, default: undefined },
+    confirmTimeout: Number,
+    actionLoading: { type: null as unknown as PropType<string[]> },
+    actionDisabled: { type: null as unknown as PropType<string[]> },
+    actionShortcut: {
+      type: null as unknown as PropType<Record<string, string>>,
+    },
+    shortcutHints: { type: Boolean, default: undefined },
+    busy: { type: Boolean, default: undefined },
+    actionsDisabled: { type: Boolean, default: undefined },
+    fullWidthAction: { type: Boolean, default: undefined },
+    actionResult: {
+      type: null as unknown as PropType<
+        | {
+            status: 'success' | 'error';
+            message: string;
+            duration?: number;
+            locked?: boolean;
+          }
+        | undefined
+      >,
+    },
     readOnly: { type: Boolean, default: undefined },
     surface: { type: null as unknown as PropType<'solid' | 'glass'> },
     blurRadius: String,
@@ -136,10 +508,150 @@ export const WarCard = defineComponent({
     printVariant: {
       type: null as unknown as PropType<'simplified' | 'preserve'>,
     },
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | undefined
+      >,
+    },
+    unstyled: { type: Boolean, default: undefined },
+    tokenMap: {
+      type: null as unknown as PropType<Record<string, string> | null>,
+    },
+    lazyContent: { type: Boolean, default: undefined },
+    releaseContent: { type: Boolean, default: undefined },
+    animateExpand: { type: Boolean, default: undefined },
+    observeSize: { type: Boolean, default: undefined },
+    fallbackText: String,
+    errorHandler: {
+      type: null as unknown as PropType<
+        | ((error: unknown, info: { source: string; count: number }) => void)
+        | undefined
+      >,
+    },
+    collectMetrics: { type: Boolean, default: undefined },
+    metricsHandler: {
+      type: null as unknown as PropType<
+        | ((metrics: {
+            type: 'expand' | 'collapse';
+            renderMs: number;
+            animationMs: number;
+            queuedMs: number;
+            totalMs: number;
+            contentHeight: number;
+            animated: boolean;
+            reducedMotion: boolean;
+          }) => void)
+        | undefined
+      >,
+    },
+    deterministic: { type: Boolean, default: undefined },
+    testId: { type: null as unknown as PropType<string | undefined> },
+    testIds: {
+      type: null as unknown as PropType<
+        | {
+            toggle?: string;
+            header?: string;
+            body?: string;
+            footer?: string;
+            actions?: string;
+            media?: string;
+            fallback?: string;
+            retry?: string;
+          }
+        | undefined
+      >,
+    },
   },
   emits: {
     'expand-change': (event: CustomEvent<{ expanded: boolean }>) =>
       event instanceof CustomEvent,
+    activate: (
+      event: CustomEvent<{ source: 'pointer' | 'keyboard'; href: string }>,
+    ) => event instanceof CustomEvent,
+    'double-activate': (
+      event: CustomEvent<{ source: 'pointer' | 'keyboard' }>,
+    ) => event instanceof CustomEvent,
+    'select-change': (
+      event: CustomEvent<{ selected: boolean; name: string }>,
+    ) => event instanceof CustomEvent,
+    'favourite-change': (event: CustomEvent<{ favourited: boolean }>) =>
+      event instanceof CustomEvent,
+    'drag-start': (event: CustomEvent<{ index: number }>) =>
+      event instanceof CustomEvent,
+    drop: (
+      event: CustomEvent<{
+        from: number;
+        to: number;
+        source: 'pointer' | 'keyboard';
+      }>,
+    ) => event instanceof CustomEvent,
+    'long-press': (event: CustomEvent<{ x: number; y: number }>) =>
+      event instanceof CustomEvent,
+    'context-menu-change': (event: CustomEvent<{ open: boolean }>) =>
+      event instanceof CustomEvent,
+    'context-action': (event: CustomEvent<{ id: string }>) =>
+      event instanceof CustomEvent,
+    action: (
+      event: CustomEvent<{
+        id: string;
+        parent: string;
+        source: 'pointer' | 'keyboard' | 'shortcut' | 'menu';
+        until: (task: Promise<unknown>) => void;
+      }>,
+    ) => event instanceof CustomEvent,
+    'action-toggle': (event: CustomEvent<{ id: string; pressed: boolean }>) =>
+      event instanceof CustomEvent,
+    'action-confirm-change': (
+      event: CustomEvent<{ id: string; open: boolean }>,
+    ) => event instanceof CustomEvent,
+    'action-menu-change': (
+      event: CustomEvent<{ open: boolean; owner: string }>,
+    ) => event instanceof CustomEvent,
+    'action-result-change': (
+      event: CustomEvent<{ status: 'success' | 'error' | 'none' }>,
+    ) => event instanceof CustomEvent,
+    'validation-change': (
+      event: CustomEvent<{ valid: boolean; messages: string[] }>,
+    ) => event instanceof CustomEvent,
+    hydrate: (event: CustomEvent<{ expanded: boolean; mismatch: boolean }>) =>
+      event instanceof CustomEvent,
+    'media-load': (event: CustomEvent<{ src: string }>) =>
+      event instanceof CustomEvent,
+    'media-error': (event: CustomEvent<{ src: string }>) =>
+      event instanceof CustomEvent,
+    'autoplay-blocked': (
+      event: CustomEvent<{ reason: 'blocked' | 'reduced-motion' }>,
+    ) => event instanceof CustomEvent,
+    'size-change': (event: CustomEvent<{ width: number; height: number }>) =>
+      event instanceof CustomEvent,
+    'content-state-change': (
+      event: CustomEvent<{ state: 'ready' | 'deferred' }>,
+    ) => event instanceof CustomEvent,
+    'content-error': (
+      event: CustomEvent<{
+        source: 'render' | 'content' | 'media' | 'animation';
+        message: string;
+        count: number;
+        recoverable: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
+    'metrics-report': (
+      event: CustomEvent<{
+        type: 'expand' | 'collapse';
+        renderMs: number;
+        animationMs: number;
+        queuedMs: number;
+        totalMs: number;
+        contentHeight: number;
+        animated: boolean;
+        reducedMotion: boolean;
+      }>,
+    ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
     const control = shallowRef<NativeElement | null>(null);
@@ -163,6 +675,63 @@ export const WarCard = defineComponent({
         if (props.mediaDecorative !== undefined)
           node.mediaDecorative = props.mediaDecorative;
         if (props.mediaLabel !== undefined) node.mediaLabel = props.mediaLabel;
+        if (props.mediaSrc !== undefined) node.mediaSrc = props.mediaSrc;
+        if (props.mediaSrcset !== undefined)
+          node.mediaSrcset = props.mediaSrcset;
+        if (props.mediaSizes !== undefined) node.mediaSizes = props.mediaSizes;
+        if (props.mediaAlt !== undefined) node.mediaAlt = props.mediaAlt;
+        if (props.mediaKind !== undefined) node.mediaKind = props.mediaKind;
+        if (props.objectFit !== undefined) node.objectFit = props.objectFit;
+        if (props.objectPosition !== undefined)
+          node.objectPosition = props.objectPosition;
+        if (props.lazyMedia !== undefined) node.lazyMedia = props.lazyMedia;
+        if (props.poster !== undefined) node.poster = props.poster;
+        if (props.autoplay !== undefined) node.autoplay = props.autoplay;
+        if (props.muted !== undefined) node.muted = props.muted;
+        if (props.mediaLoop !== undefined) node.mediaLoop = props.mediaLoop;
+        if (props.mediaControls !== undefined)
+          node.mediaControls = props.mediaControls;
+        if (props.playOnHover !== undefined)
+          node.playOnHover = props.playOnHover;
+        if (props.mediaTracks !== undefined)
+          node.mediaTracks = props.mediaTracks;
+        if (props.titleLines !== undefined) node.titleLines = props.titleLines;
+        if (props.bodyLines !== undefined) node.bodyLines = props.bodyLines;
+        if (props.lineClamp !== undefined) node.lineClamp = props.lineClamp;
+        if (props.clampTitle !== undefined) node.clampTitle = props.clampTitle;
+        if (props.clampExpandable !== undefined)
+          node.clampExpandable = props.clampExpandable;
+        if (props.bodyColumns !== undefined)
+          node.bodyColumns = props.bodyColumns;
+        if (props.columnGap !== undefined) node.columnGap = props.columnGap;
+        if (props.icon !== undefined) node.icon = props.icon;
+        if (props.avatar !== undefined) node.avatar = props.avatar;
+        if (props.avatarLabel !== undefined)
+          node.avatarLabel = props.avatarLabel;
+        if (props.mediaHideBelow !== undefined)
+          node.mediaHideBelow = props.mediaHideBelow;
+        if (props.mediaReplaceBelow !== undefined)
+          node.mediaReplaceBelow = props.mediaReplaceBelow;
+        if (props.mediaWidth !== undefined) node.mediaWidth = props.mediaWidth;
+        if (props.stackBelow !== undefined) node.stackBelow = props.stackBelow;
+        if (props.align !== undefined) node.align = props.align;
+        if (props.headerAlign !== undefined)
+          node.headerAlign = props.headerAlign;
+        if (props.contentAlign !== undefined)
+          node.contentAlign = props.contentAlign;
+        if (props.footerAlign !== undefined)
+          node.footerAlign = props.footerAlign;
+        if (props.actionsAlign !== undefined)
+          node.actionsAlign = props.actionsAlign;
+        if (props.verticalAlign !== undefined)
+          node.verticalAlign = props.verticalAlign;
+        if (props.minWidth !== undefined) node.minWidth = props.minWidth;
+        if (props.maxWidth !== undefined) node.maxWidth = props.maxWidth;
+        if (props.minHeight !== undefined) node.minHeight = props.minHeight;
+        if (props.maxHeight !== undefined) node.maxHeight = props.maxHeight;
+        if (props.maxBodyHeight !== undefined)
+          node.maxBodyHeight = props.maxBodyHeight;
+        if (props.bodyScroll !== undefined) node.bodyScroll = props.bodyScroll;
         if (props.badge !== undefined) node.badge = props.badge;
         if (props.badgeLabel !== undefined) node.badgeLabel = props.badgeLabel;
         if (props.overlayPosition !== undefined)
@@ -175,6 +744,38 @@ export const WarCard = defineComponent({
         if (props.collapsible !== undefined)
           node.collapsible = props.collapsible;
         if (props.expanded !== undefined) node.expanded = props.expanded;
+        if (props.focusOnExpand !== undefined)
+          node.focusOnExpand = props.focusOnExpand;
+        if (props.restoreFocus !== undefined)
+          node.restoreFocus = props.restoreFocus;
+        if (props.announceChanges !== undefined)
+          node.announceChanges = props.announceChanges;
+        if (props.politeness !== undefined) node.politeness = props.politeness;
+        if (props.liveRegion !== undefined) node.liveRegion = props.liveRegion;
+        if (props.announceDelay !== undefined)
+          node.announceDelay = props.announceDelay;
+        if (props.forcedColors !== undefined)
+          node.forcedColors = props.forcedColors;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
+        if (props.minTouchTarget !== undefined)
+          node.minTouchTarget = props.minTouchTarget;
+        if (props.reorderInstructions !== undefined)
+          node.reorderInstructions = props.reorderInstructions;
+        if (props.controlled !== undefined) node.controlled = props.controlled;
+        if (props.defaultExpanded !== undefined)
+          node.defaultExpanded = props.defaultExpanded;
+        if (props.ssrExpanded !== undefined)
+          node.ssrExpanded = props.ssrExpanded;
+        if (props.validationFor !== undefined)
+          node.validationFor = props.validationFor;
+        if (props.validationErrors !== undefined)
+          node.validationErrors = props.validationErrors;
+        if (props.hideWhenValid !== undefined)
+          node.hideWhenValid = props.hideWhenValid;
+        if (props.visible !== undefined) node.visible = props.visible;
+        if (props.liveUpdates !== undefined)
+          node.liveUpdates = props.liveUpdates;
         if (props.loading !== undefined) node.loading = props.loading;
         if (props.skeletonLines !== undefined)
           node.skeletonLines = props.skeletonLines;
@@ -200,6 +801,60 @@ export const WarCard = defineComponent({
         if (props.checked !== undefined) node.checked = props.checked;
         if (props.checkable !== undefined) node.checkable = props.checkable;
         if (props.disabled !== undefined) node.disabled = props.disabled;
+        if (props.name !== undefined) node.name = props.name;
+        if (props.href !== undefined) node.href = props.href;
+        if (props.target !== undefined) node.target = props.target;
+        if (props.rovingTabindex !== undefined)
+          node.rovingTabindex = props.rovingTabindex;
+        if (props.orientation !== undefined)
+          node.orientation = props.orientation;
+        if (props.favouritable !== undefined)
+          node.favouritable = props.favouritable;
+        if (props.favourited !== undefined) node.favourited = props.favourited;
+        if (props.pending !== undefined) node.pending = props.pending;
+        if (props.reorderable !== undefined)
+          node.reorderable = props.reorderable;
+        if (props.longPressDelay !== undefined)
+          node.longPressDelay = props.longPressDelay;
+        if (props.doubleActivateDelay !== undefined)
+          node.doubleActivateDelay = props.doubleActivateDelay;
+        if (props.focusRing !== undefined) node.focusRing = props.focusRing;
+        if (props.contextActions !== undefined)
+          node.contextActions = props.contextActions;
+        if (props.primaryAction !== undefined)
+          node.primaryAction = props.primaryAction;
+        if (props.secondaryActions !== undefined)
+          node.secondaryActions = props.secondaryActions;
+        if (props.actionOrder !== undefined)
+          node.actionOrder = props.actionOrder;
+        if (props.amount !== undefined) node.amount = props.amount;
+        if (props.currency !== undefined) node.currency = props.currency;
+        if (props.published !== undefined) node.published = props.published;
+        if (props.timeZone !== undefined) node.timeZone = props.timeZone;
+        if (props.calendar !== undefined) node.calendar = props.calendar;
+        if (props.dateStyle !== undefined) node.dateStyle = props.dateStyle;
+        if (props.timeStyle !== undefined) node.timeStyle = props.timeStyle;
+        if (props.maxVisibleActions !== undefined)
+          node.maxVisibleActions = props.maxVisibleActions;
+        if (props.confirmDestructive !== undefined)
+          node.confirmDestructive = props.confirmDestructive;
+        if (props.confirmTimeout !== undefined)
+          node.confirmTimeout = props.confirmTimeout;
+        if (props.actionLoading !== undefined)
+          node.actionLoading = props.actionLoading;
+        if (props.actionDisabled !== undefined)
+          node.actionDisabled = props.actionDisabled;
+        if (props.actionShortcut !== undefined)
+          node.actionShortcut = props.actionShortcut;
+        if (props.shortcutHints !== undefined)
+          node.shortcutHints = props.shortcutHints;
+        if (props.busy !== undefined) node.busy = props.busy;
+        if (props.actionsDisabled !== undefined)
+          node.actionsDisabled = props.actionsDisabled;
+        if (props.fullWidthAction !== undefined)
+          node.fullWidthAction = props.fullWidthAction;
+        if (props.actionResult !== undefined)
+          node.actionResult = props.actionResult;
         if (props.readOnly !== undefined) node.readOnly = props.readOnly;
         if (props.surface !== undefined) node.surface = props.surface;
         if (props.blurRadius !== undefined) node.blurRadius = props.blurRadius;
@@ -210,6 +865,30 @@ export const WarCard = defineComponent({
           node.lightDirection = props.lightDirection;
         if (props.printVariant !== undefined)
           node.printVariant = props.printVariant;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.tokenMap !== undefined) node.tokenMap = props.tokenMap;
+        if (props.lazyContent !== undefined)
+          node.lazyContent = props.lazyContent;
+        if (props.releaseContent !== undefined)
+          node.releaseContent = props.releaseContent;
+        if (props.animateExpand !== undefined)
+          node.animateExpand = props.animateExpand;
+        if (props.observeSize !== undefined)
+          node.observeSize = props.observeSize;
+        if (props.fallbackText !== undefined)
+          node.fallbackText = props.fallbackText;
+        if (props.errorHandler !== undefined)
+          node.errorHandler = props.errorHandler;
+        if (props.collectMetrics !== undefined)
+          node.collectMetrics = props.collectMetrics;
+        if (props.metricsHandler !== undefined)
+          node.metricsHandler = props.metricsHandler;
+        if (props.deterministic !== undefined)
+          node.deterministic = props.deterministic;
+        if (props.testId !== undefined) node.testId = props.testId;
+        if (props.testIds !== undefined) node.testIds = props.testIds;
       },
       { flush: 'post' },
     );
@@ -224,6 +903,139 @@ export const WarCard = defineComponent({
             event: CustomEvent<{ expanded: boolean }>,
           ) => {
             emit('expand-change', event);
+          },
+          'on:war-activate': (
+            event: CustomEvent<{
+              source: 'pointer' | 'keyboard';
+              href: string;
+            }>,
+          ) => {
+            emit('activate', event);
+          },
+          'on:war-double-activate': (
+            event: CustomEvent<{ source: 'pointer' | 'keyboard' }>,
+          ) => {
+            emit('double-activate', event);
+          },
+          'on:war-select-change': (
+            event: CustomEvent<{ selected: boolean; name: string }>,
+          ) => {
+            emit('select-change', event);
+          },
+          'on:war-favourite-change': (
+            event: CustomEvent<{ favourited: boolean }>,
+          ) => {
+            emit('favourite-change', event);
+          },
+          'on:war-drag-start': (event: CustomEvent<{ index: number }>) => {
+            emit('drag-start', event);
+          },
+          'on:war-drop': (
+            event: CustomEvent<{
+              from: number;
+              to: number;
+              source: 'pointer' | 'keyboard';
+            }>,
+          ) => {
+            emit('drop', event);
+          },
+          'on:war-long-press': (
+            event: CustomEvent<{ x: number; y: number }>,
+          ) => {
+            emit('long-press', event);
+          },
+          'on:war-context-menu-change': (
+            event: CustomEvent<{ open: boolean }>,
+          ) => {
+            emit('context-menu-change', event);
+          },
+          'on:war-context-action': (event: CustomEvent<{ id: string }>) => {
+            emit('context-action', event);
+          },
+          'on:war-action': (
+            event: CustomEvent<{
+              id: string;
+              parent: string;
+              source: 'pointer' | 'keyboard' | 'shortcut' | 'menu';
+              until: (task: Promise<unknown>) => void;
+            }>,
+          ) => {
+            emit('action', event);
+          },
+          'on:war-action-toggle': (
+            event: CustomEvent<{ id: string; pressed: boolean }>,
+          ) => {
+            emit('action-toggle', event);
+          },
+          'on:war-action-confirm-change': (
+            event: CustomEvent<{ id: string; open: boolean }>,
+          ) => {
+            emit('action-confirm-change', event);
+          },
+          'on:war-action-menu-change': (
+            event: CustomEvent<{ open: boolean; owner: string }>,
+          ) => {
+            emit('action-menu-change', event);
+          },
+          'on:war-action-result-change': (
+            event: CustomEvent<{ status: 'success' | 'error' | 'none' }>,
+          ) => {
+            emit('action-result-change', event);
+          },
+          'on:war-validation-change': (
+            event: CustomEvent<{ valid: boolean; messages: string[] }>,
+          ) => {
+            emit('validation-change', event);
+          },
+          'on:war-hydrate': (
+            event: CustomEvent<{ expanded: boolean; mismatch: boolean }>,
+          ) => {
+            emit('hydrate', event);
+          },
+          'on:war-media-load': (event: CustomEvent<{ src: string }>) => {
+            emit('media-load', event);
+          },
+          'on:war-media-error': (event: CustomEvent<{ src: string }>) => {
+            emit('media-error', event);
+          },
+          'on:war-autoplay-blocked': (
+            event: CustomEvent<{ reason: 'blocked' | 'reduced-motion' }>,
+          ) => {
+            emit('autoplay-blocked', event);
+          },
+          'on:war-size-change': (
+            event: CustomEvent<{ width: number; height: number }>,
+          ) => {
+            emit('size-change', event);
+          },
+          'on:war-content-state-change': (
+            event: CustomEvent<{ state: 'ready' | 'deferred' }>,
+          ) => {
+            emit('content-state-change', event);
+          },
+          'on:war-content-error': (
+            event: CustomEvent<{
+              source: 'render' | 'content' | 'media' | 'animation';
+              message: string;
+              count: number;
+              recoverable: boolean;
+            }>,
+          ) => {
+            emit('content-error', event);
+          },
+          'on:war-metrics-report': (
+            event: CustomEvent<{
+              type: 'expand' | 'collapse';
+              renderMs: number;
+              animationMs: number;
+              queuedMs: number;
+              totalMs: number;
+              contentHeight: number;
+              animated: boolean;
+              reducedMotion: boolean;
+            }>,
+          ) => {
+            emit('metrics-report', event);
           },
         },
         [
@@ -240,6 +1052,20 @@ export const WarCard = defineComponent({
                 'span',
                 { slot: 'media', style: 'display: contents' },
                 slots['media']?.(),
+              )
+            : null,
+          slots['media-replacement']
+            ? h(
+                'span',
+                { slot: 'media-replacement', style: 'display: contents' },
+                slots['media-replacement']?.(),
+              )
+            : null,
+          slots['leading']
+            ? h(
+                'span',
+                { slot: 'leading', style: 'display: contents' },
+                slots['leading']?.(),
               )
             : null,
           slots['body']
@@ -310,6 +1136,13 @@ export const WarCard = defineComponent({
                 'span',
                 { slot: 'empty', style: 'display: contents' },
                 slots['empty']?.(),
+              )
+            : null,
+          slots['context-menu']
+            ? h(
+                'span',
+                { slot: 'context-menu', style: 'display: contents' },
+                slots['context-menu']?.(),
               )
             : null,
         ],

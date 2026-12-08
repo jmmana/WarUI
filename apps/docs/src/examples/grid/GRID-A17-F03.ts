@@ -1,5 +1,11 @@
-import { createTreeColumn, createTreeData } from '@warlockcode/warui-core';
+import {
+  createGrid,
+  createTreeColumn,
+  createTreeData,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+import { markTreeRow, positionOf } from './_demo/cells.js';
 
 const source = `const tree = createTreeData({ rowData, getRowId: (r) => r.id, defaultExpanded: true });
 const treeColumn = createTreeColumn(tree, { columns: ['name', 'code'], treeIndent: 20 });
@@ -52,49 +58,7 @@ export default {
     'A category tree whose tree column indents by depth and shows expand and collapse icons.',
   expectedBehavior:
     'Indentation updates live. Tree lines connect parents to their children. Switching the tree column moves the toggles. In RTL the indent and icons are mirrored.',
-  controls: [
-    {
-      name: 'treeIndent',
-      label: 'Tree indent',
-      type: 'number',
-      min: 8,
-      max: 40,
-      default: 20,
-    },
-    {
-      name: 'showTreeLines',
-      label: 'Show tree lines',
-      type: 'checkbox',
-      default: false,
-    },
-    {
-      name: 'icons',
-      label: 'Icon set',
-      type: 'select',
-      default: 'chevron',
-      options: [
-        { label: 'Chevron', value: 'chevron' },
-        { label: 'Plus and minus', value: 'plus-minus' },
-        { label: 'Triangle', value: 'triangle' },
-      ],
-    },
-    {
-      name: 'treeColumn',
-      label: 'Tree column',
-      type: 'select',
-      default: 'name',
-      options: [
-        { label: 'Name', value: 'name' },
-        { label: 'Code', value: 'code' },
-      ],
-    },
-    {
-      name: 'rtl',
-      label: 'Mirror tree for right-to-left',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -139,71 +103,136 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
+
+  render(target) {
     const tree = createTreeData<Category>({
       rowData: categories,
       getRowId: (row) => row.id,
       defaultExpanded: true,
     });
-    const rtl = values.rtl === true;
+    type Line = {
+      id: string;
+      name: string;
+      code: string;
+      level: number;
+      hasChildren: boolean;
+      expanded: boolean;
+    };
+    let rtl = false;
     const column = createTreeColumn(tree, {
       columns: ['name', 'code'],
-      treeColumn: String(values.treeColumn),
-      treeIndent: Number(values.treeIndent),
-      treeIcons: values.icons as 'chevron' | 'plus-minus' | 'triangle',
-      showTreeLines: values.showTreeLines === true,
-      direction: rtl ? 'rtl' : 'ltr',
+      treeColumn: 'name',
+      treeIndent: 20,
+      treeIcons: 'chevron',
+      showTreeLines: false,
+      direction: 'ltr',
     });
-    const table = doc.createElement('table');
-    table.setAttribute('role', 'treegrid');
-    table.setAttribute('aria-label', 'Categories');
-    table.dir = rtl ? 'rtl' : 'ltr';
-    const head = table.createTHead().insertRow();
-    for (const label of ['Name', 'Code']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = label;
-      head.append(th);
-    }
-    const body = table.createTBody();
-    const draw = (focusId?: string) => {
-      body.replaceChildren();
-      tree.getRows().forEach((row, index) => {
-        const tr = body.insertRow();
-        tr.dataset.rowId = row.id;
-        tr.tabIndex = index === 0 ? 0 : -1;
-        tr.setAttribute('aria-level', String(row.level));
-        const expanded = column.getAriaExpanded(row.id);
-        if (expanded) tr.setAttribute('aria-expanded', expanded);
-        const name = tr.insertCell();
-        column.renderCell(name, row.id, 'name', row.data.name);
-        const code = tr.insertCell();
-        column.renderCell(code, row.id, 'code', row.data.code);
-        tr.addEventListener('click', () => {
-          if (!row.hasChildren) return;
-          column.toggle(row.id);
-          draw(row.id);
-        });
-        tr.addEventListener('keydown', (event) => {
-          const open = rtl ? 'ArrowLeft' : 'ArrowRight';
-          const close = rtl ? 'ArrowRight' : 'ArrowLeft';
-          if (
-            row.hasChildren &&
-            (event.key === 'Enter' ||
-              (event.key === open && !row.expanded) ||
-              (event.key === close && row.expanded))
-          ) {
-            event.preventDefault();
-            column.toggle(row.id);
-            draw(row.id);
-          }
-        });
-      });
-      if (focusId)
-        body.querySelector<HTMLElement>(`[data-row-id="${focusId}"]`)?.focus();
+    const lines = (): Line[] =>
+      tree.getRows().map((row) => ({
+        id: row.id,
+        name: row.data.name,
+        code: row.data.code,
+        level: row.level,
+        hasChildren: row.hasChildren,
+        expanded: row.expanded,
+      }));
+    const view = createGrid<Line>({
+      batching: 'sync',
+      rows: lines(),
+      getRowId: (row) => row.id,
+      columns: [
+        { id: 'name', field: 'name', header: 'Name', width: 300 },
+        { id: 'code', field: 'code', header: 'Code', width: 180 },
+      ],
+    });
+    const toggle = (line: Line | undefined) => {
+      if (!line?.hasChildren) return false;
+      column.toggle(line.id);
+      view.setRows(lines());
+      return true;
     };
-    draw();
-    target.append(table);
+    const demo = mountGridDemo<Line>(target, {
+      grid: view,
+      label: 'Categories',
+      selection: 'none',
+      editable: [],
+      onRowActivate: (_id, line) => {
+        toggle(line);
+      },
+      renderCell: (host, line, columnId, value) => {
+        markTreeRow(host, {
+          'aria-level': line.level,
+          'aria-expanded': column.getAriaExpanded(line.id),
+        });
+        const content = host.ownerDocument.createElement('span');
+        column.renderCell(content, line.id, columnId, String(value));
+        host.append(content);
+      },
+    });
+    const grid = demo.view.gridElement;
+    grid.setAttribute('role', 'treegrid');
+    grid.dir = 'ltr';
+    grid.addEventListener(
+      'keydown',
+      (event) => {
+        const at = positionOf(event.target);
+        const line = at && view.getVisibleRows()[at.rowIndex];
+        if (!line?.hasChildren) return;
+        const open = rtl ? 'ArrowLeft' : 'ArrowRight';
+        const close = rtl ? 'ArrowRight' : 'ArrowLeft';
+        if (
+          event.key === 'Enter' ||
+          (event.key === open && !line.expanded) ||
+          (event.key === close && line.expanded)
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          toggle(line);
+        }
+      },
+      true,
+    );
+    const redraw = () => demo.refresh();
+    demo.input(
+      'Tree indent',
+      { type: 'number', min: '8', max: '40', value: '20' },
+      (value) => {
+        column.setTreeIndent(Math.max(0, Number(value) || 0));
+        redraw();
+      },
+    );
+    demo.toggle('Show tree lines', false, (on) => {
+      column.setShowTreeLines(on);
+      redraw();
+    });
+    demo.select(
+      'Icon set',
+      [
+        ['chevron', 'Chevron'],
+        ['plus-minus', 'Plus and minus'],
+        ['triangle', 'Triangle'],
+      ],
+      (value) => {
+        column.setTreeIcons(value as 'chevron' | 'plus-minus' | 'triangle');
+        redraw();
+      },
+    );
+    demo.select(
+      'Tree column',
+      [
+        ['name', 'Name'],
+        ['code', 'Code'],
+      ],
+      (value) => {
+        column.setTreeColumn(value);
+        redraw();
+      },
+    );
+    demo.toggle('Mirror tree for right-to-left', false, (on) => {
+      rtl = on;
+      column.setDirection(on ? 'rtl' : 'ltr');
+      grid.dir = on ? 'rtl' : 'ltr';
+      redraw();
+    });
   },
 } satisfies Example;

@@ -1,24 +1,12 @@
 import { createGrid, type GridApi } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountRemoteDemo } from './_demo/remote-demo.js';
 
 interface Invoice {
   invoice: string;
   customer: string;
   amount: number;
 }
-
-const source = `const api = createGrid({
-  rows: [],
-  columns,
-  rowModel: 'remote',
-  blockSize: 10,
-  maxCachedBlocks: 3,
-  getRowId: (row) => row.invoice,
-  remoteSource: { fetchWindow },
-});
-api.setSelection(['INV-1001']);
-api.getRowNodeById('INV-1001'); // undefined while its block is evicted`;
 
 const TOTAL = 200;
 const PAGE = 10;
@@ -31,6 +19,18 @@ const makeServer = (reversed: boolean): Invoice[] => {
   }));
   return reversed ? rows.reverse() : rows;
 };
+
+const source = `const api = createGrid({
+  rows: [],
+  columns,
+  rowModel: 'remote',
+  blockSize: 10,
+  maxCachedBlocks: 3,
+  getRowId: (row) => row.invoice,
+  remoteSource: { fetchWindow },
+});
+api.setSelection(['INV-1001']);
+api.getRowNodeById('INV-1001'); // undefined while its block is evicted`;
 
 export default {
   featureId: 'GRID-A04-F07',
@@ -68,33 +68,16 @@ export default {
     const doc = target.ownerDocument;
     let mode: 'id' | 'index' = 'id';
     let reversed = false;
-    let top = 0;
     let server = makeServer(false);
-
-    const select = doc.createElement('select');
-    select.add(new Option('getRowId', 'id'));
-    select.add(new Option('Index fallback', 'index'));
-    const selectLabel = doc.createElement('label');
-    selectLabel.append('Identity mode ', select);
-    const banner = doc.createElement('p');
-    banner.setAttribute('role', 'status');
-    banner.setAttribute('aria-label', 'Identity banner');
-    const selection = doc.createElement('p');
-    selection.setAttribute('role', 'status');
-    selection.setAttribute('aria-label', 'Selection');
-    const scroller = doc.createElement('div');
-    scroller.setAttribute('role', 'grid');
-    scroller.setAttribute('aria-label', 'Invoices');
-    scroller.setAttribute('aria-rowcount', String(TOTAL));
-
+    let onChange: () => void = () => undefined;
     function build(): GridApi<Invoice> {
       const api = createGrid<Invoice>({
         batching: 'sync',
         rows: [],
         columns: [
-          { id: 'invoice', field: 'invoice' },
-          { id: 'customer', field: 'customer' },
-          { id: 'amount', field: 'amount' },
+          { id: 'invoice', field: 'invoice', header: 'Invoice', width: 180 },
+          { id: 'customer', field: 'customer', header: 'Customer', width: 200 },
+          { id: 'amount', field: 'amount', header: 'Amount' },
         ],
         rowModel: 'remote',
         blockSize: PAGE,
@@ -107,111 +90,113 @@ export default {
           }),
         },
       });
-      api.on('remoteWindowLoaded', () => render());
-      api.on('blockEvicted', () => render());
+      api.on('remoteWindowLoaded', () => onChange());
+      api.on('blockEvicted', () => onChange());
       return api;
     }
+    let grid = build();
 
-    const idOf = (index: number, row: Invoice) =>
+    const loaded = (row: Invoice) => row.invoice.startsWith('INV-');
+    const idOf = (row: Invoice, index: number) =>
       mode === 'id' ? row.invoice : String(index);
-
-    function render(): void {
-      const hadFocus = scroller.contains(doc.activeElement);
-      const selected = new Set(grid.getState().selection.rowIds);
-      const rows: HTMLElement[] = [];
-      for (let i = top; i < Math.min(top + PAGE, TOTAL); i++) {
-        const row = doc.createElement('div');
-        row.setAttribute('role', 'row');
-        row.setAttribute('aria-rowindex', String(i + 1));
-        const cell = doc.createElement('span');
-        cell.setAttribute('role', 'gridcell');
-        const data = grid.getRemoteRow(i);
-        if (!data) {
-          row.setAttribute('aria-busy', 'true');
-          cell.textContent = 'Loading…';
-        } else {
-          const id = idOf(i, data);
-          const on = selected.has(id);
-          row.setAttribute('aria-selected', String(on));
-          const button = doc.createElement('button');
+    const selected = (id: string) =>
+      grid.getState().selection.rowIds.includes(id);
+    // One persistent button per invoice, so a redraw does not drop it.
+    const buttons = new Map<string, HTMLButtonElement>();
+    const remote = mountRemoteDemo(target, grid, {
+      label: 'Invoices',
+      hideStatus: true,
+      height: 300,
+      selection: 'multiple',
+      rowId: (row, index) =>
+        loaded(row) ? idOf(row, index) : `pending-${index}`,
+      isRowSelected: (id) => selected(id),
+      onRowActivate: (id, row) => {
+        if (!loaded(row)) return;
+        const ids = grid.getState().selection.rowIds;
+        grid.setSelection(
+          ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id],
+        );
+        onChange();
+      },
+      onActiveCellChange: (cell) => {
+        if (cell && cell.rowIndex >= 0)
+          grid.setRemoteFocus(cell.rowIndex, 'invoice');
+      },
+      request: (instance, top) =>
+        instance.requestWindow(top, Math.min(top + PAGE, TOTAL)),
+      renderCell: (host: HTMLElement, row: Invoice, columnId: string) => {
+        if (columnId !== 'invoice' || !loaded(row)) return false;
+        let button = buttons.get(row.invoice);
+        if (!button) {
+          button = doc.createElement('button');
           button.type = 'button';
-          button.dataset.index = String(i);
-          button.setAttribute('aria-label', `Select ${data.invoice}`);
-          button.setAttribute('aria-pressed', String(on));
-          button.textContent = `${data.invoice} ${data.customer}`;
-          button.addEventListener('focus', () =>
-            grid.setRemoteFocus(i, 'invoice'),
-          );
-          button.addEventListener('click', () => {
-            const ids = grid.getState().selection.rowIds;
-            grid.setSelection(
-              ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id],
-            );
-            render();
-          });
-          cell.append(button);
+          button.className = 'wgd-btn';
+          button.tabIndex = -1;
+          button.setAttribute('aria-label', `Select ${row.invoice}`);
+          button.textContent = row.invoice;
+          buttons.set(row.invoice, button);
         }
-        row.append(cell);
-        rows.push(row);
-      }
-      scroller.replaceChildren(...rows);
-      if (hadFocus) {
-        const focus = grid.resolveRemoteFocus();
-        if (focus)
-          scroller
-            .querySelector<HTMLElement>(`[data-index="${focus.index}"]`)
-            ?.focus();
-      }
+        const index = server.findIndex((r) => r.invoice === row.invoice);
+        button.setAttribute('aria-pressed', String(selected(idOf(row, index))));
+        host.append(button);
+        return true;
+      },
+    });
+    const { demo } = remote;
+    const banner = demo.output('Identity banner', '', 'Identity');
+    const selection = demo.output('Selection', '', 'Selected rows');
+    onChange = () => {
+      remote.refresh();
       const names = [...grid.getState().selection.rowIds].map((id) => {
         const node = grid.getRowNodeById(id);
         return node ? node.data.invoice : `${id} (not loaded)`;
       });
-      selection.textContent = `Selected: ${names.length ? names.join(', ') : 'none'}`;
-      banner.textContent =
+      selection.value = `Selected: ${names.length ? names.join(', ') : 'none'}`;
+      banner.value =
         mode === 'id'
           ? 'getRowId maps to the invoice number, so the selection follows the rows.'
           : reversed
             ? 'Index fallback: the server reordered the data, so the selection now points at different rows.'
             : 'Index fallback: ids are row positions, so a reorder moves the selection to other rows.';
-    }
-
-    let grid = build();
-    const load = () => grid.requestWindow(top, Math.min(top + PAGE, TOTAL));
-    const jump = (to: number) => {
-      top = to;
-      render();
-      load();
     };
-    select.addEventListener('change', () => {
-      mode = select.value === 'index' ? 'index' : 'id';
-      reversed = false;
-      server = makeServer(false);
-      grid.dispose();
-      grid = build();
-      render();
-      load();
-    });
-    target.append(
-      selectLabel,
-      action(doc, 'Server reorders data', () => {
-        reversed = !reversed;
-        server = makeServer(reversed);
-        grid.resetRemote();
-        render();
-        load();
-      }),
-      action(doc, 'Evict all blocks', () => {
-        grid.resetRemote();
-        render();
-        load();
-      }),
-      action(doc, 'Jump to row 100', () => jump(100)),
-      action(doc, 'Back to top', () => jump(0)),
-      banner,
-      selection,
-      scroller,
+    const jump = (to: number) => {
+      demo.view.scrollToRow(to);
+      grid.requestWindow(to, Math.min(to + PAGE, TOTAL));
+      onChange();
+    };
+    const reload = () => {
+      grid.resetRemote();
+      remote.load();
+      grid.resolveRemoteFocus();
+      onChange();
+    };
+    demo.select(
+      'Identity mode',
+      [
+        ['id', 'getRowId'],
+        ['index', 'Index fallback'],
+      ],
+      (value) => {
+        mode = value === 'index' ? 'index' : 'id';
+        reversed = false;
+        server = makeServer(false);
+        const previous = grid;
+        grid = build();
+        remote.useGrid(grid);
+        previous.dispose();
+        onChange();
+      },
     );
-    render();
-    load();
+    demo.button('Server reorders data', () => {
+      reversed = !reversed;
+      server = makeServer(reversed);
+      reload();
+    });
+    demo.button('Evict all blocks', reload);
+    demo.button('Jump to row 100', () => jump(100));
+    demo.button('Back to top', () => jump(0));
+    remote.load();
+    onChange();
   },
 } satisfies Example;

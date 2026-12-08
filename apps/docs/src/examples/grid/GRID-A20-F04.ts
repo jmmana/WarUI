@@ -1,6 +1,6 @@
 import { createGrid, type ColumnDef } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const row = {
   id: 1,
@@ -39,14 +39,7 @@ export default {
   title: 'Select and reorder export columns',
   description: 'Choose which order fields appear in the CSV.',
   expectedBehavior: 'CSV columns follow the checked fields in checklist order.',
-  controls: [
-    {
-      name: 'hidden',
-      label: 'Include hidden fields',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [
     { kind: 'Property', name: 'columns', type: 'readonly string[]' },
     { kind: 'Property', name: 'includeHiddenColumns', type: 'boolean' },
@@ -58,25 +51,48 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const grid = createGrid({ rows: [row], columns, getRowId: ({ id }) => id });
+    const grid = createGrid({
+      rows: [row],
+      columns,
+      batching: 'sync',
+      getRowId: ({ id }) => String(id),
+    });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Orders',
+      editable: [],
+      height: 160,
+    });
+    const status = demo.output('Move status', '', 'Export fields');
     const list = doc.createElement('ol');
     list.setAttribute('aria-label', 'Export columns');
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    const fields = columns.filter(
-      (column) => !column.utility && (!column.hidden || values.hidden),
+    demo.box('Export fields').append(list);
+    let includeHidden = false;
+    let fields: ColumnDef<typeof row>[] = [];
+    const selected = new Set<string>();
+    const download = demo.button(
+      'Export CSV',
+      () => {
+        grid.exportData({
+          format: 'csv',
+          columns: fields.map(({ id }) => id).filter((id) => selected.has(id)),
+        });
+      },
+      { primary: true },
     );
-    const selected = new Set(fields.map((field) => field.id));
-    const download = action(doc, 'Export CSV', () => {
-      grid.exportData({
-        format: 'csv',
-        columns: fields.map(({ id }) => id).filter((id) => selected.has(id)),
-      });
-    });
+    function rebuild() {
+      fields = columns.filter(
+        (column) => !column.utility && (!column.hidden || includeHidden),
+      );
+      selected.clear();
+      for (const field of fields) selected.add(field.id);
+      draw();
+    }
     function draw() {
       list.replaceChildren();
+      download.disabled = selected.size === 0;
       fields.forEach(({ id }, index) => {
         const item = doc.createElement('li');
         const label = doc.createElement('label');
@@ -94,11 +110,17 @@ export default {
           ['up', -1],
           ['down', 1],
         ] as const) {
-          const move = action(doc, `Move ${id} ${direction}`, () => {
+          const move = doc.createElement('button');
+          move.type = 'button';
+          move.className = 'wgd-btn';
+          move.textContent = direction === 'up' ? '↑' : '↓';
+          move.setAttribute('aria-label', `Move ${id} ${direction}`);
+          move.disabled = index + offset < 0 || index + offset >= fields.length;
+          move.addEventListener('click', () => {
             const [field] = fields.splice(index, 1);
             if (!field) return;
             fields.splice(index + offset, 0, field);
-            status.textContent = `${id} moved to position ${index + offset + 1}`;
+            status.value = `${id} moved to position ${index + offset + 1}`;
             draw();
             list
               .querySelector<HTMLButtonElement>(
@@ -106,15 +128,15 @@ export default {
               )
               ?.focus();
           });
-          move.setAttribute('aria-label', `Move ${id} ${direction}`);
-          move.disabled = index + offset < 0 || index + offset >= fields.length;
           item.append(move);
         }
         list.append(item);
       });
     }
-    draw();
-    target.append(list, status, download);
-    return () => grid.dispose();
+    demo.toggle('Include hidden fields', false, (on) => {
+      includeHidden = on;
+      rebuild();
+    });
+    rebuild();
   },
 } satisfies Example;

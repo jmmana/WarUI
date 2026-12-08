@@ -15,6 +15,14 @@ const packageAliases: Record<string, Record<string, string>> = {
     ),
   },
   react: {
+    // Same module instance as the tests' source imports (one registration).
+    '@warlockcode/warui/components': fileURLToPath(
+      new URL('./packages/components/src/components', import.meta.url),
+    ),
+    '@warlockcode/warui': fileURLToPath(
+      new URL('./packages/components/src/index.ts', import.meta.url),
+    ),
+    '@warlockcode/warui-themes': themes,
     '@warlockcode/warui-core': fileURLToPath(
       new URL('./packages/core/src/index.ts', import.meta.url),
     ),
@@ -38,6 +46,12 @@ const packageAliases: Record<string, Record<string, string>> = {
     ),
   },
   angular: {
+    '@warui/angular-test-generated': fileURLToPath(
+      new URL(
+        './packages/angular/dist/fixture-tests/generated',
+        import.meta.url,
+      ),
+    ),
     '@warui/angular-test-entry': fileURLToPath(
       new URL(
         './packages/angular/dist/fixture-tests/index.js',
@@ -61,6 +75,15 @@ export default defineConfig({
         resolve: {
           alias: {
             '@warlockcode/warui-themes': themes,
+            '@warlockcode/warui-react': fileURLToPath(
+              new URL('./packages/react/src/index.ts', import.meta.url),
+            ),
+            '@warlockcode/warui-vue': fileURLToPath(
+              new URL('./packages/vue/src/index.ts', import.meta.url),
+            ),
+            '@warlockcode/warui/components': fileURLToPath(
+              new URL('./packages/components/src/components', import.meta.url),
+            ),
             '@warlockcode/warui': fileURLToPath(
               new URL('./packages/components/src/index.ts', import.meta.url),
             ),

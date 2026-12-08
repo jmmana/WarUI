@@ -1,10 +1,12 @@
 import {
   createDateColumn,
+  createGrid,
   createNumberColumn,
   createTextColumn,
   escapeHtml,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const column = createTextColumn();
 column.renderCell(cell, '<img src=x onerror=alert(1)>'); // literal text`;
@@ -74,42 +76,55 @@ export default {
     const number = createNumberColumn();
     const date = createDateColumn();
     const payloads = samples[String(values.sample)] ?? samples.script ?? [];
-    const table = doc.createElement('table');
-    table.createCaption().textContent = 'Comments';
-    const head = table.createTHead().insertRow();
-    for (const label of ['Comment', 'Score', 'Posted']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = label;
-      head.append(th);
-    }
-    const body = table.createTBody();
+    type Row = { id: string; payload: string };
+    const rows: Row[] = [
+      ...payloads.map((payload, i) => ({ id: `p${i}`, payload })),
+      ...Array.from({ length: 500 - payloads.length }, (_, i) => ({
+        id: `c${i}`,
+        payload: `Comment ${i + 1}: looks good`,
+      })),
+    ];
+    const grid = createGrid<Row>({
+      batching: 'sync',
+      rows,
+      columns: [
+        { id: 'comment', field: 'payload', header: 'Comment', width: 300 },
+        { id: 'score', field: 'payload', header: 'Score', width: 160 },
+        { id: 'posted', field: 'payload', header: 'Posted', width: 160 },
+      ],
+      getRowId: (row) => row.id,
+    });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Comments',
+      selection: 'none',
+      renderCell: (cell, _row, columnId, value) => {
+        const column =
+          columnId === 'score' ? number : columnId === 'posted' ? date : text;
+        column.renderCell(cell, value as string);
+      },
+    });
     let nodes = 0;
     let elements = 0;
     for (const payload of payloads) {
-      const row = body.insertRow();
-      const a = row.insertCell();
-      const b = row.insertCell();
-      const c = row.insertCell();
-      text.renderCell(a, payload);
-      number.renderCell(b, payload);
-      date.renderCell(c, payload);
-      for (const cell of [a, b, c]) {
-        elements += cell.querySelectorAll('*').length;
-        nodes += cell.childNodes.length;
+      for (const column of [text, number, date]) {
+        const probe = doc.createElement('div');
+        column.renderCell(probe, payload);
+        elements += probe.querySelectorAll('*').length;
+        nodes += probe.childNodes.length;
       }
     }
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.textContent = values.trusted
-      ? 'Trusted Types simulated: no HTML sink used'
-      : 'Rendered as text';
-    target.append(table, status);
+    demo.output(
+      'Rendering mode',
+      values.trusted
+        ? 'Trusted Types simulated: no HTML sink used'
+        : 'Rendered as text',
+      'Rendering',
+    );
     if (values.inspector) {
-      const pre = doc.createElement('pre');
+      const pre = demo.code('DOM inspector');
       pre.setAttribute('aria-label', 'DOM inspector');
       pre.textContent = `elements in cells: ${elements}\ntext nodes: ${nodes}\nescaped sample: ${escapeHtml(payloads[0] ?? '')}`;
-      target.append(pre);
     }
   },
 } satisfies Example;

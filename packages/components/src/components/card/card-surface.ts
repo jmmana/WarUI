@@ -68,11 +68,12 @@ const elevationRules = unsafeCSS(
       (n) => `
       article { --_s${n}: ${shadow(n)}; }
       article[data-elevation='${n}'] { box-shadow: var(--_s${n}); }
-      :host([interactive]:not([disabled])) article[data-hover-elevation='${n}']:hover { box-shadow: var(--_s${n}); }
-      :host([interactive]:not([disabled]):focus-within) article[data-focus-elevation='${n}'] { box-shadow: var(--_s${n}); }`,
+      :host(:is([interactive], [selectable], [href]):not([disabled])) article[data-hover-elevation='${n}']:hover { box-shadow: var(--_s${n}); }
+      :host(:is([interactive], [selectable], [href]):not([disabled]):focus-within) article[data-focus-elevation='${n}'] { box-shadow: var(--_s${n}); }`,
     )
     .join('\n'),
 );
+const printTokens = `background: var(--war-card-print-background, var(--war-color-surface)) !important; color: var(--war-card-print-foreground, var(--war-color-on-surface)) !important; border-width: var(--war-card-print-border-width, 1px) !important; border-color: var(--war-card-print-border-color, currentColor) !important;`;
 const printBody = `box-shadow: none !important; backdrop-filter: none !important; background-image: none !important; background: var(--war-color-surface) !important; color: var(--war-color-on-surface) !important; border: 1px solid currentColor !important;`;
 
 /** Surface treatment: variants, elevation, accent, selection, glass, gradient and print. */
@@ -84,9 +85,10 @@ export const surfaceStyles: CSSResult = css`
     --_lx: calc(var(--_dx) * var(--_dir));
     --_ly: var(--_dy);
     transition:
-      box-shadow 0.15s,
-      background-color 0.15s,
-      border-color 0.15s;
+      box-shadow var(--war-card-duration, 0.15s) var(--war-card-easing, ease),
+      background-color var(--war-card-duration, 0.15s)
+        var(--war-card-easing, ease),
+      border-color var(--war-card-duration, 0.15s) var(--war-card-easing, ease);
   }
   :host(:dir(rtl)) article {
     --_dir: -1;
@@ -115,7 +117,10 @@ export const surfaceStyles: CSSResult = css`
   }
   article[data-variant='soft'] {
     --_surface: var(--_tone, var(--war-color-primary-container));
-    color: var(--_on-tone, var(--war-color-on-primary-container));
+    color: var(
+      --war-card-foreground,
+      var(--_on-tone, var(--war-color-on-primary-container))
+    );
     border-color: var(--war-card-border-color, transparent);
   }
   article[data-variant='elevated'] {
@@ -176,15 +181,24 @@ export const surfaceStyles: CSSResult = css`
       var(--war-color-surface)
     );
   }
-  :host([interactive]:not([disabled])) {
+  :host(:is([interactive], [selectable], [href]):not([disabled])) {
     cursor: pointer;
   }
-  :host(:focus-visible) {
-    outline: 2px solid var(--war-color-focus-ring);
-    outline-offset: 2px;
+  :host(:focus-visible),
+  :host([focus-ring='always']:focus) {
+    outline: var(--war-card-focus-ring-width, 2px) solid
+      var(--war-card-focus-ring-color, var(--war-color-focus-ring));
+    outline-offset: var(--war-card-focus-ring-offset, 2px);
+  }
+  @supports not selector(:focus-visible) {
+    :host(:focus) {
+      outline: var(--war-card-focus-ring-width, 2px) solid
+        var(--war-card-focus-ring-color, var(--war-color-focus-ring));
+      outline-offset: var(--war-card-focus-ring-offset, 2px);
+    }
   }
   @media (hover: hover) {
-    :host([interactive]:not([disabled])) article:hover {
+    :host(:is([interactive], [selectable], [href]):not([disabled])) article:hover {
       background-color: color-mix(
         in oklab,
         var(--war-card-background, var(--_surface, var(--war-color-surface))),
@@ -192,7 +206,7 @@ export const surfaceStyles: CSSResult = css`
       );
     }
   }
-  :host([interactive]:not([disabled])) article:active {
+  :host(:is([interactive], [selectable], [href]):not([disabled])) article:active {
     background-color: color-mix(
       in oklab,
       var(--war-card-background, var(--_surface, var(--war-color-surface))),
@@ -200,15 +214,12 @@ export const surfaceStyles: CSSResult = css`
     );
   }
   :host([disabled]) {
-    pointer-events: none;
+    cursor: default;
+    -webkit-user-select: text;
+    user-select: text;
   }
   :host([disabled]) article {
     opacity: 0.6;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    article {
-      transition: none;
-    }
   }
   @media (forced-colors: active) {
     article {
@@ -219,9 +230,11 @@ export const surfaceStyles: CSSResult = css`
   @media print {
     :host(:not([print-variant='preserve'])) article {
       ${unsafeCSS(printBody)}
+      ${unsafeCSS(printTokens)}
     }
   }
   :host([data-print-preview]:not([print-variant='preserve'])) article {
     ${unsafeCSS(printBody)}
+    ${unsafeCSS(printTokens)}
   }
 `;

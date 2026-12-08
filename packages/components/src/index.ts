@@ -212,7 +212,6 @@ export {
   type WarCountdownTickDetail,
   type WarCountdownWorkCalendar,
 } from './components/countdown/war-countdown.js';
-export { WarPasswordInput, type WarPasswordVisibilityDetail } from './components/password-input/war-password-input.js';
 export {
   WarAvatarGroup,
   type WarAvatarGroupLayout,

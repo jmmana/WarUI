@@ -1,10 +1,12 @@
 export {
   WarTriStateCheckbox,
+  registerWarTriStateCheckbox,
   type WarTriState,
   type WarTriStateChangeDetail,
 } from './war-tri-state-checkbox.js';
 export {
   WarTriStateGroup,
+  applyCheckboxStates,
   buildGroupChangePayload,
   deriveStateFromChildren,
   deriveTableHeaderState,

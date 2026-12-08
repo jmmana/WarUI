@@ -38,6 +38,77 @@ public partial class WarBackdrop : IAsyncDisposable
     [Parameter] public string? SpotlightShape { get; set; }
     [Parameter] public double? SpotlightRadius { get; set; }
     [Parameter] public bool? SafeArea { get; set; }
+    [Parameter] public bool? DismissOnClick { get; set; }
+    [Parameter] public bool? DismissOnEscape { get; set; }
+    [Parameter] public string? Pointer { get; set; }
+    [Parameter] public bool? LockScroll { get; set; }
+    [Parameter] public string? Swipe { get; set; }
+    [Parameter] public double? SwipeThreshold { get; set; }
+    [Parameter] public bool? Passive { get; set; }
+    [Parameter] public string? CloseButton { get; set; }
+    [Parameter] public string? CloseLabel { get; set; }
+    [Parameter] public bool? Modal { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public bool? Pseudo { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public string? TextDirection { get; set; }
+    [Parameter] public string? NumberFormat { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public JsonElement? Eta { get; set; }
+    [Parameter] public string? EtaMode { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public JsonElement? Amount { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Unit { get; set; }
+    [Parameter] public string? UnitSystem { get; set; }
+    [Parameter] public bool? ShowCount { get; set; }
+    [Parameter] public JsonElement? MaxLabel { get; set; }
+    [Parameter] public string? WritingMode { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? TextAlt { get; set; }
+    [Parameter] public string? Verbosity { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public bool? TrapFocus { get; set; }
+    [Parameter] public string? FocusFallback { get; set; }
+    [Parameter] public string? CloseHint { get; set; }
+    [Parameter] public string? Edge { get; set; }
+    [Parameter] public JsonElement? AdaptiveDim { get; set; }
+    [Parameter] public double? AdaptiveThreshold { get; set; }
+    [Parameter] public JsonElement? Tour { get; set; }
+    [Parameter] public double? TourStep { get; set; }
+    [Parameter] public bool? FocusContent { get; set; }
+    [Parameter] public string? FocusTarget { get; set; }
+    [Parameter] public bool? InertPage { get; set; }
+    [Parameter] public string? InertScope { get; set; }
+    [Parameter] public bool? Portal { get; set; }
+    [Parameter] public string? RouteRule { get; set; }
+    [Parameter] public string? Print { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public string? Detail { get; set; }
+    [Parameter] public JsonElement? Progress { get; set; }
+    [Parameter] public JsonElement? Steps { get; set; }
+    [Parameter] public double? Step { get; set; }
+    [Parameter] public JsonElement? CancelAfter { get; set; }
+    [Parameter] public string? CancelLabel { get; set; }
+    [Parameter] public JsonElement? Timeout { get; set; }
+    [Parameter] public string? ErrorMessage { get; set; }
+    [Parameter] public string? RetryLabel { get; set; }
+    [Parameter] public bool? Skeleton { get; set; }
+    [Parameter] public double? SkeletonLines { get; set; }
+    [Parameter] public double? SuccessDuration { get; set; }
+    [Parameter] public string? BusyText { get; set; }
+    [Parameter] public string? DoneText { get; set; }
+    [Parameter] public string? Align { get; set; }
+    [Parameter] public string? PassZones { get; set; }
+    [Parameter] public double? HoverDismiss { get; set; }
+    [Parameter] public string? Propagation { get; set; }
+    [Parameter] public JsonElement? BeforeDismiss { get; set; }
     [Parameter] public JsonElement? ImageLoader { get; set; }
     [Parameter] public EventCallback<JsonElement> OnShow { get; set; }
     [Parameter] public EventCallback<JsonElement> OnShown { get; set; }
@@ -65,6 +136,66 @@ public partial class WarBackdrop : IAsyncDisposable
         ["spotlight-shape"] = SpotlightShape,
         ["spotlight-radius"] = SpotlightRadius,
         ["safe-area"] = SafeArea,
+        ["dismiss-on-click"] = DismissOnClick,
+        ["dismiss-on-escape"] = DismissOnEscape,
+        ["pointer"] = Pointer,
+        ["lock-scroll"] = LockScroll,
+        ["swipe"] = Swipe,
+        ["swipe-threshold"] = SwipeThreshold,
+        ["passive"] = Passive,
+        ["close-button"] = CloseButton,
+        ["close-label"] = CloseLabel,
+        ["modal"] = Modal,
+        ["pseudo"] = Pseudo,
+        ["locale"] = Locale,
+        ["direction"] = TextDirection,
+        ["number-format"] = NumberFormat,
+        ["numbering-system"] = NumberingSystem,
+        ["eta-mode"] = EtaMode,
+        ["calendar"] = Calendar,
+        ["time-zone"] = TimeZone,
+        ["currency"] = Currency,
+        ["unit"] = Unit,
+        ["unit-system"] = UnitSystem,
+        ["show-count"] = ShowCount,
+        ["writing-mode"] = WritingMode,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["size"] = Size,
+        ["label"] = Label,
+        ["description"] = Description,
+        ["text-alt"] = TextAlt,
+        ["verbosity"] = Verbosity,
+        ["motion"] = Motion,
+        ["trap-focus"] = TrapFocus,
+        ["focus-fallback"] = FocusFallback,
+        ["close-hint"] = CloseHint,
+        ["edge"] = Edge,
+        ["adaptive-threshold"] = AdaptiveThreshold,
+        ["tour-step"] = TourStep,
+        ["focus-content"] = FocusContent,
+        ["focus-target"] = FocusTarget,
+        ["inert-page"] = InertPage,
+        ["inert-scope"] = InertScope,
+        ["portal"] = Portal,
+        ["route-rule"] = RouteRule,
+        ["print"] = Print,
+        ["loading"] = Loading,
+        ["message"] = Message,
+        ["detail"] = Detail,
+        ["step"] = Step,
+        ["cancel-label"] = CancelLabel,
+        ["error-message"] = ErrorMessage,
+        ["retry-label"] = RetryLabel,
+        ["skeleton"] = Skeleton,
+        ["skeleton-lines"] = SkeletonLines,
+        ["success-duration"] = SuccessDuration,
+        ["busy-text"] = BusyText,
+        ["done-text"] = DoneText,
+        ["align"] = Align,
+        ["pass-zones"] = PassZones,
+        ["hover-dismiss"] = HoverDismiss,
+        ["propagation"] = Propagation,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -106,6 +237,77 @@ public partial class WarBackdrop : IAsyncDisposable
             ["spotlightShape"] = SpotlightShape,
             ["spotlightRadius"] = SpotlightRadius,
             ["safeArea"] = SafeArea,
+            ["dismissOnClick"] = DismissOnClick,
+            ["dismissOnEscape"] = DismissOnEscape,
+            ["pointer"] = Pointer,
+            ["lockScroll"] = LockScroll,
+            ["swipe"] = Swipe,
+            ["swipeThreshold"] = SwipeThreshold,
+            ["passive"] = Passive,
+            ["closeButton"] = CloseButton,
+            ["closeLabel"] = CloseLabel,
+            ["modal"] = Modal,
+            ["messages"] = Messages,
+            ["pseudo"] = Pseudo,
+            ["locale"] = Locale,
+            ["textDirection"] = TextDirection,
+            ["numberFormat"] = NumberFormat,
+            ["numberingSystem"] = NumberingSystem,
+            ["eta"] = Eta,
+            ["etaMode"] = EtaMode,
+            ["calendar"] = Calendar,
+            ["timeZone"] = TimeZone,
+            ["amount"] = Amount,
+            ["currency"] = Currency,
+            ["unit"] = Unit,
+            ["unitSystem"] = UnitSystem,
+            ["showCount"] = ShowCount,
+            ["maxLabel"] = MaxLabel,
+            ["writingMode"] = WritingMode,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["size"] = Size,
+            ["label"] = Label,
+            ["description"] = Description,
+            ["textAlt"] = TextAlt,
+            ["verbosity"] = Verbosity,
+            ["motion"] = Motion,
+            ["trapFocus"] = TrapFocus,
+            ["focusFallback"] = FocusFallback,
+            ["closeHint"] = CloseHint,
+            ["edge"] = Edge,
+            ["adaptiveDim"] = AdaptiveDim,
+            ["adaptiveThreshold"] = AdaptiveThreshold,
+            ["tour"] = Tour,
+            ["tourStep"] = TourStep,
+            ["focusContent"] = FocusContent,
+            ["focusTarget"] = FocusTarget,
+            ["inertPage"] = InertPage,
+            ["inertScope"] = InertScope,
+            ["portal"] = Portal,
+            ["routeRule"] = RouteRule,
+            ["print"] = Print,
+            ["loading"] = Loading,
+            ["message"] = Message,
+            ["detail"] = Detail,
+            ["progress"] = Progress,
+            ["steps"] = Steps,
+            ["step"] = Step,
+            ["cancelAfter"] = CancelAfter,
+            ["cancelLabel"] = CancelLabel,
+            ["timeout"] = Timeout,
+            ["errorMessage"] = ErrorMessage,
+            ["retryLabel"] = RetryLabel,
+            ["skeleton"] = Skeleton,
+            ["skeletonLines"] = SkeletonLines,
+            ["successDuration"] = SuccessDuration,
+            ["busyText"] = BusyText,
+            ["doneText"] = DoneText,
+            ["align"] = Align,
+            ["passZones"] = PassZones,
+            ["hoverDismiss"] = HoverDismiss,
+            ["propagation"] = Propagation,
+            ["beforeDismiss"] = BeforeDismiss,
             ["imageLoader"] = ImageLoader,
         });
     }

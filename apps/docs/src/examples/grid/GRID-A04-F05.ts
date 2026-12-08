@@ -1,11 +1,14 @@
 import { createGrid, type WindowResult } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountRemoteDemo } from './_demo/remote-demo.js';
 
 interface Row {
   id: number;
   name: string;
 }
+
+const TOTAL = 2000;
+const BLOCK = 100;
 
 const source = `const api = createGrid({
   rows: [],
@@ -19,9 +22,6 @@ const source = `const api = createGrid({
 });
 api.on('blockEvicted', ({ index }) => log(\`Block \${index} evicted\`));
 console.log(api.getCacheState().blocks);`;
-
-const TOTAL = 2000;
-const BLOCK = 100;
 
 export default {
   featureId: 'GRID-A04-F05',
@@ -67,70 +67,28 @@ export default {
   },
   render(target) {
     const doc = target.ownerDocument;
-    const max = doc.createElement('input');
-    max.type = 'number';
-    max.min = '2';
-    max.max = '50';
-    max.value = '5';
-    const maxLabel = doc.createElement('label');
-    maxLabel.append('Maximum cached blocks ', max);
-    const policy = doc.createElement('select');
-    policy.add(new Option('LRU', 'lru'));
-    policy.add(new Option('Farthest from viewport', 'distance'));
-    const policyLabel = doc.createElement('label');
-    policyLabel.append('Eviction policy ', policy);
-    const protect = doc.createElement('input');
-    protect.type = 'checkbox';
-    const protectLabel = doc.createElement('label');
-    protectLabel.append(protect, ' Protect block containing focused cell');
-    const strip = doc.createElement('ul');
-    strip.setAttribute('aria-label', 'Block cache');
-    const log = doc.createElement('ol');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Eviction log');
-
-    let grid = createGrid<Row>({ rows: [], columns: [] });
+    let limit = 5;
+    let policy: 'lru' | 'distance' = 'lru';
+    let protect = false;
     let current = 0;
-    let seen = new Set<number>();
-    let evictedBlocks = new Set<number>();
-
-    const refresh = () => {
-      const states = new Map(
-        grid.getCacheState().blocks.map((b) => [b.index, b.state]),
-      );
-      const items: HTMLElement[] = [];
-      for (const index of [...seen].sort((a, b) => a - b)) {
-        const li = doc.createElement('li');
-        const state =
-          states.get(index) ??
-          (evictedBlocks.has(index) ? 'evicted' : 'loading');
-        li.textContent = `Block ${index}: ${state}`;
-        li.style.color = state === 'loaded' ? 'green' : 'gray';
-        items.push(li);
-      }
-      strip.replaceChildren(...items);
-    };
-    const go = (block: number) => {
-      current = Math.max(0, Math.min(block, TOTAL / BLOCK - 1));
-      seen.add(current);
-      grid.requestWindow(current * BLOCK, current * BLOCK + 10);
-      refresh();
-    };
-    const mount = () => {
-      grid.dispose();
-      const limit = Math.max(2, Math.min(50, Number(max.value) || 5));
-      grid = createGrid<Row>({
+    let quietUntil = 0;
+    const seen = new Set<number>();
+    const evicted = new Set<number>();
+    let onEvicted: (line: string) => void = () => undefined;
+    let onChange: () => void = () => undefined;
+    const build = () => {
+      const grid = createGrid<Row>({
         rows: [],
         columns: [
-          { id: 'id', field: 'id' },
-          { id: 'name', field: 'name' },
+          { id: 'id', field: 'id', header: 'Id' },
+          { id: 'name', field: 'name', header: 'Name', width: 220 },
         ],
         batching: 'sync',
         rowModel: 'remote',
         blockSize: BLOCK,
         maxCachedBlocks: limit,
-        evictionPolicy: policy.value as 'lru' | 'distance',
-        protectBlock: (info) => protect.checked && info.index === 0,
+        evictionPolicy: policy,
+        protectBlock: (info) => protect && info.index === 0,
         remoteSource: {
           fetchWindow: (request): WindowResult<Row> => ({
             rows: Array.from(
@@ -149,30 +107,91 @@ export default {
           }),
         },
       });
-      seen = new Set();
-      evictedBlocks = new Set();
-      log.replaceChildren();
       grid.on('blockEvicted', (e) => {
-        evictedBlocks.add(e.index);
-        const li = doc.createElement('li');
-        li.textContent = `Block ${e.index} evicted (${e.policy})`;
-        log.append(li);
-        refresh();
+        evicted.add(e.index);
+        onEvicted(`Block ${e.index} evicted (${e.policy})`);
+        onChange();
       });
-      grid.on('remoteWindowLoaded', refresh);
+      grid.on('remoteWindowLoaded', () => onChange());
+      return grid;
+    };
+    let grid = build();
+    const request = (block: number) => {
+      current = Math.max(0, Math.min(block, TOTAL / BLOCK - 1));
+      seen.add(current);
+      grid.requestWindow(current * BLOCK, current * BLOCK + 10);
+      onChange();
+    };
+    const remote = mountRemoteDemo(target, grid, {
+      label: 'Cached items',
+      hideStatus: true,
+      height: 300,
+      // The buttons request their own block; only manual scrolling loads here.
+      request: (_grid, top) => {
+        if (Date.now() >= quietUntil) request(Math.floor((top + 3) / BLOCK));
+      },
+    });
+    const { demo } = remote;
+    const strip = doc.createElement('ul');
+    strip.setAttribute('aria-label', 'Block cache');
+    demo.box('Cached blocks').append(strip);
+    const log = demo.log('Eviction log', 'Evictions');
+    onEvicted = (line) => log.add(line);
+    onChange = () => {
+      const states = new Map(
+        grid.getCacheState().blocks.map((b) => [b.index, b.state]),
+      );
+      strip.replaceChildren(
+        ...[...seen]
+          .sort((a, b) => a - b)
+          .map((index) => {
+            const item = doc.createElement('li');
+            item.textContent = `Block ${index}: ${states.get(index) ?? (evicted.has(index) ? 'evicted' : 'loading')}`;
+            return item;
+          }),
+      );
+    };
+    const go = (block: number) => {
+      quietUntil = Date.now() + 300;
+      request(block);
+      remote.scrollTo(current * BLOCK);
+    };
+    const mount = () => {
+      const previous = grid;
+      seen.clear();
+      evicted.clear();
+      log.clear();
+      quietUntil = Date.now() + 300;
+      grid = build();
+      remote.useGrid(grid);
+      previous.dispose();
       go(0);
     };
-    max.addEventListener('change', mount);
-    policy.addEventListener('change', mount);
-    target.append(
-      maxLabel,
-      policyLabel,
-      protectLabel,
-      action(doc, 'Next block', () => go(current + 1)),
-      action(doc, 'Go to block 0', () => go(0)),
-      strip,
-      log,
+    const max = demo.input(
+      'Maximum cached blocks',
+      { type: 'number', min: '2', max: '50', value: String(limit) },
+      () => undefined,
     );
-    mount();
+    max.addEventListener('change', () => {
+      limit = Math.max(2, Math.min(50, Number(max.value) || 5));
+      mount();
+    });
+    demo.select(
+      'Eviction policy',
+      [
+        ['lru', 'LRU'],
+        ['distance', 'Farthest from viewport'],
+      ],
+      (value) => {
+        policy = value as typeof policy;
+        mount();
+      },
+    );
+    demo.toggle('Protect block containing focused cell', protect, (on) => {
+      protect = on;
+    });
+    demo.button('Next block', () => go(current + 1));
+    demo.button('Go to block 0', () => go(0));
+    go(0);
   },
 } satisfies Example;

@@ -20,6 +20,48 @@ type NativeElement = HTMLElement & {
   now?: number | Date | (() => number) | undefined;
   autostart?: boolean;
   label?: string | undefined;
+  format?: 'clock' | 'units' | 'text';
+  units?: string | undefined;
+  hideEmpty?: boolean;
+  labels?: boolean;
+  labelStyle?: 'short' | 'long' | 'narrow';
+  separator?: string;
+  fraction?: number | string;
+  template?: string | undefined;
+  digitAnimation?: 'none' | 'flip' | 'roll';
+  progress?: 'none' | 'ring' | 'bar';
+  layout?: 'inline' | 'cards';
+  finishedText?: string | undefined;
+  warningAt?: number | string | undefined;
+  dangerAt?: number | string | undefined;
+  compact?: boolean;
+  description?: string | undefined;
+  textAlt?: 'visible' | 'sr' | undefined;
+  verbosity?: 'off' | 'brief' | 'verbose';
+  motion?: 'auto' | 'reduce' | 'full';
+  keys?: boolean;
+  keyStep?: number | string | undefined;
+  hint?: string | undefined;
+  focusFallback?: string | undefined;
+  hideWhenFinished?: boolean;
+  earlyAccess?: number | string | undefined;
+  resetOnActivity?: boolean;
+  page?: boolean;
+  progressFrom?: string | number | Date | undefined;
+  showPercent?: boolean;
+  printText?: string | undefined;
+  milestones?: string | number[];
+  reminders?: string | number[];
+  cueAt?: string | number[];
+  startAt?: string | number | Date | undefined;
+  startWhen?: 'load' | 'visible' | 'manual' | undefined;
+  persistKey?: string | undefined;
+  persistStorage?: 'local' | 'session';
+  syncKey?: string | undefined;
+  pauseWhenHidden?: boolean;
+  calendarTitle?: string | undefined;
+  calendarDetails?: string | undefined;
+  calendarDuration?: number | string;
   workCalendar?:
     | {
         days?: readonly number[];
@@ -60,6 +102,70 @@ export const WarCountdown = defineComponent({
     },
     autostart: { type: Boolean, default: undefined },
     label: { type: null as unknown as PropType<string | undefined> },
+    format: { type: null as unknown as PropType<'clock' | 'units' | 'text'> },
+    units: { type: null as unknown as PropType<string | undefined> },
+    hideEmpty: { type: Boolean, default: undefined },
+    labels: { type: Boolean, default: undefined },
+    labelStyle: {
+      type: null as unknown as PropType<'short' | 'long' | 'narrow'>,
+    },
+    separator: String,
+    fraction: { type: null as unknown as PropType<number | string> },
+    template: { type: null as unknown as PropType<string | undefined> },
+    digitAnimation: {
+      type: null as unknown as PropType<'none' | 'flip' | 'roll'>,
+    },
+    progress: { type: null as unknown as PropType<'none' | 'ring' | 'bar'> },
+    layout: { type: null as unknown as PropType<'inline' | 'cards'> },
+    finishedText: { type: null as unknown as PropType<string | undefined> },
+    warningAt: {
+      type: null as unknown as PropType<number | string | undefined>,
+    },
+    dangerAt: {
+      type: null as unknown as PropType<number | string | undefined>,
+    },
+    compact: { type: Boolean, default: undefined },
+    description: { type: null as unknown as PropType<string | undefined> },
+    textAlt: {
+      type: null as unknown as PropType<'visible' | 'sr' | undefined>,
+    },
+    verbosity: {
+      type: null as unknown as PropType<'off' | 'brief' | 'verbose'>,
+    },
+    motion: { type: null as unknown as PropType<'auto' | 'reduce' | 'full'> },
+    keys: { type: Boolean, default: undefined },
+    keyStep: { type: null as unknown as PropType<number | string | undefined> },
+    hint: { type: null as unknown as PropType<string | undefined> },
+    focusFallback: { type: null as unknown as PropType<string | undefined> },
+    hideWhenFinished: { type: Boolean, default: undefined },
+    earlyAccess: {
+      type: null as unknown as PropType<number | string | undefined>,
+    },
+    resetOnActivity: { type: Boolean, default: undefined },
+    page: { type: Boolean, default: undefined },
+    progressFrom: {
+      type: null as unknown as PropType<string | number | Date | undefined>,
+    },
+    showPercent: { type: Boolean, default: undefined },
+    printText: { type: null as unknown as PropType<string | undefined> },
+    milestones: { type: null as unknown as PropType<string | number[]> },
+    reminders: { type: null as unknown as PropType<string | number[]> },
+    cueAt: { type: null as unknown as PropType<string | number[]> },
+    startAt: {
+      type: null as unknown as PropType<string | number | Date | undefined>,
+    },
+    startWhen: {
+      type: null as unknown as PropType<
+        'load' | 'visible' | 'manual' | undefined
+      >,
+    },
+    persistKey: { type: null as unknown as PropType<string | undefined> },
+    persistStorage: { type: null as unknown as PropType<'local' | 'session'> },
+    syncKey: { type: null as unknown as PropType<string | undefined> },
+    pauseWhenHidden: { type: Boolean, default: undefined },
+    calendarTitle: { type: null as unknown as PropType<string | undefined> },
+    calendarDetails: { type: null as unknown as PropType<string | undefined> },
+    calendarDuration: { type: null as unknown as PropType<number | string> },
     workCalendar: {
       type: null as unknown as PropType<
         | {
@@ -108,6 +214,62 @@ export const WarCountdown = defineComponent({
         if (props.now !== undefined) node.now = props.now;
         if (props.autostart !== undefined) node.autostart = props.autostart;
         if (props.label !== undefined) node.label = props.label;
+        if (props.format !== undefined) node.format = props.format;
+        if (props.units !== undefined) node.units = props.units;
+        if (props.hideEmpty !== undefined) node.hideEmpty = props.hideEmpty;
+        if (props.labels !== undefined) node.labels = props.labels;
+        if (props.labelStyle !== undefined) node.labelStyle = props.labelStyle;
+        if (props.separator !== undefined) node.separator = props.separator;
+        if (props.fraction !== undefined) node.fraction = props.fraction;
+        if (props.template !== undefined) node.template = props.template;
+        if (props.digitAnimation !== undefined)
+          node.digitAnimation = props.digitAnimation;
+        if (props.progress !== undefined) node.progress = props.progress;
+        if (props.layout !== undefined) node.layout = props.layout;
+        if (props.finishedText !== undefined)
+          node.finishedText = props.finishedText;
+        if (props.warningAt !== undefined) node.warningAt = props.warningAt;
+        if (props.dangerAt !== undefined) node.dangerAt = props.dangerAt;
+        if (props.compact !== undefined) node.compact = props.compact;
+        if (props.description !== undefined)
+          node.description = props.description;
+        if (props.textAlt !== undefined) node.textAlt = props.textAlt;
+        if (props.verbosity !== undefined) node.verbosity = props.verbosity;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.keys !== undefined) node.keys = props.keys;
+        if (props.keyStep !== undefined) node.keyStep = props.keyStep;
+        if (props.hint !== undefined) node.hint = props.hint;
+        if (props.focusFallback !== undefined)
+          node.focusFallback = props.focusFallback;
+        if (props.hideWhenFinished !== undefined)
+          node.hideWhenFinished = props.hideWhenFinished;
+        if (props.earlyAccess !== undefined)
+          node.earlyAccess = props.earlyAccess;
+        if (props.resetOnActivity !== undefined)
+          node.resetOnActivity = props.resetOnActivity;
+        if (props.page !== undefined) node.page = props.page;
+        if (props.progressFrom !== undefined)
+          node.progressFrom = props.progressFrom;
+        if (props.showPercent !== undefined)
+          node.showPercent = props.showPercent;
+        if (props.printText !== undefined) node.printText = props.printText;
+        if (props.milestones !== undefined) node.milestones = props.milestones;
+        if (props.reminders !== undefined) node.reminders = props.reminders;
+        if (props.cueAt !== undefined) node.cueAt = props.cueAt;
+        if (props.startAt !== undefined) node.startAt = props.startAt;
+        if (props.startWhen !== undefined) node.startWhen = props.startWhen;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.persistStorage !== undefined)
+          node.persistStorage = props.persistStorage;
+        if (props.syncKey !== undefined) node.syncKey = props.syncKey;
+        if (props.pauseWhenHidden !== undefined)
+          node.pauseWhenHidden = props.pauseWhenHidden;
+        if (props.calendarTitle !== undefined)
+          node.calendarTitle = props.calendarTitle;
+        if (props.calendarDetails !== undefined)
+          node.calendarDetails = props.calendarDetails;
+        if (props.calendarDuration !== undefined)
+          node.calendarDuration = props.calendarDuration;
         if (props.workCalendar !== undefined)
           node.workCalendar = props.workCalendar;
         if (props.targets !== undefined) node.targets = props.targets;

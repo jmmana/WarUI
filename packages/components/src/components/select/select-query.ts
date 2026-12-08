@@ -1,0 +1,301 @@
+import { duplicate, isThenable, tokens } from './select-create.js';
+import { SelectRequests } from './select-loader.js';
+import { collectItems, type Item } from './select-model.js';
+import { filterItems, type SearchSettings } from './select-search.js';
+
+import { CREATE, type WarSelectCloseDetail } from './select-types.js';
+import { weighted } from './select-rank.js';
+import { SelectOrder } from './select-order.js';
+
+/** Internal layer of `war-select`. */
+export abstract class SelectQuery extends SelectOrder {
+  abstract hide(reason?: WarSelectCloseDetail['reason']): void;
+  abstract show(): void;
+  protected readonly requests = new SelectRequests({
+    start: () => {
+      this.pending = true;
+      this.loadFailed = false;
+      this.announcement = this.text('loading');
+    },
+    done: (query, options) => {
+      this.pending = false;
+      this.loadFailed = false;
+      this.loaded = options;
+      this.emit('load', { query, count: options.length });
+      void this.updateComplete.then(() => this.resetActive(true));
+    },
+    fail: (query, error) => {
+      this.pending = false;
+      this.loadFailed = true;
+      this.loaded = [];
+      this.announcement = this.text('loadError');
+      this.emit('load-error', { query, error });
+    },
+  });
+
+  protected get searching(): boolean {
+    return this.searchable || this.creatable || this.freeText;
+  }
+
+  protected createFrom(raw: string, source: 'pointer' | 'keyboard'): void {
+    const text = this.normalizeCreated?.(raw) ?? raw.trim();
+    if (!text || this.locked || this.creating) return;
+    const existing = duplicate(this.items, text, this.locale);
+    if (existing) {
+      if (!this.multiple) this.commit(existing.value, 'select', source);
+      else if (!this.chosen(existing.value))
+        this.toggleValues([existing.value], source);
+      this.setQuery('');
+      return;
+    }
+    if (text.length < this.minCreateLength)
+      return this.say(this.text('tooShort', this.minCreateLength));
+    if (this.maxCreateLength && text.length > this.maxCreateLength)
+      return this.say(this.text('tooLong', this.maxCreateLength));
+    if (this.maxSelected > 0 && this.multiple)
+      if (this.working.length >= this.maxSelected)
+        return this.say(this.text('maxReached', this.maxSelected));
+    if (this.canCreate && !this.canCreate(text)) return;
+    const before = { text };
+    let wanted = text;
+    Object.defineProperty(before, 'setText', {
+      value: (next: string) => (wanted = next),
+    });
+    if (!this.emit('before-create', before, { cancelable: true })) return;
+    const fail = () => {
+      this.creating = false;
+      this.say(this.text('createError', text));
+    };
+    const finish = (option: unknown) => {
+      this.creating = false;
+      const [item] = collectItems([option], this);
+      if (!item) return;
+      this.created = [...this.created, option];
+      this.computeView();
+      this.emit('create', { value: item.value, option });
+      if (this.multiple) this.toggleValues([item.value], source);
+      else {
+        this.hide('select');
+        this.commit(item.value, 'select', source);
+      }
+      this.setQuery('');
+      this.announcement = this.text('created', item.label);
+    };
+    const make = (error: string | null | undefined) => {
+      if (error) {
+        this.creating = false;
+        return this.say(error);
+      }
+      const option = this.createOption ? this.createOption(wanted) : wanted;
+      if (!isThenable(option)) return finish(option);
+      this.creating = true;
+      void option.then(finish, fail);
+    };
+    this.notice = '';
+    const checked = this.validateCreated?.(text);
+    if (!isThenable(checked)) return make(checked);
+    this.creating = true;
+    void checked.then(make, fail);
+  }
+
+  /** Creates every complete token and keeps the unfinished rest. */
+  protected onType(text: string, paste = false): void {
+    const parts = this.creatable ? tokens(text, this.tokenSeparators) : [text];
+    if (parts.length === 1 && !paste) return this.setQuery(text);
+    const rest = paste ? '' : parts.pop()!;
+    for (const part of parts) this.createFrom(part, 'keyboard');
+    this.setQuery(rest);
+  }
+
+  /** Free text and create-on-blur take the query when the list is left. */
+  protected takeQuery(reason: WarSelectCloseDetail['reason']): void {
+    const text = this.typedQuery.trim();
+    if (!text || !['outside', 'tab', 'blur', 'trigger'].includes(reason))
+      return;
+    if (this.freeText)
+      this.commit(
+        duplicate(this.items, text, this.locale)?.value ?? text,
+        'select',
+        'keyboard',
+      );
+    else if (this.creatable && this.createOnBlur)
+      this.createFrom(text, 'keyboard');
+  }
+
+  protected load(query: string, wait = 0): void {
+    if (!this.loader) return;
+    if (query.length < this.minQueryLength) {
+      this.requests.cancel();
+      this.pending = false;
+      this.loaded = [];
+      return;
+    }
+    this.requests.request(
+      query,
+      {
+        loader: this.loader,
+        retries: this.loadRetries,
+        retryDelay: this.retryDelay,
+        timeout: this.loadTimeout,
+        cache: this.cacheResults,
+        sort: this.sortMode === 'server' ? this.activeSort : undefined,
+      },
+      wait,
+    );
+  }
+
+  private searchAbort: AbortController | undefined;
+
+  protected setQuery(query: string): void {
+    this.typedQuery = query;
+    clearTimeout(this.searchTimer);
+    const run = () => {
+      this.appliedQuery = query;
+      this.searchAbort?.abort();
+      this.searchAbort = new AbortController();
+      const detail = { query };
+      Object.defineProperty(detail, 'signal', {
+        value: this.searchAbort.signal,
+      });
+      this.emit('search', detail);
+      if (this.loader) this.load(query);
+      else {
+        this.computeView();
+        this.resetActive(true);
+        this.announcement = this.view.length
+          ? this.text('results', this.view.length)
+          : this.text('empty');
+      }
+    };
+    if (this.searchDebounce > 0)
+      this.searchTimer = setTimeout(run, this.searchDebounce);
+    else run();
+  }
+
+  protected get settings(): SearchSettings {
+    return {
+      mode: this.matchMode,
+      caseSensitive: this.caseSensitive,
+      accentSensitive: this.accentSensitive,
+      locale: this.locale,
+      fields: this.searchFields
+        .map(weighted)
+        .filter((field) => field.weight > 0)
+        .map((field) => field.key),
+      threshold: this.fuzzyThreshold,
+      filter: this.filter,
+    };
+  }
+
+  protected computeView(): void {
+    const source =
+      (this.optionsFrom
+        ? this.children_
+        : this.loader
+          ? (this.loaded ?? this.options)
+          : this.options) ?? [];
+    const all = this.created.length ? [...source, ...this.created] : source;
+    const keep = this.view[this.active];
+    this.items = this.applyAvailability(
+      this.sorted(all, collectItems(all, this)),
+    );
+    if (this.multiple)
+      this.known = this.list
+        .map((value) => this.itemOf(value))
+        .filter((item): item is Item => Boolean(item));
+    if (this.resolved !== undefined) {
+      const [item] = collectItems([this.resolved], this);
+      if (item) this.remembered = item;
+    }
+    const listed = this.visible(this.items);
+    const text = this.appliedQuery.trim();
+    const local = this.searching && !this.loader;
+    const pool =
+      local && text && this.searchExcludesDisabled
+        ? listed.filter((item) => !item.disabled)
+        : listed;
+    let found: Item[];
+    if (!local) found = pool;
+    else if (this.appliedQuery.length < this.minQueryLength) found = [];
+    else if (this.searchScorer && text) found = pool;
+    else found = filterItems(pool, this.appliedQuery, this.settings);
+    this.view = this.arrange(found, local ? text : '', this.settings);
+    if (
+      this.creatable &&
+      text &&
+      !duplicate(this.items, text, this.locale) &&
+      (this.canCreate?.(text) ?? true)
+    )
+      this.view = [
+        ...this.view,
+        {
+          option: null,
+          value: CREATE,
+          label: this.text('create', text),
+          key: CREATE,
+          disabled: false,
+          group: '',
+        },
+      ];
+    if (this.shown && keep) {
+      const moved = this.resetActiveOnReorder
+        ? this.edge(1)
+        : this.view.findIndex(
+            (item) => item.key === keep.key && item.section === keep.section,
+          );
+      if (this.view[this.active]?.key !== keep.key && moved >= 0)
+        this.active = moved;
+    }
+  }
+
+  protected resetActive(first: boolean): void {
+    const selected = first
+      ? -1
+      : this.view.findIndex((item) => this.chosen(item.value));
+    this.active =
+      selected >= 0 && !this.view[selected]!.disabled ? selected : this.edge(1);
+  }
+
+  protected edge(step: 1 | -1): number {
+    return this.next(step === 1 ? -1 : this.view.length, step, false);
+  }
+
+  protected reachable(item: Item): boolean {
+    return !item.disabled || this.disabledFocusMode === 'focusable';
+  }
+
+  protected next(from: number, step: 1 | -1, wrap = this.wrap): number {
+    for (let i = from + step; i >= 0 && i < this.view.length; i += step)
+      if (this.reachable(this.view[i]!)) return i;
+    if (wrap) return this.edge(step);
+    return from >= 0 && from < this.view.length ? from : -1;
+  }
+
+  protected page(step: 1 | -1): void {
+    for (let i = 0; i < this.pageSize; i++)
+      this.active = this.next(this.active, step, false);
+  }
+
+  protected typeahead(char: string): void {
+    clearTimeout(this.typedTimer);
+    this.typedTimer = setTimeout(() => (this.typed = ''), 500);
+    this.typed += char.toLocaleLowerCase();
+    // Repeating one character cycles through the options starting with it.
+    const cycle = [...this.typed].every((c) => c === this.typed[0]);
+    const query = cycle ? this.typed[0]! : this.typed;
+    const from = this.shown
+      ? this.active
+      : this.view.findIndex((item) => this.isSame(item.value, this.getValue()));
+    const start = cycle ? from + 1 : Math.max(from, 0);
+    const count = this.view.length;
+    for (let offset = 0; offset < count; offset++) {
+      const index = (start + offset) % count;
+      const item = this.view[index]!;
+      if (item.disabled || !item.label.toLocaleLowerCase().startsWith(query))
+        continue;
+      this.show();
+      this.active = index;
+      return;
+    }
+  }
+}

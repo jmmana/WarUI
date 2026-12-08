@@ -21,12 +21,80 @@ type NativeElement = HTMLElement & {
   loading?: boolean;
   controlled?: boolean;
   keepPosition?: 'first-item' | 'start';
-  resetOn?: 'change' | 'never';
+  resetOn?: 'change' | 'never' | 'filter' | 'sort';
   resetKey?: string | undefined;
   clamp?: boolean;
   pageBase?: 0 | 1;
   label?: string;
   items?: readonly unknown[] | undefined;
+  showEdges?: boolean;
+  numbered?: boolean;
+  siblingCount?: number;
+  boundaryCount?: number;
+  jumper?: boolean;
+  variant?: 'default' | 'select' | 'simple' | 'loadMore' | 'infinite';
+  compact?: boolean;
+  compactBelow?: number;
+  appearance?: 'outlined' | 'ghost' | 'segmented';
+  layout?: string;
+  shortcuts?: string | undefined;
+  summary?: boolean;
+  totalLabel?: string | undefined;
+  pageLabel?: 'text' | 'compact' | undefined;
+  busyIndicator?: boolean;
+  loadingDisables?: boolean;
+  error?: string | undefined;
+  emptyContent?: boolean;
+  progress?: boolean;
+  announce?: string | undefined;
+  selectedCount?: number;
+  updatedAt?: string | number | undefined;
+  maxRecommended?: number;
+  filteredTotal?: number | undefined;
+  forId?: string | undefined;
+  syncUrl?: boolean;
+  group?: string | undefined;
+  sortKey?: string | undefined;
+  filterKey?: string | undefined;
+  cache?: number;
+  cacheTtl?: number;
+  prefetch?: boolean;
+  virtual?: boolean;
+  exportOptions?: string | undefined;
+  persistKey?: string | undefined;
+  config?: Record<string, unknown> | undefined;
+  ariaLabelText?: string | undefined;
+  labelledBy?: string | undefined;
+  describedBy?: string | undefined;
+  announceLevel?: 'off' | 'polite' | 'verbose';
+  textAlternative?: boolean;
+  tooltip?: boolean;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
+  size?: 'sm' | 'md' | 'lg' | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
+  fontScale?: number | undefined;
+  locale?: string | undefined;
+  messages?: Record<string, string> | undefined;
+  numberingSystem?: string | undefined;
+  calendar?: string | undefined;
+  timeZone?: string | undefined;
+  dateFormat?: 'short' | 'medium' | 'long' | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  abbreviate?: boolean;
+  bidi?: 'isolate' | 'plaintext' | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
+  maxOptions?: number;
+  renderBudget?: number;
+  lazyParts?: boolean;
+  resizeMode?: 'auto' | 'none';
+  minSize?: number | undefined;
+  clock?: (() => number) | undefined;
 };
 
 @Component({
@@ -37,9 +105,23 @@ type NativeElement = HTMLElement & {
   template: `
     <war-data-pager
       #control
+      (war-page-error)="handleonPageError($event)"
+      (war-page-retry)="handleonPageRetry($event)"
+      (war-page-refresh)="handleonPageRefresh($event)"
+      (war-selection-clear)="handleonSelectionClear($event)"
+      (war-pagechange)="handleonPagechange($event)"
+      (war-sizechange)="handleonSizechange($event)"
+      (war-interaction)="handleonInteraction($event)"
+      (war-export)="handleonExport($event)"
+      (war-page-prefetch)="handleonPagePrefetch($event)"
+      (war-page-prefetch-cancel)="handleonPagePrefetchCancel($event)"
+      (war-page-rows)="handleonPageRows($event)"
+      (war-config-error)="handleonConfigError($event)"
       (war-page-change)="handleonPageChange($event)"
       (war-page-changed)="handleonPageChanged($event)"
       (war-page-correct)="handleonPageCorrect($event)"
+      (war-announce)="handleonAnnounce($event)"
+      (war-localechange)="handleonLocalechange($event)"
     >
     </war-data-pager>
   `,
@@ -56,48 +138,180 @@ export class WarDataPager {
   readonly loading = input<boolean>();
   readonly controlled = input<boolean>();
   readonly keepPosition = input<'first-item' | 'start'>();
-  readonly resetOn = input<'change' | 'never'>();
+  readonly resetOn = input<'change' | 'never' | 'filter' | 'sort'>();
   readonly resetKey = input<string | undefined>();
   readonly clamp = input<boolean>();
   readonly pageBase = input<0 | 1>();
   readonly label = input<string>();
   readonly items = input<readonly unknown[] | undefined>();
-  readonly pageChange =
-    output<
-      CustomEvent<{
-        page: number;
-        pageSize: number;
-        previousPage: number;
-        previousPageSize: number;
-        cursor: string | undefined;
-        reason:
-          'first' | 'previous' | 'next' | 'last' | 'goto' | 'size' | 'reset';
-        source: 'ui' | 'api' | 'data';
-        requestId: number;
-      }>
-    >();
-  readonly pageChanged =
-    output<
-      CustomEvent<{
-        page: number;
-        pageSize: number;
-        previousPage: number;
-        previousPageSize: number;
-        cursor: string | undefined;
-        reason:
-          'first' | 'previous' | 'next' | 'last' | 'goto' | 'size' | 'reset';
-        source: 'ui' | 'api' | 'data';
-        requestId: number;
-      }>
-    >();
-  readonly pageCorrect =
-    output<
-      CustomEvent<{
-        from: number;
-        to: number;
-        reason: 'range' | 'invalid' | 'failed';
-      }>
-    >();
+  readonly showEdges = input<boolean>();
+  readonly numbered = input<boolean>();
+  readonly siblingCount = input<number>();
+  readonly boundaryCount = input<number>();
+  readonly jumper = input<boolean>();
+  readonly variant = input<
+    'default' | 'select' | 'simple' | 'loadMore' | 'infinite'
+  >();
+  readonly compact = input<boolean>();
+  readonly compactBelow = input<number>();
+  readonly appearance = input<'outlined' | 'ghost' | 'segmented'>();
+  readonly layout = input<string>();
+  readonly shortcuts = input<string | undefined>();
+  readonly summary = input<boolean>();
+  readonly totalLabel = input<string | undefined>();
+  readonly pageLabel = input<'text' | 'compact' | undefined>();
+  readonly busyIndicator = input<boolean>();
+  readonly loadingDisables = input<boolean>();
+  readonly error = input<string | undefined>();
+  readonly emptyContent = input<boolean>();
+  readonly progress = input<boolean>();
+  readonly announce = input<string | undefined>();
+  readonly selectedCount = input<number>();
+  readonly updatedAt = input<string | number | undefined>();
+  readonly maxRecommended = input<number>();
+  readonly filteredTotal = input<number | undefined>();
+  readonly forId = input<string | undefined>();
+  readonly syncUrl = input<boolean>();
+  readonly group = input<string | undefined>();
+  readonly sortKey = input<string | undefined>();
+  readonly filterKey = input<string | undefined>();
+  readonly cache = input<number>();
+  readonly cacheTtl = input<number>();
+  readonly prefetch = input<boolean>();
+  readonly virtual = input<boolean>();
+  readonly exportOptions = input<string | undefined>();
+  readonly persistKey = input<string | undefined>();
+  readonly config = input<Record<string, unknown> | undefined>();
+  readonly ariaLabelText = input<string | undefined>();
+  readonly labelledBy = input<string | undefined>();
+  readonly describedBy = input<string | undefined>();
+  readonly announceLevel = input<'off' | 'polite' | 'verbose'>();
+  readonly textAlternative = input<boolean>();
+  readonly tooltip = input<boolean>();
+  readonly showOnFocus = input<boolean>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<boolean>();
+  readonly size = input<'sm' | 'md' | 'lg' | undefined>();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
+  readonly theme = input<
+    'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+  >();
+  readonly palette = input<
+    'default' | 'sequential' | 'diverging' | 'categorical' | undefined
+  >();
+  readonly fontScale = input<number | undefined>();
+  readonly locale = input<string | undefined>();
+  readonly messages = input<Record<string, string> | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly calendar = input<string | undefined>();
+  readonly timeZone = input<string | undefined>();
+  readonly dateFormat = input<'short' | 'medium' | 'long' | undefined>();
+  readonly currency = input<string | undefined>();
+  readonly unit = input<string | undefined>();
+  readonly abbreviate = input<boolean>();
+  readonly bidi = input<'isolate' | 'plaintext' | undefined>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<
+    'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined
+  >();
+  readonly maxOptions = input<number>();
+  readonly renderBudget = input<number>();
+  readonly lazyParts = input<boolean>();
+  readonly resizeMode = input<'auto' | 'none'>();
+  readonly minSize = input<number | undefined>();
+  readonly clock = input<(() => number) | undefined>();
+  readonly pageError =
+    output<CustomEvent<{ requestId: number; page: number; message: string }>>();
+  readonly pageRetry = output<CustomEvent<{ page: number }>>();
+  readonly pageRefresh = output<CustomEvent<Record<string, never>>>();
+  readonly selectionClear = output<CustomEvent<Record<string, never>>>();
+  readonly pagechange = output<
+    CustomEvent<{
+      page: number;
+      pageSize: number;
+      previousPage: number;
+      previousPageSize: number;
+      reason: string;
+      source: string;
+      total: number | undefined;
+      range: { first: number; last: number; count: number } | undefined;
+    }>
+  >();
+  readonly sizechange = output<
+    CustomEvent<{
+      page: number;
+      pageSize: number;
+      previousPage: number;
+      previousPageSize: number;
+      reason: string;
+      source: string;
+      total: number | undefined;
+      range: { first: number; last: number; count: number } | undefined;
+    }>
+  >();
+  readonly interaction = output<
+    CustomEvent<{
+      kind: string;
+      control: string;
+      page: number;
+      pageSize: number;
+    }>
+  >();
+  readonly export = output<
+    CustomEvent<{
+      scope: 'page' | 'all';
+      page: number;
+      pageSize: number;
+      total: number | undefined;
+    }>
+  >();
+  readonly pagePrefetch = output<
+    CustomEvent<{
+      page: number;
+      pageSize: number;
+      cursor: string | undefined;
+    }>
+  >();
+  readonly pagePrefetchCancel = output<CustomEvent<Record<string, never>>>();
+  readonly pageRows = output<CustomEvent<{ rows: number }>>();
+  readonly configError = output<CustomEvent<{ keys: string[] }>>();
+  readonly pageChange = output<
+    CustomEvent<{
+      page: number;
+      pageSize: number;
+      previousPage: number;
+      previousPageSize: number;
+      cursor: string | undefined;
+      reason:
+        'first' | 'previous' | 'next' | 'last' | 'goto' | 'size' | 'reset';
+      source: 'ui' | 'api' | 'data';
+      requestId: number;
+    }>
+  >();
+  readonly pageChanged = output<
+    CustomEvent<{
+      page: number;
+      pageSize: number;
+      previousPage: number;
+      previousPageSize: number;
+      cursor: string | undefined;
+      reason:
+        'first' | 'previous' | 'next' | 'last' | 'goto' | 'size' | 'reset';
+      source: 'ui' | 'api' | 'data';
+      requestId: number;
+    }>
+  >();
+  readonly pageCorrect = output<
+    CustomEvent<{
+      from: number;
+      to: number;
+      reason: 'range' | 'invalid' | 'failed';
+    }>
+  >();
+  readonly announceEvent = output<CustomEvent<{ message: string }>>();
+  readonly localechange = output<CustomEvent<{ locale: string }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -139,7 +353,254 @@ export class WarDataPager {
       if (label !== undefined) control.label = label;
       const items = this.items();
       if (items !== undefined) control.items = items;
+      const showEdges = this.showEdges();
+      if (showEdges !== undefined) control.showEdges = showEdges;
+      const numbered = this.numbered();
+      if (numbered !== undefined) control.numbered = numbered;
+      const siblingCount = this.siblingCount();
+      if (siblingCount !== undefined) control.siblingCount = siblingCount;
+      const boundaryCount = this.boundaryCount();
+      if (boundaryCount !== undefined) control.boundaryCount = boundaryCount;
+      const jumper = this.jumper();
+      if (jumper !== undefined) control.jumper = jumper;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const compact = this.compact();
+      if (compact !== undefined) control.compact = compact;
+      const compactBelow = this.compactBelow();
+      if (compactBelow !== undefined) control.compactBelow = compactBelow;
+      const appearance = this.appearance();
+      if (appearance !== undefined) control.appearance = appearance;
+      const layout = this.layout();
+      if (layout !== undefined) control.layout = layout;
+      const shortcuts = this.shortcuts();
+      if (shortcuts !== undefined) control.shortcuts = shortcuts;
+      const summary = this.summary();
+      if (summary !== undefined) control.summary = summary;
+      const totalLabel = this.totalLabel();
+      if (totalLabel !== undefined) control.totalLabel = totalLabel;
+      const pageLabel = this.pageLabel();
+      if (pageLabel !== undefined) control.pageLabel = pageLabel;
+      const busyIndicator = this.busyIndicator();
+      if (busyIndicator !== undefined) control.busyIndicator = busyIndicator;
+      const loadingDisables = this.loadingDisables();
+      if (loadingDisables !== undefined)
+        control.loadingDisables = loadingDisables;
+      const error = this.error();
+      if (error !== undefined) control.error = error;
+      const emptyContent = this.emptyContent();
+      if (emptyContent !== undefined) control.emptyContent = emptyContent;
+      const progress = this.progress();
+      if (progress !== undefined) control.progress = progress;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const selectedCount = this.selectedCount();
+      if (selectedCount !== undefined) control.selectedCount = selectedCount;
+      const updatedAt = this.updatedAt();
+      if (updatedAt !== undefined) control.updatedAt = updatedAt;
+      const maxRecommended = this.maxRecommended();
+      if (maxRecommended !== undefined) control.maxRecommended = maxRecommended;
+      const filteredTotal = this.filteredTotal();
+      if (filteredTotal !== undefined) control.filteredTotal = filteredTotal;
+      const forId = this.forId();
+      if (forId !== undefined) control.forId = forId;
+      const syncUrl = this.syncUrl();
+      if (syncUrl !== undefined) control.syncUrl = syncUrl;
+      const group = this.group();
+      if (group !== undefined) control.group = group;
+      const sortKey = this.sortKey();
+      if (sortKey !== undefined) control.sortKey = sortKey;
+      const filterKey = this.filterKey();
+      if (filterKey !== undefined) control.filterKey = filterKey;
+      const cache = this.cache();
+      if (cache !== undefined) control.cache = cache;
+      const cacheTtl = this.cacheTtl();
+      if (cacheTtl !== undefined) control.cacheTtl = cacheTtl;
+      const prefetch = this.prefetch();
+      if (prefetch !== undefined) control.prefetch = prefetch;
+      const virtual = this.virtual();
+      if (virtual !== undefined) control.virtual = virtual;
+      const exportOptions = this.exportOptions();
+      if (exportOptions !== undefined) control.exportOptions = exportOptions;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const config = this.config();
+      if (config !== undefined) control.config = config;
+      const ariaLabelText = this.ariaLabelText();
+      if (ariaLabelText !== undefined) control.ariaLabelText = ariaLabelText;
+      const labelledBy = this.labelledBy();
+      if (labelledBy !== undefined) control.labelledBy = labelledBy;
+      const describedBy = this.describedBy();
+      if (describedBy !== undefined) control.describedBy = describedBy;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const maxOptions = this.maxOptions();
+      if (maxOptions !== undefined) control.maxOptions = maxOptions;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
     });
+  }
+
+  protected handleonPageError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      requestId: number;
+      page: number;
+      message: string;
+    }>;
+
+    this.pageError.emit(customEvent);
+  }
+
+  protected handleonPageRetry(event: Event): void {
+    const customEvent = event as CustomEvent<{ page: number }>;
+
+    this.pageRetry.emit(customEvent);
+  }
+
+  protected handleonPageRefresh(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, never>>;
+
+    this.pageRefresh.emit(customEvent);
+  }
+
+  protected handleonSelectionClear(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, never>>;
+
+    this.selectionClear.emit(customEvent);
+  }
+
+  protected handleonPagechange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      page: number;
+      pageSize: number;
+      previousPage: number;
+      previousPageSize: number;
+      reason: string;
+      source: string;
+      total: number | undefined;
+      range: { first: number; last: number; count: number } | undefined;
+    }>;
+
+    this.pagechange.emit(customEvent);
+  }
+
+  protected handleonSizechange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      page: number;
+      pageSize: number;
+      previousPage: number;
+      previousPageSize: number;
+      reason: string;
+      source: string;
+      total: number | undefined;
+      range: { first: number; last: number; count: number } | undefined;
+    }>;
+
+    this.sizechange.emit(customEvent);
+  }
+
+  protected handleonInteraction(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      kind: string;
+      control: string;
+      page: number;
+      pageSize: number;
+    }>;
+
+    this.interaction.emit(customEvent);
+  }
+
+  protected handleonExport(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      scope: 'page' | 'all';
+      page: number;
+      pageSize: number;
+      total: number | undefined;
+    }>;
+
+    this.export.emit(customEvent);
+  }
+
+  protected handleonPagePrefetch(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      page: number;
+      pageSize: number;
+      cursor: string | undefined;
+    }>;
+
+    this.pagePrefetch.emit(customEvent);
+  }
+
+  protected handleonPagePrefetchCancel(event: Event): void {
+    const customEvent = event as CustomEvent<Record<string, never>>;
+
+    this.pagePrefetchCancel.emit(customEvent);
+  }
+
+  protected handleonPageRows(event: Event): void {
+    const customEvent = event as CustomEvent<{ rows: number }>;
+
+    this.pageRows.emit(customEvent);
+  }
+
+  protected handleonConfigError(event: Event): void {
+    const customEvent = event as CustomEvent<{ keys: string[] }>;
+
+    this.configError.emit(customEvent);
   }
 
   protected handleonPageChange(event: Event): void {
@@ -182,5 +643,17 @@ export class WarDataPager {
     }>;
 
     this.pageCorrect.emit(customEvent);
+  }
+
+  protected handleonAnnounce(event: Event): void {
+    const customEvent = event as CustomEvent<{ message: string }>;
+
+    this.announceEvent.emit(customEvent);
+  }
+
+  protected handleonLocalechange(event: Event): void {
+    const customEvent = event as CustomEvent<{ locale: string }>;
+
+    this.localechange.emit(customEvent);
   }
 }

@@ -4,6 +4,7 @@ import {
   type ReferenceMode,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const resolver = createReferenceResolver(grid, {
   formulas: { referenceMode: 'columnId', rowAddressing: 'index' },
@@ -21,26 +22,7 @@ export default {
     'Type an A1-style reference and see which grid cells it resolves to.',
   expectedBehavior:
     'B2:D4 highlights a 3x3 block and A:A highlights a column. Hiding column B shifts letters in visual mode but not in columnId mode.',
-  controls: [
-    { name: 'reference', label: 'Reference', type: 'text', default: 'B2:D4' },
-    {
-      name: 'referenceMode',
-      label: 'Reference mode',
-      type: 'select',
-      default: 'visual',
-      options: [
-        { value: 'visual', label: 'Visual' },
-        { value: 'columnId', label: 'Column id' },
-      ],
-    },
-    { name: 'hideB', label: 'Hide column B', type: 'checkbox', default: false },
-    {
-      name: 'letters',
-      label: 'Show letter headers',
-      type: 'checkbox',
-      default: true,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -78,80 +60,115 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
+  render(target) {
     const ids = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'];
-    const hideB = values.hideB === true;
-    const grid = createGrid<Row>({
-      batching: 'sync',
-      rows: Array.from({ length: 10 }, (_, i) =>
-        Object.fromEntries([
-          ['id', i + 1],
-          ...ids.map((c) => [c, (i + 1) * 10]),
-        ]),
-      ),
-      columns: ids.map((id) => ({
-        id,
-        field: id,
-        hidden: hideB && id === 'c2',
-      })),
-      getRowId: (row) => row.id as number,
-    });
-    const resolver = createReferenceResolver(grid, {
-      formulas: { referenceMode: values.referenceMode as ReferenceMode },
-    });
-    const result = resolver.resolveReference(String(values.reference));
-    const hit = new Set<string>();
-    if (result.ok)
-      for (const range of result.ranges)
-        for (const r of range.rowIndices)
-          for (const c of range.columnIds) hit.add(`${r}:${c}`);
+    let reference = 'B2:D4';
+    let referenceMode: ReferenceMode = 'visual';
+    let hideB = false;
+    let letters = true;
+    let hit = new Set<string>();
 
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-live', 'polite');
-    status.setAttribute('aria-label', 'Reference result');
-    status.textContent = result.ok
-      ? `Resolves to ${hit.size} cells (${result.normalized})`
-      : result.error;
-    const note = doc.createElement('span');
-    note.id = 'grid-a13-f03-note';
-    note.hidden = true;
-    note.textContent = 'referenced by input';
+    const result = (
+      grid: ReturnType<typeof build>,
+    ): ReturnType<
+      ReturnType<typeof createReferenceResolver>['resolveReference']
+    > => {
+      const resolver = createReferenceResolver(grid, {
+        formulas: { referenceMode },
+      });
+      return resolver.resolveReference(reference);
+    };
 
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Reference grid');
-    const headRow = table.createTHead().insertRow();
-    headRow.insertCell();
-    const visible = grid.getColumns().filter((c) => !c.hidden);
-    for (const column of visible) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      const letters = resolver.getColumnLetters(column.id) ?? '';
-      if (values.letters === true) {
-        th.textContent = letters;
-        th.setAttribute('aria-label', `Column ${letters}`);
-      } else th.textContent = column.id;
-      headRow.append(th);
+    function build() {
+      const probe = createGrid<Row>({
+        batching: 'sync',
+        rows: Array.from({ length: 10 }, (_, i) =>
+          Object.fromEntries([
+            ['id', i + 1],
+            ...ids.map((c) => [c, (i + 1) * 10]),
+          ]),
+        ),
+        columns: ids.map((id) => ({
+          id,
+          field: id,
+          hidden: hideB && id === 'c2',
+        })),
+        getRowId: (row) => String(row.id),
+      });
+      const resolver = createReferenceResolver(probe, {
+        formulas: { referenceMode },
+      });
+      return createGrid<Row>({
+        batching: 'sync',
+        rows: probe.getState().rows,
+        columns: ids.map((id) => {
+          const name = resolver.getColumnLetters(id) ?? id;
+          return {
+            id,
+            field: id,
+            width: 110,
+            hidden: hideB && id === 'c2',
+            header: letters ? `Column ${name}` : id,
+          };
+        }),
+        getRowId: (row) => String(row.id),
+      });
     }
-    const body = table.createTBody();
-    grid.getState().rows.forEach((row, r) => {
-      const tr = body.insertRow();
-      const rh = doc.createElement('th');
-      rh.scope = 'row';
-      rh.textContent = String(r + 1);
-      tr.append(rh);
-      for (const column of visible) {
-        const td = tr.insertCell();
-        td.textContent = String(grid.getCellValue(row, column.id));
-        if (hit.has(`${r}:${column.id}`)) {
-          td.dataset.referenced = 'true';
-          td.style.background = 'Highlight';
-          td.style.color = 'HighlightText';
-          td.setAttribute('aria-describedby', note.id);
-        }
-      }
+
+    const demo = mountGridDemo<Row>(target, {
+      grid: build(),
+      label: 'Reference grid',
+      height: 400,
+      selection: 'none',
+      editable: [],
+      cellClass: (row, columnId) =>
+        hit.has(`${(row.id as number) - 1}:${columnId}`)
+          ? 'is-crash'
+          : undefined,
     });
-    target.append(status, note, table);
+    const status = demo.output('Reference result', '', 'Resolution');
+
+    const update = () => {
+      const old = demo.grid;
+      const next = build();
+      const parsed = result(next);
+      hit = new Set<string>();
+      if (parsed.ok)
+        for (const range of parsed.ranges)
+          for (const r of range.rowIndices)
+            for (const c of range.columnIds) hit.add(`${r}:${c}`);
+      status.value = parsed.ok
+        ? `Resolves to ${hit.size} cells (${parsed.normalized})`
+        : parsed.error;
+      demo.setGrid(next);
+      old.dispose();
+    };
+
+    const text = demo.input('Reference', {}, (value) => {
+      reference = value;
+      update();
+    });
+    text.value = reference;
+    demo.select(
+      'Reference mode',
+      [
+        ['visual', 'Visual'],
+        ['columnId', 'Column id'],
+      ],
+      (value) => {
+        referenceMode = value as ReferenceMode;
+        update();
+      },
+      referenceMode,
+    );
+    demo.toggle('Hide column B', hideB, (on) => {
+      hideB = on;
+      update();
+    });
+    demo.toggle('Show letter headers', letters, (on) => {
+      letters = on;
+      update();
+    });
+    update();
   },
 } satisfies Example;

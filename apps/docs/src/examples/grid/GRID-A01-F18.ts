@@ -1,6 +1,5 @@
-import { createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
 const source = `const api = createGrid({ columns, rows, history: { limit: 20 } });
 api.registerHistoryHandler('cell.set', { undo: ({ id, from }) => set(id, from), redo: ({ id, to }) => set(id, to) });
@@ -68,34 +67,59 @@ export default {
   },
   render(target, values) {
     const doc = target.ownerDocument;
-    const api = createGrid<{ id: string; v: number }>({
-      batching: 'sync',
-      rows: [1, 2, 3, 4, 5].map((n) => ({ id: String(n), v: n })),
-      columns: [{ id: 'v', field: 'v', sortable: true }],
-      getRowId: (row) => row.id,
+    const api = createPeopleGrid(500, {
       history: {
         limit: Number(values.limit ?? 10),
         includeQuery: Boolean(values.includeQuery),
       },
     });
-    const cells = [1, 2, 3, 4, 5].map(() => 0);
-    api.registerHistoryHandler<{ index: number; from: number; to: number }>(
-      'cell.set',
-      {
-        undo: ({ index, from }) => void (cells[index] = from),
-        redo: ({ index, to }) => void (cells[index] = to),
+    type Change = {
+      rowId: string;
+      columnId: 'age';
+      from: number;
+      to: number;
+    };
+    const ageOf = (rowId: string) => api.getRowNode(rowId)?.data.age ?? 0;
+    const setAges = (ages: ReadonlyMap<string, number>) =>
+      api.setRows(
+        api
+          .getState()
+          .rows.map((row) =>
+            ages.has(String(row.id))
+              ? { ...row, age: ages.get(String(row.id)) ?? row.age }
+              : row,
+          ),
+      );
+    const setAge = (rowId: string, age: number) =>
+      setAges(new Map([[rowId, age]]));
+    api.registerHistoryHandler<Change>('cell.set', {
+      undo: ({ rowId, from }) => setAge(rowId, from),
+      redo: ({ rowId, to }) => setAge(rowId, to),
+    });
+    const demo = mountGridDemo(target, {
+      grid: api,
+      onEdit(edit) {
+        // Edits made in the grid are recorded like the buttons below.
+        if (edit.columnId !== 'age') return;
+        api.recordHistory<Change>('cell.set', {
+          rowId: edit.rowId,
+          columnId: 'age',
+          from: Number(edit.oldValue),
+          to: Number(edit.newValue),
+        });
       },
-    );
-    const view = doc.createElement('pre');
+    });
+    const view = demo.code('Ages of rows 1 to 5');
+    const live = demo.output('History announcement', '', 'History');
+    live.setAttribute('aria-live', 'polite');
     const stack = doc.createElement('ol');
     stack.setAttribute('aria-label', 'History stack');
-    const live = doc.createElement('p');
-    live.setAttribute('role', 'status');
-    live.setAttribute('aria-live', 'polite');
+    demo.box('History').append(stack);
     let size = 0;
     const render = () => {
       const direction = api.getState().query.sort[0]?.direction ?? 'none';
-      view.textContent = `${cells.join('  ')}  sort: ${direction}`;
+      const ages = [0, 1, 2, 3, 4].map((id) => ageOf(String(id)));
+      view.textContent = `${ages.join('  ')}  sort: ${direction}`;
       stack.replaceChildren(
         ...Array.from({ length: size }, () => {
           const li = doc.createElement('li');
@@ -106,41 +130,58 @@ export default {
     };
     api.on('history:changed', (change) => {
       size = change.size;
-      if (change.announcement) live.textContent = change.announcement;
+      if (change.announcement) live.value = change.announcement;
       render();
     });
+    api.subscribe((state) => state.rows, render);
     api.on('sortChanged', render);
-    const edit = (index: number, to: number) => {
-      const from = cells[index] ?? 0;
-      cells[index] = to;
-      api.recordHistory('cell.set', { index, from, to });
+    const edit = (rowId: string, to: number) => {
+      api.recordHistory<Change>('cell.set', {
+        rowId,
+        columnId: 'age',
+        from: ageOf(rowId),
+        to,
+      });
+      setAge(rowId, to);
     };
-    target.addEventListener('keydown', (event) => {
+    demo.root.addEventListener('keydown', (event) => {
       if (api.handleHistoryKeydown(event)) event.preventDefault();
     });
-    target.append(
-      action(doc, 'Edit cell 1', () => edit(0, (cells[0] ?? 0) + 1)),
-      action(doc, 'Bulk fill column', () =>
-        api.batch(() => cells.forEach((_, i) => edit(i, 7))),
-      ),
-      action(doc, 'Toggle sort', () => {
-        const direction = api.getState().query.sort[0]?.direction;
-        api.setSort([
-          { columnId: 'v', direction: direction === 'asc' ? 'desc' : 'asc' },
-        ]);
-      }),
-      action(doc, 'Undo', () => {
-        if (api.canUndo()) api.undo();
-        render();
-      }),
-      action(doc, 'Redo', () => {
-        if (api.canRedo()) api.redo();
-        render();
-      }),
-      view,
-      stack,
-      live,
-    );
+    demo.button('Edit cell 1', () => {
+      edit('0', ageOf('0') + 1);
+      render();
+    });
+    demo.button('Bulk fill column', () => {
+      const fill = new Map<string, number>();
+      api.batch(() => {
+        for (let id = 0; id < 5; id++) {
+          const rowId = String(id);
+          api.recordHistory<Change>('cell.set', {
+            rowId,
+            columnId: 'age',
+            from: ageOf(rowId),
+            to: 7,
+          });
+          fill.set(rowId, 7);
+        }
+      });
+      setAges(fill);
+      render();
+    });
+    demo.button('Toggle sort', () => {
+      const direction = api.getState().query.sort[0]?.direction;
+      api.setSort([
+        { columnId: 'age', direction: direction === 'asc' ? 'desc' : 'asc' },
+      ]);
+    });
+    demo.button('Undo', () => {
+      if (api.canUndo()) api.undo();
+      render();
+    });
+    demo.button('Redo', () => {
+      if (api.canRedo()) api.redo();
+      render();
+    });
     render();
   },
 } satisfies Example;

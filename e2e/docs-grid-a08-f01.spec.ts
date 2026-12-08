@@ -33,7 +33,9 @@ test('resizes a column by dragging and keeps body cells in sync', async ({
   await expect(log).toContainText(
     'columnResized name 120->180 source=pointer finished=true',
   );
-  await expect(page.getByRole('status')).toContainText('180 pixels');
+  await expect(
+    page.getByRole('status', { name: 'Resize status' }),
+  ).toContainText('180 pixels');
 });
 
 test('a non-resizable column has no handle and ignores dragging', async ({

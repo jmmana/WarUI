@@ -1,5 +1,8 @@
-import { createDynamicColumns } from '@warlockcode/warui-core';
+import { createDynamicColumns, createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+
+type Row = Record<string, string | number>;
 
 const months = [
   'Jan',
@@ -61,40 +64,15 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const range = doc.createElement('input');
-    range.type = 'range';
-    range.min = '1';
-    range.max = '12';
-    range.value = '3';
-    const rangeLabel = doc.createElement('label');
-    rangeLabel.append('Month range ', range);
-    const keep = doc.createElement('input');
-    keep.type = 'checkbox';
-    const keepLabel = doc.createElement('label');
-    keepLabel.append(keep, ' maintainColumnOrder');
-    const rename = doc.createElement('button');
-    rename.type = 'button';
-    rename.textContent = 'Rename Jan header';
-    const reset = doc.createElement('button');
-    reset.type = 'button';
-    reset.textContent = 'Reset column state';
-    const wider = doc.createElement('button');
-    wider.type = 'button';
-    wider.textContent = 'Widen Jan';
-    const sortJan = doc.createElement('button');
-    sortJan.type = 'button';
-    sortJan.textContent = 'Sort by Jan';
-    const moveLast = doc.createElement('button');
-    moveLast.type = 'button';
-    moveLast.textContent = 'Move name to end';
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Column changes');
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Monthly report');
     let janName = 'Jan';
-
+    const labels = ['Revenue', 'Cost', 'Margin', 'Tax', 'Refunds', 'Net'];
+    const data: Row[] = labels.map((label, r) => {
+      const row: Row = { name: label };
+      months.forEach((m, i) => {
+        row[m.toLowerCase()] = ((r * 7 + i * 13) % 50) * 10 + 100;
+      });
+      return row;
+    });
     const build = (count: number) => [
       { colId: 'name', headerName: 'Name', width: 120 },
       ...months.slice(0, count).map((m) => ({
@@ -103,78 +81,90 @@ export default {
         width: 80,
       })),
     ];
+    let keep = false;
+    let monthCount = 3;
+    const demo = mountGridDemo(target, {
+      data,
+      columns: [],
+      gridOptions: { getRowId: (row: Row) => String(row.name) },
+      label: 'Monthly report',
+      height: 260,
+      selection: 'none',
+      editable: [],
+    });
+    const changes = demo.output('Column changes', '', 'Column changes');
+    const state = demo.code('Column state');
     const columns = createDynamicColumns({
       columnDefs: build(3),
       get maintainColumnOrder() {
-        return keep.checked;
+        return keep;
       },
       announce: (message) => {
-        status.textContent = message;
+        changes.value = message;
       },
       onColumnsChanged: ({ added, removed }) => {
-        status.textContent = `Added: ${added.join(', ') || 'none'}. Removed: ${removed.join(', ') || 'none'}`;
+        changes.value = `Added: ${added.join(', ') || 'none'}. Removed: ${removed.join(', ') || 'none'}`;
       },
     });
     const draw = () => {
-      table.setAttribute('aria-colcount', String(columns.getColumnCount()));
-      const head = doc.createElement('tr');
-      const body = doc.createElement('tr');
-      for (const s of columns.getColumnState()) {
-        const th = doc.createElement('th');
-        th.scope = 'col';
-        th.textContent = columns.getHeaderName(s.colId);
-        th.style.width = `${s.width}px`;
-        th.dataset.colId = s.colId;
-        th.dataset.width = String(s.width);
-        if (s.sort)
-          th.setAttribute(
-            'aria-sort',
-            s.sort === 'asc' ? 'ascending' : 'descending',
-          );
-        head.append(th);
-        const td = doc.createElement('td');
-        td.textContent =
-          s.colId === 'name' ? 'Revenue' : String(s.colId.length * 100);
-        body.append(td);
-      }
-      table.replaceChildren(head, body);
+      const states = columns.getColumnState();
+      const next = createGrid<Row>({
+        batching: 'sync',
+        rows: data,
+        columns: states.map((s) => ({
+          id: s.colId,
+          field: s.colId,
+          header: columns.getHeaderName(s.colId),
+          width: s.width,
+        })),
+        getRowId: (row) => String(row.name),
+        defaultColDef: { sortable: true },
+      });
+      const sorted = states.find((s) => s.sort);
+      if (sorted?.sort)
+        next.setSort([{ columnId: sorted.colId, direction: sorted.sort }]);
+      demo.setGrid(next);
+      state.textContent = states
+        .map(
+          (s) => `${s.colId}: width ${s.width}${s.sort ? `, ${s.sort}` : ''}`,
+        )
+        .join('\n');
     };
-    range.addEventListener('change', () => {
-      columns.setColumnDefs(build(Number(range.value)));
-      draw();
+    demo
+      .input(
+        'Month range',
+        { type: 'range', min: '1', max: '12', value: '3' },
+        () => undefined,
+      )
+      .addEventListener('change', (event) => {
+        monthCount = Number((event.target as HTMLInputElement).value);
+        columns.setColumnDefs(build(monthCount));
+        draw();
+      });
+    demo.toggle('maintainColumnOrder', false, (on) => {
+      keep = on;
     });
-    rename.addEventListener('click', () => {
-      janName = 'January';
-      columns.setColumnDefs(build(Number(range.value)));
-      draw();
-    });
-    reset.addEventListener('click', () => {
-      columns.resetColumnState();
-      draw();
-    });
-    wider.addEventListener('click', () => {
+    demo.button('Widen Jan', () => {
       columns.setColumnWidth('jan', 200);
       draw();
     });
-    sortJan.addEventListener('click', () => {
+    demo.button('Sort by Jan', () => {
       columns.setSort('jan', 'asc');
       draw();
     });
-    moveLast.addEventListener('click', () => {
+    demo.button('Move name to end', () => {
       columns.moveColumn('name', columns.getColumnCount() - 1);
       draw();
     });
+    demo.button('Rename Jan header', () => {
+      janName = 'January';
+      columns.setColumnDefs(build(monthCount));
+      draw();
+    });
+    demo.button('Reset column state', () => {
+      columns.resetColumnState();
+      draw();
+    });
     draw();
-    target.append(
-      rangeLabel,
-      keepLabel,
-      wider,
-      sortJan,
-      moveLast,
-      rename,
-      reset,
-      status,
-      table,
-    );
   },
 } satisfies Example;

@@ -8,7 +8,7 @@ test('binds only the latest region and logs superseded requests as cancelled', a
   await page.goto('/components/grid/GRID-A03-F05/');
   const status = page.getByRole('status', { name: 'Load status' });
   const log = page.getByRole('log', { name: 'Event log' });
-  const table = page.getByRole('table', { name: 'Orders' });
+  const table = page.getByRole('grid', { name: 'Orders' });
   await expect(status).toHaveText('Loaded 3 rows');
   await expect(table).toHaveAttribute('aria-busy', 'false');
   // Both changes in one task, so the US request is still pending on slow hosts.
@@ -22,5 +22,7 @@ test('binds only the latest region and logs superseded requests as cancelled', a
   await expect(status).toHaveText('Loaded 5 rows');
   await expect(log).toContainText('US: cancelled');
   await expect(log).not.toContainText('US: loaded');
-  await expect(table.getByRole('cell', { name: 'APAC order 1' })).toBeVisible();
+  await expect(
+    table.getByRole('gridcell', { name: 'APAC order 1' }),
+  ).toBeVisible();
 });

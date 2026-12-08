@@ -1,6 +1,6 @@
 import { createGrid, type ColumnDef } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const rows = Array.from({ length: 50 }, (_, index) => ({
   id: index + 1,
@@ -31,27 +31,7 @@ export default {
   description: 'Download the current orders table as CSV.',
   expectedBehavior:
     'The download contains 50 orders in table order and includes a header when enabled.',
-  controls: [
-    { name: 'fileName', label: 'File name', type: 'text', default: 'orders' },
-    {
-      name: 'includeHeader',
-      label: 'Include header row',
-      type: 'checkbox',
-      default: true,
-    },
-    {
-      name: 'customerFirst',
-      label: 'Show Customer first',
-      type: 'checkbox',
-      default: false,
-    },
-    {
-      name: 'descending',
-      label: 'Sort newest first',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Method',
@@ -78,49 +58,55 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
-    const currentColumns = [...columns];
-    if (values.customerFirst)
-      currentColumns.splice(0, 2, ...columns.slice(0, 2).reverse());
-    const grid = createGrid({
-      rows,
-      columns: currentColumns,
-      batching: 'sync',
+  render(target) {
+    let customerFirst = false;
+    let descending = false;
+    const build = () => {
+      const currentColumns = [...columns];
+      if (customerFirst)
+        currentColumns.splice(0, 2, ...columns.slice(0, 2).reverse());
+      const grid = createGrid({
+        rows,
+        columns: currentColumns,
+        batching: 'sync',
+        defaultColDef: { sortable: true },
+        getRowId: (row) => String(row.id),
+      });
+      if (descending) grid.setSort([{ columnId: 'id', direction: 'desc' }]);
+      return grid;
+    };
+    const demo = mountGridDemo(target, {
+      grid: build(),
+      label: 'Orders',
+      editable: [],
     });
-    if (values.descending)
-      grid.setSort([{ columnId: 'id', direction: 'desc' }]);
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Orders');
-    const head = table.createTHead().insertRow();
-    for (const column of grid.getColumns()) {
-      const header = doc.createElement('th');
-      header.scope = 'col';
-      header.textContent = column.header ?? column.id;
-      head.append(header);
-    }
-    const body = table.createTBody();
-    for (const order of grid.getVisibleRows()) {
-      const row = body.insertRow();
-      for (const column of grid.getColumns()) {
-        row.insertCell().textContent = String(
-          grid.getCellValue(order, column.id) ?? '',
-        );
-      }
-    }
-    const status = doc.createElement('p');
+    const fileName = demo.input('File name', {}, () => undefined);
+    fileName.value = 'orders';
+    let includeHeader = true;
+    demo.toggle('Include header row', true, (on) => {
+      includeHeader = on;
+    });
+    demo.toggle('Show Customer first', false, (on) => {
+      customerFirst = on;
+      demo.setGrid(build());
+    });
+    demo.toggle('Sort newest first', false, (on) => {
+      descending = on;
+      demo.setGrid(build());
+    });
+    const status = demo.output('Export status', '', 'Export');
     status.setAttribute('role', 'status');
-    target.append(
-      action(doc, 'Export CSV', () => {
-        const file = grid.exportData({
+    demo.button(
+      'Export CSV',
+      () => {
+        const file = demo.grid.exportData({
           format: 'csv',
-          fileName: String(values.fileName),
-          includeHeader: values.includeHeader === true,
+          fileName: fileName.value,
+          includeHeader,
         });
-        status.textContent = `Downloaded ${file.fileName}`;
-      }),
-      status,
-      table,
+        status.value = `Downloaded ${file.fileName}`;
+      },
+      { primary: true },
     );
   },
 } satisfies Example;

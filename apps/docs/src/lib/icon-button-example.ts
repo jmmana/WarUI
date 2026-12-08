@@ -58,3 +58,49 @@ export function readout(doc: Document, text = ''): HTMLElement {
   output.textContent = text;
   return output;
 }
+
+const group = defineElementExample({
+  tag: 'war-icon-button-group',
+  names: {
+    html: 'war-icon-button-group',
+    react: 'WarIconButtonGroup',
+    angular: 'war-icon-button-group-angular',
+    vue: 'WarIconButtonGroup',
+    blazor: 'WarIconButtonGroup',
+  },
+});
+const buttonTag = {
+  html: 'war-icon-button',
+  react: 'WarIconButton',
+  angular: 'war-icon-button-angular',
+  vue: 'WarIconButton',
+  blazor: 'WarIconButton',
+} as const;
+const GROUP_ICONS = ['bold', 'italic', 'underline', 'link'] as const;
+
+export const iconButtonGroupExample = group.example;
+
+/** Framework source of a group holding one button per icon. */
+export function iconButtonGroupSource(
+  frame: keyof typeof buttonTag,
+  attributes: readonly Attribute[] = [],
+  icons: readonly string[] = GROUP_ICONS,
+): string {
+  const tag = buttonTag[frame];
+  return group.source(
+    frame,
+    icons.map((i) => `<${tag} icon="${i}" label="${i}"></${tag}>`).join(''),
+    attributes,
+  );
+}
+
+/** A live `war-icon-button-group` with one `war-icon-button` per icon. */
+export function iconButtonGroup(
+  doc: Document,
+  attributes: readonly Attribute[] = [],
+  icons: readonly string[] = GROUP_ICONS,
+): HTMLElement {
+  const el = group.create(doc, '', attributes);
+  for (const icon of icons) el.append(iconButton(doc, icon, [['icon', icon]]));
+  return el;
+}

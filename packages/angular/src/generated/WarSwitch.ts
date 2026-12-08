@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type { WarSwitchChangeDetail } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -44,8 +45,111 @@ type NativeElement = HTMLElement & {
         state: 'on' | 'off' | 'mixed';
       }) => boolean | Promise<boolean>)
     | undefined;
+  density?: 'compact' | 'comfortable' | 'spacious';
+  onLabel?: string;
+  offLabel?: string;
+  onIcon?: string;
+  offIcon?: string;
+  labelPosition?: 'start' | 'end' | 'top' | 'bottom';
+  description?: string;
+  color?: string;
+  shape?: 'pill' | 'square' | 'rounded';
+  thumbTemplate?: ((state: string) => string) | undefined;
+  loading?: boolean;
+  variant?: 'switch' | 'row' | 'segmented' | 'cell';
+  options?: string;
+  animation?: 'none' | 'slide' | 'fade';
+  duration?: number;
+  tooltip?: string;
+  helpText?: string;
+  legend?: string;
+  master?: boolean;
+  dependsOn?: string;
+  exclusive?: boolean;
+  presets?: { [name: string]: { [member: string]: boolean } } | undefined;
+  filter?: string;
+  showModified?: boolean;
+  modifiedLabel?: string;
+  locked?: boolean;
+  lockReason?: string;
+  schedule?: string;
+  autoOff?: number;
+  autosave?: string;
+  submitAs?: 'mapped' | 'boolean' | 'onoff';
+  pattern?: '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device';
+  conflict?: 'server' | 'local' | 'ask';
+  trackHistory?: boolean;
+  testing?: boolean;
+  persistKey?: string;
+  syncTabs?: boolean;
+  offlineQueue?: boolean;
+  optimistic?: boolean;
+  ssr?: boolean;
+  progressive?: boolean;
+  conflictRule?: 'stored' | 'default' | 'newest';
+  updatedAt?: number;
+  lazyParts?: boolean;
+  print?: boolean;
+  failSafe?: '' | 'on' | 'off';
+  timeZone?: string;
+  locale?: string;
+  keymap?: string;
+  enterToggles?: boolean;
+  draggable?: boolean;
+  flickVelocity?: number;
+  holdToToggle?: boolean;
+  holdDuration?: number;
+  debounce?: number;
+  lock?: number;
+  beforeChange?:
+    ((detail: WarSwitchChangeDetail) => boolean | Promise<boolean>) | undefined;
+  states?: boolean;
+  haptics?: boolean;
+  sound?: boolean;
+  shortcut?: string;
+  touchTarget?: number;
   size?: 'sm' | 'md' | 'lg';
   tone?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
+  renderBudget?: number;
+  maxPoints?: number;
+  emptyContent?: string;
+  resizeMode?: 'none' | 'auto';
+  minSize?: number;
+  showDiagnostics?: boolean;
+  clock?: (() => number) | undefined;
+  adapter?: 'boolean' | 'number' | 'yesno' | 'onoff';
+  customAdapter?:
+    | {
+        toModel(data: unknown): boolean;
+        fromModel(checked: boolean): unknown;
+      }
+    | undefined;
+  messages?: { [key: string]: string } | undefined;
+  numberFormat?: Intl.NumberFormatOptions | undefined;
+  count?: number | undefined;
+  countForms?: { [category: string]: string } | undefined;
+  dateFormat?: Intl.DateTimeFormatOptions | undefined;
+  calendar?: string;
+  numberingSystem?: string;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  amount?: number | undefined;
+  currency?: string;
+  unit?: string;
+  collator?: Intl.CollatorOptions | undefined;
+  abbreviate?: boolean;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  lineHeight?: number;
+  theme?: '' | 'light' | 'dark' | 'auto' | 'high-contrast';
+  brand?: string;
+  palette?: string;
+  fontScale?: number;
+  tokens?: { [name: string]: string } | undefined;
+  announceLevel?: 'off' | 'state' | 'verbose';
+  textAlternative?: boolean;
+  showOnFocus?: boolean;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: boolean;
 };
 
 @Component({
@@ -62,11 +166,18 @@ type NativeElement = HTMLElement & {
   template: `
     <war-switch
       #control
+      (war-key)="handleonKey($event)"
+      (war-announce)="handleonAnnounce($event)"
+      (war-error)="handleonError($event)"
+      (war-resize)="handleonResize($event)"
+      (war-localechange)="handleonLocalechange($event)"
       (war-change)="handleonChange($event)"
       (war-confirm)="handleonConfirm($event)"
       (war-group-change)="handleonGroupChange($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='description']"></ng-content>
+      <ng-content select="[slot='help']"></ng-content>
       <ng-content></ng-content>
     </war-switch>
   `,
@@ -104,38 +215,152 @@ export class WarSwitch implements ControlValueAccessor {
       }) => boolean | Promise<boolean>)
     | undefined
   >();
+  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly onLabel = input<string>();
+  readonly offLabel = input<string>();
+  readonly onIcon = input<string>();
+  readonly offIcon = input<string>();
+  readonly labelPosition = input<'start' | 'end' | 'top' | 'bottom'>();
+  readonly description = input<string>();
+  readonly color = input<string>();
+  readonly shape = input<'pill' | 'square' | 'rounded'>();
+  readonly thumbTemplate = input<((state: string) => string) | undefined>();
+  readonly loading = input<boolean>();
+  readonly variant = input<'switch' | 'row' | 'segmented' | 'cell'>();
+  readonly options = input<string>();
+  readonly animation = input<'none' | 'slide' | 'fade'>();
+  readonly duration = input<number>();
+  readonly tooltip = input<string>();
+  readonly helpText = input<string>();
+  readonly legend = input<string>();
+  readonly master = input<boolean>();
+  readonly dependsOn = input<string>();
+  readonly exclusive = input<boolean>();
+  readonly presets = input<
+    { [name: string]: { [member: string]: boolean } } | undefined
+  >();
+  readonly filter = input<string>();
+  readonly showModified = input<boolean>();
+  readonly modifiedLabel = input<string>();
+  readonly locked = input<boolean>();
+  readonly lockReason = input<string>();
+  readonly schedule = input<string>();
+  readonly autoOff = input<number>();
+  readonly autosave = input<string>();
+  readonly submitAs = input<'mapped' | 'boolean' | 'onoff'>();
+  readonly pattern = input<
+    '' | 'theme' | 'consent' | 'flags' | 'permissions' | 'device'
+  >();
+  readonly conflict = input<'server' | 'local' | 'ask'>();
+  readonly trackHistory = input<boolean>();
+  readonly testing = input<boolean>();
+  readonly persistKey = input<string>();
+  readonly syncTabs = input<boolean>();
+  readonly offlineQueue = input<boolean>();
+  readonly optimistic = input<boolean>();
+  readonly ssr = input<boolean>();
+  readonly progressive = input<boolean>();
+  readonly conflictRule = input<'stored' | 'default' | 'newest'>();
+  readonly updatedAt = input<number>();
+  readonly lazyParts = input<boolean>();
+  readonly print = input<boolean>();
+  readonly failSafe = input<'' | 'on' | 'off'>();
+  readonly timeZone = input<string>();
+  readonly locale = input<string>();
+  readonly keymap = input<string>();
+  readonly enterToggles = input<boolean>();
+  readonly draggable = input<boolean>();
+  readonly flickVelocity = input<number>();
+  readonly holdToToggle = input<boolean>();
+  readonly holdDuration = input<number>();
+  readonly debounce = input<number>();
+  readonly lock = input<number>();
+  readonly beforeChange = input<
+    ((detail: WarSwitchChangeDetail) => boolean | Promise<boolean>) | undefined
+  >();
+  readonly states = input<boolean>();
+  readonly haptics = input<boolean>();
+  readonly sound = input<boolean>();
+  readonly shortcut = input<string>();
+  readonly touchTarget = input<number>();
   readonly size = input<'sm' | 'md' | 'lg'>();
   readonly tone = input<
     'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info'
   >();
-  readonly change =
-    output<
-      CustomEvent<{
-        checked: boolean;
-        indeterminate: boolean;
-        state: 'on' | 'off' | 'mixed';
-        value: string;
-        mapped: unknown;
-        previousState: 'on' | 'off' | 'mixed';
-        cause: 'pointer' | 'keyboard' | 'programmatic' | 'reset';
-      }>
-    >();
-  readonly confirm =
-    output<
-      CustomEvent<{
-        status: 'requested' | 'confirmed' | 'canceled';
-        checked: boolean;
-        indeterminate: boolean;
-      }>
-    >();
-  readonly groupChange =
-    output<
-      CustomEvent<{
-        group: string;
-        values: string[];
-        cause: 'pointer' | 'keyboard' | 'programmatic' | 'reset';
-      }>
-    >();
+  readonly renderBudget = input<number>();
+  readonly maxPoints = input<number>();
+  readonly emptyContent = input<string>();
+  readonly resizeMode = input<'none' | 'auto'>();
+  readonly minSize = input<number>();
+  readonly showDiagnostics = input<boolean>();
+  readonly clock = input<(() => number) | undefined>();
+  readonly adapter = input<'boolean' | 'number' | 'yesno' | 'onoff'>();
+  readonly customAdapter = input<
+    | {
+        toModel(data: unknown): boolean;
+        fromModel(checked: boolean): unknown;
+      }
+    | undefined
+  >();
+  readonly messages = input<{ [key: string]: string } | undefined>();
+  readonly numberFormat = input<Intl.NumberFormatOptions | undefined>();
+  readonly count = input<number | undefined>();
+  readonly countForms = input<{ [category: string]: string } | undefined>();
+  readonly dateFormat = input<Intl.DateTimeFormatOptions | undefined>();
+  readonly calendar = input<string>();
+  readonly numberingSystem = input<string>();
+  readonly bidi = input<'auto' | 'ltr' | 'rtl'>();
+  readonly amount = input<number | undefined>();
+  readonly currency = input<string>();
+  readonly unit = input<string>();
+  readonly collator = input<Intl.CollatorOptions | undefined>();
+  readonly abbreviate = input<boolean>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<
+    'horizontal-tb' | 'vertical-rl' | 'vertical-lr'
+  >();
+  readonly lineHeight = input<number>();
+  readonly theme = input<'' | 'light' | 'dark' | 'auto' | 'high-contrast'>();
+  readonly brand = input<string>();
+  readonly palette = input<string>();
+  readonly fontScale = input<number>();
+  readonly tokens = input<{ [name: string]: string } | undefined>();
+  readonly announceLevel = input<'off' | 'state' | 'verbose'>();
+  readonly textAlternative = input<boolean>();
+  readonly showOnFocus = input<boolean>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<boolean>();
+  readonly key = output<CustomEvent<{ key: string; action: string }>>();
+  readonly announce = output<CustomEvent<{ message: string }>>();
+  readonly errorEvent =
+    output<CustomEvent<{ source: string; message: string; error: unknown }>>();
+  readonly resize = output<CustomEvent<{ compact: boolean; width: number }>>();
+  readonly localechange = output<CustomEvent<{ locale: string }>>();
+  readonly change = output<
+    CustomEvent<{
+      checked: boolean;
+      indeterminate: boolean;
+      state: 'on' | 'off' | 'mixed';
+      value: string;
+      mapped: unknown;
+      previousState: 'on' | 'off' | 'mixed';
+      cause: 'pointer' | 'keyboard' | 'programmatic' | 'reset';
+    }>
+  >();
+  readonly confirm = output<
+    CustomEvent<{
+      status: 'requested' | 'confirmed' | 'canceled';
+      checked: boolean;
+      indeterminate: boolean;
+    }>
+  >();
+  readonly groupChange = output<
+    CustomEvent<{
+      group: string;
+      values: string[];
+      cause: 'pointer' | 'keyboard' | 'programmatic' | 'reset';
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -193,10 +418,207 @@ export class WarSwitch implements ControlValueAccessor {
       if (confirmMessage !== undefined) control.confirmMessage = confirmMessage;
       const confirmHandler = this.confirmHandler();
       if (confirmHandler !== undefined) control.confirmHandler = confirmHandler;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const onLabel = this.onLabel();
+      if (onLabel !== undefined) control.onLabel = onLabel;
+      const offLabel = this.offLabel();
+      if (offLabel !== undefined) control.offLabel = offLabel;
+      const onIcon = this.onIcon();
+      if (onIcon !== undefined) control.onIcon = onIcon;
+      const offIcon = this.offIcon();
+      if (offIcon !== undefined) control.offIcon = offIcon;
+      const labelPosition = this.labelPosition();
+      if (labelPosition !== undefined) control.labelPosition = labelPosition;
+      const description = this.description();
+      if (description !== undefined) control.description = description;
+      const color = this.color();
+      if (color !== undefined) control.color = color;
+      const shape = this.shape();
+      if (shape !== undefined) control.shape = shape;
+      const thumbTemplate = this.thumbTemplate();
+      if (thumbTemplate !== undefined) control.thumbTemplate = thumbTemplate;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const options = this.options();
+      if (options !== undefined) control.options = options;
+      const animation = this.animation();
+      if (animation !== undefined) control.animation = animation;
+      const duration = this.duration();
+      if (duration !== undefined) control.duration = duration;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const helpText = this.helpText();
+      if (helpText !== undefined) control.helpText = helpText;
+      const legend = this.legend();
+      if (legend !== undefined) control.legend = legend;
+      const master = this.master();
+      if (master !== undefined) control.master = master;
+      const dependsOn = this.dependsOn();
+      if (dependsOn !== undefined) control.dependsOn = dependsOn;
+      const exclusive = this.exclusive();
+      if (exclusive !== undefined) control.exclusive = exclusive;
+      const presets = this.presets();
+      if (presets !== undefined) control.presets = presets;
+      const filter = this.filter();
+      if (filter !== undefined) control.filter = filter;
+      const showModified = this.showModified();
+      if (showModified !== undefined) control.showModified = showModified;
+      const modifiedLabel = this.modifiedLabel();
+      if (modifiedLabel !== undefined) control.modifiedLabel = modifiedLabel;
+      const locked = this.locked();
+      if (locked !== undefined) control.locked = locked;
+      const lockReason = this.lockReason();
+      if (lockReason !== undefined) control.lockReason = lockReason;
+      const schedule = this.schedule();
+      if (schedule !== undefined) control.schedule = schedule;
+      const autoOff = this.autoOff();
+      if (autoOff !== undefined) control.autoOff = autoOff;
+      const autosave = this.autosave();
+      if (autosave !== undefined) control.autosave = autosave;
+      const submitAs = this.submitAs();
+      if (submitAs !== undefined) control.submitAs = submitAs;
+      const pattern = this.pattern();
+      if (pattern !== undefined) control.pattern = pattern;
+      const conflict = this.conflict();
+      if (conflict !== undefined) control.conflict = conflict;
+      const trackHistory = this.trackHistory();
+      if (trackHistory !== undefined) control.trackHistory = trackHistory;
+      const testing = this.testing();
+      if (testing !== undefined) control.testing = testing;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const syncTabs = this.syncTabs();
+      if (syncTabs !== undefined) control.syncTabs = syncTabs;
+      const offlineQueue = this.offlineQueue();
+      if (offlineQueue !== undefined) control.offlineQueue = offlineQueue;
+      const optimistic = this.optimistic();
+      if (optimistic !== undefined) control.optimistic = optimistic;
+      const ssr = this.ssr();
+      if (ssr !== undefined) control.ssr = ssr;
+      const progressive = this.progressive();
+      if (progressive !== undefined) control.progressive = progressive;
+      const conflictRule = this.conflictRule();
+      if (conflictRule !== undefined) control.conflictRule = conflictRule;
+      const updatedAt = this.updatedAt();
+      if (updatedAt !== undefined) control.updatedAt = updatedAt;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const print = this.print();
+      if (print !== undefined) control.print = print;
+      const failSafe = this.failSafe();
+      if (failSafe !== undefined) control.failSafe = failSafe;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const keymap = this.keymap();
+      if (keymap !== undefined) control.keymap = keymap;
+      const enterToggles = this.enterToggles();
+      if (enterToggles !== undefined) control.enterToggles = enterToggles;
+      const draggable = this.draggable();
+      if (draggable !== undefined) control.draggable = draggable;
+      const flickVelocity = this.flickVelocity();
+      if (flickVelocity !== undefined) control.flickVelocity = flickVelocity;
+      const holdToToggle = this.holdToToggle();
+      if (holdToToggle !== undefined) control.holdToToggle = holdToToggle;
+      const holdDuration = this.holdDuration();
+      if (holdDuration !== undefined) control.holdDuration = holdDuration;
+      const debounce = this.debounce();
+      if (debounce !== undefined) control.debounce = debounce;
+      const lock = this.lock();
+      if (lock !== undefined) control.lock = lock;
+      const beforeChange = this.beforeChange();
+      if (beforeChange !== undefined) control.beforeChange = beforeChange;
+      const states = this.states();
+      if (states !== undefined) control.states = states;
+      const haptics = this.haptics();
+      if (haptics !== undefined) control.haptics = haptics;
+      const sound = this.sound();
+      if (sound !== undefined) control.sound = sound;
+      const shortcut = this.shortcut();
+      if (shortcut !== undefined) control.shortcut = shortcut;
+      const touchTarget = this.touchTarget();
+      if (touchTarget !== undefined) control.touchTarget = touchTarget;
       const size = this.size();
       if (size !== undefined) control.size = size;
       const tone = this.tone();
       if (tone !== undefined) control.tone = tone;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const emptyContent = this.emptyContent();
+      if (emptyContent !== undefined) control.emptyContent = emptyContent;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const showDiagnostics = this.showDiagnostics();
+      if (showDiagnostics !== undefined)
+        control.showDiagnostics = showDiagnostics;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const adapter = this.adapter();
+      if (adapter !== undefined) control.adapter = adapter;
+      const customAdapter = this.customAdapter();
+      if (customAdapter !== undefined) control.customAdapter = customAdapter;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const count = this.count();
+      if (count !== undefined) control.count = count;
+      const countForms = this.countForms();
+      if (countForms !== undefined) control.countForms = countForms;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const amount = this.amount();
+      if (amount !== undefined) control.amount = amount;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const brand = this.brand();
+      if (brand !== undefined) control.brand = brand;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const tokens = this.tokens();
+      if (tokens !== undefined) control.tokens = tokens;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const showOnFocus = this.showOnFocus();
+      if (showOnFocus !== undefined) control.showOnFocus = showOnFocus;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
     });
   }
 
@@ -220,6 +642,43 @@ export class WarSwitch implements ControlValueAccessor {
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
   }
+  protected handleonKey(event: Event): void {
+    const customEvent = event as CustomEvent<{ key: string; action: string }>;
+
+    this.key.emit(customEvent);
+  }
+
+  protected handleonAnnounce(event: Event): void {
+    const customEvent = event as CustomEvent<{ message: string }>;
+
+    this.announce.emit(customEvent);
+  }
+
+  protected handleonError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      source: string;
+      message: string;
+      error: unknown;
+    }>;
+
+    this.errorEvent.emit(customEvent);
+  }
+
+  protected handleonResize(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      compact: boolean;
+      width: number;
+    }>;
+
+    this.resize.emit(customEvent);
+  }
+
+  protected handleonLocalechange(event: Event): void {
+    const customEvent = event as CustomEvent<{ locale: string }>;
+
+    this.localechange.emit(customEvent);
+  }
+
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<{
       checked: boolean;

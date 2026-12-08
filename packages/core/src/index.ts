@@ -9,6 +9,7 @@ export {
 export * from './i18n/index.js';
 export * from './listbox/index.js';
 export * from './datetime/index.js';
+export * from './diagram/index.js';
 
 
 

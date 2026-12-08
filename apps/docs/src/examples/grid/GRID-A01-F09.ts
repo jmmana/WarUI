@@ -1,6 +1,5 @@
-import { createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
 const source = `const observer = new ResizeObserver(onResize);
 observer.observe(container);
@@ -41,23 +40,11 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
+    let plugin: HTMLInputElement | undefined;
+    let warning: HTMLOutputElement | undefined;
     const counts = { listeners: 0, observers: 0, timers: 0, plugins: 0 };
-    const status = doc.createElement('output');
-    status.setAttribute('aria-label', 'Tracked resources');
-    const warning = doc.createElement('p');
-    warning.setAttribute('role', 'status');
-    const plugin = doc.createElement('input');
-    plugin.type = 'checkbox';
-    const toggle = doc.createElement('label');
-    toggle.append(plugin, ' Attach misbehaving plugin');
-    const update = () => {
-      status.value = Object.entries(counts)
-        .map(([key, value]) => `${key}: ${value}`)
-        .join(', ');
-    };
-    const mount = () => {
-      const api = createGrid({ rows: [], columns: [] });
+    const mount = (rows: number) => {
+      const api = createPeopleGrid(rows);
       const track = (key: keyof typeof counts, release: () => void) => {
         counts[key]++;
         api.onDispose(() => {
@@ -76,34 +63,39 @@ export default {
       track('listeners', () => window.removeEventListener('resize', onResize));
       const timer = setInterval(() => undefined, 1000);
       track('timers', () => clearInterval(timer));
-      if (plugin.checked) {
+      if (plugin?.checked) {
         track('plugins', () => {
-          warning.textContent =
-            'Development warning: released the forgotten resource from sample-plugin.';
+          if (warning)
+            warning.value =
+              'Development warning: released the forgotten resource from sample-plugin.';
         });
       }
       return api;
     };
-    let current = mount();
-    plugin.addEventListener('change', () => {
+    let current = mount(500);
+    const demo = mountGridDemo(target, { grid: current });
+    const status = demo.output('Tracked resources', '', 'Resources');
+    warning = demo.output('Disposal warning', '', 'Resources');
+    plugin = demo.toggle('Attach misbehaving plugin', false, () => {
       current.dispose();
-      current = mount();
+      current = mount(500);
+      demo.setGrid(current);
       update();
     });
-    target.append(
-      toggle,
-      action(doc, 'Mount and unmount 100 grids', () => {
-        current.dispose();
-        for (let index = 0; index < 100; index++) mount().dispose();
-        update();
-      }),
-      action(doc, 'Dispose', () => {
-        current.dispose();
-        update();
-      }),
-      status,
-      warning,
-    );
+    const update = () => {
+      status.value = Object.entries(counts)
+        .map(([key, value]) => `${key}: ${value}`)
+        .join(', ');
+    };
+    demo.button('Mount and unmount 100 grids', () => {
+      current.dispose();
+      for (let index = 0; index < 100; index++) mount(20).dispose();
+      update();
+    });
+    demo.button('Dispose', () => {
+      current.dispose();
+      update();
+    });
     update();
   },
 } satisfies Example;

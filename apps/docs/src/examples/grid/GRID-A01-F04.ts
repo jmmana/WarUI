@@ -1,5 +1,5 @@
 import type { Example } from '../../lib/examples.js';
-import { action, productGrid } from '../../lib/grid-demo.js';
+import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 
 const source = `import { createGrid } from '@warlockcode/warui-core';
 
@@ -48,11 +48,10 @@ export default {
     blazor: '// JavaScript module for Blazor interop\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const grid = productGrid(20);
+    const grid = createPeopleGrid();
+    const demo = mountGridDemo(target, { grid });
     const widget = (name: string) => {
-      const output = doc.createElement('output');
-      output.setAttribute('aria-label', name);
+      const output = demo.output(name, '', 'Subscribed widgets');
       let renders = 0;
       const update = (value: string | number) => {
         output.value = `${name}: ${value} (${++renders} updates)`;
@@ -62,18 +61,19 @@ export default {
     const selection = widget('Selection');
     const sort = widget('Sort model');
     const rows = widget('Row count');
-    const checkbox = doc.createElement('input');
-    checkbox.type = 'checkbox';
-    const selectionControl = doc.createElement('label');
-    selectionControl.append(checkbox, ' Select row 3');
-    checkbox.addEventListener('input', () =>
-      grid.setSelection(checkbox.checked ? ['3'] : []),
+    demo.button('Sort by age', () =>
+      grid.setSort([{ columnId: 'age', direction: 'asc' }]),
     );
-    const equality = doc.createElement('input');
-    equality.type = 'checkbox';
-    equality.checked = true;
-    const equalityControl = doc.createElement('label');
-    equalityControl.append(equality, ' Use shallow equality');
+    demo.button('Sort by name', () =>
+      grid.setSort([{ columnId: 'name', direction: 'desc' }]),
+    );
+    const checkbox = demo.toggle('Select row 3', false, (checked) =>
+      grid.setSelection(checked ? ['3'] : []),
+    );
+    const equality = demo.toggle('Use shallow equality', true, () => {
+      unsubscribe();
+      unsubscribe = subscribeSort(false);
+    });
     const subscribeSort = (fireImmediately: boolean) =>
       grid.subscribe<string[]>(
         ({ query }) =>
@@ -91,36 +91,21 @@ export default {
         },
       );
     let unsubscribe = subscribeSort(true);
-    equality.addEventListener('input', () => {
-      unsubscribe();
-      unsubscribe = subscribeSort(false);
-    });
     grid.subscribe(
       ({ selection }) => selection.rowIds.length,
-      selection.update,
+      (count) => {
+        selection.update(count);
+        checkbox.checked = grid.getState().selection.rowIds.includes('3');
+      },
       { fireImmediately: true },
     );
     grid.subscribe(() => grid.getRowCount(), rows.update, {
       fireImmediately: true,
     });
-    const stop = action(doc, 'Unsubscribe sort widget', () => {
+    const stop = demo.button('Unsubscribe sort widget', () => {
       unsubscribe();
       stop.disabled = true;
       equality.disabled = true;
     });
-    target.append(
-      action(doc, 'Sort by price', () =>
-        grid.setSort([{ columnId: 'price', direction: 'asc' }]),
-      ),
-      action(doc, 'Sort by name', () =>
-        grid.setSort([{ columnId: 'name', direction: 'desc' }]),
-      ),
-      selectionControl,
-      equalityControl,
-      stop,
-      selection.output,
-      sort.output,
-      rows.output,
-    );
   },
 } satisfies Example;

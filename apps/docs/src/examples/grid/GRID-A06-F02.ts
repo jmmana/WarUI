@@ -1,10 +1,11 @@
 import {
   ariaRowCount,
-  buildOffsets,
   createColVirtualizer,
-  createRowVirtualizer,
+  createGrid,
+  type ColumnDef,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `import { createColVirtualizer } from '@warlockcode/warui-core';
 
@@ -26,11 +27,7 @@ scroller.addEventListener('scroll', () => {
 });
 const { start, end } = colV.getRenderedColumnRange(); // O(1) after scroll`;
 
-// ── constants ──────────────────────────────────────────────────────────────
-
-const VIEWPORT_H = 300;
 const VIEWPORT_W = 500;
-const ROW_H = 32;
 const ROWS = 2000;
 // Mixed widths: repeating pattern of 5 sizes so offset computation is non-trivial.
 const PATTERN = [60, 240, 100, 180, 80];
@@ -41,7 +38,25 @@ function makeWidths(n: number): number[] {
   return Array.from({ length: n }, (_, i) => PATTERN[i % PATTERN.length]!);
 }
 
-// ── example ────────────────────────────────────────────────────────────────
+interface Cell {
+  readonly n: number;
+}
+const rows: Cell[] = Array.from({ length: ROWS }, (_, n) => ({ n }));
+
+function buildGrid(widths: readonly number[]) {
+  const columns: ColumnDef<Cell>[] = widths.map((width, c) => ({
+    id: `c${c + 1}`,
+    header: `C${c + 1}`,
+    width,
+    valueGetter: (row) => (c === 0 ? `R${row.n + 1}` : `${row.n + 1}-${c + 1}`),
+  }));
+  return createGrid<Cell>({
+    batching: 'sync',
+    getRowId: (row) => String(row.n),
+    rows,
+    columns,
+  });
+}
 
 export default {
   featureId: 'GRID-A06-F02',
@@ -65,7 +80,8 @@ export default {
     {
       kind: 'Option',
       name: 'columns[].width',
-      description: 'Column width in CSS pixels. Defaults to defaultColumnWidth (100).',
+      description:
+        'Column width in CSS pixels. Defaults to defaultColumnWidth (100).',
     },
     {
       kind: 'Method',
@@ -91,209 +107,81 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-
-    // ── controls ──────────────────────────────────────────────────────────
-    const colCount = (() => {
-      const el = doc.createElement('select');
-      for (const n of [20, 100, TOTAL_COLS, 2000])
-        el.add(new Option(String(n), String(n)));
-      el.value = String(TOTAL_COLS);
-      const wrap = doc.createElement('label');
-      wrap.append('Column count ', el);
-      return { el, wrap };
-    })();
-
-    const widthMode = (() => {
-      const el = doc.createElement('select');
-      el.add(new Option('mixed random', 'mixed'));
-      el.add(new Option('uniform 100 px', 'uniform'));
-      const wrap = doc.createElement('label');
-      wrap.append('Width mode ', el);
-      return { el, wrap };
-    })();
-
-    const virtToggle = doc.createElement('input');
-    virtToggle.type = 'checkbox';
-    virtToggle.checked = true;
-    const virtLabel = doc.createElement('label');
-    virtLabel.append(virtToggle, ' Column virtualization');
-
-    const warning = doc.createElement('p');
+    let count = TOTAL_COLS;
+    let mode = 'mixed';
+    let on = true;
+    let widths: number[] = makeWidths(count);
+    const demo = mountGridDemo(target, {
+      grid: buildGrid(widths),
+      label: 'Products',
+      selection: 'single',
+      editable: [],
+    });
+    const scroller = demo.view.gridElement;
+    const warning = demo.output('Virtualization warning', '', 'Warning');
     warning.setAttribute('role', 'alert');
-
-    const readout = doc.createElement('output');
-    readout.setAttribute('role', 'status');
-    readout.setAttribute('aria-label', 'Column readout');
-
-    // ── layout ────────────────────────────────────────────────────────────
-    // A two-pane grid: sticky header + scrolling body, both virtualised.
-    const wrapper = doc.createElement('div');
-    wrapper.style.cssText = `position:relative;border:1px solid #8886;overflow:hidden;`;
-    wrapper.style.blockSize = `${VIEWPORT_H}px`;
-    wrapper.style.inlineSize = `${VIEWPORT_W}px`;
-
-    const header = doc.createElement('div');
-    header.setAttribute('role', 'row');
-    header.setAttribute('aria-label', 'Column headers');
-    header.style.cssText = `
-      position:sticky;top:0;z-index:1;
-      display:block;block-size:${ROW_H}px;
-      overflow:hidden;background:var(--war-color-surface,#fff);
-      border-block-end:1px solid #8886;
-    `;
-
-    // Horizontal scroller (body rows + spacer for scrollbar).
-    const scroller = doc.createElement('div');
-    scroller.setAttribute('role', 'grid');
-    scroller.setAttribute('aria-label', 'Products');
-    scroller.tabIndex = 0;
-    scroller.style.cssText = `
-      position:relative;
-      block-size:${VIEWPORT_H - ROW_H}px;
-      overflow:auto;
-    `;
-
-    // Spacer gives the scrollbar the correct width.
-    const spacer = doc.createElement('div');
-    spacer.style.cssText = `position:relative;min-block-size:100%;`;
-    scroller.append(spacer);
-
-    wrapper.append(header, scroller);
-
-    // ── virtualizers ──────────────────────────────────────────────────────
-    let widths: number[] = makeWidths(TOTAL_COLS);
-    const offsets = buildOffsets(widths);
-    const totalW = offsets[offsets.length - 1]! + (widths[widths.length - 1] ?? 0);
+    const readout = demo.output('Column readout', '', 'Virtualizer');
 
     const colV = createColVirtualizer({
       columns: widths.map((w) => ({ width: w })),
-      viewportWidth: VIEWPORT_W,
+      viewportWidth: scroller.clientWidth || VIEWPORT_W,
       scrollLeft: 0,
       overscanColumns: 1,
     });
-
-    const rowV = createRowVirtualizer({
-      rowCount: ROWS,
-      rowHeight: ROW_H,
-      viewportHeight: VIEWPORT_H - ROW_H,
-    });
-
-    // ── render loop ───────────────────────────────────────────────────────
     const render = () => {
-      const { start: cs, end: ce } = colV.getRenderedColumnRange();
-      const { start: rs, end: re } = rowV.getRenderedRowRange();
-      const tw = colV.getTotalWidth();
-      spacer.style.inlineSize = `${tw}px`;
-      spacer.style.blockSize = `${rowV.getTotalHeight()}px`;
-
-      // Header cells — same offsets as body, so alignment is guaranteed.
-      header.style.inlineSize = `${tw}px`;
-      const headCells: HTMLElement[] = [];
-      for (let c = cs; c < ce; c++) {
-        const cell = doc.createElement('span');
-        cell.setAttribute('role', 'columnheader');
-        cell.setAttribute('aria-colindex', String(c + 1));
-        const left = colV.getColumnOffset(c);
-        const w = colV.getColumnWidth(c);
-        cell.style.cssText = `
-          position:absolute;top:0;
-          inset-inline-start:${left}px;
-          inline-size:${w}px;
-          block-size:${ROW_H}px;
-          overflow:hidden;white-space:nowrap;
-          border-inline-end:1px solid #ccc;
-          font-size:.75rem;padding-inline:4px;
-          display:flex;align-items:center;
-        `;
-        cell.textContent = `C${c + 1}`;
-        headCells.push(cell);
-      }
-      header.replaceChildren(...headCells);
-
-      // Body rows.
+      const { start, end } = colV.getRenderedColumnRange();
+      scroller.setAttribute('aria-colcount', String(widths.length));
       scroller.setAttribute(
         'aria-rowcount',
         String(ariaRowCount(ROWS, 'exact', 1)),
       );
-      scroller.setAttribute('aria-colcount', String(widths.length));
-      const bodyRows: HTMLElement[] = [];
-      for (let r = rs; r < re; r++) {
-        const row = doc.createElement('div');
-        row.setAttribute('role', 'row');
-        row.setAttribute('aria-rowindex', String(r + 2)); // +2 for 1-based + header
-        row.style.cssText = `
-          position:absolute;inset-inline-start:0;inset-inline-end:0;
-          block-size:${ROW_H}px;
-          block-start:${r * ROW_H}px;
-        `;
-        // Apply the scroll offset to body rows so they track horizontal scroll.
-        const topPx = r * ROW_H;
-        row.style.cssText = `
-          position:absolute;
-          inset-inline-start:0;inset-inline-end:0;
-          top:${topPx}px;
-          block-size:${ROW_H}px;
-        `;
-        for (let c = cs; c < ce; c++) {
-          const cell = doc.createElement('span');
-          cell.setAttribute('role', 'gridcell');
-          cell.setAttribute('aria-colindex', String(c + 1));
-          const left = colV.getColumnOffset(c);
-          const w = colV.getColumnWidth(c);
-          cell.style.cssText = `
-            position:absolute;top:0;
-            inset-inline-start:${left}px;
-            inline-size:${w}px;
-            block-size:${ROW_H}px;
-            overflow:hidden;white-space:nowrap;
-            border-inline-end:1px solid #eee;
-            font-size:.75rem;padding-inline:4px;
-            display:flex;align-items:center;
-          `;
-          cell.textContent = c === 0 ? `R${r + 1}` : `${r + 1}-${c + 1}`;
-          row.append(cell);
-        }
-        bodyRows.push(row);
-      }
-      spacer.replaceChildren(...bodyRows);
-
       readout.value =
-        `Total cols: ${widths.length}, rendered: ${ce - cs}, ` +
-        `first ${ce > cs ? cs : 'none'}, last ${ce > cs ? ce - 1 : 'none'}`;
+        `Total cols: ${widths.length}, rendered: ${end - start}, ` +
+        `first ${end > start ? start : 'none'}, last ${end > start ? end - 1 : 'none'}`;
     };
-
     colV.onRenderedRangeChange(render);
-    rowV.onRenderedRangeChange(render);
+    scroller.addEventListener('scroll', () =>
+      colV.setScrollLeft(scroller.scrollLeft),
+    );
 
-    scroller.addEventListener('scroll', () => {
-      colV.setScrollLeft(scroller.scrollLeft);
-      rowV.setScrollTop(scroller.scrollTop);
-    });
-
-    // ── apply controls ────────────────────────────────────────────────────
     const apply = () => {
-      let n = Number(colCount.el.value);
-      const mode = widthMode.el.value;
-      const on = virtToggle.checked;
+      let n = count;
       const capped = !on && n > UNVIRT_CAP;
       if (capped) n = UNVIRT_CAP;
-      warning.textContent = capped
+      warning.value = capped
         ? `Virtualization is off: capped at ${UNVIRT_CAP} columns.`
         : '';
-      widths = mode === 'uniform'
-        ? Array(n).fill(100)
-        : makeWidths(n);
+      widths = mode === 'uniform' ? Array(n).fill(100) : makeWidths(n);
       colV.setColumns(widths.map((w) => ({ width: w })));
       colV.setColumnVirtualization(on);
+      demo.setGrid(buildGrid(widths));
       render();
     };
-
-    colCount.el.addEventListener('change', apply);
-    widthMode.el.addEventListener('change', apply);
-    virtToggle.addEventListener('change', apply);
-
-    target.append(colCount.wrap, widthMode.wrap, virtLabel, warning, readout, wrapper);
+    demo.select(
+      'Column count',
+      [20, 100, TOTAL_COLS, 2000].map((n) => [String(n), String(n)] as const),
+      (value) => {
+        count = Number(value);
+        apply();
+      },
+      String(TOTAL_COLS),
+    );
+    demo.select(
+      'Width mode',
+      [
+        ['mixed', 'mixed random'],
+        ['uniform', 'uniform 100 px'],
+      ],
+      (value) => {
+        mode = value;
+        apply();
+      },
+      'mixed',
+    );
+    demo.toggle('Column virtualization', true, (checked) => {
+      on = checked;
+      apply();
+    });
     apply();
   },
 } satisfies Example;

@@ -64,13 +64,58 @@ type NativeElement = HTMLElement & {
   value?: number;
   format?: 'number' | 'currency' | 'percent' | 'date';
   locale?: string;
+  numberingSystem?: string;
+  unitSystem?: string;
+  calendar?: string;
+  timeZone?: string;
+  relativeDate?: boolean;
+  bidi?: 'auto' | 'ltr' | 'rtl';
+  isolate?: boolean;
+  maxChars?: number;
+  abbreviate?: boolean;
+  pseudoLocale?: 'off' | 'expand' | 'mirror' | 'full';
+  writingMode?:
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr';
+  lineHeight?: number;
+  numberFormat?: Record<string, string | number | boolean> | undefined;
+  dateFormat?: Record<string, string | number | boolean> | undefined;
+  collator?: Record<string, string | number | boolean> | undefined;
+  pluralRules?: Intl.PluralRulesOptions | undefined;
+  messageFormat?:
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined;
+  messages?: Record<string, Record<string, unknown>> | undefined;
   currency?: string;
   unit?: string;
   rules?: string;
   context?: Readonly<Record<string, string | number | boolean>>;
   cache?: boolean;
   size?: 'small' | 'medium' | 'large';
-  density?: 'normal' | 'compact';
+  density?: 'normal' | 'compact' | 'comfortable' | 'spacious';
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  unstyled?: boolean;
+  palette?: 'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | undefined;
+  colorScale?: readonly string[] | null;
+  brand?:
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | undefined;
+  fontScale?: number | undefined;
+  tokens?: Record<string, string> | null;
   variant?: 'auto' | 'dark' | 'light' | 'brand' | 'label';
   textAlign?: 'start' | 'center' | 'end';
   opacity?: number | null;
@@ -79,6 +124,35 @@ type NativeElement = HTMLElement & {
   print?: 'hide' | 'static';
   skeleton?: boolean;
   skeletonMinDuration?: number;
+  perf?: boolean;
+  renderBudget?: number;
+  maxPoints?: number;
+  sampling?: 'head' | 'stride' | 'extremes';
+  windowing?: boolean;
+  animateChanges?: boolean;
+  lazyParts?: boolean;
+  sharedObservers?: boolean;
+  lazy?: boolean;
+  errorState?: 'show' | 'silent';
+  renderer?:
+    | ((context: { content: string; value: number; open: boolean }) => string)
+    | null;
+  emptyMessage?: string;
+  invalid?: string;
+  valueMin?: number | null;
+  valueMax?: number | null;
+  resizeMode?: 'off' | 'container' | 'viewport';
+  minSize?: number;
+  testHooks?: boolean;
+  clock?: {
+    now(): number;
+    setTimeout(callback: () => void, delay: number): unknown;
+    clearTimeout(handle: unknown): void;
+    frame?(callback: () => void): unknown;
+    cancelFrame?(handle: unknown): void;
+  } | null;
+  fixedLocale?: string;
+  diagnosticsPanel?: boolean;
   provider?: string | HTMLElement | null;
   delegate?: string | HTMLElement | null;
   selector?: string;
@@ -91,6 +165,12 @@ type NativeElement = HTMLElement & {
   interaction?: boolean;
   progressive?: boolean;
   debug?: boolean;
+  accessibleLabel?: string;
+  announce?: boolean;
+  announceLevel?: 'brief' | 'detailed';
+  textAlternative?: 'hidden' | 'visible' | 'assistive';
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTargets?: 'comfortable' | 'compact';
   openDelay?: number;
   closeDelay?: number;
   placement?: string;
@@ -114,12 +194,15 @@ type NativeElement = HTMLElement & {
       (war-before-hide)="handleonBeforeHide($event)"
       (war-hide)="handleonHide($event)"
       (war-open-request)="handleonOpenRequest($event)"
+      (war-locale-change)="handleonLocaleChange($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='content']"></ng-content>
       <ng-content select="[slot='actions']"></ng-content>
       <ng-content select="[slot='icon']"></ng-content>
       <ng-content select="[slot='print']"></ng-content>
+      <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
     </war-tooltip>
   `,
 })
@@ -179,6 +262,46 @@ export class WarTooltip {
   readonly value = input<number>();
   readonly format = input<'number' | 'currency' | 'percent' | 'date'>();
   readonly locale = input<string>();
+  readonly numberingSystem = input<string>();
+  readonly unitSystem = input<string>();
+  readonly calendar = input<string>();
+  readonly timeZone = input<string>();
+  readonly relativeDate = input<boolean>();
+  readonly bidi = input<'auto' | 'ltr' | 'rtl'>();
+  readonly isolate = input<boolean>();
+  readonly maxChars = input<number>();
+  readonly abbreviate = input<boolean>();
+  readonly pseudoLocale = input<'off' | 'expand' | 'mirror' | 'full'>();
+  readonly writingMode = input<
+    | 'horizontal-tb'
+    | 'vertical-rl'
+    | 'vertical-lr'
+    | 'sideways-rl'
+    | 'sideways-lr'
+  >();
+  readonly lineHeight = input<number>();
+  readonly numberFormat = input<
+    Record<string, string | number | boolean> | undefined
+  >();
+  readonly dateFormat = input<
+    Record<string, string | number | boolean> | undefined
+  >();
+  readonly collator = input<
+    Record<string, string | number | boolean> | undefined
+  >();
+  readonly pluralRules = input<Intl.PluralRulesOptions | undefined>();
+  readonly messageFormat = input<
+    | string
+    | {
+        type: 'plural' | 'select';
+        argument: string;
+        variants: Record<string, unknown>;
+      }
+    | undefined
+  >();
+  readonly messages = input<
+    Record<string, Record<string, unknown>> | undefined
+  >();
   readonly currency = input<string>();
   readonly unit = input<string>();
   readonly rules = input<string>();
@@ -186,7 +309,25 @@ export class WarTooltip {
     input<Readonly<Record<string, string | number | boolean>>>();
   readonly cache = input<boolean>();
   readonly size = input<'small' | 'medium' | 'large'>();
-  readonly density = input<'normal' | 'compact'>();
+  readonly density = input<'normal' | 'compact' | 'comfortable' | 'spacious'>();
+  readonly theme = input<'auto' | 'light' | 'dark' | 'high-contrast'>();
+  readonly unstyled = input<boolean>();
+  readonly palette = input<
+    'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | undefined
+  >();
+  readonly colorScale = input<readonly string[] | null>();
+  readonly brand = input<
+    | string
+    | {
+        color: string;
+        radius?: string;
+        font?: string;
+        scheme?: 'light' | 'dark';
+      }
+    | undefined
+  >();
+  readonly fontScale = input<number | undefined>();
+  readonly tokens = input<Record<string, string> | null>();
   readonly variant = input<'auto' | 'dark' | 'light' | 'brand' | 'label'>();
   readonly textAlign = input<'start' | 'center' | 'end'>();
   readonly opacity = input<number | null>();
@@ -195,6 +336,36 @@ export class WarTooltip {
   readonly print = input<'hide' | 'static'>();
   readonly skeleton = input<boolean>();
   readonly skeletonMinDuration = input<number>();
+  readonly perf = input<boolean>();
+  readonly renderBudget = input<number>();
+  readonly maxPoints = input<number>();
+  readonly sampling = input<'head' | 'stride' | 'extremes'>();
+  readonly windowing = input<boolean>();
+  readonly animateChanges = input<boolean>();
+  readonly lazyParts = input<boolean>();
+  readonly sharedObservers = input<boolean>();
+  readonly lazy = input<boolean>();
+  readonly errorState = input<'show' | 'silent'>();
+  readonly renderer = input<
+    | ((context: { content: string; value: number; open: boolean }) => string)
+    | null
+  >();
+  readonly emptyMessage = input<string>();
+  readonly invalid = input<string>();
+  readonly valueMin = input<number | null>();
+  readonly valueMax = input<number | null>();
+  readonly resizeMode = input<'off' | 'container' | 'viewport'>();
+  readonly minSize = input<number>();
+  readonly testHooks = input<boolean>();
+  readonly clock = input<{
+    now(): number;
+    setTimeout(callback: () => void, delay: number): unknown;
+    clearTimeout(handle: unknown): void;
+    frame?(callback: () => void): unknown;
+    cancelFrame?(handle: unknown): void;
+  } | null>();
+  readonly fixedLocale = input<string>();
+  readonly diagnosticsPanel = input<boolean>();
   readonly provider = input<string | HTMLElement | null>();
   readonly delegate = input<string | HTMLElement | null>();
   readonly selector = input<string>();
@@ -211,6 +382,12 @@ export class WarTooltip {
   readonly interaction = input<boolean>();
   readonly progressive = input<boolean>();
   readonly debug = input<boolean>();
+  readonly accessibleLabel = input<string>();
+  readonly announce = input<boolean>();
+  readonly announceLevel = input<'brief' | 'detailed'>();
+  readonly textAlternative = input<'hidden' | 'visible' | 'assistive'>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTargets = input<'comfortable' | 'compact'>();
   readonly openDelay = input<number>();
   readonly closeDelay = input<number>();
   readonly placement = input<string>();
@@ -220,15 +397,14 @@ export class WarTooltip {
     output<
       CustomEvent<{ open: boolean; cause: string; target: HTMLElement | null }>
     >();
-  readonly position =
-    output<
-      CustomEvent<{
-        x: number;
-        y: number;
-        placement: string;
-        middleware: readonly string[];
-      }>
-    >();
+  readonly position = output<
+    CustomEvent<{
+      x: number;
+      y: number;
+      placement: string;
+      middleware: readonly string[];
+    }>
+  >();
   readonly contentChange =
     output<CustomEvent<{ content: string; previous: string }>>();
   readonly interactionEvent =
@@ -249,6 +425,13 @@ export class WarTooltip {
     output<
       CustomEvent<{ open: boolean; cause: string; target: HTMLElement | null }>
     >();
+  readonly localeChange = output<
+    CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -360,6 +543,43 @@ export class WarTooltip {
       if (format !== undefined) control.format = format;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const unitSystem = this.unitSystem();
+      if (unitSystem !== undefined) control.unitSystem = unitSystem;
+      const calendar = this.calendar();
+      if (calendar !== undefined) control.calendar = calendar;
+      const timeZone = this.timeZone();
+      if (timeZone !== undefined) control.timeZone = timeZone;
+      const relativeDate = this.relativeDate();
+      if (relativeDate !== undefined) control.relativeDate = relativeDate;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const isolate = this.isolate();
+      if (isolate !== undefined) control.isolate = isolate;
+      const maxChars = this.maxChars();
+      if (maxChars !== undefined) control.maxChars = maxChars;
+      const abbreviate = this.abbreviate();
+      if (abbreviate !== undefined) control.abbreviate = abbreviate;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const numberFormat = this.numberFormat();
+      if (numberFormat !== undefined) control.numberFormat = numberFormat;
+      const dateFormat = this.dateFormat();
+      if (dateFormat !== undefined) control.dateFormat = dateFormat;
+      const collator = this.collator();
+      if (collator !== undefined) control.collator = collator;
+      const pluralRules = this.pluralRules();
+      if (pluralRules !== undefined) control.pluralRules = pluralRules;
+      const messageFormat = this.messageFormat();
+      if (messageFormat !== undefined) control.messageFormat = messageFormat;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
       const currency = this.currency();
       if (currency !== undefined) control.currency = currency;
       const unit = this.unit();
@@ -374,6 +594,20 @@ export class WarTooltip {
       if (size !== undefined) control.size = size;
       const density = this.density();
       if (density !== undefined) control.density = density;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const colorScale = this.colorScale();
+      if (colorScale !== undefined) control.colorScale = colorScale;
+      const brand = this.brand();
+      if (brand !== undefined) control.brand = brand;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
+      const tokens = this.tokens();
+      if (tokens !== undefined) control.tokens = tokens;
       const variant = this.variant();
       if (variant !== undefined) control.variant = variant;
       const textAlign = this.textAlign();
@@ -391,6 +625,50 @@ export class WarTooltip {
       const skeletonMinDuration = this.skeletonMinDuration();
       if (skeletonMinDuration !== undefined)
         control.skeletonMinDuration = skeletonMinDuration;
+      const perf = this.perf();
+      if (perf !== undefined) control.perf = perf;
+      const renderBudget = this.renderBudget();
+      if (renderBudget !== undefined) control.renderBudget = renderBudget;
+      const maxPoints = this.maxPoints();
+      if (maxPoints !== undefined) control.maxPoints = maxPoints;
+      const sampling = this.sampling();
+      if (sampling !== undefined) control.sampling = sampling;
+      const windowing = this.windowing();
+      if (windowing !== undefined) control.windowing = windowing;
+      const animateChanges = this.animateChanges();
+      if (animateChanges !== undefined) control.animateChanges = animateChanges;
+      const lazyParts = this.lazyParts();
+      if (lazyParts !== undefined) control.lazyParts = lazyParts;
+      const sharedObservers = this.sharedObservers();
+      if (sharedObservers !== undefined)
+        control.sharedObservers = sharedObservers;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const errorState = this.errorState();
+      if (errorState !== undefined) control.errorState = errorState;
+      const renderer = this.renderer();
+      if (renderer !== undefined) control.renderer = renderer;
+      const emptyMessage = this.emptyMessage();
+      if (emptyMessage !== undefined) control.emptyMessage = emptyMessage;
+      const invalid = this.invalid();
+      if (invalid !== undefined) control.invalid = invalid;
+      const valueMin = this.valueMin();
+      if (valueMin !== undefined) control.valueMin = valueMin;
+      const valueMax = this.valueMax();
+      if (valueMax !== undefined) control.valueMax = valueMax;
+      const resizeMode = this.resizeMode();
+      if (resizeMode !== undefined) control.resizeMode = resizeMode;
+      const minSize = this.minSize();
+      if (minSize !== undefined) control.minSize = minSize;
+      const testHooks = this.testHooks();
+      if (testHooks !== undefined) control.testHooks = testHooks;
+      const clock = this.clock();
+      if (clock !== undefined) control.clock = clock;
+      const fixedLocale = this.fixedLocale();
+      if (fixedLocale !== undefined) control.fixedLocale = fixedLocale;
+      const diagnosticsPanel = this.diagnosticsPanel();
+      if (diagnosticsPanel !== undefined)
+        control.diagnosticsPanel = diagnosticsPanel;
       const provider = this.provider();
       if (provider !== undefined) control.provider = provider;
       const delegate = this.delegate();
@@ -414,6 +692,20 @@ export class WarTooltip {
       if (progressive !== undefined) control.progressive = progressive;
       const debug = this.debug();
       if (debug !== undefined) control.debug = debug;
+      const accessibleLabel = this.accessibleLabel();
+      if (accessibleLabel !== undefined)
+        control.accessibleLabel = accessibleLabel;
+      const announce = this.announce();
+      if (announce !== undefined) control.announce = announce;
+      const announceLevel = this.announceLevel();
+      if (announceLevel !== undefined) control.announceLevel = announceLevel;
+      const textAlternative = this.textAlternative();
+      if (textAlternative !== undefined)
+        control.textAlternative = textAlternative;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTargets = this.touchTargets();
+      if (touchTargets !== undefined) control.touchTargets = touchTargets;
       const openDelay = this.openDelay();
       if (openDelay !== undefined) control.openDelay = openDelay;
       const closeDelay = this.closeDelay();
@@ -501,5 +793,15 @@ export class WarTooltip {
     }>;
 
     this.openRequest.emit(customEvent);
+  }
+
+  protected handleonLocaleChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>;
+
+    this.localeChange.emit(customEvent);
   }
 }

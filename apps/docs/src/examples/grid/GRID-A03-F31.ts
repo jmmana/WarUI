@@ -1,45 +1,6 @@
-import { createSheet, columnLabel } from '@warlockcode/warui-core';
+import { columnLabel, createGrid, createSheet } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-
-const make = <K extends keyof HTMLElementTagNameMap>(
-  doc: Document,
-  tag: K,
-  text = '',
-  label?: string,
-) => {
-  const el = doc.createElement(tag);
-  if (text) el.textContent = text;
-  if (label) el.setAttribute('aria-label', label);
-  return el;
-};
-const btn = (doc: Document, label: string, run: () => void) => {
-  const b = make(doc, 'button', label);
-  b.type = 'button';
-  b.addEventListener('click', run);
-  return b;
-};
-const live = (doc: Document, label: string) => {
-  const p = make(doc, 'p', '', label);
-  p.setAttribute('role', 'status');
-  p.setAttribute('aria-live', 'polite');
-  return p;
-};
-const table = (
-  doc: Document,
-  label: string,
-  headers: string[],
-  rows: unknown[][],
-) => {
-  const t = make(doc, 'table', '', label);
-  const head = t.createTHead().insertRow();
-  for (const h of headers) head.append(make(doc, 'th', h));
-  const body = t.createTBody();
-  for (const r of rows) {
-    const tr = body.insertRow();
-    for (const v of r) tr.insertCell().textContent = String(v ?? '');
-  }
-  return t;
-};
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const res = createSheet(matrix, 30);
 if (res.ok) {
@@ -82,45 +43,61 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
     let cols = 30;
-    const build = (columns: number) =>
+    type Cell = Record<string, string>;
+    const build = (columns: number): Cell[] =>
       Array.from({ length: 20 }, (_, r) =>
-        Array.from({ length: columns }, (_, c) => `${columnLabel(c)}${r + 1}`),
+        Object.fromEntries(
+          Array.from({ length: columns }, (_, c) => [
+            columnLabel(c),
+            `${columnLabel(c)}${r + 1}`,
+          ]),
+        ),
       );
-    const input = make(doc, 'input', '', 'Cell address');
-    input.type = 'text';
-    input.value = 'AA12';
-    const out = live(doc, 'Address result');
-    const labels = make(doc, 'p', '', 'Column labels');
+    const makeGrid = () =>
+      createGrid<Cell>({
+        batching: 'sync',
+        rows: build(cols),
+        columns: Array.from({ length: cols }, (_, c) => ({
+          id: columnLabel(c),
+          field: columnLabel(c),
+          header: columnLabel(c),
+          width: 80,
+        })),
+      });
+    const demo = mountGridDemo(target, {
+      grid: makeGrid(),
+      label: 'Sheet',
+      selection: 'none',
+      editable: [],
+      height: 320,
+    });
+    const out = demo.output('Address result', '', 'Address lookup');
+    const labels = demo.output('Column labels', '', 'Labels');
     const lookup = (address: string) => {
-      const res = createSheet(build(cols), cols);
+      const res = createSheet(build(cols).map((r) => Object.values(r)), cols);
       if (!res.ok) return;
-      labels.textContent = `Columns: ${res.sheet.coordinates.columnLabels.slice(24, 28).join(', ')}; first row label: ${res.sheet.coordinates.rowLabel(0)}`;
+      labels.value = `Columns: ${res.sheet.coordinates.columnLabels.slice(24, 28).join(', ')}; first row label: ${res.sheet.coordinates.rowLabel(0)}`;
       const got = res.sheet.getAddressValue(address);
-      out.textContent = got.ok
+      out.value = got.ok
         ? `${address.toUpperCase()} = ${String(got.value)}`
         : `Error: ${got.message}`;
     };
-    target.append(
-      make(doc, 'label', 'Address '),
-      input,
-      btn(doc, 'Go to address', () => lookup(input.value)),
-      btn(doc, 'Move to AA12', () => {
-        input.value = 'AA12';
-        lookup('AA12');
-      }),
-      btn(doc, 'Shrink sheet to 10 columns', () => {
-        cols = 10;
-        lookup(input.value);
-      }),
-      btn(doc, 'Grow sheet to 30 columns', () => {
-        cols = 30;
-        lookup(input.value);
-      }),
-      labels,
-      out,
-    );
+    const input = demo.input('Cell address', { type: 'text' }, () => undefined);
+    input.value = 'AA12';
+    const resize = (columns: number) => {
+      cols = columns;
+      demo.grid.dispose();
+      demo.setGrid(makeGrid());
+      lookup(input.value);
+    };
+    demo.button('Go to address', () => lookup(input.value));
+    demo.button('Move to AA12', () => {
+      input.value = 'AA12';
+      lookup('AA12');
+    });
+    demo.button('Shrink sheet to 10 columns', () => resize(10));
+    demo.button('Grow sheet to 30 columns', () => resize(30));
     lookup('AA12');
   },
 } satisfies Example;

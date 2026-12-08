@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type { WarIconButtonVerbosity } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -20,6 +21,19 @@ type NativeElement = HTMLElement & {
   activeIcon?: string;
   toggle?: boolean;
   label?: string;
+  locale?: string | undefined;
+  numberingSystem?: string | undefined;
+  badgeFormat?:
+    'decimal' | 'compact' | 'percent' | 'currency' | 'unit' | undefined;
+  currency?: string | undefined;
+  unit?: string | undefined;
+  bidi?: 'isolate' | 'plaintext' | 'none' | undefined;
+  pseudoLocale?: boolean;
+  writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined;
+  lineHeight?: number | undefined;
+  theme?: 'light' | 'dark' | 'auto' | 'high-contrast' | undefined;
+  palette?: 'default' | 'sequential' | 'diverging' | 'categorical' | undefined;
+  fontScale?: number | undefined;
   showLabel?: boolean;
   labelPosition?: 'end' | 'start' | 'top' | 'bottom';
   labelMinWidthPx?: number | undefined;
@@ -46,7 +60,44 @@ type NativeElement = HTMLElement & {
   rel?: string | undefined;
   type?: 'button' | 'submit' | 'reset';
   name?: string;
+  badge?: string | undefined;
+  progress?: number | undefined;
+  elevation?: string | undefined;
+  background?: string | undefined;
+  tooltip?: string | undefined;
+  density?: string | undefined;
+  indicator?: string | undefined;
   value?: string;
+  loading?: boolean;
+  disabledReason?: string | undefined;
+  focusableDisabled?: boolean;
+  confirm?: string | undefined;
+  confirmTimeout?: number | undefined;
+  longPress?: number | undefined;
+  repeat?: number | undefined;
+  secondary?: boolean;
+  feedbackDuration?: number | undefined;
+  debounce?: number | undefined;
+  throttle?: number | undefined;
+  shortcut?: string | undefined;
+  menu?: boolean;
+  controlled?: boolean;
+  reveal?: string | undefined;
+  anchor?: string | undefined;
+  adornment?: boolean;
+  persistKey?: string | undefined;
+  persistStorage?: 'local' | 'session' | undefined;
+  responsive?: string | undefined;
+  tabStop?: 'auto' | 'none' | undefined;
+  description?: string | undefined;
+  textAlt?: 'visible' | 'sr' | undefined;
+  verbosity?: WarIconButtonVerbosity;
+  focusFallback?: string | undefined;
+  motion?: 'auto' | 'reduce' | 'full';
+  touchTarget?: boolean;
+  itemPosition?: number | undefined;
+  itemCount?: number | undefined;
+  action?: (() => unknown) | undefined;
 };
 
 @Component({
@@ -66,9 +117,12 @@ type NativeElement = HTMLElement & {
       (war-icon-button-click)="handleonIconButtonClick($event)"
       (war-icon-button-toggle)="handleonIconButtonToggle($event)"
       (war-icon-button-error)="handleonIconButtonError($event)"
+      (war-icon-button-localechange)="handleonIconButtonLocalechange($event)"
       (focusout)="onTouched()"
     >
       <ng-content></ng-content>
+      <ng-content select="[slot='tooltip']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
     </war-icon-button>
   `,
 })
@@ -80,6 +134,26 @@ export class WarIconButton implements ControlValueAccessor {
   readonly activeIcon = input<string>();
   readonly toggle = input<boolean>();
   readonly label = input<string>();
+  readonly locale = input<string | undefined>();
+  readonly numberingSystem = input<string | undefined>();
+  readonly badgeFormat = input<
+    'decimal' | 'compact' | 'percent' | 'currency' | 'unit' | undefined
+  >();
+  readonly currency = input<string | undefined>();
+  readonly unit = input<string | undefined>();
+  readonly bidi = input<'isolate' | 'plaintext' | 'none' | undefined>();
+  readonly pseudoLocale = input<boolean>();
+  readonly writingMode = input<
+    'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | undefined
+  >();
+  readonly lineHeight = input<number | undefined>();
+  readonly theme = input<
+    'light' | 'dark' | 'auto' | 'high-contrast' | undefined
+  >();
+  readonly palette = input<
+    'default' | 'sequential' | 'diverging' | 'categorical' | undefined
+  >();
+  readonly fontScale = input<number | undefined>();
   readonly showLabel = input<boolean>();
   readonly labelPosition = input<'end' | 'start' | 'top' | 'bottom'>();
   readonly labelMinWidthPx = input<number | undefined>();
@@ -107,11 +181,50 @@ export class WarIconButton implements ControlValueAccessor {
   readonly rel = input<string | undefined>();
   readonly type = input<'button' | 'submit' | 'reset'>();
   readonly name = input<string>();
+  readonly badge = input<string | undefined>();
+  readonly progress = input<number | undefined>();
+  readonly elevation = input<string | undefined>();
+  readonly background = input<string | undefined>();
+  readonly tooltip = input<string | undefined>();
+  readonly density = input<string | undefined>();
+  readonly indicator = input<string | undefined>();
   readonly value = input<string>();
+  readonly loading = input<boolean>();
+  readonly disabledReason = input<string | undefined>();
+  readonly focusableDisabled = input<boolean>();
+  readonly confirm = input<string | undefined>();
+  readonly confirmTimeout = input<number | undefined>();
+  readonly longPress = input<number | undefined>();
+  readonly repeat = input<number | undefined>();
+  readonly secondary = input<boolean>();
+  readonly feedbackDuration = input<number | undefined>();
+  readonly debounce = input<number | undefined>();
+  readonly throttle = input<number | undefined>();
+  readonly shortcut = input<string | undefined>();
+  readonly menu = input<boolean>();
+  readonly controlled = input<boolean>();
+  readonly reveal = input<string | undefined>();
+  readonly anchor = input<string | undefined>();
+  readonly adornment = input<boolean>();
+  readonly persistKey = input<string | undefined>();
+  readonly persistStorage = input<'local' | 'session' | undefined>();
+  readonly responsive = input<string | undefined>();
+  readonly tabStop = input<'auto' | 'none' | undefined>();
+  readonly description = input<string | undefined>();
+  readonly textAlt = input<'visible' | 'sr' | undefined>();
+  readonly verbosity = input<WarIconButtonVerbosity>();
+  readonly focusFallback = input<string | undefined>();
+  readonly motion = input<'auto' | 'reduce' | 'full'>();
+  readonly touchTarget = input<boolean>();
+  readonly itemPosition = input<number | undefined>();
+  readonly itemCount = input<number | undefined>();
+  readonly action = input<(() => unknown) | undefined>();
   readonly iconButtonClick = output<CustomEvent<{ type: string }>>();
   readonly iconButtonToggle = output<CustomEvent<{ active: boolean }>>();
   readonly iconButtonError =
     output<CustomEvent<{ reason: string; icon: string }>>();
+  readonly iconButtonLocalechange =
+    output<CustomEvent<{ locale: string; dir: string }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -133,6 +246,31 @@ export class WarIconButton implements ControlValueAccessor {
       if (toggle !== undefined) control.toggle = toggle;
       const label = this.label();
       if (label !== undefined) control.label = label;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const numberingSystem = this.numberingSystem();
+      if (numberingSystem !== undefined)
+        control.numberingSystem = numberingSystem;
+      const badgeFormat = this.badgeFormat();
+      if (badgeFormat !== undefined) control.badgeFormat = badgeFormat;
+      const currency = this.currency();
+      if (currency !== undefined) control.currency = currency;
+      const unit = this.unit();
+      if (unit !== undefined) control.unit = unit;
+      const bidi = this.bidi();
+      if (bidi !== undefined) control.bidi = bidi;
+      const pseudoLocale = this.pseudoLocale();
+      if (pseudoLocale !== undefined) control.pseudoLocale = pseudoLocale;
+      const writingMode = this.writingMode();
+      if (writingMode !== undefined) control.writingMode = writingMode;
+      const lineHeight = this.lineHeight();
+      if (lineHeight !== undefined) control.lineHeight = lineHeight;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const palette = this.palette();
+      if (palette !== undefined) control.palette = palette;
+      const fontScale = this.fontScale();
+      if (fontScale !== undefined) control.fontScale = fontScale;
       const showLabel = this.showLabel();
       if (showLabel !== undefined) control.showLabel = showLabel;
       const labelPosition = this.labelPosition();
@@ -172,8 +310,84 @@ export class WarIconButton implements ControlValueAccessor {
       if (type !== undefined) control.type = type;
       const name = this.name();
       if (name !== undefined) control.name = name;
+      const badge = this.badge();
+      if (badge !== undefined) control.badge = badge;
+      const progress = this.progress();
+      if (progress !== undefined) control.progress = progress;
+      const elevation = this.elevation();
+      if (elevation !== undefined) control.elevation = elevation;
+      const background = this.background();
+      if (background !== undefined) control.background = background;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const indicator = this.indicator();
+      if (indicator !== undefined) control.indicator = indicator;
       const value = this.value() ?? this.formValue();
       if (value !== undefined) control.value = value;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const disabledReason = this.disabledReason();
+      if (disabledReason !== undefined) control.disabledReason = disabledReason;
+      const focusableDisabled = this.focusableDisabled();
+      if (focusableDisabled !== undefined)
+        control.focusableDisabled = focusableDisabled;
+      const confirm = this.confirm();
+      if (confirm !== undefined) control.confirm = confirm;
+      const confirmTimeout = this.confirmTimeout();
+      if (confirmTimeout !== undefined) control.confirmTimeout = confirmTimeout;
+      const longPress = this.longPress();
+      if (longPress !== undefined) control.longPress = longPress;
+      const repeat = this.repeat();
+      if (repeat !== undefined) control.repeat = repeat;
+      const secondary = this.secondary();
+      if (secondary !== undefined) control.secondary = secondary;
+      const feedbackDuration = this.feedbackDuration();
+      if (feedbackDuration !== undefined)
+        control.feedbackDuration = feedbackDuration;
+      const debounce = this.debounce();
+      if (debounce !== undefined) control.debounce = debounce;
+      const throttle = this.throttle();
+      if (throttle !== undefined) control.throttle = throttle;
+      const shortcut = this.shortcut();
+      if (shortcut !== undefined) control.shortcut = shortcut;
+      const menu = this.menu();
+      if (menu !== undefined) control.menu = menu;
+      const controlled = this.controlled();
+      if (controlled !== undefined) control.controlled = controlled;
+      const reveal = this.reveal();
+      if (reveal !== undefined) control.reveal = reveal;
+      const anchor = this.anchor();
+      if (anchor !== undefined) control.anchor = anchor;
+      const adornment = this.adornment();
+      if (adornment !== undefined) control.adornment = adornment;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const persistStorage = this.persistStorage();
+      if (persistStorage !== undefined) control.persistStorage = persistStorage;
+      const responsive = this.responsive();
+      if (responsive !== undefined) control.responsive = responsive;
+      const tabStop = this.tabStop();
+      if (tabStop !== undefined) control.tabStop = tabStop;
+      const description = this.description();
+      if (description !== undefined) control.description = description;
+      const textAlt = this.textAlt();
+      if (textAlt !== undefined) control.textAlt = textAlt;
+      const verbosity = this.verbosity();
+      if (verbosity !== undefined) control.verbosity = verbosity;
+      const focusFallback = this.focusFallback();
+      if (focusFallback !== undefined) control.focusFallback = focusFallback;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const touchTarget = this.touchTarget();
+      if (touchTarget !== undefined) control.touchTarget = touchTarget;
+      const itemPosition = this.itemPosition();
+      if (itemPosition !== undefined) control.itemPosition = itemPosition;
+      const itemCount = this.itemCount();
+      if (itemCount !== undefined) control.itemCount = itemCount;
+      const action = this.action();
+      if (action !== undefined) control.action = action;
     });
   }
 
@@ -213,5 +427,11 @@ export class WarIconButton implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ reason: string; icon: string }>;
 
     this.iconButtonError.emit(customEvent);
+  }
+
+  protected handleonIconButtonLocalechange(event: Event): void {
+    const customEvent = event as CustomEvent<{ locale: string; dir: string }>;
+
+    this.iconButtonLocalechange.emit(customEvent);
   }
 }

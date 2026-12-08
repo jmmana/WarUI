@@ -6,15 +6,15 @@ test('cycles asc, desc, none by default and honors a column override', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A09-F02/');
-  const table = page.getByRole('table', { name: 'Sales' });
+  const table = page.getByRole('grid', { name: 'Sales' });
   const status = page.getByRole('status', { name: 'Sort status' });
   const next = page.getByLabel('Next state');
   const header = (name: string) =>
     table.getByRole('columnheader', { name: new RegExp(name) });
-  const firstRep = () => table.getByRole('row').nth(1).getByRole('cell').nth(1);
+  const firstRep = () => table.locator('[role=rowgroup] [role=row]').first().getByRole('gridcell').nth(1);
   const original = await firstRep().textContent();
   const sort = (name: string) =>
-    page.getByRole('button', { name: `Sort by ${name}` });
+    header(name);
 
   await expect(next).toHaveText('Next click on Revenue: ascending');
   await sort('Rep').click();

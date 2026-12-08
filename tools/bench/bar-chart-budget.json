@@ -1,0 +1,11 @@
+{
+  "tolerance": 0.2,
+  "budgets": {
+    "render-100": 100,
+    "update-100": 80,
+    "hover-500": 16,
+    "zoom-500": 250,
+    "stream-100": 500,
+    "render-10k": 800
+  }
+}

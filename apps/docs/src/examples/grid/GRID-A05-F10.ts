@@ -1,5 +1,6 @@
-import { validateQuery } from '@warlockcode/warui-core';
+import { createGrid, validateQuery } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const result = validateQuery(text, { validationMode: 'collect-all' });
 for (const issue of result.issues) console.log(issue.code, issue.path, issue.message);`;
@@ -22,18 +23,7 @@ export default {
     'Validate a hand-written query AST and list every problem with a code and JSON Pointer path.',
   expectedBehavior:
     'Collect-all lists all four issues. Fail-fast lists only the first. Selecting an issue highlights its range in the text.',
-  controls: [
-    {
-      name: 'validationMode',
-      label: 'Validation mode',
-      type: 'select',
-      default: 'collect-all',
-      options: [
-        { value: 'collect-all', label: 'Collect all' },
-        { value: 'fail-fast', label: 'Fail fast' },
-      ],
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Function',
@@ -54,29 +44,32 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const mode =
-      values.validationMode === 'fail-fast' ? 'fail-fast' : 'collect-all';
-    const label = doc.createElement('label');
-    label.textContent = 'AST (JSON)';
+    interface Issue {
+      code: string;
+      path: string;
+      message: string;
+    }
+    const grid = createGrid<Issue>({
+      batching: 'sync',
+      rows: [],
+      columns: [
+        { id: 'code', field: 'code', header: 'Code', width: 200 },
+        { id: 'path', field: 'path', header: 'Path', width: 200 },
+        { id: 'message', field: 'message', header: 'Message', width: 380 },
+      ],
+      defaultColDef: { sortable: true },
+      getRowId: (row) => `${row.code}${row.path}`,
+    });
     const area = doc.createElement('textarea');
     area.rows = 12;
     area.cols = 60;
     area.value = sample;
+    const label = doc.createElement('label');
+    label.textContent = 'AST (JSON)';
     label.append(doc.createElement('br'), area);
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Issues');
-    const head = table.createTHead().insertRow();
-    for (const text of ['Code', 'Path', 'Message']) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = text;
-      head.append(th);
-    }
-    const body = table.createTBody();
+    let mode: 'collect-all' | 'fail-fast' = 'collect-all';
     const select = (path: string, message: string) => {
       const key = path.split('/').pop() ?? '';
       const name = key.replace(/~1/g, '/').replace(/~0/g, '~');
@@ -85,32 +78,45 @@ export default {
       area.focus();
       if (at >= 0) area.setSelectionRange(at, at + name.length + 2);
       else area.setSelectionRange(0, area.value.length);
-      status.textContent = message;
+      status.value = message;
     };
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Issues',
+      height: 220,
+      selection: 'single',
+      editable: [],
+      hideStatus: true,
+      onRowActivate: (_id, row) => select(row.path, row.message),
+    });
+    demo.select(
+      'Validation mode',
+      [
+        ['collect-all', 'Collect all'],
+        ['fail-fast', 'Fail fast'],
+      ],
+      (value) => {
+        mode = value === 'fail-fast' ? 'fail-fast' : 'collect-all';
+        run();
+      },
+    );
+    demo.button('Validate', () => run());
+    demo.box('AST').append(label);
+    const status = demo.output('Validation status', '', 'Status');
     const run = () => {
       const result = validateQuery(area.value, { validationMode: mode });
-      body.replaceChildren();
-      status.textContent = result.ok
+      status.value = result.ok
         ? 'Valid'
         : `${result.issues.length} issue${result.issues.length === 1 ? '' : 's'}`;
-      for (const issue of result.issues) {
-        const row = body.insertRow();
-        row.insertCell().textContent = issue.code;
-        const button = doc.createElement('button');
-        button.type = 'button';
-        button.textContent = issue.path || '(root)';
-        button.addEventListener('click', () =>
-          select(issue.path, issue.message),
-        );
-        row.insertCell().append(button);
-        row.insertCell().textContent = issue.message;
-      }
+      grid.setRows(
+        result.issues.map((issue) => ({
+          code: issue.code,
+          path: issue.path || '(root)',
+          message: issue.message,
+        })),
+      );
+      demo.refresh();
     };
-    const validate = doc.createElement('button');
-    validate.type = 'button';
-    validate.textContent = 'Validate';
-    validate.addEventListener('click', run);
-    target.append(label, validate, status, table);
     run();
   },
 } satisfies Example;

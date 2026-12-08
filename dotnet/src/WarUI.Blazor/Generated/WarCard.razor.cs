@@ -9,6 +9,19 @@ using Microsoft.JSInterop;
 namespace WarUI.Blazor.Generated;
 
 public sealed record WarCardExpandChangeDetail([property: JsonPropertyName("expanded")] bool Expanded);
+public sealed record WarCardSelectChangeDetail([property: JsonPropertyName("selected")] bool Selected, [property: JsonPropertyName("name")] string Name);
+public sealed record WarCardFavouriteChangeDetail([property: JsonPropertyName("favourited")] bool Favourited);
+public sealed record WarCardDragStartDetail([property: JsonPropertyName("index")] double Index);
+public sealed record WarCardLongPressDetail([property: JsonPropertyName("x")] double X, [property: JsonPropertyName("y")] double Y);
+public sealed record WarCardContextMenuChangeDetail([property: JsonPropertyName("open")] bool Open);
+public sealed record WarCardContextActionDetail([property: JsonPropertyName("id")] string Id);
+public sealed record WarCardActionToggleDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("pressed")] bool Pressed);
+public sealed record WarCardActionConfirmChangeDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("open")] bool Open);
+public sealed record WarCardActionMenuChangeDetail([property: JsonPropertyName("open")] bool Open, [property: JsonPropertyName("owner")] string Owner);
+public sealed record WarCardHydrateDetail([property: JsonPropertyName("expanded")] bool Expanded, [property: JsonPropertyName("mismatch")] bool Mismatch);
+public sealed record WarCardMediaLoadDetail([property: JsonPropertyName("src")] string Src);
+public sealed record WarCardMediaErrorDetail([property: JsonPropertyName("src")] string Src);
+public sealed record WarCardSizeChangeDetail([property: JsonPropertyName("width")] double Width, [property: JsonPropertyName("height")] double Height);
 
 public partial class WarCard : IAsyncDisposable
 {
@@ -30,6 +43,47 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public string? MediaRatio { get; set; }
     [Parameter] public bool? MediaDecorative { get; set; }
     [Parameter] public string? MediaLabel { get; set; }
+    [Parameter] public string? MediaSrc { get; set; }
+    [Parameter] public string? MediaSrcset { get; set; }
+    [Parameter] public string? MediaSizes { get; set; }
+    [Parameter] public string? MediaAlt { get; set; }
+    [Parameter] public string? MediaKind { get; set; }
+    [Parameter] public JsonElement? ObjectFit { get; set; }
+    [Parameter] public string? ObjectPosition { get; set; }
+    [Parameter] public bool? LazyMedia { get; set; }
+    [Parameter] public string? Poster { get; set; }
+    [Parameter] public bool? Autoplay { get; set; }
+    [Parameter] public bool? Muted { get; set; }
+    [Parameter] public bool? MediaLoop { get; set; }
+    [Parameter] public bool? MediaControls { get; set; }
+    [Parameter] public bool? PlayOnHover { get; set; }
+    [Parameter] public JsonElement? MediaTracks { get; set; }
+    [Parameter] public double? TitleLines { get; set; }
+    [Parameter] public double? BodyLines { get; set; }
+    [Parameter] public double? LineClamp { get; set; }
+    [Parameter] public bool? ClampTitle { get; set; }
+    [Parameter] public bool? ClampExpandable { get; set; }
+    [Parameter] public double? BodyColumns { get; set; }
+    [Parameter] public string? ColumnGap { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? Avatar { get; set; }
+    [Parameter] public string? AvatarLabel { get; set; }
+    [Parameter] public double? MediaHideBelow { get; set; }
+    [Parameter] public double? MediaReplaceBelow { get; set; }
+    [Parameter] public string? MediaWidth { get; set; }
+    [Parameter] public double? StackBelow { get; set; }
+    [Parameter] public JsonElement? Align { get; set; }
+    [Parameter] public JsonElement? HeaderAlign { get; set; }
+    [Parameter] public JsonElement? ContentAlign { get; set; }
+    [Parameter] public JsonElement? FooterAlign { get; set; }
+    [Parameter] public JsonElement? ActionsAlign { get; set; }
+    [Parameter] public JsonElement? VerticalAlign { get; set; }
+    [Parameter] public string? MinWidth { get; set; }
+    [Parameter] public string? MaxWidth { get; set; }
+    [Parameter] public string? MinHeight { get; set; }
+    [Parameter] public string? MaxHeight { get; set; }
+    [Parameter] public string? MaxBodyHeight { get; set; }
+    [Parameter] public bool? BodyScroll { get; set; }
     [Parameter] public string? Badge { get; set; }
     [Parameter] public string? BadgeLabel { get; set; }
     [Parameter] public string? OverlayPosition { get; set; }
@@ -38,6 +92,24 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public bool? ShowDivider { get; set; }
     [Parameter] public bool? Collapsible { get; set; }
     [Parameter] public bool? Expanded { get; set; }
+    [Parameter] public bool? FocusOnExpand { get; set; }
+    [Parameter] public bool? RestoreFocus { get; set; }
+    [Parameter] public bool? AnnounceChanges { get; set; }
+    [Parameter] public string? Politeness { get; set; }
+    [Parameter] public string? LiveRegion { get; set; }
+    [Parameter] public double? AnnounceDelay { get; set; }
+    [Parameter] public string? ForcedColors { get; set; }
+    [Parameter] public bool? RespectReducedMotion { get; set; }
+    [Parameter] public double? MinTouchTarget { get; set; }
+    [Parameter] public string? ReorderInstructions { get; set; }
+    [Parameter] public bool? Controlled { get; set; }
+    [Parameter] public bool? DefaultExpanded { get; set; }
+    [Parameter] public bool? SsrExpanded { get; set; }
+    [Parameter] public string? ValidationFor { get; set; }
+    [Parameter] public JsonElement? ValidationErrors { get; set; }
+    [Parameter] public bool? HideWhenValid { get; set; }
+    [Parameter] public bool? Visible { get; set; }
+    [Parameter] public bool? LiveUpdates { get; set; }
     [Parameter] public bool? Loading { get; set; }
     [Parameter] public double? SkeletonLines { get; set; }
     [Parameter] public string? Empty { get; set; }
@@ -58,6 +130,40 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public bool? Checked { get; set; }
     [Parameter] public bool? Checkable { get; set; }
     [Parameter] public bool? Disabled { get; set; }
+    [Parameter] public string? Name { get; set; }
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public string? Target { get; set; }
+    [Parameter] public bool? RovingTabindex { get; set; }
+    [Parameter] public string? Orientation { get; set; }
+    [Parameter] public bool? Favouritable { get; set; }
+    [Parameter] public bool? Favourited { get; set; }
+    [Parameter] public bool? Pending { get; set; }
+    [Parameter] public bool? Reorderable { get; set; }
+    [Parameter] public double? LongPressDelay { get; set; }
+    [Parameter] public double? DoubleActivateDelay { get; set; }
+    [Parameter] public string? FocusRing { get; set; }
+    [Parameter] public JsonElement? ContextActions { get; set; }
+    [Parameter] public JsonElement? PrimaryAction { get; set; }
+    [Parameter] public JsonElement? SecondaryActions { get; set; }
+    [Parameter] public string? ActionOrder { get; set; }
+    [Parameter] public string? Amount { get; set; }
+    [Parameter] public string? Currency { get; set; }
+    [Parameter] public string? Published { get; set; }
+    [Parameter] public string? TimeZone { get; set; }
+    [Parameter] public string? Calendar { get; set; }
+    [Parameter] public string? DateStyle { get; set; }
+    [Parameter] public string? TimeStyle { get; set; }
+    [Parameter] public double? MaxVisibleActions { get; set; }
+    [Parameter] public bool? ConfirmDestructive { get; set; }
+    [Parameter] public double? ConfirmTimeout { get; set; }
+    [Parameter] public JsonElement? ActionLoading { get; set; }
+    [Parameter] public JsonElement? ActionDisabled { get; set; }
+    [Parameter] public JsonElement? ActionShortcut { get; set; }
+    [Parameter] public bool? ShortcutHints { get; set; }
+    [Parameter] public bool? Busy { get; set; }
+    [Parameter] public bool? ActionsDisabled { get; set; }
+    [Parameter] public bool? FullWidthAction { get; set; }
+    [Parameter] public JsonElement? ActionResult { get; set; }
     [Parameter] public bool? ReadOnly { get; set; }
     [Parameter] public string? Surface { get; set; }
     [Parameter] public string? BlurRadius { get; set; }
@@ -65,9 +171,49 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public string? SurfaceTone { get; set; }
     [Parameter] public string? LightDirection { get; set; }
     [Parameter] public string? PrintVariant { get; set; }
+    [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public JsonElement? TokenMap { get; set; }
+    [Parameter] public bool? LazyContent { get; set; }
+    [Parameter] public bool? ReleaseContent { get; set; }
+    [Parameter] public bool? AnimateExpand { get; set; }
+    [Parameter] public bool? ObserveSize { get; set; }
+    [Parameter] public string? FallbackText { get; set; }
+    [Parameter] public JsonElement? ErrorHandler { get; set; }
+    [Parameter] public bool? CollectMetrics { get; set; }
+    [Parameter] public JsonElement? MetricsHandler { get; set; }
+    [Parameter] public bool? Deterministic { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public JsonElement? TestIds { get; set; }
     [Parameter] public EventCallback<WarCardExpandChangeDetail> OnExpandChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnActivate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDoubleActivate { get; set; }
+    [Parameter] public EventCallback<WarCardSelectChangeDetail> OnSelectChange { get; set; }
+    [Parameter] public EventCallback<WarCardFavouriteChangeDetail> OnFavouriteChange { get; set; }
+    [Parameter] public EventCallback<WarCardDragStartDetail> OnDragStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnDrop { get; set; }
+    [Parameter] public EventCallback<WarCardLongPressDetail> OnLongPress { get; set; }
+    [Parameter] public EventCallback<WarCardContextMenuChangeDetail> OnContextMenuChange { get; set; }
+    [Parameter] public EventCallback<WarCardContextActionDetail> OnContextAction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAction { get; set; }
+    [Parameter] public EventCallback<WarCardActionToggleDetail> OnActionToggle { get; set; }
+    [Parameter] public EventCallback<WarCardActionConfirmChangeDetail> OnActionConfirmChange { get; set; }
+    [Parameter] public EventCallback<WarCardActionMenuChangeDetail> OnActionMenuChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnActionResultChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnValidationChange { get; set; }
+    [Parameter] public EventCallback<WarCardHydrateDetail> OnHydrate { get; set; }
+    [Parameter] public EventCallback<WarCardMediaLoadDetail> OnMediaLoad { get; set; }
+    [Parameter] public EventCallback<WarCardMediaErrorDetail> OnMediaError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAutoplayBlocked { get; set; }
+    [Parameter] public EventCallback<WarCardSizeChangeDetail> OnSizeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnContentStateChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnContentError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMetricsReport { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? MediaContent { get; set; }
+    [Parameter] public RenderFragment? MediaReplacementContent { get; set; }
+    [Parameter] public RenderFragment? LeadingContent { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? BodyContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
@@ -79,6 +225,7 @@ public partial class WarCard : IAsyncDisposable
     [Parameter] public RenderFragment? OverlayBottomEndContent { get; set; }
     [Parameter] public RenderFragment? SkeletonContent { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
+    [Parameter] public RenderFragment? ContextMenuContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -94,6 +241,39 @@ public partial class WarCard : IAsyncDisposable
         ["media-ratio"] = MediaRatio,
         ["media-decorative"] = MediaDecorative,
         ["media-label"] = MediaLabel,
+        ["media-src"] = MediaSrc,
+        ["media-srcset"] = MediaSrcset,
+        ["media-sizes"] = MediaSizes,
+        ["media-alt"] = MediaAlt,
+        ["media-kind"] = MediaKind,
+        ["object-position"] = ObjectPosition,
+        ["lazy-media"] = LazyMedia,
+        ["poster"] = Poster,
+        ["autoplay"] = Autoplay,
+        ["muted"] = Muted,
+        ["media-loop"] = MediaLoop,
+        ["media-controls"] = MediaControls,
+        ["play-on-hover"] = PlayOnHover,
+        ["title-lines"] = TitleLines,
+        ["body-lines"] = BodyLines,
+        ["line-clamp"] = LineClamp,
+        ["clamp-title"] = ClampTitle,
+        ["clamp-expandable"] = ClampExpandable,
+        ["body-columns"] = BodyColumns,
+        ["column-gap"] = ColumnGap,
+        ["icon"] = Icon,
+        ["avatar"] = Avatar,
+        ["avatar-label"] = AvatarLabel,
+        ["media-hide-below"] = MediaHideBelow,
+        ["media-replace-below"] = MediaReplaceBelow,
+        ["media-width"] = MediaWidth,
+        ["stack-below"] = StackBelow,
+        ["min-width"] = MinWidth,
+        ["max-width"] = MaxWidth,
+        ["min-height"] = MinHeight,
+        ["max-height"] = MaxHeight,
+        ["max-body-height"] = MaxBodyHeight,
+        ["body-scroll"] = BodyScroll,
         ["badge"] = Badge,
         ["badge-label"] = BadgeLabel,
         ["overlay-position"] = OverlayPosition,
@@ -102,6 +282,23 @@ public partial class WarCard : IAsyncDisposable
         ["show-divider"] = ShowDivider,
         ["collapsible"] = Collapsible,
         ["expanded"] = Expanded,
+        ["focus-on-expand"] = FocusOnExpand,
+        ["restore-focus"] = RestoreFocus,
+        ["announce-changes"] = AnnounceChanges,
+        ["politeness"] = Politeness,
+        ["live-region"] = LiveRegion,
+        ["announce-delay"] = AnnounceDelay,
+        ["forced-colors"] = ForcedColors,
+        ["respect-reduced-motion"] = RespectReducedMotion,
+        ["min-touch-target"] = MinTouchTarget,
+        ["reorder-instructions"] = ReorderInstructions,
+        ["controlled"] = Controlled,
+        ["default-expanded"] = DefaultExpanded,
+        ["ssr-expanded"] = SsrExpanded,
+        ["validation-for"] = ValidationFor,
+        ["hide-when-valid"] = HideWhenValid,
+        ["visible"] = Visible,
+        ["live-updates"] = LiveUpdates,
         ["loading"] = Loading,
         ["skeleton-lines"] = SkeletonLines,
         ["empty"] = Empty,
@@ -122,6 +319,33 @@ public partial class WarCard : IAsyncDisposable
         ["checked"] = Checked,
         ["checkable"] = Checkable,
         ["disabled"] = Disabled,
+        ["name"] = Name,
+        ["href"] = Href,
+        ["target"] = Target,
+        ["roving-tabindex"] = RovingTabindex,
+        ["orientation"] = Orientation,
+        ["favouritable"] = Favouritable,
+        ["favourited"] = Favourited,
+        ["pending"] = Pending,
+        ["reorderable"] = Reorderable,
+        ["long-press-delay"] = LongPressDelay,
+        ["double-activate-delay"] = DoubleActivateDelay,
+        ["focus-ring"] = FocusRing,
+        ["action-order"] = ActionOrder,
+        ["amount"] = Amount,
+        ["currency"] = Currency,
+        ["published"] = Published,
+        ["time-zone"] = TimeZone,
+        ["calendar"] = Calendar,
+        ["date-style"] = DateStyle,
+        ["time-style"] = TimeStyle,
+        ["max-visible-actions"] = MaxVisibleActions,
+        ["confirm-destructive"] = ConfirmDestructive,
+        ["confirm-timeout"] = ConfirmTimeout,
+        ["shortcut-hints"] = ShortcutHints,
+        ["busy"] = Busy,
+        ["actions-disabled"] = ActionsDisabled,
+        ["full-width-action"] = FullWidthAction,
         ["read-only"] = ReadOnly,
         ["surface"] = Surface,
         ["blur-radius"] = BlurRadius,
@@ -129,6 +353,17 @@ public partial class WarCard : IAsyncDisposable
         ["surface-tone"] = SurfaceTone,
         ["light-direction"] = LightDirection,
         ["print-variant"] = PrintVariant,
+        ["theme"] = Theme,
+        ["density"] = Density,
+        ["unstyled"] = Unstyled,
+        ["lazy-content"] = LazyContent,
+        ["release-content"] = ReleaseContent,
+        ["animate-expand"] = AnimateExpand,
+        ["observe-size"] = ObserveSize,
+        ["fallback-text"] = FallbackText,
+        ["collect-metrics"] = CollectMetrics,
+        ["deterministic"] = Deterministic,
+        ["data-testid"] = TestId,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -140,6 +375,29 @@ public partial class WarCard : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-expand-change"] = nameof(ReceiveOnExpandChange),
+                ["war-activate"] = nameof(ReceiveOnActivate),
+                ["war-double-activate"] = nameof(ReceiveOnDoubleActivate),
+                ["war-select-change"] = nameof(ReceiveOnSelectChange),
+                ["war-favourite-change"] = nameof(ReceiveOnFavouriteChange),
+                ["war-drag-start"] = nameof(ReceiveOnDragStart),
+                ["war-drop"] = nameof(ReceiveOnDrop),
+                ["war-long-press"] = nameof(ReceiveOnLongPress),
+                ["war-context-menu-change"] = nameof(ReceiveOnContextMenuChange),
+                ["war-context-action"] = nameof(ReceiveOnContextAction),
+                ["war-action"] = nameof(ReceiveOnAction),
+                ["war-action-toggle"] = nameof(ReceiveOnActionToggle),
+                ["war-action-confirm-change"] = nameof(ReceiveOnActionConfirmChange),
+                ["war-action-menu-change"] = nameof(ReceiveOnActionMenuChange),
+                ["war-action-result-change"] = nameof(ReceiveOnActionResultChange),
+                ["war-validation-change"] = nameof(ReceiveOnValidationChange),
+                ["war-hydrate"] = nameof(ReceiveOnHydrate),
+                ["war-media-load"] = nameof(ReceiveOnMediaLoad),
+                ["war-media-error"] = nameof(ReceiveOnMediaError),
+                ["war-autoplay-blocked"] = nameof(ReceiveOnAutoplayBlocked),
+                ["war-size-change"] = nameof(ReceiveOnSizeChange),
+                ["war-content-state-change"] = nameof(ReceiveOnContentStateChange),
+                ["war-content-error"] = nameof(ReceiveOnContentError),
+                ["war-metrics-report"] = nameof(ReceiveOnMetricsReport),
             });
         }
 
@@ -158,6 +416,47 @@ public partial class WarCard : IAsyncDisposable
             ["mediaRatio"] = MediaRatio,
             ["mediaDecorative"] = MediaDecorative,
             ["mediaLabel"] = MediaLabel,
+            ["mediaSrc"] = MediaSrc,
+            ["mediaSrcset"] = MediaSrcset,
+            ["mediaSizes"] = MediaSizes,
+            ["mediaAlt"] = MediaAlt,
+            ["mediaKind"] = MediaKind,
+            ["objectFit"] = ObjectFit,
+            ["objectPosition"] = ObjectPosition,
+            ["lazyMedia"] = LazyMedia,
+            ["poster"] = Poster,
+            ["autoplay"] = Autoplay,
+            ["muted"] = Muted,
+            ["mediaLoop"] = MediaLoop,
+            ["mediaControls"] = MediaControls,
+            ["playOnHover"] = PlayOnHover,
+            ["mediaTracks"] = MediaTracks,
+            ["titleLines"] = TitleLines,
+            ["bodyLines"] = BodyLines,
+            ["lineClamp"] = LineClamp,
+            ["clampTitle"] = ClampTitle,
+            ["clampExpandable"] = ClampExpandable,
+            ["bodyColumns"] = BodyColumns,
+            ["columnGap"] = ColumnGap,
+            ["icon"] = Icon,
+            ["avatar"] = Avatar,
+            ["avatarLabel"] = AvatarLabel,
+            ["mediaHideBelow"] = MediaHideBelow,
+            ["mediaReplaceBelow"] = MediaReplaceBelow,
+            ["mediaWidth"] = MediaWidth,
+            ["stackBelow"] = StackBelow,
+            ["align"] = Align,
+            ["headerAlign"] = HeaderAlign,
+            ["contentAlign"] = ContentAlign,
+            ["footerAlign"] = FooterAlign,
+            ["actionsAlign"] = ActionsAlign,
+            ["verticalAlign"] = VerticalAlign,
+            ["minWidth"] = MinWidth,
+            ["maxWidth"] = MaxWidth,
+            ["minHeight"] = MinHeight,
+            ["maxHeight"] = MaxHeight,
+            ["maxBodyHeight"] = MaxBodyHeight,
+            ["bodyScroll"] = BodyScroll,
             ["badge"] = Badge,
             ["badgeLabel"] = BadgeLabel,
             ["overlayPosition"] = OverlayPosition,
@@ -166,6 +465,24 @@ public partial class WarCard : IAsyncDisposable
             ["showDivider"] = ShowDivider,
             ["collapsible"] = Collapsible,
             ["expanded"] = Expanded,
+            ["focusOnExpand"] = FocusOnExpand,
+            ["restoreFocus"] = RestoreFocus,
+            ["announceChanges"] = AnnounceChanges,
+            ["politeness"] = Politeness,
+            ["liveRegion"] = LiveRegion,
+            ["announceDelay"] = AnnounceDelay,
+            ["forcedColors"] = ForcedColors,
+            ["respectReducedMotion"] = RespectReducedMotion,
+            ["minTouchTarget"] = MinTouchTarget,
+            ["reorderInstructions"] = ReorderInstructions,
+            ["controlled"] = Controlled,
+            ["defaultExpanded"] = DefaultExpanded,
+            ["ssrExpanded"] = SsrExpanded,
+            ["validationFor"] = ValidationFor,
+            ["validationErrors"] = ValidationErrors,
+            ["hideWhenValid"] = HideWhenValid,
+            ["visible"] = Visible,
+            ["liveUpdates"] = LiveUpdates,
             ["loading"] = Loading,
             ["skeletonLines"] = SkeletonLines,
             ["empty"] = Empty,
@@ -186,6 +503,40 @@ public partial class WarCard : IAsyncDisposable
             ["checked"] = Checked,
             ["checkable"] = Checkable,
             ["disabled"] = Disabled,
+            ["name"] = Name,
+            ["href"] = Href,
+            ["target"] = Target,
+            ["rovingTabindex"] = RovingTabindex,
+            ["orientation"] = Orientation,
+            ["favouritable"] = Favouritable,
+            ["favourited"] = Favourited,
+            ["pending"] = Pending,
+            ["reorderable"] = Reorderable,
+            ["longPressDelay"] = LongPressDelay,
+            ["doubleActivateDelay"] = DoubleActivateDelay,
+            ["focusRing"] = FocusRing,
+            ["contextActions"] = ContextActions,
+            ["primaryAction"] = PrimaryAction,
+            ["secondaryActions"] = SecondaryActions,
+            ["actionOrder"] = ActionOrder,
+            ["amount"] = Amount,
+            ["currency"] = Currency,
+            ["published"] = Published,
+            ["timeZone"] = TimeZone,
+            ["calendar"] = Calendar,
+            ["dateStyle"] = DateStyle,
+            ["timeStyle"] = TimeStyle,
+            ["maxVisibleActions"] = MaxVisibleActions,
+            ["confirmDestructive"] = ConfirmDestructive,
+            ["confirmTimeout"] = ConfirmTimeout,
+            ["actionLoading"] = ActionLoading,
+            ["actionDisabled"] = ActionDisabled,
+            ["actionShortcut"] = ActionShortcut,
+            ["shortcutHints"] = ShortcutHints,
+            ["busy"] = Busy,
+            ["actionsDisabled"] = ActionsDisabled,
+            ["fullWidthAction"] = FullWidthAction,
+            ["actionResult"] = ActionResult,
             ["readOnly"] = ReadOnly,
             ["surface"] = Surface,
             ["blurRadius"] = BlurRadius,
@@ -193,6 +544,21 @@ public partial class WarCard : IAsyncDisposable
             ["surfaceTone"] = SurfaceTone,
             ["lightDirection"] = LightDirection,
             ["printVariant"] = PrintVariant,
+            ["theme"] = Theme,
+            ["density"] = Density,
+            ["unstyled"] = Unstyled,
+            ["tokenMap"] = TokenMap,
+            ["lazyContent"] = LazyContent,
+            ["releaseContent"] = ReleaseContent,
+            ["animateExpand"] = AnimateExpand,
+            ["observeSize"] = ObserveSize,
+            ["fallbackText"] = FallbackText,
+            ["errorHandler"] = ErrorHandler,
+            ["collectMetrics"] = CollectMetrics,
+            ["metricsHandler"] = MetricsHandler,
+            ["deterministic"] = Deterministic,
+            ["testId"] = TestId,
+            ["testIds"] = TestIds,
         });
     }
 
@@ -200,6 +566,144 @@ public partial class WarCard : IAsyncDisposable
     public async Task ReceiveOnExpandChange(WarCardExpandChangeDetail detail)
     {
         await OnExpandChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActivate(JsonElement detail)
+    {
+        await OnActivate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDoubleActivate(JsonElement detail)
+    {
+        await OnDoubleActivate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelectChange(WarCardSelectChangeDetail detail)
+    {
+        await OnSelectChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFavouriteChange(WarCardFavouriteChangeDetail detail)
+    {
+        await OnFavouriteChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDragStart(WarCardDragStartDetail detail)
+    {
+        await OnDragStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDrop(JsonElement detail)
+    {
+        await OnDrop.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLongPress(WarCardLongPressDetail detail)
+    {
+        await OnLongPress.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContextMenuChange(WarCardContextMenuChangeDetail detail)
+    {
+        await OnContextMenuChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContextAction(WarCardContextActionDetail detail)
+    {
+        await OnContextAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAction(JsonElement detail)
+    {
+        await OnAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActionToggle(WarCardActionToggleDetail detail)
+    {
+        await OnActionToggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActionConfirmChange(WarCardActionConfirmChangeDetail detail)
+    {
+        await OnActionConfirmChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActionMenuChange(WarCardActionMenuChangeDetail detail)
+    {
+        await OnActionMenuChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnActionResultChange(JsonElement detail)
+    {
+        await OnActionResultChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnValidationChange(JsonElement detail)
+    {
+        await OnValidationChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHydrate(WarCardHydrateDetail detail)
+    {
+        await OnHydrate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMediaLoad(WarCardMediaLoadDetail detail)
+    {
+        await OnMediaLoad.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMediaError(WarCardMediaErrorDetail detail)
+    {
+        await OnMediaError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAutoplayBlocked(JsonElement detail)
+    {
+        await OnAutoplayBlocked.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSizeChange(WarCardSizeChangeDetail detail)
+    {
+        await OnSizeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContentStateChange(JsonElement detail)
+    {
+        await OnContentStateChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContentError(JsonElement detail)
+    {
+        await OnContentError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMetricsReport(JsonElement detail)
+    {
+        await OnMetricsReport.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

@@ -1,6 +1,10 @@
-import { defineWarGrid } from '@warlockcode/warui-core';
+import {
+  createGrid,
+  defineWarGrid,
+  type ColumnDef,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `import { useState, useRef } from 'react';
 import { WarGrid } from '@warlockcode/warui-react';
@@ -38,6 +42,19 @@ export function App() {
     </>
   );
 }`;
+
+type Item = { id: string | number; name: string; price: number };
+const mirrorColumns: ColumnDef<Item>[] = [
+  { id: 'name', field: 'name', header: 'Name', width: 180, sortable: true },
+  { id: 'price', field: 'price', header: 'Price', width: 110, sortable: true },
+];
+const mirror = (rows: readonly Item[]) =>
+  createGrid<Item>({
+    batching: 'sync',
+    rows,
+    columns: mirrorColumns,
+    getRowId: (row) => String(row.id),
+  });
 
 type GridEl = HTMLElement & {
   rowData: Record<string, unknown>[] | undefined;
@@ -78,7 +95,8 @@ export default {
     {
       kind: 'Prop',
       name: 'rowData, columns, getRowId',
-      description: 'Grid configuration props. Only changed keys reach the core.',
+      description:
+        'Grid configuration props. Only changed keys reach the core.',
     },
     {
       kind: 'Prop',
@@ -89,7 +107,8 @@ export default {
     {
       kind: 'Prop',
       name: 'ref',
-      description: 'Exposes the native <war-grid> element; read .api for the GridApi.',
+      description:
+        'Exposes the native <war-grid> element; read .api for the GridApi.',
     },
   ],
   sources: {
@@ -104,24 +123,20 @@ export default {
     const tag = defineWarGrid();
     const el = doc.createElement(tag) as GridEl;
     el.selectionMode = 'single';
-
+    const demo = mountGridDemo<Item>(target, {
+      grid: mirror(rows),
+      label: 'Source rows',
+      selection: 'single',
+      editable: [],
+      height: 220,
+    });
     const applyProps = () => {
       el.config = { columns };
       el.rowData = rows as unknown as Record<string, unknown>[];
     };
-
-    const diffLog = doc.createElement('output');
-    diffLog.setAttribute('role', 'status');
-    diffLog.setAttribute('aria-label', 'Prop diff log');
-
-    const eventLog = doc.createElement('ol');
-    eventLog.setAttribute('role', 'log');
-    eventLog.setAttribute('aria-label', 'Event log');
-    const write = (text: string) => {
-      const item = doc.createElement('li');
-      item.textContent = text;
-      eventLog.append(item);
-    };
+    const diffLog = demo.output('Prop diff log', '', 'Prop diff');
+    const eventLog = demo.log('Event log');
+    const write = (text: string) => eventLog.add(text);
 
     el.addEventListener('war-cell-click', (event) => {
       write(`cellClick ${JSON.stringify((event as CustomEvent).detail)}`);
@@ -130,37 +145,39 @@ export default {
       write(`selectionChange ${JSON.stringify((event as CustomEvent).detail)}`);
     });
 
-    const host = doc.createElement('div');
-    host.append(el);
+    demo.box('<war-grid> element').append(el);
     applyProps();
 
     let addCount = 0;
-    target.append(
-      action(doc, 'Add row (rowData changes)', () => {
-        addCount++;
-        rows = [
-          ...rows,
-          { id: `new-${addCount}`, name: `New ${addCount}`, price: addCount * 10 },
-        ];
-        el.rowData = rows as unknown as Record<string, unknown>[];
-        diffLog.value = `Prop update: rowData (${rows.length} rows)`;
-      }),
-      action(doc, 'Toggle column (columns changes)', () => {
-        const hasPrice = (el.config as Record<string, unknown> | undefined)?.columns === columns;
-        const nextCols = hasPrice
-          ? [{ id: 'name', field: 'name', headerName: 'Name' }]
-          : columns;
-        el.config = { columns: nextCols };
-        diffLog.value = `Prop update: columns (${nextCols.length} col${nextCols.length > 1 ? 's' : ''})`;
-      }),
-      action(doc, 'Change theme (simple prop)', () => {
-        const current = el.getAttribute('theme');
-        el.setAttribute('theme', current === 'dark' ? 'light' : 'dark');
-        diffLog.value = `Prop update: theme = ${el.getAttribute('theme')}`;
-      }),
-      diffLog,
-      host,
-      eventLog,
-    );
+    demo.button('Add row (rowData changes)', () => {
+      addCount++;
+      rows = [
+        ...rows,
+        {
+          id: `new-${addCount}`,
+          name: `New ${addCount}`,
+          price: addCount * 10,
+        },
+      ];
+      el.rowData = rows as unknown as Record<string, unknown>[];
+      const previous = demo.grid;
+      demo.setGrid(mirror(rows));
+      previous.dispose();
+      diffLog.value = `Prop update: rowData (${rows.length} rows)`;
+    });
+    demo.button('Toggle column (columns changes)', () => {
+      const hasPrice =
+        (el.config as Record<string, unknown> | undefined)?.columns === columns;
+      const nextCols = hasPrice
+        ? [{ id: 'name', field: 'name', headerName: 'Name' }]
+        : columns;
+      el.config = { columns: nextCols };
+      diffLog.value = `Prop update: columns (${nextCols.length} col${nextCols.length > 1 ? 's' : ''})`;
+    });
+    demo.button('Change theme (simple prop)', () => {
+      const current = el.getAttribute('theme');
+      el.setAttribute('theme', current === 'dark' ? 'light' : 'dark');
+      diffLog.value = `Prop update: theme = ${el.getAttribute('theme')}`;
+    });
   },
 } satisfies Example;

@@ -7,7 +7,11 @@ import {
   type MountedGridAdapter,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import {
+  ensureDemoStyles,
+  mountGridView,
+  type GridView,
+} from './_demo/index.js';
 
 const shared = `const columns = [
   { id: 'name', field: 'name', header: 'Name', sortable: true },
@@ -127,6 +131,7 @@ export default {
   sources,
   async render(target) {
     const doc = target.ownerDocument;
+    ensureDemoStyles(doc);
     const { harnesses } = await import('../../lib/grid-adapters-demo.js');
     // Matches the control defaults, so changing one control patches one key.
     let props: Props = {
@@ -135,13 +140,20 @@ export default {
       selectionMode: 'single',
     };
 
+    const root = doc.createElement('div');
+    root.className = 'wgd';
+    const toolbar = doc.createElement('div');
+    toolbar.className = 'wgd-toolbar';
+    toolbar.setAttribute('role', 'group');
+    toolbar.setAttribute('aria-label', 'Shared options');
     const select = (label: string, options: readonly [string, string][]) => {
       const wrapper = doc.createElement('label');
-      wrapper.textContent = `${label} `;
+      wrapper.className = 'wgd-field';
       const element = doc.createElement('select');
       element.setAttribute('aria-label', label);
       for (const [value, text] of options) element.add(new Option(text, value));
-      wrapper.append(element);
+      wrapper.append(label, element);
+      toolbar.append(wrapper);
       return { wrapper, element };
     };
     const sort = select('Sort', [
@@ -159,23 +171,29 @@ export default {
       ['multi', 'Multiple'],
       ['none', 'None'],
     ]);
-    const options = doc.createElement('div');
-    options.setAttribute('role', 'group');
-    options.setAttribute('aria-label', 'Shared options');
-    options.append(sort.wrapper, ' ', pageSize.wrapper, ' ', mode.wrapper);
 
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
     const parity = doc.createElement('p');
-    const report = doc.createElement('ul');
-    report.setAttribute('aria-label', 'Conformance results');
-
     const tablist = doc.createElement('div');
     tablist.setAttribute('role', 'tablist');
     tablist.setAttribute('aria-label', 'Live adapter');
+    tablist.className = 'wgd-toolbar';
     const panels = doc.createElement('div');
+    const results = doc.createElement('div');
+    results.className = 'wgd-panel';
+    const resultsBox = doc.createElement('div');
+    resultsBox.className = 'wgd-box';
+    const heading = doc.createElement('h3');
+    heading.textContent = 'Conformance';
+    const status = doc.createElement('output');
+    status.setAttribute('aria-label', 'Adapter status');
+    const report = doc.createElement('ul');
+    report.setAttribute('aria-label', 'Conformance results');
+    resultsBox.append(heading, status, report);
+    results.append(resultsBox);
+
     const mounted = new Map<string, MountedGridAdapter>();
     const lines = new Map<string, HTMLElement>();
+    const views: GridView<GridConformanceRow>[] = [];
     const tabs: HTMLButtonElement[] = [];
     const tabPanels: HTMLElement[] = [];
 
@@ -199,11 +217,18 @@ export default {
       tabs.forEach((tab, i) => {
         const selected = i === index;
         tab.setAttribute('aria-selected', String(selected));
+        tab.className = selected ? 'wgd-btn primary' : 'wgd-btn';
+        // The portal styles selected tabs itself: state the colors explicitly.
+        tab.style.cssText = selected
+          ? 'background:var(--wgd-accent);border-color:var(--wgd-accent);color:var(--wgd-on-accent)'
+          : '';
         tab.tabIndex = selected ? 0 : -1;
         const panel = tabPanels[i];
         if (panel) panel.hidden = !selected;
       });
       if (focus) tabs[index]?.focus();
+      // Panels are laid out only while visible: let the grid measure again.
+      views[index]?.refresh();
     };
 
     FRAMEWORKS.forEach(([key, label], index) => {
@@ -233,25 +258,39 @@ export default {
       panel.setAttribute('role', 'tabpanel');
       panel.id = `grid-a01-f27-panel-${key}`;
       panel.setAttribute('aria-labelledby', tab.id);
+      // The adapter keeps its own reference view here; the styled grid below shows the same core.
       const host = doc.createElement('div');
+      host.hidden = true;
+      const gridHost = doc.createElement('div');
       const line = doc.createElement('p');
       lines.set(key, line);
-      panel.append(host, line);
+      panel.append(host, gridHost, line);
       panels.append(panel);
       tabPanels.push(panel);
       void harnesses[key](host)
         .mount({ ...props, label: `People (${label})` })
         .then(async (adapter) => {
           mounted.set(key, adapter);
+          const view = mountGridView<GridConformanceRow>(
+            gridHost,
+            adapter.adapter.getApi() as never,
+            {
+              label: `People (${label})`,
+              height: 230,
+              selection: 'single',
+              editable: false,
+            },
+          );
+          views[index] = view;
           adapter.adapter.subscribe(refresh);
           await adapter.adapter.settled();
+          view.refresh();
           refresh();
         })
         .catch((error: unknown) => {
           line.textContent = `The ${label} adapter could not load: ${String(error)}`;
         });
     });
-    choose(0, false);
 
     const apply = async () => {
       const [column, direction] = sort.element.value.split(':');
@@ -276,17 +315,22 @@ export default {
           await adapter.adapter.settled();
         }),
       );
+      for (const view of views) view?.refresh();
       refresh();
-      status.textContent = 'Shared options applied to every adapter.';
+      status.value = 'Shared options applied to every adapter.';
     };
     for (const control of [sort, pageSize, mode])
       control.element.addEventListener('change', () => void apply());
 
     const scratch = doc.createElement('div');
     scratch.hidden = true;
-    const run = action(doc, 'Run conformance scenario', () => {
+    const run = doc.createElement('button');
+    run.type = 'button';
+    run.className = 'wgd-btn';
+    run.textContent = 'Run conformance scenario';
+    run.addEventListener('click', () => {
       run.disabled = true;
-      status.textContent = 'Running the conformance scenario…';
+      status.value = 'Running the conformance scenario…';
       report.replaceChildren();
       void (async () => {
         let passed = 0;
@@ -303,21 +347,15 @@ export default {
           item.textContent = `${label}: ${result.passed ? 'pass' : 'fail'} (${ok}/${total})${failed ? ` — ${failed.title}: ${failed.error}` : ''}`;
           report.append(item);
         }
-        status.textContent = `Conformance: ${passed} of ${FRAMEWORKS.length} adapters pass.`;
+        status.value = `Conformance: ${passed} of ${FRAMEWORKS.length} adapters pass.`;
         run.disabled = false;
       })();
     });
+    toolbar.append(run);
 
-    target.append(
-      options,
-      tablist,
-      panels,
-      parity,
-      run,
-      status,
-      report,
-      scratch,
-    );
+    root.append(toolbar, tablist, panels, parity, results, scratch);
+    target.append(root);
+    choose(0, false);
     refresh();
   },
 } satisfies Example;

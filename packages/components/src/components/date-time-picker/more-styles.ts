@@ -1,0 +1,56 @@
+import { css } from 'lit';
+
+export const extraPickerStyles = css`
+  .column button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .months {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--war-spacing-md, 1rem);
+  }
+  .month-title {
+    text-align: center;
+    font-weight: 600;
+  }
+  .ends {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--war-spacing-sm, 0.5rem);
+  }
+  .ends [aria-pressed='true'] {
+    outline: 2px solid currentColor;
+  }
+  [part='popup'][data-modal] {
+    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--war-color-on-surface) 40%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [part='popup'][data-animation] {
+      animation: dtp-fade 150ms ease-out;
+    }
+    [part='popup'][data-animation='scale'] {
+      animation-name: dtp-scale;
+    }
+    [part='popup'][data-animation='slide'] {
+      animation-name: dtp-slide;
+    }
+  }
+  @keyframes dtp-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes dtp-scale {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+  }
+  @keyframes dtp-slide {
+    from {
+      opacity: 0;
+      translate: 0 -8px;
+    }
+  }
+`;

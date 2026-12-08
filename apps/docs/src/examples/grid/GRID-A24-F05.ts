@@ -1,6 +1,6 @@
-import { createNumberFormatting } from '@warlockcode/warui-core';
+import { createGrid, createNumberFormatting } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const fmt = createNumberFormatting({
   locale: 'en-US',
@@ -26,49 +26,7 @@ export default {
     'Format numbers with Intl.NumberFormat using a grid or column locale.',
   expectedBehavior:
     'All number cells are reformatted live. Sorting still orders numerically.',
-  controls: [
-    {
-      name: 'locale',
-      label: 'Locale',
-      type: 'select',
-      default: 'en-US',
-      options: ['en-US', 'de-CH', 'hi-IN', 'fr-FR', 'ar-SA'].map((value) => ({
-        value,
-        label: value,
-      })),
-    },
-    {
-      name: 'minFraction',
-      label: 'Minimum fraction digits',
-      type: 'number',
-      default: 0,
-      min: 0,
-      max: 6,
-    },
-    {
-      name: 'maxFraction',
-      label: 'Maximum fraction digits',
-      type: 'number',
-      default: 2,
-      min: 0,
-      max: 6,
-    },
-    {
-      name: 'notation',
-      label: 'Notation',
-      type: 'select',
-      default: 'standard',
-      options: ['standard', 'compact', 'scientific', 'engineering'].map(
-        (value) => ({ value, label: value }),
-      ),
-    },
-    {
-      name: 'grouping',
-      label: 'Use grouping',
-      type: 'checkbox',
-      default: true,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Function',
@@ -93,56 +51,107 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
-    const min = Number(values.minFraction);
-    const max = Math.max(Number(values.maxFraction), min);
-    const fmt = createNumberFormatting({
-      locale: String(values.locale),
-      columns: [
-        {
-          id: 'quantity',
-          numberFormat: {
-            minimumFractionDigits: min,
-            maximumFractionDigits: max,
-            notation: String(
-              values.notation,
-            ) as Intl.NumberFormatOptions['notation'],
-            useGrouping: values.grouping === true,
+  render(target) {
+    let tag = 'en-US';
+    let min = 0;
+    let max = 2;
+    let notation = 'standard';
+    let grouping = true;
+    const create = () =>
+      createNumberFormatting({
+        locale: tag,
+        columns: [
+          {
+            id: 'quantity',
+            numberFormat: {
+              minimumFractionDigits: min,
+              maximumFractionDigits: Math.max(max, min),
+              notation: notation as Intl.NumberFormatOptions['notation'],
+              useGrouping: grouping,
+            },
           },
-        },
-        { id: 'ratio', numberFormat: { style: 'percent' } },
-        { id: 'population', numberFormat: { notation: 'compact' } },
-        {
-          id: 'distance',
-          numberFormat: { style: 'unit', unit: 'kilometer' },
-        },
-      ],
-    });
+          { id: 'ratio', numberFormat: { style: 'percent' } },
+          { id: 'population', numberFormat: { notation: 'compact' } },
+          {
+            id: 'distance',
+            numberFormat: { style: 'unit', unit: 'kilometer' },
+          },
+        ],
+      });
+    let fmt = create();
+    const data = rows.map((row, i) => ({ ...row, id: i + 1 }));
+    type Row = (typeof data)[number];
     const ids = ['quantity', 'ratio', 'population', 'distance'] as const;
-    let data = [...rows];
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Numbers');
-    const head = table.createTHead().insertRow();
-    for (const id of ids) {
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = id;
-      head.append(th);
-    }
-    const body = table.createTBody();
-    const paint = () => {
-      body.replaceChildren();
-      for (const row of data) {
-        const tr = body.insertRow();
-        for (const id of ids) fmt.renderCell(id, tr.insertCell(), row[id]);
-      }
-    };
-    paint();
-    const sort = action(doc, 'Sort by quantity', () => {
-      data = fmt.sort(rows, (r) => r.quantity);
-      paint();
+    const grid = createGrid<Row>({
+      batching: 'sync',
+      getRowId: (row) => String(row.id),
+      rows: data,
+      columns: ids.map((id) => ({ id, field: id, header: id, width: 180 })),
     });
-    target.append(sort, table);
+    const demo = mountGridDemo<Row>(target, {
+      grid,
+      label: 'Numbers',
+      height: 180,
+      renderCell(host, _row, columnId, value) {
+        fmt.renderCell(columnId, host, value);
+        // The accessible name belongs on the grid cell, not on the inner span.
+        for (const name of ['aria-label', 'aria-description']) {
+          const text = host.getAttribute(name);
+          if (text === null) host.parentElement?.removeAttribute(name);
+          else host.parentElement?.setAttribute(name, text);
+          host.removeAttribute(name);
+        }
+      },
+    });
+    const update = () => {
+      fmt = create();
+      demo.refresh();
+    };
+    demo.select(
+      'Locale',
+      ['en-US', 'de-CH', 'hi-IN', 'fr-FR', 'ar-SA'].map((v) => [v, v] as const),
+      (value) => {
+        tag = value;
+        update();
+      },
+      tag,
+    );
+    const digits = { type: 'number', min: '0', max: '6' };
+    const clamp = (value: string) =>
+      Math.min(6, Math.max(0, Number(value) || 0));
+    demo.input(
+      'Minimum fraction digits',
+      { ...digits, value: '0' },
+      (value) => {
+        min = clamp(value);
+        update();
+      },
+    );
+    demo.input(
+      'Maximum fraction digits',
+      { ...digits, value: '2' },
+      (value) => {
+        max = clamp(value);
+        update();
+      },
+    );
+    demo.select(
+      'Notation',
+      ['standard', 'compact', 'scientific', 'engineering'].map(
+        (v) => [v, v] as const,
+      ),
+      (value) => {
+        notation = value;
+        update();
+      },
+      notation,
+    );
+    demo.toggle('Use grouping', grouping, (on) => {
+      grouping = on;
+      update();
+    });
+    demo.button('Sort by quantity', () => {
+      grid.setRows(fmt.sort(data, (r) => r.quantity));
+    });
   },
 } satisfies Example;

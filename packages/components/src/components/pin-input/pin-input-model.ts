@@ -83,3 +83,42 @@ export function placeChars(
   const rest = current.slice(overwrite ? at + chars.length : at);
   return [...current.slice(0, at), ...chars, ...rest].slice(0, length);
 }
+
+/** Parses 1-based box numbers such as `2,4`; invalid entries are ignored. */
+export function parseIndexes(text: string | undefined): Set<number> {
+  const found = new Set<number>();
+  for (const part of (text ?? '').split(/[\s,]+/)) {
+    const value = Number(part);
+    if (part && Number.isInteger(value) && value > 0) found.add(value);
+  }
+  return found;
+}
+
+/** Next enabled box from `index` moving by `step`; stays put when none exists. */
+export function stepIndex(
+  index: number,
+  step: 1 | -1,
+  reach: number,
+  wrap: boolean,
+  blocked: (box: number) => boolean,
+): number {
+  let next = index;
+  for (let tries = 0; tries <= reach; tries += 1) {
+    next += step;
+    if (next < 0 || next > reach) {
+      if (!wrap) return index;
+      next = next < 0 ? reach : 0;
+    }
+    if (!blocked(next)) return next;
+  }
+  return index;
+}
+
+/** Pushes `value` on a history, dropping the oldest entries beyond `limit`. */
+export function pushHistory(
+  past: readonly string[],
+  value: string,
+  limit: number,
+): string[] {
+  return [...past, value].slice(-Math.max(limit, 1));
+}

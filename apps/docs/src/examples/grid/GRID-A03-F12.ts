@@ -1,5 +1,6 @@
 import { createGrid, createValueGetters } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const vg = createValueGetters({
   context: { tax: 0 },
@@ -62,7 +63,6 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
     const orders: Order[] = [
       { id: 'A', qty: 2, unitPrice: 10, discount: 1 },
       { id: 'B', qty: 1, unitPrice: 5, discount: 0 },
@@ -85,105 +85,56 @@ export default {
         },
       ],
     });
-    const ids = ['id', 'qty', 'unitPrice', 'discount', 'subtotal', 'total'];
-    const labels = [
-      'Order',
-      'Qty',
-      'Unit price',
-      'Discount',
-      'Subtotal',
-      'Total',
-    ];
     const api = createGrid<Order>({
       batching: 'sync',
       rows: orders,
       columns: [
-        { id: 'id', field: 'id' },
-        { id: 'qty', field: 'qty' },
-        { id: 'unitPrice', field: 'unitPrice' },
-        { id: 'discount', field: 'discount' },
-        ...vg.columnDefs(),
+        { id: 'id', field: 'id', header: 'Order', width: 100 },
+        { id: 'qty', field: 'qty', header: 'Qty', width: 90 },
+        { id: 'unitPrice', field: 'unitPrice', header: 'Unit price', width: 120 },
+        { id: 'discount', field: 'discount', header: 'Discount', width: 110 },
+        ...vg.columnDefs().map((def) => ({
+          ...def,
+          header: def.id === 'total' ? 'Total' : 'Subtotal',
+          width: 120,
+        })),
       ],
       getRowId: (r) => r.id,
+      defaultColDef: { sortable: true },
     });
     vg.attach(api);
-
-    const discount = doc.createElement('input');
-    discount.type = 'checkbox';
-    discount.checked = true;
-    const discountLabel = doc.createElement('label');
-    discountLabel.append(discount, ' Include discount');
-    const tax = doc.createElement('input');
-    tax.type = 'number';
-    tax.value = '0';
-    const taxLabel = doc.createElement('label');
-    taxLabel.append('Tax rate (%) ', tax);
-    const sort = doc.createElement('button');
-    sort.type = 'button';
-    sort.textContent = 'Sort by Total';
-    const edit = doc.createElement('button');
-    edit.type = 'button';
-    edit.textContent = 'Edit qty of row 1';
-    const table = doc.createElement('div');
-    table.setAttribute('role', 'grid');
-    table.setAttribute('aria-label', 'Orders');
-
-    function render(): void {
-      const head = doc.createElement('div');
-      head.setAttribute('role', 'row');
-      labels.forEach((label) => {
-        const th = doc.createElement('span');
-        th.setAttribute('role', 'columnheader');
-        th.style.cssText = 'display:inline-block;width:7em';
-        th.textContent = label;
-        head.append(th, ' ');
-      });
-      const lines = api.getVisibleRows().map((row) => {
-        const line = doc.createElement('div');
-        line.setAttribute('role', 'row');
-        for (const id of ids) {
-          const state = vg.getCellState(row, id);
-          const cell = doc.createElement('span');
-          cell.setAttribute('role', 'gridcell');
-          cell.style.cssText = 'display:inline-block;width:7em';
-          cell.textContent =
-            id in row
-              ? String((row as unknown as Record<string, unknown>)[id])
-              : state.text;
-          if (state.invalid) {
-            cell.setAttribute('aria-invalid', 'true');
-            cell.setAttribute('aria-description', state.description);
-          }
-          line.append(cell, ' ');
-        }
-        return line;
-      });
-      table.replaceChildren(head, ...lines);
-    }
-    const recompute = () => {
-      vg.setContext({
-        tax: Number(tax.value) || 0,
-        discount: discount.checked,
-      });
-      vg.refreshCells();
-      render();
-    };
-    discount.addEventListener('change', recompute);
-    tax.addEventListener('change', recompute);
-    sort.addEventListener('click', () => {
-      api.setSort([{ columnId: 'total', direction: 'asc' }]);
-      render();
+    const demo = mountGridDemo(target, {
+      grid: api,
+      label: 'Orders',
+      height: 220,
+      selection: 'none',
     });
-    edit.addEventListener('click', () => {
+    let discount = true;
+    let tax = 0;
+    const recompute = () => {
+      vg.setContext({ tax, discount });
+      vg.refreshCells();
+      demo.refresh();
+    };
+    demo.toggle('Include discount', true, (on) => {
+      discount = on;
+      recompute();
+    });
+    demo.input('Tax rate (%)', { type: 'number', value: '0' }, (value) => {
+      tax = Number(value) || 0;
+      recompute();
+    });
+    demo.button('Sort by Total', () =>
+      api.setSort([{ columnId: 'total', direction: 'asc' }]),
+    );
+    demo.button('Edit qty of row 1', () => {
       const first = api.getState().rows[0];
       if (!first) return;
       api.setRows([
         { ...first, qty: first.qty + 1 },
         ...api.getState().rows.slice(1),
       ]);
-      render();
+      demo.refresh();
     });
-    target.append(discountLabel, taxLabel, sort, edit, table);
-    render();
   },
 } satisfies Example;

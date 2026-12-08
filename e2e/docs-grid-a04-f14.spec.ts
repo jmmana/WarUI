@@ -9,10 +9,11 @@ test('refreshes rows in place and keeps scroll position and focus', async ({
   const status = page.getByRole('status', { name: 'Refresh status' });
   const grid = page.getByRole('grid', { name: 'Products' });
   await expect(status).toHaveText('Up to date');
-  const row = grid.locator('[aria-rowindex="50001"]');
+  const row = grid.locator('[aria-rowindex="50002"]');
   const price = row.getByRole('gridcell').nth(2);
   await expect(price).toHaveText('16');
-  await row.focus();
+  const scrollTop = await grid.evaluate((el) => el.scrollTop);
+  await price.focus();
   const mutate = {
     click: () =>
       page
@@ -32,16 +33,16 @@ test('refreshes rows in place and keeps scroll position and focus', async ({
   await expect(price).toHaveText('16');
   await expect(status).toHaveText('Refreshed (visible)');
   await expect(price).toHaveText('17');
-  await expect(row).toBeFocused();
+  await expect(price).toBeFocused();
 
   await page.getByLabel('Refresh mode').selectOption('purge');
-  await row.focus();
+  await price.focus();
   await mutate.click();
   await refresh.click();
   await expect(status).toHaveText('Refreshed (purge)');
   await expect(price).toHaveText('18');
-  await expect(row).toBeFocused();
-  await expect(grid).toHaveJSProperty('scrollTop', 1200000);
+  await expect(price).toBeFocused();
+  await expect(grid).toHaveJSProperty('scrollTop', scrollTop);
 
   await mutate.click();
   await page
@@ -54,13 +55,13 @@ test('refreshes rows in place and keeps scroll position and focus', async ({
   await page
     .getByLabel('Display while refreshing')
     .selectOption('placeholders');
-  await row.focus();
+  await price.focus();
   await mutate.click();
   await refresh.click();
   await expect(
-    grid.getByRole('gridcell', { name: 'Loading\u2026' }).first(),
+    row.getByRole('gridcell', { name: 'Loading\u2026' }),
   ).toBeVisible();
   await expect(status).toHaveText('Refreshed (visible)');
   await expect(price).toHaveText('20');
-  await expect(row).toBeFocused();
+  await expect(price).toBeFocused();
 });

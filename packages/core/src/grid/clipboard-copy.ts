@@ -1,6 +1,10 @@
 import { GridConfigError, type GridApi } from './create-grid.js';
 import { formatCellText } from './local-data.js';
 import type { CellRange } from './range-selection.js';
+import {
+  protectSpreadsheetValue,
+  type GridFormulaGuardMode,
+} from './spreadsheet-formulas.js';
 
 /** Minimal selection source. Both range selection controllers satisfy it. */
 export interface ClipboardSelectionSource {
@@ -22,6 +26,11 @@ export interface ClipboardConfig<TRow extends object> {
   readonly includeHeaders?: boolean;
   /** Replaces the default typed serializer for a cell. */
   readonly serializeCell?: (context: ClipboardCellContext<TRow>) => string;
+  /**
+   * Same guard as export, applied to both flavors. 'prefix' (default) prefixes a quote to cells
+   * that start with =, +, -, @, tab or carriage return; 'off' disables it. Numbers keep their text.
+   */
+  readonly formulaGuard?: GridFormulaGuardMode;
 }
 
 export interface ClipboardPayload {
@@ -143,6 +152,24 @@ export function createClipboardCopy<TRow extends object>(
   let headers = options.clipboard?.includeHeaders === true;
   const enabled = options.clipboard?.enabled !== false;
   const write = options.writeClipboard ?? defaultWrite;
+  const guardMode = options.clipboard?.formulaGuard ?? 'prefix';
+  if (!['prefix', 'off'].includes(guardMode))
+    throw new GridConfigError(
+      'clipboard.formulaGuard',
+      'expected "prefix" or "off"',
+    );
+  const guardCell = (text: string, value: unknown): string => {
+    // typed numbers, booleans and dates are data, not formulas
+    if (
+      guardMode === 'off' ||
+      typeof value === 'number' ||
+      typeof value === 'boolean' ||
+      value instanceof Date
+    )
+      return text;
+    const out = protectSpreadsheetValue(text, { formulaGuard: 'prefix' });
+    return typeof out === 'string' ? out : text;
+  };
 
   const result = (
     ok: boolean,
@@ -198,24 +225,25 @@ export function createClipboardCopy<TRow extends object>(
         }
         const value = api.getCellValue(row, column.id);
         const custom = options.clipboard?.serializeCell;
-        if (custom)
-          line.push(
-            custom({
+        const text = custom
+          ? custom({
               value,
               row,
               columnId: column.id,
               rowIndex: i,
               columnIndex: j,
-            }),
-          );
-        else if (mode === 'formatted' && options.formatCell)
-          line.push(options.formatCell(row, column.id));
-        else line.push(serializeRawValue(value));
+            })
+          : mode === 'formatted' && options.formatCell
+            ? options.formatCell(row, column.id)
+            : serializeRawValue(value);
+        line.push(guardCell(text, value));
       }
       grid.push(line);
     }
     const head = headers
-      ? columns.slice(c0, c1 + 1).map((c) => c.header ?? c.id)
+      ? columns
+          .slice(c0, c1 + 1)
+          .map((c) => guardCell(c.header ?? c.id, c.header ?? c.id))
       : undefined;
     const tsvRows = [...(head ? [head] : []), ...grid];
     const plain = tsvRows.map((r) => r.map(quoteTsv).join('\t')).join('\n');

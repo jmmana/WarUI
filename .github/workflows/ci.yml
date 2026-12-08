@@ -72,6 +72,14 @@ jobs:
       - name: README progress table (warning only)
         continue-on-error: true
         run: pnpm run progress:check
+      - name: Generated wrappers are up to date
+        run: |
+          pnpm run generate
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "Generated wrappers are stale: run 'pnpm generate' and commit the result."
+            exit 1
+          fi
       - name: Typecheck
         run: pnpm run typecheck
       - name: Unit tests

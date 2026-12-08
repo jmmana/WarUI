@@ -28,6 +28,8 @@ export interface OverlayOptions {
   dismissPointer?: boolean;
   dismissFocus?: boolean;
   focusItems?: () => readonly HTMLElement[];
+  /** CSS selector of outside elements that must not dismiss the overlay. */
+  ignore?: string | undefined;
 }
 
 interface OpenLayer {
@@ -247,8 +249,22 @@ export class OverlayController implements ReactiveController {
     return (
       layer !== undefined &&
       !path.includes(layer.panel) &&
-      !path.includes(layer.anchor)
+      !path.includes(layer.anchor) &&
+      !this.ignored(path)
     );
+  }
+
+  private ignored(path: EventTarget[]): boolean {
+    const selector = this.options.ignore;
+    return (
+      !!selector &&
+      path.some((node) => node instanceof Element && node.matches(selector))
+    );
+  }
+
+  /** Recomputes the position of an open overlay. */
+  update(): void {
+    this.updatePosition();
   }
 
   private readonly updatePosition = (): void => {

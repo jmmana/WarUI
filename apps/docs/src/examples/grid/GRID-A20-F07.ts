@@ -1,14 +1,7 @@
 import { createGrid, type JsonDialect } from '@warlockcode/warui-core';
-import type { Control, Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
-const select = (name: string, label: string, keys: string[]): Control => ({
-  name,
-  label,
-  type: 'select',
-  default: keys[0] ?? '',
-  options: keys.map((value) => ({ value, label: value })),
-});
 const source = `grid.exportData({ format: 'json', json: { shape: 'objects', includeSchema: true } });`;
 
 export default {
@@ -18,18 +11,7 @@ export default {
     'Choose the JSON row shape, key names, date format, and schema metadata.',
   expectedBehavior:
     'Objects and arrays preserve numeric, boolean, and null values.',
-  controls: [
-    select('shape', 'Row shape', ['objects', 'arrays']),
-    {
-      name: 'schema',
-      label: 'Include schema',
-      type: 'checkbox',
-      default: false,
-    },
-    select('key', 'Key by', ['field', 'header']),
-    select('indent', 'Indent', ['2', '0', '4']),
-    select('date', 'Date format', ['iso', 'epoch']),
-  ],
+  controls: [],
   api: [{ kind: 'Property', name: 'json', type: 'JsonDialect' }],
   sources: {
     html: source,
@@ -38,13 +20,13 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
-    const doc = target.ownerDocument;
+  render(target) {
     const grid = createGrid({
+      batching: 'sync',
       rows: [
         { id: 10, name: 'Ada', paid: true, date: new Date(0), notes: null },
       ],
-      getRowId: ({ id }) => id,
+      getRowId: ({ id }) => String(id),
       columns: [
         { id: 'id', field: 'id', header: 'Order' },
         { id: 'name', field: 'name', header: 'Customer' },
@@ -53,28 +35,66 @@ export default {
         { id: 'notes', field: 'notes', header: 'Notes' },
       ],
     });
-    const json: JsonDialect = {
-      shape: values.shape === 'arrays' ? 'arrays' : 'objects',
-      includeSchema: values.schema === true,
-      keyField: values.key === 'header' ? 'header' : 'field',
-      dateFormat: values.date === 'epoch' ? 'epoch' : 'iso',
-      indent: values.indent === '0' ? 0 : values.indent === '4' ? 4 : 2,
-    };
-    const preview = doc.createElement('pre');
-    preview.setAttribute('aria-label', 'JSON preview');
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Orders',
+      editable: [],
+      selection: 'single',
+      height: 160,
+    });
+    const preview = demo.code('Preview');
     preview.setAttribute('role', 'region');
-    preview.tabIndex = 0;
-    preview.textContent = grid.exportData({
-      format: 'json',
-      json,
-      download: false,
-    }).text;
-    target.append(
-      preview,
-      action(doc, 'Export JSON', () => {
-        grid.exportData({ format: 'json', json });
-      }),
+    preview.setAttribute('aria-label', 'JSON preview');
+    const state = {
+      shape: 'objects',
+      schema: false,
+      key: 'field',
+      indent: '2',
+      date: 'iso',
+    };
+    const dialect = (): JsonDialect => ({
+      shape: state.shape === 'arrays' ? 'arrays' : 'objects',
+      includeSchema: state.schema,
+      keyField: state.key === 'header' ? 'header' : 'field',
+      dateFormat: state.date === 'epoch' ? 'epoch' : 'iso',
+      indent: state.indent === '0' ? 0 : state.indent === '4' ? 4 : 2,
+    });
+    const update = () => {
+      preview.textContent = grid.exportData({
+        format: 'json',
+        json: dialect(),
+        download: false,
+      }).text;
+    };
+    const choose = (
+      label: string,
+      key: 'shape' | 'key' | 'indent' | 'date',
+      keys: string[],
+    ) =>
+      demo.select(
+        label,
+        keys.map((value) => [value, value] as const),
+        (value) => {
+          state[key] = value;
+          update();
+        },
+        keys[0],
+      );
+    choose('Row shape', 'shape', ['objects', 'arrays']);
+    demo.toggle('Include schema', false, (on) => {
+      state.schema = on;
+      update();
+    });
+    choose('Key by', 'key', ['field', 'header']);
+    choose('Indent', 'indent', ['2', '0', '4']);
+    choose('Date format', 'date', ['iso', 'epoch']);
+    demo.button(
+      'Export JSON',
+      () => {
+        grid.exportData({ format: 'json', json: dialect() });
+      },
+      { primary: true },
     );
-    return () => grid.dispose();
+    update();
   },
 } satisfies Example;

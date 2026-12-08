@@ -7,7 +7,7 @@ name: Branch hygiene
 #   - its name carries the number of a PR that is already merged or closed (e.g. *-1598-rebase-tree-v3), or
 #   - everything it changes is already on develop (same file contents), or
 #   - it has had no commits for STALE_HOURS.
-# main, develop and protected branches are never touched.
+# main, develop, badges (README images, see showcase.yml) and protected branches are never touched.
 
 on:
   schedule:
@@ -76,7 +76,7 @@ jobs:
           deleted = kept = 0
           for b in branches:
               name = b["name"]
-              if name in ("main", "develop") or b["protected"] or name in open_heads:
+              if name in ("main", "develop", "badges") or b["protected"] or name in open_heads:
                   kept += 1
                   continue
               committed = datetime.datetime.fromisoformat(sh("git", "log", "-1", "--format=%cI", f"origin/{name}").strip() or now.isoformat())

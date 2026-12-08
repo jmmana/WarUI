@@ -1,0 +1,295 @@
+import { type PropertyValues } from 'lit';
+import { defineWarElement } from '../../base/registration.js';
+import { type WarSelectLoader } from './select-loader.js';
+import { same, type WarSelectAccessor } from './select-model.js';
+import {
+  type WarSelectMessageOverrides,
+  type WarSelectMessages,
+} from './select-messages.js';
+import {} from './select-multi.js';
+import { type WarSelectFilter } from './select-search.js';
+import { reveal as revealRow } from './select-virtual.js';
+
+import {
+  type WarSelectChangeDetail,
+  type WarSelectCloseDetail,
+  type WarSelectOptionState,
+  type WarSelectValidator,
+} from './select-types.js';
+import { SelectApi } from './select-api.js';
+
+export type {
+  WarSelectAccessor,
+  WarSelectFilter,
+  WarSelectLoader,
+  WarSelectMessageOverrides,
+  WarSelectMessages,
+};
+
+export type {
+  WarSelectChangeDetail,
+  WarSelectCloseDetail,
+  WarSelectOptionState,
+  WarSelectValidator,
+};
+
+/**
+ * Single or multiple dropdown select with tags, creatable options, virtual scrolling, search, async loading, validation, native form participation and full keyboard support.
+ *
+ * `options` accepts strings, numbers, objects, or groups shaped `{ label, options }`.
+ * Like a native select, `value` always holds the current selection and `default-value` sets the initial one
+ * (the React adapter keeps a controlled `value` until the app changes it). `null` means no selection unless an option has that value.
+ *
+ * @tag war-select
+ * @slot prefix - Content before the selected value.
+ * @slot suffix - Content or actions after the trigger.
+ * @slot header - Content above the list.
+ * @slot footer - Content below the list.
+ * @fires {CustomEvent<{ value: unknown, option: unknown }>} war-before-remove - Cancelable, before a tag is removed.
+ * @fires {CustomEvent<{ text: string }>} war-before-create - Cancelable, before an option is created.
+ * @fires {CustomEvent<{ value: unknown, option: unknown }>} war-create - An option was created.
+ * @fires {CustomEvent<{ value: unknown, option: unknown, method: string }>} war-remove - A value was removed from a multiple selection.
+ * @fires {CustomEvent<{ relatedTarget: EventTarget | null }>} war-focus - Focus entered the control.
+ * @fires {CustomEvent<{ relatedTarget: EventTarget | null }>} war-blur - Focus left the control.
+ * @fires {CustomEvent<{ page: number }>} war-scroll-end - The list was scrolled near its end.
+ * @fires {CustomEvent<{ value: unknown }>} war-highlight-change - Another option became active.
+ * @fires {CustomEvent<void>} war-ready - The first render and load finished.
+ * @fires {CustomEvent<void>} war-destroy - The element was removed.
+ * @fires {CustomEvent<{ value: unknown, reason: string }>} war-selection-rejected - A choice was refused.
+ * @fires {CustomEvent<{ value: unknown, replaced: unknown[] }>} war-selection-replaced - A choice removed others.
+ * @fires {CustomEvent<{ value: unknown }>} war-option-state-change - An option state changed from code.
+ * @fires {CustomEvent<{ parent: unknown, count: number }>} war-dependency-change - A dependent select was filled again.
+ * @fires {CustomEvent<{ count: number }>} war-availability-resolved - `resolveAvailability` answered.
+ * @fires {CustomEvent<{ values: unknown[] }>} war-recent-change - The recent choices changed.
+ * @fires {CustomEvent<{ values: unknown[] }>} war-pin-change - The pinned options changed.
+ * @fires {CustomEvent<{ id: string }>} war-sort-change - Another sort was chosen.
+ * @fires {CustomEvent<{ value: unknown, from: number, to: number }>} war-reorder - A chosen value was moved.
+ * @csspart reason - Why an option is disabled.
+ * @csspart pin - Pin toggle of an option.
+ * @csspart sort-menu - Sort switcher.
+ * @csspart unavailable - Show-unavailable toggle.
+ * @csspart inspector - Availability trace.
+ * @csspart tags - Chips of a multiple selection.
+ * @csspart tag - One chip.
+ * @csspart tag-remove - Remove button of a chip.
+ * @csspart more - The `+N` button.
+ * @csspart select-all - Tri-state select-all checkbox.
+ * @csspart notice - Limit and creation messages.
+ * @csspart description - Secondary text of an option.
+ * @csspart icon - Icon of an option.
+ * @csspart badge - Badge of an option.
+ * @csspart footer - Done and cancel buttons.
+ * @fires {CustomEvent<WarSelectChangeDetail>} war-change - The value changed through the user, `clear()`, `setValue()` or reset.
+ * @fires {CustomEvent<WarSelectChangeDetail>} war-before-change - Cancelable, before the value changes.
+ * @fires {CustomEvent<void>} war-before-open - Cancelable, before the list opens.
+ * @fires {CustomEvent<void>} war-open - The list opened.
+ * @fires {CustomEvent<WarSelectCloseDetail>} war-before-close - Cancelable, before the list closes.
+ * @fires {CustomEvent<WarSelectCloseDetail>} war-close - The list closed.
+ * @fires {CustomEvent<{ query: string }>} war-search - The search query changed.
+ * @fires {CustomEvent<{ query: string, count: number }>} war-load - The loader resolved.
+ * @fires {CustomEvent<{ query: string, error: unknown }>} war-load-error - The loader failed.
+ * @csspart label - Visible label.
+ * @csspart trigger - The combobox button.
+ * @csspart value - Text of the selected option.
+ * @csspart placeholder - Text shown while nothing is selected.
+ * @csspart clear - Button that clears the selection.
+ * @csspart panel - The popup.
+ * @csspart search - Search field inside the popup.
+ * @csspart listbox - The option list.
+ * @csspart group-label - Heading of a group.
+ * @csspart option - One option.
+ * @csspart message - Loading, empty and error text.
+ * @csspart retry - Button that repeats a failed load.
+ * @csspart hint - Helper text.
+ * @csspart error - Error message.
+ */
+export class WarSelect extends SelectApi {
+  /** Applies a pending multiple selection and closes. */
+  done(): void {
+    const draft = this.draft;
+    this.draft = undefined;
+    this.hide('select');
+    if (draft) this.setList(draft, 'select', 'pointer');
+    this.focusTrigger();
+  }
+
+  /** Drops a pending multiple selection and closes. */
+  cancel(): void {
+    this.draft = undefined;
+    this.hide('escape');
+    this.focusTrigger();
+  }
+
+  /** Changes the value and reports it with reason `api`. */
+  setValue(value: unknown): void {
+    if (!this.isSame(value, this.getValue()))
+      this.commit(value, 'api', 'programmatic');
+  }
+
+  /** Restores the default value and the pristine validation state. */
+  reset(): void {
+    this.formResetCallback();
+  }
+
+  /** Whether the value differs from the default one. */
+  get dirty(): boolean {
+    return !this.isSame(this.getValue(), this.initial);
+  }
+
+  /** Whether focus has entered and left the control. */
+  get touched(): boolean {
+    return this.touchedState;
+  }
+
+  /** The option object of the current value, or `null`. */
+  get selectedOption(): unknown {
+    return this.selected?.option ?? null;
+  }
+
+  get form(): HTMLFormElement | null {
+    return this.internals?.form ?? null;
+  }
+
+  get validity(): ValidityState | undefined {
+    return this.internals?.validity;
+  }
+
+  get validationMessage(): string {
+    return this.internals?.validationMessage ?? '';
+  }
+
+  checkValidity(): boolean {
+    this.syncForm();
+    return this.internals?.checkValidity?.() ?? !this.problem;
+  }
+
+  reportValidity(): boolean {
+    this.syncForm();
+    return this.internals?.reportValidity?.() ?? !this.problem;
+  }
+
+  /** Closes the list unless vetoed. */
+  hide(reason: WarSelectCloseDetail['reason'] = 'api'): void {
+    if (!this.shown) return;
+    const allowed = this.emit(
+      'before-close',
+      { reason },
+      { cancelable: reason !== 'locked' },
+    );
+    if (!allowed) return;
+    this.open = false;
+    this.takeQuery(reason);
+    this.apply(false);
+    this.emit('close', { reason });
+  }
+
+  toggle(): void {
+    if (this.shown) this.hide();
+    else this.show();
+  }
+
+  /** Sets the search query, opening the list. */
+  search(query: string): void {
+    this.show();
+    this.setQuery(query);
+  }
+
+  /** Drops cached results and loads again. */
+  reload(): void {
+    this.requests.clear();
+    this.load(this.appliedQuery);
+  }
+
+  formResetCallback(): void {
+    const next = this.initial;
+    if (!this.isSame(next, this.getValue()))
+      this.commit(next, 'reset', 'programmatic');
+    this.reveal = false;
+    this.touchedState = false;
+  }
+
+  formDisabledCallback(disabled: boolean): void {
+    this.formDisabled = disabled;
+  }
+
+  formStateRestoreCallback(state: unknown): void {
+    this.value =
+      this.items.find((item) => this.formText(item.value) === state)?.value ??
+      state;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    const saved = this.storage?.get();
+    if (saved) this.recentValues = saved;
+    this.disposables.add(() => {
+      clearTimeout(this.typedTimer);
+      clearTimeout(this.searchTimer);
+      this.requests.cancel();
+      this.unlisten();
+      this.shown = false;
+      this.open = false;
+    });
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (!this.hasUpdated && this.value === undefined) this.value = this.initial;
+    if (changed.has('loader') && this.hasUpdated) {
+      this.requests.clear();
+      this.loaded = undefined;
+      this.pending = false;
+      if (this.shown) this.load(this.appliedQuery);
+    }
+    this.computeView();
+    this.toggleAttribute('virtual-active', this.virtualised);
+    if (this.locked) {
+      this.hide('locked');
+      this.open = false;
+    } else if (this.open !== this.shown) this.apply(this.open);
+    this.resolveMissing();
+    this.settleSelection();
+  }
+
+  protected resolveMissing(): void {
+    const value = this.getValue();
+    if (!this.resolveValue || this.empty || this.selected) return;
+    if (same(this.resolving, value)) return;
+    this.resolving = value;
+    void this.resolveValue(value).then(
+      (option) => (this.resolved = option),
+      () => undefined,
+    );
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    this.syncForm();
+    if (!this.shown) return;
+    this.place();
+    const panel = this.renderRoot.querySelector('[part=panel]');
+    if (!this.observer && panel && typeof ResizeObserver === 'function') {
+      this.observer = new ResizeObserver(() => this.place());
+      this.observer.observe(this);
+    }
+    if (this.active < 0) return;
+    if (!this.virtualised) {
+      this.renderRoot
+        .querySelector(`#${this.uid}-option-${this.active}`)
+        ?.scrollIntoView?.({ block: 'nearest' });
+    } else if (changed.has('active')) {
+      const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+      const next = revealRow(
+        this.active,
+        this.scrolled,
+        this.listHeight,
+        this.rowHeight,
+      );
+      if (!list || next === this.scrolled) return;
+      list.scrollTop = next;
+      this.scrolled = next;
+    }
+  }
+}
+
+defineWarElement('select', WarSelect);

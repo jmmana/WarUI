@@ -1,7 +1,7 @@
 name: Docs portal
 
 # Builds apps/docs and deploys it to Cloudflare Pages (project `warui-docs`).
-# main    -> production at https://ui.warlockcode.com (also served on warui.warlockcode.com)
+# main    -> production at https://warui.warlockcode.com
 # develop -> staging at https://develop.warui-docs.pages.dev
 # schedule (daily) -> rebuilds main and redeploys production so download counts refresh.
 # pull requests -> a preview deployment; its URL is posted as a PR comment.
@@ -51,7 +51,7 @@ jobs:
       - run: pnpm run build
         env:
           DOCS_BASE: /
-          DOCS_SITE: https://ui.warlockcode.com
+          DOCS_SITE: https://warui.warlockcode.com
       - name: Deploy to Cloudflare Pages
         id: deploy
         if: env.CLOUDFLARE_API_TOKEN != ''
@@ -72,4 +72,4 @@ jobs:
           URL: ${{ steps.deploy.outputs.url }}
         run: |
           gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --edit-last --create-if-none \
-            --body "Docs preview for this PR: $URL (staging: https://develop.warui-docs.pages.dev, production: https://ui.warlockcode.com)"
+            --body "Docs preview for this PR: $URL (staging: https://develop.warui-docs.pages.dev, production: https://warui.warlockcode.com)"

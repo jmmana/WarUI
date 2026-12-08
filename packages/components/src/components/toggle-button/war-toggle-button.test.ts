@@ -480,3 +480,170 @@ test('normalises invalid tone, appearance, size and shape', async () => {
   expect(el.tone).toBe('danger');
   expect(el.shape).toBe('pill');
 });
+
+test('A02 labels, icons, badge, loading, indicator, fallback', async () => {
+  const el = await add((e) => {
+    e.setAttribute('unpressed-label', 'Follow');
+    e.setAttribute('pressed-label', 'Following');
+    e.setAttribute('unpressed-icon', 'a');
+    e.setAttribute('pressed-icon', 'b');
+    e.setAttribute('badge', '4');
+    e.setAttribute('indicator', 'check');
+    e.setAttribute('shortcut', 'Ctrl+B');
+  });
+  const root = el.shadowRoot!;
+  expect(base(el).getAttribute('aria-label')).toBe('Follow');
+  expect(root.querySelector('[part=icon]')?.textContent).toBe('a');
+  expect(root.querySelector('[part=badge]')?.textContent).toBe('4');
+  expect(base(el).getAttribute('aria-keyshortcuts')).toBe('Ctrl+B');
+  pointer(el);
+  await el.updateComplete;
+  expect(base(el).getAttribute('aria-label')).toBe('Following');
+  expect(root.querySelector('[part=icon]')?.textContent).toBe('b');
+  expect(root.querySelector('[part=indicator]')).not.toBeNull();
+  el.setAttribute('loading', '');
+  await el.updateComplete;
+  pointer(el);
+  expect(el.pressed).toBe(true);
+  expect(root.querySelector('[part=spinner]')).not.toBeNull();
+});
+
+test('A02 slot text becomes the accessible name', async () => {
+  const el = await add();
+  await new Promise((r) => setTimeout(r, 0));
+  await el.updateComplete;
+  expect(base(el).getAttribute('aria-label')).toBe('Pin');
+});
+
+const nativeButton = (el: WarToggleButton): HTMLButtonElement =>
+  el.shadowRoot!.querySelector('button')!;
+
+test('TOGG-A04-F01/F02/F12 hover styling exists and animation can be switched off', async () => {
+  const el = await add();
+  expect(nativeButton(el).getAttribute('style')).toContain('--_td:150ms');
+  el.setAttribute('animated', 'false');
+  await el.updateComplete;
+  expect(nativeButton(el).getAttribute('style')).toContain('--_td:0ms');
+  el.setAttribute('animated', '');
+  el.setAttribute('transition-duration', '300');
+  await el.updateComplete;
+  expect(nativeButton(el).getAttribute('style')).toContain('--_td:300ms');
+});
+
+test('TOGG-A04-F03 focus() and blur() reach the inner button', async () => {
+  const el = await add();
+  el.focus();
+  expect(el.shadowRoot!.activeElement).toBe(nativeButton(el));
+  el.blur();
+  expect(el.shadowRoot!.activeElement).toBeNull();
+});
+
+test('TOGG-A04-F04 auto-repeat keys never toggle twice', async () => {
+  const el = await add();
+  const repeat = new KeyboardEvent('keydown', {
+    key: 'Enter',
+    repeat: true,
+    cancelable: true,
+    bubbles: true,
+  });
+  nativeButton(el).dispatchEvent(repeat);
+  expect(repeat.defaultPrevented).toBe(true);
+  const first = new KeyboardEvent('keydown', {
+    key: ' ',
+    cancelable: true,
+    bubbles: true,
+  });
+  nativeButton(el).dispatchEvent(first);
+  expect(first.defaultPrevented).toBe(false);
+});
+
+test('TOGG-A04-F05 focus stays on the button when props change', async () => {
+  const el = await add();
+  el.focus();
+  el.setAttribute('size', 'lg');
+  el.setAttribute('label', 'Renamed');
+  el.setAttribute('badge', '3');
+  await el.updateComplete;
+  expect(el.shadowRoot!.activeElement).toBe(nativeButton(el));
+});
+
+test('TOGG-A04-F06 pointer type is reported and touch taps toggle once', async () => {
+  const el = await add();
+  const seen: (string | undefined)[] = [];
+  el.addEventListener('war-change', (e) => {
+    seen.push((e as CustomEvent<{ pointerType?: string }>).detail.pointerType);
+  });
+  const down = new Event('pointerdown', { bubbles: true });
+  Object.defineProperty(down, 'pointerType', { value: 'touch' });
+  nativeButton(el).dispatchEvent(down);
+  nativeButton(el).dispatchEvent(
+    new MouseEvent('click', { bubbles: true, detail: 1 }),
+  );
+  expect(seen).toEqual(['touch']);
+  expect(el.pressed).toBe(true);
+});
+
+test('TOGG-A04-F07 ignore-modifiers skips ctrl/meta/alt clicks', async () => {
+  const el = await add((e) => e.setAttribute('ignore-modifiers', ''));
+  nativeButton(el).dispatchEvent(
+    new MouseEvent('click', { bubbles: true, ctrlKey: true, detail: 1 }),
+  );
+  expect(el.pressed).toBe(false);
+  nativeButton(el).dispatchEvent(
+    new MouseEvent('click', { bubbles: true, detail: 1 }),
+  );
+  expect(el.pressed).toBe(true);
+});
+
+test('TOGG-A04-F08 aria-pressed and data-pressed stay in sync', async () => {
+  const el = await add();
+  for (const next of [true, false, true]) {
+    el.setPressed(next);
+    await el.updateComplete;
+    expect(nativeButton(el).getAttribute('aria-pressed')).toBe(String(next));
+    expect(nativeButton(el).getAttribute('data-pressed')).toBe(String(next));
+  }
+});
+
+test('TOGG-A04-F09 density reflects for compact and spacious toolbars', async () => {
+  const el = await add((e) => e.setAttribute('density', 'compact'));
+  expect(el.getAttribute('density')).toBe('compact');
+});
+
+test('TOGG-A04-F10 rapid clicks emit ordered alternating changes', async () => {
+  const el = await add();
+  const seen: boolean[] = [];
+  el.addEventListener('war-change', (e) => {
+    seen.push((e as CustomEvent<{ pressed: boolean }>).detail.pressed);
+  });
+  for (let i = 0; i < 9; i++)
+    nativeButton(el).dispatchEvent(
+      new MouseEvent('click', { bubbles: true, detail: 1 }),
+    );
+  expect(seen).toEqual([
+    true,
+    false,
+    true,
+    false,
+    true,
+    false,
+    true,
+    false,
+    true,
+  ]);
+  expect(el.pressed).toBe(true);
+});
+
+test('TOGG-A04-F11 Escape never toggles and is not swallowed', async () => {
+  const el = await add();
+  el.setPressed(true);
+  const esc = new KeyboardEvent('keydown', {
+    key: 'Escape',
+    cancelable: true,
+    bubbles: true,
+    composed: true,
+  });
+  nativeButton(el).dispatchEvent(esc);
+  expect(esc.defaultPrevented).toBe(false);
+  expect(el.pressed).toBe(true);
+});

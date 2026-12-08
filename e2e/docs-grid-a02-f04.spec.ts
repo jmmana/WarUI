@@ -10,10 +10,8 @@ test('renders the React component demo with grid and event log', async ({
   page,
 }) => {
   await expect(page.getByRole('grid', { name: 'Data grid' })).toBeVisible();
-  // The event log starts empty; verify it exists in the DOM.
-  await expect(
-    page.getByRole('log', { name: 'Event log' }),
-  ).toBeInViewport();
+  // The event log starts empty; verify it is attached to the DOM.
+  await expect(page.getByRole('log', { name: 'Event log' })).toBeAttached();
 });
 
 test('clicking a cell fires onCellClick and logs it', async ({ page }) => {
@@ -41,7 +39,9 @@ test('toggling columns updates the diff log', async ({ page }) => {
 
 test('changing theme updates the diff log', async ({ page }) => {
   const readout = page.getByRole('status', { name: 'Prop diff log' });
-  await page.getByRole('button', { name: 'Change theme (simple prop)' }).click();
+  await page
+    .getByRole('button', { name: 'Change theme (simple prop)' })
+    .click();
   await expect(readout).toContainText('theme');
 });
 

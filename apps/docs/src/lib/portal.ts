@@ -1,6 +1,7 @@
 import catalogData from '../data/catalog.json';
 import wargridData from '../data/wargrid.json';
 import { examples } from './examples.js';
+import { progressByName } from './progress.js';
 
 export const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 export const href = (path: string): string => `${base}${path}`;
@@ -46,17 +47,17 @@ export const specs = wargridData.features as Spec[];
 export const specById = new Map(specs.map((spec) => [spec.id, spec]));
 export const areaByCode = new Map(areas.map((area) => [area.code, area]));
 
-/** Example folders whose name differs from the catalog name. */
+/** Example folders whose name is not the kebab case of the catalog name. */
 const FOLDER: Record<string, string> = {
   WarGrid: 'grid',
-  WarButton: 'button',
-  WarCollapse: 'collapse',
-  WarEmptyState: 'empty-state',
-  WarCalendar: 'calendar',
   WarDockManager: 'dock',
 };
 export const slugOf = (name: string): string =>
-  FOLDER[name] ?? name.replace(/^War/, '').toLowerCase();
+  FOLDER[name] ??
+  name
+    .replace(/^War/, '')
+    .replace(/(?<=[a-z0-9])(?=[A-Z])/g, '-')
+    .toLowerCase();
 export const componentBySlug = new Map(
   components.map((component) => [slugOf(component.name), component]),
 );
@@ -75,9 +76,8 @@ export const featureStatus = (id: string): Status =>
   shippedGrid.has(id) ? 'shipped' : 'planned';
 
 export function componentStatus(name: string): Status {
-  const count = examplesByComponent.get(slugOf(name))?.length ?? 0;
-  if (!count) return 'planned';
-  return name === 'WarButton' ? 'available' : 'progress';
+  // Same numbers as the README table (scripts/progress.mjs): see lib/progress.ts.
+  return progressByName.get(name)?.status ?? 'planned';
 }
 
 export const STATUS_LABEL: Record<Status, string> = {
@@ -89,12 +89,16 @@ export const STATUS_LABEL: Record<Status, string> = {
 
 export function areaStats(code: string): { total: number; done: number } {
   const list = specs.filter((spec) => spec.area === code);
-  return { total: list.length, done: list.filter((spec) => shippedGrid.has(spec.id)).length };
+  return {
+    total: list.length,
+    done: list.filter((spec) => shippedGrid.has(spec.id)).length,
+  };
 }
 
 export const featurePath = (component: string, id: string): string =>
   href(`/components/${component}/${id}/`);
-export const componentPath = (slug: string): string => href(`/components/${slug}/`);
+export const componentPath = (slug: string): string =>
+  href(`/components/${slug}/`);
 
 export const gridTotals = {
   total: specs.length,

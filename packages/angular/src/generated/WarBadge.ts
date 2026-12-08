@@ -324,42 +324,39 @@ export class WarBadge {
       }[]
     | undefined
   >();
-  readonly localeChange =
-    output<
-      CustomEvent<{
-        locale: string;
-        previous: string;
-        direction: 'ltr' | 'rtl';
-      }>
-    >();
+  readonly localeChange = output<
+    CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>
+  >();
   readonly error = output<CustomEvent<{ error: unknown }>>();
   readonly click = output<CustomEvent<{ type: 'link' | 'button' }>>();
-  readonly change =
-    output<
-      CustomEvent<{
-        value: number;
-        previous: number;
-        reason:
-          | 'increment'
-          | 'decrement'
-          | 'reset'
-          | 'clear'
-          | 'aggregate'
-          | 'restore'
-          | 'display';
-        count?: number | undefined;
-        display?: string;
-        full?: string;
-      }>
-    >();
+  readonly change = output<
+    CustomEvent<{
+      value: number;
+      previous: number;
+      reason:
+        | 'increment'
+        | 'decrement'
+        | 'reset'
+        | 'clear'
+        | 'aggregate'
+        | 'restore'
+        | 'display';
+      count?: number | undefined;
+      display?: string;
+      full?: string;
+    }>
+  >();
   readonly dismiss = output<CustomEvent<{ value: number | null }>>();
-  readonly interaction =
-    output<
-      CustomEvent<{
-        action: 'click' | 'dismiss' | 'restore' | 'clear' | 'tooltip';
-        value: number | null;
-      }>
-    >();
+  readonly interaction = output<
+    CustomEvent<{
+      action: 'click' | 'dismiss' | 'restore' | 'clear' | 'tooltip';
+      value: number | null;
+    }>
+  >();
   readonly announceEvent = output<CustomEvent<unknown>>();
   readonly keyAction = output<CustomEvent<unknown>>();
 

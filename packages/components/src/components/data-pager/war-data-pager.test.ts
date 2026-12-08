@@ -3,6 +3,10 @@ import { WarDataPager, type WarPageChange } from './war-data-pager.js';
 import {
   pageCountOf,
   pageKeepingItem,
+  PageCache,
+  pageTokens,
+  visibleRows,
+  parseShortcuts,
   parseSizes,
   sizeOptions,
   totalOf,
@@ -525,4 +529,454 @@ test('DATAP-A01 helpers: totals, counts and size lists', () => {
   expect(pageCountOf(1, 10)).toBe(1);
   expect(parseSizes(' 5 , all, 5, nope ')).toEqual([5, 0]);
   expect(sizeOptions([], 7)).toEqual([7, 10, 25, 50, 0]);
+});
+
+// A02
+const parts = (el: WarDataPager, part: string) => [
+  ...root(el).querySelectorAll<HTMLButtonElement>(`button[part~="${part}"]`),
+];
+
+test('DATAP-A02-F01 edge buttons are disabled at the ends and navigate', async () => {
+  const el = await make({ total: '95', 'show-edges': '' });
+  expect(button(el, 'first').disabled).toBe(true);
+  button(el, 'last').click();
+  expect(el.state.page).toBe(10);
+  expect(button(el, 'last').disabled).toBe(false);
+  await el.updateComplete;
+  expect(button(el, 'last').disabled).toBe(true);
+  button(el, 'first').click();
+  expect(el.state.page).toBe(1);
+});
+
+test('DATAP-A02-F02 numbered buttons mark the current page', async () => {
+  const el = await make({ total: '50', numbered: '' });
+  expect(parts(el, 'page').length).toBe(5);
+  expect(parts(el, 'current')[0]!.textContent.trim()).toBe('1');
+  parts(el, 'page')[2]!.click();
+  expect(el.state.page).toBe(3);
+});
+
+test('DATAP-A02-F02 pageTokens handles tiny and zero counts', () => {
+  expect(pageTokens(0, 0, 1, 1)).toEqual([]);
+  expect(pageTokens(0, 1, 1, 1)).toEqual([0]);
+  expect(pageTokens(1, 3, 1, 1)).toEqual([0, 1, 2]);
+});
+
+test('DATAP-A02-F03 ellipsis hides distant pages and jumps a block', async () => {
+  expect(pageTokens(10, 30, 1, 1)).toEqual([
+    0,
+    'start-gap',
+    9,
+    10,
+    11,
+    'end-gap',
+    29,
+  ]);
+  expect(pageTokens(0, 30, 1, 1)).toEqual([0, 1, 2, 3, 4, 'end-gap', 29]);
+  const el = await make({ total: '300', page: '15', numbered: '' });
+  parts(el, 'gap')[1]!.click();
+  expect(el.state.page).toBe(18);
+  const none = await make({
+    total: '300',
+    numbered: '',
+    'boundary-count': '0',
+  });
+  expect(parts(none, 'page').length).toBeGreaterThan(0);
+});
+
+test('DATAP-A02-F04 jumper confirms with Enter and rejects invalid input', async () => {
+  const el = await make({ total: '95', jumper: '' });
+  const input = root(el).querySelector<HTMLInputElement>('input')!;
+  input.value = '7';
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  expect(el.state.page).toBe(7);
+  input.value = '99';
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  await el.updateComplete;
+  expect(el.state.page).toBe(7);
+  expect(input.getAttribute('aria-invalid')).toBe('true');
+});
+
+test('DATAP-A02-F05 select variant goes to the chosen page and filters long lists', async () => {
+  const el = await make({ total: '95', variant: 'select' });
+  const select = root(el).querySelector<HTMLSelectElement>(
+    'select[part="page-select"]',
+  )!;
+  select.value = '4';
+  select.dispatchEvent(new Event('change'));
+  expect(el.state.page).toBe(4);
+  const long = await make({ total: '1000', variant: 'select' });
+  expect(root(long).querySelector('input[part="filter"]')).not.toBeNull();
+});
+
+test('DATAP-A02-F06 compact shows only the current page text', async () => {
+  const el = await make({ total: '95', numbered: '', compact: '' });
+  expect(parts(el, 'page').length).toBe(0);
+  expect(root(el).querySelector('[part="status"]')).not.toBeNull();
+});
+
+test('DATAP-A02-F07 simple variant pages by cursor without totals', async () => {
+  const el = await make({ variant: 'simple', 'has-next': '' });
+  expect(button(el, 'next').disabled).toBe(false);
+  button(el, 'next').click();
+  expect(el.state.page).toBe(2);
+});
+
+test('DATAP-A02-F08 load more advances once while loading', async () => {
+  const el = await make({ total: '25', variant: 'loadMore', server: '' });
+  const more = () => button(el, 'load-more');
+  expect(more().textContent).toContain('25 remaining'.replace('25', '15'));
+  more().click();
+  await el.updateComplete;
+  expect(el.state.page).toBe(2);
+  more().click();
+  expect(el.state.page).toBe(2);
+  expect(more().disabled).toBe(true);
+});
+
+test('DATAP-A02-F09 infinite variant renders a sentinel and a manual button', async () => {
+  const el = await make({ total: '30', variant: 'infinite' });
+  expect(root(el).querySelector('.sentinel')).not.toBeNull();
+  button(el, 'load-more').click();
+  expect(el.state.page).toBe(2);
+});
+
+test('DATAP-A02-F10 appearance is exposed as data', async () => {
+  const el = await make({ total: '95', appearance: 'segmented' });
+  expect(root(el).querySelector('nav')!.dataset.appearance).toBe('segmented');
+});
+
+test('DATAP-A02-F11 layout orders summary, nav and size', async () => {
+  const el = await make({ total: '95', layout: 'summary nav size' });
+  const order = [...root(el).querySelector('nav')!.children].map(
+    (c) => c.getAttribute('part') ?? c.tagName,
+  );
+  expect(order.slice(0, 3)).toEqual(['summary', 'nav', 'size']);
+  expect(root(el).querySelector('[part="summary"]')!.textContent).toBe(
+    '1-10 of 95',
+  );
+});
+
+test('DATAP-A02-F12 shortcuts page the data and ignore typing fields', async () => {
+  expect(parseShortcuts('ctrl+End:last,bad:nothing')).toHaveLength(1);
+  const el = await make({ total: '95', shortcuts: '' });
+  window.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true }),
+  );
+  expect(el.state.page).toBe(2);
+  const input = document.createElement('input');
+  document.body.append(input);
+  input.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: 'ArrowRight',
+      altKey: true,
+      bubbles: true,
+      composed: true,
+    }),
+  );
+  expect(el.state.page).toBe(2);
+});
+
+// A03
+const part = (el: WarDataPager, name: string) =>
+  root(el).querySelector<HTMLElement>(`[part="${name}"]`);
+
+test('DATAP-A03-F01 summary formats the range with the locale', async () => {
+  const el = await make({ total: '12345', summary: '', page: '2' });
+  expect(part(el, 'summary')!.textContent).toBe('11-20 of 12,345');
+});
+
+test('DATAP-A03-F02 total label shows units and a hint when unknown', async () => {
+  const el = await make({ total: '243', 'total-label': 'rows' });
+  expect(part(el, 'total')!.textContent).toBe('243 rows');
+  const unknown = await make({ 'total-label': 'rows' });
+  expect(part(unknown, 'total')!.textContent).toContain('unknown');
+});
+
+test('DATAP-A03-F03 page label in text and compact forms', async () => {
+  const el = await make({ total: '250', page: '3', 'page-label': 'text' });
+  expect(part(el, 'page-label')!.textContent).toBe('Page 3 of 25');
+  el.pageLabel = 'compact';
+  await el.updateComplete;
+  expect(part(el, 'page-label')!.textContent).toBe('3 / 25');
+});
+
+test('DATAP-A03-F04 loading shows a spinner and can disable controls', async () => {
+  const el = await make({
+    total: '95',
+    'busy-indicator': '',
+    'loading-disables': '',
+  });
+  expect(part(el, 'spinner')!.hasAttribute('data-idle')).toBe(true);
+  el.loading = true;
+  await el.updateComplete;
+  expect(part(el, 'spinner')!.hasAttribute('data-idle')).toBe(false);
+  expect(button(el, 'next').disabled).toBe(true);
+});
+
+test('DATAP-A03-F05 failure shows an error, keeps the last page and retries', async () => {
+  const el = await make({ total: '95', server: '' });
+  const errors = record(el, 'war-page-error');
+  const changed = record(el, 'war-page-changed');
+  button(el, 'next').click();
+  expect(el.fail((changed[0]!.detail as WarPageChange).requestId, 'boom')).toBe(
+    true,
+  );
+  await el.updateComplete;
+  expect(errors).toHaveLength(1);
+  expect(el.state.page).toBe(1);
+  expect(part(el, 'error')!.textContent).toContain('boom');
+  root(el).querySelector<HTMLButtonElement>('button[part="retry"]')!.click();
+  expect(el.state.page).toBe(2);
+  expect(el.error).toBeUndefined();
+});
+
+test('DATAP-A03-F06 empty content hides the controls and slots content', async () => {
+  const el = await make({ total: '0', 'empty-content': '' });
+  expect(root(el).querySelector('slot[name="empty"]')).not.toBeNull();
+  expect(button(el, 'next')).toBeNull();
+});
+
+test('DATAP-A03-F07 progress bar jumps to a page', async () => {
+  const el = await make({ total: '300', progress: '' });
+  const bar = part(el, 'progress') as HTMLInputElement;
+  bar.value = '12';
+  bar.dispatchEvent(new Event('change'));
+  expect(el.state.page).toBe(12);
+});
+
+test('DATAP-A03-F08 announce template is used once per change', async () => {
+  const el = await make({
+    total: '243',
+    announce: 'Showing {first} to {last} of {total}',
+  });
+  el.page = 2;
+  await el.updateComplete;
+  await el.updateComplete;
+  const live = root(el).querySelector('.live')!;
+  expect(live.textContent).toBe('Showing 11 to 20 of 243');
+});
+
+test('DATAP-A03-F09 selected count shows with a clear action', async () => {
+  const el = await make({ total: '243', 'selected-count': '12' });
+  const cleared = record(el, 'war-selection-clear');
+  expect(part(el, 'selected')!.textContent).toContain('12 selected');
+  root(el)
+    .querySelector<HTMLButtonElement>('button[part="clear-selection"]')!
+    .click();
+  expect(cleared).toHaveLength(1);
+  el.selectedCount = 0;
+  await el.updateComplete;
+  expect(part(el, 'selected')).toBeNull();
+});
+
+test('DATAP-A03-F10 updated time shows with a refresh event', async () => {
+  const el = await make({ total: '10', 'updated-at': '2026-12-01T10:00:00Z' });
+  const refresh = record(el, 'war-page-refresh');
+  expect(part(el, 'updated')!.textContent).toContain('Updated');
+  root(el).querySelector<HTMLButtonElement>('button[part="refresh"]')!.click();
+  expect(refresh).toHaveLength(1);
+  const bad = await make({ total: '10', 'updated-at': 'nonsense' });
+  expect(part(bad, 'updated')).toBeNull();
+});
+
+test('DATAP-A03-F11 warns when the page size exceeds the recommended maximum', async () => {
+  const el = await make({
+    total: '5000',
+    'page-size': '100',
+    'max-recommended': '50',
+  });
+  expect(part(el, 'hint')).not.toBeNull();
+  el.maxRecommended = 200;
+  await el.updateComplete;
+  expect(part(el, 'hint')).toBeNull();
+});
+
+test('DATAP-A03-F12 filtered count shows against the full total and drives paging', async () => {
+  const el = await make({ total: '243', 'filtered-total': '42' });
+  expect(part(el, 'filtered')!.textContent).toBe('42 of 243 results');
+  expect(el.state.pageCount).toBe(5);
+  el.filteredTotal = 7;
+  await el.updateComplete;
+  expect(part(el, 'filtered')!.textContent).toBe('7 of 243 results');
+});
+
+// A04
+const items = Array.from({ length: 25 }, (_, i) => `Item ${i + 1}`);
+
+test('DATAP-A04-F01 for fills a list by id and ignores a missing id', async () => {
+  const list = document.createElement('ul');
+  list.id = 'rows';
+  document.body.append(list);
+  const el = await make({ for: 'rows' }, { items });
+  expect(list.children).toHaveLength(10);
+  button(el, 'next').click();
+  await el.updateComplete;
+  expect(list.firstElementChild!.textContent).toBe('Item 11');
+  const lost = await make({ for: 'nothing' }, { items });
+  expect(lost.state.page).toBe(1);
+});
+
+test('DATAP-A04-F02 sync-url restores valid values, ignores invalid and writes changes', async () => {
+  window.history.replaceState(null, '', '/?page=3&size=25');
+  const el = await make({ total: '500', 'sync-url': '' });
+  expect(el.state.page).toBe(3);
+  expect(el.state.pageSize).toBe(25);
+  window.history.replaceState(null, '', '/?page=abc&size=-4');
+  const bad = await make({ total: '500', 'sync-url': '' });
+  expect(bad.state.page).toBe(1);
+  button(bad, 'next').click();
+  expect(window.location.search).toContain('page=2');
+  window.history.replaceState(null, '', '/');
+});
+
+test('DATAP-A04-F03 pagers in a group share page and size', async () => {
+  const top = await make({ total: '95', group: 'g' });
+  const bottom = await make({ total: '95', group: 'g' });
+  button(top, 'next').click();
+  await bottom.updateComplete;
+  expect(bottom.state.page).toBe(2);
+  top.setPageSize(25);
+  expect(bottom.state.pageSize).toBe(25);
+  const late = await make({ total: '95', group: 'g' });
+  expect(late.state.page).toBe(top.state.page);
+});
+
+test('DATAP-A04-F04 sort and filter keys reset by rule, in event order', async () => {
+  const el = await make({ total: '95', page: '4', 'reset-on': 'sort' });
+  const order: string[] = [];
+  for (const n of ['war-page-change', 'war-page-changed'])
+    el.addEventListener(n, () => order.push(n));
+  el.filterKey = 'a';
+  await el.updateComplete;
+  el.filterKey = 'b';
+  await el.updateComplete;
+  expect(el.state.page).toBe(4);
+  el.sortKey = 'x';
+  await el.updateComplete;
+  el.sortKey = 'y';
+  await el.updateComplete;
+  expect(el.state.page).toBe(1);
+  expect(order).toEqual(['war-page-change', 'war-page-changed']);
+});
+
+test('DATAP-A04-F05 cache limits entries, expires and clears', async () => {
+  const el = await make({ total: '95', cache: '2' });
+  el.cachePut(1, 'a');
+  el.cachePut(2, 'b');
+  el.cachePut(3, 'c');
+  expect(el.cacheGet(1)).toBeUndefined();
+  expect(el.cacheGet(3)).toBe('c');
+  el.clearCache();
+  expect(el.cacheGet(3)).toBeUndefined();
+  const clock = { t: 0 };
+  const cache = new PageCache<string>(2, 100, () => clock.t);
+  cache.set('p', 'v');
+  clock.t = 200;
+  expect(cache.get('p')).toBeUndefined();
+  expect(new PageCache<string>(0).size).toBe(0);
+});
+
+test('DATAP-A04-F06 prefetch asks for the next page and cancels on filter change', async () => {
+  const el = await make({ total: '95', prefetch: '' });
+  const asked = record(el, 'war-page-prefetch');
+  const cancelled = record(el, 'war-page-prefetch-cancel');
+  el.requestUpdate();
+  await el.updateComplete;
+  await new Promise((r) => setTimeout(r, 5));
+  expect(asked).toHaveLength(1);
+  expect(asked[0]!.detail).toMatchObject({ page: 2 });
+  el.filterKey = 'one';
+  await el.updateComplete;
+  el.filterKey = 'two';
+  await el.updateComplete;
+  expect(cancelled.length).toBeGreaterThan(0);
+});
+
+test('DATAP-A04-F07 virtual reports rows and computes visible rows', async () => {
+  const el = await make({ total: '5000', virtual: '', 'page-size': '500' });
+  const rows = record(el, 'war-page-rows');
+  button(el, 'next').click();
+  expect(rows[0]!.detail).toMatchObject({ rows: 500 });
+  expect(el.visibleRows(0, 24, 96)).toEqual({ start: 0, end: 6 });
+  expect(visibleRows(0, 0, 24, 96)).toEqual({ start: 0, end: 0 });
+  expect(visibleRows(100, 24000, 24, 96).end).toBe(100);
+});
+
+test('DATAP-A04-F08 export buttons only fire an event', async () => {
+  const el = await make({ total: '95', export: '' });
+  const asked = record(el, 'war-export');
+  button(el, 'export-page').click();
+  button(el, 'export-all').click();
+  expect(asked.map((e) => (e.detail as { scope: string }).scope)).toEqual([
+    'page',
+    'all',
+  ]);
+  const only = await make({ total: '95', export: 'page' });
+  expect(button(only, 'export-all')).toBeNull();
+});
+
+test('DATAP-A04-F09 persist-key remembers the size and survives broken storage', async () => {
+  localStorage.setItem('war-data-pager:k', '50');
+  const el = await make({ total: '500', 'persist-key': 'k' });
+  expect(el.state.pageSize).toBe(50);
+  el.setPageSize(25);
+  expect(localStorage.getItem('war-data-pager:k')).toBe('25');
+  localStorage.setItem('war-data-pager:j', 'junk');
+  const junk = await make({ total: '500', 'persist-key': 'j' });
+  expect(junk.state.pageSize).toBe(10);
+  localStorage.clear();
+});
+
+test('DATAP-A04-F10 config applies known keys and reports unknown ones', async () => {
+  const el = await make({ total: '95' });
+  const bad = record(el, 'war-config-error');
+  el.config = { pageSizes: [5, 20], layout: 'summary nav', theme: 'x' };
+  await el.updateComplete;
+  expect(el.pageSizes).toEqual([5, 20]);
+  expect(bad[0]!.detail).toEqual({ keys: ['theme'] });
+});
+
+test('DATAP-A04-F11 change events carry range and cause, in order', async () => {
+  const el = await make({ total: '95' });
+  const order: string[] = [];
+  const details: Record<string, unknown>[] = [];
+  for (const n of [
+    'war-page-change',
+    'war-page-changed',
+    'war-pagechange',
+    'war-sizechange',
+  ])
+    el.addEventListener(n, (e) => {
+      order.push(n);
+      details.push((e as CustomEvent).detail as Record<string, unknown>);
+    });
+  el.setPageSize(25);
+  el.next();
+  expect(order).toEqual([
+    'war-page-change',
+    'war-page-changed',
+    'war-sizechange',
+    'war-page-change',
+    'war-page-changed',
+    'war-pagechange',
+  ]);
+  expect(details[5]).toMatchObject({
+    page: 2,
+    reason: 'next',
+    range: { first: 26 },
+  });
+});
+
+test('DATAP-A04-F12 interaction events are plain data', async () => {
+  const el = await make({ total: '95' });
+  const seen = record(el, 'war-interaction');
+  button(el, 'next').click();
+  expect(seen).toHaveLength(1);
+  expect(seen[0]!.detail).toEqual({
+    kind: 'click',
+    control: 'next',
+    page: 2,
+    pageSize: 10,
+  });
 });

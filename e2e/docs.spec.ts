@@ -6,7 +6,8 @@ test.use({ baseURL: 'http://127.0.0.1:4321' });
 test('finds an example from the sidebar search and opens its deep link', async ({
   page,
 }) => {
-  await page.goto('/components/');
+  // The catalogue page has no sidebar any more; a component index page keeps the example navigation.
+  await page.goto('/components/fixture/');
   const nav = page.getByRole('navigation', { name: 'Components and examples' });
   await nav.getByRole('searchbox').fill('zzz-no-such-example');
   await expect(nav.getByText('No matching examples.')).toBeVisible();
@@ -42,10 +43,13 @@ test.describe('example page', () => {
       page.getByRole('textbox', { name: 'Fixture value' }),
     ).toHaveValue('WarUI');
 
-    await page.getByRole('tab', { name: 'React' }).click();
-    await expect(page.getByRole('tabpanel', { name: 'React' })).toContainText(
+    // Layout v2: source is in the Example tab (frameworks with identical code share a tab) and the API is a collapsed panel.
+    await page.getByRole('tab', { name: 'Example', exact: true }).click();
+    await page.getByRole('tab', { name: /React/ }).click();
+    await expect(page.getByRole('tabpanel', { name: /React/ })).toContainText(
       '<WarFixture',
     );
+    await page.getByText('API reference', { exact: true }).click();
     await expect(
       page.getByRole('table', { name: 'war-fixture manifest' }),
     ).toContainText('war-change');
@@ -60,7 +64,9 @@ test('persists theme, density and direction through navigation', async ({
   page,
 }) => {
   await page.goto('/');
-  await page.getByLabel('Theme').selectOption('high-contrast');
+  // Layout v2 header: high contrast is a switch and density and direction live in the Display menu.
+  await page.getByText('Display', { exact: true }).click();
+  await page.getByLabel('High contrast').check();
   await page.getByLabel('Density').selectOption('compact');
   await page.getByLabel('Direction').selectOption('rtl');
   await page.reload();

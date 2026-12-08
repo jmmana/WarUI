@@ -6,7 +6,7 @@ test('validates a shared config and switches adapter tabs', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A02-F01/');
-  const table = page.getByRole('table', { name: 'Configured grid' });
+  const table = page.getByRole('grid', { name: 'Configured grid' });
   const status = page.getByRole('status', { name: 'Validation result' });
   await expect(table.getByRole('columnheader')).toHaveCount(6);
   await expect(page.getByText('Rows: 200')).toBeVisible();

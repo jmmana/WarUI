@@ -9,6 +9,8 @@ export interface WindowRequest {
   readonly signal: AbortSignal;
   /** Cursor returned as nextCursor by the previous block. Absent for the first block. */
   readonly cursor?: unknown;
+  /** `visible` for rows in view, `prefetch` for blocks fetched ahead of the viewport. */
+  readonly priority?: 'visible' | 'prefetch';
 }
 
 export interface WindowResult<TRow extends object> {
@@ -92,6 +94,11 @@ export interface BlockInfo {
   readonly endIndex: number;
 }
 
+export interface BlockFailed extends BlockInfo {
+  readonly blockIndex: number;
+  readonly error: unknown;
+}
+
 export interface BlockEvicted extends BlockInfo {
   readonly policy: EvictionPolicy;
 }
@@ -136,6 +143,73 @@ export interface RemoteWindowFailed {
   readonly startIndex: number;
   readonly endIndex: number;
   readonly error: unknown;
+}
+
+export type PrefetchDirection = 'down' | 'up';
+
+export interface PrefetchIssued {
+  readonly requestId: number;
+  readonly startIndex: number;
+  readonly endIndex: number;
+  readonly blockIndex: number;
+  readonly direction: PrefetchDirection;
+}
+
+export interface RetryOptions {
+  /** Retries after the first attempt. 0 disables retry. Defaults to 0. */
+  readonly maxAttempts?: number;
+  /** Defaults to 200. */
+  readonly baseDelayMs?: number;
+  /** Defaults to 5000. */
+  readonly maxDelayMs?: number;
+  /** Equal jitter: the delay becomes a random value in [delay/2, delay]. Defaults to true. */
+  readonly jitter?: boolean;
+  /** Decides whether an error is retried. Defaults to `defaultIsRetryable`. */
+  readonly isRetryable?: (error: unknown) => boolean;
+  /** Random source in [0, 1) for jitter, for deterministic tests. */
+  readonly random?: () => number;
+}
+
+export interface RequestRetry {
+  readonly requestId: number;
+  readonly startIndex: number;
+  readonly endIndex: number;
+  /** Number of the attempt that is about to run. The first retry is attempt 2. */
+  readonly attempt: number;
+  readonly delayMs: number;
+  readonly error: unknown;
+}
+
+/** Abort errors and HTTP 4xx (except 408 and 429) are not retried; everything else is. */
+export function defaultIsRetryable(error: unknown): boolean {
+  const e = error as { name?: unknown; status?: unknown } | null | undefined;
+  if (e?.name === 'AbortError') return false;
+  const status = e?.status;
+  if (typeof status === 'number') {
+    if (status === 408 || status === 429) return true;
+    if (status >= 400 && status < 500) return false;
+  }
+  return true;
+}
+
+/**
+ * Delay before attempt n: min(maxDelayMs, baseDelayMs * 2^(n-1)), then jitter.
+ * A finite non-negative `retryAfterMs` on the error takes precedence.
+ */
+export function retryDelay(
+  attempt: number,
+  baseDelayMs = 200,
+  maxDelayMs = 5000,
+  jitter = true,
+  random: () => number = Math.random,
+  error?: unknown,
+): number {
+  const hinted = (error as { retryAfterMs?: unknown } | null | undefined)
+    ?.retryAfterMs;
+  if (typeof hinted === 'number' && Number.isFinite(hinted) && hinted >= 0)
+    return hinted;
+  const raw = Math.min(maxDelayMs, baseDelayMs * 2 ** (attempt - 1));
+  return jitter ? raw / 2 + (random() * raw) / 2 : raw;
 }
 
 /** Returns the scroll height for a row count. The 'scale' strategy compresses it below maxHeight, 'clamp' cuts it. */
@@ -230,6 +304,12 @@ export function createRemote<TRow extends object>(
     getId?: (row: TRow, index: number) => string | undefined;
     cancelled?: (payload: RequestCancelled) => void;
     cancelOutOfRange?: boolean;
+    prefetchBlocks?: number;
+    prefetchDirectionAware?: boolean;
+    prefetchIssued?: (payload: PrefetchIssued) => void;
+    retry?: RetryOptions;
+    retried?: (payload: RequestRetry) => void;
+    blockFailed?: (payload: BlockFailed) => void;
   },
 ) {
   const cache = new Map<number, TRow>();
@@ -271,15 +351,20 @@ export function createRemote<TRow extends object>(
   }
   const inflight = new Set<number>();
   const failedIdx = new Set<number>();
+  const failedErr = new Map<number, unknown>();
   interface Pending {
     readonly requestId: number;
     readonly start: number;
     readonly end: number;
     readonly block: number | undefined;
+    readonly priority: 'visible' | 'prefetch';
     cancel(reason: CancelReason): void;
   }
   const active = new Set<Pending>();
   let suppressCancel = false;
+  const prefetchQueue: number[] = [];
+  let lastStart = -1;
+  let prefetchDir: PrefetchDirection = 'down';
   function cancelActive(reason: CancelReason): void {
     for (const p of [...active]) p.cancel(reason);
   }
@@ -324,6 +409,7 @@ export function createRemote<TRow extends object>(
     staleRanges = next;
   }
   function supersede(): void {
+    prefetchQueue.length = 0;
     cancelActive('superseded');
     generation++;
     inflight.clear();
@@ -394,20 +480,29 @@ export function createRemote<TRow extends object>(
     }
   }
 
-  function load(start: number, end: number, cursor?: unknown): void {
+  function load(
+    start: number,
+    end: number,
+    cursor?: unknown,
+    priority: 'visible' | 'prefetch' = 'visible',
+  ): void {
     const block = blockSize === undefined ? undefined : start / blockSize;
     const gen = generation;
     const requestId = ++nextId;
     const controller = new AbortController();
     let done = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
     const entry: Pending = {
       requestId,
       start,
       end,
       block,
+      priority,
       cancel(reason) {
         if (done) return;
         done = true;
+        if (retryTimer !== undefined) clearTimeout(retryTimer);
+        retryTimer = undefined;
         active.delete(entry);
         controller.abort();
         for (let i = start; i < end; i++) inflight.delete(i);
@@ -427,7 +522,16 @@ export function createRemote<TRow extends object>(
       failedIdx.delete(i);
     }
     pending++;
+    if (block !== undefined) failedErr.delete(block);
     if (block !== undefined) blockInflight.add(block);
+    if (priority === 'prefetch' && block !== undefined)
+      hooks.prefetchIssued?.({
+        requestId,
+        startIndex: start,
+        endIndex: end,
+        blockIndex: block,
+        direction: prefetchDir,
+      });
     const release = (): boolean => {
       if (done) return false;
       done = true;
@@ -448,7 +552,17 @@ export function createRemote<TRow extends object>(
       for (let i = start; i < end; i++) failedIdx.add(i);
       wanted = -1;
       deferred = undefined;
+      if (block !== undefined) failedErr.set(block, error);
       hooks.failed({ requestId, startIndex: start, endIndex: end, error });
+      if (block !== undefined)
+        hooks.blockFailed?.({
+          blockIndex: block,
+          index: block,
+          startIndex: start,
+          endIndex: end,
+          error,
+        });
+      drainPrefetch();
     };
     const succeed = (result: WindowResult<TRow>) => {
       if (done) return;
@@ -484,7 +598,10 @@ export function createRemote<TRow extends object>(
           (rows.length < requested && (!valid || reported !== 'exact')) ||
           result.isLastBlock === true;
         if (endHit) {
-          now = start + rows.length;
+          now =
+            ended && total !== undefined
+              ? Math.min(total, start + rows.length)
+              : start + rows.length;
           nowKind = 'exact';
         } else if (
           nowKind === 'estimate' &&
@@ -538,6 +655,7 @@ export function createRemote<TRow extends object>(
             deferred = undefined;
             requestBlocks(queued[0], queued[1]);
           } else pump();
+          drainPrefetch();
         }
       } catch (error) {
         if (gen === generation && inflight.has(start)) fail(error);
@@ -550,22 +668,121 @@ export function createRemote<TRow extends object>(
           });
       }
     };
-    let outcome: PromiseLike<WindowResult<TRow>>;
-    try {
-      outcome = Promise.resolve(
-        source.fetchWindow({
-          requestId,
-          startIndex: start,
-          endIndex: end,
-          signal: controller.signal,
-          ...(cursor !== undefined && { cursor }),
-        }),
+    const retryCfg = hooks.retry;
+    const maxRetries = Math.max(0, retryCfg?.maxAttempts ?? 0);
+    let attemptNo = 1;
+    const handleFailure = (error: unknown) => {
+      if (done) return;
+      let retryable = false;
+      if (
+        gen === generation &&
+        !controller.signal.aborted &&
+        attemptNo <= maxRetries
+      ) {
+        try {
+          retryable = (retryCfg?.isRetryable ?? defaultIsRetryable)(error);
+        } catch {
+          retryable = false;
+        }
+      }
+      if (!retryable) {
+        fail(error);
+        return;
+      }
+      attemptNo++;
+      const delayMs = retryDelay(
+        attemptNo,
+        retryCfg?.baseDelayMs,
+        retryCfg?.maxDelayMs,
+        retryCfg?.jitter,
+        retryCfg?.random,
+        error,
       );
-    } catch (error) {
-      fail(error);
-      return;
+      hooks.retried?.({
+        requestId,
+        startIndex: start,
+        endIndex: end,
+        attempt: attemptNo,
+        delayMs,
+        error,
+      });
+      retryTimer = setTimeout(() => {
+        retryTimer = undefined;
+        if (done || controller.signal.aborted || gen !== generation) return;
+        run();
+      }, delayMs);
+    };
+    const run = () => {
+      let outcome: PromiseLike<WindowResult<TRow>>;
+      try {
+        outcome = Promise.resolve(
+          source.fetchWindow({
+            requestId,
+            startIndex: start,
+            endIndex: end,
+            signal: controller.signal,
+            ...(cursor !== undefined && { cursor }),
+            priority,
+          }),
+        );
+      } catch (error) {
+        handleFailure(error);
+        return;
+      }
+      void outcome.then(succeed, handleFailure);
+    };
+    run();
+  }
+
+  const prefetchDepth = (): number => {
+    const n = hooks.prefetchBlocks ?? 0;
+    const max = hooks.maxCachedBlocks;
+    return max === undefined ? n : Math.min(n, max);
+  };
+
+  function canPrefetch(b: number): boolean {
+    const size = blockSize as number;
+    if (b < 0 || ended || !modeKnown || cursorMode) return false;
+    if (blocksDone.has(b) || blockInflight.has(b)) return false;
+    const stop = exactTotal();
+    if (stop !== undefined && b * size >= stop) return false;
+    const info = blockInfo(b);
+    // A block in view is a visible request, never a prefetch.
+    if (info.startIndex < viewEnd && info.endIndex > viewStart) return false;
+    return true;
+  }
+
+  function drainPrefetch(): void {
+    const size = blockSize;
+    if (size === undefined || cursorMode) return;
+    // Visible requests always go first: prefetch waits until none is in flight.
+    if ([...active].some((p) => p.priority === 'visible')) return;
+    while (prefetchQueue.length) {
+      const b = prefetchQueue.shift() as number;
+      if (!canPrefetch(b)) continue;
+      load(b * size, (b + 1) * size, undefined, 'prefetch');
     }
-    void outcome.then(succeed, fail);
+  }
+
+  function schedulePrefetch(start: number, end: number): void {
+    const size = blockSize;
+    if (size === undefined) return;
+    prefetchQueue.length = 0;
+    if (hooks.prefetchDirectionAware !== false) {
+      if (lastStart >= 0) {
+        if (start > lastStart) prefetchDir = 'down';
+        else if (start < lastStart) prefetchDir = 'up';
+      }
+    } else prefetchDir = 'down';
+    lastStart = start;
+    const depth = prefetchDepth();
+    if (depth > 0 && !cursorMode) {
+      const first = Math.floor(start / size);
+      const last = Math.ceil(end / size) - 1;
+      for (let n = 1; n <= depth; n++)
+        prefetchQueue.push(prefetchDir === 'down' ? last + n : first - n);
+    }
+    drainPrefetch();
   }
 
   function exactTotal(): number | undefined {
@@ -613,6 +830,7 @@ export function createRemote<TRow extends object>(
 
   return {
     cancelAll(reason: CancelReason): void {
+      prefetchQueue.length = 0;
       cancelActive(reason);
       deferred = undefined;
       wanted = -1;
@@ -621,6 +839,7 @@ export function createRemote<TRow extends object>(
       if (hooks.cancelOutOfRange !== false && !suppressCancel && !cursorMode) {
         for (const p of [...active])
           if (
+            p.priority === 'visible' &&
             (p.end <= start || p.start >= end) &&
             !(p.block === 0 && !modeKnown)
           )
@@ -644,6 +863,7 @@ export function createRemote<TRow extends object>(
           if (blocksDone.has(b)) access.set(b, ++tick);
         requestBlocks(start, end);
         enforce();
+        schedulePrefetch(start, end);
         return;
       }
       const limit =
@@ -752,6 +972,9 @@ export function createRemote<TRow extends object>(
     loadState: (index: number): 'loading' | 'loaded' | 'error' =>
       cache.has(index) ? 'loaded' : failedIdx.has(index) ? 'error' : 'loading',
     reset(reason: CancelReason = 'manual'): void {
+      prefetchQueue.length = 0;
+      lastStart = -1;
+      prefetchDir = 'down';
       cancelActive(reason);
       suppressCancel = false;
       generation++;
@@ -760,6 +983,7 @@ export function createRemote<TRow extends object>(
       idAt.clear();
       inflight.clear();
       failedIdx.clear();
+      failedErr.clear();
       total = undefined;
       countKind = 'unknown';
       countRequest = 0;
@@ -778,6 +1002,37 @@ export function createRemote<TRow extends object>(
       modeKnown = false;
       viewStart = -1;
       viewEnd = -1;
+    },
+    failedBlockList(): {
+      index: number;
+      startIndex: number;
+      endIndex: number;
+      error: unknown;
+    }[] {
+      if (blockSize === undefined) return [];
+      return [...failedErr]
+        .sort((a, b) => a[0] - b[0])
+        .map(([index, error]) => ({ ...blockInfo(index), error }));
+    },
+    retryFailed(only?: number): number {
+      const size = blockSize;
+      if (size === undefined) return 0;
+      const list = [...failedErr.keys()]
+        .filter((b) => only === undefined || b === only)
+        .sort((a, b) => a - b);
+      if (!list.length) return 0;
+      if (cursorMode) {
+        wanted = Math.max(wanted, list[0] as number);
+        pump();
+        return 1;
+      }
+      let n = 0;
+      for (const b of list) {
+        if (blockInflight.has(b)) continue;
+        load(b * size, (b + 1) * size);
+        n++;
+      }
+      return n;
     },
     cacheState(): CacheState {
       const blocks: CacheBlockInfo[] = [];

@@ -1,45 +1,6 @@
-import { createPrimitiveSource } from '@warlockcode/warui-core';
+import { createGrid, createPrimitiveSource } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-
-const make = <K extends keyof HTMLElementTagNameMap>(
-  doc: Document,
-  tag: K,
-  text = '',
-  label?: string,
-) => {
-  const el = doc.createElement(tag);
-  if (text) el.textContent = text;
-  if (label) el.setAttribute('aria-label', label);
-  return el;
-};
-const btn = (doc: Document, label: string, run: () => void) => {
-  const b = make(doc, 'button', label);
-  b.type = 'button';
-  b.addEventListener('click', run);
-  return b;
-};
-const live = (doc: Document, label: string) => {
-  const p = make(doc, 'p', '', label);
-  p.setAttribute('role', 'status');
-  p.setAttribute('aria-live', 'polite');
-  return p;
-};
-const table = (
-  doc: Document,
-  label: string,
-  headers: string[],
-  rows: unknown[][],
-) => {
-  const t = make(doc, 'table', '', label);
-  const head = t.createTHead().insertRow();
-  for (const h of headers) head.append(make(doc, 'th', h));
-  const body = t.createTBody();
-  for (const r of rows) {
-    const tr = body.insertRow();
-    for (const v of r) tr.insertCell().textContent = String(v ?? '');
-  }
-  return t;
-};
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const list = createPrimitiveSource({
   primitiveSource: ['North', 'South', 'North'],
@@ -81,54 +42,56 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
     const list = createPrimitiveSource<string>({
       primitiveSource: ['North', 'South', 'North'],
       valueColumn: 'region',
     });
-    let selected: string | undefined;
-    const ul = make(doc, 'ul', '', 'Region entries');
-    const status = live(doc, 'List status');
-    const draw = () => {
-      ul.textContent = '';
-      for (const item of list.items) {
-        const li = make(doc, 'li');
-        const b = btn(
-          doc,
-          `${list.describe(item.key)}${selected === item.key ? ' (selected)' : ''}`,
-          () => {
-            selected = item.key;
-            status.textContent = `Selected ${list.describe(item.key)}`;
-            draw();
-          },
-        );
-        b.setAttribute('aria-pressed', String(selected === item.key));
-        li.append(b);
-        ul.append(li);
-      }
-    };
-    target.append(
-      make(doc, 'h3', 'Regions'),
-      btn(doc, 'Add duplicate', () => {
-        const item = list.add('North');
-        status.textContent = `Added ${list.describe(item.key)}`;
-        draw();
-      }),
-      btn(doc, 'Reverse order', () => {
-        list.reorder(list.items.map((i) => i.key).reverse());
-        status.textContent = 'Reversed';
-        draw();
-      }),
-      btn(doc, 'Check a number entry', () => {
-        const typed = createPrimitiveSource<unknown>({
-          primitiveSource: ['a', 5],
-          itemType: 'string',
-        });
-        status.textContent = `Binding error at entry ${typed.errors[0]?.index}: ${typed.errors[0]?.message}`;
-      }),
-      ul,
-      status,
-    );
-    draw();
+    type Entry = { key: string; value: string; description: string };
+    const entries = (): Entry[] =>
+      list.items.map((item) => ({
+        key: item.key,
+        value: String(item.value),
+        description: list.describe(item.key),
+      }));
+    const grid = createGrid<Entry>({
+      batching: 'sync',
+      rows: entries(),
+      columns: [
+        { id: 'value', field: 'value', header: 'Region', width: 160 },
+        { id: 'description', field: 'description', header: 'Description', width: 260 },
+      ],
+      getRowId: (row) => row.key,
+    });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Region entries',
+      selection: 'single',
+      rowId: (row) => row.key,
+      editable: [],
+      height: 240,
+    });
+    const status = demo.output('List status', '', 'List status');
+    const sync = () => grid.setRows(entries());
+    grid.subscribe((s) => s.selection, () => {
+      const id = grid.getState().selection.rowIds[0];
+      if (id) status.value = `Selected ${list.describe(id)}`;
+    });
+    demo.button('Add duplicate', () => {
+      const item = list.add('North');
+      sync();
+      status.value = `Added ${list.describe(item.key)}`;
+    });
+    demo.button('Reverse order', () => {
+      list.reorder(list.items.map((i) => i.key).reverse());
+      sync();
+      status.value = 'Reversed';
+    });
+    demo.button('Check a number entry', () => {
+      const typed = createPrimitiveSource<unknown>({
+        primitiveSource: ['a', 5],
+        itemType: 'string',
+      });
+      status.value = `Binding error at entry ${typed.errors[0]?.index}: ${typed.errors[0]?.message}`;
+    });
   },
 } satisfies Example;

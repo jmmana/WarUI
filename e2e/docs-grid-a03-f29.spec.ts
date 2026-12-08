@@ -8,12 +8,12 @@ test('enhance imports text, sorts and restores', async ({ page }) => {
   const status = page.getByRole('status', { name: 'Enhancement status' });
   await page.getByRole('button', { name: 'Enhance table' }).click();
   await expect(status).toHaveText('Enhanced: 3 rows');
-  const t = page.getByRole('table', { name: 'Price list' });
+  const t = page.getByRole('grid', { name: 'Price list' });
   await expect(t.getByRole('row')).toHaveCount(4);
-  await expect(t.getByRole('cell').first()).toHaveText('Pen ()');
+  await expect(t.getByRole('gridcell').first()).toHaveText('Pen ()');
   await expect(t.locator('img, b')).toHaveCount(0);
   await page.getByRole('button', { name: 'Sort by price' }).click();
-  await expect(t.getByRole('cell').first()).toHaveText('Ink');
+  await expect(t.getByRole('gridcell').first()).toHaveText('Ink');
   await page.getByRole('button', { name: 'Restore static table' }).click();
   await expect(status).toHaveText('Static table restored');
   await expect(

@@ -216,18 +216,17 @@ export class WarChip {
   >();
   readonly bidi = input<'isolate' | 'plaintext' | 'none'>();
   readonly numberFormat = input<Intl.NumberFormatOptions>();
-  readonly messages =
-    input<
-      Record<
-        string,
-        | string
-        | {
-            type: 'plural' | 'select';
-            argument: string;
-            variants: Record<string, unknown>;
-          }
-      >
-    >();
+  readonly messages = input<
+    Record<
+      string,
+      | string
+      | {
+          type: 'plural' | 'select';
+          argument: string;
+          variants: Record<string, unknown>;
+        }
+    >
+  >();
   readonly selectable = input<boolean>();
   readonly selected = input<boolean>();
   readonly required = input<boolean>();
@@ -320,15 +319,14 @@ export class WarChip {
   readonly remove =
     output<CustomEvent<{ value: string; label: string; data: unknown }>>();
   readonly suggest = output<CustomEvent<{ value: string; data: unknown }>>();
-  readonly pin =
-    output<
-      CustomEvent<{
-        value: string;
-        label: string;
-        data: unknown;
-        pinned: boolean;
-      }>
-    >();
+  readonly pin = output<
+    CustomEvent<{
+      value: string;
+      label: string;
+      data: unknown;
+      pinned: boolean;
+    }>
+  >();
   readonly menuToggle = output<CustomEvent<{ open: boolean }>>();
   readonly menuSelect =
     output<CustomEvent<{ action: string; value: string; data: unknown }>>();
@@ -350,26 +348,24 @@ export class WarChip {
     >();
   readonly chipTooltipToggle =
     output<CustomEvent<{ open: boolean; placement: string }>>();
-  readonly chipError =
-    output<
-      CustomEvent<{
-        source: string;
-        message: string;
-        error: unknown;
-        recoverable: boolean;
-      }>
-    >();
-  readonly chipDiagnostics =
-    output<
-      CustomEvent<{
-        perf: unknown;
-        events: unknown;
-        warnings: unknown;
-        state: unknown;
-        localOnly: boolean;
-        enabled: boolean;
-      }>
-    >();
+  readonly chipError = output<
+    CustomEvent<{
+      source: string;
+      message: string;
+      error: unknown;
+      recoverable: boolean;
+    }>
+  >();
+  readonly chipDiagnostics = output<
+    CustomEvent<{
+      perf: unknown;
+      events: unknown;
+      warnings: unknown;
+      state: unknown;
+      localOnly: boolean;
+      enabled: boolean;
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 

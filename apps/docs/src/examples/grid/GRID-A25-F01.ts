@@ -1,5 +1,10 @@
-import { applyGridTheme, getComputedTokens } from '@warlockcode/warui-core';
+import {
+  applyGridTheme,
+  createGrid,
+  getComputedTokens,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 const source = `const host = document.querySelector('#grid');
 const dispose = applyGridTheme(host);
@@ -27,20 +32,7 @@ export default {
     'WarGrid renders in the default light theme using shared --war-* tokens.',
   expectedBehavior:
     'Hovering a grid region lists the tokens that style it, and the grid matches the sibling components.',
-  controls: [
-    {
-      name: 'inspector',
-      label: 'Toggle token inspector overlay',
-      type: 'checkbox',
-      default: false,
-    },
-    {
-      name: 'siblings',
-      label: 'Show WarUI sibling components',
-      type: 'checkbox',
-      default: true,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Function',
@@ -60,88 +52,78 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+  render(target) {
     const doc = target.ownerDocument;
-    const wrap = doc.createElement('div');
-    const host = doc.createElement('div');
+    type Row = { id: number; amount: number };
+    const grid = createGrid<Row>({
+      batching: 'sync',
+      getRowId: (row) => String(row.id),
+      rows: Array.from({ length: 50 }, (_, i) => ({
+        id: i + 1,
+        amount: (i + 1) * 10,
+      })),
+      columns: [
+        {
+          id: 'name',
+          header: 'Name',
+          width: 220,
+          valueGetter: (row) => `Order ${row.id}`,
+        },
+        { id: 'amount', field: 'amount', header: 'Amount' },
+      ],
+    });
+    const demo = mountGridDemo<Row>(target, {
+      grid,
+      label: 'Orders',
+      height: 280,
+    });
+    const host = demo.view.element;
     applyGridTheme(host, { fallbackTokens: true });
-    const grid = doc.createElement('div');
-    grid.setAttribute('role', 'grid');
-    grid.setAttribute('aria-label', 'Orders');
-    const header = doc.createElement('div');
-    header.setAttribute('role', 'row');
-    header.style.display = 'flex';
-    for (const name of ['Name', 'Amount']) {
-      const cell = doc.createElement('div');
-      cell.setAttribute('role', 'columnheader');
-      cell.dataset.region = 'Header';
-      cell.style.flex = '1';
-      cell.textContent = name;
-      header.append(cell);
-    }
-    grid.append(header);
-    for (let i = 1; i <= 50; i++) {
-      const row = doc.createElement('div');
-      row.setAttribute('role', 'row');
-      row.style.display = 'flex';
-      for (const text of [`Order ${i}`, String(i * 10)]) {
-        const cell = doc.createElement('div');
-        cell.setAttribute('role', 'gridcell');
-        cell.dataset.region = 'Cell';
-        cell.tabIndex = i === 1 ? 0 : -1;
-        cell.style.flex = '1';
-        cell.textContent = text;
-        row.append(cell);
-      }
-      grid.append(row);
-    }
-    const scroller = doc.createElement('div');
-    scroller.style.maxHeight = '240px';
-    scroller.style.overflow = 'auto';
-    scroller.append(grid);
-    host.append(scroller);
-    wrap.append(host);
 
-    if (values.siblings === true) {
-      const row = doc.createElement('div');
-      row.style.margin = '0.75rem 0';
-      const button = doc.createElement('button');
-      button.type = 'button';
-      button.textContent = 'Save changes';
-      button.style.background = 'var(--war-color-primary)';
-      button.style.color = 'var(--war-color-on-primary)';
-      const input = doc.createElement('input');
-      input.type = 'text';
-      input.setAttribute('aria-label', 'Search orders');
-      row.append(button, input);
-      wrap.append(row);
-    }
-
-    if (values.inspector === true) {
-      const status = doc.createElement('p');
-      status.setAttribute('role', 'status');
+    let inspector: HTMLElement | undefined;
+    let status: HTMLOutputElement | undefined;
+    demo.toggle('Toggle token inspector overlay', false, (on) => {
+      inspector?.remove();
+      inspector = status = undefined;
+      if (!on) return;
+      inspector = doc.createElement('section');
+      inspector.className = 'wgd-box';
+      inspector.setAttribute('aria-label', 'Token inspector');
+      status = doc.createElement('output');
       status.setAttribute('aria-label', 'Hovered tokens');
-      status.textContent = 'Hover a grid region';
-      grid.addEventListener('mouseover', (event) => {
-        const el = event.target;
-        const region =
-          el instanceof Element
-            ? el.closest<HTMLElement>('[data-region]')?.dataset.region
-            : undefined;
-        if (region)
-          status.textContent = `${region}: ${(regions[region] ?? []).join(', ')}`;
-      });
-      const panel = doc.createElement('section');
-      panel.setAttribute('aria-label', 'Token inspector');
+      status.value = 'Hover a grid region';
       const list = doc.createElement('ul');
       for (const [name, value] of Object.entries(getComputedTokens(host))) {
         const item = doc.createElement('li');
         item.textContent = `${name}: ${value || '(unset)'}`;
         list.append(item);
       }
-      panel.append(status, list);
-      wrap.append(panel);
+      inspector.append(status, list);
+      demo.panel.append(inspector);
+    });
+    demo.view.gridElement.addEventListener('mouseover', (event) => {
+      if (!status || !(event.target instanceof Element)) return;
+      const region = event.target.closest('[role=columnheader]')
+        ? 'Header'
+        : event.target.closest('[role=gridcell]')
+          ? 'Cell'
+          : undefined;
+      if (region)
+        status.value = `${region}: ${(regions[region] ?? []).join(', ')}`;
+    });
+
+    const siblings: HTMLElement[] = [];
+    demo.toggle('Show WarUI sibling components', true, (on) => {
+      if (on) addSiblings();
+      else for (const el of siblings.splice(0)) el.remove();
+    });
+    function addSiblings() {
+      const save = demo.button('Save changes', () => undefined, {
+        primary: true,
+      });
+      const search = demo.input('Search orders', {}, () => undefined);
+      siblings.push(save, search.parentElement as HTMLElement);
     }
-    target.append(wrap);
+    addSiblings();
   },
 } satisfies Example;

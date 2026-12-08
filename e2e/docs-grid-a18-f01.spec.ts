@@ -6,7 +6,7 @@ test('toggles pivot mode and restores the flat view', async ({ page }) => {
   await page.goto('/components/grid/GRID-A18-F01/');
   const toggle = page.getByRole('switch', { name: 'Pivot mode' });
   const status = page.getByRole('status', { name: 'Pivot announcement' });
-  const table = page.getByRole('table', { name: 'Orders' });
+  const table = page.getByRole('grid', { name: 'Orders' });
   const log = page.getByRole('log', { name: 'Pivot event log' });
   await expect(status).toHaveText('Pivot mode off, 5000 rows');
   await expect(toggle).toHaveAttribute('aria-checked', 'false');

@@ -4,6 +4,8 @@ import {
   type GridRowGroup,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
+import { markTreeRow, positionOf, treeToggle } from './_demo/cells.js';
 
 const rows = [
   { id: '1', status: 'Active', owner: 'Ari', title: 'Billing dashboard' },
@@ -21,25 +23,7 @@ export default {
     'Control which grouping levels are open by default and toggle individual groups.',
   expectedBehavior:
     'A chevron or keyboard action toggles a group. The selected default resets the example expansion.',
-  controls: [
-    {
-      name: 'default',
-      label: 'Default expanded',
-      type: 'select',
-      default: '1',
-      options: [
-        { value: 'none', label: 'None' },
-        { value: '1', label: 'Level 1' },
-        { value: 'all', label: 'All' },
-      ],
-    },
-    {
-      name: 'doubleClick',
-      label: 'Double-click to toggle group',
-      type: 'checkbox',
-      default: false,
-    },
-  ],
+  controls: [],
   api: [
     {
       kind: 'Property',
@@ -72,109 +56,178 @@ export default {
     vue: source,
     blazor: source,
   },
-  render(target, values) {
+
+  render(target) {
     const doc = target.ownerDocument;
-    const host = doc.createElement('div');
-    host.setAttribute('role', 'treegrid');
-    host.setAttribute('aria-label', 'Projects by status and owner');
-    host.style.cssText = 'max-height:14rem;overflow:auto';
-    target.append(host);
-    const api = createGrid({
-      rows,
-      columns: [
-        { id: 'status', field: 'status' },
-        { id: 'owner', field: 'owner' },
-      ],
-      getRowId: (row) => row.id,
+    type Node = {
+      id: string;
+      label: string;
+      level: number;
+      path: GridGroupPath;
+      parent: GridGroupPath;
+      group?: GridRowGroup<(typeof rows)[number]>;
+      expanded: boolean;
+    };
+    let defaultExpanded: boolean | number = 1;
+    let doubleClick = false;
+    const build = () =>
+      createGrid({
+        rows,
+        columns: [
+          { id: 'status', field: 'status' },
+          { id: 'owner', field: 'owner' },
+        ],
+        getRowId: (row) => row.id,
+        batching: 'sync',
+        grouping: { groupBy: ['status', 'owner'], defaultExpanded },
+      });
+    let api = build();
+    let nodes: Node[] = [];
+    const flatten = () => {
+      nodes = [];
+      const walk = (
+        groups: readonly GridRowGroup<(typeof rows)[number]>[],
+        parent: GridGroupPath,
+      ) => {
+        for (const group of groups) {
+          const path = [...parent, group.key];
+          const expanded = api.isGroupExpanded(path);
+          nodes.push({
+            id: JSON.stringify(path),
+            label: `${String(group.key)} (${group.childCount})`,
+            level: path.length,
+            path,
+            parent,
+            group,
+            expanded,
+          });
+          if (!expanded) continue;
+          if (group.children) walk(group.children, path);
+          else
+            for (const project of group.rows)
+              nodes.push({
+                id: JSON.stringify([...path, project.id]),
+                label: project.title,
+                level: path.length + 1,
+                path: [...path, project.id],
+                parent: path,
+                expanded: false,
+              });
+        }
+      };
+      walk(api.getGroupedRows(), []);
+      return nodes;
+    };
+    const view = createGrid<Node>({
       batching: 'sync',
-      grouping: {
-        groupBy: ['status', 'owner'],
-        defaultExpanded:
-          values.default === 'all' ? true : values.default === '1' ? 1 : false,
+      rows: flatten(),
+      getRowId: (row) => row.id,
+      columns: [{ id: 'label', field: 'label', header: 'Project', width: 320 }],
+    });
+    const cellAtPath = (path: GridGroupPath) => {
+      const index = nodes.findIndex((n) => n.id === JSON.stringify(path));
+      return demo.view.gridElement.querySelector<HTMLElement>(
+        `[data-row="${index}"] [data-col="0"]`,
+      );
+    };
+    const focus = (path: GridGroupPath) => {
+      const cell = cellAtPath(path);
+      (cell?.querySelector('button') ?? cell)?.focus({ preventScroll: true });
+    };
+    const toggle = (node: Node) => {
+      if (node.expanded) api.collapseGroup(node.path);
+      else api.expandGroup(node.path);
+      view.setRows(flatten());
+      // After the grid redraws, keep the keyboard on the same group.
+      queueMicrotask(() => focus(node.path));
+    };
+    const demo = mountGridDemo<Node>(target, {
+      grid: view,
+      label: 'Projects by status and owner',
+      height: 280,
+      selection: 'none',
+      editable: [],
+      renderCell: (host, node) => {
+        markTreeRow(host, {
+          'aria-level': node.level,
+          'aria-expanded': node.group ? node.expanded : undefined,
+        });
+        host.style.paddingInlineStart = `${(node.level - 1) * 16}px`;
+        if (node.group) {
+          const name = String(node.group.key);
+          host.append(
+            treeToggle(
+              doc,
+              `${node.expanded ? 'Collapse' : 'Expand'} ${name}`,
+              node.expanded,
+              () => toggle(node),
+              (event) => {
+                if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft')
+                  return;
+                event.preventDefault();
+                if (event.key === 'ArrowRight') {
+                  if (!node.expanded) toggle(node);
+                  else
+                    focus([
+                      ...node.path,
+                      node.group?.children?.[0]?.key ?? node.group?.rows[0]?.id,
+                    ]);
+                } else if (node.expanded) toggle(node);
+                else focus(node.parent);
+              },
+            ),
+            ' ',
+          );
+        }
+        host.append(node.label);
       },
     });
-    const controls = new Map<string, HTMLElement>();
-    const identifier = (path: GridGroupPath) => JSON.stringify(path);
-    function focus(path: GridGroupPath) {
-      controls.get(identifier(path))?.focus({ preventScroll: true });
-    }
-    function makeRow(depth: number) {
-      const row = doc.createElement('div');
-      row.setAttribute('role', 'row');
-      row.setAttribute('aria-level', String(depth));
-      const cell = doc.createElement('div');
-      cell.setAttribute('role', 'gridcell');
-      cell.style.paddingInlineStart = `${(depth - 1) * 16}px`;
-      row.append(cell);
-      host.append(row);
-      return { row, cell };
-    }
-    function renderGroups(
-      groups: readonly GridRowGroup<(typeof rows)[number]>[],
-      parent: GridGroupPath,
-    ) {
-      for (const group of groups) {
-        const path = [...parent, group.key];
-        const expanded = api.isGroupExpanded(path);
-        const { row, cell } = makeRow(path.length);
-        row.setAttribute('aria-expanded', String(expanded));
-        const button = doc.createElement('button');
-        const name = String(group.key);
-        button.type = 'button';
-        button.textContent = expanded ? '▾' : '▸';
-        button.setAttribute(
-          'aria-label',
-          `${expanded ? 'Collapse' : 'Expand'} ${name}`,
-        );
-        const toggle = () => {
-          if (expanded) api.collapseGroup(path);
-          else api.expandGroup(path);
-          focus(path);
-        };
-        button.onclick = toggle;
-        if (values.doubleClick)
-          row.ondblclick = (event) => {
-            if (event.target !== button) toggle();
-          };
-        button.onkeydown = (event) => {
-          if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-          event.preventDefault();
-          if (event.key === 'ArrowRight') {
-            if (!expanded) toggle();
-            else if (group.children?.length)
-              focus([...path, group.children[0]?.key]);
-            else
-              controls.get(identifier([...path, group.rows[0]?.id]))?.focus();
-          } else if (expanded) toggle();
-          else focus(parent);
-        };
-        controls.set(identifier(path), button);
-        cell.append(
-          button,
-          doc.createTextNode(` ${name} (${group.childCount})`),
-        );
-        if (!expanded) continue;
-        if (group.children) renderGroups(group.children, path);
-        else
-          for (const project of group.rows) {
-            const leaf = makeRow(path.length + 1);
-            leaf.cell.textContent = project.title;
-            leaf.cell.tabIndex = -1;
-            leaf.cell.onkeydown = (event) => {
-              if (event.key === 'ArrowLeft') focus(path);
-            };
-            controls.set(identifier([...path, project.id]), leaf.cell);
-          }
-      }
-    }
-    function update() {
-      const scrollTop = host.scrollTop;
-      controls.clear();
-      host.replaceChildren();
-      renderGroups(api.getGroupedRows(), []);
-      host.scrollTop = scrollTop;
-    }
-    api.on('groupExpandedChanged', update);
-    update();
+    const grid = demo.view.gridElement;
+    grid.setAttribute('role', 'treegrid');
+    grid.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'ArrowLeft') return;
+        const at = positionOf(event.target);
+        const node = at && nodes[at.rowIndex];
+        if (!node || node.group || event.target !== at.el) return;
+        event.preventDefault();
+        event.stopPropagation();
+        focus(node.parent);
+      },
+      true,
+    );
+    grid.addEventListener(
+      'dblclick',
+      (event) => {
+        const at = positionOf(event.target);
+        const node = at && nodes[at.rowIndex];
+        if (
+          doubleClick &&
+          node?.group &&
+          !(event.target as Element).closest('button')
+        )
+          toggle(node);
+      },
+      true,
+    );
+    demo.select(
+      'Default expanded',
+      [
+        ['none', 'None'],
+        ['1', 'Level 1'],
+        ['all', 'All'],
+      ],
+      (value) => {
+        defaultExpanded = value === 'all' ? true : value === '1' ? 1 : false;
+        api.dispose();
+        api = build();
+        view.setRows(flatten());
+      },
+      '1',
+    );
+    demo.toggle('Double-click to toggle group', false, (on) => {
+      doubleClick = on;
+    });
   },
 } satisfies Example;

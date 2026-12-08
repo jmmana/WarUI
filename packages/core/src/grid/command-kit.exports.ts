@@ -1,0 +1,3 @@
+export { AiDisabledError, allScopes as allCommandScopes, createCommandKit, type AiProviderAdapter, type BatchResult, type BoundaryConfig, type Command, type CommandErrorCode, type CommandKit, type CommandKitOptions, type CommandOrigin, type CommandResult, type ContextPayload, type KitEvent, type MutationPreview, type Prediction, type Scope as CommandScope, type StepStatus } from './command-kit.js';
+export { validateJson as validateCommandJson, type JsonSchema as CommandJsonSchema, type ValidationError as CommandValidationError } from './command-schema.js';
+export { mountAiLauncher, mountCommandPalette, type PaletteEntry, type PaletteOptions } from './command-palette.js';

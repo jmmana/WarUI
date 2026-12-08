@@ -1,7 +1,7 @@
-import { computeWindow, createGrid } from '@warlockcode/warui-core';
+import { createGrid } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
 import { simulatedServer, type Order } from '../../lib/grid-remote-server.js';
+import { mountRemoteDemo } from './_demo/remote-demo.js';
 
 const source = `const api = createGrid({
   rows: [],
@@ -64,110 +64,18 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
-    const size = doc.createElement('select');
-    for (const [name, value] of [
-      ['1k', '1000'],
-      ['100k', '100000'],
-      ['2M', '2000000'],
-    ] as const)
-      size.add(new Option(name, value));
-    size.value = '100000';
-    const sizeLabel = doc.createElement('label');
-    sizeLabel.append('Dataset size ', size);
-    const latency = doc.createElement('input');
-    latency.type = 'range';
-    latency.min = '0';
-    latency.max = '3000';
-    latency.value = '300';
-    const latencyLabel = doc.createElement('label');
-    latencyLabel.append('Simulated latency (ms) ', latency);
-    const showLog = doc.createElement('input');
-    showLog.type = 'checkbox';
-    showLog.checked = true;
-    const logLabel = doc.createElement('label');
-    logLabel.append(showLog, ' Show request log');
-    const log = doc.createElement('ol');
-    log.setAttribute('role', 'log');
-    log.setAttribute('aria-label', 'Request log');
-    showLog.addEventListener('change', () => {
-      log.hidden = !showLog.checked;
-    });
-    const gridEl = doc.createElement('div');
-    gridEl.setAttribute('role', 'grid');
-    gridEl.setAttribute('aria-label', 'Orders');
-    const empty = doc.createElement('p');
-    empty.setAttribute('role', 'status');
-    empty.setAttribute('aria-live', 'polite');
-
-    let grid = createGrid<Order>({ rows: [], columns: [] });
-    let top = 0;
+    let size = 100000;
+    let latency = 300;
     const started = new Map<number, number>();
-
-    const refresh = () => {
-      const total = grid.getRemoteRowCount();
-      gridEl.setAttribute('aria-rowcount', String((total ?? -1) + 1));
-      const header = doc.createElement('div');
-      header.setAttribute('role', 'row');
-      for (const name of ['Order', 'Customer', 'Total']) {
-        const cell = doc.createElement('span');
-        cell.setAttribute('role', 'columnheader');
-        cell.textContent = name;
-        header.append(cell, ' ');
-      }
-      const rows: HTMLElement[] = [header];
-      const last =
-        total === undefined ? top + VISIBLE : Math.min(total, top + VISIBLE);
-      for (let index = top; index < last; index++) {
-        const data = grid.getRemoteRow(index);
-        const row = doc.createElement('div');
-        row.setAttribute('role', 'row');
-        const values = data
-          ? [String(data.id), data.customer, String(data.total)]
-          : ['Loading…', 'Loading…', 'Loading…'];
-        for (const value of values) {
-          const cell = doc.createElement('span');
-          cell.setAttribute('role', 'gridcell');
-          cell.textContent = value;
-          row.append(cell, ' ');
-        }
-        rows.push(row);
-      }
-      gridEl.replaceChildren(...rows);
-      empty.textContent = total === 0 ? 'No rows' : '';
-    };
-    const load = () => {
-      const total = grid.getRemoteRowCount();
-      const { startIndex, endIndex } = computeWindow(
-        top,
-        top + VISIBLE - 1,
-        BUFFER,
-        total,
-      );
-      if (endIndex > startIndex) grid.requestWindow(startIndex, endIndex);
-      refresh();
-    };
-    const moveTo = (next: number) => {
-      const total = grid.getRemoteRowCount();
-      const max = total === undefined ? next : Math.max(0, total - VISIBLE);
-      top = Math.max(0, Math.min(next, max));
-      load();
-    };
-    const append = (text: string) => {
-      const line = doc.createElement('li');
-      line.textContent = text;
-      log.append(line);
-    };
-    const mount = () => {
-      grid.dispose();
-      const count = Number(size.value);
-      const server = simulatedServer(count, () => Number(latency.value));
-      const instance = createGrid<Order>({
+    let addLine: (text: string) => void = () => undefined;
+    const build = () => {
+      const server = simulatedServer(size, () => latency);
+      const grid = createGrid<Order>({
         rows: [],
         columns: [
-          { id: 'id', field: 'id' },
-          { id: 'customer', field: 'customer' },
-          { id: 'total', field: 'total' },
+          { id: 'id', field: 'id', header: 'Order' },
+          { id: 'customer', field: 'customer', header: 'Customer', width: 220 },
+          { id: 'total', field: 'total', header: 'Total' },
         ],
         batching: 'sync',
         rowModel: 'remote',
@@ -178,38 +86,61 @@ export default {
           },
         },
       });
-      grid = instance;
-      top = 0;
-      started.clear();
-      log.replaceChildren();
-      gridEl.setAttribute('aria-busy', 'true');
-      instance.on('remoteWindowLoaded', (event) => {
-        gridEl.setAttribute('aria-busy', 'false');
+      grid.on('remoteWindowLoaded', (event) => {
         const ms = Date.now() - (started.get(event.requestId) ?? Date.now());
-        append(
+        addLine(
           `#${event.requestId}: startIndex ${event.startIndex}, endIndex ${event.endIndex}, ${ms} ms`,
         );
-        refresh();
       });
-      instance.on('remoteWindowFailed', (event) => {
-        gridEl.setAttribute('aria-busy', 'false');
-        append(
+      grid.on('remoteWindowFailed', (event) => {
+        addLine(
           `#${event.requestId}: startIndex ${event.startIndex}, endIndex ${event.endIndex} failed`,
         );
       });
-      load();
+      return grid;
     };
-    size.addEventListener('change', mount);
-    target.append(
-      sizeLabel,
-      latencyLabel,
-      logLabel,
-      action(doc, 'Scroll down 10 rows', () => moveTo(top + 10)),
-      action(doc, 'Jump to index 50,000', () => moveTo(50000)),
-      gridEl,
-      empty,
-      log,
+    let grid = build();
+    const remote = mountRemoteDemo(target, grid, {
+      label: 'Orders',
+      hideStatus: true,
+      buffer: 10,
+      height: 370,
+    });
+    const { demo } = remote;
+    const log = demo.log('Request log', 'Requests');
+    addLine = (text) => log.add(text);
+    demo.select(
+      'Dataset size',
+      [
+        ['1000', '1k'],
+        ['100000', '100k'],
+        ['2000000', '2M'],
+      ],
+      (value) => {
+        size = Number(value);
+        const previous = grid;
+        started.clear();
+        log.clear();
+        grid = build();
+        remote.useGrid(grid);
+        previous.dispose();
+      },
+      String(size),
     );
-    mount();
+    demo.input(
+      'Simulated latency (ms)',
+      { type: 'range', min: '0', max: '3000', value: String(latency) },
+      (value) => {
+        latency = Number(value);
+      },
+    );
+    demo.toggle('Show request log', true, (on) => {
+      demo.box('Requests').hidden = !on;
+    });
+    demo.button('Scroll down 10 rows', () =>
+      remote.scrollTo(remote.topIndex() + 10),
+    );
+    demo.button('Jump to index 50,000', () => remote.scrollTo(50000));
+    remote.load();
   },
 } satisfies Example;

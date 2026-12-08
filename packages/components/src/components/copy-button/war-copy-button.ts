@@ -11,7 +11,55 @@ import { keyed } from 'lit/directives/keyed.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
+import { WarUIConfig } from '../../base/war-ui-config.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  COPY_DENSITIES,
+  COPY_PARTS,
+  COPY_STATES,
+  COPY_THEMES,
+  applyNonceSheet,
+  buildCopyThemeCss,
+  copyButtonTokens,
+  createCopyButtonTheme,
+  fontScale as buildFontScaleTokens,
+  inheritedCopyDensity,
+  paletteThemeTokens,
+  parseBrandInput,
+  resolveCopyTheme,
+  tokensToCss,
+  type ColorPalette,
+  type ResolvedCopyTheme,
+  type WarCopyDensity,
+} from './copy-theming.js';
+import {
+  Messages,
+  formatMessage,
+  resolveDirection,
+  validateMessage,
+  type Message,
+  type MessageValues,
+} from '@warlockcode/warui-core';
+import {
+  COPY_BIDI_MODES,
+  COPY_UNIT_SYSTEMS,
+  COPY_WRITING_MODES,
+  abbreviateCopyLabel,
+  createCopyCollator,
+  detectCopyDirection,
+  directionStep,
+  formatCopyCount,
+  formatCopyDate,
+  formatCopyNumber,
+  formatCopyQuantity,
+  parseNormalizedNumber,
+  resolveCopyLocale,
+  safeLineHeight,
+  sortCopyItemsByLocale,
+  toCopyPseudoLocale,
+  truncateBidiMiddle,
+  type WarCopyLocaleChangeDetail,
+} from './copy-i18n.js';
 import {
   TOAST_POSITIONS,
   previewText,
@@ -50,6 +98,53 @@ import {
   type WarCopySupportStatus,
 } from './copy-security.js';
 import {
+  ANNOUNCE_LEVELS,
+  COPY_BUTTON_KEYMAP,
+  ITEM_ROLES,
+  MOTIONS,
+  TEXT_ALTERNATIVES,
+  buildKeyboardAlternatives,
+  computeChangeSummary,
+  computeTextAlternative,
+  resolveIdListText,
+  resolveItemPosition,
+  resolveKeyAction,
+  type WarCopyA11ySnapshot,
+  type WarCopyItemState,
+  type WarCopyKeyboardAlternative,
+  type WarCopyKeymapEntry,
+} from './copy-a11y.js';
+import {
+  COPY_BUTTON_REFERENCE_STATES,
+  COPY_SAMPLING_METHODS,
+  CopyEventLog,
+  CopyLazyFeatureManager,
+  CopyPerfTracker,
+  CopyResourceRegistry,
+  DEFAULT_RENDER_BUDGET_MS,
+  SYSTEM_CLOCK,
+  createInitialErrorBoundaryState,
+  defaultLazyFeatureLoader,
+  formatDeterministicCount,
+  getSharedCopyObserverStats,
+  sharedCopyObservers,
+  summarizeLargeData,
+  summarizeLargeText,
+  validateCopyInput,
+  type WarCopyClock,
+  type WarCopyDataState,
+  type WarCopyDataSummary,
+  type WarCopyDiagnosticsReport,
+  type WarCopyErrorBoundaryState,
+  type WarCopyEventLogEntry,
+  type WarCopyFeatureState,
+  type WarCopyLazyFeatureResult,
+  type WarCopyPerfMetrics,
+  type WarCopyReferenceState,
+  type WarCopyStateSnapshot,
+  type WarCopyUpdatePatch,
+} from './copy-reliability.js';
+import {
   WAR_APPEARANCES,
   WAR_SHAPES,
   WAR_TONES,
@@ -60,6 +155,8 @@ import {
   type WarSize,
   type WarTone,
 } from '../../base/variants.js';
+
+const copyButtonMessages = new Messages();
 
 const FORMATS = ['text', 'html', 'tsv', 'csv', 'image'] as const;
 const COPY_SIZES = [
@@ -605,11 +702,37 @@ function ghostRules(): string {
  * @attr {boolean|string} confirm - Require confirmation before copying sensitive data. Pass `true`, a custom prompt string, or an async/sync predicate function property.
  * @attr {string} shortcut - Global keyboard shortcut that triggers copy (e.g. `Mod+Shift+C`), ignoring typing fields, IME composition, and native copy when text is selected.
  * @attr {string} persist-key - Storage key used to remember format/settings across reloads.
+ * @attr {WarCopyTheme} theme - `auto | light | dark | high-contrast`. Sets `data-war-theme` on the host so tokens switch in pure CSS without flicker; `auto` follows the nearest `data-theme`/`data-war-theme` region and system preference.
+ * @attr {WarCopyDensity} density - `compact | comfortable | spacious`. Changes spacing independently of `size`; inherited from `data-war-density` or `WarUIConfig` when unset.
+ * @attr {boolean} selected - Selected state; reflected as `:state(selected)` and `data-state`.
+ * @attr {string} brand - Brand colour (`#rgb`/`#rrggbb`) or JSON `BrandInput` applied without inline style attributes.
+ * @attr {string} palette - Named colour palette (`blues | orange-blue | okabe-ito | brand`) for preview and status tokens.
+ * @attr {number} font-scale - Scale factor (0.5 to 3) applied to typography size tokens.
+ * @attr {string} nonce - CSP nonce used when a fallback `<style>` element is required.
+ * @attr {string} locale - BCP 47 locale for texts, numbers, dates and default direction; falls back to `lang` or the page locale.
+ * @attr {string} numbering-system - Numbering system for displayed digits (e.g. `arab`, `deva`).
+ * @attr {string} date - ISO date string or timestamp formatted in the active locale.
+ * @attr {string} calendar - Calendar system for `date` (e.g. `gregory`, `islamic`, `japanese`).
+ * @attr {string} time-zone - IANA time zone for `date` (e.g. `UTC`, `Asia/Riyadh`).
+ * @attr {string} currency - ISO 4217 currency code for numeric formatting (e.g. `EUR`, `USD`).
+ * @attr {string} unit - Measurement unit for numeric formatting (e.g. `kilometer`, `kilogram`, `celsius`).
+ * @attr {'metric' | 'imperial'} unit-system - Unit system (`metric | imperial`) for automatic unit conversion hints.
+ * @attr {number} numeric-value - Numeric value parsed with digit normalization while keeping underlying data plain.
+ * @attr {'isolate' | 'plaintext' | 'none'} bidi - Bidirectional isolation mode for labels and previews (default `isolate`).
+ * @attr {number} abbreviate - Maximum grapheme length for the displayed label; keeps the full label in tooltips and accessible text.
+ * @attr {number} truncate-middle - Maximum grapheme length for safe middle-truncation of displayed labels.
+ * @attr {boolean} pseudo-locale - Renders accented, lengthened pseudo-localised text for layout testing.
+ * @attr {'horizontal-tb' | 'vertical-rl' | 'vertical-lr'} writing-mode - Writing mode (`horizontal-tb | vertical-rl | vertical-lr`).
+ * @attr {string} line-height - Line height override for tall or complex scripts.
+ * @attr {boolean} sort-values - Sort `values` using `Intl.Collator` for the active locale before joining.
  * @slot - Label (default: localized "Copy").
  * @slot start - Leading content such as an icon.
  * @slot end - Trailing content.
  * @slot success - Icon shown during the success state (default: a check mark).
  * @slot error - Icon shown during the error state (default: a cross).
+ * @slot header - Optional custom header content rendered above the button.
+ * @slot tooltip - Custom tooltip markup replacing the default tooltip text while keeping behaviour.
+ * @slot empty - Custom empty-state content shown instead of the default reason while empty.
  * @fires {CustomEvent<WarCopyBeforeEventDetail>} war-copy-before - Cancelable, fires before `beforeCopy` and `war-copy` so hosts can cancel or override the value.
  * @fires {CustomEvent<WarCopyDetail>} war-copy - Cancelable, before anything is written.
  * @fires {CustomEvent<WarCopySuccessDetail>} war-copy-success - After a successful write.
@@ -618,7 +741,9 @@ function ghostRules(): string {
  * @fires {CustomEvent<WarCopyEmptyDetail>} war-copy-empty-change - When `disable-when-empty` starts or stops finding nothing to copy.
  * @fires {CustomEvent<WarCopyClearDetail>} war-copy-clear - When an auto-clear clipboard timer finishes, is skipped, or is denied.
  * @fires {CustomEvent<WarCopyInteractionDetail>} war-copy-interaction - Analytics-free, privacy-safe plain interaction hook for host measurement.
+ * @fires {CustomEvent<WarCopyLocaleChangeDetail>} war-copy-button-locale-change - When the effective locale or direction changes at runtime.
  * @csspart base - Native button.
+ * @csspart header - Header wrapper for the `header` slot.
  * @csspart label - Label wrapper.
  * @csspart start - Leading content wrapper.
  * @csspart end - Trailing content wrapper.
@@ -631,6 +756,8 @@ function ghostRules(): string {
  * @csspart hint - Secondary text.
  * @csspart preview - Preview of the copied text.
  * @csspart reason - Why the button is blocked.
+ * @csspart empty - Empty state wrapper for the `empty` slot.
+ * @csspart status - Live region announcing copy results.
  * @csspart manual - Manual selection prompt (textarea).
  * @csspart countdown - Active auto-clear clipboard countdown indicator.
  * @csspart confirm - Confirmation dialog popover.
@@ -647,7 +774,24 @@ function ghostRules(): string {
  * @cssprop --war-copy-button-background - Custom background.
  * @cssprop --war-copy-button-foreground - Custom foreground.
  * @cssprop --war-copy-button-border - Custom border color.
+ * @cssprop --war-copy-button-border-width - Border thickness.
  * @cssprop --war-copy-button-radius - Corner radius (overrides the shape).
+ * @cssprop --war-copy-button-padding-inline - Inline padding (adjusted by density).
+ * @cssprop --war-copy-button-padding-block - Block padding (adjusted by density).
+ * @cssprop --war-copy-button-gap - Gap between button parts (adjusted by density).
+ * @cssprop --war-copy-button-min-block-size - Minimum block size.
+ * @cssprop --war-copy-button-font-family - Font family.
+ * @cssprop --war-copy-button-font-size - Font size.
+ * @cssprop --war-copy-button-font-weight - Font weight.
+ * @cssprop --war-copy-button-numeric - Numeric style (`font-variant-numeric`, default `tabular-nums`).
+ * @cssprop --war-copy-button-shadow - Button elevation shadow.
+ * @cssprop --war-copy-button-tooltip-background - Tooltip background.
+ * @cssprop --war-copy-button-tooltip-foreground - Tooltip foreground.
+ * @cssprop --war-copy-button-tooltip-radius - Tooltip corner radius.
+ * @cssprop --war-copy-button-tooltip-shadow - Tooltip elevation shadow.
+ * @cssprop --war-copy-button-preview-font-family - Preview font family.
+ * @cssprop --war-copy-button-preview-color - Preview text colour.
+ * @cssprop --war-copy-button-status-accent - Status accent colour.
  * @cssprop --war-copy-button-overlay-offset - Distance of `overlay` from the corner of the parent.
  * @cssprop --war-copy-button-adornment-offset - Distance of `adornment` from the end of the field.
  * @cssprop --war-copy-button-hint-max-size - Widest the hint grows before it is cut with an ellipsis (default 8ch).
@@ -657,6 +801,17 @@ function ghostRules(): string {
  * @cssprop --war-copy-button-animation-duration - Length of the pulse/draw animation.
  */
 export class WarCopyButton extends WarElement {
+  /** Enable development-time accessibility warnings (e.g. missing label). */
+  static development = false;
+
+  /** Keys the copy button responds to, exposed for help screens. */
+  static get keymap(): readonly WarCopyKeymapEntry[] {
+    return COPY_BUTTON_KEYMAP;
+  }
+  static readonly tokens = copyButtonTokens;
+  static readonly parts = COPY_PARTS;
+  static readonly states = COPY_STATES;
+
   static override properties = {
     value: { reflect: true },
     for: {},
@@ -766,6 +921,29 @@ export class WarCopyButton extends WarElement {
     disabledReason: { attribute: 'disabled-reason' },
     showReason: { type: Boolean, attribute: 'show-reason', reflect: true },
     error: { attribute: false },
+    renderBudget: { type: Number, attribute: 'render-budget' },
+    maxPoints: { type: Number, attribute: 'max-points' },
+    sampling: { reflect: true },
+    windowing: { type: Boolean, reflect: true },
+    windowStart: { type: Number, attribute: 'window-start' },
+    animateUpdates: { type: Boolean, attribute: 'animate-updates' },
+    paused: { type: Boolean, reflect: true },
+    lazyParts: { type: Boolean, attribute: 'lazy-parts', reflect: true },
+    sharedObservers: { type: Boolean, attribute: 'shared-observers' },
+    lazy: { type: Boolean, reflect: true },
+    emptyMessage: { attribute: 'empty-content' },
+    invalid: { type: Boolean, reflect: true },
+    invalidContent: { attribute: 'invalid-content' },
+    partial: { type: Boolean, reflect: true },
+    resizeMode: { attribute: 'resize-mode', reflect: true },
+    minSize: { type: Number, attribute: 'min-size' },
+    testHooks: { type: Boolean, attribute: 'test-hooks' },
+    fixedLocale: { attribute: 'fixed-locale', reflect: true },
+    diagnosticsEnabled: {
+      type: Boolean,
+      attribute: 'diagnostics-enabled',
+      reflect: true,
+    },
     working: { state: true },
     announcement: { state: true },
     count: { state: true },
@@ -778,25 +956,103 @@ export class WarCopyButton extends WarElement {
     confirmOpen: { state: true },
     confirmPromptText: { state: true },
     itemStates: { state: true },
+    announceLevel: { attribute: 'announce-level', reflect: true },
+    textAlternative: { attribute: 'text-alternative', reflect: true },
+    tooltip: { reflect: true },
+    showOnFocus: {
+      type: Boolean,
+      attribute: 'show-on-focus',
+      converter: {
+        fromAttribute: (v: string | null) => v !== null && v !== 'false',
+      },
+    },
+    motion: { reflect: true },
+    touchTargets: {
+      type: Boolean,
+      attribute: 'touch-targets',
+      reflect: true,
+    },
+    itemPosition: { type: Number, attribute: 'item-position' },
+    itemCount: { type: Number, attribute: 'item-count' },
+    itemRole: { attribute: 'item-role', reflect: true },
+    forcedPreview: {
+      type: Boolean,
+      attribute: 'forced-preview',
+      reflect: true,
+    },
+    tooltipOpen: { state: true },
+    theme: { type: String },
+    density: { type: String },
+    selected: { type: Boolean, reflect: true },
+    brand: { type: String },
+    palette: { type: String },
+    fontScale: { type: Number, attribute: 'font-scale' },
+    nonce: { type: String },
+    tokens: { attribute: false },
+    customPalette: { attribute: false },
+    locale: { reflect: true },
+    numberFormat: { attribute: false },
+    numberingSystem: { attribute: 'numbering-system', reflect: true },
+    date: { reflect: true },
+    dateFormat: { attribute: false },
+    calendar: { reflect: true },
+    timeZone: { attribute: 'time-zone', reflect: true },
+    currency: { reflect: true },
+    unit: { reflect: true },
+    unitSystem: { attribute: 'unit-system', reflect: true },
+    numericValue: {
+      attribute: 'numeric-value',
+      reflect: true,
+      converter: {
+        fromAttribute: (text: string | null): number | undefined =>
+          text === null ? undefined : parseNormalizedNumber(text),
+        toAttribute: (val: unknown): string | null =>
+          typeof val === 'number' && Number.isFinite(val) ? String(val) : null,
+      },
+    },
+    bidi: { reflect: true },
+    abbreviate: { type: Number, reflect: true },
+    truncateMiddle: { type: Number, attribute: 'truncate-middle', reflect: true },
+    pseudoLocale: { type: Boolean, attribute: 'pseudo-locale', reflect: true },
+    writingMode: { attribute: 'writing-mode', reflect: true },
+    lineHeight: { attribute: 'line-height', reflect: true },
+    sortValues: { type: Boolean, attribute: 'sort-values', reflect: true },
+    collator: { attribute: false },
+    messages: { attribute: false },
+    partsVisible: { state: true },
+    compactLayout: { state: true },
+    lazyPlaceholder: { state: true },
+    summaryNotice: { state: true },
+    diagnosticsOpen: { state: true },
   };
 
   static override styles: CSSResultGroup = [
     WarElement.styles,
     css`
+      ${unsafeCSS(buildCopyThemeCss())}
       :host {
         display: inline-block;
-        --war-copy-button-fill: var(--war-color-primary);
-        --war-copy-button-text: var(--war-color-on-primary);
-        --war-copy-button-stroke: var(--war-color-primary);
+        --war-copy-button-fill: var(--war-color-primary, var(--_war-cb-primary));
+        --war-copy-button-text: var(--war-color-on-primary, var(--_war-cb-on-primary));
+        --war-copy-button-stroke: var(--war-color-primary, var(--_war-cb-primary));
+        font-family: var(--war-copy-button-font-family, var(--war-font-family));
+        font-variant-numeric: var(--war-copy-button-numeric, tabular-nums);
       }
       [part='base'] {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: var(--war-space-xs);
-        min-block-size: var(--war-control-block-size);
-        padding-inline: var(--war-control-padding-inline);
-        border: var(--war-border-width) solid
+        gap: var(--war-copy-button-gap, var(--war-space-xs));
+        min-block-size: var(
+          --war-copy-button-min-block-size,
+          var(--war-control-block-size)
+        );
+        padding-inline: var(
+          --war-copy-button-padding-inline,
+          var(--war-control-padding-inline)
+        );
+        padding-block: var(--war-copy-button-padding-block, var(--war-space-xs));
+        border: var(--war-copy-button-border-width, var(--war-border-width)) solid
           var(--war-copy-button-border, var(--war-copy-button-stroke));
         border-radius: var(--war-copy-button-radius, var(--war-radius-md));
         background: var(
@@ -804,9 +1060,50 @@ export class WarCopyButton extends WarElement {
           var(--war-copy-button-fill)
         );
         color: var(--war-copy-button-foreground, var(--war-copy-button-text));
-        font: inherit;
-        font-weight: var(--war-font-weight-semibold);
+        box-shadow: var(--war-copy-button-shadow, var(--war-elevation-none, none));
+        font-family: var(--war-copy-button-font-family, inherit);
+        font-size: var(--war-copy-button-font-size, inherit);
+        font-weight: var(
+          --war-copy-button-font-weight,
+          var(--war-font-weight-semibold)
+        );
+        line-height: var(
+          --war-copy-button-line-height,
+          var(--war-line-height-normal)
+        );
+        font-variant-numeric: var(--war-copy-button-numeric, tabular-nums);
         cursor: pointer;
+      }
+      [part='base']:focus-visible {
+        outline: var(--war-focus-ring-width, var(--war-focus-width)) solid
+          var(
+            --war-focus-ring-color,
+            var(--war-color-focus-ring, var(--_war-cb-focus-ring))
+          );
+        outline-offset: var(--war-focus-ring-offset, 2px);
+      }
+      :host([writing-mode='vertical-rl']) [part='base'] {
+        writing-mode: vertical-rl;
+      }
+      :host([writing-mode='vertical-lr']) [part='base'] {
+        writing-mode: vertical-lr;
+      }
+      :host([writing-mode='vertical-rl']) [part='label'],
+      :host([writing-mode='vertical-lr']) [part='label'] {
+        text-orientation: mixed;
+      }
+      [part='label'][data-bidi='isolate'],
+      [part='preview'][data-bidi='isolate'],
+      [part='count'] {
+        unicode-bidi: isolate;
+      }
+      [part='label'][data-bidi='plaintext'],
+      [part='preview'][data-bidi='plaintext'] {
+        unicode-bidi: plaintext;
+      }
+      [part='base'][dir='rtl'] ::slotted([data-war-mirror]),
+      [part='base'][dir='rtl'] [part='copy-icon'] {
+        transform: scaleX(-1);
       }
       [part='start'],
       [part='end'] {
@@ -817,29 +1114,48 @@ export class WarCopyButton extends WarElement {
         padding-inline: var(--war-space-xs);
       }
       :host([size='xs']) [part='base'] {
-        font-size: var(--war-font-size-xs, 0.75rem);
+        font-size: var(--war-copy-button-font-size, var(--war-font-size-xs, 0.75rem));
         min-block-size: calc(var(--war-control-block-size) * 0.75);
         padding-inline: var(--war-space-xs);
       }
       :host([size='sm']) [part='base'] {
-        font-size: var(--war-font-size-sm);
+        font-size: var(--war-copy-button-font-size, var(--war-font-size-sm));
       }
       :host([size='lg']) [part='base'] {
-        font-size: var(--war-font-size-lg);
+        font-size: var(--war-copy-button-font-size, var(--war-font-size-lg));
         min-block-size: calc(
           var(--war-control-block-size) + var(--war-space-sm)
         );
       }
       :host([size='xl']) [part='base'] {
-        font-size: var(--war-font-size-xl, 1.25rem);
+        font-size: var(--war-copy-button-font-size, var(--war-font-size-xl, 1.25rem));
         min-block-size: calc(
           var(--war-control-block-size) + var(--war-space-md, 1rem)
         );
+      }
+      :host([data-density='compact']) {
+        --war-copy-button-padding-inline: var(--war-space-sm, 0.5rem);
+        --war-copy-button-padding-block: var(--war-space-2xs, 0.125rem);
+        --war-copy-button-gap: var(--war-space-2xs, 0.125rem);
+      }
+      :host([data-density='comfortable']) {
+        --war-copy-button-padding-inline: var(
+          --war-control-padding-inline,
+          var(--war-space-md)
+        );
+        --war-copy-button-padding-block: var(--war-space-xs);
+        --war-copy-button-gap: var(--war-space-xs);
+      }
+      :host([data-density='spacious']) {
+        --war-copy-button-padding-inline: var(--war-space-lg, 1rem);
+        --war-copy-button-padding-block: var(--war-space-sm, 0.5rem);
+        --war-copy-button-gap: var(--war-space-sm, 0.5rem);
       }
       [part='label'] {
         min-inline-size: 0;
         overflow-wrap: anywhere;
         text-align: center;
+        font-variant-numeric: var(--war-copy-button-numeric, tabular-nums);
       }
       [part='hint'] {
         flex: none;
@@ -869,8 +1185,41 @@ export class WarCopyButton extends WarElement {
         stroke-linecap: round;
         stroke-linejoin: round;
       }
-      ${toneStyles('copy-button')}
+      ${toneStyles('copy-button', (color) => `var(--_war-cb-${color})`)}
       ${unsafeCSS(ghostRules())}
+      :host([data-war-theme='high-contrast']),
+      :host([data-theme='high-contrast']),
+      :host(:state(theme-high-contrast)) {
+        --war-copy-button-border-width: calc(var(--war-border-width, 1px) * 2);
+        --war-focus-ring-width: calc(var(--war-focus-width, 2px) * 2);
+      }
+      :host([data-war-theme='high-contrast']) [part='base'],
+      :host([data-theme='high-contrast']) [part='base'],
+      :host(:state(theme-high-contrast)) [part='base'] {
+        border-color: var(
+          --war-copy-button-border,
+          var(--war-color-border, var(--_war-cb-border))
+        );
+      }
+      :host([data-war-theme='high-contrast'][data-state~='error']) [part='base'],
+      :host([data-war-theme='high-contrast'][tone='danger']) [part='base'],
+      :host([data-war-theme='high-contrast'][tone='warning']) [part='base'],
+      :host(:state(theme-high-contrast)[data-state~='error']) [part='base'] {
+        background-image: repeating-linear-gradient(
+          135deg,
+          transparent 0 0.25rem,
+          color-mix(in srgb, var(--war-copy-button-text) 25%, transparent)
+            0.25rem 0.5rem
+        );
+      }
+      :host([data-state~='selected']) [part='base'],
+      :host(:state(selected)) [part='base'] {
+        box-shadow: var(
+          --war-copy-button-shadow,
+          0 0 0 var(--war-focus-width, 2px)
+            var(--war-color-focus-ring, var(--_war-cb-focus-ring))
+        );
+      }
       :host([shape='circle']) [part='base'],
       :host([shape='pill']) [part='base'] {
         border-radius: var(--war-copy-button-radius, 9999px);
@@ -938,17 +1287,72 @@ export class WarCopyButton extends WarElement {
           display: none;
         }
       }
+      :host {
+        max-inline-size: 100%;
+      }
+      [part='base'] {
+        max-inline-size: 100%;
+        flex-wrap: wrap;
+      }
+      [part='base']:focus-visible {
+        outline: var(--war-focus-ring-width, var(--war-focus-width, 2px)) solid
+          var(--war-focus-ring-color, var(--war-color-focus-ring));
+        outline-offset: var(--war-focus-ring-offset, 2px);
+      }
+      :host([touch-targets]:not([inline])) [part='base'] {
+        min-block-size: 2.75rem;
+        min-inline-size: 2.75rem;
+        padding-block: var(--war-space-xs);
+      }
       @media (forced-colors: active) {
         [part='base'] {
+          background: ButtonFace;
+          color: ButtonText;
           border-color: ButtonText;
         }
         [part='base']:focus-visible {
           outline: 2px solid Highlight;
+          outline-offset: 2px;
         }
         [part='base'][aria-disabled='true'] {
           border-color: GrayText;
           color: GrayText;
         }
+        :host([data-state='success']) [part='base'] {
+          border-color: Highlight;
+        }
+        :host([data-state='error']) [part='base'] {
+          border-color: Mark;
+        }
+        [part='tooltip'] {
+          background: Canvas;
+          color: CanvasText;
+          border: 1px solid ButtonText;
+        }
+      }
+      :host([forced-preview]) [part='base'] {
+        background: ButtonFace;
+        color: ButtonText;
+        border-color: ButtonText;
+      }
+      :host([forced-preview]) [part='base']:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+      :host([forced-preview]) [part='base'][aria-disabled='true'] {
+        border-color: GrayText;
+        color: GrayText;
+      }
+      :host([forced-preview][data-state='success']) [part='base'] {
+        border-color: Highlight;
+      }
+      :host([forced-preview][data-state='error']) [part='base'] {
+        border-color: Mark;
+      }
+      :host([forced-preview]) [part='tooltip'] {
+        background: Canvas;
+        color: CanvasText;
+        border: 1px solid ButtonText;
       }
       [part='base'][aria-disabled='true'] {
         background-color: var(--war-color-disabled);
@@ -962,6 +1366,7 @@ export class WarCopyButton extends WarElement {
         position: relative;
       }
       [part='spinner'] {
+        flex: none;
         inline-size: 1em;
         block-size: 1em;
         border-radius: 50%;
@@ -970,6 +1375,7 @@ export class WarCopyButton extends WarElement {
       }
       [part='icon'] {
         display: inline-flex;
+        flex: none;
         inline-size: 1em;
         block-size: 1em;
       }
@@ -1015,14 +1421,23 @@ export class WarCopyButton extends WarElement {
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        [part='icon'],
-        [part='icon'] path,
-        [part='spinner'] {
+        :host(:not([motion='full'])),
+        :host(:not([motion='full'])) [part='icon'],
+        :host(:not([motion='full'])) [part='icon'] path,
+        :host(:not([motion='full'])) [part='spinner'] {
           animation: none !important;
+          transition: none !important;
         }
       }
+      :host([motion='reduce']),
+      :host([motion='reduce']) [part='icon'],
+      :host([motion='reduce']) [part='icon'] path,
+      :host([motion='reduce']) [part='spinner'] {
+        animation: none !important;
+        transition: none !important;
+      }
       [part='count'] {
-        font-variant-numeric: tabular-nums;
+        font-variant-numeric: var(--war-copy-button-numeric, tabular-nums);
         opacity: 0.85;
       }
       :host {
@@ -1035,6 +1450,7 @@ export class WarCopyButton extends WarElement {
         max-inline-size: min(20rem, 80vw);
         pointer-events: none;
       }
+      .pop.interactive,
       .pop:has([part='manual']),
       .pop:has([part='confirm']) {
         pointer-events: auto;
@@ -1045,7 +1461,9 @@ export class WarCopyButton extends WarElement {
         translate: -50% 0;
       }
       :host(:dir(rtl)) .pop.bottom,
-      :host(:dir(rtl)) .pop.top {
+      :host(:dir(rtl)) .pop.top,
+      .pop[dir='rtl'].bottom,
+      .pop[dir='rtl'].top {
         translate: 50% 0;
       }
       .pop.bottom {
@@ -1073,9 +1491,19 @@ export class WarCopyButton extends WarElement {
         display: block;
         box-sizing: border-box;
         padding: var(--war-space-xs) var(--war-space-sm);
-        border-radius: var(--war-radius-md);
-        background: var(--war-color-on-surface);
-        color: var(--war-color-surface);
+        border-radius: var(--war-copy-button-tooltip-radius, var(--war-radius-md));
+        background: var(
+          --war-copy-button-tooltip-background,
+          var(--war-color-on-surface, var(--_war-cb-on-surface))
+        );
+        color: var(
+          --war-copy-button-tooltip-foreground,
+          var(--war-color-surface, var(--_war-cb-surface))
+        );
+        box-shadow: var(
+          --war-copy-button-tooltip-shadow,
+          var(--war-elevation-sm, none)
+        );
         font-size: var(--war-font-size-sm);
         font-weight: normal;
         overflow-wrap: anywhere;
@@ -1083,15 +1511,41 @@ export class WarCopyButton extends WarElement {
       }
       [part='preview'] {
         display: block;
-        font-family: var(--war-font-mono, monospace);
-        opacity: 0.8;
+        font-family: var(
+          --war-copy-button-preview-font-family,
+          var(--war-font-mono, monospace)
+        );
+        color: var(--war-copy-button-preview-color, currentColor);
+        font-variant-numeric: var(--war-copy-button-numeric, tabular-nums);
+        opacity: 0.85;
+      }
+      [part='header'] {
+        display: block;
+        margin-block-end: var(--war-space-xs);
+        font-size: var(--war-font-size-sm);
+        font-weight: var(--war-font-weight-semibold);
+      }
+      [part='header'][hidden],
+      [part='empty'][hidden] {
+        display: none;
+      }
+      [part='empty'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
       }
       [part='reason'] {
         display: block;
         font-size: var(--war-font-size-sm);
       }
-      [part='reason'][hidden] {
+      [part='reason'][hidden],
+      [part='tooltip'][hidden] {
         display: none;
+      }
+      [part='description'] {
+        display: block;
+        margin-block-start: var(--war-space-xs);
+        font-size: var(--war-font-size-sm);
+        color: var(--war-color-on-surface-variant, inherit);
       }
       [part='manual'] {
         display: block;
@@ -1210,18 +1664,48 @@ export class WarCopyButton extends WarElement {
         clip-path: inset(50%);
         white-space: nowrap;
       }
+      :host([data-animate='off']) [part='icon'],
+      :host([data-animate='off']) [part='icon'] path,
+      :host([data-animate='off']) [part='spinner'] {
+        animation: none !important;
+      }
+      :host([data-compact]) [part='hint'] {
+        display: none;
+      }
+      [part='summary'],
+      [part='state-message'],
+      [part='placeholder'] {
+        display: block;
+        font-size: var(--war-font-size-sm);
+        color: var(--war-color-on-surface-muted, currentColor);
+        margin-block-start: var(--war-space-2xs, 0.125rem);
+      }
+      :host([invalid]) [part='base'] {
+        border-color: var(--war-color-error, var(--war-color-danger, currentColor));
+      }
+      [part='diagnostics'] {
+        display: block;
+        margin-block-start: var(--war-space-xs);
+        padding: var(--war-space-xs) var(--war-space-sm);
+        border: var(--war-border-width) solid var(--war-color-border, currentColor);
+        border-radius: var(--war-radius-md);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font-family: var(--war-font-mono, monospace);
+        font-size: var(--war-font-size-xs, 0.75rem);
+      }
     `,
   ];
 
   declare value: string;
-  declare for: Target;
+  declare for: string | Element | null | undefined;
   declare from: string;
   declare allowPassword: boolean;
   declare format: WarCopyFormat;
   declare html: string;
   declare noSanitize: boolean;
   declare remoteImages: boolean;
-  declare image: Target | Blob;
+  declare image: string | Element | Blob | null | undefined;
   declare delimiter: string;
   declare noFormulaGuard: boolean;
   declare strip: string;
@@ -1282,6 +1766,58 @@ export class WarCopyButton extends WarElement {
   declare showReason: boolean;
   /** Reason of the last failure; undefined when idle or after a success. */
   declare error: WarCopyFailureReason | undefined;
+  declare theme: 'auto' | 'light' | 'dark' | 'high-contrast';
+  declare density: 'compact' | 'comfortable' | 'spacious' | undefined;
+  declare selected: boolean;
+  declare brand: string;
+  declare palette: 'blues' | 'orange-blue' | 'okabe-ito' | 'brand' | undefined;
+  declare fontScale: number | undefined;
+  declare nonce: string;
+  /** Documented frame budget in milliseconds (default 16.67ms for 60fps). */
+  declare renderBudget: number;
+  /** Maximum points/lines/items kept when summarising large data (0 = unlimited). */
+  declare maxPoints: number;
+  /** Large dataset reduction method: `none | uniform | head-tail | window`. */
+  declare sampling: 'none' | 'uniform' | 'head-tail' | 'window';
+  /** Enable windowing over large datasets. */
+  declare windowing: boolean;
+  /** Starting offset for windowing over large datasets. */
+  declare windowStart: number;
+  /** Enable animations on incremental updates (respects reduced motion). */
+  declare animateUpdates: boolean;
+  /** Pause incremental updates and timers until `resume()` is called. */
+  declare paused: boolean;
+  /** Defer optional heavy parts until the button enters the viewport. */
+  declare lazyParts: boolean;
+  /** Share ResizeObserver and IntersectionObserver instances across buttons. */
+  declare sharedObservers: boolean;
+  /** Enable on-demand lazy loading for rare optional features. */
+  declare lazy: boolean;
+  /** Custom message shown when the copy source is empty. */
+  declare emptyMessage: string;
+  /** @private Backwards-compatible alias for `emptyMessage` (avoids Blazor `EmptyContent` slot collision). */
+  get emptyContent(): string {
+    return this.emptyMessage;
+  }
+  set emptyContent(value: string) {
+    this.emptyMessage = value;
+  }
+  /** Marks the current input as invalid without throwing. */
+  declare invalid: boolean;
+  /** Custom message shown when the copy source is invalid. */
+  declare invalidContent: string;
+  /** Marks the current dataset as partial. */
+  declare partial: boolean;
+  /** Container responsiveness mode: `auto | compact | full | none`. */
+  declare resizeMode: 'auto' | 'compact' | 'full' | 'none';
+  /** Minimum inline size in pixels before switching to compact detail. */
+  declare minSize: number;
+  /** Expose `data-testid` attributes and event log (set false in production). */
+  declare testHooks: boolean;
+  /** Fixed BCP 47 locale for deterministic formatting across environments. */
+  declare fixedLocale: string;
+  /** Enable the local-only diagnostics panel (off by default in production). */
+  declare diagnosticsEnabled: boolean;
   declare private working: boolean;
   declare private count: number;
   declare private tip: string;
@@ -1294,6 +1830,46 @@ export class WarCopyButton extends WarElement {
   declare private confirmOpen: boolean;
   declare private confirmPromptText: string;
   declare private itemStates: Readonly<Record<string, WarCopyState>>;
+  declare announceLevel: 'off' | 'brief' | 'verbose';
+  declare textAlternative: 'none' | 'assistive' | 'visible';
+  declare tooltip: string;
+  declare showOnFocus: boolean;
+  declare motion: 'auto' | 'reduce' | 'full';
+  declare touchTargets: boolean;
+  declare itemPosition: number | undefined;
+  declare itemCount: number | undefined;
+  declare itemRole: 'button' | 'menuitem' | 'option' | 'radio' | 'tab' | undefined;
+  declare forcedPreview: boolean;
+  declare private tooltipOpen: boolean;
+  declare locale: string | undefined;
+  declare numberFormat: Intl.NumberFormatOptions | undefined;
+  declare numberingSystem: string | undefined;
+  declare date: string | undefined;
+  declare dateFormat: Intl.DateTimeFormatOptions | undefined;
+  declare calendar: string | undefined;
+  declare timeZone: string | undefined;
+  declare currency: string | undefined;
+  declare unit: string | undefined;
+  declare unitSystem: 'metric' | 'imperial' | undefined;
+  declare numericValue: number | undefined;
+  declare bidi: 'isolate' | 'plaintext' | 'none';
+  declare abbreviate: number | undefined;
+  declare truncateMiddle: number | undefined;
+  declare pseudoLocale: boolean;
+  declare writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  declare lineHeight: string | undefined;
+  declare sortValues: boolean;
+  declare collator: Intl.CollatorOptions | undefined;
+  declare messages: Readonly<Record<string, unknown>> | undefined;
+  declare private partsVisible: boolean;
+  declare private compactLayout: boolean;
+  declare private lazyPlaceholder: string;
+  declare private summaryNotice: string;
+  declare private diagnosticsOpen: boolean;
+
+  /** Reference states for visual regression and accessibility audits. */
+  static readonly referenceStates: readonly WarCopyReferenceState[] =
+    COPY_BUTTON_REFERENCE_STATES;
 
   /** List of values joined with `separator` (property only). */
   values: readonly unknown[] | undefined;
@@ -1302,9 +1878,9 @@ export class WarCopyButton extends WarElement {
   /** Extra query parameters merged into `url` (property only). */
   params: Readonly<Record<string, string>> | undefined;
   /** Async or sync content supplier, called at click time (property only). */
-  getValue: ((context: WarCopyContext) => Later<string>) | undefined;
+  getValue: ((context: WarCopyContext) => string | Promise<string>) | undefined;
   /** Changes the plain text just before it is copied; may be async (property only). */
-  transform: ((text: string) => Later<string>) | undefined;
+  transform: ((text: string) => string | Promise<string>) | undefined;
   /** Cancelable sync or async hook called before writing to the clipboard (property only). */
   beforeCopy: WarCopyBeforeHook | undefined;
   /** Optional analytics-free interaction observer callback (property only). */
@@ -1315,8 +1891,21 @@ export class WarCopyButton extends WarElement {
   clipboard: WarClipboard | undefined;
   /** Messages by failure reason, overriding the translated defaults (property only). */
   errorMessages: WarCopyErrorMessages | undefined;
+  /** Per-instance CSS custom property overrides applied via CSSOM/adopted sheet (property only). */
+  declare tokens: Readonly<Record<string, string>> | undefined;
+  /** Custom palette object applied to preview and status tokens (property only). */
+  declare customPalette: ColorPalette | undefined;
+  /** Optional deterministic clock for timers, perf timings and event logs. */
+  clock: WarCopyClock | undefined;
+  /** Optional lazy feature loader override for tests or custom bundles. */
+  lazyFeatureLoader: ((feature: string) => Promise<unknown>) | undefined;
 
-  private readonly i18n = new LocalizeController(this);
+  private static readonly instances = new Set<WarCopyButton>();
+  private readonly i18n = new LocalizeController(this, copyButtonMessages);
+  private readonly perfTracker = new CopyPerfTracker();
+  private readonly resources = new CopyResourceRegistry();
+  private readonly lazyManager = new CopyLazyFeatureManager();
+  private readonly eventHistory = new CopyEventLog();
 
   private pending: Promise<WarCopyResult> | undefined;
   private controller: AbortController | undefined;
@@ -1353,6 +1942,27 @@ export class WarCopyButton extends WarElement {
   private flip = false;
   private lastEmpty = false;
   private removeToast: (() => void) | undefined;
+  private burstTimer: ReturnType<typeof setTimeout> | undefined;
+  private pendingAnnouncements = new Map<string, string>();
+  private a11yBaseline: WarCopyA11ySnapshot | undefined;
+  private lastChangeSummary = '';
+  private warnedMissingLabel = false;
+  private tipHovered = false;
+  private tipPopHovered = false;
+  private tipFocused = false;
+  private hadManualFocus = false;
+  private attrObserver: MutationObserver | undefined;
+  private loadedForLocale: string | undefined;
+  private lastLocaleKey: string | undefined;
+  private boundaryError: WarCopyErrorBoundaryState =
+    createInitialErrorBoundaryState();
+  private lastDataSummary: WarCopyDataSummary | undefined;
+  private queuedPatch: WarCopyUpdatePatch | undefined;
+  private lastObservedSize = { width: -1, height: -1 };
+  private stopResizeWatch: (() => void) | undefined;
+  private stopIntersectionWatch: (() => void) | undefined;
+  private previousFocus: HTMLElement | undefined;
+  private lastSeed = 0;
 
   constructor() {
     super();
@@ -1432,6 +2042,46 @@ export class WarCopyButton extends WarElement {
     this.confirmOpen = false;
     this.confirmPromptText = '';
     this.itemStates = {};
+    this.announceLevel = 'brief';
+    this.textAlternative = 'none';
+    this.tooltip = '';
+    this.showOnFocus = true;
+    this.motion = 'auto';
+    this.touchTargets = false;
+    this.forcedPreview = false;
+    this.tooltipOpen = false;
+    this.theme = 'auto';
+    this.selected = false;
+    this.brand = '';
+    this.nonce = '';
+    this.bidi = 'isolate';
+    this.pseudoLocale = false;
+    this.writingMode = 'horizontal-tb';
+    this.sortValues = false;
+    this.renderBudget = DEFAULT_RENDER_BUDGET_MS;
+    this.maxPoints = 0;
+    this.sampling = 'none';
+    this.windowing = false;
+    this.windowStart = 0;
+    this.animateUpdates = true;
+    this.paused = false;
+    this.lazyParts = false;
+    this.sharedObservers = true;
+    this.lazy = false;
+    this.emptyMessage = '';
+    this.invalid = false;
+    this.invalidContent = '';
+    this.partial = false;
+    this.resizeMode = 'auto';
+    this.minSize = 120;
+    this.testHooks = true;
+    this.fixedLocale = '';
+    this.diagnosticsEnabled = false;
+    this.partsVisible = true;
+    this.compactLayout = false;
+    this.lazyPlaceholder = '';
+    this.summaryNotice = '';
+    this.diagnosticsOpen = false;
   }
 
   override click(): void {
@@ -1460,26 +2110,109 @@ export class WarCopyButton extends WarElement {
     }
   }
 
+  private themeApplied = false;
+  private hovered = false;
+  private focused = false;
+  private stopConfig: (() => void) | undefined;
+  private clearInstanceSheet: (() => void) | undefined;
+
+  private readonly onHostPointerEnter = (): void => {
+    this.hovered = true;
+    this.syncStates();
+  };
+
+  private readonly onHostPointerLeave = (): void => {
+    this.hovered = false;
+    this.syncStates();
+  };
+
+  private readonly onHostFocusIn = (): void => {
+    this.focused = true;
+    this.syncStates();
+  };
+
+  private readonly onHostFocusOut = (event: FocusEvent): void => {
+    const next = event.relatedTarget;
+    this.focused = next instanceof Node && this.contains(next);
+    this.syncStates();
+  };
+
+  /** Effective resolved theme (`light | dark | high-contrast`), following nearest region and system preference. */
+  get resolvedTheme(): ResolvedCopyTheme {
+    const prefersDark =
+      this.ownerDocument.defaultView?.matchMedia?.(
+        '(prefers-color-scheme: dark)',
+      ).matches ?? false;
+    return resolveCopyTheme(this, this.theme, prefersDark);
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     this.disconnectedDuringWork = false;
+    WarCopyButton.instances.add(this);
     if (!this.hasAttribute('data-state'))
       this.setAttribute('data-state', this.current);
     this.hydratePersisted();
+    this.addEventListener('pointerenter', this.onHostPointerEnter);
+    this.addEventListener('pointerleave', this.onHostPointerLeave);
+    this.addEventListener('focusin', this.onHostFocusIn);
+    this.addEventListener('focusout', this.onHostFocusOut);
+    this.stopConfig = WarUIConfig.subscribe(() => {
+      this.syncThemeAndDensity();
+      this.requestUpdate();
+    });
+    this.syncThemeAndDensity();
+    this.syncStates();
     this.syncReveal();
     this.syncShortcut();
-    if (this.hasUpdated) this.syncAdornment();
+    this.syncObservers();
+    if (this.hasUpdated) {
+      this.syncAdornment();
+      this.syncCustomSheet();
+    }
+    if (typeof MutationObserver !== 'undefined' && !this.attrObserver) {
+      this.attrObserver = new MutationObserver(() => this.requestUpdate());
+      this.attrObserver.observe(this, {
+        attributes: true,
+        attributeFilter: [
+          'aria-label',
+          'aria-labelledby',
+          'aria-describedby',
+          'aria-posinset',
+          'aria-setsize',
+          'aria-level',
+          'role',
+        ],
+      });
+    }
   }
 
   override disconnectedCallback(): void {
     this.disconnectedDuringWork = true;
-    clearTimeout(this.announceTimer);
-    clearTimeout(this.nameTipTimer);
+    WarCopyButton.instances.delete(this);
+    this.restoreFocusIfActive();
+    this.activeClock.clearTimeout(this.announceTimer!);
+    clearTimeout(this.burstTimer);
+    this.activeClock.clearTimeout(this.nameTipTimer!);
+    this.announceTimer = undefined;
+    this.nameTipTimer = undefined;
+    this.attrObserver?.disconnect();
+    this.attrObserver = undefined;
+    this.removeEventListener('pointerenter', this.onHostPointerEnter);
+    this.removeEventListener('pointerleave', this.onHostPointerLeave);
+    this.removeEventListener('focusin', this.onHostFocusIn);
+    this.removeEventListener('focusout', this.onHostFocusOut);
+    this.stopConfig?.();
+    this.stopConfig = undefined;
+    this.clearInstanceSheet?.();
+    this.clearInstanceSheet = undefined;
     this.stopWatching?.();
     this.stopAdorning?.();
     this.stopShortcutWatch?.();
     this.stopOutsideConfirm?.();
     this.stopVisibilityWatch?.();
+    this.stopResizeWatch?.();
+    this.stopIntersectionWatch?.();
     if (this.permissionStatus) {
       this.permissionStatus.onchange = null;
       this.permissionStatus = undefined;
@@ -1489,7 +2222,10 @@ export class WarCopyButton extends WarElement {
       this.stopShortcutWatch =
       this.stopOutsideConfirm =
       this.stopVisibilityWatch =
+      this.stopResizeWatch =
+      this.stopIntersectionWatch =
         undefined;
+    this.resources.disposeAll();
     this.cancelClearTimer();
     for (const timer of this.itemTimers.values()) clearTimeout(timer);
     this.itemTimers.clear();
@@ -1499,8 +2235,364 @@ export class WarCopyButton extends WarElement {
     super.disconnectedCallback();
   }
 
+  /**
+   * Releases all listeners, timers, observers, pending work and caches.
+   * Safe to call multiple times or before removing the element.
+   */
+  destroy(): void {
+    this.restoreFocusIfActive();
+    this.activeClock.clearTimeout(this.announceTimer!);
+    this.activeClock.clearTimeout(this.nameTipTimer!);
+    this.announceTimer = undefined;
+    this.nameTipTimer = undefined;
+    this.stopWatching?.();
+    this.stopAdorning?.();
+    this.stopResizeWatch?.();
+    this.stopIntersectionWatch?.();
+    this.stopWatching =
+      this.stopAdorning =
+      this.stopResizeWatch =
+      this.stopIntersectionWatch =
+        undefined;
+    this.resources.disposeAll();
+    this.clearFeedback();
+    this.controller?.abort();
+    this.controller = undefined;
+    this.queuedPatch = undefined;
+    this.lazyManager.reset();
+    this.eventHistory.clear();
+  }
+
+  private get activeClock(): WarCopyClock {
+    return this.clock ?? SYSTEM_CLOCK;
+  }
+
+  private restoreFocusIfActive(): void {
+    const doc = this.ownerDocument;
+    const active = doc?.activeElement;
+    let shadowActive: Element | null = null;
+    try {
+      shadowActive = this.shadowRoot?.activeElement ?? null;
+    } catch {
+      shadowActive = null;
+    }
+    if (active === this || shadowActive) {
+      if (this.previousFocus?.isConnected) {
+        this.previousFocus.focus();
+      }
+    }
+  }
+
+  /** Current frame-budget and render performance metrics. */
+  get perf(): WarCopyPerfMetrics {
+    return this.perfTracker.snapshot(this.renderBudget);
+  }
+
+  /** Summary of the most recent large dataset summarisation, if any. */
+  get dataSummary(): WarCopyDataSummary | undefined {
+    return this.lastDataSummary;
+  }
+
+  /** Structured error boundary state, including `lastGoodValue` and `retryCount`. */
+  get errorState(): WarCopyErrorBoundaryState {
+    return { ...this.boundaryError };
+  }
+
+  /** Derived data state (`ready | empty | loading | partial | invalid`). */
+  get dataState(): WarCopyDataState {
+    if (this.loading || this.working) return 'loading';
+    if (this.invalid) return 'invalid';
+    const check = validateCopyInput(this.value);
+    if (!check.valid) return 'invalid';
+    if (this.partial) return 'partial';
+    const hasAltSource = Boolean(
+      this.for ||
+        this.getValue ||
+        this.url ||
+        this.currentUrl ||
+        this.copySelection ||
+        this.html ||
+        this.image ||
+        (this.values && this.values.length > 0) ||
+        (this.rows && this.rows.length > 0),
+    );
+    if (check.empty && !hasAltSource) return 'empty';
+    return 'ready';
+  }
+
+  /** Number of tracked active cleanup resources (0 after disconnect/destroy). */
+  get activeResources(): number {
+    return this.resources.count;
+  }
+
+  /** Recent recorded component events (empty when `testHooks` is false). */
+  get eventLog(): readonly WarCopyEventLogEntry[] {
+    return this.testHooks ? this.eventHistory.list() : [];
+  }
+
+  clearEventLog(): void {
+    this.eventHistory.clear();
+  }
+
+  /**
+   * Applies an incremental data patch without rebuilding the DOM.
+   * When paused, stores the latest patch and applies it on `resume()`.
+   */
+  applyUpdate(patch: WarCopyUpdatePatch): void {
+    if (this.paused) {
+      this.queuedPatch = { ...this.queuedPatch, ...patch };
+      return;
+    }
+    this.perfTracker.recordBatch();
+    if (patch.value !== undefined) this.value = patch.value;
+    if (patch.label !== undefined) this.label = patch.label;
+    if (patch.hint !== undefined) this.hint = patch.hint;
+    if (patch.values !== undefined) this.values = patch.values;
+    if (patch.rows !== undefined) this.rows = patch.rows;
+    if (patch.loading !== undefined) this.loading = patch.loading;
+    if (patch.invalid !== undefined) this.invalid = patch.invalid;
+    if (patch.partial !== undefined) this.partial = patch.partial;
+  }
+
+  /** Pauses incremental updates and feedback timers. */
+  pause(): void {
+    this.paused = true;
+    this.activeClock.clearTimeout(this.feedbackTimer!);
+    this.feedbackTimer = undefined;
+  }
+
+  /** Resumes incremental updates and flushes any queued patch in one batch. */
+  resume(): void {
+    this.paused = false;
+    if (this.queuedPatch) {
+      const pending = this.queuedPatch;
+      this.queuedPatch = undefined;
+      this.applyUpdate(pending);
+    }
+  }
+
+  /** Loads an optional rare feature on demand with polite placeholder and fallback. */
+  async loadFeature(feature: string): Promise<WarCopyLazyFeatureResult> {
+    const loader = this.lazyFeatureLoader ?? defaultLazyFeatureLoader;
+    return this.lazyManager.load(feature, loader, (detail) => {
+      if (detail.state === 'loading') {
+        this.lazyPlaceholder = `Loading ${feature}...`;
+        this.say(this.lazyPlaceholder);
+      } else if (detail.state === 'loaded') {
+        this.lazyPlaceholder = '';
+      } else if (detail.state === 'fallback') {
+        this.lazyPlaceholder = `${feature} unavailable (using basic mode)`;
+        this.say(this.lazyPlaceholder);
+      }
+      this.recordAndEmit('copy-button-lazy-load', detail);
+    });
+  }
+
+  getFeatureState(feature: string): WarCopyFeatureState {
+    return this.lazyManager.getState(feature);
+  }
+
+  /**
+   * Captures an error from a custom renderer, formatter or adapter without
+   * breaking the component, preserving `lastGoodValue` and notifying the host.
+   */
+  captureError(source: string, error: unknown): void {
+    const message =
+      error instanceof Error
+        ? error.message
+        : typeof error === 'string'
+          ? error
+          : 'Unexpected copy error';
+    this.boundaryError = {
+      hasError: true,
+      source,
+      message,
+      error,
+      lastGoodValue: this.boundaryError.lastGoodValue || this.value,
+      retryCount: this.boundaryError.retryCount,
+      timestamp: this.activeClock.now(),
+    };
+    this.error = 'source';
+    this.tip = message;
+    this.setState('error', false);
+    this.say(message);
+    this.recordAndEmit('copy-button-error', {
+      source,
+      message,
+      error,
+      lastGoodValue: this.boundaryError.lastGoodValue,
+      retryCount: this.boundaryError.retryCount,
+    });
+  }
+
+  /** Clears the error boundary and retries the copy operation. */
+  retry(): Promise<WarCopyResult> {
+    this.boundaryError = {
+      ...this.boundaryError,
+      hasError: false,
+      retryCount: this.boundaryError.retryCount + 1,
+    };
+    this.error = undefined;
+    this.reset();
+    return this.copy();
+  }
+
+  /** Returns a complete, serialisable state snapshot for tests. */
+  getState(): WarCopyStateSnapshot {
+    return {
+      state: this.current,
+      dataState: this.dataState,
+      valueLength: typeof this.value === 'string' ? this.value.length : 0,
+      count: this.count,
+      disabled: this.disabled,
+      softDisabled: this.softDisabled,
+      loading: this.loading || this.working,
+      invalid: this.invalid || this.dataState === 'invalid',
+      empty: this.isEmpty || this.dataState === 'empty',
+      paused: this.paused,
+      compact: this.compactLayout || this.resizeMode === 'compact',
+      error: this.error,
+      errorState: this.errorState,
+      perf: this.perf,
+      dataSummary: this.lastDataSummary,
+      featureStates: this.lazyManager.getAllStates(),
+      activeResources: this.resources.count,
+    };
+  }
+
+  /**
+   * Produces a strictly local diagnostics report (never sends data over the
+   * network). Off by default in production unless `diagnosticsEnabled` is true.
+   */
+  diagnostics(options: { seed?: number } = {}): WarCopyDiagnosticsReport {
+    const seed = options.seed ?? (this.lastSeed || 1);
+    this.lastSeed = seed;
+    const perf = this.perf;
+    const warnings: string[] = [];
+    if (!perf.withinBudget) {
+      warnings.push(
+        `Last render (${perf.lastRenderMs}ms) exceeded budget (${perf.budgetMs}ms).`,
+      );
+    }
+    if (this.boundaryError.hasError) {
+      warnings.push(
+        `Error boundary active (${this.boundaryError.source}): ${this.boundaryError.message}`,
+      );
+    }
+    if (this.dataState === 'invalid') {
+      warnings.push('Copy input is in an invalid data state.');
+    }
+    const report: WarCopyDiagnosticsReport = {
+      localOnly: true,
+      generatedAt: this.activeClock.now(),
+      seed,
+      state: this.getState(),
+      perf,
+      observers: getSharedCopyObserverStats(),
+      warnings,
+      recentEvents: this.eventLog,
+      referenceStateCount: COPY_BUTTON_REFERENCE_STATES.length,
+    };
+    if (this.diagnosticsEnabled) {
+      this.recordAndEmit('copy-button-diagnostics', report);
+    }
+    return report;
+  }
+
+  /** Replays a failing diagnostic seed deterministically. */
+  replaySeed(seed: number): WarCopyDiagnosticsReport {
+    const ref = COPY_BUTTON_REFERENCE_STATES.find((s) => s.seed === seed);
+    if (ref) {
+      for (const [attr, val] of Object.entries(ref.attributes)) {
+        if (val === true) this.setAttribute(attr, '');
+        else if (val === false) this.removeAttribute(attr);
+        else this.setAttribute(attr, val);
+      }
+    }
+    return this.diagnostics({ seed });
+  }
+
+  private recordAndEmit(
+    name: string,
+    detail: unknown,
+    options?: EventInit,
+  ): boolean {
+    if (this.testHooks) {
+      this.eventHistory.record(`war-${name}`, this.activeClock.now(), detail);
+    }
+    return this.emit(name, detail, options);
+  }
+
+  private syncObservers(): void {
+    this.stopResizeWatch?.();
+    this.stopIntersectionWatch?.();
+    this.stopResizeWatch = this.stopIntersectionWatch = undefined;
+
+    if (this.resizeMode !== 'none') {
+      const handleSize = ({
+        width,
+        height,
+      }: {
+        width: number;
+        height: number;
+      }): void => {
+        if (width === 0 && height === 0) return; // hidden container: do no work
+        if (
+          width === this.lastObservedSize.width &&
+          height === this.lastObservedSize.height
+        )
+          return;
+        this.lastObservedSize = { width, height };
+        const compact =
+          this.resizeMode === 'compact' ||
+          (this.resizeMode === 'auto' && width > 0 && width < this.minSize);
+        this.compactLayout = compact;
+        this.recordAndEmit('copy-button-resize', { width, height, compact });
+      };
+      if (this.sharedObservers) {
+        const unsub = sharedCopyObservers.observeResize(this, handleSize);
+        this.stopResizeWatch = this.resources.track(unsub);
+      } else if (typeof ResizeObserver !== 'undefined') {
+        const obs = new ResizeObserver((entries) => {
+          const rect = entries[0]?.contentRect;
+          if (rect) handleSize({ width: rect.width, height: rect.height });
+        });
+        obs.observe(this);
+        this.stopResizeWatch = this.resources.track(() => obs.disconnect());
+      }
+    }
+
+    if (this.lazyParts) {
+      this.partsVisible = false;
+      const onVisible = (visible: boolean): void => {
+        if (visible && !this.partsVisible) this.partsVisible = true;
+      };
+      if (this.sharedObservers) {
+        const unsub = sharedCopyObservers.observeIntersection(this, onVisible);
+        this.stopIntersectionWatch = this.resources.track(unsub);
+      } else if (typeof IntersectionObserver !== 'undefined') {
+        const obs = new IntersectionObserver((entries) => {
+          onVisible(Boolean(entries[0]?.isIntersecting));
+        });
+        obs.observe(this);
+        this.stopIntersectionWatch = this.resources.track(() => obs.disconnect());
+      } else {
+        this.partsVisible = true;
+      }
+    } else {
+      this.partsVisible = true;
+    }
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
+    this.perfTracker.beginRender(this.activeClock.now());
+    if (changed.has('sampling'))
+      this.sampling = enumOr(this.sampling, COPY_SAMPLING_METHODS, 'none');
     if (changed.has('size')) this.size = enumOr(this.size, COPY_SIZES, 'md');
+    if (changed.has('theme'))
+      this.theme = enumOr(this.theme, COPY_THEMES, 'auto');
+    if (changed.has('density') && this.density !== undefined)
+      this.density = enumOr(this.density, COPY_DENSITIES, undefined);
     if (changed.has('format'))
       this.format = enumOr(this.format, FORMATS, 'text');
     if (changed.has('fallback'))
@@ -1549,6 +2641,32 @@ export class WarCopyButton extends WarElement {
     }
     if (changed.has('tooltipPlacement') || changed.has('iconOnly'))
       this.flipped = false;
+    if (changed.has('announceLevel'))
+      this.announceLevel = enumOr(this.announceLevel, ANNOUNCE_LEVELS, 'brief');
+    if (changed.has('textAlternative'))
+      this.textAlternative = enumOr(
+        this.textAlternative,
+        TEXT_ALTERNATIVES,
+        'none',
+      );
+    if (changed.has('motion'))
+      this.motion = enumOr(this.motion, MOTIONS, 'auto');
+    if (changed.has('itemRole') && this.itemRole !== undefined)
+      this.itemRole = enumOr(this.itemRole, ITEM_ROLES, undefined);
+    if (changed.has('tooltip') && !this.tooltip.trim()) {
+      this.tooltipOpen = false;
+    }
+    if (changed.has('bidi'))
+      this.bidi = enumOr(this.bidi, COPY_BIDI_MODES, 'isolate');
+    if (changed.has('writingMode'))
+      this.writingMode = enumOr(
+        this.writingMode,
+        COPY_WRITING_MODES,
+        'horizontal-tb',
+      );
+    if (changed.has('unitSystem') && this.unitSystem !== undefined)
+      this.unitSystem = enumOr(this.unitSystem, COPY_UNIT_SYSTEMS, undefined);
+    this.syncLocale();
   }
 
   // ---- secure context, permissions & support (COPY-A04-F01) -----------
@@ -2001,6 +3119,201 @@ export class WarCopyButton extends WarElement {
     });
   }
 
+  /** Registers global message overrides for all `war-copy-button` instances in a locale. */
+  static setMessages(
+    locale: string,
+    catalog: Readonly<Record<string, unknown>>,
+  ): Record<string, string[]> {
+    const rejected = copyButtonMessages.register(locale, catalog);
+    for (const button of WarCopyButton.instances) {
+      button.refreshLocalizedFeedback();
+      button.requestUpdate();
+    }
+    return rejected;
+  }
+
+  /** Registers per-instance message overrides, returning any rejected invalid templates. */
+  setMessages(catalog: Readonly<Record<string, unknown>>): Record<string, string[]> {
+    const accepted: Record<string, unknown> = { ...this.messages };
+    const rejected: Record<string, string[]> = {};
+    for (const [key, entry] of Object.entries(catalog)) {
+      const issues = validateMessage(entry);
+      if (issues.length) rejected[key] = issues;
+      else accepted[key] = entry;
+    }
+    this.messages = accepted;
+    this.refreshLocalizedFeedback();
+    return rejected;
+  }
+
+  /** Effective BCP 47 locale: `locale` when valid, else `lang` / page locale. */
+  get effectiveLocale(): string {
+    return resolveCopyLocale(this.locale) ?? this.i18n.locale;
+  }
+
+  /** Effective writing direction (`ltr` or `rtl`), supporting `dir`, `locale`, and inheritance. */
+  get resolvedDirection(): 'ltr' | 'rtl' {
+    const explicit = this.getAttribute('dir')?.trim().toLowerCase();
+    if (explicit === 'ltr' || explicit === 'rtl') return explicit;
+    if (explicit === 'auto') {
+      const detected = detectCopyDirection(
+        this.label || this.textContent || this.value || '',
+      );
+      if (detected) return detected;
+    }
+    const own = resolveCopyLocale(this.locale);
+    if (own) return resolveDirection(own);
+    const inherited = this.parentElement
+      ?.closest('[dir]')
+      ?.getAttribute('dir')
+      ?.trim()
+      .toLowerCase();
+    if (inherited === 'ltr' || inherited === 'rtl') return inherited;
+    return this.direction === 'rtl' ? 'rtl' : this.i18n.direction;
+  }
+
+  /** Convenience getter/setter synced with `bidi` (`'isolate' | 'none'`). */
+  get isolate(): boolean {
+    return this.bidi === 'isolate';
+  }
+  set isolate(value: boolean) {
+    this.bidi = value ? 'isolate' : 'none';
+  }
+
+  /** Formatted date derived from `date`, `dateFormat`, `calendar`, and `timeZone`. */
+  get formattedDate(): string | undefined {
+    return formatCopyDate(this.date, {
+      locale: this.effectiveLocale,
+      dateFormat: this.dateFormat,
+      calendar: this.calendar,
+      timeZone: this.timeZone,
+      numberingSystem: this.numberingSystem,
+    });
+  }
+
+  /** Formatted value when currency, unit, numberFormat, numberingSystem, or date is configured. */
+  get formattedValue(): string {
+    if (
+      this.currency ||
+      this.unit ||
+      this.numberFormat ||
+      (this.numberingSystem && this.numericValue !== undefined)
+    ) {
+      const num =
+        this.numericValue !== undefined
+          ? this.numericValue
+          : parseNormalizedNumber(this.value);
+      if (num !== undefined) {
+        if (this.currency || this.unit) {
+          return formatCopyQuantity(num, {
+            locale: this.effectiveLocale,
+            currency: this.currency,
+            unit: this.unit,
+            unitSystem: this.unitSystem,
+            numberingSystem: this.numberingSystem,
+            numberFormat: this.numberFormat,
+          });
+        }
+        return formatCopyNumber(num, {
+          locale: this.effectiveLocale,
+          numberingSystem: this.numberingSystem,
+          numberFormat: this.numberFormat,
+        });
+      }
+    }
+    if (this.date) return this.formattedDate ?? '';
+    return this.value;
+  }
+
+  /** Sorts a list of items using `Intl.Collator` for this button's active locale. */
+  sortItems<T>(
+    items: readonly T[],
+    getText: (item: T) => string = (item) => String(item),
+  ): T[] {
+    return sortCopyItemsByLocale(
+      items,
+      getText,
+      this.effectiveLocale,
+      this.collator,
+    );
+  }
+
+  /** Returns an `Intl.Collator` configured for this button's active locale. */
+  getCollator(options?: Intl.CollatorOptions): Intl.Collator {
+    return createCopyCollator(this.effectiveLocale, options ?? this.collator);
+  }
+
+  private t(key: string, values?: MessageValues): string {
+    const custom =
+      this.messages && Object.hasOwn(this.messages, key)
+        ? this.messages[key]
+        : undefined;
+    const validCustom =
+      custom !== undefined && validateMessage(custom).length === 0
+        ? (custom as Message)
+        : undefined;
+    const raw =
+      validCustom !== undefined
+        ? formatMessage(validCustom, this.effectiveLocale, values)
+        : copyButtonMessages.format(key, this.effectiveLocale, values);
+    return this.pseudoLocale ? toCopyPseudoLocale(raw) : raw;
+  }
+
+  private formatCountDisplay(value: number): string {
+    return formatCopyCount(value, 999, {
+      locale: this.effectiveLocale,
+      numberingSystem: this.numberingSystem,
+      numberFormat: this.numberFormat,
+    });
+  }
+
+  private refreshLocalizedFeedback(): void {
+    if (this.current === 'success' && !this.successMessage.trim()) {
+      this.tip = this.computeSuccessTip();
+    } else if (this.current === 'error' && this.error) {
+      this.tip = this.errorMessage(this.error);
+    }
+  }
+
+  private computeSuccessTip(): string {
+    if (this.successMessage.trim()) return this.successMessage.trim();
+    if ((this.currency || this.unit) && this.formattedValue)
+      return this.t('copyButtonCopiedValue', { value: this.formattedValue });
+    if (this.date && this.formattedDate)
+      return this.t('copyButtonCopiedAt', { date: this.formattedDate });
+    return this.t('copied');
+  }
+
+  private syncLocale(): void {
+    const locale = this.effectiveLocale;
+    const direction = this.resolvedDirection;
+    if (locale !== this.loadedForLocale) {
+      this.loadedForLocale = locale;
+      void copyButtonMessages.load(locale).then(
+        () => {
+          if (this.isConnected && this.loadedForLocale === locale) {
+            this.refreshLocalizedFeedback();
+            this.requestUpdate();
+          }
+        },
+        () => {
+          /* English catalog stays available */
+        },
+      );
+    }
+    const key = `${locale}|${direction}`;
+    const previous = this.lastLocaleKey;
+    this.lastLocaleKey = key;
+    if (previous !== undefined && previous !== key) {
+      this.refreshLocalizedFeedback();
+      this.emit<WarCopyLocaleChangeDetail>('copy-button-locale-change', {
+        locale,
+        direction,
+      });
+      this.say(this.t('copyButtonLocaleChanged', { language: locale }));
+    }
+  }
+
   private stopWatching: (() => void) | undefined;
   private stopAdorning: (() => void) | undefined;
   private nameTipTimer: ReturnType<typeof setTimeout> | undefined;
@@ -2029,23 +3342,326 @@ export class WarCopyButton extends WarElement {
     }
   }
 
-  private readonly showNameTip = (event: Event): void => {
+  private readonly handleBasePointerEnter = (event: Event): void => {
     if ((event as PointerEvent).pointerType === 'touch') return;
-    clearTimeout(this.nameTipTimer);
-    const delay =
-      event.type === 'focus' ? 0 : Math.max(0, Number(this.tooltipDelay) || 0);
-    if (delay === 0) this.nameTip = true;
-    else this.nameTipTimer = setTimeout(() => (this.nameTip = true), delay);
+    if (!this.partsVisible) this.partsVisible = true;
+    this.tipHovered = true;
+    this.activeClock.clearTimeout(this.nameTipTimer!);
+    const delay = Math.max(0, Number(this.tooltipDelay) || 0);
+    if (this.tooltip.trim()) {
+      if (delay === 0) this.setTooltipOpen(true);
+      else
+        this.nameTipTimer = this.activeClock.setTimeout(
+          () => this.setTooltipOpen(true),
+          delay,
+        );
+      return;
+    }
+    if (this.iconOnly || this.hasSlotContent('tooltip')) {
+      if (delay === 0) this.nameTip = true;
+      else
+        this.nameTipTimer = this.activeClock.setTimeout(
+          () => (this.nameTip = true),
+          delay,
+        );
+    }
+  };
+
+  private readonly handleBasePointerLeave = (event: Event): void => {
+    this.tipHovered = false;
+    this.activeClock.clearTimeout(this.nameTipTimer!);
+    const related = (event as PointerEvent).relatedTarget;
+    const pop = this.renderRoot?.querySelector('.pop');
+    if (related instanceof Node && pop?.contains(related)) {
+      this.tipPopHovered = true;
+      return;
+    }
+    this.nameTip = false;
+    if (this.tooltip.trim() && !(this.tipFocused && this.showOnFocus)) {
+      this.setTooltipOpen(false);
+    }
+  };
+
+  private readonly handlePopPointerEnter = (): void => {
+    this.tipPopHovered = true;
+    this.activeClock.clearTimeout(this.nameTipTimer!);
+  };
+
+  private readonly handlePopPointerLeave = (event: Event): void => {
+    this.tipPopHovered = false;
+    const related = (event as PointerEvent).relatedTarget;
+    const base = this.renderRoot?.querySelector('[part=base]');
+    if (related instanceof Node && base?.contains(related)) return;
+    if (
+      this.tooltip.trim() &&
+      !this.tipHovered &&
+      !(this.tipFocused && this.showOnFocus)
+    ) {
+      this.setTooltipOpen(false);
+    }
+  };
+
+  private readonly handleBaseFocus = (event: Event): void => {
+    const related = (event as FocusEvent).relatedTarget;
+    if (related instanceof HTMLElement) this.previousFocus = related;
+    if (!this.partsVisible) this.partsVisible = true;
+    this.tipFocused = true;
+    this.activeClock.clearTimeout(this.nameTipTimer!);
+    if (this.tooltip.trim()) {
+      if (this.showOnFocus) this.setTooltipOpen(true);
+    } else if (this.iconOnly || this.hasSlotContent('tooltip')) {
+      this.nameTip = true;
+    }
+  };
+
+  private readonly handleBaseBlur = (): void => {
+    this.tipFocused = false;
+    this.activeClock.clearTimeout(this.nameTipTimer!);
+    this.nameTip = false;
+    if (!this.tipHovered && !this.tipPopHovered) {
+      this.setTooltipOpen(false);
+    }
   };
 
   private readonly hideNameTip = (): void => {
-    clearTimeout(this.nameTipTimer);
+    this.activeClock.clearTimeout(this.nameTipTimer!);
     this.nameTip = false;
   };
 
+  private setTooltipOpen(open: boolean): void {
+    if (this.tooltipOpen === open) return;
+    this.tooltipOpen = open;
+    this.emit('copy-button-tooltip-change', { open });
+  }
+
+  /** Programmatically open the `tooltip` (when `tooltip` text is set). */
+  showTooltip(): void {
+    if (this.tooltip.trim()) this.setTooltipOpen(true);
+  }
+
+  /** Programmatically dismiss the `tooltip` or icon-only name tip. */
+  hideTooltip(): void {
+    this.hideNameTip();
+    this.setTooltipOpen(false);
+  }
+
   private readonly handleBaseKey = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && this.nameTip) this.hideNameTip();
+    const action = resolveKeyAction(event);
+    if (action) {
+      if (action === 'copy') {
+        event.preventDefault();
+        this.emit('copy-button-key', { key: event.key, action });
+        if (!this.blocked) {
+          this.userInitiated = true;
+          void this.copy();
+        }
+        return;
+      }
+      this.emit('copy-button-key', { key: event.key, action });
+      if (this.nameTip) this.hideNameTip();
+      if (this.tooltipOpen) this.setTooltipOpen(false);
+      if (this.state !== 'idle' || this.manualText) this.reset();
+      return;
+    }
+    const step = directionStep(event.key, this.resolvedDirection);
+    if (!step) return;
+    const container = this.parentElement?.closest('[role="toolbar"],[role="group"]');
+    if (!container) return;
+    const peers = [...container.querySelectorAll<WarCopyButton>('war-copy-button')].filter(
+      (item) => !item.disabled,
+    );
+    const index = peers.indexOf(this);
+    if (index === -1 || peers.length < 2) return;
+    event.preventDefault();
+    const next = peers[(index + step + peers.length) % peers.length];
+    next?.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus();
   };
+
+  /** Keys the button responds to, for help screens. */
+  get keymap(): readonly WarCopyKeymapEntry[] {
+    return COPY_BUTTON_KEYMAP;
+  }
+
+  /** Pointer actions and their keyboard alternatives. */
+  get keyboardAlternatives(): readonly WarCopyKeyboardAlternative[] {
+    return buildKeyboardAlternatives(
+      {
+        hasTooltip: Boolean(this.tooltip.trim() || this.iconOnly),
+        hasManualPrompt: !this.noManualFallback,
+        hasReveal: Boolean(this.overlay || this.revealOnHover),
+      },
+      (key, values) => this.i18n.message(key, values),
+    );
+  }
+
+  private visibleSlottedText(): string {
+    return [...this.childNodes]
+      .filter(
+        (node) =>
+          (node instanceof Element && !node.hasAttribute('slot')) ||
+          (node.nodeType === 3 && node.textContent?.trim()),
+      )
+      .map((node) => node.textContent?.trim() ?? '')
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  private hasVisibleContent(): boolean {
+    const slotted = [...this.childNodes].filter(
+      (node) =>
+        (node instanceof Element && !node.hasAttribute('slot')) ||
+        (node.nodeType === 3 && node.textContent?.trim()),
+    );
+    return slotted.length
+      ? slotted.some((node) => node.textContent?.trim())
+      : !this.iconOnly;
+  }
+
+  private resolveComputedLabel(defaultText: string): {
+    ariaLabel: string | undefined;
+    accessibleName: string;
+  } {
+    const labelledBy = resolveIdListText(
+      this.getRootNode(),
+      this.ownerDocument,
+      this.getAttribute('aria-labelledby'),
+    );
+    if (labelledBy) {
+      return { ariaLabel: labelledBy, accessibleName: labelledBy };
+    }
+    const hostAriaLabel = this.getAttribute('aria-label')?.trim() ?? '';
+    if (hostAriaLabel) {
+      return { ariaLabel: hostAriaLabel, accessibleName: hostAriaLabel };
+    }
+    const visibleText = this.hasVisibleContent();
+    if (this.iconOnly || !visibleText) {
+      const name = this.label.trim() || defaultText;
+      return { ariaLabel: name, accessibleName: name };
+    }
+    const accessibleName =
+      this.visibleSlottedText() || this.label.trim() || defaultText;
+    return { ariaLabel: undefined, accessibleName };
+  }
+
+  /** Computed accessible name of the button. */
+  get accessibleName(): string {
+    return this.resolveComputedLabel(this.i18n.message('copy')).accessibleName;
+  }
+
+  private previewSourceText(): string {
+    if (this.format === 'image') return '';
+    if (this.value) return this.value;
+    if (this.url) return this.url;
+    if (this.values?.length) return this.readValues();
+    if (this.html) return this.html;
+    if (this.for) {
+      try {
+        const el = this.resolve(this.for);
+        return this.readElement(el, false, false);
+      } catch {
+        return '';
+      }
+    }
+    return '';
+  }
+
+  /** Full text alternative describing the button, target content and current status. */
+  describe(): string {
+    const { position, size } = resolveItemPosition(
+      this.getAttribute('aria-posinset'),
+      this.getAttribute('aria-setsize'),
+      this.itemPosition,
+      this.itemCount,
+    );
+    const sensitive = this.isSensitive();
+    const raw = sensitive ? '' : this.previewSourceText();
+    return computeTextAlternative(
+      {
+        name: this.accessibleName,
+        valuePreview: previewText(raw, 80, false),
+        sensitive,
+        format: this.format,
+        state: this.current,
+        blocked: this.blocked,
+        loading: this.loading || this.working,
+        reasonText: this.reasonText,
+        count: this.count,
+        showCount: this.showCount,
+        position,
+        size,
+      },
+      (key, values) => this.i18n.message(key, values),
+    );
+  }
+
+  /** Name, value, state and set position for item-level semantics. */
+  getItemState(): WarCopyItemState {
+    const { position, size } = resolveItemPosition(
+      this.getAttribute('aria-posinset'),
+      this.getAttribute('aria-setsize'),
+      this.itemPosition,
+      this.itemCount,
+    );
+    const role =
+      this.itemRole ?? (this.getAttribute('role')?.trim() || 'button');
+    return {
+      name: this.accessibleName,
+      value: this.isSensitive() ? '' : this.previewSourceText(),
+      state: this.current,
+      disabled: this.blocked,
+      busy: this.loading || this.working,
+      position,
+      size,
+      role,
+    };
+  }
+
+  private takeSnapshot(): WarCopyA11ySnapshot {
+    const valueText = this.isSensitive() ? '' : this.previewSourceText();
+    return {
+      name: this.accessibleName,
+      valueText,
+      valueLength: valueText.length,
+      state: this.current,
+      disabled: this.blocked,
+      loading: this.loading || this.working,
+      count: this.count,
+    };
+  }
+
+  /** Last summary produced by `describeChanges()`. */
+  get changeSummary(): string {
+    return this.lastChangeSummary;
+  }
+
+  /** Summarise what changed since the last summary (or initial render) and announce it politely. */
+  describeChanges(): string {
+    const now = this.takeSnapshot();
+    const before = this.a11yBaseline ?? now;
+    this.a11yBaseline = now;
+    const summary = computeChangeSummary(
+      before,
+      now,
+      this.isSensitive(),
+      (key, values) => this.i18n.message(key, values),
+    );
+    this.lastChangeSummary = summary;
+    this.emit('copy-button-change-summary', { summary });
+    this.announce(summary, 'summary');
+    return summary;
+  }
+
+  /** Queue a polite live-region announcement; bursts sharing the timer are grouped into one message. */
+  announce(message: string, key = message): void {
+    if (this.announceLevel === 'off' || !message) return;
+    this.pendingAnnouncements.set(key, message);
+    clearTimeout(this.burstTimer);
+    this.burstTimer = setTimeout(() => {
+      const joined = [...this.pendingAnnouncements.values()].join('. ');
+      this.pendingAnnouncements.clear();
+      if (joined) this.say(joined);
+    }, 120);
+  }
 
   private get blocked(): boolean {
     return this.disabled || this.softDisabled || this.loading || this.isEmpty;
@@ -2108,7 +3724,8 @@ export class WarCopyButton extends WarElement {
   }
 
   private clearFeedback(): void {
-    clearTimeout(this.feedbackTimer);
+    this.activeClock.clearTimeout(this.feedbackTimer!);
+    this.feedbackTimer = undefined;
     this.removeToast?.();
     this.removeToast = undefined;
     this.error = undefined;
@@ -2135,19 +3752,99 @@ export class WarCopyButton extends WarElement {
     return this.current;
   }
 
-  private put(state: WarCopyState): void {
-    if (state === this.current) return;
+  private syncThemeAndDensity(): void {
+    if (this.theme && this.theme !== 'auto') {
+      this.setAttribute('data-war-theme', this.theme);
+      this.themeApplied = true;
+    } else if (this.themeApplied) {
+      this.removeAttribute('data-war-theme');
+      this.themeApplied = false;
+    }
+    const resolved = this.resolvedTheme;
     const states = this.internals?.states;
     try {
-      states?.delete(this.current);
-      if (state !== 'idle') states?.add(state);
+      for (const name of ['theme-light', 'theme-dark', 'theme-high-contrast'])
+        states?.delete(name);
+      states?.add(`theme-${resolved}`);
+    } catch {
+      // CustomStateSet unavailable
+    }
+    const density: WarCopyDensity | undefined =
+      this.density ?? inheritedCopyDensity(this) ?? WarUIConfig.get().density;
+    if (density) this.setAttribute('data-density', density);
+    else this.removeAttribute('data-density');
+  }
+
+  private syncCustomSheet(): void {
+    const collected: Record<string, string> = {};
+    const brandInput = parseBrandInput(this.brand);
+    if (brandInput) {
+      try {
+        Object.assign(collected, createCopyButtonTheme(brandInput).tokens);
+      } catch {
+        // invalid brand input ignored safely
+      }
+    }
+    const activePalette = this.customPalette ?? this.palette;
+    if (activePalette) {
+      try {
+        Object.assign(collected, paletteThemeTokens(activePalette));
+      } catch {
+        // unknown palette ignored safely
+      }
+    }
+    if (
+      this.fontScale !== undefined &&
+      Number.isFinite(this.fontScale) &&
+      this.fontScale > 0
+    ) {
+      Object.assign(collected, buildFontScaleTokens(this.fontScale));
+    }
+    if (this.tokens) {
+      Object.assign(collected, this.tokens);
+    }
+    const cssText = tokensToCss(':host', collected);
+    this.clearInstanceSheet = applyNonceSheet(
+      this.shadowRoot ?? this.ownerDocument,
+      'war-copy-button-instance',
+      cssText,
+      this.nonce || undefined,
+    );
+  }
+
+  private syncStates(): void {
+    const modifiers: string[] = [];
+    if (this.hovered) modifiers.push('hovered');
+    if (this.focused) modifiers.push('focused');
+    if (this.selected) modifiers.push('selected');
+    if (this.disabled || this.softDisabled) modifiers.push('disabled');
+    if (this.loading || this.working) modifiers.push('loading');
+    if (this.isEmpty) modifiers.push('empty');
+
+    const states = this.internals?.states;
+    try {
+      for (const name of COPY_STATES) {
+        if (name === 'idle') continue;
+        states?.delete(name);
+      }
+      if (this.current !== 'idle') states?.add(this.current);
+      for (const mod of modifiers) states?.add(mod);
     } catch {
       // CustomStateSet is not available everywhere; `data-state` is the fallback
     }
+
+    const combined = [this.current, ...modifiers].join(' ');
+    this.setAttribute('data-state', combined);
+    const baseEl = this.renderRoot?.querySelector<HTMLElement>('[part=base]');
+    if (baseEl) baseEl.setAttribute('data-state', combined);
+  }
+
+  private put(state: WarCopyState): void {
+    if (state === this.current) return;
     this.current = state;
-    this.setAttribute('data-state', state); // styling hook, overwritten on every change
+    this.syncStates();
     this.requestUpdate();
-    this.safeEmit('copy-state-change', { state });
+    this.recordAndEmit('copy-state-change', { state });
   }
 
   private setState(state: WarCopyState, lifetime: boolean): void {
@@ -2156,9 +3853,13 @@ export class WarCopyButton extends WarElement {
     const duration = Number.isFinite(this.successDuration)
       ? Math.max(0, this.successDuration)
       : DEFAULT_SUCCESS_DURATION;
-    clearTimeout(this.feedbackTimer);
-    if (lifetime && duration > 0)
-      this.feedbackTimer = setTimeout(() => this.expireFeedback(), duration);
+    this.activeClock.clearTimeout(this.feedbackTimer!);
+    this.feedbackTimer = undefined;
+    if (lifetime && duration > 0 && !this.paused)
+      this.feedbackTimer = this.activeClock.setTimeout(
+        () => this.expireFeedback(),
+        duration,
+      );
   }
 
   private setItemState(key: string, state: WarCopyState): void {
@@ -2642,7 +4343,7 @@ export class WarCopyButton extends WarElement {
           ? { itemId: itemOverride.item.id ?? itemOverride.key, itemIndex: itemOverride.index }
           : {}),
       };
-      if (!this.safeEmit('copy', detail, { cancelable: true }))
+      if (!this.recordAndEmit('copy', detail, { cancelable: true }))
         throw new CopyFailure('canceled');
       const written = this.write(plan);
       return written
@@ -2670,7 +4371,12 @@ export class WarCopyButton extends WarElement {
             result: 'success',
             timestamp: Date.now(),
           };
-          this.safeEmit('copy-success', success);
+          this.boundaryError = {
+            ...this.boundaryError,
+            hasError: false,
+            lastGoodValue: success.text,
+          };
+          this.recordAndEmit('copy-success', success);
           this.succeed(success, plan.source, realText, itemOverride);
           this.emitInteraction({
             action: this.activeTrigger === 'shortcut' ? 'shortcut' : 'copy',
@@ -2699,7 +4405,7 @@ export class WarCopyButton extends WarElement {
     itemOverride?: { item: WarCopyItem; key: string; index: number },
   ): void {
     this.count += 1;
-    this.tip = this.successMessage.trim() || this.i18n.message('copied');
+    this.tip = this.computeSuccessTip();
     const maskCfg = this.activeMask(itemOverride?.item);
     if (source === 'image') {
       this.previewShown = '';
@@ -2717,9 +4423,34 @@ export class WarCopyButton extends WarElement {
     }
     this.setState('success', true);
     this.notify(this.tip);
+    let baseAnnouncement = this.successAnnouncement.trim();
+    if (!baseAnnouncement) {
+      if (this.unit && !this.successMessage.trim()) {
+        const num =
+          this.numericValue !== undefined
+            ? this.numericValue
+            : parseNormalizedNumber(this.value);
+        if (num !== undefined) {
+          const longUnit = formatCopyQuantity(num, {
+            locale: this.effectiveLocale,
+            unit: this.unit,
+            unitSystem: this.unitSystem,
+            numberingSystem: this.numberingSystem,
+            numberFormat: this.numberFormat,
+            unitDisplay: 'long',
+          });
+          baseAnnouncement = this.t('copyButtonCopiedValue', { value: longUnit });
+        }
+      }
+      if (!baseAnnouncement) baseAnnouncement = this.tip;
+    }
+    const verboseAnnouncement =
+      this.announceLevel === 'verbose' && !this.successAnnouncement.trim()
+        ? `${baseAnnouncement}. ${this.describe()}`
+        : baseAnnouncement;
     const announcement = itemOverride
-      ? `${itemOverride.item.label}: ${this.successAnnouncement.trim() || this.tip}`
-      : this.successAnnouncement.trim() || this.tip;
+      ? `${itemOverride.item.label}: ${verboseAnnouncement}`
+      : verboseAnnouncement;
     this.say(announcement);
     if (this.clearAfter > 0 && source !== 'image') {
       this.scheduleClear(realText);
@@ -2795,7 +4526,25 @@ export class WarCopyButton extends WarElement {
       this.setItemState(itemOverride.key, 'error');
     }
     this.setState('error', !manual);
-    this.safeEmit('copy-error', detail);
+    this.recordAndEmit('copy-error', detail);
+    if (failure.reason === 'transform' || failure.reason === 'source') {
+      this.boundaryError = {
+        hasError: true,
+        source: failure.reason,
+        message,
+        error: failure.cause,
+        lastGoodValue: this.boundaryError.lastGoodValue || this.value,
+        retryCount: this.boundaryError.retryCount,
+        timestamp: this.activeClock.now(),
+      };
+      this.recordAndEmit('copy-button-error', {
+        source: failure.reason,
+        message,
+        error: failure.cause,
+        lastGoodValue: this.boundaryError.lastGoodValue,
+        retryCount: this.boundaryError.retryCount,
+      });
+    }
     this.emitInteraction({
       action: this.activeTrigger === 'shortcut' ? 'shortcut' : 'copy',
       result: failure.reason === 'canceled' ? 'canceled' : 'error',
@@ -2807,7 +4556,11 @@ export class WarCopyButton extends WarElement {
       itemId: itemOverride?.item.id ?? itemOverride?.key,
     });
     this.notify(message);
-    this.say(message);
+    const announcement =
+      this.announceLevel === 'verbose' && manual
+        ? this.i18n.message('copyButtonPromptOpened')
+        : message;
+    this.say(announcement);
     return { ok: false, ...detail };
   }
 
@@ -2829,22 +4582,33 @@ export class WarCopyButton extends WarElement {
           : reason === 'empty'
             ? 'copyEmpty'
             : 'copyFailed';
-    return this.i18n.message(key);
+    return this.t(key);
   }
 
   private notify(text: string): void {
     this.removeToast?.();
     this.removeToast = this.toast
-      ? showToast(this.ownerDocument, text, this.toast, this.successDuration)
+      ? showToast(this.ownerDocument, text, this.toast, this.successDuration, {
+          owner: this,
+          nonce: this.nonce || undefined,
+        })
       : undefined;
   }
 
   private say(text: string): void {
+    if (this.announceLevel === 'off' || !text) {
+      if (this.announceLevel === 'off') this.announcement = '';
+      return;
+    }
     // Alternate a trailing no-break space so an identical repeat still changes the live region.
     this.flip = !this.flip;
     this.announcement = this.flip ? text : `${text}\u00A0`;
-    clearTimeout(this.announceTimer);
-    this.announceTimer = setTimeout(() => (this.announcement = ''), 3000);
+    this.emit('copy-button-announce', { message: text });
+    this.activeClock.clearTimeout(this.announceTimer!);
+    this.announceTimer = this.activeClock.setTimeout(
+      () => (this.announcement = ''),
+      3000,
+    );
   }
 
   // ---- reading --------------------------------------------------------
@@ -2865,12 +4629,17 @@ export class WarCopyButton extends WarElement {
   private plan(item?: WarCopyItem): Plan {
     const fmt = this.activeFormat(item);
     if (!item && fmt === 'image') return this.planImage();
+    this.lastDataSummary = undefined;
+    this.summaryNotice = '';
     const { raw, source } = item
       ? { raw: toText(item.value), source: 'item' as WarCopySource }
       : this.read();
+    const alreadySummarized = this.lastDataSummary !== undefined;
     const finished = isThenable(raw)
-      ? Promise.resolve(raw).then((value) => this.finish(value, fmt))
-      : this.finish(raw, fmt);
+      ? Promise.resolve(raw).then((value) =>
+          this.finish(value, fmt, alreadySummarized),
+        )
+      : this.finish(raw, fmt, alreadySummarized);
     if (isThenable(finished)) {
       const settled = Promise.resolve(finished);
       settled.catch(() => undefined); // reported through write()
@@ -2908,7 +4677,11 @@ export class WarCopyButton extends WarElement {
   }
 
   /** Cleans, sanitises, transforms and validates one raw string. */
-  private finish(raw: string, fmt: WarCopyFormat = this.format): Later<Finished> {
+  private finish(
+    raw: string,
+    fmt: WarCopyFormat = this.format,
+    alreadySummarized = false,
+  ): Later<Finished> {
     let text = raw;
     let htmlOut: string | undefined;
     if (fmt === 'html') {
@@ -2927,6 +4700,21 @@ export class WarCopyButton extends WarElement {
       }
     } else if (fmt === 'text') {
       text = this.cleanCode(text);
+    }
+    if (
+      !alreadySummarized &&
+      this.maxPoints > 0 &&
+      (this.sampling !== 'none' || this.windowing)
+    ) {
+      const reduced = summarizeLargeText(text, {
+        maxPoints: this.maxPoints,
+        sampling: this.sampling,
+        windowing: this.windowing,
+        windowStart: this.windowStart,
+      });
+      text = reduced.text;
+      this.lastDataSummary = reduced.summary;
+      this.summaryNotice = reduced.summary.summaryText;
     }
     const done = (result: unknown): Finished => {
       if (typeof result !== 'string') throw new CopyFailure('transform');
@@ -2967,6 +4755,15 @@ export class WarCopyButton extends WarElement {
     if (tabular && this.rows)
       return { raw: this.serialize(this.rows), source: 'rows' };
     if (rich && this.html) return { raw: this.html, source: 'html' };
+    if (
+      this.currency ||
+      this.unit ||
+      this.numberFormat ||
+      (this.numericValue !== undefined && !this.value) ||
+      (this.date && !this.value)
+    ) {
+      return { raw: this.formattedValue, source: 'value' };
+    }
     return { raw: this.value, source: 'value' };
   }
 
@@ -3073,6 +4870,25 @@ export class WarCopyButton extends WarElement {
       .filter((item) => item !== null && item !== undefined)
       .map(toText);
     if (this.unique) items = [...new Set(items)];
+    if (this.sortValues) {
+      items = sortCopyItemsByLocale(
+        items,
+        (item) => item,
+        this.effectiveLocale,
+        this.collator,
+      );
+    }
+    if (this.maxPoints > 0 && (this.sampling !== 'none' || this.windowing)) {
+      const reduced = summarizeLargeData(items, {
+        maxPoints: this.maxPoints,
+        sampling: this.sampling,
+        windowing: this.windowing,
+        windowStart: this.windowStart,
+      });
+      items = reduced.items;
+      this.lastDataSummary = reduced.summary;
+      this.summaryNotice = reduced.summary.summaryText;
+    }
     return items.join(this.separator);
   }
 
@@ -3327,11 +5143,36 @@ export class WarCopyButton extends WarElement {
 
   private readonly refreshSlot = (): void => this.requestUpdate();
 
+  private hasSlotContent(name: string): boolean {
+    return [...this.children].some(
+      (child) => child.getAttribute('slot') === name,
+    );
+  }
+
   override updated(changed: PropertyValues): void {
     if (changed.has('overlay') || changed.has('revealOnHover'))
       this.syncReveal();
     if (changed.has('adornment') || changed.has('for')) this.syncAdornment();
     if (changed.has('shortcut')) this.syncShortcut();
+    if (changed.has('theme') || changed.has('density'))
+      this.syncThemeAndDensity();
+    if (
+      changed.has('brand') ||
+      changed.has('palette') ||
+      changed.has('customPalette') ||
+      changed.has('fontScale') ||
+      changed.has('tokens') ||
+      changed.has('nonce')
+    ) {
+      this.syncCustomSheet();
+    }
+    if (
+      changed.has('resizeMode') ||
+      changed.has('lazyParts') ||
+      changed.has('sharedObservers')
+    )
+      this.syncObservers();
+    this.syncStates();
     this.toggleAttribute(
       'data-revealed',
       this.parentActive ||
@@ -3339,16 +5180,23 @@ export class WarCopyButton extends WarElement {
         !!this.manualText ||
         this.confirmOpen,
     );
+    this.toggleAttribute(
+      'data-compact',
+      this.compactLayout || this.resizeMode === 'compact',
+    );
+    if (this.animateUpdates) this.removeAttribute('data-animate');
+    else this.setAttribute('data-animate', 'off');
     const pop = this.renderRoot.querySelector<HTMLElement>('.pop');
     if (!pop) {
       if (this.flipped) this.flipped = false;
     } else if (!this.flipped) {
+      this.perfTracker.recordLayoutRead();
       const rect = pop.getBoundingClientRect();
       const side = flipPlacement(
         this.tooltipPlacement,
         rect,
         { width: window.innerWidth, height: window.innerHeight },
-        getComputedStyle(this).direction === 'rtl',
+        this.resolvedDirection === 'rtl',
       );
       if (side !== this.tooltipPlacement) this.flipped = true;
     }
@@ -3357,6 +5205,38 @@ export class WarCopyButton extends WarElement {
         this.renderRoot.querySelector<HTMLTextAreaElement>('[part=manual]');
       if (this.promptFocus) field?.focus();
       field?.select();
+      this.hadManualFocus =
+        this.shadowRoot?.activeElement === field || this.promptFocus;
+    } else if (changed.has('manualText') && !this.manualText && this.hadManualFocus) {
+      this.hadManualFocus = false;
+      if (!this.disabled) {
+        this.renderRoot.querySelector<HTMLElement>('[part=base]')?.focus();
+      }
+    }
+    if ((this.constructor as typeof WarCopyButton).development) {
+      const hasLabel = Boolean(
+        this.label.trim() ||
+          this.visibleSlottedText() ||
+          this.getAttribute('aria-label')?.trim() ||
+          this.getAttribute('aria-labelledby')?.trim(),
+      );
+      if (!hasLabel && !this.warnedMissingLabel) {
+        this.warnedMissingLabel = true;
+        console.warn(
+          'war-copy-button: a copy button without visible text needs a label.',
+        );
+      } else if (hasLabel) {
+        this.warnedMissingLabel = false;
+      }
+    }
+    const hadBaseline = this.a11yBaseline !== undefined;
+    this.a11yBaseline ??= this.takeSnapshot();
+    if (
+      hadBaseline &&
+      this.announceLevel === 'verbose' &&
+      (changed.has('value') || changed.has('label') || changed.has('disabled'))
+    ) {
+      this.announce(this.describe(), 'state');
     }
     if (changed.has('confirmOpen') && this.confirmOpen) {
       // Focus cancel by default so accidental double-Enter never copies sensitive data
@@ -3370,6 +5250,7 @@ export class WarCopyButton extends WarElement {
       this.pendingFocus = undefined;
       this.focus(opts);
     }
+    this.perfTracker.endRender(this.activeClock.now(), this.renderBudget);
   }
 
   private readonly handleManualKey = (event: KeyboardEvent): void => {
@@ -3400,7 +5281,7 @@ export class WarCopyButton extends WarElement {
 
   private get reasonText(): string {
     if (this.isEmpty)
-      return this.disabledReason.trim() || this.i18n.message('copyEmpty');
+      return this.disabledReason.trim() || this.t('copyEmpty');
     return this.disabled || this.softDisabled ? this.disabledReason.trim() : '';
   }
 
@@ -3410,9 +5291,31 @@ export class WarCopyButton extends WarElement {
       : this.tooltipPlacement;
   }
 
-  private renderPop(name: string) {
+  private testId(part: string): string | undefined {
+    return this.testHooks ? `copy-button-${part}` : undefined;
+  }
+
+  private get stateMessage(): string {
+    const ds = this.dataState;
+    if (ds === 'invalid') {
+      return this.invalidContent.trim() || 'Invalid value — fix before copying';
+    }
+    if (ds === 'empty' && this.emptyMessage.trim()) {
+      return this.emptyMessage.trim();
+    }
+    if (ds === 'partial') {
+      return 'Partial data loaded';
+    }
+    return '';
+  }
+
+  private renderPop(name: string, hasTooltipSlot = false) {
+    if (this.lazyParts && !this.partsVisible && !this.confirmOpen)
+      return nothing;
+    const dir = this.resolvedDirection;
+    const bidiDir = this.bidi === 'none' ? undefined : 'auto';
     if (this.confirmOpen) {
-      return html`<div class="pop ${this.side}">
+      return html`<div class="pop ${this.side}" dir=${dir}>
         <div
           part="confirm"
           role="alertdialog"
@@ -3441,18 +5344,60 @@ export class WarCopyButton extends WarElement {
         </div>
       </div>`;
     }
-    if (this.state === 'idle' && this.nameTip && this.iconOnly)
-      return html`<div class="pop ${this.side}">
-        <span part="tooltip" aria-hidden="true">${name}</span>
+    if (this.state === 'idle' && this.tooltip.trim()) {
+      return html`<div
+        class="pop interactive ${this.side}"
+        dir=${dir}
+        @pointerenter=${this.handlePopPointerEnter}
+        @pointerleave=${this.handlePopPointerLeave}
+      >
+        <span
+          part="tooltip"
+          id="tip"
+          data-testid=${ifDefined(this.testId('tooltip'))}
+          role="tooltip"
+          ?hidden=${!this.tooltipOpen}
+          >${this.tooltip.trim()}</span
+        >
       </div>`;
-    if (this.state === 'idle' || !this.tip) return nothing;
-    return html`<div class="pop ${this.side}">
-      <span part="tooltip" id="tip" aria-hidden="true"
-        >${this.tip}${
-          this.previewShown
-            ? html`<span part="preview">${this.previewShown}</span>`
-            : nothing
-        }</span
+    }
+    if (
+      this.state === 'idle' &&
+      this.nameTip &&
+      (this.iconOnly || hasTooltipSlot)
+    )
+      return html`<div class="pop ${this.side}" dir=${dir}>
+        <span
+          part="tooltip"
+          id="tip"
+          data-testid=${ifDefined(this.testId('tooltip'))}
+          role=${hasTooltipSlot ? 'tooltip' : nothing}
+          aria-hidden=${hasTooltipSlot ? nothing : 'true'}
+          ><slot name="tooltip" @slotchange=${this.refreshSlot}>${name}</slot></span
+        >
+      </div>`;
+    if (this.state === 'idle' || !this.tip)
+      return html`<span hidden
+        ><slot name="tooltip" @slotchange=${this.refreshSlot}></slot
+      ></span>`;
+    return html`<div class="pop ${this.side}" dir=${dir}>
+      <span
+        part="tooltip"
+        id="tip"
+        data-testid=${ifDefined(this.testId('tooltip'))}
+        aria-hidden="true"
+        ><slot name="tooltip" @slotchange=${this.refreshSlot}
+          >${this.tip}${
+            this.previewShown
+              ? html`<span
+                  part="preview"
+                  dir=${ifDefined(bidiDir)}
+                  data-bidi=${this.bidi}
+                  >${this.previewShown}</span
+                >`
+              : nothing
+          }</slot
+        ></span
       >
       ${
         this.manualText
@@ -3460,7 +5405,7 @@ export class WarCopyButton extends WarElement {
               part="manual"
               readonly
               rows="2"
-              aria-label=${this.i18n.message('copyManual')}
+              aria-label=${this.t('copyManual')}
               aria-describedby="tip"
               @copy=${this.handleManualCopy}
               .value=${this.manualText}
@@ -3561,41 +5506,100 @@ export class WarCopyButton extends WarElement {
       >`;
   }
 
+  private readonly toggleDiagnostics = (): void => {
+    this.diagnosticsOpen = !this.diagnosticsOpen;
+  };
+
   override render() {
     if (this.items !== undefined) {
       return this.renderItemList();
     }
-    const defaultText = this.i18n.message('copy');
-    const slotted = [...this.childNodes].filter(
-      (node) =>
-        (node instanceof Element && !node.hasAttribute('slot')) ||
-        (node.nodeType === 3 && node.textContent?.trim()),
+    const defaultText = this.t('copy');
+    const dir = this.resolvedDirection;
+    const bidiDir = this.bidi === 'none' ? undefined : 'auto';
+    const customLineHeight = safeLineHeight(this.lineHeight);
+    const hasHeader = this.hasSlotContent('header');
+    const hasTooltipSlot = this.hasSlotContent('tooltip');
+    const hasEmptySlot = this.hasSlotContent('empty');
+    const rawLabel = this.label.trim();
+    const fullLabel = rawLabel
+      ? this.pseudoLocale
+        ? toCopyPseudoLocale(rawLabel)
+        : rawLabel
+      : defaultText;
+    const shortenedLabel =
+      this.truncateMiddle && this.truncateMiddle > 0
+        ? truncateBidiMiddle(fullLabel, this.truncateMiddle, this.effectiveLocale)
+        : this.abbreviate && this.abbreviate > 0
+          ? abbreviateCopyLabel(fullLabel, this.abbreviate, this.effectiveLocale)
+          : fullLabel;
+    const wasShortened = shortenedLabel !== fullLabel;
+    const { ariaLabel: computedAriaLabel, accessibleName } =
+      this.resolveComputedLabel(defaultText);
+    const name = wasShortened
+      ? fullLabel
+      : this.pseudoLocale && computedAriaLabel
+        ? toCopyPseudoLocale(computedAriaLabel)
+        : computedAriaLabel;
+    const hasCustomTooltip = this.state === 'idle' && Boolean(this.tooltip.trim());
+    const extDesc = resolveIdListText(
+      this.getRootNode(),
+      this.ownerDocument,
+      this.getAttribute('aria-describedby'),
     );
-    const visibleText = slotted.length
-      ? slotted.some((node) => node.textContent?.trim())
-      : !this.iconOnly;
-    const name =
-      this.iconOnly || !visibleText
-        ? this.label.trim() || defaultText
-        : undefined;
-    return html`<button
+    const showDesc = this.textAlternative !== 'none';
+    const descriptionText = showDesc ? this.describe() : '';
+    const stateMsg = this.stateMessage;
+    const formattedCount = this.fixedLocale
+      ? formatDeterministicCount(this.count, this.fixedLocale)
+      : this.formatCountDisplay(this.count);
+    const reasonId = this.isEmpty && hasEmptySlot ? 'empty' : 'reason';
+    const describedBy =
+      [
+        this.reasonText || (this.isEmpty && hasEmptySlot) ? reasonId : '',
+        this.hint.trim() ? 'hint' : '',
+        hasCustomTooltip || (hasTooltipSlot && this.nameTip) ? 'tip' : '',
+        showDesc ? 'description' : '',
+        extDesc ? 'external-description' : '',
+        stateMsg ? 'state-message' : '',
+      ]
+        .filter(Boolean)
+        .join(' ') || undefined;
+    const { position, size } = resolveItemPosition(
+      this.getAttribute('aria-posinset'),
+      this.getAttribute('aria-setsize'),
+      this.itemPosition,
+      this.itemCount,
+    );
+    const role = this.itemRole ?? (this.getAttribute('role')?.trim() || undefined);
+    const level = this.getAttribute('aria-level')?.trim() || undefined;
+    return html`<span part="header" ?hidden=${!hasHeader}
+        ><slot name="header" @slotchange=${this.refreshSlot}></slot></span
+      ><button
         part="base"
+        data-testid=${ifDefined(this.testId('base'))}
         type="button"
+        dir=${dir}
+        style=${ifDefined(
+          customLineHeight ? `line-height:${customLineHeight}` : undefined,
+        )}
+        role=${ifDefined(role)}
         ?disabled=${this.disabled}
         aria-busy=${this.loading || this.working ? 'true' : 'false'}
-        aria-describedby=${ifDefined(
-          [this.reasonText ? 'reason' : '', this.hint.trim() ? 'hint' : '']
-            .filter(Boolean)
-            .join(' ') || undefined,
-        )}
+        aria-pressed=${this.selected ? 'true' : nothing}
+        aria-invalid=${this.dataState === 'invalid' ? 'true' : 'false'}
+        aria-describedby=${ifDefined(describedBy)}
         aria-disabled=${String(this.blocked)}
         aria-keyshortcuts=${ifDefined(this.shortcutAriaLabel)}
         aria-label=${ifDefined(name)}
+        aria-posinset=${ifDefined(position ?? undefined)}
+        aria-setsize=${ifDefined(size ?? undefined)}
+        aria-level=${ifDefined(level)}
         @click=${this.handleClick}
-        @pointerenter=${this.showNameTip}
-        @pointerleave=${this.hideNameTip}
-        @focus=${this.showNameTip}
-        @blur=${this.hideNameTip}
+        @pointerenter=${this.handleBasePointerEnter}
+        @pointerleave=${this.handleBasePointerLeave}
+        @focus=${this.handleBaseFocus}
+        @blur=${this.handleBaseBlur}
         @keydown=${this.handleBaseKey}
       >
         ${
@@ -3608,14 +5612,20 @@ export class WarCopyButton extends WarElement {
             this.state === 'success'
               ? keyed(
                   this.drawn,
-                  html`<span part="icon" aria-hidden="true"
+                  html`<span
+                    part="icon"
+                    data-testid=${ifDefined(this.testId('icon'))}
+                    aria-hidden="true"
                     ><slot name="success"
                       ><svg viewBox="0 0 24 24">
                         <path d="M5 12.5l4.5 4.5L19 7.5" /></svg></slot
                   ></span>`,
                 )
               : this.state === 'error'
-                ? html`<span part="error-icon" aria-hidden="true"
+                ? html`<span
+                    part="error-icon"
+                    data-testid=${ifDefined(this.testId('error-icon'))}
+                    aria-hidden="true"
                     ><slot name="error"
                       ><svg viewBox="0 0 24 24">
                         <path d="M6 6l12 12M18 6L6 18" /></svg></slot
@@ -3624,7 +5634,10 @@ export class WarCopyButton extends WarElement {
                     >${
                       this.noIcon
                         ? nothing
-                        : html`<span part="copy-icon" aria-hidden="true"
+                        : html`<span
+                            part="copy-icon"
+                            data-testid=${ifDefined(this.testId('copy-icon'))}
+                            aria-hidden="true"
                             ><svg viewBox="0 0 24 24">
                               <rect x="9" y="9" width="11" height="11" rx="2" />
                               <path d="M5 15V6a2 2 0 0 1 2-2h9" /></svg
@@ -3633,40 +5646,137 @@ export class WarCopyButton extends WarElement {
                   >`
           }</span
         >
-        <span part="label"
+        <span
+          part="label"
+          data-testid=${ifDefined(this.testId('label'))}
+          dir=${ifDefined(bidiDir)}
+          data-bidi=${this.bidi}
+          title=${ifDefined(wasShortened ? fullLabel : undefined)}
           ><slot @slotchange=${this.refreshSlot}
-            >${this.iconOnly ? '' : this.label.trim() || defaultText}</slot
+            >${this.iconOnly ? '' : shortenedLabel}</slot
           ></span
         >
         ${
           this.hint.trim()
-            ? html`<span part="hint" id="hint" aria-hidden="true"
+            ? html`<span
+                part="hint"
+                id="hint"
+                data-testid=${ifDefined(this.testId('hint'))}
+                aria-hidden="true"
                 >${this.hint.trim()}</span
               >`
             : nothing
         }
         ${
           this.showCount && this.count > 0
-            ? html`<span part="count" aria-hidden="true"
-                >${this.count > 999 ? '999+' : this.count}</span
+            ? html`<span
+                part="count"
+                data-testid=${ifDefined(this.testId('count'))}
+                aria-hidden="true"
+                title=${this.t('copyButtonCount', { count: this.count })}
+                >${formattedCount}</span
               >`
             : nothing
         }
         <span part="end"><slot name="end"></slot></span>
       </button>
       ${this.renderCountdown()}
-      ${this.renderPop(name ?? (this.label.trim() || defaultText))}
+      ${this.renderPop(name ?? (wasShortened ? fullLabel : accessibleName), hasTooltipSlot)}
       ${
         this.reasonText
-          ? html`<span id="reason" part="reason" ?hidden=${!this.showReason}
+          ? html`<span
+              id="reason"
+              part="reason"
+              ?hidden=${!this.showReason || (this.isEmpty && hasEmptySlot)}
               >${this.reasonText}</span
             >`
           : nothing
       }
-      <span class="visually-hidden" role="status" aria-live="polite"
+      ${
+        showDesc
+          ? html`<span
+              id="description"
+              part="description"
+              class=${this.textAlternative === 'assistive'
+                ? 'visually-hidden'
+                : ''}
+              >${descriptionText}</span
+            >`
+          : nothing
+      }
+      ${
+        extDesc
+          ? html`<span id="external-description" class="visually-hidden"
+              >${extDesc}</span
+            >`
+          : nothing
+      }
+      ${
+        stateMsg
+          ? html`<span id="state-message" part="state-message">${stateMsg}</span>`
+          : nothing
+      }
+      ${
+        this.summaryNotice
+          ? html`<span part="summary">${this.summaryNotice}</span>`
+          : nothing
+      }
+      ${
+        this.lazyPlaceholder
+          ? html`<span part="placeholder">${this.lazyPlaceholder}</span>`
+          : nothing
+      }
+      ${
+        this.diagnosticsEnabled
+          ? html`<div
+              part="diagnostics"
+              role="region"
+              aria-label="Copy button diagnostics"
+            >
+              <button
+                type="button"
+                aria-expanded=${String(this.diagnosticsOpen)}
+                @click=${this.toggleDiagnostics}
+              >
+                Diagnostics (${this.perf.lastRenderMs}ms /
+                ${this.perf.budgetMs}ms)
+              </button>
+              ${
+                this.diagnosticsOpen
+                  ? html`<pre>${JSON.stringify(
+                      {
+                        localOnly: true,
+                        state: this.current,
+                        dataState: this.dataState,
+                        perf: this.perf,
+                        events: this.eventLog.length,
+                      },
+                      null,
+                      2,
+                    )}</pre>`
+                  : nothing
+              }
+            </div>`
+          : nothing
+      }
+      <span id="empty" part="empty" ?hidden=${!(this.isEmpty && hasEmptySlot)}
+        ><slot name="empty" @slotchange=${this.refreshSlot}></slot
+      ></span>
+      <span
+        class="visually-hidden"
+        part="status announcer"
+        role="status"
+        aria-live="polite"
+        data-testid=${ifDefined(this.testId('status'))}
         >${this.announcement}</span
       >`;
   }
 }
 
 defineWarElement('copy-button', WarCopyButton);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'war-copy-button': WarCopyButton;
+  }
+}

@@ -16,7 +16,10 @@ const { defineWarGrid } = vi.hoisted(() => ({
   defineWarGrid: vi.fn(() => 'war-grid'),
 }));
 
-vi.mock('@warlockcode/warui-core', () => ({ defineWarGrid }));
+vi.mock('@warlockcode/warui-core', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  defineWarGrid,
+}));
 
 // ── Minimal native <war-grid> stub ─────────────────────────────────────────
 

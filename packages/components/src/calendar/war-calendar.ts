@@ -1,80 +1,104 @@
 /**
- * WarCalendar core shell (CALE-A01-F01..F03, issue #241).
+ * WarCalendar core shell (CALE-A01, issue #241).
  *
  * Framework-free DOM class: it needs only a host element and has no Lit
  * dependency, so the same shell can later be wrapped by the Lit element.
+ * The element stays thin: option validation lives in `options.ts`, sizing in
+ * `sizing.ts`, breakpoints in `breakpoints.ts`, time-axis geometry in
+ * `time-grid.ts`, sticky offsets in `sticky.ts` and the view DOM in `views.ts`.
+ * Date maths comes from the shared `@warlockcode/warui-core` datetime module.
  *
- * Resolved defaults (`WarCalendar.defaults`):
- *
- * | option         | default              | notes                                      |
- * | -------------- | -------------------- | ------------------------------------------ |
- * | label          | 'Calendar'           | aria-label of the root region              |
- * | toolbarLabel   | 'Calendar toolbar'   | aria-label of the toolbar                  |
- * | headingLevel   | 2                    | level of the default header title (1-6)    |
- * | showHeader     | true                 | header region is rendered                  |
- * | showToolbar    | true                 | toolbar region is rendered                 |
- * | showBody       | true                 | always true; false is ignored with a warn  |
- * | showFooter     | true                 | footer region is rendered                  |
- * | headerContent  | null                 | text or node appended to the header        |
- * | toolbarContent | null                 | text or node appended to the toolbar       |
- * | footerContent  | null                 | text or node appended to the footer        |
- * | renderRegion   | null                 | replaces default region content            |
+ * Option precedence: defaults, then constructor/`setOptions` options, then the
+ * active breakpoint's `responsive` overrides, then options set with
+ * `setOptions(options, { pinned: true })`. The full option list with defaults
+ * is `WarCalendar.defaults`.
  *
  * Mounting into a host that already has children keeps them: the calendar
  * root is appended and `unmount()` removes only the calendar root.
  */
+import {
+  DEFAULT_OPTIONS,
+  diffOptions,
+  mergeOptions,
+  sanitizeOptions,
+  sanitizeResponsive,
+  type OptionChange,
+  type RegionContent,
+  type RegionName,
+  type RegionRenderContext,
+  type RegionRenderer,
+  type ResolvedWarCalendarOptions,
+  type WarCalendarOptions,
+} from './options.js';
+import { normalizeBreakpoints, pickBreakpoint, type Breakpoint } from './breakpoints.js';
+import { parseLength } from './length.js';
+import { Disposer, Emitter, nextInstanceId } from './lifecycle.js';
+import { buildLayoutReport, type LayoutReport } from './layout-report.js';
+import { printSizing, resolveSizing } from './sizing.js';
+import { resolveStickyOffset, stickyTops, type StickyRegion } from './sticky.js';
+import {
+  clampTime,
+  formatTime,
+  offsetToTime,
+  parseTime,
+  preservedOffset,
+  timeToOffset,
+  visibleRange,
+  type SlotGeometry,
+} from './time-grid.js';
+import {
+  buildView,
+  isTimeGrid,
+  isoDate,
+  shiftDate,
+  viewTitle,
+} from './views.js';
 
-export type RegionName = 'header' | 'toolbar' | 'body' | 'footer';
-
-/** Text (inserted as a text node, never parsed as HTML) or a DOM node. */
-export type RegionContent = string | Node;
-
-export interface RegionRenderContext {
-  readonly region: RegionName;
-  readonly calendar: WarCalendar;
-}
-
-/**
- * Returns replacement content for a region, `undefined` for the default
- * content, or `null` to hide the region (ignored for the body).
- */
-export type RegionRenderer = (
-  context: RegionRenderContext,
-) => RegionContent | null | undefined;
-
-export interface WarCalendarOptions {
-  label?: string;
-  toolbarLabel?: string;
-  headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
-  showHeader?: boolean;
-  showToolbar?: boolean;
-  /** The body cannot be hidden; `false` is ignored and logs a warning. */
-  showBody?: boolean;
-  showFooter?: boolean;
-  headerContent?: RegionContent | null;
-  toolbarContent?: RegionContent | null;
-  footerContent?: RegionContent | null;
-  renderRegion?: RegionRenderer | null;
-}
-
-export interface ResolvedWarCalendarOptions {
-  readonly label: string;
-  readonly toolbarLabel: string;
-  readonly headingLevel: 1 | 2 | 3 | 4 | 5 | 6;
-  readonly showHeader: boolean;
-  readonly showToolbar: boolean;
-  readonly showBody: true;
-  readonly showFooter: boolean;
-  readonly headerContent: RegionContent | null;
-  readonly toolbarContent: RegionContent | null;
-  readonly footerContent: RegionContent | null;
-  readonly renderRegion: RegionRenderer | null;
-}
+export type {
+  RegionContent,
+  RegionName,
+  RegionRenderContext,
+  RegionRenderer,
+  ResolvedWarCalendarOptions,
+  WarCalendarOptions,
+};
 
 export interface WarCalendarEventMap {
   regionvisibilitychange: { region: RegionName; visible: boolean };
-  error: { region: RegionName; error: unknown };
+  error: { region?: RegionName; event?: string; error: unknown };
+  resize: {
+    width: number;
+    height: number;
+    previousWidth: number;
+    previousHeight: number;
+    breakpoint: string | null;
+  };
+  contentheight: { height: number };
+  breakpointchange: { from: string | null; to: string };
+  optionsresolved: { breakpoint: string | null; options: ResolvedWarCalendarOptions };
+  scroll: { top: number; left: number; range: { start: string; end: string } | null };
+  viewchange: { view: 'month' | 'week' | 'day'; date: Date };
+  beforemount: Record<string, never>;
+  mount: Record<string, never>;
+  /** Return `false` from a handler to cancel the update. */
+  beforeupdate: { changes: Record<string, OptionChange> };
+  update: { changes: Record<string, OptionChange> };
+  beforedestroy: Record<string, never>;
+  destroy: Record<string, never>;
+  layoutdeferred: Record<string, never>;
+  firstpaint: { breakpoint: string | null; width: number; height: number };
+  beforeprint: Record<string, never>;
+  afterprint: Record<string, never>;
 }
+
+export interface LayoutDebugOverlay {
+  update(report: LayoutReport): void;
+  dispose(): void;
+}
+
+const DENSITY_SCALE = { compact: 0.75, normal: 1, comfortable: 1.25 } as const;
+const DENSITY_PADDING = { compact: '0.25rem', normal: '0.5rem', comfortable: '0.75rem' } as const;
+const DESTROYED = 'WarCalendar: the instance was destroyed; method calls are ignored.';
 
 const REGIONS = ['header', 'toolbar', 'body', 'footer'] as const;
 
@@ -84,12 +108,27 @@ const FOCUSABLE =
 const VISUALLY_HIDDEN =
   'position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
 
+const SHADOW = '0 2px 4px color-mix(in srgb, currentColor 25%, transparent)';
+
+const BODY_KEYS = ['flex', 'min-block-size', 'overflow', 'block-size'] as const;
+
 interface RegionEntry {
   readonly inputs: readonly unknown[];
   readonly element: HTMLElement | null;
 }
 
-type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+interface ScrollSnapshot {
+  readonly top: number;
+  readonly time: number;
+  readonly timeGrid: boolean;
+  readonly geometry: SlotGeometry;
+}
+
+export interface ScrollToOptions {
+  top?: number;
+  left?: number;
+  behavior?: 'auto' | 'smooth' | 'instant';
+}
 
 function resolveTarget(target: unknown): HTMLElement {
   let candidate = target;
@@ -128,90 +167,138 @@ function resolveTarget(target: unknown): HTMLElement {
   return candidate as HTMLElement;
 }
 
-function resolveOptions(
-  base: ResolvedWarCalendarOptions,
-  input: WarCalendarOptions,
-): ResolvedWarCalendarOptions {
-  const next: Mutable<ResolvedWarCalendarOptions> = { ...base };
-  if (input.label !== undefined) next.label = String(input.label);
-  if (input.toolbarLabel !== undefined)
-    next.toolbarLabel = String(input.toolbarLabel);
-  if (input.headingLevel !== undefined) {
-    const level = input.headingLevel;
-    if (![1, 2, 3, 4, 5, 6].includes(level)) {
-      throw new RangeError('WarCalendar: headingLevel must be an integer from 1 to 6.');
-    }
-    next.headingLevel = level;
-  }
-  if (input.showHeader !== undefined) next.showHeader = Boolean(input.showHeader);
-  if (input.showToolbar !== undefined)
-    next.showToolbar = Boolean(input.showToolbar);
-  if (input.showFooter !== undefined) next.showFooter = Boolean(input.showFooter);
-  if (input.showBody === false) {
-    console.warn('WarCalendar: the body region cannot be hidden; showBody is ignored.');
-  }
-  if (input.headerContent !== undefined) next.headerContent = input.headerContent;
-  if (input.toolbarContent !== undefined)
-    next.toolbarContent = input.toolbarContent;
-  if (input.footerContent !== undefined) next.footerContent = input.footerContent;
-  if (input.renderRegion !== undefined) next.renderRegion = input.renderRegion;
-  return next;
+
+const warn = (message: string): void => console.warn(message);
+
+function sameOptions(a: object, b: object): boolean {
+  const x = a as Record<string, unknown>;
+  const y = b as Record<string, unknown>;
+  const keys = Object.keys(x);
+  return keys.length === Object.keys(y).length && keys.every((k) => Object.is(x[k], y[k]));
 }
 
 function sameInputs(a: readonly unknown[], b: readonly unknown[]): boolean {
   return a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
 }
 
-function isoDate(date: Date): string {
-  const pad = (value: number, size: number) => String(value).padStart(size, '0');
-  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1, 2)}-${pad(date.getDate(), 2)}`;
-}
-
 export class WarCalendar {
   /** Enables development-mode warnings. */
   static development = false;
   static readonly rootClassName = 'war-calendar';
-  static readonly defaults: ResolvedWarCalendarOptions = Object.freeze({
-    label: 'Calendar',
-    toolbarLabel: 'Calendar toolbar',
-    headingLevel: 2,
-    showHeader: true,
-    showToolbar: true,
-    showBody: true,
-    showFooter: true,
-    headerContent: null,
-    toolbarContent: null,
-    footerContent: null,
-    renderRegion: null,
-  } as const);
+  static readonly defaults: ResolvedWarCalendarOptions = DEFAULT_OPTIONS;
 
   readonly el: HTMLElement;
 
   private resolved: ResolvedWarCalendarOptions;
+  private baseInput: WarCalendarOptions;
+  private pinnedInput: WarCalendarOptions = {};
+  private responsiveSource: unknown;
+  private responsiveClean: Record<string, WarCalendarOptions> = {};
+  private breakpointSource: unknown;
+  private breakpointList: Breakpoint[] = [];
+  private activeBp: string | null = null;
   private root: HTMLElement | undefined;
   private live: HTMLElement | undefined;
   private viewDate = new Date();
+  private viewKey: string | undefined;
   private frame: { cancel(): void } | undefined;
+  private sizeFrame: { cancel(): void } | undefined;
+  private scrollFrame: { cancel(): void } | undefined;
   private passes = 0;
+  private lastSize: { width: number; height: number } | undefined;
+  private geometry: SlotGeometry;
+  private pendingScroll: (() => void) | undefined;
+  private queuedScroll: (() => void) | undefined;
+  private readonly warned = new Set<string>();
   private readonly entries = new Map<RegionName, RegionEntry>();
   private readonly applied = new Map<RegionName, boolean>();
-  private readonly listeners: {
-    [K in keyof WarCalendarEventMap]: Set<
-      (detail: WarCalendarEventMap[K]) => void
-    >;
-  } = { regionvisibilitychange: new Set(), error: new Set() };
+  private readonly emitter = new Emitter<WarCalendarEventMap>((error, type) => {
+    if (type === 'error' || !this.emit('error', { event: String(type), error })) {
+      console.error(error);
+    }
+  });
+  private readonly disposer = new Disposer();
+  private readonly id: string;
+  private destroyed = false;
+  private committed: ResolvedWarCalendarOptions;
+  private snapshot: { base: WarCalendarOptions; pinned: WarCalendarOptions } | undefined;
+  private flushing = false;
+  private reflush = false;
+  private batching = 0;
+  private deferred = false;
+  private firstPainted = false;
+  private printing = false;
+  private printSaved: { top: number; left: number } | undefined;
+  private busy = false;
+  private skeleton: HTMLElement | undefined;
+  private debug: LayoutDebugOverlay | undefined;
+  private themeClass: string | null = null;
+  private hostSnapshot:
+    | { children: ChildNode[]; attributes: [string, string][] }
+    | undefined;
+  private observeHandles: { dispose(): void }[] = [];
+  private static readonly registry = new Set<WarCalendar>();
+  private static debugFactory:
+    | ((root: HTMLElement) => LayoutDebugOverlay)
+    | undefined;
+
+  /** All live instances; empty unless `WarCalendar.development` is on. */
+  static get instances(): readonly WarCalendar[] {
+    return WarCalendar.development ? [...WarCalendar.registry] : [];
+  }
+
+  /** Registers the layout debug overlay (see `enableLayoutDebug`). */
+  static registerDebugOverlay(
+    factory: (root: HTMLElement) => LayoutDebugOverlay,
+  ): void {
+    WarCalendar.debugFactory = factory;
+  }
 
   constructor(
     el: HTMLElement | string | null | undefined,
     options: WarCalendarOptions = {},
   ) {
     this.el = resolveTarget(el);
-    this.resolved = resolveOptions(WarCalendar.defaults, options);
+    this.baseInput = sanitizeOptions(options as Record<string, unknown>, warn);
+    this.resolved = DEFAULT_OPTIONS;
+    this.geometry = { slotMinutes: 30, slotHeight: 24 };
+    this.recompute();
+    this.committed = this.resolved;
+    this.id = nextInstanceId(this.resolved.idPrefix);
+    WarCalendar.registry.add(this);
+  }
+
+  /** Unique id of this instance, used as the prefix of every generated DOM id. */
+  get instanceId(): string {
+    return this.id;
+  }
+
+  get isDestroyed(): boolean {
+    return this.destroyed;
+  }
+
+  /** Live counts of acquired resources; all zero after `destroy()`. */
+  get resources(): { listeners: number; observers: number; timers: number } {
+    return {
+      listeners: this.disposer.count('listener') + this.emitter.listenerCount(),
+      observers: this.disposer.count('observer'),
+      timers: this.disposer.count('timer'),
+    };
   }
 
   /** The currently resolved options. */
   get defaults(): ResolvedWarCalendarOptions {
     return Object.freeze({ ...this.resolved });
+  }
+
+  /** The options after defaults, base, breakpoint and pinned layers are merged. */
+  get resolvedOptions(): ResolvedWarCalendarOptions {
+    return this.defaults;
+  }
+
+  /** Name of the active breakpoint, or `null` before the first measurement. */
+  get activeBreakpoint(): string | null {
+    return this.activeBp;
   }
 
   get mounted(): boolean {
@@ -224,6 +311,7 @@ export class WarCalendar {
   }
 
   mount(): void {
+    if (!this.alive()) return;
     if (this.root) {
       if (WarCalendar.development) {
         console.warn(
@@ -232,38 +320,312 @@ export class WarCalendar {
       }
       return;
     }
-    const root = this.el.ownerDocument.createElement('div');
+    this.committed = this.resolved;
+    this.emitter.emit('beforemount', {});
+    if (this.destroyed) return;
+    const host = this.el;
+    if (this.resolved.restoreHost) {
+      this.hostSnapshot = {
+        children: [...host.childNodes],
+        attributes: [...host.attributes].map((a) => [a.name, a.value]),
+      };
+    }
+    host.setAttribute('data-war-calendar', this.id);
+    const root = host.ownerDocument.createElement('div');
     root.className = WarCalendar.rootClassName;
+    root.dataset.instance = this.id;
     root.setAttribute('role', 'region');
-    root.style.cssText =
-      'display:flex;flex-direction:column;box-sizing:border-box;block-size:100%';
-    this.viewDate = new Date();
+    root.style.setProperty('display', 'flex');
+    root.style.setProperty('flex-direction', 'column');
+    root.style.setProperty('box-sizing', 'border-box');
+    root.style.setProperty('position', 'relative');
     this.root = root;
-    this.el.append(root);
-    this.layout();
+    if (this.resolved.visibilityStrategy === 'measure-then-show') {
+      root.style.setProperty('visibility', 'hidden');
+    }
+    host.append(root);
+    if (this.resolved.deferLayoutWhenHidden && this.isHidden()) {
+      this.deferred = true;
+      this.observe();
+      this.emitter.emit('layoutdeferred', {});
+    } else if (this.resolved.visibilityStrategy === 'immediate') {
+      this.layout();
+      this.observe();
+      this.sizeFrame = this.raf(() => {
+        this.sizeFrame = undefined;
+        this.finishFirstLayout();
+      });
+    } else {
+      this.firstLayout();
+    }
+    this.emitter.emit('mount', {});
   }
 
+  private firstLayout(): void {
+    this.checkParent();
+    this.layout();
+    this.finishFirstLayout();
+    this.observe();
+  }
+
+  private finishFirstLayout(): void {
+    const root = this.root;
+    if (!root) return;
+    this.updateSize();
+    root.style.removeProperty('visibility');
+    this.queuedScroll?.();
+    this.queuedScroll = undefined;
+    this.startReady();
+    if (!this.firstPainted) {
+      this.firstPainted = true;
+      this.raf(() =>
+        this.raf(() => {
+          const rect = root.getBoundingClientRect();
+          this.emitter.emit('firstpaint', {
+            breakpoint: this.activeBp,
+            width: rect.width,
+            height: rect.height,
+          });
+        }),
+      );
+    }
+  }
+
+  private isHidden(): boolean {
+    const rect = this.el.getBoundingClientRect();
+    return rect.width === 0 && rect.height === 0;
+  }
+
+  /** Shows the skeleton while `whenReady` is pending, after `placeholderMinDuration`. */
+  private startReady(): void {
+    const o = this.resolved;
+    const root = this.root;
+    if (!root || !o.whenReady || this.busy) return;
+    let pending: Promise<unknown>;
+    try {
+      pending = Promise.resolve(o.whenReady());
+    } catch (error) {
+      this.report(undefined, error);
+      return;
+    }
+    this.busy = true;
+    root.setAttribute('aria-busy', 'true');
+    const timer = this.delay(o.placeholderMinDuration, () => this.showSkeleton());
+    const done = () => {
+      timer.cancel();
+      if (!this.root || this.root !== root) return;
+      this.busy = false;
+      this.skeleton?.remove();
+      this.skeleton = undefined;
+      root.setAttribute('aria-busy', 'false');
+    };
+    pending.then(done, (error: unknown) => {
+      this.report(undefined, error);
+      done();
+    });
+  }
+
+  private showSkeleton(): void {
+    const root = this.root;
+    const placeholder = this.resolved.placeholder;
+    if (!root || !this.busy || !placeholder) return;
+    const doc = root.ownerDocument;
+    const skeleton = doc.createElement('div');
+    skeleton.className = 'war-calendar__placeholder';
+    skeleton.setAttribute('aria-hidden', 'true');
+    skeleton.style.cssText =
+      'position:absolute;inset:0;z-index:20;overflow:hidden;background:var(--war-cal-bg,Canvas);color:inherit';
+    const rect = root.getBoundingClientRect();
+    if (typeof placeholder === 'function') {
+      skeleton.append(placeholder({ width: rect.width, height: rect.height }));
+    } else {
+      const bar = doc.createElement('div');
+      bar.style.cssText =
+        'position:absolute;inset:0.5rem;background:color-mix(in srgb, currentColor 12%, transparent);border-radius:0.25rem';
+      skeleton.append(bar);
+      const reduced = doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (!reduced && typeof bar.animate === 'function') {
+        bar.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 900, iterations: Infinity, direction: 'alternate' });
+      }
+    }
+    root.append(skeleton);
+    this.skeleton = skeleton;
+  }
+
+  /** Removes the calendar DOM and releases everything; the instance can be mounted again. */
   unmount(): void {
-    this.frame?.cancel();
+    this.teardown();
+  }
+
+  private teardown(): void {
+    this.disposer.disposeAll();
+    this.observeHandles = [];
     this.frame = undefined;
+    this.sizeFrame = undefined;
+    this.scrollFrame = undefined;
+    this.debug = undefined;
     this.root?.remove();
     this.root = undefined;
     this.live = undefined;
+    this.skeleton = undefined;
+    this.busy = false;
+    this.deferred = false;
+    this.printing = false;
     this.entries.clear();
     this.applied.clear();
+    this.lastSize = undefined;
+    this.activeBp = null;
+    this.viewKey = undefined;
+    this.pendingScroll = undefined;
+    this.snapshot = undefined;
+    this.el.removeAttribute('data-war-calendar');
+    const saved = this.hostSnapshot;
+    if (saved) {
+      this.hostSnapshot = undefined;
+      for (const attr of [...this.el.attributes]) {
+        if (!saved.attributes.some(([name]) => name === attr.name)) this.el.removeAttribute(attr.name);
+      }
+      for (const [name, value] of saved.attributes) this.el.setAttribute(name, value);
+      this.el.replaceChildren(...saved.children);
+    }
   }
 
-  /** Merges options. Layout changes are batched into one pass per frame. */
-  setOptions(options: WarCalendarOptions): void {
-    this.resolved = resolveOptions(this.resolved, options);
-    this.schedule();
+  /**
+   * Terminal teardown: observers, listeners, frames and timers are released,
+   * the DOM is removed and no events fire afterwards. Later calls are no-ops.
+   */
+  destroy(): void {
+    if (this.destroyed) return;
+    this.emitter.emit('beforedestroy', {});
+    this.teardown();
+    this.destroyed = true;
+    this.emitter.emit('destroy', {});
+    this.emitter.close();
+    WarCalendar.registry.delete(this);
+  }
+
+  private alive(): boolean {
+    if (!this.destroyed) return true;
+    this.warnOnce(DESTROYED);
+    return false;
+  }
+
+  /** Current value of an option after all layers are merged. */
+  getOption<K extends keyof ResolvedWarCalendarOptions>(key: K): ResolvedWarCalendarOptions[K] {
+    return this.resolved[key];
+  }
+
+  /** Runs `fn` and applies every option change it makes in one render. */
+  batch(fn: () => void): void {
+    if (!this.alive()) return;
+    this.batching += 1;
+    try {
+      fn();
+    } finally {
+      this.batching -= 1;
+    }
+    if (this.batching === 0) this.flush();
+  }
+
+  /**
+   * Merges options. Layout changes are batched into one pass per frame. With
+   * `pinned: true` the options outrank breakpoint overrides.
+   */
+  setOptions(options: WarCalendarOptions, flags: { pinned?: boolean } = {}): void {
+    if (!this.alive()) return;
+    const clean = sanitizeOptions(options as Record<string, unknown>, warn);
+    this.snapshot ??= { base: this.baseInput, pinned: this.pinnedInput };
+    if (flags.pinned) this.pinnedInput = mergeOptions(this.pinnedInput, clean);
+    else this.baseInput = mergeOptions(this.baseInput, clean);
+    this.recompute();
+    if (!this.root) {
+      this.committed = this.resolved;
+      this.snapshot = undefined;
+      return;
+    }
+    if (Object.keys(diffOptions(this.committed, this.resolved)).length === 0) {
+      this.snapshot = undefined;
+      return;
+    }
+    if (this.batching === 0) this.schedule();
   }
 
   /** Applies pending option changes synchronously. */
   flush(): void {
+    if (!this.alive()) return;
     this.frame?.cancel();
     this.frame = undefined;
-    if (this.root) this.layout();
+    if (!this.root || this.deferred) return;
+    if (this.flushing) {
+      this.reflush = true;
+      return;
+    }
+    this.flushing = true;
+    try {
+      do {
+        this.reflush = false;
+        this.flushOnce();
+      } while (this.reflush && !this.destroyed);
+    } finally {
+      this.flushing = false;
+    }
+  }
+
+  private flushOnce(): void {
+    const changes = diffOptions(this.committed, this.resolved);
+    const changed = Object.keys(changes).length > 0;
+    if (changed) {
+      const { cancelled } = this.emitter.emit('beforeupdate', { changes });
+      if (this.destroyed) return;
+      if (cancelled) {
+        if (this.snapshot) {
+          this.baseInput = this.snapshot.base;
+          this.pinnedInput = this.snapshot.pinned;
+        }
+        this.snapshot = undefined;
+        this.recompute();
+        this.committed = this.resolved;
+        return;
+      }
+    }
+    this.snapshot = undefined;
+    this.committed = this.resolved;
+    this.layout();
+    if (changed) this.observe();
+    this.updateSize();
+    if (changed) this.emitter.emit('update', { changes });
+  }
+
+  /** Re-renders the body (for example after a data refresh), keeping the scroll policy. */
+  refresh(): void {
+    if (!this.alive()) return;
+    const body = this.entries.get('body');
+    if (body) this.entries.set('body', { inputs: [Symbol('refresh')], element: body.element });
+    this.flush();
+  }
+
+  setView(view: 'month' | 'week' | 'day'): void {
+    if (!this.alive()) return;
+    this.setOptions({ view }, { pinned: true });
+    this.flush();
+  }
+
+  goTo(date: Date): void {
+    if (!this.alive()) return;
+    this.viewDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    this.flush();
+  }
+
+  next(): void {
+    if (!this.alive()) return;
+    this.viewDate = shiftDate(this.viewDate, this.resolved.view, 1);
+    this.flush();
+  }
+
+  prev(): void {
+    if (!this.alive()) return;
+    this.viewDate = shiftDate(this.viewDate, this.resolved.view, -1);
+    this.flush();
   }
 
   getRegionElement(name: string): HTMLElement | null {
@@ -271,44 +633,528 @@ export class WarCalendar {
     return this.entries.get(name as RegionName)?.element ?? null;
   }
 
+  /**
+   * The body scroll container. In auto sizing mode the body does not scroll and
+   * the page scroller is returned instead.
+   */
+  getScrollElement(): HTMLElement | null {
+    if (this.resolved.sizing === 'auto' && this.resolved.maxHeight === null) {
+      const doc = this.el.ownerDocument;
+      return (doc.scrollingElement as HTMLElement | null) ?? doc.documentElement;
+    }
+    return this.entries.get('body')?.element ?? null;
+  }
+
+  /** Scrolls the scroll container. Queued until mount when called earlier. */
+  scrollTo(options: ScrollToOptions): void {
+    if (!this.alive()) return;
+    if (!this.root) {
+      this.queuedScroll = () => this.scrollTo(options);
+      return;
+    }
+    const scroller = this.getScrollElement();
+    if (!scroller) return;
+    const target: ScrollToOptions = {};
+    if (options.top !== undefined) target.top = options.top;
+    const rtl = this.direction() === 'rtl';
+    if (options.left !== undefined) target.left = rtl ? -options.left : options.left;
+    target.behavior = this.behavior(options.behavior);
+    if (typeof scroller.scrollTo === 'function') scroller.scrollTo(target);
+    else {
+      if (options.top !== undefined) scroller.scrollTop = options.top;
+      if (options.left !== undefined) scroller.scrollLeft = rtl ? -options.left : options.left;
+    }
+  }
+
+  /** Scrolls so the slot for `time` sits at the top, below any sticky header. */
+  scrollToTime(
+    time: string | number | Date,
+    options: { behavior?: 'auto' | 'smooth' | 'instant' } = {},
+  ): void {
+    if (!this.alive()) return;
+    if (!this.root) {
+      this.queuedScroll = () => this.scrollToTime(time, options);
+      return;
+    }
+    const minutes = parseTime(time);
+    if (minutes === null) {
+      warn(`WarCalendar: scrollToTime received an invalid time "${String(time)}".`);
+      return;
+    }
+    const top = this.offsetForTime(clampTime(minutes));
+    if (top === null) return;
+    this.scrollTo({ top, behavior: options.behavior });
+  }
+
+  /** Scrolls the column (time views) or row (month view) of a date into view. */
+  scrollToDate(date: Date, options: { behavior?: 'auto' | 'smooth' | 'instant' } = {}): void {
+    if (!this.alive()) return;
+    if (!this.root) {
+      this.queuedScroll = () => this.scrollToDate(date, options);
+      return;
+    }
+    const body = this.entries.get('body')?.element;
+    const cell = body?.querySelector<HTMLElement>(`[data-date="${isoDate(date)}"]`);
+    if (!body || !cell) return;
+    const head = this.columnsHeight();
+    if (isTimeGrid(this.resolved.view)) {
+      const start =
+        this.direction() === 'rtl'
+          ? body.scrollWidth - cell.offsetLeft - cell.offsetWidth
+          : cell.offsetLeft;
+      this.scrollTo({ left: Math.max(start - head, 0), behavior: options.behavior });
+    } else {
+      this.scrollTo({ top: Math.max(cell.offsetTop - head, 0), behavior: options.behavior });
+    }
+  }
+
   on<K extends keyof WarCalendarEventMap>(
     type: K,
-    listener: (detail: WarCalendarEventMap[K]) => void,
+    listener: (detail: WarCalendarEventMap[K]) => unknown,
   ): () => void {
-    this.listeners[type].add(listener);
-    return () => {
-      this.listeners[type].delete(listener);
-    };
+    if (!this.alive()) return () => {};
+    return this.emitter.on(type, listener);
+  }
+
+  off<K extends keyof WarCalendarEventMap>(
+    type: K,
+    listener: (detail: WarCalendarEventMap[K]) => unknown,
+  ): void {
+    this.emitter.off(type, listener);
+  }
+
+  once<K extends keyof WarCalendarEventMap>(
+    type: K,
+    listener: (detail: WarCalendarEventMap[K]) => unknown,
+  ): () => void {
+    if (!this.alive()) return () => {};
+    return this.emitter.once(type, listener);
+  }
+
+  /**
+   * Recomputes the sizing, breakpoint and sticky state from the DOM. Runs
+   * automatically when the root or the window resizes.
+   */
+  updateSize(): void {
+    if (!this.alive()) return;
+    const root = this.root;
+    if (!root) return;
+    if (this.deferred) {
+      if (this.isHidden()) return;
+      this.deferred = false;
+      this.firstLayout();
+      return;
+    }
+    this.sizeFrame?.cancel();
+    this.sizeFrame = undefined;
+    this.applyDirection(root);
+    let width = this.measureWidth(root);
+    let reevaluations = 0;
+    for (;;) {
+      const name = this.breakpointFor(width);
+      if (name === null || name === this.activeBp || reevaluations >= 2) break;
+      this.setBreakpoint(name);
+      reevaluations += 1;
+      this.applySizing(root, width);
+      width = this.measureWidth(root);
+    }
+    this.applySizing(root, width);
+    this.applyTheme(root);
+    this.applySticky(root);
+    this.applyShadow();
+    this.reportSize(root);
+    this.syncDebug();
+    const pending = this.pendingScroll;
+    this.pendingScroll = undefined;
+    pending?.();
   }
 
   private emit<K extends keyof WarCalendarEventMap>(
     type: K,
     detail: WarCalendarEventMap[K],
   ): boolean {
-    const set = this.listeners[type] as Set<
-      (detail: WarCalendarEventMap[K]) => void
-    >;
-    for (const listener of [...set]) {
-      try {
-        listener(detail);
-      } catch (error) {
-        console.error(error);
-      }
+    return this.emitter.emit(type, detail).handled > 0;
+  }
+
+  private warnOnce(message: string): void {
+    if (this.warned.has(message)) return;
+    this.warned.add(message);
+    console.warn(message);
+  }
+
+  private raf(run: () => void): { cancel(): void } {
+    const g = globalThis;
+    let handle!: { dispose(): void; release(): void };
+    const fire = () => {
+      handle.release();
+      run();
+    };
+    if (typeof g.requestAnimationFrame === 'function') {
+      const id = g.requestAnimationFrame(fire);
+      handle = this.disposer.add('timer', () => g.cancelAnimationFrame(id));
+    } else {
+      const id = setTimeout(fire, 0);
+      handle = this.disposer.add('timer', () => clearTimeout(id));
     }
-    return set.size > 0;
+    return { cancel: () => handle.dispose() };
+  }
+
+  private delay(ms: number, run: () => void): { cancel(): void } {
+    const id = setTimeout(() => {
+      handle.release();
+      run();
+    }, ms);
+    const handle = this.disposer.add('timer', () => clearTimeout(id));
+    return { cancel: () => handle.dispose() };
   }
 
   private schedule(): void {
     if (!this.root || this.frame) return;
-    const g = globalThis;
-    if (typeof g.requestAnimationFrame === 'function') {
-      const id = g.requestAnimationFrame(() => this.flush());
-      this.frame = { cancel: () => g.cancelAnimationFrame(id) };
-    } else {
-      const id = setTimeout(() => this.flush(), 0);
-      this.frame = { cancel: () => clearTimeout(id) };
+    this.frame = this.raf(() => this.flush());
+  }
+
+  private scheduleSize(): void {
+    if (!this.root || this.destroyed) return;
+    const run = () => {
+      this.sizeFrame = undefined;
+      this.updateSize();
+    };
+    const wait = this.resolved.resizeDebounce;
+    if (wait > 0) {
+      this.sizeFrame?.cancel();
+      this.sizeFrame = this.delay(wait, run);
+      return;
+    }
+    if (this.sizeFrame || this.frame) return;
+    this.sizeFrame = this.raf(run);
+  }
+
+  private readonly onWindowResize = (): void => this.scheduleSize();
+  private readonly onBeforePrint = (): void => this.enterPrintLayout();
+  private readonly onAfterPrint = (): void => this.exitPrintLayout();
+
+  /** (Re)creates the resize observer and window listeners the options call for. */
+  private observe(): void {
+    for (const handle of this.observeHandles) handle.dispose();
+    this.observeHandles = [];
+    const root = this.root;
+    if (!root) return;
+    const o = this.resolved;
+    const watchHost = this.deferred || o.deferLayoutWhenHidden;
+    const Observer = (globalThis as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
+    if (Observer && (o.autoResize || watchHost)) {
+      const observer = new Observer(() => this.scheduleSize());
+      observer.observe(root);
+      if (watchHost) observer.observe(this.el);
+      this.observeHandles.push(this.disposer.add('observer', () => observer.disconnect()));
+    }
+    const win = this.el.ownerDocument.defaultView;
+    if (!win) return;
+    const listen = (type: string, handler: () => void) => {
+      win.addEventListener(type, handler);
+      this.observeHandles.push(
+        this.disposer.add('listener', () => win.removeEventListener(type, handler)),
+      );
+    };
+    if (o.autoResize || watchHost) listen('resize', this.onWindowResize);
+    if (o.printMode === 'auto') {
+      listen('beforeprint', this.onBeforePrint);
+      listen('afterprint', this.onAfterPrint);
     }
   }
+
+  // ---- options -------------------------------------------------------
+
+  /** Merges defaults, base, active-breakpoint overrides and pinned options. */
+  private recompute(): boolean {
+    const pre = mergeOptions(mergeOptions({ ...DEFAULT_OPTIONS }, this.baseInput), this.pinnedInput);
+    if (pre.responsive !== this.responsiveSource) {
+      this.responsiveSource = pre.responsive;
+      this.responsiveClean = sanitizeResponsive(pre.responsive, warn);
+    }
+    if (pre.breakpoints !== this.breakpointSource) {
+      this.breakpointSource = pre.breakpoints;
+      this.breakpointList = normalizeBreakpoints(pre.breakpoints);
+    }
+    const override = (this.activeBp && this.responsiveClean[this.activeBp]) || {};
+    const next = mergeOptions(
+      mergeOptions(mergeOptions({ ...DEFAULT_OPTIONS }, this.baseInput), override),
+      this.pinnedInput,
+    ) as ResolvedWarCalendarOptions;
+    const changed = !sameOptions(next, this.resolved);
+    this.resolved = Object.freeze(next);
+    return changed;
+  }
+
+  private measureWidth(root: HTMLElement): number | null {
+    if (this.resolved.breakpointSource === 'viewport') {
+      const win = this.el.ownerDocument.defaultView;
+      return win ? win.innerWidth : null;
+    }
+    const width = root.getBoundingClientRect().width;
+    return width === 0 && this.resolved.initialWidth !== null ? this.resolved.initialWidth : width;
+  }
+
+  private breakpointFor(width: number | null): string | null {
+    if (width === null) {
+      const initial = this.resolved.initialBreakpoint;
+      return initial && this.breakpointList.some((bp) => bp.name === initial) ? initial : null;
+    }
+    return pickBreakpoint(this.breakpointList, width);
+  }
+
+  private setBreakpoint(name: string): void {
+    const root = this.root;
+    if (!root) return;
+    const from = this.activeBp;
+    this.activeBp = name;
+    if (from) root.classList.remove(`war-calendar--bp-${from}`);
+    root.classList.add(`war-calendar--bp-${name}`);
+    root.dataset.breakpoint = name;
+    if (this.recompute()) {
+      this.layout();
+      this.emit('optionsresolved', { breakpoint: name, options: this.resolved });
+    }
+    if (from !== null) this.emit('breakpointchange', { from, to: name });
+  }
+
+  // ---- sizing --------------------------------------------------------
+
+  private checkParent(): void {
+    if (!WarCalendar.development) return;
+    const o = this.resolved;
+    const percent = o.sizing === 'fixed' && parseLength(o.height)?.unit === '%';
+    if ((o.sizing === 'fill' || percent) && this.el.getBoundingClientRect().height === 0) {
+      this.warnOnce(
+        'WarCalendar: the parent has zero height, so a fill or percentage height cannot resolve. Give the parent a definite height (height: auto creates a circular dependency).',
+      );
+    }
+  }
+
+  private applySizing(root: HTMLElement, width: number | null): void {
+    const sizing = this.printing ? printSizing() : resolveSizing(this.resolved, width);
+    for (const message of sizing.warnings) this.warnOnce(message);
+    for (const [key, value] of Object.entries(sizing.root)) {
+      if (value === '') root.style.removeProperty(key);
+      else root.style.setProperty(key, value);
+    }
+    const initialHeight = this.resolved.initialHeight;
+    if (
+      initialHeight !== null &&
+      !this.printing &&
+      this.resolved.sizing === 'fill' &&
+      this.el.getBoundingClientRect().height === 0
+    ) {
+      root.style.setProperty('block-size', `${initialHeight}px`);
+    }
+    const body = this.entries.get('body')?.element;
+    if (body) {
+      for (const key of BODY_KEYS) body.style.removeProperty(key);
+      for (const [key, value] of Object.entries(sizing.body)) body.style.setProperty(key, value);
+      body.style.setProperty('position', 'relative');
+    }
+  }
+
+  private reportSize(root: HTMLElement): void {
+    const rect = root.getBoundingClientRect();
+    const size = { width: rect.width, height: rect.height };
+    const previous = this.lastSize;
+    this.lastSize = size;
+    if (WarCalendar.development && this.resolved.sizing === 'fixed') {
+      const chrome = (['header', 'toolbar', 'footer'] as const).reduce(
+        (sum, name) => sum + (this.entries.get(name)?.element?.offsetHeight ?? 0),
+        0,
+      );
+      if (size.height > 0 && chrome >= size.height) {
+        this.warnOnce(
+          'WarCalendar: the height is smaller than the header, toolbar and footer; the body collapses to 0.',
+        );
+      }
+    }
+    if (!previous) return;
+    if (previous.width !== size.width || previous.height !== size.height) {
+      this.emit('resize', {
+        ...size,
+        previousWidth: previous.width,
+        previousHeight: previous.height,
+        breakpoint: this.activeBp,
+      });
+      if (this.resolved.sizing === 'auto' && previous.height !== size.height) {
+        this.emit('contentheight', { height: size.height });
+      }
+    }
+  }
+
+  // ---- sticky --------------------------------------------------------
+
+  private columnsHeight(): number {
+    const cell = this.entries.get('body')?.element?.querySelector<HTMLElement>('[data-colhead]');
+    return cell?.offsetHeight ?? 0;
+  }
+
+  private applySticky(root: HTMLElement): void {
+    const o = this.resolved;
+    const header = this.entries.get('header')?.element;
+    const toolbar = this.entries.get('toolbar')?.element;
+    const body = this.entries.get('body')?.element;
+    const cells = [...(body?.querySelectorAll<HTMLElement>('[data-colhead]') ?? [])];
+    const unstick = (el: HTMLElement | null | undefined) => {
+      el?.style.removeProperty('position');
+      el?.style.removeProperty('inset-block-start');
+    };
+    unstick(header);
+    unstick(toolbar);
+    const setColumns = (top: number | null) => {
+      for (const cell of cells) {
+        cell.style.setProperty('position', top === null ? 'static' : 'sticky');
+        if (top === null) cell.style.removeProperty('inset-block-start');
+        else cell.style.setProperty('inset-block-start', `${top}px`);
+      }
+    };
+    if (!o.stickyHeader || this.printing) {
+      setColumns(null);
+      return;
+    }
+    const height = this.columnsHeight();
+    if (body) body.style.setProperty('scroll-padding-top', `${height}px`);
+    if (o.stickyTarget === 'body') {
+      setColumns(0);
+      return;
+    }
+    const rem = parseFloat(
+      this.el.ownerDocument.defaultView?.getComputedStyle(this.el.ownerDocument.documentElement)
+        .fontSize ?? '16',
+    );
+    const offset = resolveStickyOffset(o.stickyOffset, Number.isFinite(rem) ? rem : 16);
+    const heights: Record<StickyRegion, number> = {
+      header: header?.offsetHeight ?? 0,
+      toolbar: toolbar?.offsetHeight ?? 0,
+      columns: height,
+    };
+    const tops = stickyTops(offset, heights, o.stickyRegions);
+    for (const [name, element] of [
+      ['header', header],
+      ['toolbar', toolbar],
+    ] as const) {
+      const top = tops[name];
+      if (element && top !== undefined) {
+        element.style.setProperty('position', 'sticky');
+        element.style.setProperty('inset-block-start', `${top}px`);
+        element.style.setProperty('z-index', '3');
+        element.style.setProperty('background', 'var(--war-cal-header-bg, Canvas)');
+      }
+    }
+    setColumns(tops.columns ?? null);
+    this.warnStickyBlockers(root, o.stickyTarget);
+  }
+
+  private warnStickyBlockers(root: HTMLElement, target: 'body' | 'page' | HTMLElement): void {
+    const view = this.el.ownerDocument.defaultView;
+    if (!view) return;
+    const stop = target === 'page' ? this.el.ownerDocument.documentElement : target;
+    for (let node = root.parentElement; node && node !== stop; node = node.parentElement) {
+      const style = view.getComputedStyle(node);
+      if (style.overflow !== 'visible' && style.overflow !== '') {
+        this.warnOnce(
+          `WarCalendar: an ancestor with overflow: ${style.overflow} breaks position: sticky, so the pinned regions will not stick to the ${target === 'page' ? 'page' : 'target'}.`,
+        );
+        return;
+      }
+    }
+  }
+
+  private applyShadow(): void {
+    const body = this.entries.get('body')?.element;
+    if (!body) return;
+    const on =
+      this.resolved.stickyHeader && this.resolved.stickyHeaderShadow && body.scrollTop > 0;
+    body.classList.toggle('war-calendar__body--scrolled', on);
+    for (const cell of body.querySelectorAll<HTMLElement>('[data-colhead]')) {
+      if (on) cell.style.setProperty('box-shadow', SHADOW);
+      else cell.style.removeProperty('box-shadow');
+    }
+  }
+
+  // ---- scrolling -----------------------------------------------------
+
+  private behavior(requested: ScrollToOptions['behavior']): 'auto' | 'smooth' | 'instant' {
+    const behavior = requested ?? 'auto';
+    if (behavior !== 'smooth') return behavior;
+    const win = this.el.ownerDocument.defaultView;
+    return win?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  }
+
+  /** Content-space scroll offset of a time, so the slot sits just below the sticky header. */
+  private offsetForTime(minutes: number): number | null {
+    const body = this.entries.get('body')?.element;
+    if (!body) return null;
+    const inset = this.resolved.stickyHeader ? 0 : this.columnsHeight();
+    const offset = timeToOffset(minutes, this.geometry) + inset;
+    if (this.getScrollElement() === body) return offset;
+    // Auto sizing: the page scrolls, so aim relative to the first slot row.
+    const scroller = this.getScrollElement();
+    const origin = body.querySelector<HTMLElement>('.war-calendar__slot-row');
+    if (!scroller || !origin) return null;
+    const pinned = this.resolved.stickyRegions.includes('columns') ? this.columnsHeight() : 0;
+    return scroller.scrollTop + origin.getBoundingClientRect().top + offset - inset - pinned;
+  }
+
+  private snapshotScroll(geometry: SlotGeometry): ScrollSnapshot | undefined {
+    const body = this.entries.get('body')?.element;
+    if (!body) return undefined;
+    const inset = this.resolved.stickyHeader ? 0 : this.columnsHeight();
+    return {
+      top: body.scrollTop,
+      time: offsetToTime(body.scrollTop - inset, geometry),
+      timeGrid: body.querySelector('.war-calendar__timegrid') !== null,
+      geometry,
+    };
+  }
+
+  private restoreScroll(previous: ScrollSnapshot | undefined): void {
+    const body = this.entries.get('body')?.element;
+    if (!body) return;
+    const initial = parseTime(this.resolved.initialScrollTime);
+    const timeGrid = body.querySelector('.war-calendar__timegrid') !== null;
+    const inset = this.resolved.stickyHeader ? 0 : this.columnsHeight();
+    let top = 0;
+    if (timeGrid) {
+      if (previous?.timeGrid) {
+        top = preservedOffset(
+          this.resolved.scrollPreservation,
+          previous,
+          this.geometry,
+          initial,
+        );
+        if (this.resolved.scrollPreservation !== 'pixel') top += inset;
+      } else {
+        top = (initial === null ? 0 : timeToOffset(initial, this.geometry)) + inset;
+      }
+    }
+    body.scrollTop = top;
+    this.applyShadow();
+  }
+
+  private readonly onScroll = (event: Event): void => {
+    const body = event.currentTarget as HTMLElement;
+    this.applyShadow();
+    if (this.scrollFrame) return;
+    this.scrollFrame = this.raf(() => {
+      this.scrollFrame = undefined;
+      const inset = this.resolved.stickyHeader ? 0 : this.columnsHeight();
+      const timeGrid = body.querySelector('.war-calendar__timegrid') !== null;
+      const range = timeGrid
+        ? visibleRange(body.scrollTop, body.clientHeight, this.geometry, inset)
+        : null;
+      this.emit('scroll', {
+        top: body.scrollTop,
+        left: body.scrollLeft,
+        range: range ? { start: formatTime(range.start), end: formatTime(range.end) } : null,
+      });
+    });
+  };
+
+  // ---- layout --------------------------------------------------------
 
   private isShown(region: RegionName): boolean {
     const o = this.resolved;
@@ -339,8 +1185,13 @@ export class WarCalendar {
   }
 
   private inputsFor(region: RegionName): unknown[] {
-    const inputs: unknown[] = [this.resolved.renderRegion, this.contentFor(region)];
-    if (region === 'header') inputs.push(this.resolved.headingLevel);
+    const o = this.resolved;
+    const inputs: unknown[] = [o.renderRegion, this.contentFor(region)];
+    const period = `${o.view}:${isoDate(this.viewDate)}`;
+    if (region === 'header') inputs.push(o.headingLevel, period);
+    if (region === 'body') {
+      inputs.push(period, o.fixedWeeks, o.slotMinutes, o.slotHeight, o.density);
+    }
     return inputs;
   }
 
@@ -353,6 +1204,17 @@ export class WarCalendar {
     const present: HTMLElement[] = [];
     const changes: WarCalendarEventMap['regionvisibilitychange'][] = [];
     let lost: { announcement: string | undefined } | undefined;
+    let snapshot: ScrollSnapshot | undefined;
+    let focusKey: { date?: string; time?: string } | undefined;
+    let bodyRebuilt = false;
+
+    const key = `${this.resolved.view}:${isoDate(this.viewDate)}`;
+    const view = this.resolved.view;
+    const oldGeometry = this.geometry;
+    this.geometry = {
+      slotMinutes: this.resolved.slotMinutes,
+      slotHeight: Math.round(this.resolved.slotHeight * DENSITY_SCALE[this.resolved.density]),
+    };
 
     for (const region of REGIONS) {
       const previous = this.entries.get(region);
@@ -365,8 +1227,16 @@ export class WarCalendar {
         if (previous && sameInputs(previous.inputs, inputs)) {
           element = previous.element;
         } else {
+          if (region === 'body' && previous?.element) {
+            snapshot = this.snapshotScroll(oldGeometry);
+            if (active && previous.element.contains(active)) {
+              const cell = (active as HTMLElement).closest<HTMLElement>('[data-date]');
+              if (cell) focusKey = { date: cell.dataset.date, time: cell.dataset.time };
+            }
+          }
           element = this.build(region);
           this.entries.set(region, { inputs, element });
+          if (region === 'body') bodyRebuilt = true;
         }
       }
       const before = previous?.element ?? null;
@@ -394,8 +1264,25 @@ export class WarCalendar {
       if (at !== element) root.insertBefore(element, at);
     });
 
+    if (bodyRebuilt) {
+      const first = snapshot === undefined;
+      this.pendingScroll = () => {
+        this.restoreScroll(first ? undefined : snapshot);
+        if (focusKey?.date) {
+          const time = focusKey.time ? `[data-time="${focusKey.time}"]` : '';
+          this.entries
+            .get('body')
+            ?.element?.querySelector<HTMLElement>(`[data-date="${focusKey.date}"]${time}`)
+            ?.focus();
+        }
+      };
+    }
     if (lost) this.recoverFocus(lost.announcement);
     for (const change of changes) this.emit('regionvisibilitychange', change);
+    if (this.viewKey !== undefined && this.viewKey !== key) {
+      this.emit('viewchange', { view: view, date: new Date(this.viewDate) });
+    }
+    this.viewKey = key;
   }
 
   private recoverFocus(announcement: string | undefined): void {
@@ -410,7 +1297,102 @@ export class WarCalendar {
     if (announcement && this.live) this.live.textContent = announcement;
   }
 
-  private report(region: RegionName, error: unknown): void {
+  private direction(): 'ltr' | 'rtl' {
+    const o = this.resolved.direction;
+    if (o !== 'auto') return o;
+    const attr = this.el.closest('[dir]')?.getAttribute('dir')?.toLowerCase();
+    const fallback = this.el.ownerDocument.documentElement.getAttribute('dir')?.toLowerCase();
+    return (attr === 'ltr' || attr === 'rtl' ? attr : fallback) === 'rtl' ? 'rtl' : 'ltr';
+  }
+
+  private applyDirection(root: HTMLElement): void {
+    const dir = this.direction();
+    if (root.getAttribute('dir') !== dir) root.setAttribute('dir', dir);
+  }
+
+  /** Density, theme class and the --war-cal-* custom property fallbacks. No re-render. */
+  private applyTheme(root: HTMLElement): void {
+    const o = this.resolved;
+    root.dataset.density = o.density;
+    if (this.themeClass !== o.themeClass) {
+      if (this.themeClass) root.classList.remove(this.themeClass);
+      if (o.themeClass) root.classList.add(o.themeClass);
+      this.themeClass = o.themeClass;
+    }
+    root.style.setProperty('background', 'var(--war-cal-body-bg, Canvas)');
+    root.style.setProperty('color', 'var(--war-cal-fg, CanvasText)');
+    root.style.setProperty('border-radius', 'var(--war-cal-radius, 0)');
+    const padding = `var(--war-cal-region-padding, ${DENSITY_PADDING[o.density]})`;
+    for (const name of ['header', 'toolbar', 'footer'] as const) {
+      const el = this.entries.get(name)?.element;
+      if (!el) continue;
+      el.style.setProperty('padding', padding);
+      el.style.setProperty('background', `var(--war-cal-${name}-bg, Canvas)`);
+      if (name === 'toolbar') {
+        el.style.setProperty('display', this.printing && o.printHideToolbar ? 'none' : '');
+      }
+    }
+  }
+
+  /** Expands the body to its full height with no scrollbars, for printing. */
+  enterPrintLayout(): void {
+    if (!this.alive() || !this.root || this.printing) return;
+    const body = this.entries.get('body')?.element;
+    this.printSaved = { top: body?.scrollTop ?? 0, left: body?.scrollLeft ?? 0 };
+    this.emitter.emit('beforeprint', {});
+    this.printing = true;
+    this.updateSize();
+  }
+
+  /** Restores the sizing and scroll position from before `enterPrintLayout()`. */
+  exitPrintLayout(): void {
+    if (!this.alive() || !this.root || !this.printing) return;
+    this.printing = false;
+    this.updateSize();
+    const body = this.entries.get('body')?.element;
+    const saved = this.printSaved;
+    if (body && saved) {
+      body.scrollTop = saved.top;
+      body.scrollLeft = saved.left;
+    }
+    this.emitter.emit('afterprint', {});
+  }
+
+  getLayoutReport(): LayoutReport {
+    const rect = (el: Element | null | undefined) => {
+      const r = el?.getBoundingClientRect();
+      return { width: r?.width ?? 0, height: r?.height ?? 0 };
+    };
+    const regions: Record<string, number> = {};
+    for (const [name, entry] of this.entries) regions[name] = entry.element?.offsetHeight ?? 0;
+    return buildLayoutReport({
+      sizing: this.resolved.sizing,
+      breakpoint: this.activeBp,
+      root: rect(this.root),
+      parent: rect(this.el),
+      regions,
+      hidden: this.deferred,
+    });
+  }
+
+  private syncDebug(): void {
+    const root = this.root;
+    if (!root) return;
+    if (!this.resolved.debugLayout) {
+      this.debug?.dispose();
+      this.debug = undefined;
+      return;
+    }
+    const factory = WarCalendar.debugFactory;
+    if (!factory) {
+      this.warnOnce('WarCalendar: debugLayout needs enableLayoutDebug() from the layout-debug module.');
+      return;
+    }
+    this.debug ??= factory(root);
+    this.debug.update(this.getLayoutReport());
+  }
+
+  private report(region: RegionName | undefined, error: unknown): void {
     if (!this.emit('error', { region, error })) console.error(error);
   }
 
@@ -419,10 +1401,7 @@ export class WarCalendar {
     const element = doc.createElement('div');
     element.className = `war-calendar__${region}`;
     element.dataset.region = region;
-    element.style.cssText =
-      region === 'body'
-        ? 'flex:1 1 auto;min-block-size:0;overflow:auto;position:relative'
-        : 'flex:none';
+    if (region !== 'body') element.style.setProperty('flex', 'none');
 
     let replacement: RegionContent | null | undefined;
     const renderer = this.resolved.renderRegion;
@@ -442,7 +1421,7 @@ export class WarCalendar {
 
     if (replacement !== undefined) element.append(replacement);
     else if (region === 'header') element.append(this.defaultTitle(doc));
-    else if (region === 'body') element.append(this.monthGrid(doc));
+    else if (region === 'body') element.append(this.view(doc));
 
     const injected = this.contentFor(region);
     if (injected !== null) element.append(injected);
@@ -454,70 +1433,39 @@ export class WarCalendar {
     if (region === 'body') {
       const live = doc.createElement('div');
       live.setAttribute('aria-live', 'polite');
+      live.id = `${this.id}-live`;
       live.style.cssText = VISUALLY_HIDDEN;
       element.append(live);
       this.live = live;
+      element.addEventListener('scroll', this.onScroll);
     }
     return element;
+  }
+
+  private title(): string {
+    return viewTitle(this.resolved.view, this.viewDate);
   }
 
   private defaultTitle(doc: Document): HTMLElement {
     const heading = doc.createElement(`h${this.resolved.headingLevel}`);
     heading.className = 'war-calendar__title';
+    heading.id = `${this.id}-title`;
     heading.textContent = this.title();
     return heading;
   }
 
-  private title(): string {
-    return new Intl.DateTimeFormat(undefined, {
-      month: 'long',
-      year: 'numeric',
-    }).format(this.viewDate);
-  }
-
-  private monthGrid(doc: Document): HTMLElement {
-    const today = this.viewDate;
-    const year = today.getFullYear();
-    const month = today.getMonth();
-    const table = doc.createElement('table');
-    table.className = 'war-calendar__grid';
-    table.setAttribute('aria-label', this.title());
-    table.style.cssText = 'inline-size:100%;border-collapse:collapse';
-
-    const short = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
-    const long = new Intl.DateTimeFormat(undefined, { weekday: 'long' });
-    const headRow = table.createTHead().insertRow();
-    for (let i = 0; i < 7; i += 1) {
-      // 2023-01-01 is a Sunday: weeks start on Sunday.
-      const day = new Date(2023, 0, 1 + i);
-      const th = doc.createElement('th');
-      th.scope = 'col';
-      th.textContent = short.format(day);
-      th.setAttribute('aria-label', long.format(day));
-      headRow.append(th);
-    }
-
-    const lead = new Date(year, month, 1).getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const total = Math.ceil((lead + daysInMonth) / 7) * 7;
-    const tbody = table.createTBody();
-    let row: HTMLTableRowElement | undefined;
-    for (let i = 0; i < total; i += 1) {
-      if (i % 7 === 0) row = tbody.insertRow();
-      const date = new Date(year, month, 1 - lead + i);
-      const cell = doc.createElement('td');
-      cell.className = 'war-calendar__day';
-      cell.dataset.date = isoDate(date);
-      cell.textContent = String(date.getDate());
-      if (date.getMonth() !== month) {
-        cell.classList.add('war-calendar__day--outside');
-      }
-      if (isoDate(date) === isoDate(today)) {
-        cell.setAttribute('aria-current', 'date');
-      }
-      row?.append(cell);
-    }
-    return table;
+  private view(doc: Document): HTMLElement {
+    const o = this.resolved;
+    return buildView(doc, {
+      view: o.view,
+      date: this.viewDate,
+      today: new Date(),
+      fixedWeeks: o.fixedWeeks,
+      slotMinutes: o.slotMinutes,
+      slotHeight: this.geometry.slotHeight,
+      title: this.title(),
+      id: this.id,
+    });
   }
 
   private readonly onToolbarKeydown = (event: KeyboardEvent): void => {
@@ -527,9 +1475,7 @@ export class WarCalendar {
     const items = [...toolbar.querySelectorAll<HTMLElement>(FOCUSABLE)];
     const index = items.indexOf(target);
     if (index < 0) return;
-    const rtl =
-      toolbar.ownerDocument.defaultView?.getComputedStyle(toolbar).direction ===
-      'rtl';
+    const rtl = this.direction() === 'rtl';
     let next: number;
     switch (event.key) {
       case 'ArrowRight':

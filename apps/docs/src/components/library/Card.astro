@@ -1,0 +1,30 @@
+---
+import { STATUS_LABEL, componentPath, examplesByComponent, slugOf } from '../../lib/portal.js';
+import type { ComponentProgress } from '../../lib/progress.js';
+import Thumbnail from './Thumbnail.astro';
+
+interface Props {
+  item: ComponentProgress;
+}
+const { item } = Astro.props;
+const slug = item.folder ?? slugOf(item.name);
+const first = [...(examplesByComponent.get(slug) ?? [])].sort((a, b) =>
+  a.featureId.localeCompare(b.featureId, 'en', { numeric: true }),
+)[0];
+const epic = item.epic ? `https://github.com/jmmana/warui/issues/${item.epic}` : undefined;
+const docs = first?.path ?? epic;
+---
+<li class="lib-card" data-name={item.name} data-number={Number(item.number ?? 0)} data-pct={item.pct} data-status={item.status}>
+  <div class="lib-thumb"><Thumbnail name={item.name} /></div>
+  <div class="lib-body">
+    <h3>{item.number && <span class="lib-no">{item.number}</span>} {item.name}</h3>
+    <span class={`lib-badge s-${item.status}`}>{STATUS_LABEL[item.status]}</span>
+    <span class="lib-count">{item.done.toLocaleString('en')} / {item.planned.toLocaleString('en')} features</span>
+    <span class="lib-bar" aria-hidden="true"><i style={`inline-size:${item.pct}%`}></i></span>
+    <div class="lib-actions">
+      <a href={componentPath(slug)} aria-label={`View component ${item.name}`}>View component</a>
+      {docs && <a href={docs} aria-label={`Docs of ${item.name}`}>Docs</a>}
+      {first && <a href={`${first.path}#source`} aria-label={`Source code of ${item.name}`}>&lt;/&gt;</a>}
+    </div>
+  </div>
+</li>

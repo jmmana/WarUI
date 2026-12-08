@@ -7,7 +7,7 @@ test('blocks over-limit trees on the client and still reports them on the server
 }) => {
   await page.goto('/components/grid/GRID-A05-F11/');
   const nodes = page.getByRole('meter', { name: 'Nodes' });
-  const status = page.getByRole('status');
+  const status = page.getByRole('status', { name: 'Limit status' });
   await expect(nodes).toHaveAttribute('aria-valuenow', '1');
   const maxNodes = page.getByLabel('Max nodes', { exact: true });
   await maxNodes.fill('5');

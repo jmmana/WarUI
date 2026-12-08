@@ -5,6 +5,7 @@ import {
   type WindowResult,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Product {
   id: number;
@@ -13,11 +14,13 @@ interface Product {
 }
 
 const TOTAL = 100000;
-const ROW = 24;
 const VIEW = 10;
 const BLOCK = 100;
 const DELAY = 300;
 const START = 50000;
+
+type Mode = 'visible' | 'all' | 'purge';
+type Display = 'staleWhileRevalidate' | 'placeholders';
 
 const source = `const api = createGrid({
   rows: [], columns,
@@ -29,10 +32,6 @@ const source = `const api = createGrid({
 api.on('remoteRefreshed', ({ mode }) => announce('Refreshed ' + mode));
 api.refreshRemote({ mode: 'visible' }); // viewport now, other blocks stale
 api.invalidateRange(50000, 50100);       // only overlapping blocks`;
-
-type RowEl = { row: HTMLElement; cells: HTMLElement[] };
-type Mode = 'visible' | 'all' | 'purge';
-type Display = 'staleWhileRevalidate' | 'placeholders';
 
 export default {
   featureId: 'GRID-A04-F14',
@@ -78,9 +77,6 @@ export default {
   },
   render(target) {
     const doc = target.ownerDocument;
-    const reduce =
-      doc.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches ??
-      false;
     let version = 0;
     const fetchWindow = (request: WindowRequest) => {
       const v = version;
@@ -111,126 +107,83 @@ export default {
     const grid: GridApi<Product> = createGrid<Product>({
       rows: [],
       columns: [
-        { id: 'id', field: 'id' },
-        { id: 'name', field: 'name' },
-        { id: 'price', field: 'price' },
+        { id: 'id', field: 'id', header: 'Id' },
+        { id: 'name', field: 'name', header: 'Name', width: 220 },
+        { id: 'price', field: 'price', header: 'Price' },
       ],
       rowModel: 'remote',
       blockSize: BLOCK,
       remoteSource: { fetchWindow },
     });
 
-    const select = (label: string, entries: [string, string][]) => {
-      const el = doc.createElement('select');
-      for (const [value, text] of entries) el.add(new Option(text, value));
-      const wrap = doc.createElement('label');
-      wrap.append(label + ' ', el);
-      return { el, wrap };
-    };
-    const button = (label: string, run: () => void) => {
-      const el = doc.createElement('button');
-      el.type = 'button';
-      el.textContent = label;
-      el.addEventListener('click', run);
-      return el;
-    };
-    const mode = select('Refresh mode', [
-      ['visible', 'Visible blocks'],
-      ['all', 'All loaded blocks'],
-      ['purge', 'Purge cache'],
-    ]);
-    const display = select('Display while refreshing', [
-      ['staleWhileRevalidate', 'Stale while revalidate'],
-      ['placeholders', 'Placeholders'],
-    ]);
-    const status = doc.createElement('p');
-    status.setAttribute('role', 'status');
-    status.setAttribute('aria-label', 'Refresh status');
-    const scroller = doc.createElement('div');
-    scroller.setAttribute('role', 'grid');
-    scroller.setAttribute('aria-label', 'Products');
-    scroller.setAttribute('aria-rowcount', String(TOTAL));
-    scroller.style.cssText = `height:${VIEW * ROW}px;overflow:auto;position:relative;border:1px solid #8886`;
-    const spacer = doc.createElement('div');
-    spacer.style.cssText = `position:relative;height:${TOTAL * ROW}px`;
-    scroller.append(spacer);
+    // Every index of the dataset has a row: loaded data, or a stand-in.
+    const stub = { id: '', name: 'Loading\u2026', price: '' };
+    const stubs = Array.from(
+      { length: TOTAL },
+      () => ({ ...stub }) as unknown as Product,
+    );
+    const shown = new Map<number, number>();
+    const changed = new Set<number>();
+    const demo = mountGridDemo<Product>(target, {
+      grid,
+      label: 'Products',
+      hideStatus: true,
+      selection: 'none',
+      getRows: () =>
+        stubs.map((row, i) => grid.getRemoteRowNode(i).data ?? row),
+      rowId: (_row, index) => String(index),
+      renderCell: (host: HTMLElement, row: Product, columnId: string) => {
+        if (columnId !== 'price' || !changed.has(row.id)) return false;
+        const mark = doc.createElement('mark');
+        mark.dataset['changed'] = 'true';
+        mark.textContent = String(row.price);
+        host.append(mark);
+        return true;
+      },
+    });
+    const status = demo.output('Refresh status', '', 'Refresh');
 
-    const rows = new Map<number, RowEl>();
-    const shown = new Map<number, string>();
-    let first = START;
     let activity: 'refresh' | 'range' | undefined;
     let message = 'Up to date';
-
+    let mode: Mode = 'visible';
+    let display: Display = 'staleWhileRevalidate';
+    const scroller = demo.view.gridElement;
+    const firstVisible = () => {
+      const row = scroller.querySelector<HTMLElement>('[data-row]');
+      return Math.round(scroller.scrollTop / (row?.offsetHeight || 34));
+    };
     const update = () => {
       const busy = grid.isRemoteLoading() || grid.isRemoteRefreshing();
       if (!busy && activity) {
         if (activity === 'range') message = 'Range refreshed';
         activity = undefined;
       }
-      status.textContent = busy
+      status.value = busy
         ? activity
           ? 'Refreshing\u2026'
           : 'Loading\u2026'
         : message;
     };
-    const flash = (cell: HTMLElement) => {
-      cell.dataset.changed = 'true';
-      cell.style.background = '#fd04';
-      if (!reduce) cell.style.transition = 'background 0.8s';
-      setTimeout(() => {
-        delete cell.dataset.changed;
-        cell.style.background = '';
-      }, 800);
-    };
-    const create = (index: number): RowEl => {
-      const row = doc.createElement('div');
-      row.setAttribute('role', 'row');
-      row.setAttribute('aria-rowindex', String(index + 1));
-      row.tabIndex = -1;
-      row.style.cssText = `position:absolute;left:0;right:0;display:flex;top:${index * ROW}px;height:${ROW}px`;
-      const cells = [0, 1, 2].map(() => {
-        const cell = doc.createElement('span');
-        cell.setAttribute('role', 'gridcell');
-        cell.style.flex = '1';
-        row.append(cell);
-        return cell;
-      });
-      spacer.append(row);
-      const entry = { row, cells };
-      rows.set(index, entry);
-      return entry;
+    const load = () => {
+      const first = firstVisible();
+      grid.requestWindow(first, Math.min(TOTAL, first + VIEW + 1));
     };
     const render = () => {
-      const last = Math.min(TOTAL, first + VIEW + 1);
-      for (const [i, el] of rows) {
-        if (i < first || i >= last) {
-          el.row.remove();
-          rows.delete(i);
-        }
-      }
-      for (let i = first; i < last; i++) {
-        const el = rows.get(i) ?? create(i);
+      const first = firstVisible();
+      for (let i = first; i < Math.min(TOTAL, first + VIEW + 1); i++) {
         const data = grid.getRemoteRowNode(i).data;
-        el.row.setAttribute('aria-busy', String(!data));
-        const values = data
-          ? [String(data.id), data.name, String(data.price)]
-          : ['', 'Loading\u2026', ''];
-        values.forEach((text, c) => {
-          const cell = el.cells[c];
-          if (cell && cell.textContent !== text) cell.textContent = text;
-        });
-        const priceCell = el.cells[2];
-        if (data && priceCell) {
-          const price = String(data.price);
-          const before = shown.get(i);
-          if (before !== undefined && before !== price) flash(priceCell);
-          shown.set(i, price);
+        if (!data) continue;
+        const before = shown.get(i);
+        if (before !== undefined && before !== data.price) {
+          changed.add(data.id);
+          setTimeout(() => {
+            if (changed.delete(data.id)) demo.refresh();
+          }, 800);
         }
+        shown.set(i, data.price);
       }
+      demo.refresh();
     };
-    const load = () =>
-      grid.requestWindow(first, Math.min(TOTAL, first + VIEW + 1));
-
     grid.on('remoteWindowLoaded', () => {
       render();
       queueMicrotask(update);
@@ -244,46 +197,48 @@ export default {
       update();
     });
 
-    const mutate = button('Server mutates prices', () => {
+    demo.select(
+      'Refresh mode',
+      [
+        ['visible', 'Visible blocks'],
+        ['all', 'All loaded blocks'],
+        ['purge', 'Purge cache'],
+      ],
+      (value) => {
+        mode = value as Mode;
+      },
+    );
+    demo.select(
+      'Display while refreshing',
+      [
+        ['staleWhileRevalidate', 'Stale while revalidate'],
+        ['placeholders', 'Placeholders'],
+      ],
+      (value) => {
+        display = value as Display;
+      },
+    );
+    demo.button('Server mutates prices', () => {
       version++;
     });
-    const refresh = button('Refresh', () => {
+    demo.button('Refresh', () => {
       activity = 'refresh';
-      grid.refreshRemote({
-        mode: mode.el.value as Mode,
-        display: display.el.value as Display,
-      });
+      grid.refreshRemote({ mode, display });
       update();
       queueMicrotask(render);
     });
-    const invalidate = button('Invalidate rows 50,000-50,099', () => {
+    demo.button('Invalidate rows 50,000-50,099', () => {
       activity = 'range';
-      grid.invalidateRange(START, START + BLOCK, {
-        display: display.el.value as Display,
-      });
+      grid.invalidateRange(START, START + BLOCK, { display });
       render();
       update();
     });
     scroller.addEventListener('scroll', () => {
-      first = Math.max(
-        0,
-        Math.min(TOTAL - 1, Math.floor(scroller.scrollTop / ROW)),
-      );
       load();
-      render();
       update();
     });
 
-    target.append(
-      mode.wrap,
-      display.wrap,
-      mutate,
-      refresh,
-      invalidate,
-      status,
-      scroller,
-    );
-    scroller.scrollTop = START * ROW;
+    demo.view.scrollToRow(START);
     load();
     render();
     update();

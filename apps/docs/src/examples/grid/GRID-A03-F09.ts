@@ -1,5 +1,10 @@
-import { createGrid, createImmutableData } from '@warlockcode/warui-core';
+import {
+  createGrid,
+  createImmutableData,
+  type ColumnDef,
+} from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Item {
   id: number;
@@ -54,94 +59,66 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target) {
-    const doc = target.ownerDocument;
     let store = initial();
     let useId = true;
     let showCounts = true;
-    let grid = createGrid<Item>({
-      batching: 'sync',
-      rows: store,
-      columns: [{ id: 'id', field: 'id' }],
-      getRowId: (r) => r.id,
-    });
-    let data = createImmutableData(grid, {});
-    let entries = new Map<
-      string,
-      { ref: Item; el: HTMLElement; count: number }
-    >();
+    const counts = new Map<string, { ref: Item; count: number }>();
     let rendered = 0;
+    const keyOf = (row: Item) =>
+      useId ? String(row.id) : String(store.indexOf(row));
+    const columns: ColumnDef<Item>[] = [
+      { id: 'name', field: 'name', header: 'Name', width: 160 },
+      { id: 'qty', field: 'qty', header: 'Qty', width: 90 },
+      {
+        id: 'renders',
+        header: 'Renders',
+        width: 110,
+        valueGetter: (row) =>
+          showCounts ? (counts.get(keyOf(row))?.count ?? 1) : '-',
+      },
+    ];
+    const make = () =>
+      createGrid<Item>({
+        batching: 'sync',
+        rows: store,
+        columns,
+        defaultColDef: { sortable: true },
+        ...(useId && { getRowId: (r: Item) => r.id }),
+      });
+    let grid = make();
+    let data = createImmutableData(grid, {});
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Items',
+      height: 240,
+      selection: 'none',
+      editable: [],
+      rowId: (row, index) => (useId ? String(row.id) : String(index)),
+    });
+    const report = demo.output('Render report', '', 'Render report');
+    const live = demo.output('Focus announcement', '', 'Focus');
+    live.setAttribute('aria-live', 'polite');
     let announce = '';
 
-    const button = (label: string, run: () => void) => {
-      const b = doc.createElement('button');
-      b.type = 'button';
-      b.textContent = label;
-      b.addEventListener('click', run);
-      return b;
-    };
-    const check = (
-      label: string,
-      checked: boolean,
-      run: (v: boolean) => void,
-    ) => {
-      const input = doc.createElement('input');
-      input.type = 'checkbox';
-      input.checked = checked;
-      input.addEventListener('change', () => run(input.checked));
-      const wrap = doc.createElement('label');
-      wrap.append(input, ` ${label}`);
-      return wrap;
-    };
-    const report = doc.createElement('output');
-    report.setAttribute('role', 'status');
-    report.setAttribute('aria-label', 'Render report');
-    const live = doc.createElement('p');
-    live.setAttribute('role', 'status');
-    live.setAttribute('aria-live', 'polite');
-    live.setAttribute('aria-label', 'Focus announcement');
-    const body = doc.createElement('div');
-    body.setAttribute('role', 'grid');
-    body.setAttribute('aria-label', 'Items');
-    body.style.cssText = 'height:200px;overflow:auto';
-
-    const render = () => {
-      const next = new Map<
-        string,
-        { ref: Item; el: HTMLElement; count: number }
-      >();
+    // Bookkeeping: a row counts as re-rendered when its reference changed (or ids are off).
+    const track = () => {
       rendered = 0;
-      const els = grid.getVisibleRows().map((row, i) => {
+      grid.getVisibleRows().forEach((row, i) => {
         const key = useId ? String(row.id) : String(i);
-        const old = entries.get(key);
-        if (useId && old && old.ref === row) {
-          next.set(key, old);
-          return old.el;
-        }
+        const old = counts.get(key);
+        if (useId && old && old.ref === row) return;
         rendered++;
-        const count = (old?.count ?? 0) + 1;
-        const el = doc.createElement('div');
-        el.setAttribute('role', 'row');
-        el.tabIndex = -1;
-        el.textContent = `${row.name} qty ${row.qty}${showCounts ? ` renders: ${count}` : ''}`;
-        next.set(key, { ref: row, el, count });
-        return el;
+        counts.set(key, { ref: row, count: (old?.count ?? 0) + 1 });
       });
-      entries = next;
-      body.replaceChildren(...els);
-      if (!useId) body.scrollTop = 0;
       report.value = `Rows re-rendered: ${rendered}`;
-      live.textContent = announce;
+      live.value = announce;
+      demo.refresh();
     };
     const build = () => {
       grid.dispose();
       store = initial();
-      entries = new Map();
-      grid = createGrid<Item>({
-        batching: 'sync',
-        rows: store,
-        columns: [{ id: 'id', field: 'id' }],
-        ...(useId && { getRowId: (r: Item) => r.id }),
-      });
+      counts.clear();
+      grid = make();
       data = createImmutableData(grid, {
         ...(useId && { getRowId: (r: Item) => r.id }),
         onRowDataUpdated: (e) => {
@@ -150,34 +127,29 @@ export default {
             : '';
         },
       });
-      render();
+      demo.setGrid(grid);
+      track();
     };
     const apply = (next: Item[]) => {
       store = next;
       data.setRowData(next);
-      render();
+      track();
     };
 
-    target.append(
-      button('Update 1 row immutably', () =>
-        apply(store.map((r, i) => (i === 49 ? { ...r, qty: r.qty + 1 } : r))),
-      ),
-      button('Replace the whole array with identical copies', () =>
-        apply([...store]),
-      ),
-      check('Use getRowId', true, (v) => {
-        useId = v;
-        build();
-      }),
-      check('Show render counter', true, (v) => {
-        showCounts = v;
-        entries = new Map();
-        render();
-      }),
-      report,
-      live,
-      body,
+    demo.button('Update 1 row immutably', () =>
+      apply(store.map((r, i) => (i === 49 ? { ...r, qty: r.qty + 1 } : r))),
     );
+    demo.button('Replace the whole array with identical copies', () =>
+      apply([...store]),
+    );
+    demo.toggle('Use getRowId', true, (v) => {
+      useId = v;
+      build();
+    });
+    demo.toggle('Show render counter', true, (v) => {
+      showCounts = v;
+      demo.refresh();
+    });
     build();
   },
 } satisfies Example;

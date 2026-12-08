@@ -1,11 +1,14 @@
 export const VERSION = '0.0.0';
 export { WarButton } from './generated/WarButton.js';
+export { WarCheckbox } from './generated/WarCheckbox.js';
 export { WarChip } from './generated/WarChip.js';
 export { WarPasswordInput } from './generated/WarPasswordInput.js';
 export { WarEmptyState } from './generated/WarEmptyState.js';
 export { WarGrid } from './war-grid.js';
 
 export { WarCollapse } from './generated/WarCollapse.js';
+export { WarModal } from './generated/WarModal.js';
+export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './war-spinner.js';
 export {
   WAR_UI_CONFIG_KEY,
@@ -14,3 +17,4 @@ export {
   useWarUIConfig,
   type WarUIConfigOptions,
 } from './war-ui-config.js';
+export { WarFileUploader } from './generated/WarFileUploader.js';

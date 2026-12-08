@@ -4,34 +4,12 @@ import {
   type DeltaMode,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
+import { mountGridDemo } from './_demo/index.js';
 
 interface Quote {
   id: string;
   price: number;
 }
-
-const make = <K extends keyof HTMLElementTagNameMap>(
-  doc: Document,
-  tag: K,
-  text = '',
-  label?: string,
-) => {
-  const el = doc.createElement(tag);
-  if (text) el.textContent = text;
-  if (label) el.setAttribute('aria-label', label);
-  return el;
-};
-const status = (doc: Document, label: string) => {
-  const p = make(doc, 'p', '', label);
-  p.setAttribute('role', 'status');
-  return p;
-};
-const btn = (doc: Document, label: string, run: () => void) => {
-  const b = make(doc, 'button', label);
-  b.type = 'button';
-  b.addEventListener('click', run);
-  return b;
-};
 
 const source = `const delta = createRowDelta(grid, { getRowId: (r) => r.id, deltaMode: 'deep' });
 const summary = delta.applySnapshot(await fetchAll());
@@ -90,7 +68,6 @@ export default {
     blazor: '// JavaScript interop module\n' + source,
   },
   render(target, values) {
-    const doc = target.ownerDocument;
     const base: Quote[] = Array.from({ length: 500 }, (_, i) => ({
       id: `q${i + 1}`,
       price: 100,
@@ -99,14 +76,25 @@ export default {
       batching: 'sync',
       development: false,
       rows: base,
-      columns: [{ id: 'price', field: 'price' }],
+      columns: [
+        { id: 'id', field: 'id', header: 'Symbol', width: 140 },
+        { id: 'price', field: 'price', header: 'Price', width: 140 },
+      ],
       getRowId: (r) => r.id,
+      defaultColDef: { sortable: true },
+    });
+    const demo = mountGridDemo(target, {
+      grid,
+      label: 'Quotes',
+      selection: 'none',
+      editable: [],
+      height: 300,
     });
     const mode = (): DeltaMode =>
       values['mode'] === 'reference' || values['mode'] === 'custom'
         ? values['mode']
         : 'deep';
-    const summary = status(doc, 'Delta summary');
+    const summary = demo.output('Delta summary', '', 'Delta summary');
     let tick = 0;
     const snapshot = () => {
       tick += 1;
@@ -127,16 +115,14 @@ export default {
         onWarning: () => undefined,
       });
       const s = delta.applySnapshot(snapshot());
-      summary.textContent = `Added ${s.added.length}, updated ${s.updated.length}, removed ${s.removed.length}, unchanged ${s.unchanged}`;
+      summary.value = `Added ${s.added.length}, updated ${s.updated.length}, removed ${s.removed.length}, unchanged ${s.unchanged}`;
     };
     let timer: ReturnType<typeof setInterval> | undefined;
-    const poll = doc.createElement('input');
-    poll.type = 'checkbox';
-    poll.setAttribute('aria-label', 'Polling');
-    poll.addEventListener('change', () => {
+    demo.button('Apply snapshot', apply);
+    const poll = demo.toggle('Polling', false, (on) => {
       if (timer) clearInterval(timer);
-      timer = poll.checked ? setInterval(apply, 2000) : undefined;
+      timer = on ? setInterval(apply, 2000) : undefined;
     });
-    target.append(btn(doc, 'Apply snapshot', apply), poll, summary);
+    poll.setAttribute('aria-label', 'Polling');
   },
 } satisfies Example;

@@ -1,6 +1,62 @@
 # @warlockcode/warui-react
 
-React integration for WarUI. This scaffold exports the package version.
+React 19 wrappers for the WarUI web components.
+
+## Setup
+
+```sh
+npm install @warlockcode/warui-react @warlockcode/warui @warlockcode/warui-themes
+```
+
+The wrappers do not register the custom elements. Import each element you use once, at the app entry (or `import '@warlockcode/warui'` to register all of them, at the cost of bundle size):
+
+```ts
+import '@warlockcode/warui-themes/tokens.css';
+import '@warlockcode/warui/components/button/war-button';
+import '@warlockcode/warui/components/switch/war-switch';
+```
+
+```tsx
+import { WarButton, WarSwitch } from '@warlockcode/warui-react';
+
+<WarButton variant="solid">Save</WarButton>;
+```
+
+Named slots are filled with children: `<WarCard><h3 slot="header">Title</h3></WarCard>`.
+
+No React wrapper yet (use the `war-*` tag directly): `war-accordion`, `war-autocomplete`, `war-avatar-group`, `war-chip-group`, `war-chip-input`, `war-date-time-picker`, `war-grid-group-panel`, `war-kanban`, `war-multi-select`.
+
+## Token bridge for Tailwind 4 and shadcn
+
+Tailwind classes do not reach inside a shadow root, but CSS custom properties do. Map your variables onto `--war-color-*` once, in a stylesheet loaded after `tokens.css`:
+
+```css
+:root,
+.dark {
+  --war-color-surface: var(--background);
+  --war-color-on-surface: var(--foreground);
+  --war-color-primary: var(--primary);
+  --war-color-on-primary: var(--primary-foreground);
+  --war-color-secondary: var(--secondary);
+  --war-color-on-secondary: var(--secondary-foreground);
+  --war-color-neutral: var(--muted-foreground);
+  --war-color-on-neutral: var(--background);
+  --war-color-neutral-container: var(--muted);
+  --war-color-on-neutral-container: var(--foreground);
+  --war-color-danger: var(--destructive);
+  --war-color-on-danger: var(--destructive-foreground, var(--background));
+  --war-color-border: var(--input);
+  --war-color-border-subtle: var(--border);
+  --war-color-focus-ring: var(--ring);
+}
+```
+
+- Tailwind 4 without shadcn: use the `@theme` names, for example `var(--color-blue-600)`. Tailwind only emits theme variables that are used, so declare the ones referenced only here with `@theme static`.
+- Old shadcn variables that hold bare HSL channels need `hsl(var(--primary))`.
+- Keep `.dark` in the selector: the references must resolve on the element that redefines your variables.
+- `success`, `warning`, `info` and the `*-container` families keep the WarUI defaults unless you map them too.
+- Inside your own shadow root (embeds), use `:host` instead of `:root` and add the content of `tokens.css` there with `:host` selectors.
+- For anything a token does not cover, style the exposed parts with `::part()`.
 
 ## WarGrid React component (GRID-A02-F04)
 

@@ -20,6 +20,43 @@ type NativeElement = HTMLElement & {
   disabled?: boolean;
   readOnly?: boolean;
   invalid?: boolean;
+  required?: boolean;
+  allowIndeterminateAsValid?: boolean;
+  submitWhenIndeterminate?: boolean;
+  submitWhenUnchecked?: boolean;
+  validator?:
+    | ((
+        state: 'unchecked' | 'indeterminate' | 'checked',
+      ) => boolean | string | null | undefined)
+    | undefined;
+  errorMessage?: string;
+  validationTiming?: 'onChange' | 'onBlur' | 'onSubmit';
+  description?: string;
+  showRequiredIndicator?: boolean;
+  errorShown?: boolean;
+  announceChanges?: boolean;
+  announcementFormatter?:
+    | ((
+        state: 'unchecked' | 'indeterminate' | 'checked',
+        label: string,
+      ) => string)
+    | undefined;
+  uncheckedLabel?: string;
+  indeterminateLabel?: string;
+  checkedLabel?: string;
+  respectReducedMotion?: boolean;
+  announcement?: string;
+  theme?: 'auto' | 'light' | 'dark' | 'high-contrast';
+  density?: 'compact' | 'comfortable' | 'spacious';
+  checkedIcon?: string;
+  indeterminateIcon?: string;
+  labelPosition?: 'end' | 'start';
+  labelAlign?: 'center' | 'top';
+  variant?: 'default' | 'accent' | 'subtle';
+  animated?: boolean;
+  transitionDuration?: number;
+  showStateBadge?: boolean;
+  trackHistory?: boolean;
   state?: 'unchecked' | 'indeterminate' | 'checked' | undefined;
   indeterminate?: boolean;
   value?: string;
@@ -51,6 +88,59 @@ export const WarTriStateCheckbox = defineComponent({
     disabled: { type: Boolean, default: undefined },
     readOnly: { type: Boolean, default: undefined },
     invalid: { type: Boolean, default: undefined },
+    required: { type: Boolean, default: undefined },
+    allowIndeterminateAsValid: { type: Boolean, default: undefined },
+    submitWhenIndeterminate: { type: Boolean, default: undefined },
+    submitWhenUnchecked: { type: Boolean, default: undefined },
+    validator: {
+      type: null as unknown as PropType<
+        | ((
+            state: 'unchecked' | 'indeterminate' | 'checked',
+          ) => boolean | string | null | undefined)
+        | undefined
+      >,
+    },
+    errorMessage: String,
+    validationTiming: {
+      type: null as unknown as PropType<'onChange' | 'onBlur' | 'onSubmit'>,
+    },
+    description: String,
+    showRequiredIndicator: { type: Boolean, default: undefined },
+    errorShown: { type: Boolean, default: undefined },
+    announceChanges: { type: Boolean, default: undefined },
+    announcementFormatter: {
+      type: null as unknown as PropType<
+        | ((
+            state: 'unchecked' | 'indeterminate' | 'checked',
+            label: string,
+          ) => string)
+        | undefined
+      >,
+    },
+    uncheckedLabel: String,
+    indeterminateLabel: String,
+    checkedLabel: String,
+    respectReducedMotion: { type: Boolean, default: undefined },
+    announcement: String,
+    theme: {
+      type: null as unknown as PropType<
+        'auto' | 'light' | 'dark' | 'high-contrast'
+      >,
+    },
+    density: {
+      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+    },
+    checkedIcon: String,
+    indeterminateIcon: String,
+    labelPosition: { type: null as unknown as PropType<'end' | 'start'> },
+    labelAlign: { type: null as unknown as PropType<'center' | 'top'> },
+    variant: {
+      type: null as unknown as PropType<'default' | 'accent' | 'subtle'>,
+    },
+    animated: { type: Boolean, default: undefined },
+    transitionDuration: Number,
+    showStateBadge: { type: Boolean, default: undefined },
+    trackHistory: { type: Boolean, default: undefined },
     state: {
       type: null as unknown as PropType<
         'unchecked' | 'indeterminate' | 'checked' | undefined
@@ -106,6 +196,54 @@ export const WarTriStateCheckbox = defineComponent({
         if (props.disabled !== undefined) node.disabled = props.disabled;
         if (props.readOnly !== undefined) node.readOnly = props.readOnly;
         if (props.invalid !== undefined) node.invalid = props.invalid;
+        if (props.required !== undefined) node.required = props.required;
+        if (props.allowIndeterminateAsValid !== undefined)
+          node.allowIndeterminateAsValid = props.allowIndeterminateAsValid;
+        if (props.submitWhenIndeterminate !== undefined)
+          node.submitWhenIndeterminate = props.submitWhenIndeterminate;
+        if (props.submitWhenUnchecked !== undefined)
+          node.submitWhenUnchecked = props.submitWhenUnchecked;
+        if (props.validator !== undefined) node.validator = props.validator;
+        if (props.errorMessage !== undefined)
+          node.errorMessage = props.errorMessage;
+        if (props.validationTiming !== undefined)
+          node.validationTiming = props.validationTiming;
+        if (props.description !== undefined)
+          node.description = props.description;
+        if (props.showRequiredIndicator !== undefined)
+          node.showRequiredIndicator = props.showRequiredIndicator;
+        if (props.errorShown !== undefined) node.errorShown = props.errorShown;
+        if (props.announceChanges !== undefined)
+          node.announceChanges = props.announceChanges;
+        if (props.announcementFormatter !== undefined)
+          node.announcementFormatter = props.announcementFormatter;
+        if (props.uncheckedLabel !== undefined)
+          node.uncheckedLabel = props.uncheckedLabel;
+        if (props.indeterminateLabel !== undefined)
+          node.indeterminateLabel = props.indeterminateLabel;
+        if (props.checkedLabel !== undefined)
+          node.checkedLabel = props.checkedLabel;
+        if (props.respectReducedMotion !== undefined)
+          node.respectReducedMotion = props.respectReducedMotion;
+        if (props.announcement !== undefined)
+          node.announcement = props.announcement;
+        if (props.theme !== undefined) node.theme = props.theme;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.checkedIcon !== undefined)
+          node.checkedIcon = props.checkedIcon;
+        if (props.indeterminateIcon !== undefined)
+          node.indeterminateIcon = props.indeterminateIcon;
+        if (props.labelPosition !== undefined)
+          node.labelPosition = props.labelPosition;
+        if (props.labelAlign !== undefined) node.labelAlign = props.labelAlign;
+        if (props.variant !== undefined) node.variant = props.variant;
+        if (props.animated !== undefined) node.animated = props.animated;
+        if (props.transitionDuration !== undefined)
+          node.transitionDuration = props.transitionDuration;
+        if (props.showStateBadge !== undefined)
+          node.showStateBadge = props.showStateBadge;
+        if (props.trackHistory !== undefined)
+          node.trackHistory = props.trackHistory;
         if (props.state !== undefined) node.state = props.state;
         if (props.indeterminate !== undefined)
           node.indeterminate = props.indeterminate;

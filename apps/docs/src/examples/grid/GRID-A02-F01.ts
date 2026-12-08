@@ -4,7 +4,7 @@ import {
   type GridConfig,
 } from '@warlockcode/warui-core';
 import type { Example } from '../../lib/examples.js';
-import { action } from '../../lib/grid-demo.js';
+import { mountGridDemo } from './_demo/index.js';
 
 type Row = Record<string, string | number>;
 
@@ -78,31 +78,38 @@ export default {
     const doc = target.ownerDocument;
     const editor = doc.createElement('textarea');
     editor.rows = 8;
+    editor.style.cssText = 'width:100%;font:inherit;font-family:monospace';
     const editorLabel = doc.createElement('label');
+    editorLabel.style.display = 'block';
     editorLabel.append('Grid configuration (JSON) ', editor);
-    const toggle = doc.createElement('input');
-    toggle.type = 'checkbox';
-    toggle.checked = true;
-    const toggleLabel = doc.createElement('label');
-    toggleLabel.append(toggle, ' Schema validation');
-    const status = doc.createElement('output');
-    status.setAttribute('aria-label', 'Validation result');
-    status.setAttribute('aria-live', 'polite');
-    const count = doc.createElement('p');
-    const table = doc.createElement('table');
-    table.setAttribute('aria-label', 'Configured grid');
+    const demo = mountGridDemo<Row>(target, {
+      grid: createGridFromConfig<Row>(sample() as unknown as GridConfig<Row>),
+      label: 'Configured grid',
+      selection: 'single',
+      editable: [],
+      height: 300,
+    });
+    const toggle = demo.toggle('Schema validation', true, () => apply());
+    const status = demo.output('Validation result', '', 'Validation');
+    const count = demo.output('Row count', '', 'Configured rows');
+    const adapters = demo.box('Adapter binding');
+    adapters.append(editorLabel);
     const tabList = doc.createElement('div');
     tabList.setAttribute('role', 'tablist');
     tabList.setAttribute('aria-label', 'Adapters');
+    tabList.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:8px 0';
     const panel = doc.createElement('pre');
     panel.setAttribute('role', 'tabpanel');
     panel.setAttribute('aria-label', 'Adapter binding');
     panel.tabIndex = 0;
+    panel.style.cssText = 'margin:0;overflow:auto;white-space:pre-wrap';
+    adapters.append(tabList, panel);
     const buttons: HTMLButtonElement[] = [];
     const select = (index: number) => {
       buttons.forEach((button, i) => {
         button.setAttribute('aria-selected', String(i === index));
         button.tabIndex = i === index ? 0 : -1;
+        button.style.fontWeight = i === index ? '700' : '';
       });
       const name = buttons[index]?.textContent as keyof typeof tabs;
       panel.textContent = tabs[name];
@@ -110,6 +117,7 @@ export default {
     Object.keys(tabs).forEach((name, index) => {
       const button = doc.createElement('button');
       button.type = 'button';
+      button.className = 'wgd-btn';
       button.setAttribute('role', 'tab');
       button.textContent = name;
       button.addEventListener('click', () => select(index));
@@ -128,28 +136,11 @@ export default {
     select(0);
 
     const draw = (config: GridConfig<Row>) => {
+      const previous = demo.grid;
       const api = createGridFromConfig(config);
-      const head = doc.createElement('tr');
-      for (const column of config.columns) {
-        const cell = doc.createElement('th');
-        cell.textContent = column.headerName ?? column.id;
-        head.append(cell);
-      }
-      const rows = api.getVisibleRows().slice(0, 10);
-      table.replaceChildren(
-        head,
-        ...rows.map((row) => {
-          const line = doc.createElement('tr');
-          for (const column of config.columns) {
-            const cell = doc.createElement('td');
-            cell.textContent = String(api.getCellValue(row, column.id) ?? '');
-            line.append(cell);
-          }
-          return line;
-        }),
-      );
-      count.textContent = `Rows: ${api.getRowCount()}`;
-      api.dispose();
+      demo.setGrid(api);
+      previous.dispose();
+      count.value = `Rows: ${api.getRowCount()}`;
     };
     const apply = () => {
       let parsed: unknown;
@@ -183,17 +174,7 @@ export default {
       apply();
     };
     editor.addEventListener('input', apply);
-    toggle.addEventListener('change', apply);
-    target.append(
-      editorLabel,
-      toggleLabel,
-      action(doc, 'Reset to sample', reset),
-      status,
-      tabList,
-      panel,
-      count,
-      table,
-    );
+    demo.button('Reset to sample', reset);
     reset();
   },
 } satisfies Example;

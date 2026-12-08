@@ -25,5 +25,5 @@ test('shows the mapped error with Retry, retries, and recovers', async ({
   await expect(page.getByRole('status', { name: 'Load status' })).toHaveText(
     'Loaded 3 rows',
   );
-  await expect(page.getByRole('table', { name: 'Reports' })).toBeVisible();
+  await expect(page.getByRole('grid', { name: 'Reports' })).toBeVisible();
 });

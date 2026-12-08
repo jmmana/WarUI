@@ -6,7 +6,7 @@ test('renders text literally, shows placeholders and sorts by locale', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A07-F03/');
-  const table = page.getByRole('table', { name: 'Tickets' });
+  const table = page.getByRole('grid', { name: 'Tickets' });
   await expect(table.getByText('<b>Bold</b> printer jam')).toBeVisible();
   await expect(table.getByText('empty')).toHaveCount(2);
   await page.getByLabel('Empty placeholder').fill('n/a');
