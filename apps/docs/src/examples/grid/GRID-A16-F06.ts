@@ -93,22 +93,26 @@ export default {
     {
       kind: 'Option',
       name: 'api.expandAll',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
     {
       kind: 'Option',
       name: 'api.collapseAll',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
     {
       kind: 'Option',
       name: 'api.expandToLevel',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
     {
       kind: 'Option',
       name: 'options.toolbar.items: expandAll, collapseAll',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `grouping` property of `<war-grid>` and its `groupingApi`.',
     },
   ],
   sources: gridSources(snippet),

@@ -146,22 +146,26 @@ export default {
     {
       kind: 'Option',
       name: 'setColumns',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: 'updateColumn',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: 'getColumns',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: 'onColumnsChange',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
   ],
   sources: gridSources(snippet),

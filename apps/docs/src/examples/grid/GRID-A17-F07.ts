@@ -130,22 +130,26 @@ export default {
     {
       kind: 'Option',
       name: "treeFilterMode ('ancestors' | 'ancestorsAndDescendants' | 'leavesOnly' | 'strict')",
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'autoExpandFilteredPaths',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'quickFilterText',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'isRowFilterMatch',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
   ],
   sources: gridSources(snippet),

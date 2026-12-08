@@ -150,22 +150,26 @@ export default {
     {
       kind: 'Option',
       name: 'footer',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: 'footerAggregate',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: 'footerRenderer',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: 'FooterRendererProps',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
   ],
   sources: gridSources(snippet),
