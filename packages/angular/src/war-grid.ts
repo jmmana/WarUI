@@ -76,6 +76,11 @@ export class WarGridComponent {
   readonly filterable = input<boolean>();
   readonly filterModel = input<WarGridFilterModel>();
   readonly quickFilter = input<string>();
+  readonly validation = input<NativeGrid['validation']>();
+  readonly toolbar = input<NativeGrid['toolbar']>();
+  readonly statusBar = input<NativeGrid['statusBar']>();
+  readonly headerMenu = input<NativeGrid['headerMenu']>();
+  readonly contextMenu = input<NativeGrid['contextMenu']>();
 
   readonly cellClick = output<CustomEvent<WarGridCellClickDetail>>();
   readonly selectionChange =
@@ -86,6 +91,7 @@ export class WarGridComponent {
   readonly cellEdit = output<CustomEvent<WarGridCellEditDetail>>();
   readonly activeCellChange =
     output<CustomEvent<WarGridActiveCellChangeDetail>>();
+  readonly validationChange = output<CustomEvent<{ issues: unknown[] }>>();
   readonly gridError = output<CustomEvent<WarGridErrorDetail>>();
 
   private readonly gridRef = viewChild<ElementRef<NativeGrid>>('grid');
@@ -144,6 +150,11 @@ export class WarGridComponent {
     this.forward(this.filterable, (e, value) => (e.filterable = value));
     this.forward(this.filterModel, (e, value) => (e.filterModel = value));
     this.forward(this.quickFilter, (e, value) => (e.quickFilter = value));
+    this.forward(this.validation, (e, value) => (e.validation = value));
+    this.forward(this.toolbar, (e, value) => (e.toolbar = value));
+    this.forward(this.statusBar, (e, value) => (e.statusBar = value));
+    this.forward(this.headerMenu, (e, value) => (e.headerMenu = value));
+    this.forward(this.contextMenu, (e, value) => (e.contextMenu = value));
 
     this.listen('war-cell-click', this.cellClick);
     this.listen('war-selection-change', this.selectionChange);
@@ -152,6 +163,7 @@ export class WarGridComponent {
     this.listen('war-page-change', this.pageChange);
     this.listen('war-cell-edit', this.cellEdit);
     this.listen('war-active-cell-change', this.activeCellChange);
+    this.listen('war-validation-change', this.validationChange);
     this.listen('war-error', this.gridError);
 
     inject(DestroyRef).onDestroy(() => this.gridElement?.remove());
