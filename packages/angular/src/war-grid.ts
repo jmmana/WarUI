@@ -102,7 +102,7 @@ export class WarGridComponent {
 
   /** Implements the WAR_GRID_API token — exposes the headless grid API. */
   get gridApi(): GridApiLike<Row> | undefined {
-    return this.gridElement?.api as GridApiLike<Row> | undefined;
+    return this.gridElement?.api;
   }
 
   constructor() {
@@ -120,7 +120,7 @@ export class WarGridComponent {
         ...(selectionMode !== undefined && { selectionMode }),
         ...(config && { config }),
       });
-      element.config = merged.config as NativeGrid['config'];
+      element.config = merged.config;
       element.rowHeight = merged.rowHeight;
       element.theme = merged.theme;
       if (merged.selectionMode !== undefined)
