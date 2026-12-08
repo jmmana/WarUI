@@ -175,17 +175,17 @@ export function mountGridDemo<TRow extends object = Person>(
   const grid: GridApi<TRow> | undefined = options.props
     ? options.grid
     : (options.grid ??
-    createGrid<TRow>({
-      batching: 'sync',
-      ...(usePeople && {
-        getRowId: (row: TRow) => String((row as unknown as Person).id),
-        defaultColDef: { sortable: true },
-      }),
-      ...options.gridOptions,
-      rows: options.data ?? (createPeople() as unknown as TRow[]),
-      columns:
-        options.columns ?? (peopleColumns as unknown as ColumnDef<TRow>[]),
-    } as GridOptions<TRow>));
+      createGrid<TRow>({
+        batching: 'sync',
+        ...(usePeople && {
+          getRowId: (row: TRow) => String((row as unknown as Person).id),
+          defaultColDef: { sortable: true },
+        }),
+        ...options.gridOptions,
+        rows: options.data ?? (createPeople() as unknown as TRow[]),
+        columns:
+          options.columns ?? (peopleColumns as unknown as ColumnDef<TRow>[]),
+      } as GridOptions<TRow>));
 
   const stat = (label: string, initial = '') => {
     const item = doc.createElement('span');

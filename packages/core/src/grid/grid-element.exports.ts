@@ -1,5 +1,13 @@
 export { getWarGridClass } from './element.js';
 export type {
+  WarGridGroupChangeDetail,
+  WarGridGroupDisplayRow,
+  WarGridGroupExpandChangeDetail,
+  WarGridGrouping,
+  WarGridGroupingOptions,
+  WarGridGroupingTexts,
+} from './element-grouping.js';
+export type {
   WarGridActiveCellChangeDetail,
   WarGridErrorDetail,
   WarGridCellClickDetail,

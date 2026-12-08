@@ -9,6 +9,9 @@ import type {
   WarGridErrorDetail,
   WarGridFilterChangeDetail,
   WarGridFilterModel,
+  WarGridGroupChangeDetail,
+  WarGridGroupExpandChangeDetail,
+  WarGridGroupingOptions,
   WarGridOptions,
   WarGridPageChangeDetail,
   WarGridRow,
@@ -39,6 +42,7 @@ type NativeElement = HTMLElement & {
   filterable?: boolean;
   filterModel?: WarGridFilterModel;
   quickFilter?: string;
+  grouping?: WarGridGroupingOptions | undefined;
   label?: string | undefined;
   theme?: string | undefined;
 };
@@ -71,6 +75,9 @@ export const WarGrid = defineComponent({
     filterable: { type: Boolean, default: undefined },
     filterModel: { type: null as unknown as PropType<WarGridFilterModel> },
     quickFilter: String,
+    grouping: {
+      type: null as unknown as PropType<WarGridGroupingOptions | undefined>,
+    },
     label: { type: null as unknown as PropType<string | undefined> },
     theme: { type: null as unknown as PropType<string | undefined> },
   },
@@ -89,6 +96,11 @@ export const WarGrid = defineComponent({
       event instanceof CustomEvent,
     'active-cell-change': (event: CustomEvent<WarGridActiveCellChangeDetail>) =>
       event instanceof CustomEvent,
+    'group-change': (event: CustomEvent<WarGridGroupChangeDetail>) =>
+      event instanceof CustomEvent,
+    'group-expand-change': (
+      event: CustomEvent<WarGridGroupExpandChangeDetail>,
+    ) => event instanceof CustomEvent,
     error: (event: CustomEvent<WarGridErrorDetail>) =>
       event instanceof CustomEvent,
   },
@@ -117,6 +129,7 @@ export const WarGrid = defineComponent({
           node.filterModel = props.filterModel;
         if (props.quickFilter !== undefined)
           node.quickFilter = props.quickFilter;
+        if (props.grouping !== undefined) node.grouping = props.grouping;
         if (props.label !== undefined) node.label = props.label;
         if (props.theme !== undefined) node.theme = props.theme;
       },
@@ -159,6 +172,16 @@ export const WarGrid = defineComponent({
             event: CustomEvent<WarGridActiveCellChangeDetail>,
           ) => {
             emit('active-cell-change', event);
+          },
+          'on:war-group-change': (
+            event: CustomEvent<WarGridGroupChangeDetail>,
+          ) => {
+            emit('group-change', event);
+          },
+          'on:war-group-expand-change': (
+            event: CustomEvent<WarGridGroupExpandChangeDetail>,
+          ) => {
+            emit('group-expand-change', event);
           },
           'on:war-error': (event: CustomEvent<WarGridErrorDetail>) => {
             emit('error', event);

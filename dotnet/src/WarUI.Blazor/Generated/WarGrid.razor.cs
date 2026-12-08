@@ -31,6 +31,7 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public bool? Filterable { get; set; }
     [Parameter] public JsonElement? FilterModel { get; set; }
     [Parameter] public string? QuickFilter { get; set; }
+    [Parameter] public JsonElement? Grouping { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Theme { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCellClick { get; set; }
@@ -40,6 +41,8 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnPageChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCellEdit { get; set; }
     [Parameter] public EventCallback<JsonElement> OnActiveCellChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnGroupChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnGroupExpandChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnError { get; set; }
 
 
@@ -66,6 +69,8 @@ public partial class WarGrid : IAsyncDisposable
                 ["war-page-change"] = nameof(ReceiveOnPageChange),
                 ["war-cell-edit"] = nameof(ReceiveOnCellEdit),
                 ["war-active-cell-change"] = nameof(ReceiveOnActiveCellChange),
+                ["war-group-change"] = nameof(ReceiveOnGroupChange),
+                ["war-group-expand-change"] = nameof(ReceiveOnGroupExpandChange),
                 ["war-error"] = nameof(ReceiveOnError),
             });
         }
@@ -87,6 +92,7 @@ public partial class WarGrid : IAsyncDisposable
             ["filterable"] = Filterable,
             ["filterModel"] = FilterModel,
             ["quickFilter"] = QuickFilter,
+            ["grouping"] = Grouping,
             ["label"] = Label,
             ["theme"] = Theme,
         });
@@ -132,6 +138,18 @@ public partial class WarGrid : IAsyncDisposable
     public async Task ReceiveOnActiveCellChange(JsonElement detail)
     {
         await OnActiveCellChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnGroupChange(JsonElement detail)
+    {
+        await OnGroupChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnGroupExpandChange(JsonElement detail)
+    {
+        await OnGroupExpandChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

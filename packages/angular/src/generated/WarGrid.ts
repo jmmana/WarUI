@@ -18,6 +18,9 @@ import type {
   WarGridErrorDetail,
   WarGridFilterChangeDetail,
   WarGridFilterModel,
+  WarGridGroupChangeDetail,
+  WarGridGroupExpandChangeDetail,
+  WarGridGroupingOptions,
   WarGridOptions,
   WarGridPageChangeDetail,
   WarGridRow,
@@ -41,6 +44,7 @@ type NativeElement = HTMLElement & {
   filterable?: boolean;
   filterModel?: WarGridFilterModel;
   quickFilter?: string;
+  grouping?: WarGridGroupingOptions | undefined;
   label?: string | undefined;
   theme?: string | undefined;
 };
@@ -60,6 +64,8 @@ type NativeElement = HTMLElement & {
       (war-page-change)="handleonPageChange($event)"
       (war-cell-edit)="handleonCellEdit($event)"
       (war-active-cell-change)="handleonActiveCellChange($event)"
+      (war-group-change)="handleonGroupChange($event)"
+      (war-group-expand-change)="handleonGroupExpandChange($event)"
       (war-error)="handleonError($event)"
     >
     </war-grid>
@@ -80,6 +86,7 @@ export class WarGrid {
   readonly filterable = input<boolean>();
   readonly filterModel = input<WarGridFilterModel>();
   readonly quickFilter = input<string>();
+  readonly grouping = input<WarGridGroupingOptions | undefined>();
   readonly label = input<string | undefined>();
   readonly theme = input<string | undefined>();
   readonly cellClick = output<CustomEvent<WarGridCellClickDetail>>();
@@ -91,6 +98,9 @@ export class WarGrid {
   readonly cellEdit = output<CustomEvent<WarGridCellEditDetail>>();
   readonly activeCellChange =
     output<CustomEvent<WarGridActiveCellChangeDetail>>();
+  readonly groupChange = output<CustomEvent<WarGridGroupChangeDetail>>();
+  readonly groupExpandChange =
+    output<CustomEvent<WarGridGroupExpandChangeDetail>>();
   readonly error = output<CustomEvent<WarGridErrorDetail>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -127,6 +137,8 @@ export class WarGrid {
       if (filterModel !== undefined) control.filterModel = filterModel;
       const quickFilter = this.quickFilter();
       if (quickFilter !== undefined) control.quickFilter = quickFilter;
+      const grouping = this.grouping();
+      if (grouping !== undefined) control.grouping = grouping;
       const label = this.label();
       if (label !== undefined) control.label = label;
       const theme = this.theme();
@@ -174,6 +186,18 @@ export class WarGrid {
     const customEvent = event as CustomEvent<WarGridActiveCellChangeDetail>;
 
     this.activeCellChange.emit(customEvent);
+  }
+
+  protected handleonGroupChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarGridGroupChangeDetail>;
+
+    this.groupChange.emit(customEvent);
+  }
+
+  protected handleonGroupExpandChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarGridGroupExpandChangeDetail>;
+
+    this.groupExpandChange.emit(customEvent);
   }
 
   protected handleonError(event: Event): void {

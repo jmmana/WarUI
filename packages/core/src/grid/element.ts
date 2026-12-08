@@ -647,8 +647,9 @@ function createClass(): CustomElementConstructor {
         const value = def?.valueGetter
           ? def.valueGetter(row)
           : row[typeof def?.field === 'string' ? def.field : id];
-        return (def?.valueFormatter?.(value, row) ?? formatCellText(value))
-          .toLowerCase();
+        return (
+          def?.valueFormatter?.(value, row) ?? formatCellText(value)
+        ).toLowerCase();
       };
       this.filtering = byColumn.length > 0 || quick !== '';
       kit.setFilter(

@@ -45,9 +45,9 @@ export const defaultGroupingTexts: WarGridGroupingTexts = {
  * except the rows, which come from `rowData`. Columns default to the element's
  * columns; give `columns` for aggregates, group keys and formatters.
  */
-export interface WarGridGroupingOptions<TRow extends object = Row> extends Partial<
-  Omit<RowGroupingOptions<TRow>, 'rows' | 'getRowId'>
-> {
+export interface WarGridGroupingOptions<
+  TRow extends object = Row,
+> extends Partial<Omit<RowGroupingOptions<TRow>, 'rows' | 'getRowId'>> {
   /** Adds a header menu with the group and ungroup actions. */
   readonly columnMenu?: boolean;
   /** Adds a tri-state checkbox to groups and rows. */
@@ -294,9 +294,7 @@ export function groupingHooks<TRow extends object>(
         toggle.textContent = row.expanded ? '▾' : '▸';
         toggle.setAttribute(
           'aria-label',
-          row.expanded
-            ? texts.collapse(row.label)
-            : texts.expand(row.label),
+          row.expanded ? texts.collapse(row.label) : texts.expand(row.label),
         );
         toggle.addEventListener('click', (event) => {
           event.stopPropagation();
@@ -315,7 +313,8 @@ export function groupingHooks<TRow extends object>(
 export function attachGroupKeys<TRow extends object>(
   gridElement: HTMLElement,
   kit: RowGrouping<TRow>,
-  activeCell: () => { rowId?: string | undefined; columnId: string } | undefined,
+  activeCell: () =>
+    { rowId?: string | undefined; columnId: string } | undefined,
 ): () => void {
   const onKey = (event: KeyboardEvent) => {
     const active = activeCell();

@@ -20,7 +20,9 @@ export type {
 
 /** Renderer options plus properties assigned to the element itself (`grouping`, `rowData`...). */
 export type MountGridViewOptions<TRow extends object> =
-  GridViewOptions<TRow> & { readonly props?: Readonly<Record<string, unknown>> };
+  GridViewOptions<TRow> & {
+    readonly props?: Readonly<Record<string, unknown>>;
+  };
 
 /** Mounts `<war-grid>` over a headless grid and returns its view. */
 export function mountGridView<TRow extends object>(
