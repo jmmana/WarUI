@@ -6,12 +6,13 @@ import { gridSources } from '../../lib/grid-snippet.js';
 const snippet = `import {
   createIncrementalRows,
   defineWarGrid,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
 defineWarGrid();
 
-const pageColumns = [
+const pageColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 80 },
   { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
   { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
@@ -42,15 +43,13 @@ const addButton = (
   return element;
 };
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Tickets',
-  rowData: [],
-  columns: pageColumns,
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
-  },
-});
+warGrid.label = 'Tickets';
+warGrid.rowData = [];
+warGrid.columns = pageColumns;
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
 target.append(warGrid);
 const size = 30;
 let page = 0;
@@ -63,7 +62,7 @@ const feed = createIncrementalRows((cursor) => {
 });
 const where = addStat('Page', '1 (total unknown)');
 const show = () => {
-  warGrid.api!.setRows(
+  warGrid.api?.setRows(
     feed.getState().rows.slice(page * size, (page + 1) * size),
   );
   where.set(\`\${page + 1} (total unknown)\`);

@@ -7,6 +7,7 @@ const snippet = `import {
   defineWarGrid,
   pageStateToQuery,
   queryToPageState,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -18,7 +19,7 @@ const pageRows = Array.from({ length: 500 }, (_, i) => ({
   owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
   amount: (i * 7919) % 900,
 }));
-const pageColumns = [
+const pageColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 80 },
   { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
   { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
@@ -54,16 +55,14 @@ const addButton = (
   return element;
 };
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Tickets',
-  rowData: pageRows,
-  columns: pageColumns,
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
-  },
-  pagination: { paginationPageSize: 25 },
-});
+warGrid.label = 'Tickets';
+warGrid.rowData = pageRows;
+warGrid.columns = pageColumns;
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+warGrid.pagination = { paginationPageSize: 25 };
 target.append(warGrid);
 const box = addInput(
   'Query',

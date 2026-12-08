@@ -20,27 +20,25 @@ const rows = Array.from({ length: 60 }, (_, i) => ({
   product: \`Product \${i + 1}\`,
 }));
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Products',
-  rowData: rows,
-  columns: [
-    { id: 'photo', field: 'photo', header: 'Photo', width: 90 },
-    { id: 'product', field: 'product', header: 'Product', width: 220 },
-  ],
-  selectionMode: 'multiple',
-  viewOptions: {
-    rowHeight: () => 48,
-    renderCell(host, row, columnId) {
-      if (columnId !== 'photo') return false;
-      renderImageCell(host, row.photo, {
-        alt: row.product,
-        shape: 'rounded',
-        fallbackSrc: '/grid-demo/fallback.svg',
-      });
-      return true;
-    },
+warGrid.label = 'Products';
+warGrid.rowData = rows;
+warGrid.columns = [
+  { id: 'photo', field: 'photo', header: 'Photo', width: 90 },
+  { id: 'product', field: 'product', header: 'Product', width: 220 },
+];
+warGrid.selectionMode = 'multiple';
+warGrid.viewOptions = {
+  rowHeight: () => 48,
+  renderCell(host, row, columnId) {
+    if (columnId !== 'photo') return false;
+    renderImageCell(host, row.photo, {
+      alt: row.product,
+      shape: 'rounded',
+      fallbackSrc: '/grid-demo/fallback.svg',
+    });
+    return true;
   },
-});
+};
 target.append(warGrid);
 `;
 

@@ -6,6 +6,7 @@ const snippet = `import {
   createGrid,
   createSortController,
   defineWarGrid,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -22,7 +23,7 @@ const sortSamples = Array.from({ length: 120 }, (_, i) => ({
   done: i % 3 === 0,
   priority: ['High', 'Low', 'Medium'][i % 3]!,
 }));
-const sortColumns = [
+const sortColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 70 },
   { id: 'name', header: 'Name', field: 'name' },
   { id: 'file', header: 'File', field: 'file' },
@@ -54,7 +55,7 @@ const addButton = (
 };
 let locked = (_: string) => false;
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-const sortGrid = createGrid({
+const sortGrid = createGrid<any>({
   manualSorting: true,
   maxSortKeys: 6,
   defaultColDef: { sortable: true },
@@ -68,17 +69,14 @@ const sort = createSortController(sortGrid, {
   lockedSortModel: [{ columnId: 'priority', direction: 'asc' }],
   onSortChanged: () => warGrid.refresh(),
 });
-Object.assign(warGrid, {
-  label: 'Rows',
-  grid: sortGrid,
-  viewOptions: {
-    getRows: () => sort.rows(),
-    decorateHeader: (cell, columnId) => {
-      if (locked(columnId))
-        cell.querySelector('.wg-label')?.append(' (locked)');
-    },
+warGrid.label = 'Rows';
+warGrid.grid = sortGrid;
+warGrid.viewOptions = {
+  getRows: () => sort.rows(),
+  decorateHeader: (cell, columnId) => {
+    if (locked(columnId)) cell.querySelector('.wg-label')?.append(' (locked)');
   },
-});
+};
 target.append(warGrid);
 locked = sort.isLocked;
 warGrid.refresh();

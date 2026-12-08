@@ -72,13 +72,11 @@ const columns = [
   { id: 'due', field: 'due' as const, header: 'Due' },
 ];
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Order lines',
-  rowData: rows,
-  columns,
-  selectionMode: 'multiple',
-});
-target.append(warGrid);
+warGrid.label = 'Order lines';
+warGrid.rowData = rows;
+warGrid.columns = columns;
+warGrid.selectionMode = 'multiple';
+target.append(warGrid, panel);
 const errors = addLog('onParseError');
 const parsing = createValueParsing<(typeof rows)[number]>({
   columns: [
@@ -93,7 +91,7 @@ const commit = (columnId: string, text: string) => {
   const result = parsing.apply(rows[0]!, '0', columnId, text);
   if (!result.ok) return;
   rows = [result.row, ...rows.slice(1)];
-  warGrid.api!.setRows(rows);
+  warGrid.api?.setRows(rows);
 };
 for (const [label, id] of [
   ['Units text', 'units'],
@@ -114,7 +112,7 @@ addButton('Paste two rows', () => {
     '2.500,25\\t10,50 €\\nabc\\t12,00 €',
   );
   rows = result.rows;
-  warGrid.api!.setRows(rows);
+  warGrid.api?.setRows(rows);
 });
 `;
 

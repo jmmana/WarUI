@@ -38,7 +38,7 @@ const big = Array.from({ length: 200000 }, (_, i) => ({
 }));
 let shown = big;
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-const sortGrid = createGrid({
+const sortGrid = createGrid<any>({
   manualSorting: true,
   maxSortKeys: 6,
   defaultColDef: { sortable: true },
@@ -52,15 +52,12 @@ const sortGrid = createGrid({
 const sort = createSortController(sortGrid, {
   onSortChanged: () => warGrid.refresh(),
 });
-Object.assign(warGrid, {
-  label: 'Rows',
-  grid: sortGrid,
-  viewOptions: {
-    getRows: () => sort.rows(),
-    getRows: () => shown,
-  },
-});
-target.append(warGrid);
+warGrid.label = 'Rows';
+warGrid.grid = sortGrid;
+warGrid.viewOptions = {
+  getRows: () => shown,
+};
+target.append(warGrid, panel);
 const progress = addOutput('Progress', 'Idle');
 addButton('Sort 200,000 rows', () => {
   void sortRowsInChunks(big, (a, b) => a.score - b.score, {

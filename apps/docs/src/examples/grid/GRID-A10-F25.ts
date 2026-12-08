@@ -6,6 +6,7 @@ import { gridSources } from '../../lib/grid-snippet.js';
 const snippet = `import {
   defineWarGrid,
   filterTreeRows,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -31,7 +32,7 @@ const filterRows = Array.from({ length: 300 }, (_, i) => ({
     Date.UTC(2024, i % 12, (i % 27) + 1, (i * 7) % 24),
   ).toISOString(),
 }));
-const filterColumns = [
+const filterColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 70 },
   { id: 'product', header: 'Product', field: 'product', width: 180 },
   { id: 'category', header: 'Category', field: 'category', width: 130 },
@@ -76,25 +77,23 @@ const nodes = filterRows.slice(0, 40).map((row) => ({
 let children = false;
 let query = '';
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Products',
-  rowData: nodes,
-  columns: filterColumns,
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
-  },
-  filters: {},
-  viewOptions: {
-    getRows: () =>
-      filterTreeRows(nodes, {
-        getId: (r) => r.id,
-        getParentId: (r) => (r.id <= 5 ? null : (r.id % 5) + 1),
-        includeChildren: children,
-        test: (r) => r.product.toLowerCase().includes(query),
-      }),
-  },
-});
+warGrid.label = 'Products';
+warGrid.rowData = nodes;
+warGrid.columns = filterColumns;
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+warGrid.filters = {};
+warGrid.viewOptions = {
+  getRows: () =>
+    filterTreeRows(nodes, {
+      getId: (r) => r.id,
+      getParentId: (r) => (r.id <= 5 ? null : (r.id % 5) + 1),
+      includeChildren: children,
+      test: (r) => r.product.toLowerCase().includes(query),
+    }),
+};
 target.append(warGrid);
 addInput('Search tree', { type: 'search' }, (text) => {
   query = text.toLowerCase();

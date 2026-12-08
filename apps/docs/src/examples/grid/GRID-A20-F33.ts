@@ -42,24 +42,22 @@ export default {
       on = value;
     });
     demo.button('Export links', () => {
-      const columns = grid
-        .getColumns()
-        .map((c) =>
-          c.id === 'id'
-            ? {
-                ...c,
-                ...(on && {
-                  exportLink: {
-                    href: (row: { id: number }) =>
-                      row.id % 50 === 0
-                        ? 'javascript:alert(1)'
-                        : `https://tickets.example/t/${row.id}`,
-                    text: (row: { id: number }) => `Ticket ${row.id}`,
-                  },
-                }),
-              }
-            : c,
-        );
+      const columns = grid.getColumns().map((c) =>
+        c.id === 'id'
+          ? {
+              ...c,
+              ...(on && {
+                exportLink: {
+                  href: (row: { id: number }) =>
+                    row.id % 50 === 0
+                      ? 'javascript:alert(1)'
+                      : `https://tickets.example/t/${row.id}`,
+                  text: (row: { id: number }) => `Ticket ${row.id}`,
+                },
+              }),
+            }
+          : c,
+      );
       const linked = createGrid({
         rows: grid.getVisibleRows(),
         columns: columns as never,

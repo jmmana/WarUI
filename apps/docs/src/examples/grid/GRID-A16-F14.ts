@@ -2,7 +2,12 @@ import type { Example } from '../../lib/examples.js';
 import { mountGroupingDemo } from './_demo/grouping-demo.js';
 import { gridSources } from '../../lib/grid-snippet.js';
 
-const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+const snippet = `import {
+  defineWarGrid,
+  type GroupingColumn,
+  type WarGridColumn,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
 
 defineWarGrid();
 
@@ -23,7 +28,7 @@ const createSales = (count = 240) =>
       revenue: units * price,
     };
   });
-const salesColumns = [
+const salesColumns: (GroupingColumn<any> & WarGridColumn<any>)[] = [
   { id: 'region', header: 'Region' },
   { id: 'rep', header: 'Rep' },
   { id: 'product', header: 'Product' },
@@ -32,47 +37,43 @@ const salesColumns = [
   { id: 'revenue', header: 'Revenue', aggregate: 'sum' },
 ];
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Sales',
-  rowData: createSales(),
-  columns: salesColumns,
-  grouping: {
-    groupBy: ['region', 'rep'],
-    defaultExpanded: 1,
-    renderGroup(host, row, columnId, kit) {
-      if (columnId !== '__group' || row.kind !== 'group') return false;
-      const total = Number(kit.getGrandTotal().revenue);
-      const toggle = document.createElement('button');
-      toggle.type = 'button';
-      toggle.tabIndex = -1;
-      toggle.className = 'wg-toggle';
-      toggle.textContent = row.expanded ? '▾' : '▸';
-      toggle.setAttribute(
-        'aria-label',
-        \`\${row.expanded ? 'Collapse' : 'Expand'} \${row.label}\`,
-      );
-      toggle.addEventListener('click', (event) => {
-        event.stopPropagation();
-        kit.toggle(row.path);
-      });
-      const wrap = document.createElement('span');
-      wrap.style.paddingInlineStart = \`\${row.level * 16}px\`;
-      if (row.level === 0) {
-        const share = Math.round(
-          (Number(row.aggregates.revenue) / total) * 100,
-        );
-        const bar = document.createElement('progress');
-        bar.max = 100;
-        bar.value = share;
-        bar.style.width = '60px';
-        bar.setAttribute('aria-label', \`\${row.label} share \${share}%\`);
-        wrap.append(toggle, \` \${row.label} \`, bar, \` \${share}%\`);
-      } else wrap.append(toggle, \` \${row.label} · \${row.count} sales\`);
-      host.append(wrap);
-      return true;
-    },
+warGrid.label = 'Sales';
+warGrid.rowData = createSales();
+warGrid.columns = salesColumns;
+warGrid.grouping = {
+  groupBy: ['region', 'rep'],
+  defaultExpanded: 1,
+  renderGroup(host, row, columnId, kit) {
+    if (columnId !== '__group' || row.kind !== 'group') return false;
+    const total = Number(kit.getGrandTotal().revenue);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.tabIndex = -1;
+    toggle.className = 'wg-toggle';
+    toggle.textContent = row.expanded ? '▾' : '▸';
+    toggle.setAttribute(
+      'aria-label',
+      \`\${row.expanded ? 'Collapse' : 'Expand'} \${row.label}\`,
+    );
+    toggle.addEventListener('click', (event) => {
+      event.stopPropagation();
+      kit.toggle(row.path);
+    });
+    const wrap = document.createElement('span');
+    wrap.style.paddingInlineStart = \`\${row.level * 16}px\`;
+    if (row.level === 0) {
+      const share = Math.round((Number(row.aggregates.revenue) / total) * 100);
+      const bar = document.createElement('progress');
+      bar.max = 100;
+      bar.value = share;
+      bar.style.width = '60px';
+      bar.setAttribute('aria-label', \`\${row.label} share \${share}%\`);
+      wrap.append(toggle, \` \${row.label} \`, bar, \` \${share}%\`);
+    } else wrap.append(toggle, \` \${row.label} · \${row.count} sales\`);
+    host.append(wrap);
+    return true;
   },
-});
+};
 target.append(warGrid);
 `;
 

@@ -6,6 +6,7 @@ import { gridSources } from '../../lib/grid-snippet.js';
 const snippet = `import {
   createKeyboardRowMover,
   defineWarGrid,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -17,7 +18,7 @@ const pageRows = Array.from({ length: 500 }, (_, i) => ({
   owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
   amount: (i * 7919) % 900,
 }));
-const pageColumns = [
+const pageColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 80 },
   { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
   { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
@@ -31,22 +32,20 @@ const addOutput = (label: string, initial = '', _title?: string) => {
   return result;
 };
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Tickets',
-  rowData: pageRows.slice(0, 12),
-  columns: pageColumns,
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
-  },
-  selectionMode: 'none',
-});
-target.append(warGrid);
+warGrid.label = 'Tickets';
+warGrid.rowData = pageRows.slice(0, 12);
+warGrid.columns = pageColumns;
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+warGrid.selectionMode = 'none';
+target.append(warGrid, panel);
 const said = addOutput('Announcement', 'Focus a row and press Space');
 const mover = createKeyboardRowMover({
   getOrder: () => warGrid.api!.getVisibleRows().map((row) => String(row.id)),
   setOrder: (order) =>
-    warGrid.api!.setRows(order.map((id) => pageRows[Number(id) - 1]!)),
+    warGrid.api?.setRows(order.map((id) => pageRows[Number(id) - 1]!)),
   announce: (message) => (said.textContent = message),
 });
 warGrid.view!.gridElement.addEventListener(

@@ -2,7 +2,11 @@ import type { Example } from '../../lib/examples.js';
 import { mountTreeDemo } from './_demo/tree-demo.js';
 import { gridSources } from '../../lib/grid-snippet.js';
 
-const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+const snippet = `import {
+  defineWarGrid,
+  type WarGridColumn,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
 
 defineWarGrid();
 
@@ -32,7 +36,7 @@ const createTree = () =>
       })),
     ]),
   ]);
-const treeColumns = [
+const treeColumns: WarGridColumn<any>[] = [
   { id: 'name', header: 'Name', width: 320 },
   { id: 'owner', header: 'Owner', width: 160 },
   { id: 'size', header: 'Size', width: 120, aggregate: 'sum' },
@@ -82,16 +86,14 @@ target.append(frame);
 const build = () => {
   frame.replaceChildren();
   const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-  Object.assign(warGrid, {
-    label: 'Organization',
-    rowData: createTree(),
-    columns: treeColumns,
-    treeData: {
-      getParentId: (row: any) => row.parentId,
-      treeFilterMode: mode,
-      defaultExpandedLevel: 1,
-    },
-  });
+  warGrid.label = 'Organization';
+  warGrid.rowData = createTree();
+  warGrid.columns = treeColumns;
+  warGrid.treeData = {
+    getParentId: (row: any) => row.parentId,
+    treeFilterMode: mode,
+    defaultExpandedLevel: 1,
+  };
   frame.append(warGrid);
   warGrid.treeApi!.setQuickFilter(query);
   addInput('Filter', { type: 'search', value: query }, (value) => {

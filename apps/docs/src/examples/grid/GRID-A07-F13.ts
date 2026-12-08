@@ -43,27 +43,25 @@ const columns = createColumnSet({
   onWarning: (message) => warnings.push(message),
 });
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Catalog',
-  rowData: Array.from({ length: 40 }, (_, i) => ({
-    id: i,
-    item: \`Item \${i + 1}\`,
-    code: String(1000 + i),
-    change: ((i * 37) % 21) - 10,
-    note: 'plain',
-  })),
-  columns: columns.getColumns() as never,
-  selectionMode: 'multiple',
-  viewOptions: {
-    cellClass: (_row, columnId, value) =>
-      columnId !== 'change'
-        ? undefined
-        : Number(value) >= 0
-          ? 'is-positive'
-          : 'is-negative',
-  },
-});
-target.append(warGrid);
+warGrid.label = 'Catalog';
+warGrid.rowData = Array.from({ length: 40 }, (_, i) => ({
+  id: i,
+  item: \`Item \${i + 1}\`,
+  code: String(1000 + i),
+  change: ((i * 37) % 21) - 10,
+  note: 'plain',
+}));
+warGrid.columns = columns.getColumns() as never;
+warGrid.selectionMode = 'multiple';
+warGrid.viewOptions = {
+  cellClass: (_row, columnId, value) =>
+    columnId !== 'change'
+      ? undefined
+      : Number(value) >= 0
+        ? 'is-positive'
+        : 'is-negative',
+};
+target.append(warGrid, panel);
 addCode('Warnings', warnings.join('\\n'));
 `;
 

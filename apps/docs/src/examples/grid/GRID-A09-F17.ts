@@ -9,6 +9,7 @@ const snippet = `import {
   createSortController,
   defineWarGrid,
   sortGroupedRows,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -25,7 +26,7 @@ const sortSamples = Array.from({ length: 120 }, (_, i) => ({
   done: i % 3 === 0,
   priority: ['High', 'Low', 'Medium'][i % 3]!,
 }));
-const sortColumns = [
+const sortColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 70 },
   { id: 'name', header: 'Name', field: 'name' },
   { id: 'file', header: 'File', field: 'file' },
@@ -73,7 +74,7 @@ const sorter = createRowSorter<(typeof sortSamples)[number]>(
 );
 let mode = 'total';
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-const sortGrid = createGrid({
+const sortGrid = createGrid<any>({
   manualSorting: true,
   maxSortKeys: 6,
   defaultColDef: { sortable: true },
@@ -84,24 +85,21 @@ const sortGrid = createGrid({
 const sort = createSortController(sortGrid, {
   onSortChanged: () => warGrid.refresh(),
 });
-Object.assign(warGrid, {
-  label: 'Rows',
-  grid: sortGrid,
-  viewOptions: {
-    getRows: () => sort.rows(),
-    getRows: (g) =>
-      sortGroupedRows(sortSamples, (row) => row.priority, {
-        sortLeaves: (rows) => sorter(rows, g.getSortModel()),
-        ...(mode === 'total'
-          ? {
-              aggregate: (rows) =>
-                rows.reduce((sum, r) => sum + (r.amount || 0), 0),
-              direction: 'desc' as const,
-            }
-          : {}),
-      }).flatMap((group) => group.rows),
-  },
-});
+warGrid.label = 'Rows';
+warGrid.grid = sortGrid;
+warGrid.viewOptions = {
+  getRows: (g) =>
+    sortGroupedRows(sortSamples, (row) => row.priority, {
+      sortLeaves: (rows) => sorter(rows, g.getSortModel()),
+      ...(mode === 'total'
+        ? {
+            aggregate: (rows) =>
+              rows.reduce((sum, r) => sum + (r.amount || 0), 0),
+            direction: 'desc' as const,
+          }
+        : {}),
+    }).flatMap((group) => group.rows),
+};
 target.append(warGrid);
 sortGrid.setSort([{ columnId: 'amount', direction: 'asc' }]);
 addSelect(

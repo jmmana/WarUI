@@ -2,11 +2,15 @@ import type { Example } from '../../lib/examples.js';
 import { mountTreeDemo } from './_demo/tree-demo.js';
 import { gridSources } from '../../lib/grid-snippet.js';
 
-const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+const snippet = `import {
+  defineWarGrid,
+  type WarGridColumn,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
 
 defineWarGrid();
 
-const treeColumns = [
+const treeColumns: WarGridColumn<any>[] = [
   { id: 'name', header: 'Name', width: 320 },
   { id: 'owner', header: 'Owner', width: 160 },
   { id: 'size', header: 'Size', width: 120, aggregate: 'sum' },
@@ -26,40 +30,38 @@ const addLog = (label = 'Event log', _title?: string) => {
   };
 };
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Organization',
-  rowData: [
-    {
-      id: 'archive',
-      name: 'Archive',
-      owner: 'Ada',
-      size: 0,
-      folder: true,
-    },
-  ],
-  columns: treeColumns,
-  treeData: {
-    getParentId: (row: any) => row.parentId,
-    defaultExpandedLevel: 1,
-    childPageSize: 25,
-    isRowExpandable: (row) => row.folder === true,
-    loadChildren: (_row, page) => {
-      log?.add(
-        \`offset \${page.offset}, limit \${page.limit}, sort \${page.sort.map((s) => s.columnId).join() || 'none'}\`,
-      );
-      return Promise.resolve({
-        total: 10000,
-        rows: Array.from({ length: page.limit }, (_, i) => ({
-          id: \`f\${page.offset + i}\`,
-          name: \`File \${page.offset + i + 1}\`,
-          owner: 'Bruno',
-          size: (page.offset + i) % 40,
-        })),
-      });
-    },
+warGrid.label = 'Organization';
+warGrid.rowData = [
+  {
+    id: 'archive',
+    name: 'Archive',
+    owner: 'Ada',
+    size: 0,
+    folder: true,
   },
-});
-target.append(warGrid);
+];
+warGrid.columns = treeColumns;
+warGrid.treeData = {
+  getParentId: (row: any) => row.parentId,
+  defaultExpandedLevel: 1,
+  childPageSize: 25,
+  isRowExpandable: (row) => row.folder === true,
+  loadChildren: (_row, page) => {
+    log?.add(
+      \`offset \${page.offset}, limit \${page.limit}, sort \${page.sort.map((s) => s.columnId).join() || 'none'}\`,
+    );
+    return Promise.resolve({
+      total: 10000,
+      rows: Array.from({ length: page.limit }, (_, i) => ({
+        id: \`f\${page.offset + i}\`,
+        name: \`File \${page.offset + i + 1}\`,
+        owner: 'Bruno',
+        size: (page.offset + i) % 40,
+      })),
+    });
+  },
+};
+target.append(warGrid, panel);
 const log = addLog('Page requests');
 warGrid.treeApi!.expandRow('archive');
 `;

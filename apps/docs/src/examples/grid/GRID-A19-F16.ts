@@ -7,6 +7,7 @@ const snippet = `import {
   createRowHeights,
   defineWarGrid,
   estimateRowHeight,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -18,7 +19,7 @@ const pageRows = Array.from({ length: 500 }, (_, i) => ({
   owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
   amount: (i * 7919) % 900,
 }));
-const pageColumns = [
+const pageColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 80 },
   { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
   { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
@@ -45,24 +46,22 @@ const heights = createRowHeights<(typeof rows)[number]>({
   getRowHeight: (row) => estimateRowHeight(row.subject, 220),
 });
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Tickets',
-  rowData: rows,
-  columns: pageColumns,
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
+warGrid.label = 'Tickets';
+warGrid.rowData = rows;
+warGrid.columns = pageColumns;
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+warGrid.viewOptions = {
+  rowHeight: (row) => heights.getRowHeight(row),
+  renderCell: (host, _row, columnId, value) => {
+    if (columnId !== 'subject') return false;
+    host.style.whiteSpace = 'normal';
+    host.textContent = String(value);
+    return true;
   },
-  viewOptions: {
-    rowHeight: (row) => heights.getRowHeight(row),
-    renderCell: (host, _row, columnId, value) => {
-      if (columnId !== 'subject') return false;
-      host.style.whiteSpace = 'normal';
-      host.textContent = String(value);
-      return true;
-    },
-  },
-});
+};
 target.append(warGrid);
 addButton('Row 1 at 120px', () => {
   heights.setRowHeight('1', 120);

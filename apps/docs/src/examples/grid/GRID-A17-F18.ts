@@ -2,11 +2,15 @@ import type { Example } from '../../lib/examples.js';
 import { mountTreeDemo } from './_demo/tree-demo.js';
 import { gridSources } from '../../lib/grid-snippet.js';
 
-const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+const snippet = `import {
+  defineWarGrid,
+  type WarGridColumn,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
 
 defineWarGrid();
 
-const treeColumns = [
+const treeColumns: WarGridColumn<any>[] = [
   { id: 'name', header: 'Name', width: 320 },
   { id: 'owner', header: 'Owner', width: 160 },
   { id: 'size', header: 'Size', width: 120, aggregate: 'sum' },
@@ -33,21 +37,19 @@ const paths = [
   'README.md',
 ];
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Organization',
-  rowData: paths.map((path, i) => ({
-    id: path,
-    name: path.split('/').pop()!,
-    owner: 'Ada',
-    size: 3 + i,
-  })),
-  columns: treeColumns,
-  treeData: {
-    getParentId: (row: any) => row.parentId,
-    getDataPath: (row) => row.id,
-    defaultExpandedLevel: 3,
-  },
-});
+warGrid.label = 'Organization';
+warGrid.rowData = paths.map((path, i) => ({
+  id: path,
+  name: path.split('/').pop()!,
+  owner: 'Ada',
+  size: 3 + i,
+}));
+warGrid.columns = treeColumns;
+warGrid.treeData = {
+  getParentId: (row: any) => row.parentId,
+  getDataPath: (row) => row.id,
+  defaultExpandedLevel: 3,
+};
 target.append(warGrid);
 addButton('Add a record for src/app', () =>
   warGrid.treeApi!.applyTransaction({

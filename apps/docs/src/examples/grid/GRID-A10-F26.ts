@@ -6,6 +6,7 @@ import { gridSources } from '../../lib/grid-snippet.js';
 const snippet = `import {
   defineWarGrid,
   filterGroupedRows,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -31,7 +32,7 @@ const filterRows = Array.from({ length: 300 }, (_, i) => ({
     Date.UTC(2024, i % 12, (i % 27) + 1, (i * 7) % 24),
   ).toISOString(),
 }));
-const filterColumns = [
+const filterColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 70 },
   { id: 'product', header: 'Product', field: 'product', width: 180 },
   { id: 'category', header: 'Category', field: 'category', width: 130 },
@@ -67,33 +68,31 @@ let minTotal = 0;
 let maxPrice = 500;
 let report = (_: string) => {};
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Products',
-  rowData: filterRows,
-  columns: filterColumns,
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
+warGrid.label = 'Products';
+warGrid.rowData = filterRows;
+warGrid.columns = filterColumns;
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+warGrid.filters = {};
+warGrid.viewOptions = {
+  getRows: () => {
+    const groups = filterGroupedRows(filterRows, {
+      groupBy: (r) => r.category,
+      test: (r) => r.price <= maxPrice,
+      aggregate: (list) => list.reduce((sum, r) => sum + r.price, 0),
+      testAggregate: (total) => total >= minTotal,
+    });
+    report(
+      groups
+        .map((g) => \`\${g.key}: \${g.rows.length} rows, \${g.total}\`)
+        .join('; ') || 'no groups',
+    );
+    return groups.flatMap((g) => g.rows);
   },
-  filters: {},
-  viewOptions: {
-    getRows: () => {
-      const groups = filterGroupedRows(filterRows, {
-        groupBy: (r) => r.category,
-        test: (r) => r.price <= maxPrice,
-        aggregate: (list) => list.reduce((sum, r) => sum + r.price, 0),
-        testAggregate: (total) => total >= minTotal,
-      });
-      report(
-        groups
-          .map((g) => \`\${g.key}: \${g.rows.length} rows, \${g.total}\`)
-          .join('; ') || 'no groups',
-      );
-      return groups.flatMap((g) => g.rows);
-    },
-  },
-});
-target.append(warGrid);
+};
+target.append(warGrid, panel);
 const totals = addOutput('Group totals', '');
 report = (text) => (totals.textContent = text);
 addInput('Max price', { type: 'number', value: '500' }, (text) => {

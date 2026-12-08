@@ -7,6 +7,7 @@ const snippet = `import {
   defineWarGrid,
   findGridCell,
   restoreFocusPosition,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -18,7 +19,7 @@ const pageRows = Array.from({ length: 500 }, (_, i) => ({
   owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
   amount: (i * 7919) % 900,
 }));
-const pageColumns = [
+const pageColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 80 },
   { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
   { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
@@ -45,29 +46,27 @@ const addButton = (
 };
 let focused = { rowId: '1', rowIndex: 0, col: 1 };
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Tickets',
-  rowData: pageRows,
-  columns: pageColumns,
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
+warGrid.label = 'Tickets';
+warGrid.rowData = pageRows;
+warGrid.columns = pageColumns;
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+warGrid.viewOptions = {
+  onActiveCellChange: (cell) => {
+    if (cell?.rowId)
+      focused = {
+        rowId: cell.rowId,
+        rowIndex: cell.rowIndex,
+        col: cell.colIndex,
+      };
   },
-  viewOptions: {
-    onActiveCellChange: (cell) => {
-      if (cell?.rowId)
-        focused = {
-          rowId: cell.rowId,
-          rowIndex: cell.rowIndex,
-          col: cell.colIndex,
-        };
-    },
-  },
-});
-target.append(warGrid);
+};
+target.append(warGrid, panel);
 const where = addOutput('Restored focus', 'Focus a cell, then press a button');
 const apply = (rows: readonly (typeof pageRows)[number][]) => {
-  warGrid.api!.setRows(rows);
+  warGrid.api?.setRows(rows);
   warGrid.refresh();
   const next = restoreFocusPosition(
     focused,

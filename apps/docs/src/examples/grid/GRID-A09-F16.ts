@@ -9,6 +9,7 @@ const snippet = `import {
   createSortController,
   defineWarGrid,
   sortModelToQuery,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -25,7 +26,7 @@ const sortSamples = Array.from({ length: 120 }, (_, i) => ({
   done: i % 3 === 0,
   priority: ['High', 'Low', 'Medium'][i % 3]!,
 }));
-const sortColumns = [
+const sortColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 70 },
   { id: 'name', header: 'Name', field: 'name' },
   { id: 'file', header: 'File', field: 'file' },
@@ -63,7 +64,7 @@ const server = createRowSorter<(typeof sortSamples)[number]>(
   (row, id) => row[id as 'id'],
 );
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-const sortGrid = createGrid({
+const sortGrid = createGrid<any>({
   manualSorting: true,
   maxSortKeys: 6,
   defaultColDef: { sortable: true },
@@ -82,18 +83,16 @@ const sort = createSortController(sortGrid, {
   onLoading: (loading) => busy(loading),
   onSortChanged: () => warGrid.refresh(),
 });
-Object.assign(warGrid, {
-  label: 'Rows',
-  grid: sortGrid,
-  viewOptions: {
-    getRows: () => sort.rows(),
-  },
-});
-target.append(warGrid);
+warGrid.label = 'Rows';
+warGrid.grid = sortGrid;
+warGrid.viewOptions = {
+  getRows: () => sort.rows(),
+};
+target.append(warGrid, panel);
 const events = addLog('Server requests');
 log = (message) => events.add(message);
 busy = (loading) => {
-  warGrid.view!.setBusy(loading ? 'dim' : 'off', 'Loading');
+  warGrid.view?.setBusy(loading ? 'dim' : 'off', 'Loading');
   if (!loading) warGrid.refresh();
 };
 void sort.whenLoaded().then(() => warGrid.refresh());

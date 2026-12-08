@@ -2,7 +2,12 @@ import type { Example } from '../../lib/examples.js';
 import { mountGroupingDemo } from './_demo/grouping-demo.js';
 import { gridSources } from '../../lib/grid-snippet.js';
 
-const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+const snippet = `import {
+  defineWarGrid,
+  type GroupingColumn,
+  type WarGridColumn,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
 
 defineWarGrid();
 
@@ -23,7 +28,7 @@ const createSales = (count = 240) =>
       revenue: units * price,
     };
   });
-const salesColumns = [
+const salesColumns: (GroupingColumn<any> & WarGridColumn<any>)[] = [
   { id: 'region', header: 'Region' },
   { id: 'rep', header: 'Rep' },
   { id: 'product', header: 'Product' },
@@ -59,22 +64,20 @@ const addButton = (
 };
 let changed = new Set<string>();
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Sales',
-  rowData: createSales(),
-  columns: salesColumns,
-  grouping: {
-    groupBy: ['region', 'rep'],
-    defaultExpanded: 1,
-  },
-  viewOptions: {
-    cellClass: (row, columnId) =>
-      row.kind === 'group' && columnId === 'revenue' && changed.has(row.id)
-        ? 'changed'
-        : undefined,
-  },
-});
-target.append(warGrid);
+warGrid.label = 'Sales';
+warGrid.rowData = createSales();
+warGrid.columns = salesColumns;
+warGrid.grouping = {
+  groupBy: ['region', 'rep'],
+  defaultExpanded: 1,
+};
+warGrid.viewOptions = {
+  cellClass: (row, columnId) =>
+    row.kind === 'group' && columnId === 'revenue' && changed.has(row.id)
+      ? 'changed'
+      : undefined,
+};
+target.append(warGrid, panel);
 const log = addLog('aggregatesUpdated');
 warGrid.groupingApi!.on('aggregatesUpdated', ({ paths }) => {
   changed = new Set(paths.map((path) => \`group:\${JSON.stringify(path)}\`));

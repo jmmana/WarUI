@@ -43,32 +43,30 @@ const rows = Array.from({ length: 40 }, (_, i) => ({
 }));
 let editable = false;
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Vendors',
-  rowData: rows,
-  columns: [
-    { id: 'vendor', field: 'vendor', header: 'Vendor', width: 200 },
-    { id: 'score', field: 'score', header: 'Rating', width: 170 },
-  ],
-  selectionMode: 'multiple',
-  viewOptions: {
-    renderCell(host, row, columnId) {
-      if (columnId !== 'score') return false;
-      renderRatingCell(host, row.score, {
-        precision: 0.5,
-        label: \`\${row.vendor} rating\`,
-        ...(editable && {
-          onCommit: (value: number) => {
-            row.score = value;
-            saved.value = \`\${row.vendor}: \${value}\`;
-          },
-        }),
-      });
-      return true;
-    },
+warGrid.label = 'Vendors';
+warGrid.rowData = rows;
+warGrid.columns = [
+  { id: 'vendor', field: 'vendor', header: 'Vendor', width: 200 },
+  { id: 'score', field: 'score', header: 'Rating', width: 170 },
+];
+warGrid.selectionMode = 'multiple';
+warGrid.viewOptions = {
+  renderCell(host, row, columnId) {
+    if (columnId !== 'score') return false;
+    renderRatingCell(host, row.score, {
+      precision: 0.5,
+      label: \`\${row.vendor} rating\`,
+      ...(editable && {
+        onCommit: (value: number) => {
+          row.score = value;
+          saved.value = \`\${row.vendor}: \${value}\`;
+        },
+      }),
+    });
+    return true;
   },
-});
-target.append(warGrid);
+};
+target.append(warGrid, panel);
 const saved = addOutput('Committed rating', 'Nothing committed yet');
 addToggle('Editable', false, (on) => {
   editable = on;

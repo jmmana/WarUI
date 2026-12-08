@@ -64,19 +64,17 @@ const selector = createRendererSelector<(typeof rows)[number]>(({ value }) => {
   return undefined;
 });
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Settings',
-  rowData: rows,
-  columns: [
-    { id: 'setting', field: 'setting', header: 'Setting', width: 180 },
-    { id: 'value', field: 'value', header: 'Value', width: 220 },
-  ],
-  selectionMode: 'multiple',
-  viewOptions: {
-    renderCell: (host, row, columnId, value) =>
-      columnId === 'value' && selector.render(host, { value, row, columnId }),
-  },
-});
+warGrid.label = 'Settings';
+warGrid.rowData = rows;
+warGrid.columns = [
+  { id: 'setting', field: 'setting', header: 'Setting', width: 180 },
+  { id: 'value', field: 'value', header: 'Value', width: 220 },
+];
+warGrid.selectionMode = 'multiple';
+warGrid.viewOptions = {
+  renderCell: (host, row, columnId, value) =>
+    columnId === 'value' && selector.render(host, { value, row, columnId }),
+};
 target.append(warGrid);
 `;
 

@@ -7,12 +7,13 @@ const snippet = `import {
   createColumnSet,
   createGrid,
   defineWarGrid,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
 defineWarGrid();
 
-function createPeople(count = 500) {
+function createPeople(count = 500, firstId = 0) {
   const names = [
     'Ada Abbott',
     'Bruno Castillo',
@@ -28,7 +29,7 @@ function createPeople(count = 500) {
     'Dunmore',
     'Evergreen Co',
   ];
-  return Array.from({ length: count }, (_, id) => ({
+  return Array.from({ length: count }, (_, i) => i + firstId).map((id) => ({
     id,
     name: names[id % names.length]!,
     age: 20 + ((id * 7) % 41),
@@ -42,7 +43,7 @@ function createPeople(count = 500) {
     active: id % 3 !== 0,
   }));
 }
-const peopleColumns = [
+const peopleColumns: ColumnDef<any>[] = [
   'id',
   'name',
   'age',
@@ -104,12 +105,10 @@ const columns = createColumnSet({
 const build = () =>
   createPeopleGrid(200, { columns: columns.getColumns() as never });
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  grid: build(),
-  selectionMode: 'multiple',
-  label: 'People',
-});
-target.append(warGrid);
+warGrid.grid = build();
+warGrid.selectionMode = 'multiple';
+warGrid.label = 'People';
+target.append(warGrid, panel);
 const out = addCode('Effective definition of Email');
 const show = () =>
   (out.textContent = JSON.stringify(

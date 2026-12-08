@@ -6,6 +6,7 @@ import { gridSources } from '../../lib/grid-snippet.js';
 const snippet = `import {
   calendarDay,
   defineWarGrid,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -31,7 +32,7 @@ const filterRows = Array.from({ length: 300 }, (_, i) => ({
     Date.UTC(2024, i % 12, (i % 27) + 1, (i * 7) % 24),
   ).toISOString(),
 }));
-const filterColumns = [
+const filterColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 70 },
   { id: 'product', header: 'Product', field: 'product', width: 180 },
   { id: 'category', header: 'Category', field: 'category', width: 130 },
@@ -72,17 +73,15 @@ const addSelect = (
 };
 const options = { timeZone: 'UTC' };
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Products',
-  rowData: filterRows,
-  columns: filterColumns,
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
-  },
-  filters: options,
-});
-target.append(warGrid);
+warGrid.label = 'Products';
+warGrid.rowData = filterRows;
+warGrid.columns = filterColumns;
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+warGrid.filters = options;
+target.append(warGrid, panel);
 const shown = addOutput('First shipment day', '');
 const show = () =>
   (shown.textContent = \`\${calendarDay(filterRows[0]!.shipped, options.timeZone)} in \${options.timeZone}\`);

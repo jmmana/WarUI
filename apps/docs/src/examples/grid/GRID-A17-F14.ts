@@ -2,7 +2,11 @@ import type { Example } from '../../lib/examples.js';
 import { mountTreeDemo } from './_demo/tree-demo.js';
 import { gridSources } from '../../lib/grid-snippet.js';
 
-const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+const snippet = `import {
+  defineWarGrid,
+  type WarGridColumn,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
 
 defineWarGrid();
 
@@ -32,7 +36,7 @@ const createTree = () =>
       })),
     ]),
   ]);
-const treeColumns = [
+const treeColumns: WarGridColumn<any>[] = [
   { id: 'name', header: 'Name', width: 320 },
   { id: 'owner', header: 'Owner', width: 160 },
   { id: 'size', header: 'Size', width: 120, aggregate: 'sum' },
@@ -65,40 +69,38 @@ const addButton = (
 };
 let fail = false;
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Organization',
-  rowData: createTree(),
-  columns: treeColumns,
-  treeData: {
-    getParentId: (row: any) => row.parentId,
-    defaultExpandedLevel: 2,
+warGrid.label = 'Organization';
+warGrid.rowData = createTree();
+warGrid.columns = treeColumns;
+warGrid.treeData = {
+  getParentId: (row: any) => row.parentId,
+  defaultExpandedLevel: 2,
+};
+warGrid.detail = {
+  estimatedHeight: 90,
+  load: (rowId) =>
+    new Promise((resolve, reject) =>
+      setTimeout(() => {
+        log?.add(\`load \${rowId}\`);
+        if (fail) {
+          fail = false;
+          reject(new Error('Server unavailable'));
+        } else
+          resolve([
+            \`Review of \${rowId}\`,
+            'Goals for the quarter',
+            'Last one to one',
+          ]);
+      }, 500),
+    ),
+  render(container, { data }) {
+    for (const text of data as string[])
+      container.append(
+        Object.assign(document.createElement('p'), { textContent: text }),
+      );
   },
-  detail: {
-    estimatedHeight: 90,
-    load: (rowId) =>
-      new Promise((resolve, reject) =>
-        setTimeout(() => {
-          log?.add(\`load \${rowId}\`);
-          if (fail) {
-            fail = false;
-            reject(new Error('Server unavailable'));
-          } else
-            resolve([
-              \`Review of \${rowId}\`,
-              'Goals for the quarter',
-              'Last one to one',
-            ]);
-        }, 500),
-      ),
-    render(container, { data }) {
-      for (const text of data as string[])
-        container.append(
-          Object.assign(document.createElement('p'), { textContent: text }),
-        );
-    },
-  },
-});
-target.append(warGrid);
+};
+target.append(warGrid, panel);
 const log = addLog('Requests');
 addButton('Fail the next request', () => (fail = true));
 `;

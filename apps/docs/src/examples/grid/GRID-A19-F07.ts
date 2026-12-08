@@ -6,6 +6,7 @@ import { gridSources } from '../../lib/grid-snippet.js';
 const snippet = `import {
   defineWarGrid,
   rowNumberOf,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -17,7 +18,7 @@ const pageRows = Array.from({ length: 500 }, (_, i) => ({
   owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
   amount: (i * 7919) % 900,
 }));
-const pageColumns = [
+const pageColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 80 },
   { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
   { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
@@ -52,28 +53,26 @@ let mode: 'absolute' | 'display' = 'absolute';
 let page: { getVisibleRows(): readonly unknown[] } | undefined;
 let state = () => ({ pageIndex: 0, pageSize: 25 });
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Tickets',
-  rowData: pageRows,
-  columns: [
-    {
-      id: 'number',
-      header: '#',
-      width: 70,
-      valueGetter: (row) =>
-        rowNumberOf(page?.getVisibleRows().indexOf(row) ?? 0, state(), mode),
-    },
-    ...pageColumns,
-  ],
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
+warGrid.label = 'Tickets';
+warGrid.rowData = pageRows;
+warGrid.columns = [
+  {
+    id: 'number',
+    header: '#',
+    width: 70,
+    valueGetter: (row) =>
+      rowNumberOf(page?.getVisibleRows().indexOf(row) ?? 0, state(), mode),
   },
-  pagination: { paginationPageSize: 25 },
-  viewOptions: {
-    pinned: () => ({ number: 'left' }),
-  },
-});
+  ...pageColumns,
+];
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+warGrid.pagination = { paginationPageSize: 25 };
+warGrid.viewOptions = {
+  pinned: () => ({ number: 'left' }),
+};
 target.append(warGrid);
 page = warGrid.api!;
 state = () => warGrid.paginationApi!.getState();

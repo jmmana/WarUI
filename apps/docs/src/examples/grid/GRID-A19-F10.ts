@@ -2,7 +2,11 @@ import type { Example } from '../../lib/examples.js';
 import { mountPageDemo, pageRows } from './_demo/page-demo.js';
 import { gridSources } from '../../lib/grid-snippet.js';
 
-const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+const snippet = `import {
+  defineWarGrid,
+  type ColumnDef,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
 
 defineWarGrid();
 
@@ -12,7 +16,7 @@ const pageRows = Array.from({ length: 500 }, (_, i) => ({
   owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
   amount: (i * 7919) % 900,
 }));
-const pageColumns = [
+const pageColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 80 },
   { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
   { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
@@ -33,33 +37,31 @@ const addButton = (
 let source:
   { getVisibleRows(): readonly (typeof pageRows)[number][] } | undefined;
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Tickets',
-  rowData: pageRows,
-  columns: pageColumns,
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
-  },
-  viewOptions: {
-    pinnedBottomRows: () => [
-      {
-        id: 0,
-        subject: 'Total',
-        owner: '',
-        amount: (source?.getVisibleRows() ?? []).reduce(
-          (sum, row) => sum + row.amount,
-          0,
-        ),
-      },
-    ],
-  },
-});
+warGrid.label = 'Tickets';
+warGrid.rowData = pageRows;
+warGrid.columns = pageColumns;
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+warGrid.viewOptions = {
+  pinnedBottomRows: () => [
+    {
+      id: 0,
+      subject: 'Total',
+      owner: '',
+      amount: (source?.getVisibleRows() ?? []).reduce(
+        (sum, row) => sum + row.amount,
+        0,
+      ),
+    },
+  ],
+};
 target.append(warGrid);
 source = warGrid.api!;
 warGrid.refresh();
 addButton('Add a row of 1000', () => {
-  warGrid.api!.setRows([
+  warGrid.api?.setRows([
     { id: Date.now(), subject: 'New ticket', owner: 'Ana', amount: 1000 },
     ...warGrid.api!.getVisibleRows(),
   ]);

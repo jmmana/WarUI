@@ -6,6 +6,7 @@ import { gridSources } from '../../lib/grid-snippet.js';
 const snippet = `import {
   attachRowDrag,
   defineWarGrid,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -17,7 +18,7 @@ const pageRows = Array.from({ length: 500 }, (_, i) => ({
   owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
   amount: (i * 7919) % 900,
 }));
-const pageColumns = [
+const pageColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 80 },
   { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
   { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
@@ -32,16 +33,14 @@ const addOutput = (label: string, initial = '', _title?: string) => {
 };
 const toolbar = target.appendChild(document.createElement('div'));
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Tickets',
-  rowData: pageRows.slice(0, 10),
-  columns: pageColumns,
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
-  },
-});
-target.append(warGrid);
+warGrid.label = 'Tickets';
+warGrid.rowData = pageRows.slice(0, 10);
+warGrid.columns = pageColumns;
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+target.append(warGrid, panel);
 const bin = addOutput('Bin', 'Drop rows here');
 const card = document.createElement('button');
 card.type = 'button';
@@ -53,7 +52,7 @@ card.addEventListener('dragstart', (event) =>
 );
 toolbar.append(card);
 const add = (subject: string) =>
-  warGrid.api!.setRows([
+  warGrid.api?.setRows([
     { id: Date.now(), subject, owner: 'Inbox', amount: 0 },
     ...warGrid.api!.getVisibleRows(),
   ]);
@@ -64,7 +63,7 @@ attachRowDrag(warGrid.view!.gridElement, {
 bin.addEventListener('dragover', (event) => event.preventDefault());
 bin.addEventListener('drop', (event) => {
   const ids = (event.dataTransfer?.getData('text/plain') ?? '').split(', ');
-  warGrid.api!.setRows(
+  warGrid.api?.setRows(
     warGrid
       .api!.getVisibleRows()
       .filter((row) => !ids.includes(String(row.id))),

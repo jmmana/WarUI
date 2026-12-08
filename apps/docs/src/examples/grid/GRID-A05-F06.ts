@@ -61,12 +61,10 @@ export default {
         result.value = `Invalid: ${v.issues[0]?.message ?? ''}`;
         return;
       }
-      const rows = grid
-        .getVisibleRows()
-        .map((r) => ({
-          registered: String(r.registered ?? ''),
-          age: Number(r.age),
-        }));
+      const rows = grid.getVisibleRows().map((r) => ({
+        registered: String(r.registered ?? ''),
+        age: Number(r.age),
+      }));
       result.value = `${evaluateGroups(rows as never, v.spec).length} groups`;
     };
     demo.select(

@@ -21,12 +21,13 @@ const snippet = `import {
   defineWarGrid,
   mountGridDom,
   scopedGridCss,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
 defineWarGrid();
 
-function createPeople(count = 500) {
+function createPeople(count = 500, firstId = 0) {
   const names = [
     'Ada Abbott',
     'Bruno Castillo',
@@ -42,7 +43,7 @@ function createPeople(count = 500) {
     'Dunmore',
     'Evergreen Co',
   ];
-  return Array.from({ length: count }, (_, id) => ({
+  return Array.from({ length: count }, (_, i) => i + firstId).map((id) => ({
     id,
     name: names[id % names.length]!,
     age: 20 + ((id * 7) % 41),
@@ -56,7 +57,7 @@ function createPeople(count = 500) {
     active: id % 3 !== 0,
   }));
 }
-const peopleColumns = [
+const peopleColumns: ColumnDef<any>[] = [
   'id',
   'name',
   'age',
@@ -147,13 +148,11 @@ const ownedCss = \`
 const doc = target.ownerDocument;
 const api = createPeopleGrid(40);
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  grid: api,
-  height: 220,
-  selectionMode: 'multiple',
-  label: 'People',
-});
-target.append(warGrid);
+warGrid.grid = api;
+warGrid.height = 220;
+warGrid.selectionMode = 'multiple';
+warGrid.label = 'People';
+target.append(warGrid, panel);
 const css = doc.createElement('style');
 css.textContent =
   scopedGridCss('demo-grid') +

@@ -36,15 +36,13 @@ const spans = createCellSpans<(typeof rows)[number]>({
   getRows: () => rows,
 });
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Schedule',
-  rowData: rows,
-  columns,
-  selectionMode: 'multiple',
-  viewOptions: {
-    cellSpan: (row, col) => spans.get(row, col),
-  },
-});
+warGrid.label = 'Schedule';
+warGrid.rowData = rows;
+warGrid.columns = columns;
+warGrid.selectionMode = 'multiple';
+warGrid.viewOptions = {
+  cellSpan: (row, col) => spans.get(row, col),
+};
 target.append(warGrid);
 `;
 

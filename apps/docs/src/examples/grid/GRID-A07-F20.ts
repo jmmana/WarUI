@@ -38,35 +38,33 @@ const rows = Array.from({ length: 100 }, (_, i) => ({
   load: (i * 29) % 101,
 }));
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Servers',
-  rowData: rows,
-  columns: [
-    { id: 'server', field: 'server', header: 'Server', width: 180 },
-    { id: 'load', field: 'load', header: 'Utilization %', width: 180 },
-  ],
-  selectionMode: 'multiple',
-  viewOptions: {
-    renderCell(host, row, columnId) {
-      if (columnId !== 'load') return false;
-      const cell = host.parentElement!;
-      styler.apply(
-        cell,
-        styler.resolve(
-          row.load,
-          row,
-          (v) => ({
-            backgroundColor: \`color-mix(in srgb, var(--war-color-danger) \${Math.round(Number(v) / 3)}%, transparent)\`,
-          }),
-          [{ when: (v) => Number(v) > 90, style: { fontWeight: 700 } }],
-        ),
-      );
-      host.textContent = \`\${row.load}%\`;
-      return true;
-    },
+warGrid.label = 'Servers';
+warGrid.rowData = rows;
+warGrid.columns = [
+  { id: 'server', field: 'server', header: 'Server', width: 180 },
+  { id: 'load', field: 'load', header: 'Utilization %', width: 180 },
+];
+warGrid.selectionMode = 'multiple';
+warGrid.viewOptions = {
+  renderCell(host, row, columnId) {
+    if (columnId !== 'load') return false;
+    const cell = host.parentElement!;
+    styler.apply(
+      cell,
+      styler.resolve(
+        row.load,
+        row,
+        (v) => ({
+          backgroundColor: \`color-mix(in srgb, var(--war-color-danger) \${Math.round(Number(v) / 3)}%, transparent)\`,
+        }),
+        [{ when: (v) => Number(v) > 90, style: { fontWeight: 700 } }],
+      ),
+    );
+    host.textContent = \`\${row.load}%\`;
+    return true;
   },
-});
-target.append(warGrid);
+};
+target.append(warGrid, panel);
 const out = addCode('Rejected styles');
 addButton('Try an unsafe style', () => {
   styler.apply(document.createElement('div'), {

@@ -60,35 +60,33 @@ const format = createConditionalFormat({
 });
 const styler = createCellStyler();
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Sales reps',
-  rowData: rows,
-  columns: [
-    { id: 'rep', field: 'rep', header: 'Rep', width: 160 },
-    {
-      id: 'attainment',
-      field: 'attainment',
-      header: 'Attainment %',
-      width: 160,
-    },
-    { id: 'trend', field: 'trend', header: 'Trend', width: 140 },
-  ],
-  selectionMode: 'multiple',
-  viewOptions: {
-    renderCell(host, _row, columnId, value) {
-      const result = format.evaluate(columnId, value);
-      styler.apply(host.parentElement!, result.style);
-      if (!result.icon) return false;
-      const icon = document.createElement('span');
-      icon.setAttribute('role', 'img');
-      icon.setAttribute('aria-label', result.icon.label);
-      icon.textContent = result.icon.symbol;
-      host.append(icon, \` \${String(value)}\`);
-      return true;
-    },
+warGrid.label = 'Sales reps';
+warGrid.rowData = rows;
+warGrid.columns = [
+  { id: 'rep', field: 'rep', header: 'Rep', width: 160 },
+  {
+    id: 'attainment',
+    field: 'attainment',
+    header: 'Attainment %',
+    width: 160,
   },
-});
-target.append(warGrid);
+  { id: 'trend', field: 'trend', header: 'Trend', width: 140 },
+];
+warGrid.selectionMode = 'multiple';
+warGrid.viewOptions = {
+  renderCell(host, _row, columnId, value) {
+    const result = format.evaluate(columnId, value);
+    styler.apply(host.parentElement!, result.style);
+    if (!result.icon) return false;
+    const icon = document.createElement('span');
+    icon.setAttribute('role', 'img');
+    icon.setAttribute('aria-label', result.icon.label);
+    icon.textContent = result.icon.symbol;
+    host.append(icon, \` \${String(value)}\`);
+    return true;
+  },
+};
+target.append(warGrid, panel);
 const state = addCode('Saved rules');
 const sync = () => {
   state.textContent = format.getState();

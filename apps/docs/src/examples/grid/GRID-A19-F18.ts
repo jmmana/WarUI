@@ -7,6 +7,7 @@ const snippet = `import {
   attachRowDrag,
   defineWarGrid,
   moveRowsById,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -18,7 +19,7 @@ const pageRows = Array.from({ length: 500 }, (_, i) => ({
   owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
   amount: (i * 7919) % 900,
 }));
-const pageColumns = [
+const pageColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 80 },
   { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
   { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
@@ -32,21 +33,19 @@ const addOutput = (label: string, initial = '', _title?: string) => {
   return result;
 };
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Tickets',
-  rowData: pageRows.slice(0, 12),
-  columns: pageColumns,
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
-  },
-});
-target.append(warGrid);
+warGrid.label = 'Tickets';
+warGrid.rowData = pageRows.slice(0, 12);
+warGrid.columns = pageColumns;
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+target.append(warGrid, panel);
 const last = addOutput('Last move', 'Drag a row');
 attachRowDrag(warGrid.view!.gridElement, {
   onDrop: ({ rowIds, targetId, position }) => {
     if (!targetId) return;
-    warGrid.api!.setRows(
+    warGrid.api?.setRows(
       moveRowsById(
         warGrid.api!.getVisibleRows(),
         (row) => row.id,

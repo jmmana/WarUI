@@ -6,6 +6,8 @@ import { gridSources } from '../../lib/grid-snippet.js';
 const snippet = `import {
   defineWarGrid,
   groupBuckets,
+  type GroupingColumn,
+  type WarGridColumn,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -28,7 +30,7 @@ const createSales = (count = 240) =>
       revenue: units * price,
     };
   });
-const salesColumns = [
+const salesColumns: (GroupingColumn<any> & WarGridColumn<any>)[] = [
   { id: 'region', header: 'Region' },
   { id: 'rep', header: 'Rep' },
   { id: 'product', header: 'Product' },
@@ -37,42 +39,40 @@ const salesColumns = [
   { id: 'revenue', header: 'Revenue', aggregate: 'sum' },
 ];
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Sales',
-  rowData: createSales(),
-  columns: salesColumns,
-  grouping: {
-    defaultExpanded: 1,
-    groupBy: [
-      {
-        columnId: 'date',
-        id: 'year',
-        header: 'Year',
-        groupKeyGetter: groupBuckets.dateYear(
-          (row: { date: string }) => row.date,
-        ),
-      },
-      {
-        columnId: 'date',
-        id: 'quarter',
-        header: 'Quarter',
-        groupKeyGetter: groupBuckets.dateQuarter(
-          (row: { date: string }) => row.date,
-        ),
-      },
-      {
-        columnId: 'revenue',
-        id: 'band',
-        header: 'Band',
-        groupKeyGetter: groupBuckets.numericRange(
-          (row: { revenue: number }) => row.revenue,
-          [0, 200, 500],
-        ),
-        groupKeyFormatter: (key) => \`from \${String(key)}\`,
-      },
-    ],
-  },
-});
+warGrid.label = 'Sales';
+warGrid.rowData = createSales();
+warGrid.columns = salesColumns;
+warGrid.grouping = {
+  defaultExpanded: 1,
+  groupBy: [
+    {
+      columnId: 'date',
+      id: 'year',
+      header: 'Year',
+      groupKeyGetter: groupBuckets.dateYear(
+        (row: { date: string }) => row.date,
+      ),
+    },
+    {
+      columnId: 'date',
+      id: 'quarter',
+      header: 'Quarter',
+      groupKeyGetter: groupBuckets.dateQuarter(
+        (row: { date: string }) => row.date,
+      ),
+    },
+    {
+      columnId: 'revenue',
+      id: 'band',
+      header: 'Band',
+      groupKeyGetter: groupBuckets.numericRange(
+        (row: { revenue: number }) => row.revenue,
+        [0, 200, 500],
+      ),
+      groupKeyFormatter: (key) => \`from \${String(key)}\`,
+    },
+  ],
+};
 target.append(warGrid);
 `;
 

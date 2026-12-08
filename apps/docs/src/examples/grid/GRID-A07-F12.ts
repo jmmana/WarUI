@@ -17,24 +17,22 @@ const rows = Array.from({ length: 50 }, (_, i) => ({
   done: i % 7 === 3 ? null : (i * 17) % 101,
 }));
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Projects',
-  rowData: rows,
-  columns: [
-    { id: 'project', field: 'project', header: 'Project', width: 180 },
-    { id: 'done', field: 'done', header: 'Completion', width: 260 },
-  ],
-  selectionMode: 'multiple',
-  viewOptions: {
-    renderCell(host, row, columnId) {
-      if (columnId !== 'done') return false;
-      renderProgressCell(host, row.done, {
-        label: \`\${row.project} completion\`,
-      });
-      return true;
-    },
+warGrid.label = 'Projects';
+warGrid.rowData = rows;
+warGrid.columns = [
+  { id: 'project', field: 'project', header: 'Project', width: 180 },
+  { id: 'done', field: 'done', header: 'Completion', width: 260 },
+];
+warGrid.selectionMode = 'multiple';
+warGrid.viewOptions = {
+  renderCell(host, row, columnId) {
+    if (columnId !== 'done') return false;
+    renderProgressCell(host, row.done, {
+      label: \`\${row.project} completion\`,
+    });
+    return true;
   },
-});
+};
 target.append(warGrid);
 `;
 

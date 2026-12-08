@@ -2,7 +2,11 @@ import type { Example } from '../../lib/examples.js';
 import { mountTreeDemo } from './_demo/tree-demo.js';
 import { gridSources } from '../../lib/grid-snippet.js';
 
-const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+const snippet = `import {
+  defineWarGrid,
+  type WarGridColumn,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
 
 defineWarGrid();
 
@@ -32,7 +36,7 @@ const createTree = () =>
       })),
     ]),
   ]);
-const treeColumns = [
+const treeColumns: WarGridColumn<any>[] = [
   { id: 'name', header: 'Name', width: 320 },
   { id: 'owner', header: 'Owner', width: 160 },
   { id: 'size', header: 'Size', width: 120, aggregate: 'sum' },
@@ -70,30 +74,26 @@ const addToggle = (
   return box;
 };
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Organization',
-  rowData: createTree(),
-  columns: treeColumns,
-  treeData: {
-    getParentId: (row: any) => row.parentId,
-    defaultExpandedLevel: 2,
-  },
-  viewOptions: {
-    rowAttributes: (line) =>
-      line.kind === 'detail'
-        ? {}
-        : {
-            'aria-level': line.level,
-            'aria-setsize': line.setsize,
-            'aria-posinset': line.posinset,
-            'aria-expanded': line.expandable
-              ? String(line.expanded)
-              : undefined,
-            draggable: 'true',
-          },
-  },
-});
-target.append(warGrid);
+warGrid.label = 'Organization';
+warGrid.rowData = createTree();
+warGrid.columns = treeColumns;
+warGrid.treeData = {
+  getParentId: (row: any) => row.parentId,
+  defaultExpandedLevel: 2,
+};
+warGrid.viewOptions = {
+  rowAttributes: (line) =>
+    line.kind === 'detail'
+      ? {}
+      : {
+          'aria-level': line.level,
+          'aria-setsize': line.setsize,
+          'aria-posinset': line.posinset,
+          'aria-expanded': line.expandable ? String(line.expanded) : undefined,
+          draggable: 'true',
+        },
+};
+target.append(warGrid, panel);
 const log = addLog('Moves');
 let veto = false;
 warGrid.treeApi!.on('rowDropping', (event) => {

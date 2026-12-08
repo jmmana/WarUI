@@ -61,22 +61,22 @@ const samples = [
   '<code>npm install</code><img src=x onerror=alert(1)>',
 ];
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Snippets',
-  rowData: Array.from({ length: 20 }, (_, i) => ({
-    id: i,
-    html: samples[i % 4]!,
-  })),
-  columns: [{ id: 'html', field: 'html', header: 'Snippet', width: 420 }],
-  selectionMode: 'multiple',
-  viewOptions: {
-    renderCell(host, row) {
-      render(host, row.html);
-      return true;
-    },
+warGrid.label = 'Snippets';
+warGrid.rowData = Array.from({ length: 20 }, (_, i) => ({
+  id: i,
+  html: samples[i % 4]!,
+}));
+warGrid.columns = [
+  { id: 'html', field: 'html', header: 'Snippet', width: 420 },
+];
+warGrid.selectionMode = 'multiple';
+warGrid.viewOptions = {
+  renderCell(host, row) {
+    render(host, row.html);
+    return true;
   },
-});
-target.append(warGrid);
+};
+target.append(warGrid, panel);
 const out = addCode('Warnings');
 addToggle('Use sanitizer', true, (on) => {
   render = createHtmlCells(on ? { sanitizer, onWarning } : { onWarning });

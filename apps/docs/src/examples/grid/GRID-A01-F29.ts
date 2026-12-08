@@ -118,18 +118,16 @@ const transaction = (i: number) => ({
   category: CATEGORIES[i % CATEGORIES.length] ?? null,
 });
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  rowData: [],
-  columns: gridColumns,
-  gridOptions: { getRowId: (row) => String(row.id) },
-  label: 'Transactions',
-  selectionMode: 'single',
-  height: 320,
-  viewOptions: {
-    editable: [],
-  },
-});
-target.append(warGrid);
+warGrid.rowData = [];
+warGrid.columns = gridColumns;
+warGrid.gridOptions = { getRowId: (row) => String(row.id) };
+warGrid.label = 'Transactions';
+warGrid.selectionMode = 'single';
+warGrid.height = 320;
+warGrid.viewOptions = {
+  editable: [],
+};
+target.append(warGrid, panel);
 const status = addOutput('Page status', '', 'Column store');
 const info = addOutput('Backend', '', 'Storage backend');
 const statsLine = addOutput('Storage stats', '', 'Cache and versions');

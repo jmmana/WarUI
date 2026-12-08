@@ -7,6 +7,8 @@ import { gridSources } from '../../lib/grid-snippet.js';
 const snippet = `import {
   createRowGrouping,
   defineWarGrid,
+  type GroupingColumn,
+  type WarGridColumn,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -29,7 +31,7 @@ const createSales = (count = 240) =>
       revenue: units * price,
     };
   });
-const salesColumns = [
+const salesColumns: (GroupingColumn<any> & WarGridColumn<any>)[] = [
   { id: 'region', header: 'Region' },
   { id: 'rep', header: 'Rep' },
   { id: 'product', header: 'Product' },
@@ -51,33 +53,31 @@ const average = createRowGrouping({
   ),
 });
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Sales',
-  rowData: rows,
-  columns: salesColumns.map((c) => ({
-    id: c.id,
-    field: c.id as 'region',
-    header: c.header ?? c.id,
-    width: 190,
-  })),
-  selectionMode: 'multiple',
-  viewOptions: {
-    pinnedBottomRows: () => [{ id: -1 } as never, { id: -2 } as never],
-    pinnedText(row, columnId) {
-      const isTotal = row.id === -1;
-      if (columnId === 'region') return isTotal ? 'Total' : 'Average';
-      const kit = isTotal ? total : average;
-      const value = kit.getGrandTotal()[columnId];
-      return value === undefined
-        ? ''
-        : kit.formatAggregate(columnId, value, {
-            level: 0,
-            path: [],
-            count: rows.length,
-          });
-    },
+warGrid.label = 'Sales';
+warGrid.rowData = rows;
+warGrid.columns = salesColumns.map((c) => ({
+  id: c.id,
+  field: c.id as 'region',
+  header: c.header ?? c.id,
+  width: 190,
+}));
+warGrid.selectionMode = 'multiple';
+warGrid.viewOptions = {
+  pinnedBottomRows: () => [{ id: -1 } as never, { id: -2 } as never],
+  pinnedText(row, columnId) {
+    const isTotal = row.id === -1;
+    if (columnId === 'region') return isTotal ? 'Total' : 'Average';
+    const kit = isTotal ? total : average;
+    const value = kit.getGrandTotal()[columnId];
+    return value === undefined
+      ? ''
+      : kit.formatAggregate(columnId, value, {
+          level: 0,
+          path: [],
+          count: rows.length,
+        });
   },
-});
+};
 target.append(warGrid);
 `;
 

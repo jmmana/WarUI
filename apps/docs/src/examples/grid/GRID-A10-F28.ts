@@ -6,6 +6,7 @@ import { gridSources } from '../../lib/grid-snippet.js';
 const snippet = `import {
   createIncrementalSearch,
   defineWarGrid,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -31,7 +32,7 @@ const filterRows = Array.from({ length: 300 }, (_, i) => ({
     Date.UTC(2024, i % 12, (i % 27) + 1, (i * 7) % 24),
   ).toISOString(),
 }));
-const filterColumns = [
+const filterColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 70 },
   { id: 'product', header: 'Product', field: 'product', width: 180 },
   { id: 'category', header: 'Category', field: 'category', width: 130 },
@@ -73,20 +74,18 @@ const search = createIncrementalSearch(
 );
 let shown = big;
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Products',
-  rowData: big,
-  columns: filterColumns,
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
-  },
-  filters: {},
-  viewOptions: {
-    getRows: () => shown,
-  },
-});
-target.append(warGrid);
+warGrid.label = 'Products';
+warGrid.rowData = big;
+warGrid.columns = filterColumns;
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+warGrid.filters = {};
+warGrid.viewOptions = {
+  getRows: () => shown,
+};
+target.append(warGrid, panel);
 const timing = addOutput('Timing', 'Type to search 100,000 rows');
 addInput('Search', { type: 'search' }, (text) => {
   const result = search(text);

@@ -6,12 +6,13 @@ import { gridSources } from '../../lib/grid-snippet.js';
 const snippet = `import {
   createCellSelectionModel,
   defineWarGrid,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
 defineWarGrid();
 
-const pageColumns = [
+const pageColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 80 },
   { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
   { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
@@ -45,22 +46,20 @@ const cells = createCellSelectionModel();
 const order = pageColumns.map((column) => column.id);
 let index = (_: unknown) => -1;
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Tickets',
-  rowData: pageRows,
-  columns: pageColumns,
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
-  },
-  selectionMode: 'none',
-  viewOptions: {
-    cellClass: (row, columnId) =>
-      cells.has({ row: index(row), col: order.indexOf(columnId) })
-        ? 'changed'
-        : undefined,
-  },
-});
+warGrid.label = 'Tickets';
+warGrid.rowData = pageRows;
+warGrid.columns = pageColumns;
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+warGrid.selectionMode = 'none';
+warGrid.viewOptions = {
+  cellClass: (row, columnId) =>
+    cells.has({ row: index(row), col: order.indexOf(columnId) })
+      ? 'changed'
+      : undefined,
+};
 target.append(warGrid);
 index = (row) =>
   warGrid.api!.getVisibleRows().indexOf(row as (typeof pageRows)[number]);

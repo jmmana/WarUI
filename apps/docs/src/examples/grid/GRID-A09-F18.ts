@@ -25,7 +25,7 @@ const sorter = createRowSorter<(typeof nodes)[number]>(
 );
 const levels = new Map<number, number>();
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-const sortGrid = createGrid({
+const sortGrid = createGrid<any>({
   manualSorting: true,
   maxSortKeys: 6,
   defaultColDef: { sortable: true },
@@ -46,23 +46,20 @@ const sortGrid = createGrid({
 const sort = createSortController(sortGrid, {
   onSortChanged: () => warGrid.refresh(),
 });
-Object.assign(warGrid, {
-  label: 'Rows',
-  grid: sortGrid,
-  viewOptions: {
-    getRows: () => sort.rows(),
-    getRows: (g) =>
-      sortTreeRows(nodes, {
-        getId: (n) => n.id,
-        getParentId: (n) => n.parent,
-        foldersFirst: true,
-        sortSiblings: (rows) => sorter(rows, g.getSortModel()),
-      }).map(({ row, level }) => {
-        levels.set(row.id, level);
-        return row;
-      }),
-  },
-});
+warGrid.label = 'Rows';
+warGrid.grid = sortGrid;
+warGrid.viewOptions = {
+  getRows: (g) =>
+    sortTreeRows(nodes, {
+      getId: (n) => n.id,
+      getParentId: (n) => n.parent,
+      foldersFirst: true,
+      sortSiblings: (rows) => sorter(rows, g.getSortModel()),
+    }).map(({ row, level }) => {
+      levels.set(row.id, level);
+      return row;
+    }),
+};
 target.append(warGrid);
 `;
 

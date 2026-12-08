@@ -2,7 +2,11 @@ import type { Example } from '../../lib/examples.js';
 import { mountFilterDemo } from './_demo/filter-demo.js';
 import { gridSources } from '../../lib/grid-snippet.js';
 
-const snippet = `import { defineWarGrid, type WarGridElement } from '@warlockcode/warui-core';
+const snippet = `import {
+  defineWarGrid,
+  type ColumnDef,
+  type WarGridElement,
+} from '@warlockcode/warui-core';
 
 defineWarGrid();
 
@@ -26,7 +30,7 @@ const filterRows = Array.from({ length: 300 }, (_, i) => ({
     Date.UTC(2024, i % 12, (i % 27) + 1, (i * 7) % 24),
   ).toISOString(),
 }));
-const filterColumns = [
+const filterColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 70 },
   { id: 'product', header: 'Product', field: 'product', width: 180 },
   { id: 'category', header: 'Category', field: 'category', width: 130 },
@@ -46,16 +50,14 @@ const addButton = (
   return element;
 };
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Products',
-  rowData: filterRows,
-  columns: filterColumns,
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
-  },
-  filters: {},
-});
+warGrid.label = 'Products';
+warGrid.rowData = filterRows;
+warGrid.columns = filterColumns;
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+warGrid.filters = {};
 target.append(warGrid);
 for (const [label, op] of [
   ['Blank products', 'blank'],

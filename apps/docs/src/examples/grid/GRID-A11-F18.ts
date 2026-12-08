@@ -6,6 +6,7 @@ import { gridSources } from '../../lib/grid-snippet.js';
 const snippet = `import {
   attachCellInteraction,
   defineWarGrid,
+  type ColumnDef,
   type WarGridElement,
 } from '@warlockcode/warui-core';
 
@@ -17,7 +18,7 @@ const pageRows = Array.from({ length: 500 }, (_, i) => ({
   owner: ['Ana', 'Ben', 'Cleo', 'Dev'][(i * 7) % 4]!,
   amount: (i * 7919) % 900,
 }));
-const pageColumns = [
+const pageColumns: ColumnDef<any>[] = [
   { id: 'id', header: 'Id', field: 'id', width: 80 },
   { id: 'subject', header: 'Subject', field: 'subject', width: 220 },
   { id: 'owner', header: 'Owner', field: 'owner', width: 120 },
@@ -31,31 +32,29 @@ const addOutput = (label: string, initial = '', _title?: string) => {
   return result;
 };
 const warGrid = document.createElement('war-grid') as WarGridElement<any>;
-Object.assign(warGrid, {
-  label: 'Tickets',
-  rowData: pageRows,
-  columns: [
-    ...pageColumns.slice(0, 2),
-    { id: 'action', header: 'Action', width: 160 },
-  ],
-  gridOptions: {
-    getRowId: (row: any) => row.id,
-    defaultColDef: { sortable: true },
+warGrid.label = 'Tickets';
+warGrid.rowData = pageRows;
+warGrid.columns = [
+  ...pageColumns.slice(0, 2),
+  { id: 'action', header: 'Action', width: 160 },
+];
+warGrid.gridOptions = {
+  getRowId: (row: any) => row.id,
+  defaultColDef: { sortable: true },
+};
+warGrid.selectionMode = 'none';
+warGrid.viewOptions = {
+  renderCell: (host, row, columnId) => {
+    if (columnId !== 'action') return false;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.tabIndex = -1;
+    button.textContent = \`Open \${row.id}\`;
+    host.append(button);
+    return true;
   },
-  selectionMode: 'none',
-  viewOptions: {
-    renderCell: (host, row, columnId) => {
-      if (columnId !== 'action') return false;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.tabIndex = -1;
-      button.textContent = \`Open \${row.id}\`;
-      host.append(button);
-      return true;
-    },
-  },
-});
-target.append(warGrid);
+};
+target.append(warGrid, panel);
 const mode = addOutput('Mode', 'navigation');
 attachCellInteraction(
   warGrid.view!.gridElement,
