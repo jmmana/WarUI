@@ -38,6 +38,8 @@ type NativeElement = HTMLElement & {
   noBackdropClose?: boolean;
   animation?: string;
   animateOnMount?: boolean;
+  keepMounted?: boolean;
+  destroyOnClose?: boolean;
   hookTimeout?: number;
 };
 
@@ -61,7 +63,11 @@ export interface WarDrawerProps extends Omit<
   | 'noBackdropClose'
   | 'animation'
   | 'animateOnMount'
+  | 'keepMounted'
+  | 'destroyOnClose'
   | 'hookTimeout'
+  | 'onContentReady'
+  | 'onContentDestroyed'
   | 'onBeforeOpen'
   | 'onBeforeClose'
   | 'onOpenChange'
@@ -89,7 +95,11 @@ export interface WarDrawerProps extends Omit<
   noBackdropClose?: boolean;
   animation?: string;
   animateOnMount?: boolean;
+  keepMounted?: boolean;
+  destroyOnClose?: boolean;
   hookTimeout?: number;
+  onContentReady?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
+  onContentDestroyed?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
   onBeforeOpen?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
   onBeforeClose?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
   onOpenChange?: (event: CustomEvent<WarDrawerOpenChangeDetail>) => void;
@@ -121,7 +131,11 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       noBackdropClose,
       animation,
       animateOnMount,
+      keepMounted,
+      destroyOnClose,
       hookTimeout,
+      onContentReady,
+      onContentDestroyed,
       onBeforeOpen,
       onBeforeClose,
       onOpenChange,
@@ -158,7 +172,17 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       if (noBackdropClose !== undefined) node.noBackdropClose = noBackdropClose;
       if (animation !== undefined) node.animation = animation;
       if (animateOnMount !== undefined) node.animateOnMount = animateOnMount;
+      if (keepMounted !== undefined) node.keepMounted = keepMounted;
+      if (destroyOnClose !== undefined) node.destroyOnClose = destroyOnClose;
       if (hookTimeout !== undefined) node.hookTimeout = hookTimeout;
+      const handleonContentReady = (event: Event) => {
+        onContentReady?.(event as CustomEvent<WarDrawerLifecycleDetail>);
+      };
+      node.addEventListener('war-content-ready', handleonContentReady);
+      const handleonContentDestroyed = (event: Event) => {
+        onContentDestroyed?.(event as CustomEvent<WarDrawerLifecycleDetail>);
+      };
+      node.addEventListener('war-content-destroyed', handleonContentDestroyed);
       const handleonBeforeOpen = (event: Event) => {
         onBeforeOpen?.(event as CustomEvent<WarDrawerLifecycleDetail>);
       };
@@ -192,6 +216,11 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       };
       node.addEventListener('war-size-change', handleonSizeChange);
       return () => {
+        node.removeEventListener('war-content-ready', handleonContentReady);
+        node.removeEventListener(
+          'war-content-destroyed',
+          handleonContentDestroyed,
+        );
         node.removeEventListener('war-before-open', handleonBeforeOpen);
         node.removeEventListener('war-before-close', handleonBeforeClose);
         node.removeEventListener('war-open-change', handleonOpenChange);

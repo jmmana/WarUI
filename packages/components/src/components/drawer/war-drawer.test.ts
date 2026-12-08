@@ -121,4 +121,19 @@ describe('war-drawer', () => {
     drawer.remove();
     expect((await opening).interrupted).toBe(true);
   });
+
+  it('mounts template content lazily and destroys it on request', async () => {
+    const drawer = await mount();
+    drawer.innerHTML = '<template><input /></template>';
+    expect(drawer.querySelector(':scope > input')).toBeNull();
+    await drawer.show();
+    const field = drawer.querySelector(':scope > input');
+    expect(field).not.toBeNull();
+    await drawer.hide();
+    expect(drawer.querySelector(':scope > input')).toBe(field);
+    drawer.destroyOnClose = true;
+    await drawer.show();
+    await drawer.hide();
+    expect(drawer.querySelector(':scope > input')).toBeNull();
+  });
 });

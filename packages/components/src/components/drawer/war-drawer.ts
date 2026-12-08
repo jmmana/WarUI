@@ -71,6 +71,10 @@ const outcome = (
  * @slot - Body content.
  * @slot header - Title area, next to the close button.
  * @slot footer - Actions pinned to the bottom.
+ *
+ * A direct child `<template>` is lazy content: it is mounted on the first open.
+ * @fires {CustomEvent<WarDrawerLifecycleDetail>} war-content-ready - Template content was mounted.
+ * @fires {CustomEvent<WarDrawerLifecycleDetail>} war-content-destroyed - Template content was removed after closing.
  * @fires {CustomEvent<WarDrawerLifecycleDetail>} war-before-open - Cancelable; fires before the drawer leaves `closed`.
  * @fires {CustomEvent<WarDrawerLifecycleDetail>} war-before-close - Cancelable; fires for every close reason.
  * @fires {CustomEvent<WarDrawerOpenChangeDetail>} war-open-change - The open state changed, or should change in controlled mode.
@@ -102,6 +106,8 @@ export class WarDrawer extends WarElement {
     noBackdropClose: { type: Boolean, attribute: 'no-backdrop-close' },
     animation: { reflect: true },
     animateOnMount: { type: Boolean, attribute: 'animate-on-mount' },
+    keepMounted: { type: Boolean, attribute: 'keep-mounted' },
+    destroyOnClose: { type: Boolean, attribute: 'destroy-on-close' },
     hookTimeout: { type: Number, attribute: 'hook-timeout' },
   };
 
@@ -123,6 +129,10 @@ export class WarDrawer extends WarElement {
   declare noBackdropClose: boolean;
   declare animation: string;
   declare animateOnMount: boolean;
+  /** Keep template content after closing. This is the default. */
+  declare keepMounted: boolean;
+  /** Remove template content after closing; wins over `keepMounted`. */
+  declare destroyOnClose: boolean;
   declare hookTimeout: number;
 
   private readonly i18n = new LocalizeController(this);
@@ -172,7 +182,30 @@ export class WarDrawer extends WarElement {
     this.noBackdropClose = false;
     this.animation = 'slide';
     this.animateOnMount = false;
+    this.keepMounted = false;
+    this.destroyOnClose = false;
     this.hookTimeout = 0;
+  }
+
+  private content: Node[] = [];
+
+  private mountContent(reason: WarDrawerReason): void {
+    const template =
+      this.querySelector<HTMLTemplateElement>(':scope > template');
+    if (!template || this.content.length > 0) return;
+    const fragment = document.importNode(template.content, true);
+    this.content = [...fragment.childNodes];
+    this.append(fragment);
+    this.emit<WarDrawerLifecycleDetail>('content-ready', { reason });
+  }
+
+  private destroyContent(reason: WarDrawerReason): void {
+    if (!this.destroyOnClose || this.content.length === 0) return;
+    if (this.keepMounted)
+      devWarn('war-drawer', 'destroy-on-close overrides keep-mounted.');
+    for (const node of this.content.splice(0))
+      node.parentNode?.removeChild(node);
+    this.emit<WarDrawerLifecycleDetail>('content-destroyed', { reason });
   }
 
   /** Lifecycle state; mirrored on the `data-state` attribute. */
@@ -423,6 +456,7 @@ export class WarDrawer extends WarElement {
     const instant = reason === 'initial' && !this.animateOnMount;
     this.toggleAttribute('data-instant', instant);
     this.setPhase(next ? 'opening' : 'closing');
+    if (next) this.mountContent(reason);
     await this.updateComplete;
     if (token !== this.token) return;
     this.syncDialog();
@@ -461,6 +495,8 @@ export class WarDrawer extends WarElement {
       reason,
       result,
     });
+    // A listener may have reopened the drawer from `war-after-close`.
+    if (!next && token === this.token) this.destroyContent(reason);
     if (!next) for (const resolve of this.waiters.splice(0)) resolve(this.last);
     this.settleCurrent?.({ completed: true });
   }

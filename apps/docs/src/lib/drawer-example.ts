@@ -41,6 +41,8 @@ const EVENTS = [
   'war-state-change',
   'war-backdrop-click',
   'war-size-change',
+  'war-content-ready',
+  'war-content-destroyed',
 ];
 
 export function drawerDemo(demo: DrawerDemo): Example {

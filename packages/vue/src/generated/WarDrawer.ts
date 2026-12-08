@@ -36,6 +36,8 @@ type NativeElement = HTMLElement & {
   noBackdropClose?: boolean;
   animation?: string;
   animateOnMount?: boolean;
+  keepMounted?: boolean;
+  destroyOnClose?: boolean;
   hookTimeout?: number;
 };
 
@@ -61,9 +63,15 @@ export const WarDrawer = defineComponent({
     noBackdropClose: { type: Boolean, default: undefined },
     animation: String,
     animateOnMount: { type: Boolean, default: undefined },
+    keepMounted: { type: Boolean, default: undefined },
+    destroyOnClose: { type: Boolean, default: undefined },
     hookTimeout: Number,
   },
   emits: {
+    'content-ready': (event: CustomEvent<WarDrawerLifecycleDetail>) =>
+      event instanceof CustomEvent,
+    'content-destroyed': (event: CustomEvent<WarDrawerLifecycleDetail>) =>
+      event instanceof CustomEvent,
     'before-open': (event: CustomEvent<WarDrawerLifecycleDetail>) =>
       event instanceof CustomEvent,
     'before-close': (event: CustomEvent<WarDrawerLifecycleDetail>) =>
@@ -112,6 +120,10 @@ export const WarDrawer = defineComponent({
         if (props.animation !== undefined) node.animation = props.animation;
         if (props.animateOnMount !== undefined)
           node.animateOnMount = props.animateOnMount;
+        if (props.keepMounted !== undefined)
+          node.keepMounted = props.keepMounted;
+        if (props.destroyOnClose !== undefined)
+          node.destroyOnClose = props.destroyOnClose;
         if (props.hookTimeout !== undefined)
           node.hookTimeout = props.hookTimeout;
       },
@@ -124,6 +136,16 @@ export const WarDrawer = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-content-ready': (
+            event: CustomEvent<WarDrawerLifecycleDetail>,
+          ) => {
+            emit('content-ready', event);
+          },
+          'on:war-content-destroyed': (
+            event: CustomEvent<WarDrawerLifecycleDetail>,
+          ) => {
+            emit('content-destroyed', event);
+          },
           'on:war-before-open': (
             event: CustomEvent<WarDrawerLifecycleDetail>,
           ) => {

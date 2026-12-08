@@ -38,6 +38,8 @@ type NativeElement = HTMLElement & {
   noBackdropClose?: boolean;
   animation?: string;
   animateOnMount?: boolean;
+  keepMounted?: boolean;
+  destroyOnClose?: boolean;
   hookTimeout?: number;
 };
 
@@ -49,6 +51,8 @@ type NativeElement = HTMLElement & {
   template: `
     <war-drawer
       #control
+      (war-content-ready)="handleonContentReady($event)"
+      (war-content-destroyed)="handleonContentDestroyed($event)"
       (war-before-open)="handleonBeforeOpen($event)"
       (war-before-close)="handleonBeforeClose($event)"
       (war-open-change)="handleonOpenChange($event)"
@@ -83,7 +87,11 @@ export class WarDrawer {
   readonly noBackdropClose = input<boolean>();
   readonly animation = input<string>();
   readonly animateOnMount = input<boolean>();
+  readonly keepMounted = input<boolean>();
+  readonly destroyOnClose = input<boolean>();
   readonly hookTimeout = input<number>();
+  readonly contentReady = output<CustomEvent<WarDrawerLifecycleDetail>>();
+  readonly contentDestroyed = output<CustomEvent<WarDrawerLifecycleDetail>>();
   readonly beforeOpen = output<CustomEvent<WarDrawerLifecycleDetail>>();
   readonly beforeClose = output<CustomEvent<WarDrawerLifecycleDetail>>();
   readonly openChangeEvent = output<CustomEvent<WarDrawerOpenChangeDetail>>();
@@ -137,9 +145,25 @@ export class WarDrawer {
       if (animation !== undefined) control.animation = animation;
       const animateOnMount = this.animateOnMount();
       if (animateOnMount !== undefined) control.animateOnMount = animateOnMount;
+      const keepMounted = this.keepMounted();
+      if (keepMounted !== undefined) control.keepMounted = keepMounted;
+      const destroyOnClose = this.destroyOnClose();
+      if (destroyOnClose !== undefined) control.destroyOnClose = destroyOnClose;
       const hookTimeout = this.hookTimeout();
       if (hookTimeout !== undefined) control.hookTimeout = hookTimeout;
     });
+  }
+
+  protected handleonContentReady(event: Event): void {
+    const customEvent = event as CustomEvent<WarDrawerLifecycleDetail>;
+
+    this.contentReady.emit(customEvent);
+  }
+
+  protected handleonContentDestroyed(event: Event): void {
+    const customEvent = event as CustomEvent<WarDrawerLifecycleDetail>;
+
+    this.contentDestroyed.emit(customEvent);
   }
 
   protected handleonBeforeOpen(event: Event): void {

@@ -35,7 +35,11 @@ public partial class WarDrawer : IAsyncDisposable
     [Parameter] public bool? NoBackdropClose { get; set; }
     [Parameter] public string? Animation { get; set; }
     [Parameter] public bool? AnimateOnMount { get; set; }
+    [Parameter] public bool? KeepMounted { get; set; }
+    [Parameter] public bool? DestroyOnClose { get; set; }
     [Parameter] public double? HookTimeout { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnContentReady { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnContentDestroyed { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeClose { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpenChange { get; set; }
@@ -66,6 +70,8 @@ public partial class WarDrawer : IAsyncDisposable
         ["no-backdrop-close"] = NoBackdropClose,
         ["animation"] = Animation,
         ["animate-on-mount"] = AnimateOnMount,
+        ["keep-mounted"] = KeepMounted,
+        ["destroy-on-close"] = DestroyOnClose,
         ["hook-timeout"] = HookTimeout,
     };
 
@@ -77,6 +83,8 @@ public partial class WarDrawer : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-content-ready"] = nameof(ReceiveOnContentReady),
+                ["war-content-destroyed"] = nameof(ReceiveOnContentDestroyed),
                 ["war-before-open"] = nameof(ReceiveOnBeforeOpen),
                 ["war-before-close"] = nameof(ReceiveOnBeforeClose),
                 ["war-open-change"] = nameof(ReceiveOnOpenChange),
@@ -109,8 +117,22 @@ public partial class WarDrawer : IAsyncDisposable
             ["noBackdropClose"] = NoBackdropClose,
             ["animation"] = Animation,
             ["animateOnMount"] = AnimateOnMount,
+            ["keepMounted"] = KeepMounted,
+            ["destroyOnClose"] = DestroyOnClose,
             ["hookTimeout"] = HookTimeout,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContentReady(JsonElement detail)
+    {
+        await OnContentReady.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnContentDestroyed(JsonElement detail)
+    {
+        await OnContentDestroyed.InvokeAsync(detail);
     }
 
     [JSInvokable]
