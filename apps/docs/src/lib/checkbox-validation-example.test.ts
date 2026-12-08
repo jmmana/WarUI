@@ -14,6 +14,8 @@ describe('WarCheckbox A06 live examples', () => {
   });
 
   it('rejects feature identifiers outside A06', () => {
-    expect(() => checkboxValidationExample('CHEC-A06-F13')).toThrow('Unknown checkbox validation feature');
+    expect(() => checkboxValidationExample('CHEC-A06-F13')).toThrow(
+      'Unknown checkbox validation feature',
+    );
   });
 });

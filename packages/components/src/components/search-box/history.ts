@@ -81,6 +81,11 @@ export class QueryHistory {
       return this.draft;
     }
     this.cursor = next;
-    return this.items[next];
+    const found = this.items[next];
+    // The newest entry is usually what is already in the box: skip it so the
+    // first press shows a visible change instead of looking broken.
+    if (found === current && next + direction >= 0 && direction === -1)
+      return this.step(direction, current);
+    return found;
   }
 }

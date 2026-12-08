@@ -36,19 +36,29 @@ const features: Feature[] = [
     label: 'Remember me',
     attrs: [['persist-key', 'war-switch-demo-persist']],
     setup: (_el, t) => {
-      actionButton(t, 'Clear stored value', () => localStorage.removeItem('war-switch-demo-persist'));
+      actionButton(t, 'Clear stored value', () =>
+        localStorage.removeItem('war-switch-demo-persist'),
+      );
     },
   },
   {
     title: 'Sync across tabs and windows',
     text: 'With syncTabs, a change in another tab updates this switch.',
     label: 'Shared setting',
-    attrs: [['persist-key', 'war-switch-demo-sync'], ['sync-tabs', true]],
+    attrs: [
+      ['persist-key', 'war-switch-demo-sync'],
+      ['sync-tabs', true],
+    ],
     setup: (el, t) => {
       listen(el, t, ['tab-sync']);
       actionButton(t, 'Simulate other tab', () => {
-        localStorage.setItem('war-switch-demo-sync', JSON.stringify({ c: !el.checked, i: false, t: Date.now() }));
-        window.dispatchEvent(new StorageEvent('storage', { key: 'war-switch-demo-sync' }));
+        localStorage.setItem(
+          'war-switch-demo-sync',
+          JSON.stringify({ c: !el.checked, i: false, t: Date.now() }),
+        );
+        window.dispatchEvent(
+          new StorageEvent('storage', { key: 'war-switch-demo-sync' }),
+        );
       });
     },
   },
@@ -75,14 +85,20 @@ const features: Feature[] = [
     attrs: [['optimistic', true]],
     setup: (el, t) => {
       listen(el, t, ['rollback']);
-      el.beforeChange = () => new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 800));
+      el.beforeChange = () =>
+        new Promise<boolean>((resolve) =>
+          setTimeout(() => resolve(false), 800),
+        );
     },
   },
   {
     title: 'Server rendering and hydration',
     text: 'Server markup renders first; hydration marks the element and keeps its state.',
     label: 'Notifications',
-    attrs: [['ssr', true], ['default-checked', true]],
+    attrs: [
+      ['ssr', true],
+      ['default-checked', true],
+    ],
     setup: (el, t) => {
       listen(el, t, ['hydrated']);
     },
@@ -91,7 +107,10 @@ const features: Feature[] = [
     title: 'Works without scripts',
     text: 'A native checkbox is the fallback; the element adopts its state and replaces it.',
     label: 'Newsletter',
-    attrs: [['progressive', true], ['name', 'newsletter']],
+    attrs: [
+      ['progressive', true],
+      ['name', 'newsletter'],
+    ],
     setup: (el) => {
       const input = el.ownerDocument.createElement('input');
       input.type = 'checkbox';
@@ -105,7 +124,11 @@ const features: Feature[] = [
     title: 'Conflict resolution of stored state',
     text: 'conflictRule decides between the stored value, the default and the newest.',
     label: 'Compact mode',
-    attrs: [['persist-key', 'war-switch-demo-conflict'], ['default-checked', true], ['conflict-rule', 'newest']],
+    attrs: [
+      ['persist-key', 'war-switch-demo-conflict'],
+      ['default-checked', true],
+      ['conflict-rule', 'newest'],
+    ],
     setup: (el, t) => {
       for (const rule of ['stored', 'default', 'newest'])
         actionButton(t, rule, () => {
@@ -117,7 +140,10 @@ const features: Feature[] = [
     title: 'Many switches on one page',
     text: 'Optional parts render lazily on first hover or focus to keep long lists light.',
     label: 'Setting',
-    attrs: [['lazy-parts', true], ['help-text', 'Rendered on first interaction.']],
+    attrs: [
+      ['lazy-parts', true],
+      ['help-text', 'Rendered on first interaction.'],
+    ],
     setup: (_el, t) => {
       for (let i = 2; i <= 50; i += 1) {
         const sw = t.ownerDocument.createElement('war-switch');
@@ -141,7 +167,10 @@ const features: Feature[] = [
     title: 'Import and export of settings',
     text: 'exportState() returns plain data and importState() applies it back.',
     label: 'Email',
-    attrs: [['group', 'prefs'], ['name', 'email']],
+    attrs: [
+      ['group', 'prefs'],
+      ['name', 'email'],
+    ],
     setup: (el, t) => {
       const sms = t.ownerDocument.createElement('war-switch') as LiveSwitch;
       sms.textContent = 'SMS';
@@ -161,7 +190,10 @@ const features: Feature[] = [
     title: 'Safe defaults and fail-safe mode',
     text: 'If the stored value is corrupt or a hook throws, the switch falls back to failSafe.',
     label: 'Telemetry',
-    attrs: [['persist-key', 'war-switch-demo-failsafe'], ['fail-safe', 'off']],
+    attrs: [
+      ['persist-key', 'war-switch-demo-failsafe'],
+      ['fail-safe', 'off'],
+    ],
     setup: (el, t) => {
       listen(el, t, ['failsafe']);
       actionButton(t, 'Corrupt stored value', () => {
@@ -174,9 +206,17 @@ const features: Feature[] = [
     title: 'Time zone and locale of schedules',
     text: 'A schedule is shown for the chosen time zone and locale.',
     label: 'Scheduled switch',
-    attrs: [['schedule', '2030-06-01T15:30:00Z'], ['time-zone', 'Asia/Tokyo'], ['locale', 'en']],
+    attrs: [
+      ['schedule', '2030-06-01T15:30:00Z'],
+      ['time-zone', 'Asia/Tokyo'],
+      ['locale', 'en'],
+    ],
     setup: (el, t) => {
-      for (const [zone, locale] of [['Asia/Tokyo', 'en'], ['America/Mexico_City', 'es'], ['UTC', 'de']])
+      for (const [zone, locale] of [
+        ['Asia/Tokyo', 'en'],
+        ['America/Mexico_City', 'es'],
+        ['UTC', 'de'],
+      ])
         actionButton(t, `${zone} ${locale}`, () => {
           el.timeZone = zone!;
           el.locale = locale!;

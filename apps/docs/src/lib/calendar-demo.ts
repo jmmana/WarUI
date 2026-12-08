@@ -78,7 +78,8 @@ export function choice(
   change: (value: string) => void,
 ): HTMLLabelElement {
   const select = doc.createElement('select');
-  for (const item of values) select.append(new Option(item, item, false, item === value));
+  for (const item of values)
+    select.append(new Option(item, item, false, item === value));
   select.addEventListener('change', () => change(select.value));
   const wrapper = doc.createElement('label');
   wrapper.append(`${label} `, select);
@@ -119,7 +120,11 @@ export function readout(
 }
 
 /** A box the user can drag to resize; the calendar inside follows it. */
-export function resizableBox(doc: Document, width: number, height: number): HTMLDivElement {
+export function resizableBox(
+  doc: Document,
+  width: number,
+  height: number,
+): HTMLDivElement {
   const box = doc.createElement('div');
   box.style.cssText = `resize:both;overflow:auto;border:1px dashed currentColor;box-sizing:border-box;inline-size:${width}px;block-size:${height}px;max-inline-size:100%`;
   return box;

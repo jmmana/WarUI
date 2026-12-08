@@ -30,7 +30,12 @@ const specs: Spec[] = [
   {
     title: 'ARIA role and mixed state sync',
     text: 'The control exposes role=checkbox and aria-checked true, false or mixed.',
-    api: [['state, indeterminate, aria-checked', 'ARIA state follows the tri-state model.']],
+    api: [
+      [
+        'state, indeterminate, aria-checked',
+        'ARIA state follows the tri-state model.',
+      ],
+    ],
     setup(c, t, r) {
       const o = pre(t);
       const show = aria(c, o);
@@ -58,7 +63,12 @@ const specs: Spec[] = [
   {
     title: 'Accessible labelling',
     text: 'Name the control with label, aria-label, aria-labelledby or a label element.',
-    api: [['label, aria-label, aria-labelledby, aria-describedby', 'Accessible name sources, in priority order.']],
+    api: [
+      [
+        'label, aria-label, aria-labelledby, aria-describedby',
+        'Accessible name sources, in priority order.',
+      ],
+    ],
     setup(c, t) {
       c.label = '';
       c.setAttribute('aria-label', 'Select every row');
@@ -75,15 +85,21 @@ const specs: Spec[] = [
   {
     title: 'Polite live announcements',
     text: 'State changes are announced through a polite live region.',
-    api: [['announceChanges, announcementFormatter', 'Opt out or format the announcement.']],
+    api: [
+      [
+        'announceChanges, announcementFormatter',
+        'Opt out or format the announcement.',
+      ],
+    ],
     setup(c, t, r) {
       cycle(c, t, r);
       const o = pre(t);
       c.addEventListener('war-change', () =>
-        queueMicrotask(() =>
-          void c.updateComplete.then(() => {
-            o.textContent = `Live region: ${c.shadowRoot?.querySelector('[role=status]')?.textContent ?? ''}`;
-          }),
+        queueMicrotask(
+          () =>
+            void c.updateComplete.then(() => {
+              o.textContent = `Live region: ${c.shadowRoot?.querySelector('[role=status]')?.textContent ?? ''}`;
+            }),
         ),
       );
       action(t, 'Custom formatter', () => {
@@ -97,17 +113,31 @@ const specs: Spec[] = [
   {
     title: 'Focus-visible ring and focus preservation',
     text: 'Keyboard focus shows a high-visibility ring that can be themed.',
-    api: [[':focus-visible, --war-tris-focus-ring-color, focus()', 'Focus ring token and focus helper.']],
+    api: [
+      [
+        ':focus-visible, --war-tris-focus-ring-color, focus()',
+        'Focus ring token and focus helper.',
+      ],
+    ],
     setup(c, t) {
       action(t, 'Focus Checkbox', () => c.focus());
-      action(t, 'Orange ring', () => c.style.setProperty('--war-tris-focus-ring-color', 'orange'));
-      action(t, 'Reset ring', () => c.style.removeProperty('--war-tris-focus-ring-color'));
+      action(t, 'Orange ring', () =>
+        c.style.setProperty('--war-tris-focus-ring-color', 'orange'),
+      );
+      action(t, 'Reset ring', () =>
+        c.style.removeProperty('--war-tris-focus-ring-color'),
+      );
     },
   },
   {
     title: 'Contrast across states',
     text: 'Border, checked background and indicator colours are tokens that keep AA contrast.',
-    api: [['--war-tris-border-color, --war-tris-checked-bg, --war-tris-indicator-color', 'Colour tokens for each state.']],
+    api: [
+      [
+        '--war-tris-border-color, --war-tris-checked-bg, --war-tris-indicator-color',
+        'Colour tokens for each state.',
+      ],
+    ],
     setup(c, t, r) {
       c.style.setProperty('--war-tris-border-color', '#1a1a1a');
       c.style.setProperty('--war-tris-checked-bg', '#0b5cad');
@@ -118,7 +148,12 @@ const specs: Spec[] = [
   {
     title: 'Windows High Contrast adaptation',
     text: 'In forced-colors mode the indicator uses system colours.',
-    api: [['@media (forced-colors: active)', 'System colour mapping for every state.']],
+    api: [
+      [
+        '@media (forced-colors: active)',
+        'System colour mapping for every state.',
+      ],
+    ],
     setup(c, t, r) {
       cycle(c, t, r);
       const o = pre(t);
@@ -128,7 +163,12 @@ const specs: Spec[] = [
   {
     title: 'Reduced motion',
     text: 'With prefers-reduced-motion the indicator changes instantly.',
-    api: [['respectReducedMotion, animated', 'Honours the reduced-motion preference.']],
+    api: [
+      [
+        'respectReducedMotion, animated',
+        'Honours the reduced-motion preference.',
+      ],
+    ],
     setup(c, t, r) {
       cycle(c, t, r);
       action(t, 'Toggle respectReducedMotion', () => {
@@ -141,7 +181,9 @@ const specs: Spec[] = [
   {
     title: 'Touch hit-target expansion',
     text: 'On coarse pointers the hit area grows to 44 by 44 pixels.',
-    api: [['@media (pointer: coarse)', 'Minimum 44px target on touch devices.']],
+    api: [
+      ['@media (pointer: coarse)', 'Minimum 44px target on touch devices.'],
+    ],
     setup(c, t) {
       const o = pre(t);
       o.textContent = `coarse pointer: ${t.ownerDocument.defaultView?.matchMedia('(pointer: coarse)').matches ?? false}`;
@@ -151,7 +193,12 @@ const specs: Spec[] = [
   {
     title: 'Screen-reader state labels',
     text: 'Custom spoken text for each state is appended to the name.',
-    api: [['uncheckedLabel, indeterminateLabel, checkedLabel', 'Spoken state text.']],
+    api: [
+      [
+        'uncheckedLabel, indeterminateLabel, checkedLabel',
+        'Spoken state text.',
+      ],
+    ],
     setup(c, t, r) {
       c.uncheckedLabel = 'none selected';
       c.indeterminateLabel = 'some selected';
@@ -162,7 +209,12 @@ const specs: Spec[] = [
   {
     title: 'Invalid and required ARIA exposure',
     text: 'required and invalid map to aria-required and aria-invalid.',
-    api: [['required, invalid, errorMessage', 'Exposed as aria-required and aria-invalid.']],
+    api: [
+      [
+        'required, invalid, errorMessage',
+        'Exposed as aria-required and aria-invalid.',
+      ],
+    ],
     setup(c, t, r) {
       c.errorMessage = 'Choose an option.';
       const o = pre(t);
@@ -180,10 +232,16 @@ const specs: Spec[] = [
   {
     title: 'Dev-mode accessibility diagnostics',
     text: 'In development mode a console warning appears when there is no accessible name.',
-    api: [['setDevMode(true)', 'Warns about a missing accessible name; silent in production.']],
+    api: [
+      [
+        'setDevMode(true)',
+        'Warns about a missing accessible name; silent in production.',
+      ],
+    ],
     setup(c, t) {
       const o = pre(t);
-      o.textContent = 'Enable setDevMode(true) and remove the label to see the warning in the console.';
+      o.textContent =
+        'Enable setDevMode(true) and remove the label to see the warning in the console.';
       action(t, 'Remove label', () => {
         c.label = '';
       });
@@ -203,7 +261,11 @@ export function triStateA11yExample(featureId: string): Example {
       description: spec.text,
       expectedBehavior: spec.text,
       controls: [],
-      api: spec.api.map(([name, description]) => ({ kind: 'member' as const, name, description })),
+      api: spec.api.map(([name, description]) => ({
+        kind: 'member' as const,
+        name,
+        description,
+      })),
     },
     (control, target, _values, refresh) => spec.setup(control, target, refresh),
   );

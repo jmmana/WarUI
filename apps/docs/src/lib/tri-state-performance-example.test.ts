@@ -12,6 +12,8 @@ describe('WarTriStateCheckbox A09 live examples', () => {
     }
   });
   it('rejects unknown ids', () => {
-    expect(() => triStatePerformanceExample('TRIS-A09-F13')).toThrow('Unknown tri-state performance feature');
+    expect(() => triStatePerformanceExample('TRIS-A09-F13')).toThrow(
+      'Unknown tri-state performance feature',
+    );
   });
 });

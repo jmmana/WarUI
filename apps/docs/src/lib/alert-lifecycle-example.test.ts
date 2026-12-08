@@ -9,6 +9,8 @@ describe('WarAlert A03 live examples', () => {
     }
   });
   it('rejects unknown ids', () => {
-    expect(() => alertLifecycleExample('ALER-A03-F13')).toThrow('Unknown alert lifecycle feature');
+    expect(() => alertLifecycleExample('ALER-A03-F13')).toThrow(
+      'Unknown alert lifecycle feature',
+    );
   });
 });

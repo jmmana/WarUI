@@ -57,6 +57,8 @@ it('pure helpers normalise, split and parse', () => {
   expect(h.step(-1, 'x')).toBe('one');
   expect(h.step(1, 'x')).toBe('two');
   expect(h.step(1, 'x')).toBe('x');
+  // Skips the newest entry when it is already the current value.
+  expect(h.step(-1, 'two')).toBe('one');
 });
 
 it('SEAR-A01-F02 submits with Enter and the button', async () => {
@@ -330,9 +332,10 @@ it('SEAR-A05-F11 steps through query history with Alt+Arrow', async () => {
   await type('two');
   await key('Enter');
   await key('ArrowUp', { altKey: true });
-  expect(box.value).toBe('two');
-  await key('ArrowUp', { altKey: true });
+  // The newest entry is already in the box, so the first step shows 'one'.
   expect(box.value).toBe('one');
+  await key('ArrowDown', { altKey: true });
+  expect(box.value).toBe('two');
 });
 
 it('SEAR-A06-F01/F02 finds in a region and filters items', async () => {

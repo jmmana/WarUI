@@ -21,7 +21,11 @@ const out = (target: HTMLElement): HTMLElement => {
   target.append(o);
   return o;
 };
-const extra = (target: HTMLElement, label: string, attrs: Record<string, string>) => {
+const extra = (
+  target: HTMLElement,
+  label: string,
+  attrs: Record<string, string>,
+) => {
   const el = target.ownerDocument.createElement('war-switch') as LiveSwitch;
   el.textContent = label;
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
@@ -34,7 +38,10 @@ const features: Feature[] = [
     title: 'Native form participation',
     text: 'The switch submits with its form, using the mapped value, true/false or on/off.',
     label: 'Newsletter',
-    attrs: [['name', 'newsletter'], ['submit-as', 'onoff']],
+    attrs: [
+      ['name', 'newsletter'],
+      ['submit-as', 'onoff'],
+    ],
     setup: (el, t) => {
       const form = t.ownerDocument.createElement('form');
       el.replaceWith(form);
@@ -65,7 +72,12 @@ const features: Feature[] = [
     title: 'Consent and preference switches',
     text: 'The consent pattern submits granted or denied for each purpose.',
     label: 'Analytics cookies',
-    attrs: [['pattern', 'consent'], ['name', 'analytics'], ['reason', 'Helps us improve the product.'], ['show-reason', true]],
+    attrs: [
+      ['pattern', 'consent'],
+      ['name', 'analytics'],
+      ['reason', 'Helps us improve the product.'],
+      ['show-reason', true],
+    ],
     setup: (_el, t) => {
       extra(t, 'Marketing emails', { pattern: 'consent', name: 'marketing' });
     },
@@ -74,7 +86,10 @@ const features: Feature[] = [
     title: 'Feature flag management',
     text: 'The flags pattern maps on and off to enabled and disabled, with a change marker.',
     label: 'New checkout',
-    attrs: [['pattern', 'flags'], ['show-modified', true]],
+    attrs: [
+      ['pattern', 'flags'],
+      ['show-modified', true],
+    ],
     setup: (_el, t) => {
       extra(t, 'Beta search', { pattern: 'flags', 'show-modified': '' });
     },
@@ -85,7 +100,11 @@ const features: Feature[] = [
     label: 'Can edit',
     attrs: [['pattern', 'permissions']],
     setup: (_el, t) => {
-      extra(t, 'Can delete', { pattern: 'permissions', locked: '', 'lock-reason': 'Only owners can delete.' });
+      extra(t, 'Can delete', {
+        pattern: 'permissions',
+        locked: '',
+        'lock-reason': 'Only owners can delete.',
+      });
     },
   },
   {
@@ -94,7 +113,8 @@ const features: Feature[] = [
     label: 'Bluetooth',
     attrs: [['pattern', 'device']],
     setup: (el) => {
-      el.beforeChange = () => new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 800));
+      el.beforeChange = () =>
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 800));
     },
   },
   {
@@ -121,7 +141,12 @@ const features: Feature[] = [
     setup: (el, t) => {
       const o = out(t);
       const show = () => {
-        o.textContent = el.history.map((h) => `${new Date(h.at).toISOString()} ${h.from} -> ${h.to} (${h.cause})`).join('\n');
+        o.textContent = el.history
+          .map(
+            (h) =>
+              `${new Date(h.at).toISOString()} ${h.from} -> ${h.to} (${h.cause})`,
+          )
+          .join('\n');
       };
       el.addEventListener('war-change', () => queueMicrotask(show));
       actionButton(t, 'undo()', () => {
@@ -134,7 +159,10 @@ const features: Feature[] = [
     title: 'Switch inside tables and grids',
     text: 'The cell variant shrinks to a table cell; bulkToggle() flips the whole column.',
     label: 'Row',
-    attrs: [['variant', 'cell'], ['group', 'col']],
+    attrs: [
+      ['variant', 'cell'],
+      ['group', 'col'],
+    ],
     setup: (el, t) => {
       const table = t.ownerDocument.createElement('table');
       const rows = ['Alice', 'Bob', 'Carol'].map((name) => {
@@ -185,7 +213,10 @@ const features: Feature[] = [
     title: 'Testing and debugging helpers',
     text: 'Testing mode adds a stable data-testid and disables animation; getState() returns a snapshot.',
     label: 'Debug',
-    attrs: [['testing', true], ['name', 'debug']],
+    attrs: [
+      ['testing', true],
+      ['name', 'debug'],
+    ],
     setup: (el, t) => {
       const o = out(t);
       actionButton(t, 'getState()', () => {

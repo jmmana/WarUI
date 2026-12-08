@@ -111,7 +111,8 @@ export function panel(doc: Document, ...children: Node[]): HTMLElement {
   box.style.gap = 'var(--war-space-sm)';
   box.style.maxInlineSize = '24rem';
   box.style.padding = 'var(--war-space-lg)';
-  box.style.border = 'var(--war-border-width) solid var(--war-color-border-subtle)';
+  box.style.border =
+    'var(--war-border-width) solid var(--war-color-border-subtle)';
   box.style.borderRadius = 'var(--war-radius-lg)';
   box.style.background = 'var(--war-color-surface)';
   box.style.color = 'var(--war-color-on-surface)';
@@ -134,7 +135,8 @@ export function card(doc: Document, ...children: Node[]): HTMLElement {
   box.style.alignItems = 'center';
   box.style.gap = 'var(--war-space-md)';
   box.style.padding = 'var(--war-space-lg)';
-  box.style.border = 'var(--war-border-width) solid var(--war-color-border-subtle)';
+  box.style.border =
+    'var(--war-border-width) solid var(--war-color-border-subtle)';
   box.style.borderRadius = 'var(--war-radius-md)';
   box.style.background = 'var(--war-color-surface)';
   box.append(...children);

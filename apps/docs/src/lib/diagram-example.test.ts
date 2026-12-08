@@ -22,7 +22,10 @@ test('DIAG-A01 has an interactive diagram example for every specified feature', 
     await example.render(target, values);
     const diagram = target.querySelector('war-diagram');
     expect(diagram, example.featureId).not.toBeNull();
-    expect(diagram?.shadowRoot?.querySelector('svg'), example.featureId).not.toBeNull();
+    expect(
+      diagram?.shadowRoot?.querySelector('svg'),
+      example.featureId,
+    ).not.toBeNull();
     expect(example.status, example.featureId).toBe('experimental');
     target.remove();
   }
