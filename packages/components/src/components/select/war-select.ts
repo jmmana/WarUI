@@ -2,15 +2,25 @@ import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { forcedColors, reducedMotion } from '../../base/styles.js';
 import { WarElement } from '../../base/war-element.js';
+import { renderChips, type Chip } from './select-chips.js';
+import { duplicate, isThenable, tokens } from './select-create.js';
 import { SelectRequests, type WarSelectLoader } from './select-loader.js';
 import {
   collectItems,
   isRecord,
+  read,
   same,
   str,
   type Item,
   type WarSelectAccessor,
 } from './select-model.js';
+import {
+  format,
+  type WarSelectMessageOverrides,
+  type WarSelectMessages,
+} from './select-messages.js';
+import { selectMultiStyles } from './select-multi-styles.js';
+import { add, has, toList, triState, without } from './select-multi.js';
 import { position } from './select-position.js';
 import {
   filterItems,
@@ -19,8 +29,15 @@ import {
   type WarSelectFilter,
 } from './select-search.js';
 import { selectStyles } from './select-styles.js';
+import { reveal as revealRow, windowOf } from './select-virtual.js';
 
-export type { WarSelectAccessor, WarSelectFilter, WarSelectLoader };
+export type {
+  WarSelectAccessor,
+  WarSelectFilter,
+  WarSelectLoader,
+  WarSelectMessageOverrides,
+  WarSelectMessages,
+};
 
 /** Detail of `war-change` and `war-before-change`. */
 export interface WarSelectChangeDetail {
@@ -30,6 +47,10 @@ export interface WarSelectChangeDetail {
   previousOption: unknown;
   reason: 'select' | 'reset' | 'clear' | 'deselect' | 'api';
   source: 'pointer' | 'keyboard' | 'programmatic';
+  /** Values added by a multiple selection change. */
+  added?: unknown[];
+  /** Values removed by a multiple selection change. */
+  removed?: unknown[];
 }
 
 /** Why the list is closing. */
@@ -43,21 +64,6 @@ export interface WarSelectCloseDetail {
     | 'trigger'
     | 'api'
     | 'locked';
-}
-
-/** Every built-in text; `{count}`, `{label}` are replaced. */
-export interface WarSelectMessages {
-  required: string;
-  clear: string;
-  search: string;
-  loading: string;
-  empty: string;
-  minQuery: string;
-  loadError: string;
-  retry: string;
-  results: string;
-  selected: string;
-  cleared: string;
 }
 
 /** Returns an error message, or nothing when the value is acceptable. */
@@ -74,24 +80,13 @@ export interface WarSelectOptionState {
   ranges: readonly (readonly [number, number])[];
 }
 
-const defaultMessages: WarSelectMessages = {
-  required: 'Please select an option.',
-  clear: 'Clear selection',
-  search: 'Search options',
-  loading: 'Loading…',
-  empty: 'No results',
-  minQuery: 'Type at least {count} characters',
-  loadError: 'Could not load options',
-  retry: 'Retry',
-  results: '{count} results available',
-  selected: '{label} selected',
-  cleared: 'Selection cleared',
-};
+/** Value of the row that creates an option from the query. */
+const CREATE = Symbol('create');
 
 let nextId = 0;
 
 /**
- * Single-value dropdown select with search, async loading, validation, native form participation and full keyboard support.
+ * Single or multiple dropdown select with tags, creatable options, virtual scrolling, search, async loading, validation, native form participation and full keyboard support.
  *
  * `options` accepts strings, numbers, objects, or groups shaped `{ label, options }`.
  * Like a native select, `value` always holds the current selection and `default-value` sets the initial one
@@ -100,6 +95,21 @@ let nextId = 0;
  * @tag war-select
  * @slot prefix - Content before the selected value.
  * @slot suffix - Content or actions after the trigger.
+ * @slot header - Content above the list.
+ * @slot footer - Content below the list.
+ * @fires {CustomEvent<{ value: unknown, option: unknown }>} war-before-remove - Cancelable, before a tag is removed.
+ * @fires {CustomEvent<{ text: string }>} war-before-create - Cancelable, before an option is created.
+ * @fires {CustomEvent<{ value: unknown, option: unknown }>} war-create - An option was created.
+ * @csspart tags - Chips of a multiple selection.
+ * @csspart tag - One chip.
+ * @csspart tag-remove - Remove button of a chip.
+ * @csspart more - The `+N` button.
+ * @csspart select-all - Tri-state select-all checkbox.
+ * @csspart notice - Limit and creation messages.
+ * @csspart description - Secondary text of an option.
+ * @csspart icon - Icon of an option.
+ * @csspart badge - Badge of an option.
+ * @csspart footer - Done and cancel buttons.
  * @fires {CustomEvent<WarSelectChangeDetail>} war-change - The value changed through the user, `clear()`, `setValue()` or reset.
  * @fires {CustomEvent<WarSelectChangeDetail>} war-before-change - Cancelable, before the value changes.
  * @fires {CustomEvent<void>} war-before-open - Cancelable, before the list opens.
@@ -190,6 +200,45 @@ export class WarSelect extends WarElement {
     labelPosition: { attribute: 'label-position', reflect: true },
     fullWidth: { type: Boolean, attribute: 'full-width', reflect: true },
     stickyGroups: { type: Boolean, attribute: 'sticky-groups', reflect: true },
+    multiple: { type: Boolean, reflect: true },
+    maxSelected: { type: Number, attribute: 'max-selected' },
+    minSelected: { type: Number, attribute: 'min-selected' },
+    selectAll: { type: Boolean, attribute: 'select-all' },
+    groupSelect: { type: Boolean, attribute: 'group-select' },
+    selectionBehavior: { attribute: 'selection-behavior' },
+    optionLocked: { attribute: 'option-locked' },
+    maxTags: { type: Number, attribute: 'max-tags' },
+    tagDisplay: { attribute: 'tag-display' },
+    summaryThreshold: { type: Number, attribute: 'summary-threshold' },
+    tagOrder: { attribute: 'tag-order' },
+    tagLabel: { attribute: false },
+    renderTag: { attribute: false },
+    confirmSelection: { type: Boolean, attribute: 'confirm-selection' },
+    creatable: { type: Boolean, reflect: true },
+    freeText: { type: Boolean, attribute: 'free-text' },
+    createOnBlur: { type: Boolean, attribute: 'create-on-blur' },
+    tokenSeparators: { attribute: 'token-separators' },
+    canCreate: { attribute: false },
+    createOption: { attribute: false },
+    normalizeCreated: { attribute: false },
+    validateCreated: { attribute: false },
+    minCreateLength: { type: Number, attribute: 'min-create-length' },
+    maxCreateLength: { type: Number, attribute: 'max-create-length' },
+    virtual: { type: Boolean },
+    virtualThreshold: { type: Number, attribute: 'virtual-threshold' },
+    rowHeight: { type: Number, attribute: 'row-height' },
+    overscan: { type: Number },
+    optionDescription: { attribute: 'option-description' },
+    optionIcon: { attribute: 'option-icon' },
+    optionBadge: { attribute: 'option-badge' },
+    checkIndicator: { type: Boolean, attribute: 'check-indicator' },
+    renderGroup: { attribute: false },
+    renderEmpty: { attribute: false },
+    sort: {},
+    collation: { attribute: false },
+    density: { reflect: true },
+    mobileMode: { attribute: 'mobile-mode' },
+    mobileBreakpoint: { type: Number, attribute: 'mobile-breakpoint' },
     hostLabel: { attribute: 'aria-label' },
     labelledBy: { attribute: 'aria-labelledby' },
     describedBy: { attribute: 'aria-describedby' },
@@ -204,6 +253,12 @@ export class WarSelect extends WarElement {
     reveal: { state: true },
     resolved: { state: true },
     formDisabled: { state: true },
+    notice: { state: true },
+    expandedTags: { state: true },
+    created: { state: true },
+    draft: { state: true },
+    creating: { state: true },
+    scrolled: { state: true },
   };
 
   static override styles: CSSResultGroup = [
@@ -211,6 +266,7 @@ export class WarSelect extends WarElement {
     reducedMotion,
     forcedColors,
     selectStyles,
+    selectMultiStyles,
   ];
 
   /** Strings, numbers, option objects, or `{ label, options }` groups. */
@@ -283,12 +339,78 @@ export class WarSelect extends WarElement {
   declare pageSize: number;
   declare validators: readonly WarSelectValidator[];
   declare validateOn: 'submit' | 'blur' | 'change' | 'always';
-  declare messages: Partial<WarSelectMessages>;
+  declare messages: WarSelectMessageOverrides;
   declare variant: 'outlined' | 'filled' | 'borderless';
   declare status: 'default' | 'warning' | 'success';
   declare labelPosition: 'top' | 'inline';
   declare fullWidth: boolean;
   declare stickyGroups: boolean;
+  /** Several values; `value` is then a list. */
+  declare multiple: boolean;
+  /** Most values that can be chosen; 0 means no limit. */
+  declare maxSelected: number;
+  /** Fewest values the user can keep. */
+  declare minSelected: number;
+  /** Shows a tri-state checkbox over the listed options. */
+  declare selectAll: boolean;
+  /** Group headings select their options. */
+  declare groupSelect: boolean;
+  /** With `replace`, a plain click keeps only that option and Ctrl or Cmd toggles. */
+  declare selectionBehavior: 'toggle' | 'replace';
+  /** Chosen options with this field cannot be removed. */
+  declare optionLocked: string | ((option: unknown, index: number) => unknown);
+  declare maxTags: number;
+  declare tagDisplay: 'chips' | 'summary';
+  /** Switches to the summary above this many values. */
+  declare summaryThreshold: number;
+  declare tagOrder: 'selection' | 'list';
+  declare tagLabel: ((option: unknown, label: string) => string) | undefined;
+  declare renderTag: ((option: unknown, label: string) => unknown) | undefined;
+  /** Multiple choices apply with Done and are dropped by Cancel or Escape. */
+  declare confirmSelection: boolean;
+  declare creatable: boolean;
+  /** The typed text becomes the value without being an option. */
+  declare freeText: boolean;
+  declare createOnBlur: boolean;
+  /** Characters that end a new entry, for example `,;`. */
+  declare tokenSeparators: string;
+  declare canCreate: ((text: string) => boolean) | undefined;
+  /** Builds the new option; may return a promise. */
+  declare createOption: ((text: string) => unknown) | undefined;
+  declare normalizeCreated: ((text: string) => string) | undefined;
+  /** Returns an error message, possibly through a promise. */
+  declare validateCreated:
+    | ((
+        text: string,
+      ) => string | null | undefined | PromiseLike<string | null | undefined>)
+    | undefined;
+  declare minCreateLength: number;
+  declare maxCreateLength: number;
+  /** Renders only the visible rows of a list without groups. */
+  declare virtual: boolean;
+  /** Virtualises on its own above this many options. */
+  declare virtualThreshold: number;
+  declare rowHeight: number;
+  declare overscan: number;
+  declare optionDescription:
+    string | ((option: unknown, index: number) => unknown);
+  declare optionIcon: string | ((option: unknown, index: number) => unknown);
+  declare optionBadge: string | ((option: unknown, index: number) => unknown);
+  declare checkIndicator: boolean;
+  declare renderGroup: ((group: string, count: number) => unknown) | undefined;
+  declare renderEmpty: ((query: string) => unknown) | undefined;
+  declare sort: 'none' | 'asc' | 'desc';
+  declare collation: Intl.CollatorOptions | undefined;
+  declare density: 'default' | 'compact' | 'comfortable';
+  /** Presentation on viewports narrower than `mobileBreakpoint`. */
+  declare mobileMode: 'dropdown' | 'sheet' | 'fullscreen';
+  declare mobileBreakpoint: number;
+  declare private notice: string;
+  declare private expandedTags: boolean;
+  declare private created: readonly unknown[];
+  declare private draft: unknown[] | undefined;
+  declare private creating: boolean;
+  declare private scrolled: number;
   declare private hostLabel: string | null;
   declare private labelledBy: string | null;
   declare private describedBy: string | null;
@@ -310,6 +432,8 @@ export class WarSelect extends WarElement {
       : undefined;
   private readonly uid = `war-select-${++nextId}`;
   private items: Item[] = [];
+  private anchor: unknown;
+  private known: Item[] = [];
   private view: Item[] = [];
   private remembered: Item | undefined;
   private shown = false;
@@ -396,6 +520,42 @@ export class WarSelect extends WarElement {
       labelPosition: 'top',
       fullWidth: false,
       stickyGroups: false,
+      multiple: false,
+      maxSelected: 0,
+      minSelected: 0,
+      selectAll: false,
+      groupSelect: false,
+      selectionBehavior: 'toggle',
+      optionLocked: 'locked',
+      maxTags: 0,
+      tagDisplay: 'chips',
+      summaryThreshold: 0,
+      tagOrder: 'selection',
+      confirmSelection: false,
+      creatable: false,
+      freeText: false,
+      createOnBlur: false,
+      tokenSeparators: '',
+      minCreateLength: 0,
+      maxCreateLength: 0,
+      virtual: false,
+      virtualThreshold: 0,
+      rowHeight: 32,
+      overscan: 4,
+      optionDescription: 'description',
+      optionIcon: 'icon',
+      optionBadge: 'badge',
+      checkIndicator: false,
+      sort: 'none',
+      density: 'default',
+      mobileMode: 'dropdown',
+      mobileBreakpoint: 640,
+      notice: '',
+      expandedTags: false,
+      created: [],
+      draft: undefined,
+      creating: false,
+      scrolled: 0,
       hostLabel: null,
       labelledBy: null,
       describedBy: null,
@@ -416,7 +576,46 @@ export class WarSelect extends WarElement {
 
   /** The selected value, or `null`. */
   getValue(): unknown {
-    return this.value === undefined ? (this.defaultValue ?? null) : this.value;
+    const value =
+      this.value === undefined ? (this.defaultValue ?? null) : this.value;
+    return this.multiple ? toList(value) : value;
+  }
+
+  /** Adds values to a multiple selection, up to `maxSelected`. */
+  selectValues(values: readonly unknown[]): void {
+    this.setValue(add(this.list, values, this.maxSelected, this.equal));
+  }
+
+  /** Removes values from a multiple selection; locked ones stay. */
+  deselectValues(values: readonly unknown[]): void {
+    this.setValue(without(this.list, this.removable(values), this.equal));
+  }
+
+  /** Selects every listed option that is enabled. */
+  selectAllOptions(): void {
+    this.selectValues(this.scope());
+  }
+
+  /** Scrolls the open list to a value and makes it active. */
+  scrollToValue(value: unknown): void {
+    const index = this.view.findIndex((item) => this.isSame(item.value, value));
+    if (index >= 0) this.active = index;
+  }
+
+  /** Applies a pending multiple selection and closes. */
+  done(): void {
+    const draft = this.draft;
+    this.draft = undefined;
+    this.hide('select');
+    if (draft) this.setList(draft, 'select', 'pointer');
+    this.focusTrigger();
+  }
+
+  /** Drops a pending multiple selection and closes. */
+  cancel(): void {
+    this.draft = undefined;
+    this.hide('escape');
+    this.focusTrigger();
   }
 
   /** Changes the value and reports it with reason `api`. */
@@ -427,8 +626,9 @@ export class WarSelect extends WarElement {
 
   /** Clears the selection to `clearValue`. */
   clear(): void {
-    if (!this.isSame(this.clearValue, this.getValue()))
-      this.commit(this.clearValue, 'clear', 'programmatic');
+    const next = this.cleared;
+    if (!this.isSame(next, this.getValue()))
+      this.commit(next, 'clear', 'programmatic');
   }
 
   /** Restores the default value and the pristine validation state. */
@@ -438,7 +638,7 @@ export class WarSelect extends WarElement {
 
   /** Whether the value differs from the default one. */
   get dirty(): boolean {
-    return !this.isSame(this.getValue(), this.defaultValue ?? null);
+    return !this.isSame(this.getValue(), this.initial);
   }
 
   /** Whether focus has entered and left the control. */
@@ -495,6 +695,7 @@ export class WarSelect extends WarElement {
     );
     if (!allowed) return;
     this.open = false;
+    this.takeQuery(reason);
     this.apply(false);
     this.emit('close', { reason });
   }
@@ -517,7 +718,7 @@ export class WarSelect extends WarElement {
   }
 
   formResetCallback(): void {
-    const next = this.defaultValue ?? null;
+    const next = this.initial;
     if (!this.isSame(next, this.getValue()))
       this.commit(next, 'reset', 'programmatic');
     this.reveal = false;
@@ -546,18 +747,265 @@ export class WarSelect extends WarElement {
     });
   }
 
-  private text(key: keyof WarSelectMessages, data = ''): string {
-    return (this.messages[key] ?? defaultMessages[key]).replace(
-      /\{(count|label)\}/,
-      data,
+  private text(
+    key: keyof WarSelectMessages,
+    data: string | number = '',
+  ): string {
+    return format(key, this.messages, this.locale, data);
+  }
+
+  private get initial(): unknown {
+    return this.multiple
+      ? toList(this.defaultValue)
+      : (this.defaultValue ?? null);
+  }
+
+  /** Value after clearing; locked and minimum entries cannot be dropped. */
+  private get cleared(): unknown {
+    if (!this.multiple) return this.clearValue;
+    const kept = this.list.filter((value) => !this.removable([value]).length);
+    return add(
+      kept,
+      this.list,
+      this.minSelected || kept.length,
+      this.equal,
+    ).slice(0, Math.max(kept.length, this.minSelected));
+  }
+
+  private readonly equal = (a: unknown, b: unknown): boolean =>
+    same(a, b) ||
+    (Boolean(this.isValueEqual) &&
+      a !== null &&
+      b !== null &&
+      a !== undefined &&
+      this.isValueEqual!(a, b));
+
+  /** The committed values of a multiple selection. */
+  private get list(): unknown[] {
+    return toList(this.getValue());
+  }
+
+  /** What the open list shows as chosen: the draft while one is pending. */
+  private get working(): unknown[] {
+    return this.draft ?? this.list;
+  }
+
+  private chosen(value: unknown): boolean {
+    return this.multiple
+      ? has(this.working, value, this.equal)
+      : this.isSame(value, this.getValue());
+  }
+
+  private itemOf(value: unknown): Item | undefined {
+    return (
+      this.items.find((item) => this.equal(item.value, value)) ??
+      this.known.find((item) => this.equal(item.value, value))
     );
   }
 
+  private removable(values: readonly unknown[]): unknown[] {
+    return values.filter((value) => {
+      const item = this.itemOf(value);
+      return !item || !read(item.option, this.optionLocked, 0);
+    });
+  }
+
+  /** Listed values that bulk actions may change. */
+  private scope(group?: string): unknown[] {
+    return this.view
+      .filter(
+        (item) =>
+          !item.disabled &&
+          item.value !== CREATE &&
+          (group === undefined || item.group === group),
+      )
+      .map((item) => item.value);
+  }
+
+  private say(message: string): void {
+    this.notice = message;
+    this.announcement = message;
+  }
+
+  private setList(
+    next: unknown[],
+    reason: WarSelectChangeDetail['reason'],
+    source: WarSelectChangeDetail['source'],
+  ): void {
+    if (!this.isSame(next, this.list)) this.commit(next, reason, source);
+  }
+
+  /** Applies a user's multiple choice, to the draft when confirmation is on. */
+  private pick(
+    next: unknown[],
+    reason: WarSelectChangeDetail['reason'],
+    source: 'pointer' | 'keyboard',
+  ): void {
+    const before = this.working;
+    this.notice = '';
+    if (
+      this.minSelected > 0 &&
+      next.length < this.minSelected &&
+      next.length < before.length
+    ) {
+      this.say(this.text('minReached', this.minSelected));
+      return;
+    }
+    if (this.confirmSelection && this.shown) {
+      this.draft = next;
+      this.announcement = this.text('summary', next.length);
+    } else this.setList(next, reason, source);
+    if (this.maxSelected > 0 && next.length >= this.maxSelected)
+      this.say(this.text('maxReached', this.maxSelected));
+  }
+
+  private toggleValues(
+    values: unknown[],
+    source: 'pointer' | 'keyboard',
+  ): void {
+    const current = this.working;
+    if (triState(current, values, this.equal) === 'true')
+      this.pick(
+        without(current, this.removable(values), this.equal),
+        'deselect',
+        source,
+      );
+    else {
+      const next = add(current, values, this.maxSelected, this.equal);
+      if (next.length === current.length)
+        this.say(this.text('maxReached', this.maxSelected));
+      else this.pick(next, 'select', source);
+    }
+  }
+
+  /** Shift selects from the last toggled option to this one. */
+  private chooseMany(
+    index: number,
+    source: 'pointer' | 'keyboard',
+    event?: MouseEvent | KeyboardEvent,
+  ): void {
+    const item = this.view[index]!;
+    const from = this.view.findIndex((entry) =>
+      this.equal(entry.value, this.anchor),
+    );
+    if (event?.shiftKey && from >= 0) {
+      const values = this.view
+        .slice(Math.min(from, index), Math.max(from, index) + 1)
+        .filter((entry) => !entry.disabled && entry.value !== CREATE)
+        .map((entry) => entry.value);
+      this.pick(
+        add(this.working, values, this.maxSelected, this.equal),
+        'select',
+        source,
+      );
+      return;
+    }
+    this.anchor = item.value;
+    if (
+      this.selectionBehavior === 'replace' &&
+      source === 'pointer' &&
+      !event?.ctrlKey &&
+      !event?.metaKey
+    )
+      this.pick([item.value], 'select', source);
+    else this.toggleValues([item.value], source);
+  }
+
+  private removeTag(value: unknown, source: 'pointer' | 'keyboard'): void {
+    if (this.locked || !this.removable([value]).length) return;
+    const detail = { value, option: this.itemOf(value)?.option ?? null };
+    if (!this.emit('before-remove', detail, { cancelable: true })) return;
+    this.pick(without(this.working, [value], this.equal), 'deselect', source);
+  }
+
+  private get searching(): boolean {
+    return this.searchable || this.creatable || this.freeText;
+  }
+
+  private createFrom(raw: string, source: 'pointer' | 'keyboard'): void {
+    const text = this.normalizeCreated?.(raw) ?? raw.trim();
+    if (!text || this.locked || this.creating) return;
+    const existing = duplicate(this.items, text, this.locale);
+    if (existing) {
+      if (!this.multiple) this.commit(existing.value, 'select', source);
+      else if (!this.chosen(existing.value))
+        this.toggleValues([existing.value], source);
+      this.setQuery('');
+      return;
+    }
+    if (text.length < this.minCreateLength)
+      return this.say(this.text('tooShort', this.minCreateLength));
+    if (this.maxCreateLength && text.length > this.maxCreateLength)
+      return this.say(this.text('tooLong', this.maxCreateLength));
+    if (this.maxSelected > 0 && this.multiple)
+      if (this.working.length >= this.maxSelected)
+        return this.say(this.text('maxReached', this.maxSelected));
+    if (this.canCreate && !this.canCreate(text)) return;
+    if (!this.emit('before-create', { text }, { cancelable: true })) return;
+    const fail = () => {
+      this.creating = false;
+      this.say(this.text('createError', text));
+    };
+    const finish = (option: unknown) => {
+      this.creating = false;
+      const [item] = collectItems([option], this);
+      if (!item) return;
+      this.created = [...this.created, option];
+      this.computeView();
+      this.emit('create', { value: item.value, option });
+      if (this.multiple) this.toggleValues([item.value], source);
+      else {
+        this.hide('select');
+        this.commit(item.value, 'select', source);
+      }
+      this.setQuery('');
+      this.announcement = this.text('created', item.label);
+    };
+    const make = (error: string | null | undefined) => {
+      if (error) {
+        this.creating = false;
+        return this.say(error);
+      }
+      const option = this.createOption ? this.createOption(text) : text;
+      if (!isThenable(option)) return finish(option);
+      this.creating = true;
+      void option.then(finish, fail);
+    };
+    this.notice = '';
+    const checked = this.validateCreated?.(text);
+    if (!isThenable(checked)) return make(checked);
+    this.creating = true;
+    void checked.then(make, fail);
+  }
+
+  /** Creates every complete token and keeps the unfinished rest. */
+  private onType(text: string, paste = false): void {
+    const parts = this.creatable ? tokens(text, this.tokenSeparators) : [text];
+    const rest = paste || parts.length === 1 ? '' : parts.pop()!;
+    if (parts.length === 1 && !paste) return this.setQuery(text);
+    for (const part of parts) this.createFrom(part, 'keyboard');
+    this.setQuery(rest);
+  }
+
+  /** Free text and create-on-blur take the query when the list is left. */
+  private takeQuery(reason: WarSelectCloseDetail['reason']): void {
+    const text = this.typedQuery.trim();
+    if (!text || !['outside', 'tab', 'blur', 'trigger'].includes(reason))
+      return;
+    if (this.freeText)
+      this.commit(
+        duplicate(this.items, text, this.locale)?.value ?? text,
+        'select',
+        'keyboard',
+      );
+    else if (this.creatable && this.createOnBlur)
+      this.createFrom(text, 'keyboard');
+  }
+
   private isSame(a: unknown, b: unknown): boolean {
-    if (same(a, b)) return true;
-    return this.isValueEqual && a !== null && b !== null && a !== undefined
-      ? this.isValueEqual(a, b)
-      : false;
+    if (Array.isArray(a) && Array.isArray(b) && this.multiple)
+      return a.length === b.length && a.every((v, i) => this.equal(v, b[i]));
+    return this.equal(a, b);
   }
 
   private get locked(): boolean {
@@ -575,6 +1023,7 @@ export class WarSelect extends WarElement {
   }
 
   private get empty(): boolean {
+    if (this.multiple) return !this.list.length;
     const value = this.getValue();
     return (
       !this.selected &&
@@ -587,6 +1036,8 @@ export class WarSelect extends WarElement {
     if (this.error) return this.error;
     const value = this.getValue();
     if (this.required && this.empty) return this.text('required');
+    if (this.multiple && this.list.length < this.minSelected)
+      return this.text('minReached', this.minSelected);
     for (const validator of this.validators) {
       const message = validator(value, this.selected?.option ?? null);
       if (message) return message;
@@ -600,11 +1051,17 @@ export class WarSelect extends WarElement {
     return isRecord(value) ? JSON.stringify(value) : str(value);
   }
 
+  private submission(disabled: boolean): string | FormData | null {
+    if (disabled) return null;
+    if (!this.multiple) return this.formText(this.getValue());
+    const data = new FormData();
+    for (const value of this.list) data.append(this.name, this.formText(value));
+    return data;
+  }
+
   private syncForm(): void {
     const disabled = this.disabled || this.formDisabled;
-    this.internals?.setFormValue?.(
-      disabled ? null : this.formText(this.getValue()),
-    );
+    this.internals?.setFormValue?.(this.submission(disabled));
     const message = this.problem;
     const anchor =
       this.renderRoot?.querySelector<HTMLElement>('[part=trigger]') ??
@@ -642,18 +1099,31 @@ export class WarSelect extends WarElement {
       !this.emit('before-change', detail, { cancelable: true })
     )
       return;
+    if (this.multiple) {
+      const values = toList(next);
+      detail.added = without(values, toList(previousValue), this.equal);
+      detail.removed = without(toList(previousValue), values, this.equal);
+    }
     this.value = next;
-    this.announcement = nextItem
-      ? this.text('selected', nextItem.label)
-      : this.text('cleared');
+    this.announcement = this.multiple
+      ? this.text('summary', toList(next).length)
+      : nextItem
+        ? this.text('selected', nextItem.label)
+        : this.text('cleared');
     if (source !== 'programmatic' && this.validateOn === 'change')
       this.reveal = true;
     this.emit('change', detail);
   }
 
-  private choose(index: number, source: 'pointer' | 'keyboard'): void {
+  private choose(
+    index: number,
+    source: 'pointer' | 'keyboard',
+    event?: MouseEvent | KeyboardEvent,
+  ): void {
     const item = this.view[index];
     if (!item || item.disabled || this.locked) return;
+    if (item.value === CREATE) return this.createFrom(this.typedQuery, source);
+    if (this.multiple) return this.chooseMany(index, source, event);
     const again = this.isSame(item.value, this.getValue());
     this.remembered = item;
     this.hide('select');
@@ -665,8 +1135,12 @@ export class WarSelect extends WarElement {
 
   private userClear(source: 'pointer' | 'keyboard'): void {
     if (this.locked || this.empty) return;
-    this.commit(this.clearValue, 'clear', source);
+    this.setValueFrom(this.cleared, source);
     this.focusTrigger();
+  }
+
+  private setValueFrom(next: unknown, source: 'pointer' | 'keyboard'): void {
+    if (!this.isSame(next, this.getValue())) this.commit(next, 'clear', source);
   }
 
   private focusTrigger(): void {
@@ -682,8 +1156,12 @@ export class WarSelect extends WarElement {
       this.unlisten();
       clearTimeout(this.searchTimer);
       this.composing = false;
+      this.draft = undefined;
       return;
     }
+    this.notice = '';
+    this.scrolled = 0;
+    this.draft = this.multiple && this.confirmSelection ? this.list : undefined;
     if (!this.keepQuery) this.typedQuery = this.appliedQuery = '';
     this.computeView();
     this.resetActive(false);
@@ -692,7 +1170,7 @@ export class WarSelect extends WarElement {
     window.addEventListener('resize', this.place);
     window.addEventListener('scroll', this.place, true);
     if (this.loader) this.load(this.appliedQuery);
-    if (this.searchable)
+    if (this.searching)
       void this.updateComplete.then(() =>
         this.renderRoot
           .querySelector<HTMLInputElement>('[part=search]')
@@ -741,7 +1219,7 @@ export class WarSelect extends WarElement {
         this.computeView();
         this.resetActive(true);
         this.announcement = this.view.length
-          ? this.text('results', str(this.view.length))
+          ? this.text('results', this.view.length)
           : this.text('empty');
       }
     };
@@ -763,23 +1241,62 @@ export class WarSelect extends WarElement {
   }
 
   private computeView(): void {
-    this.items = collectItems(
-      (this.loader ? (this.loaded ?? this.options) : this.options) ?? [],
-      this,
+    const source =
+      (this.loader ? (this.loaded ?? this.options) : this.options) ?? [];
+    this.items = this.sorted(
+      collectItems(
+        this.created.length ? [...source, ...this.created] : source,
+        this,
+      ),
     );
+    if (this.multiple)
+      this.known = this.list
+        .map((value) => this.itemOf(value))
+        .filter((item): item is Item => Boolean(item));
     if (this.resolved !== undefined) {
       const [item] = collectItems([this.resolved], this);
       if (item) this.remembered = item;
     }
-    if (!this.searchable || this.loader) this.view = this.items;
+    if (!this.searching || this.loader) this.view = this.items;
     else if (this.appliedQuery.length < this.minQueryLength) this.view = [];
     else this.view = filterItems(this.items, this.appliedQuery, this.settings);
+    const text = this.appliedQuery.trim();
+    if (
+      this.creatable &&
+      text &&
+      !duplicate(this.items, text, this.locale) &&
+      (this.canCreate?.(text) ?? true)
+    )
+      this.view = [
+        ...this.view,
+        {
+          option: null,
+          value: CREATE,
+          label: this.text('create', text),
+          key: CREATE,
+          disabled: false,
+          group: '',
+        },
+      ];
+  }
+
+  /** Orders options and groups with the locale's collation. */
+  private sorted(items: Item[]): Item[] {
+    if (this.sort === 'none') return items;
+    const collator = new Intl.Collator(this.locale, this.collation);
+    const way = this.sort === 'desc' ? -1 : 1;
+    return [...items].sort(
+      (a, b) =>
+        way *
+        (collator.compare(a.group, b.group) ||
+          collator.compare(a.label, b.label)),
+    );
   }
 
   private resetActive(first: boolean): void {
     const selected = first
       ? -1
-      : this.view.findIndex((item) => this.isSame(item.value, this.getValue()));
+      : this.view.findIndex((item) => this.chosen(item.value));
     this.active =
       selected >= 0 && !this.view[selected]!.disabled ? selected : this.edge(1);
   }
@@ -833,11 +1350,25 @@ export class WarSelect extends WarElement {
     if (this.locked || event.isComposing || this.composing) return;
     const { key } = event;
     const inSearch = (event.target as Element).matches('[part=search]');
+    if (this.multiple && this.multipleKey(event, inSearch)) {
+      event.preventDefault();
+      return;
+    }
+    if (
+      key === 'Tab' &&
+      this.creatable &&
+      this.tokenSeparators.includes('\t') &&
+      this.typedQuery
+    ) {
+      event.preventDefault();
+      this.createFrom(this.typedQuery, 'keyboard');
+      return;
+    }
     const printable =
       key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey;
     if (!inSearch && printable && (key !== ' ' || this.typed)) {
       event.preventDefault();
-      if (this.searchable) {
+      if (this.searching) {
         this.show();
         this.setQuery(key);
       } else this.typeahead(key);
@@ -873,20 +1404,83 @@ export class WarSelect extends WarElement {
     else if (key === 'PageUp') this.page(-1);
     else if (key === 'Home') this.active = this.edge(1);
     else if (key === 'End') this.active = this.edge(-1);
-    else if (key === 'Enter' || key === ' ')
-      this.choose(this.active, 'keyboard');
+    else if (key === 'Enter' && this.freeText && !this.view[this.active]) {
+      this.takeQuery('tab');
+      this.hide('select');
+      this.focusTrigger();
+    } else if (key === 'Enter' || key === ' ')
+      this.choose(this.active, 'keyboard', event);
     else return;
     event.preventDefault();
   };
 
+  /** Chip and bulk shortcuts; returns whether the key was used. */
+  private multipleKey(event: KeyboardEvent, inSearch: boolean): boolean {
+    const { key } = event;
+    const idle = !inSearch || !this.typedQuery;
+    if (key === 'Backspace' && idle) {
+      const last = this.removable(this.working).at(-1);
+      if (last !== undefined) this.removeTag(last, 'keyboard');
+      return true;
+    }
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    if (key === (rtl ? 'ArrowRight' : 'ArrowLeft') && idle) {
+      const chips =
+        this.renderRoot.querySelectorAll<HTMLElement>('[part=tag-remove]');
+      chips[chips.length - 1]?.focus();
+      return chips.length > 0;
+    }
+    if (!this.shown) return false;
+    if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === 'a') {
+      if (inSearch && this.typedQuery) return false;
+      this.toggleValues(this.scope(), 'keyboard');
+      return true;
+    }
+    if (event.shiftKey && (key === 'ArrowDown' || key === 'ArrowUp')) {
+      const from = this.view[this.active];
+      this.active = this.next(this.active, key === 'ArrowDown' ? 1 : -1);
+      const values = [from, this.view[this.active]]
+        .filter((item) => item && item.value !== CREATE)
+        .map((item) => item!.value);
+      this.pick(
+        add(this.working, values, this.maxSelected, this.equal),
+        'select',
+        'keyboard',
+      );
+      return true;
+    }
+    return false;
+  }
+
   private readonly onFocusOut = (event: FocusEvent): void => {
     const next = event.relatedTarget as Node | null;
-    if (next && (next === (this as Node) || this.renderRoot.contains(next)))
-      return;
+    if (next && (this.contains(next) || this.renderRoot.contains(next))) return;
     this.touchedState = true;
     if (this.validateOn === 'blur') this.reveal = true;
     if (next) this.hide('blur');
   };
+
+  private get presentation(): 'dropdown' | 'sheet' | 'fullscreen' {
+    return window.innerWidth <= this.mobileBreakpoint
+      ? this.mobileMode
+      : 'dropdown';
+  }
+
+  private get virtualised(): boolean {
+    return (
+      (this.virtual ||
+        (this.virtualThreshold > 0 &&
+          this.view.length > this.virtualThreshold)) &&
+      !this.view.some((item) => item.group)
+    );
+  }
+
+  private get listHeight(): number {
+    return (
+      this.renderRoot?.querySelector<HTMLElement>('[part=listbox]')
+        ?.clientHeight || 256
+    );
+  }
 
   /** Places the popup below or above, within the viewport. */
   private readonly place = (event?: Event): void => {
@@ -895,6 +1489,16 @@ export class WarSelect extends WarElement {
     const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
     const box = this.renderRoot.querySelector<HTMLElement>('.box');
     if (!panel || !list || !box) return;
+    const mode = this.presentation;
+    if (mode !== 'dropdown') {
+      panel.style.cssText = '';
+      list.style.maxBlockSize = '';
+      if (typeof panel.showPopover === 'function') {
+        panel.popover = 'manual';
+        if (!panel.matches(':popover-open')) panel.showPopover();
+      }
+      return;
+    }
     list.style.maxBlockSize = '';
     panel.style.translate = '';
     // The top layer keeps scrolling or clipping ancestors from cutting the list.
@@ -967,8 +1571,7 @@ export class WarSelect extends WarElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
-    if (!this.hasUpdated && this.value === undefined)
-      this.value = this.defaultValue ?? null;
+    if (!this.hasUpdated && this.value === undefined) this.value = this.initial;
     if (changed.has('loader') && this.hasUpdated) {
       this.requests.clear();
       this.loaded = undefined;
@@ -976,6 +1579,7 @@ export class WarSelect extends WarElement {
       if (this.shown) this.load(this.appliedQuery);
     }
     this.computeView();
+    this.toggleAttribute('virtual-active', this.virtualised);
     if (this.locked) {
       this.hide('locked');
       this.open = false;
@@ -1004,21 +1608,34 @@ export class WarSelect extends WarElement {
       this.observer = new ResizeObserver(() => this.place());
       this.observer.observe(this);
     }
-    if (this.active >= 0)
+    if (this.active < 0) return;
+    if (!this.virtualised) {
       this.renderRoot
         .querySelector(`#${this.uid}-option-${this.active}`)
         ?.scrollIntoView?.({ block: 'nearest' });
+    } else if (changed.has('active')) {
+      const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+      const next = revealRow(
+        this.active,
+        this.scrolled,
+        this.listHeight,
+        this.rowHeight,
+      );
+      if (!list || next === this.scrolled) return;
+      list.scrollTop = next;
+      this.scrolled = next;
+    }
   }
 
   private renderLabel(item: Item) {
     const ranges =
-      this.searchable && !this.noHighlight
+      this.searching && !this.noHighlight
         ? highlight(item.label, this.appliedQuery, this.settings)
         : [];
     if (this.renderOption)
       return this.renderOption(item.option, {
         label: item.label,
-        selected: this.isSame(item.value, this.getValue()),
+        selected: this.chosen(item.value),
         query: this.appliedQuery,
         ranges,
       });
@@ -1032,28 +1649,87 @@ export class WarSelect extends WarElement {
       from = end;
     }
     parts.push(item.label.slice(from));
-    return html`<span class="text">${parts}</span>`;
+    const extra = (accessor: WarSelectAccessor) =>
+      isRecord(item.option) ? read(item.option, accessor, 0) : undefined;
+    const icon = extra(this.optionIcon);
+    const description = extra(this.optionDescription);
+    const badge = extra(this.optionBadge);
+    return html`${
+        icon
+          ? html`<span part="icon" aria-hidden="true">${icon}</span>`
+          : nothing
+      }<span class="text" dir="auto"
+        >${parts}${
+          description
+            ? html`<span part="description">${description}</span>`
+            : nothing
+        }</span
+      >${
+        badge !== undefined && badge !== ''
+          ? html`<span part="badge">${badge}</span>`
+          : nothing
+      }`;
   }
 
   private renderItem(item: Item, index: number) {
+    const selected = this.chosen(item.value);
+    const full =
+      this.multiple &&
+      !selected &&
+      this.maxSelected > 0 &&
+      this.working.length >= this.maxSelected;
+    const virtual = this.virtualised;
+    const check = this.multiple || this.checkIndicator;
     return html`<div
       part="option"
       role="option"
       id="${this.uid}-option-${index}"
-      aria-selected=${
-        this.isSame(item.value, this.getValue()) ? 'true' : 'false'
-      }
-      aria-disabled=${item.disabled ? 'true' : nothing}
+      aria-selected=${selected ? 'true' : 'false'}
+      aria-disabled=${item.disabled || full ? 'true' : nothing}
+      aria-setsize=${virtual ? this.view.length : nothing}
+      aria-posinset=${virtual ? index + 1 : nothing}
+      style=${virtual ? `block-size: ${this.rowHeight}px` : nothing}
+      ?data-selected=${selected}
+      ?data-disabled=${item.disabled || full}
       ?data-active=${index === this.active}
+      ?data-create=${item.value === CREATE}
       @pointermove=${() => !item.disabled && (this.active = index)}
       @mousedown=${(event: Event) => event.preventDefault()}
-      @click=${() => this.choose(index, 'pointer')}
+      @click=${(event: MouseEvent) => this.choose(index, 'pointer', event)}
     >
+      ${
+        check && item.value !== CREATE
+          ? html`<span class="check" aria-hidden="true"
+              >${selected ? '✓' : ''}</span
+            >`
+          : nothing
+      }
       ${this.renderLabel(item)}
     </div>`;
   }
 
   private renderList() {
+    if (this.virtualised) {
+      const { start, end } = windowOf(
+        this.view.length,
+        this.scrolled,
+        this.listHeight,
+        this.rowHeight,
+        this.overscan,
+      );
+      const space = (rows: number) =>
+        html`<div
+          role="presentation"
+          style="block-size: ${rows * this.rowHeight}px"
+        ></div>`;
+      return [
+        space(start),
+        ...this.view
+          .slice(start, end)
+          .map((item, i) => this.renderItem(item, start + i)),
+        space(this.view.length - end),
+      ];
+    }
     const groups = [...new Set(this.view.map((item) => item.group))];
     return groups.map((group, g) => {
       const rows = this.view.map((item, index) =>
@@ -1061,19 +1737,42 @@ export class WarSelect extends WarElement {
       );
       if (!group) return rows;
       const id = `${this.uid}-group-${g}`;
+      const count = this.view.filter((item) => item.group === group).length;
+      const title = this.renderGroup?.(group, count) ?? group;
+      const state = triState(this.working, this.scope(group), this.equal);
       return html`<div role="group" aria-labelledby=${id}>
-        <div part="group-label" role="presentation" id=${id}>${group}</div>
+        ${
+          this.multiple && this.groupSelect
+            ? html`<button
+                part="group-label"
+                type="button"
+                id=${id}
+                tabindex="-1"
+                data-state=${state}
+                @mousedown=${(event: Event) => event.preventDefault()}
+                @click=${() => this.toggleValues(this.scope(group), 'pointer')}
+              >
+                <span class="check" aria-hidden="true"
+                  >${state === 'true' ? '✓' : state === 'mixed' ? '–' : ''}</span
+                >${title}
+              </button>`
+            : // prettier-ignore
+              html`<div part="group-label" role="presentation" id=${id}>${title}</div>`
+        }
         ${rows}
       </div>`;
     });
   }
 
   private get statusText(): string {
+    if (this.creating) return this.text('creating');
     if (this.pending || this.loading) return this.text('loading');
     if (this.loadFailed) return this.text('loadError');
     if (this.typedQuery.length < this.minQueryLength)
-      return this.text('minQuery', str(this.minQueryLength));
-    return this.view.length ? '' : this.text('empty');
+      return this.text('minQuery', this.minQueryLength);
+    if (this.view.length) return '';
+    const bare = !this.items.length && !this.typedQuery && !this.loader;
+    return this.text(bare ? 'noOptions' : 'empty');
   }
 
   private renderSelected(selected: Item | undefined, value: unknown) {
@@ -1084,6 +1783,67 @@ export class WarSelect extends WarElement {
     return this.showGroupInValue && selected.group
       ? `${selected.group} / ${selected.label}`
       : selected.label;
+  }
+
+  private get chips(): Chip[] {
+    let values = this.list;
+    if (this.tagOrder === 'list') {
+      const at = (v: unknown) =>
+        this.items.findIndex((item) => this.equal(item.value, v));
+      values = [...values].sort((a, b) => at(a) - at(b));
+    }
+    return values.map((value) => {
+      const item = this.itemOf(value);
+      const option = item?.option ?? value;
+      const label = item?.label ?? str(value);
+      return {
+        value,
+        option,
+        label: this.tagLabel?.(option, label) ?? label,
+        locked: !this.removable([value]).length,
+      };
+    });
+  }
+
+  private get summarised(): boolean {
+    return (
+      this.tagDisplay === 'summary' ||
+      (this.summaryThreshold > 0 && this.list.length > this.summaryThreshold)
+    );
+  }
+
+  private renderTags() {
+    if (!this.multiple || this.summarised || this.empty) return nothing;
+    return renderChips({
+      chips: this.chips,
+      max: this.maxTags,
+      expanded: this.expandedTags,
+      readonly: this.locked,
+      rtl: getComputedStyle(this).direction === 'rtl',
+      removeLabel: (label) => this.text('remove', label),
+      moreLabel: (count) => this.text('more', count),
+      render: this.renderTag,
+      remove: (value, source) => this.removeTag(value, source),
+      expand: () => (this.expandedTags = true),
+      focusTrigger: () => this.focusTrigger(),
+    });
+  }
+
+  private renderSelectAll() {
+    if (!this.multiple || !this.selectAll) return nothing;
+    const state = triState(this.working, this.scope(), this.equal);
+    return html`<button
+      part="select-all"
+      type="button"
+      role="checkbox"
+      aria-checked=${state}
+      @mousedown=${(event: Event) => event.preventDefault()}
+      @click=${() => this.toggleValues(this.scope(), 'pointer')}
+    >
+      <span class="check" aria-hidden="true"
+        >${state === 'true' ? '✓' : state === 'mixed' ? '–' : '☐'}</span
+      >${this.text('selectAll')}
+    </button>`;
   }
 
   override render() {
@@ -1117,6 +1877,7 @@ export class WarSelect extends WarElement {
       }
       <div class="control" @focusout=${this.onFocusOut}>
         <div class="box">
+          ${this.renderTags()}
           <button
             part="trigger"
             type="button"
@@ -1124,7 +1885,8 @@ export class WarSelect extends WarElement {
             aria-haspopup="listbox"
             aria-expanded=${this.shown ? 'true' : 'false'}
             aria-controls="${this.uid}-listbox"
-            aria-activedescendant=${this.searchable ? nothing : descendant}
+            aria-activedescendant=${this.searching ? nothing : descendant}
+            ?data-open=${this.shown}
             aria-label=${name || nothing}
             aria-describedby=${description ? `${this.uid}-hint` : nothing}
             aria-invalid=${invalid ? 'true' : nothing}
@@ -1142,9 +1904,15 @@ export class WarSelect extends WarElement {
             ${
               empty
                 ? html`<span part="placeholder">${this.placeholder}</span>`
-                : html`<span part="value"
-                    >${this.renderSelected(selected, value)}</span
-                  >`
+                : this.multiple
+                  ? html`<span
+                      part="value"
+                      class=${this.summarised ? '' : 'announce'}
+                      >${this.text('summary', this.list.length)}</span
+                    >`
+                  : html`<span part="value"
+                      >${this.renderSelected(selected, value)}</span
+                    >`
             }
             <span aria-hidden="true">${busy ? '…' : '▾'}</span>
           </button>
@@ -1166,16 +1934,23 @@ export class WarSelect extends WarElement {
           part="panel"
           data-align=${this.placement.endsWith('end') ? 'end' : 'start'}
           data-width=${this.panelWidth}
+          data-mode=${this.presentation}
           style="--war-select-offset: ${this.panelOffset}px"
           ?hidden=${!this.shown}
         >
+          <slot name="header"></slot>
           ${
-            this.searchable
+            this.searching
               ? html`<input
                   part="search"
                   type="text"
                   role="combobox"
                   autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  inputmode="search"
+                  enterkeyhint=${this.creatable ? 'enter' : 'done'}
+                  dir="auto"
                   aria-autocomplete="list"
                   aria-expanded="true"
                   aria-controls="${this.uid}-listbox"
@@ -1186,19 +1961,39 @@ export class WarSelect extends WarElement {
                   @compositionstart=${() => (this.composing = true)}
                   @compositionend=${(event: Event) => {
                     this.composing = false;
-                    this.setQuery((event.target as HTMLInputElement).value);
+                    this.onType((event.target as HTMLInputElement).value);
+                  }}
+                  @paste=${(event: ClipboardEvent) => {
+                    const text = event.clipboardData?.getData('text') ?? '';
+                    if (
+                      !this.creatable ||
+                      tokens(text, this.tokenSeparators).length < 2
+                    )
+                      return;
+                    event.preventDefault();
+                    this.onType(this.typedQuery + text, true);
                   }}
                   @input=${(event: Event) => {
                     if (!this.composing)
-                      this.setQuery((event.target as HTMLInputElement).value);
+                      this.onType((event.target as HTMLInputElement).value);
                   }}
                 />`
+              : nothing
+          }
+          ${this.renderSelectAll()}
+          ${
+            this.notice
+              ? html`<div part="notice">${this.notice}</div>`
               : nothing
           }
           ${
             status
               ? html`<div part="message">
-                  ${status}
+                  ${
+                    !busy && !this.loadFailed && this.renderEmpty
+                      ? this.renderEmpty(this.typedQuery)
+                      : status
+                  }
                   ${
                     this.loadFailed && !busy
                       ? html`<button
@@ -1220,10 +2015,28 @@ export class WarSelect extends WarElement {
             id="${this.uid}-listbox"
             aria-label=${name || nothing}
             aria-busy=${busy ? 'true' : nothing}
+            aria-multiselectable=${this.multiple ? 'true' : nothing}
             ?hidden=${!this.shown}
+            @scroll=${(event: Event) => {
+              if (this.virtualised)
+                this.scrolled = (event.target as HTMLElement).scrollTop;
+            }}
           >
             ${this.renderList()}
           </div>
+          <slot name="footer"></slot>
+          ${
+            this.multiple && this.confirmSelection
+              ? html`<div part="footer">
+                  <button type="button" @click=${() => this.cancel()}>
+                    ${this.text('cancel')}
+                  </button>
+                  <button type="button" @click=${() => this.done()}>
+                    ${this.text('done')}
+                  </button>
+                </div>`
+              : nothing
+          }
         </div>
       </div>
       <div part="hint" id="${this.uid}-hint" ?hidden=${!this.hint}>
