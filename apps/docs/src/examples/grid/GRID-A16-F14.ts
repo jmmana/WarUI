@@ -2,7 +2,7 @@ import type { Example } from '../../lib/examples.js';
 import { mountGroupingDemo } from './_demo/grouping-demo.js';
 
 const source =
-  "import { mountGroupingDemo } from './_demo/grouping-demo.js';\n\n    mountGroupingDemo(target, {\n      renderGroup(host, row, columnId, kit) {\n        if (columnId !== '__group' || row.kind !== 'group') return false;\n        const total = Number(kit.getGrandTotal().revenue);\n        const toggle = document.createElement('button');\n        toggle.type = 'button';\n        toggle.tabIndex = -1;\n        toggle.className = 'wgd-toggle';\n        toggle.textContent = row.expanded ? '\u25be' : '\u25b8';\n        toggle.setAttribute('aria-label', `${row.expanded ? 'Collapse' : 'Expand'} ${row.label}`);\n        toggle.addEventListener('click', (event) => {\n          event.stopPropagation();\n          kit.toggle(row.path);\n        });\n        const wrap = document.createElement('span');\n        wrap.style.paddingInlineStart = `${row.level * 16}px`;\n        if (row.level === 0) {\n          const share = Math.round((Number(row.aggregates.revenue) / total) * 100);\n          const bar = document.createElement('progress');\n          bar.max = 100;\n          bar.value = share;\n          bar.style.width = '60px';\n          bar.setAttribute('aria-label', `${row.label} share ${share}%`);\n          wrap.append(toggle, ` ${row.label} `, bar, ` ${share}%`);\n        } else wrap.append(toggle, ` ${row.label} \u00b7 ${row.count} sales`);\n        host.append(wrap);\n        return true;\n      },\n    });";
+  "import { mountGroupingDemo } from './_demo/grouping-demo.js';\n\n    mountGroupingDemo(target, {\n      renderGroup(host, row, columnId, kit) {\n        if (columnId !== '__group' || row.kind !== 'group') return false;\n        const total = Number(kit.getGrandTotal().revenue);\n        const toggle = document.createElement('button');\n        toggle.type = 'button';\n        toggle.tabIndex = -1;\n        toggle.className = 'wg-toggle';\n        toggle.textContent = row.expanded ? '\u25be' : '\u25b8';\n        toggle.setAttribute('aria-label', `${row.expanded ? 'Collapse' : 'Expand'} ${row.label}`);\n        toggle.addEventListener('click', (event) => {\n          event.stopPropagation();\n          kit.toggle(row.path);\n        });\n        const wrap = document.createElement('span');\n        wrap.style.paddingInlineStart = `${row.level * 16}px`;\n        if (row.level === 0) {\n          const share = Math.round((Number(row.aggregates.revenue) / total) * 100);\n          const bar = document.createElement('progress');\n          bar.max = 100;\n          bar.value = share;\n          bar.style.width = '60px';\n          bar.setAttribute('aria-label', `${row.label} share ${share}%`);\n          wrap.append(toggle, ` ${row.label} `, bar, ` ${share}%`);\n        } else wrap.append(toggle, ` ${row.label} \u00b7 ${row.count} sales`);\n        host.append(wrap);\n        return true;\n      },\n    });";
 
 export default {
   featureId: 'GRID-A16-F14',
@@ -45,7 +45,7 @@ export default {
         const toggle = document.createElement('button');
         toggle.type = 'button';
         toggle.tabIndex = -1;
-        toggle.className = 'wgd-toggle';
+        toggle.className = 'wg-toggle';
         toggle.textContent = row.expanded ? '▾' : '▸';
         toggle.setAttribute(
           'aria-label',

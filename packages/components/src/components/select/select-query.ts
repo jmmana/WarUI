@@ -22,7 +22,8 @@ export abstract class SelectQuery extends SelectOrder {
       this.pending = false;
       this.loadFailed = false;
       this.loaded = options;
-      this.emit('load', { query, count: options.length });
+      // A late answer to a removed select is kept but not announced.
+      if (this.isConnected) this.emit('load', { query, count: options.length });
       void this.updateComplete.then(() => this.resetActive(true));
     },
     fail: (query, error) => {
@@ -30,7 +31,7 @@ export abstract class SelectQuery extends SelectOrder {
       this.loadFailed = true;
       this.loaded = [];
       this.announcement = this.text('loadError');
-      this.emit('load-error', { query, error });
+      if (this.isConnected) this.emit('load-error', { query, error });
     },
   });
 
