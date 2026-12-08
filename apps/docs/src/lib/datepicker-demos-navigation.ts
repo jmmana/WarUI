@@ -75,6 +75,8 @@ export const navigationDemos: Record<string, Feature> = {
       'Narrow the container below 600px and the panels stack; or force a vertical layout.',
     props: months({ responsiveBreakpoint: 600 }),
     setup: (h) => {
+      // The container is measured, so it must not shrink to fit the picker.
+      h.el.parentElement!.style.width = '100%';
       h.button('Narrow container', () => {
         const box = h.el.parentElement!;
         box.style.maxWidth = box.style.maxWidth ? '' : '360px';

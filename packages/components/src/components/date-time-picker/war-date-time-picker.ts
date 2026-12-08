@@ -1141,7 +1141,7 @@ export class WarDateTimePicker extends WarElement {
   /** Month panels (1 to 4); the arrows then move all of them together. */
   declare numberOfMonths: number | undefined;
   declare panelOrientation: 'horizontal' | 'vertical' | 'auto' | undefined;
-  /** In `auto` orientation, panels stack when the container is narrower (px). */
+  /** In `auto` orientation, panels stack when the parent element is narrower (px). */
   declare responsiveBreakpoint: number | undefined;
   declare panelGap: number | undefined;
   /** Months moved by the arrows (default 1). */
