@@ -64,15 +64,25 @@ export function renderBlazor(element: ElementModel): {
   const valueModel = model?.property === 'value';
   const hasForm = formAssociated || valueModel;
   const bound = model ? pascal(model.property) : '';
+  // A numeric two-way value (`number | null`) binds as `double?`.
+  const numericModel =
+    valueModel &&
+    element.properties.some(
+      (p) => p.name === 'value' && /\bnumber\b/.test(p.type),
+    );
+  const valueType = numericModel ? 'double?' : 'string?';
   const properties = element.properties.map((property) => ({
     ...property,
     parameter: pascal(property.name),
     // The grid's optional numbers stay typed; other wrappers keep their shipped types.
-    type: cs(
-      name === 'WarGrid'
-        ? property.type.replace(/\s*\|\s*undefined$/, '')
-        : property.type,
-    ),
+    type:
+      numericModel && ['value', 'defaultValue'].includes(property.name)
+        ? 'double'
+        : cs(
+            name === 'WarGrid'
+              ? property.type.replace(/\s*\|\s*undefined$/, '')
+              : property.type,
+          ),
   }));
   const events = element.events.map((event) => ({
     ...event,
@@ -158,7 +168,7 @@ ${formMarkup}`;
     [JSInvokable]
     public async Task ReceiveModel${bound}(JsonElement detail)
     {
-        ${bound} = ${valueModel ? 'detail.GetString()' : 'detail.GetProperty("open").GetBoolean()'};
+        ${bound} = ${numericModel ? 'detail.ValueKind == JsonValueKind.Number ? detail.GetDouble() : null' : valueModel ? 'detail.GetString()' : 'detail.GetProperty("open").GetBoolean()'};
         await ${bound}Changed.InvokeAsync(${valueModel ? bound : `${bound}.Value`});${notify}
     }
 ${valueModel ? '' : '\n    partial void OnOpenReported(JsonElement detail);\n'}`
@@ -187,8 +197,8 @@ ${events.map(({ callback, type }) => `    [Parameter] public EventCallback<${typ
 ${slots.map(({ parameter }) => `    [Parameter] public RenderFragment? ${parameter} { get; set; }`).join('\n')}
 ${model && !valueModel ? `    [Parameter] public EventCallback<bool> ${bound}Changed { get; set; }\n` : ''}${
     hasForm
-      ? `    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
-    [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
+      ? `    [Parameter] public EventCallback<${valueType}> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<${valueType}>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 `
       : ''
