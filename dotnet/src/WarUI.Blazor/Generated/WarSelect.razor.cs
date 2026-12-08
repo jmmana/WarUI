@@ -8,6 +8,7 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarSelectBeforeCreateDetail([property: JsonPropertyName("text")] string Text);
 public sealed record WarSelectSearchDetail([property: JsonPropertyName("query")] string Query);
 public sealed record WarSelectLoadDetail([property: JsonPropertyName("query")] string Query, [property: JsonPropertyName("count")] double Count);
 
@@ -78,6 +79,48 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public string? LabelPosition { get; set; }
     [Parameter] public bool? FullWidth { get; set; }
     [Parameter] public bool? StickyGroups { get; set; }
+    [Parameter] public bool? Multiple { get; set; }
+    [Parameter] public double? MaxSelected { get; set; }
+    [Parameter] public double? MinSelected { get; set; }
+    [Parameter] public bool? SelectAll { get; set; }
+    [Parameter] public bool? GroupSelect { get; set; }
+    [Parameter] public string? SelectionBehavior { get; set; }
+    [Parameter] public JsonElement? OptionLocked { get; set; }
+    [Parameter] public double? MaxTags { get; set; }
+    [Parameter] public string? TagDisplay { get; set; }
+    [Parameter] public double? SummaryThreshold { get; set; }
+    [Parameter] public string? TagOrder { get; set; }
+    [Parameter] public JsonElement? TagLabel { get; set; }
+    [Parameter] public JsonElement? RenderTag { get; set; }
+    [Parameter] public bool? ConfirmSelection { get; set; }
+    [Parameter] public bool? Creatable { get; set; }
+    [Parameter] public bool? FreeText { get; set; }
+    [Parameter] public bool? CreateOnBlur { get; set; }
+    [Parameter] public string? TokenSeparators { get; set; }
+    [Parameter] public JsonElement? CanCreate { get; set; }
+    [Parameter] public JsonElement? CreateOption { get; set; }
+    [Parameter] public JsonElement? NormalizeCreated { get; set; }
+    [Parameter] public JsonElement? ValidateCreated { get; set; }
+    [Parameter] public double? MinCreateLength { get; set; }
+    [Parameter] public double? MaxCreateLength { get; set; }
+    [Parameter] public bool? Virtual { get; set; }
+    [Parameter] public double? VirtualThreshold { get; set; }
+    [Parameter] public double? RowHeight { get; set; }
+    [Parameter] public double? Overscan { get; set; }
+    [Parameter] public JsonElement? OptionDescription { get; set; }
+    [Parameter] public JsonElement? OptionIcon { get; set; }
+    [Parameter] public JsonElement? OptionBadge { get; set; }
+    [Parameter] public bool? CheckIndicator { get; set; }
+    [Parameter] public JsonElement? RenderGroup { get; set; }
+    [Parameter] public JsonElement? RenderEmpty { get; set; }
+    [Parameter] public string? Sort { get; set; }
+    [Parameter] public JsonElement? Collation { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? MobileMode { get; set; }
+    [Parameter] public double? MobileBreakpoint { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeRemove { get; set; }
+    [Parameter] public EventCallback<WarSelectBeforeCreateDetail> OnBeforeCreate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCreate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
@@ -89,6 +132,8 @@ public partial class WarSelect : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnLoadError { get; set; }
     [Parameter] public RenderFragment? PrefixContent { get; set; }
     [Parameter] public RenderFragment? SuffixContent { get; set; }
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public RenderFragment? FooterContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -135,6 +180,32 @@ public partial class WarSelect : IAsyncDisposable
         ["label-position"] = LabelPosition,
         ["full-width"] = FullWidth,
         ["sticky-groups"] = StickyGroups,
+        ["multiple"] = Multiple,
+        ["max-selected"] = MaxSelected,
+        ["min-selected"] = MinSelected,
+        ["select-all"] = SelectAll,
+        ["group-select"] = GroupSelect,
+        ["selection-behavior"] = SelectionBehavior,
+        ["max-tags"] = MaxTags,
+        ["tag-display"] = TagDisplay,
+        ["summary-threshold"] = SummaryThreshold,
+        ["tag-order"] = TagOrder,
+        ["confirm-selection"] = ConfirmSelection,
+        ["creatable"] = Creatable,
+        ["free-text"] = FreeText,
+        ["create-on-blur"] = CreateOnBlur,
+        ["token-separators"] = TokenSeparators,
+        ["min-create-length"] = MinCreateLength,
+        ["max-create-length"] = MaxCreateLength,
+        ["virtual"] = Virtual,
+        ["virtual-threshold"] = VirtualThreshold,
+        ["row-height"] = RowHeight,
+        ["overscan"] = Overscan,
+        ["check-indicator"] = CheckIndicator,
+        ["sort"] = Sort,
+        ["density"] = Density,
+        ["mobile-mode"] = MobileMode,
+        ["mobile-breakpoint"] = MobileBreakpoint,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -145,6 +216,9 @@ public partial class WarSelect : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-before-remove"] = nameof(ReceiveOnBeforeRemove),
+                ["war-before-create"] = nameof(ReceiveOnBeforeCreate),
+                ["war-create"] = nameof(ReceiveOnCreate),
                 ["war-change"] = nameof(ReceiveOnChange),
                 ["war-before-change"] = nameof(ReceiveOnBeforeChange),
                 ["war-before-open"] = nameof(ReceiveOnBeforeOpen),
@@ -219,7 +293,64 @@ public partial class WarSelect : IAsyncDisposable
             ["labelPosition"] = LabelPosition,
             ["fullWidth"] = FullWidth,
             ["stickyGroups"] = StickyGroups,
+            ["multiple"] = Multiple,
+            ["maxSelected"] = MaxSelected,
+            ["minSelected"] = MinSelected,
+            ["selectAll"] = SelectAll,
+            ["groupSelect"] = GroupSelect,
+            ["selectionBehavior"] = SelectionBehavior,
+            ["optionLocked"] = OptionLocked,
+            ["maxTags"] = MaxTags,
+            ["tagDisplay"] = TagDisplay,
+            ["summaryThreshold"] = SummaryThreshold,
+            ["tagOrder"] = TagOrder,
+            ["tagLabel"] = TagLabel,
+            ["renderTag"] = RenderTag,
+            ["confirmSelection"] = ConfirmSelection,
+            ["creatable"] = Creatable,
+            ["freeText"] = FreeText,
+            ["createOnBlur"] = CreateOnBlur,
+            ["tokenSeparators"] = TokenSeparators,
+            ["canCreate"] = CanCreate,
+            ["createOption"] = CreateOption,
+            ["normalizeCreated"] = NormalizeCreated,
+            ["validateCreated"] = ValidateCreated,
+            ["minCreateLength"] = MinCreateLength,
+            ["maxCreateLength"] = MaxCreateLength,
+            ["virtual"] = Virtual,
+            ["virtualThreshold"] = VirtualThreshold,
+            ["rowHeight"] = RowHeight,
+            ["overscan"] = Overscan,
+            ["optionDescription"] = OptionDescription,
+            ["optionIcon"] = OptionIcon,
+            ["optionBadge"] = OptionBadge,
+            ["checkIndicator"] = CheckIndicator,
+            ["renderGroup"] = RenderGroup,
+            ["renderEmpty"] = RenderEmpty,
+            ["sort"] = Sort,
+            ["collation"] = Collation,
+            ["density"] = Density,
+            ["mobileMode"] = MobileMode,
+            ["mobileBreakpoint"] = MobileBreakpoint,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeRemove(JsonElement detail)
+    {
+        await OnBeforeRemove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeCreate(WarSelectBeforeCreateDetail detail)
+    {
+        await OnBeforeCreate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCreate(JsonElement detail)
+    {
+        await OnCreate.InvokeAsync(detail);
     }
 
     [JSInvokable]

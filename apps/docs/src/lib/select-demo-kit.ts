@@ -49,6 +49,36 @@ export const food = [
 
 export const numbered = Array.from({ length: 60 }, (_, i) => `Item ${i + 1}`);
 
+export const multi: Attribute = ['multiple', true];
+
+export const plain = ['Basil', 'Garlic', 'Mint', 'Oregano', 'Thyme'];
+
+export const people = [
+  {
+    value: 'ada',
+    label: 'Ada',
+    icon: '★',
+    description: 'Engineering',
+    badge: 3,
+  },
+  {
+    value: 'grace',
+    label: 'Grace',
+    icon: '●',
+    description: 'Compilers',
+    badge: 7,
+  },
+  {
+    value: 'alan',
+    label: 'Alan',
+    icon: '◆',
+    description: 'On leave',
+    disabled: true,
+  },
+];
+
+export const many = Array.from({ length: 10000 }, (_, i) => `Row ${i + 1}`);
+
 /** Resolves after `ms`, rejecting when the request is cancelled. */
 export function later<T>(value: T, ms = 600, signal?: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -135,8 +165,8 @@ export function selectDemo(
         element.setAttribute('name', 'choice');
         form.addEventListener('submit', (event) => {
           event.preventDefault();
-          const value = new FormData(form).get('choice');
-          result.textContent = `choice=${typeof value === 'string' ? value : ''}`;
+          const values = new FormData(form).getAll('choice');
+          result.textContent = `choice=${values.filter((v) => typeof v === 'string').join(',')}`;
         });
         form.addEventListener('reset', () => {
           result.textContent = '';

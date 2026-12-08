@@ -16,7 +16,7 @@ import type {
   WarSelectCloseDetail,
   WarSelectFilter,
   WarSelectLoader,
-  WarSelectMessages,
+  WarSelectMessageOverrides,
   WarSelectOptionState,
   WarSelectValidator,
 } from '@warlockcode/warui';
@@ -79,12 +79,55 @@ type NativeElement = HTMLElement & {
   pageSize?: number;
   validators?: readonly WarSelectValidator[];
   validateOn?: 'submit' | 'blur' | 'change' | 'always';
-  messages?: Partial<WarSelectMessages>;
+  messages?: WarSelectMessageOverrides;
   variant?: 'outlined' | 'filled' | 'borderless';
   status?: 'default' | 'warning' | 'success';
   labelPosition?: 'top' | 'inline';
   fullWidth?: boolean;
   stickyGroups?: boolean;
+  multiple?: boolean;
+  maxSelected?: number;
+  minSelected?: number;
+  selectAll?: boolean;
+  groupSelect?: boolean;
+  selectionBehavior?: 'toggle' | 'replace';
+  optionLocked?: string | ((option: unknown, index: number) => unknown);
+  maxTags?: number;
+  tagDisplay?: 'chips' | 'summary';
+  summaryThreshold?: number;
+  tagOrder?: 'selection' | 'list';
+  tagLabel?: ((option: unknown, label: string) => string) | undefined;
+  renderTag?: ((option: unknown, label: string) => unknown) | undefined;
+  confirmSelection?: boolean;
+  creatable?: boolean;
+  freeText?: boolean;
+  createOnBlur?: boolean;
+  tokenSeparators?: string;
+  canCreate?: ((text: string) => boolean) | undefined;
+  createOption?: ((text: string) => unknown) | undefined;
+  normalizeCreated?: ((text: string) => string) | undefined;
+  validateCreated?:
+    | ((
+        text: string,
+      ) => string | null | undefined | PromiseLike<string | null | undefined>)
+    | undefined;
+  minCreateLength?: number;
+  maxCreateLength?: number;
+  virtual?: boolean;
+  virtualThreshold?: number;
+  rowHeight?: number;
+  overscan?: number;
+  optionDescription?: string | ((option: unknown, index: number) => unknown);
+  optionIcon?: string | ((option: unknown, index: number) => unknown);
+  optionBadge?: string | ((option: unknown, index: number) => unknown);
+  checkIndicator?: boolean;
+  renderGroup?: ((group: string, count: number) => unknown) | undefined;
+  renderEmpty?: ((query: string) => unknown) | undefined;
+  sort?: 'none' | 'asc' | 'desc';
+  collation?: Intl.CollatorOptions | undefined;
+  density?: 'default' | 'compact' | 'comfortable';
+  mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
+  mobileBreakpoint?: number;
 };
 
 @Component({
@@ -101,6 +144,9 @@ type NativeElement = HTMLElement & {
   template: `
     <war-select
       #control
+      (war-before-remove)="handleonBeforeRemove($event)"
+      (war-before-create)="handleonBeforeCreate($event)"
+      (war-create)="handleonCreate($event)"
       (war-change)="handleonChange($event)"
       (war-before-change)="handleonBeforeChange($event)"
       (war-before-open)="handleonBeforeOpen($event)"
@@ -114,6 +160,8 @@ type NativeElement = HTMLElement & {
     >
       <ng-content select="[slot='prefix']"></ng-content>
       <ng-content select="[slot='suffix']"></ng-content>
+      <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='footer']"></ng-content>
     </war-select>
   `,
 })
@@ -193,12 +241,74 @@ export class WarSelect implements ControlValueAccessor {
   readonly pageSize = input<number>();
   readonly validators = input<readonly WarSelectValidator[]>();
   readonly validateOn = input<'submit' | 'blur' | 'change' | 'always'>();
-  readonly messages = input<Partial<WarSelectMessages>>();
+  readonly messages = input<WarSelectMessageOverrides>();
   readonly variant = input<'outlined' | 'filled' | 'borderless'>();
   readonly status = input<'default' | 'warning' | 'success'>();
   readonly labelPosition = input<'top' | 'inline'>();
   readonly fullWidth = input<boolean>();
   readonly stickyGroups = input<boolean>();
+  readonly multiple = input<boolean>();
+  readonly maxSelected = input<number>();
+  readonly minSelected = input<number>();
+  readonly selectAll = input<boolean>();
+  readonly groupSelect = input<boolean>();
+  readonly selectionBehavior = input<'toggle' | 'replace'>();
+  readonly optionLocked = input<
+    string | ((option: unknown, index: number) => unknown)
+  >();
+  readonly maxTags = input<number>();
+  readonly tagDisplay = input<'chips' | 'summary'>();
+  readonly summaryThreshold = input<number>();
+  readonly tagOrder = input<'selection' | 'list'>();
+  readonly tagLabel = input<
+    ((option: unknown, label: string) => string) | undefined
+  >();
+  readonly renderTag = input<
+    ((option: unknown, label: string) => unknown) | undefined
+  >();
+  readonly confirmSelection = input<boolean>();
+  readonly creatable = input<boolean>();
+  readonly freeText = input<boolean>();
+  readonly createOnBlur = input<boolean>();
+  readonly tokenSeparators = input<string>();
+  readonly canCreate = input<((text: string) => boolean) | undefined>();
+  readonly createOption = input<((text: string) => unknown) | undefined>();
+  readonly normalizeCreated = input<((text: string) => string) | undefined>();
+  readonly validateCreated = input<
+    | ((
+        text: string,
+      ) => string | null | undefined | PromiseLike<string | null | undefined>)
+    | undefined
+  >();
+  readonly minCreateLength = input<number>();
+  readonly maxCreateLength = input<number>();
+  readonly virtual = input<boolean>();
+  readonly virtualThreshold = input<number>();
+  readonly rowHeight = input<number>();
+  readonly overscan = input<number>();
+  readonly optionDescription = input<
+    string | ((option: unknown, index: number) => unknown)
+  >();
+  readonly optionIcon = input<
+    string | ((option: unknown, index: number) => unknown)
+  >();
+  readonly optionBadge = input<
+    string | ((option: unknown, index: number) => unknown)
+  >();
+  readonly checkIndicator = input<boolean>();
+  readonly renderGroup = input<
+    ((group: string, count: number) => unknown) | undefined
+  >();
+  readonly renderEmpty = input<((query: string) => unknown) | undefined>();
+  readonly sort = input<'none' | 'asc' | 'desc'>();
+  readonly collation = input<Intl.CollatorOptions | undefined>();
+  readonly density = input<'default' | 'compact' | 'comfortable'>();
+  readonly mobileMode = input<'dropdown' | 'sheet' | 'fullscreen'>();
+  readonly mobileBreakpoint = input<number>();
+  readonly beforeRemove =
+    output<CustomEvent<{ value: unknown; option: unknown }>>();
+  readonly beforeCreate = output<CustomEvent<{ text: string }>>();
+  readonly create = output<CustomEvent<{ value: unknown; option: unknown }>>();
   readonly change = output<CustomEvent<WarSelectChangeDetail>>();
   readonly beforeChange = output<CustomEvent<WarSelectChangeDetail>>();
   readonly beforeOpen = output<CustomEvent<void>>();
@@ -335,6 +445,95 @@ export class WarSelect implements ControlValueAccessor {
       if (fullWidth !== undefined) control.fullWidth = fullWidth;
       const stickyGroups = this.stickyGroups();
       if (stickyGroups !== undefined) control.stickyGroups = stickyGroups;
+      const multiple = this.multiple();
+      if (multiple !== undefined) control.multiple = multiple;
+      const maxSelected = this.maxSelected();
+      if (maxSelected !== undefined) control.maxSelected = maxSelected;
+      const minSelected = this.minSelected();
+      if (minSelected !== undefined) control.minSelected = minSelected;
+      const selectAll = this.selectAll();
+      if (selectAll !== undefined) control.selectAll = selectAll;
+      const groupSelect = this.groupSelect();
+      if (groupSelect !== undefined) control.groupSelect = groupSelect;
+      const selectionBehavior = this.selectionBehavior();
+      if (selectionBehavior !== undefined)
+        control.selectionBehavior = selectionBehavior;
+      const optionLocked = this.optionLocked();
+      if (optionLocked !== undefined) control.optionLocked = optionLocked;
+      const maxTags = this.maxTags();
+      if (maxTags !== undefined) control.maxTags = maxTags;
+      const tagDisplay = this.tagDisplay();
+      if (tagDisplay !== undefined) control.tagDisplay = tagDisplay;
+      const summaryThreshold = this.summaryThreshold();
+      if (summaryThreshold !== undefined)
+        control.summaryThreshold = summaryThreshold;
+      const tagOrder = this.tagOrder();
+      if (tagOrder !== undefined) control.tagOrder = tagOrder;
+      const tagLabel = this.tagLabel();
+      if (tagLabel !== undefined) control.tagLabel = tagLabel;
+      const renderTag = this.renderTag();
+      if (renderTag !== undefined) control.renderTag = renderTag;
+      const confirmSelection = this.confirmSelection();
+      if (confirmSelection !== undefined)
+        control.confirmSelection = confirmSelection;
+      const creatable = this.creatable();
+      if (creatable !== undefined) control.creatable = creatable;
+      const freeText = this.freeText();
+      if (freeText !== undefined) control.freeText = freeText;
+      const createOnBlur = this.createOnBlur();
+      if (createOnBlur !== undefined) control.createOnBlur = createOnBlur;
+      const tokenSeparators = this.tokenSeparators();
+      if (tokenSeparators !== undefined)
+        control.tokenSeparators = tokenSeparators;
+      const canCreate = this.canCreate();
+      if (canCreate !== undefined) control.canCreate = canCreate;
+      const createOption = this.createOption();
+      if (createOption !== undefined) control.createOption = createOption;
+      const normalizeCreated = this.normalizeCreated();
+      if (normalizeCreated !== undefined)
+        control.normalizeCreated = normalizeCreated;
+      const validateCreated = this.validateCreated();
+      if (validateCreated !== undefined)
+        control.validateCreated = validateCreated;
+      const minCreateLength = this.minCreateLength();
+      if (minCreateLength !== undefined)
+        control.minCreateLength = minCreateLength;
+      const maxCreateLength = this.maxCreateLength();
+      if (maxCreateLength !== undefined)
+        control.maxCreateLength = maxCreateLength;
+      const virtual = this.virtual();
+      if (virtual !== undefined) control.virtual = virtual;
+      const virtualThreshold = this.virtualThreshold();
+      if (virtualThreshold !== undefined)
+        control.virtualThreshold = virtualThreshold;
+      const rowHeight = this.rowHeight();
+      if (rowHeight !== undefined) control.rowHeight = rowHeight;
+      const overscan = this.overscan();
+      if (overscan !== undefined) control.overscan = overscan;
+      const optionDescription = this.optionDescription();
+      if (optionDescription !== undefined)
+        control.optionDescription = optionDescription;
+      const optionIcon = this.optionIcon();
+      if (optionIcon !== undefined) control.optionIcon = optionIcon;
+      const optionBadge = this.optionBadge();
+      if (optionBadge !== undefined) control.optionBadge = optionBadge;
+      const checkIndicator = this.checkIndicator();
+      if (checkIndicator !== undefined) control.checkIndicator = checkIndicator;
+      const renderGroup = this.renderGroup();
+      if (renderGroup !== undefined) control.renderGroup = renderGroup;
+      const renderEmpty = this.renderEmpty();
+      if (renderEmpty !== undefined) control.renderEmpty = renderEmpty;
+      const sort = this.sort();
+      if (sort !== undefined) control.sort = sort;
+      const collation = this.collation();
+      if (collation !== undefined) control.collation = collation;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const mobileMode = this.mobileMode();
+      if (mobileMode !== undefined) control.mobileMode = mobileMode;
+      const mobileBreakpoint = this.mobileBreakpoint();
+      if (mobileBreakpoint !== undefined)
+        control.mobileBreakpoint = mobileBreakpoint;
     });
   }
 
@@ -358,6 +557,30 @@ export class WarSelect implements ControlValueAccessor {
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
   }
+  protected handleonBeforeRemove(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      option: unknown;
+    }>;
+
+    this.beforeRemove.emit(customEvent);
+  }
+
+  protected handleonBeforeCreate(event: Event): void {
+    const customEvent = event as CustomEvent<{ text: string }>;
+
+    this.beforeCreate.emit(customEvent);
+  }
+
+  protected handleonCreate(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      option: unknown;
+    }>;
+
+    this.create.emit(customEvent);
+  }
+
   protected handleonChange(event: Event): void {
     const customEvent = event as CustomEvent<WarSelectChangeDetail>;
     const value = this.control()?.nativeElement.value;

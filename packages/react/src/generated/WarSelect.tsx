@@ -6,7 +6,7 @@ import type {
   WarSelectCloseDetail,
   WarSelectFilter,
   WarSelectLoader,
-  WarSelectMessages,
+  WarSelectMessageOverrides,
   WarSelectOptionState,
   WarSelectValidator,
 } from '@warlockcode/warui';
@@ -76,12 +76,55 @@ type NativeElement = HTMLElement & {
   pageSize?: number;
   validators?: readonly WarSelectValidator[];
   validateOn?: 'submit' | 'blur' | 'change' | 'always';
-  messages?: Partial<WarSelectMessages>;
+  messages?: WarSelectMessageOverrides;
   variant?: 'outlined' | 'filled' | 'borderless';
   status?: 'default' | 'warning' | 'success';
   labelPosition?: 'top' | 'inline';
   fullWidth?: boolean;
   stickyGroups?: boolean;
+  multiple?: boolean;
+  maxSelected?: number;
+  minSelected?: number;
+  selectAll?: boolean;
+  groupSelect?: boolean;
+  selectionBehavior?: 'toggle' | 'replace';
+  optionLocked?: string | ((option: unknown, index: number) => unknown);
+  maxTags?: number;
+  tagDisplay?: 'chips' | 'summary';
+  summaryThreshold?: number;
+  tagOrder?: 'selection' | 'list';
+  tagLabel?: ((option: unknown, label: string) => string) | undefined;
+  renderTag?: ((option: unknown, label: string) => unknown) | undefined;
+  confirmSelection?: boolean;
+  creatable?: boolean;
+  freeText?: boolean;
+  createOnBlur?: boolean;
+  tokenSeparators?: string;
+  canCreate?: ((text: string) => boolean) | undefined;
+  createOption?: ((text: string) => unknown) | undefined;
+  normalizeCreated?: ((text: string) => string) | undefined;
+  validateCreated?:
+    | ((
+        text: string,
+      ) => string | null | undefined | PromiseLike<string | null | undefined>)
+    | undefined;
+  minCreateLength?: number;
+  maxCreateLength?: number;
+  virtual?: boolean;
+  virtualThreshold?: number;
+  rowHeight?: number;
+  overscan?: number;
+  optionDescription?: string | ((option: unknown, index: number) => unknown);
+  optionIcon?: string | ((option: unknown, index: number) => unknown);
+  optionBadge?: string | ((option: unknown, index: number) => unknown);
+  checkIndicator?: boolean;
+  renderGroup?: ((group: string, count: number) => unknown) | undefined;
+  renderEmpty?: ((query: string) => unknown) | undefined;
+  sort?: 'none' | 'asc' | 'desc';
+  collation?: Intl.CollatorOptions | undefined;
+  density?: 'default' | 'compact' | 'comfortable';
+  mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
+  mobileBreakpoint?: number;
 };
 
 export interface WarSelectProps extends Omit<
@@ -145,6 +188,48 @@ export interface WarSelectProps extends Omit<
   | 'labelPosition'
   | 'fullWidth'
   | 'stickyGroups'
+  | 'multiple'
+  | 'maxSelected'
+  | 'minSelected'
+  | 'selectAll'
+  | 'groupSelect'
+  | 'selectionBehavior'
+  | 'optionLocked'
+  | 'maxTags'
+  | 'tagDisplay'
+  | 'summaryThreshold'
+  | 'tagOrder'
+  | 'tagLabel'
+  | 'renderTag'
+  | 'confirmSelection'
+  | 'creatable'
+  | 'freeText'
+  | 'createOnBlur'
+  | 'tokenSeparators'
+  | 'canCreate'
+  | 'createOption'
+  | 'normalizeCreated'
+  | 'validateCreated'
+  | 'minCreateLength'
+  | 'maxCreateLength'
+  | 'virtual'
+  | 'virtualThreshold'
+  | 'rowHeight'
+  | 'overscan'
+  | 'optionDescription'
+  | 'optionIcon'
+  | 'optionBadge'
+  | 'checkIndicator'
+  | 'renderGroup'
+  | 'renderEmpty'
+  | 'sort'
+  | 'collation'
+  | 'density'
+  | 'mobileMode'
+  | 'mobileBreakpoint'
+  | 'onBeforeRemove'
+  | 'onBeforeCreate'
+  | 'onCreate'
   | 'onChange'
   | 'onBeforeChange'
   | 'onBeforeOpen'
@@ -211,12 +296,60 @@ export interface WarSelectProps extends Omit<
   pageSize?: number;
   validators?: readonly WarSelectValidator[];
   validateOn?: 'submit' | 'blur' | 'change' | 'always';
-  messages?: Partial<WarSelectMessages>;
+  messages?: WarSelectMessageOverrides;
   variant?: 'outlined' | 'filled' | 'borderless';
   status?: 'default' | 'warning' | 'success';
   labelPosition?: 'top' | 'inline';
   fullWidth?: boolean;
   stickyGroups?: boolean;
+  multiple?: boolean;
+  maxSelected?: number;
+  minSelected?: number;
+  selectAll?: boolean;
+  groupSelect?: boolean;
+  selectionBehavior?: 'toggle' | 'replace';
+  optionLocked?: string | ((option: unknown, index: number) => unknown);
+  maxTags?: number;
+  tagDisplay?: 'chips' | 'summary';
+  summaryThreshold?: number;
+  tagOrder?: 'selection' | 'list';
+  tagLabel?: ((option: unknown, label: string) => string) | undefined;
+  renderTag?: ((option: unknown, label: string) => unknown) | undefined;
+  confirmSelection?: boolean;
+  creatable?: boolean;
+  freeText?: boolean;
+  createOnBlur?: boolean;
+  tokenSeparators?: string;
+  canCreate?: ((text: string) => boolean) | undefined;
+  createOption?: ((text: string) => unknown) | undefined;
+  normalizeCreated?: ((text: string) => string) | undefined;
+  validateCreated?:
+    | ((
+        text: string,
+      ) => string | null | undefined | PromiseLike<string | null | undefined>)
+    | undefined;
+  minCreateLength?: number;
+  maxCreateLength?: number;
+  virtual?: boolean;
+  virtualThreshold?: number;
+  rowHeight?: number;
+  overscan?: number;
+  optionDescription?: string | ((option: unknown, index: number) => unknown);
+  optionIcon?: string | ((option: unknown, index: number) => unknown);
+  optionBadge?: string | ((option: unknown, index: number) => unknown);
+  checkIndicator?: boolean;
+  renderGroup?: ((group: string, count: number) => unknown) | undefined;
+  renderEmpty?: ((query: string) => unknown) | undefined;
+  sort?: 'none' | 'asc' | 'desc';
+  collation?: Intl.CollatorOptions | undefined;
+  density?: 'default' | 'compact' | 'comfortable';
+  mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
+  mobileBreakpoint?: number;
+  onBeforeRemove?: (
+    event: CustomEvent<{ value: unknown; option: unknown }>,
+  ) => void;
+  onBeforeCreate?: (event: CustomEvent<{ text: string }>) => void;
+  onCreate?: (event: CustomEvent<{ value: unknown; option: unknown }>) => void;
   onChange?: (event: CustomEvent<WarSelectChangeDetail>) => void;
   onBeforeChange?: (event: CustomEvent<WarSelectChangeDetail>) => void;
   onBeforeOpen?: (event: CustomEvent<void>) => void;
@@ -290,6 +423,48 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       labelPosition,
       fullWidth,
       stickyGroups,
+      multiple,
+      maxSelected,
+      minSelected,
+      selectAll,
+      groupSelect,
+      selectionBehavior,
+      optionLocked,
+      maxTags,
+      tagDisplay,
+      summaryThreshold,
+      tagOrder,
+      tagLabel,
+      renderTag,
+      confirmSelection,
+      creatable,
+      freeText,
+      createOnBlur,
+      tokenSeparators,
+      canCreate,
+      createOption,
+      normalizeCreated,
+      validateCreated,
+      minCreateLength,
+      maxCreateLength,
+      virtual,
+      virtualThreshold,
+      rowHeight,
+      overscan,
+      optionDescription,
+      optionIcon,
+      optionBadge,
+      checkIndicator,
+      renderGroup,
+      renderEmpty,
+      sort,
+      collation,
+      density,
+      mobileMode,
+      mobileBreakpoint,
+      onBeforeRemove,
+      onBeforeCreate,
+      onCreate,
       onChange,
       onBeforeChange,
       onBeforeOpen,
@@ -369,6 +544,66 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (labelPosition !== undefined) node.labelPosition = labelPosition;
       if (fullWidth !== undefined) node.fullWidth = fullWidth;
       if (stickyGroups !== undefined) node.stickyGroups = stickyGroups;
+      if (multiple !== undefined) node.multiple = multiple;
+      if (maxSelected !== undefined) node.maxSelected = maxSelected;
+      if (minSelected !== undefined) node.minSelected = minSelected;
+      if (selectAll !== undefined) node.selectAll = selectAll;
+      if (groupSelect !== undefined) node.groupSelect = groupSelect;
+      if (selectionBehavior !== undefined)
+        node.selectionBehavior = selectionBehavior;
+      if (optionLocked !== undefined) node.optionLocked = optionLocked;
+      if (maxTags !== undefined) node.maxTags = maxTags;
+      if (tagDisplay !== undefined) node.tagDisplay = tagDisplay;
+      if (summaryThreshold !== undefined)
+        node.summaryThreshold = summaryThreshold;
+      if (tagOrder !== undefined) node.tagOrder = tagOrder;
+      if (tagLabel !== undefined) node.tagLabel = tagLabel;
+      if (renderTag !== undefined) node.renderTag = renderTag;
+      if (confirmSelection !== undefined)
+        node.confirmSelection = confirmSelection;
+      if (creatable !== undefined) node.creatable = creatable;
+      if (freeText !== undefined) node.freeText = freeText;
+      if (createOnBlur !== undefined) node.createOnBlur = createOnBlur;
+      if (tokenSeparators !== undefined) node.tokenSeparators = tokenSeparators;
+      if (canCreate !== undefined) node.canCreate = canCreate;
+      if (createOption !== undefined) node.createOption = createOption;
+      if (normalizeCreated !== undefined)
+        node.normalizeCreated = normalizeCreated;
+      if (validateCreated !== undefined) node.validateCreated = validateCreated;
+      if (minCreateLength !== undefined) node.minCreateLength = minCreateLength;
+      if (maxCreateLength !== undefined) node.maxCreateLength = maxCreateLength;
+      if (virtual !== undefined) node.virtual = virtual;
+      if (virtualThreshold !== undefined)
+        node.virtualThreshold = virtualThreshold;
+      if (rowHeight !== undefined) node.rowHeight = rowHeight;
+      if (overscan !== undefined) node.overscan = overscan;
+      if (optionDescription !== undefined)
+        node.optionDescription = optionDescription;
+      if (optionIcon !== undefined) node.optionIcon = optionIcon;
+      if (optionBadge !== undefined) node.optionBadge = optionBadge;
+      if (checkIndicator !== undefined) node.checkIndicator = checkIndicator;
+      if (renderGroup !== undefined) node.renderGroup = renderGroup;
+      if (renderEmpty !== undefined) node.renderEmpty = renderEmpty;
+      if (sort !== undefined) node.sort = sort;
+      if (collation !== undefined) node.collation = collation;
+      if (density !== undefined) node.density = density;
+      if (mobileMode !== undefined) node.mobileMode = mobileMode;
+      if (mobileBreakpoint !== undefined)
+        node.mobileBreakpoint = mobileBreakpoint;
+      const handleonBeforeRemove = (event: Event) => {
+        onBeforeRemove?.(
+          event as CustomEvent<{ value: unknown; option: unknown }>,
+        );
+      };
+      node.addEventListener('war-before-remove', handleonBeforeRemove);
+      const handleonBeforeCreate = (event: Event) => {
+        onBeforeCreate?.(event as CustomEvent<{ text: string }>);
+      };
+      node.addEventListener('war-before-create', handleonBeforeCreate);
+      const handleonCreate = (event: Event) => {
+        onCreate?.(event as CustomEvent<{ value: unknown; option: unknown }>);
+      };
+      node.addEventListener('war-create', handleonCreate);
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<WarSelectChangeDetail>);
         if (value !== undefined) node.value = value;
@@ -407,6 +642,9 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       };
       node.addEventListener('war-load-error', handleonLoadError);
       return () => {
+        node.removeEventListener('war-before-remove', handleonBeforeRemove);
+        node.removeEventListener('war-before-create', handleonBeforeCreate);
+        node.removeEventListener('war-create', handleonCreate);
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-before-change', handleonBeforeChange);
         node.removeEventListener('war-before-open', handleonBeforeOpen);

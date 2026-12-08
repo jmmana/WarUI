@@ -5,6 +5,7 @@ export {
   type WarSelectCloseDetail,
   type WarSelectFilter,
   type WarSelectLoader,
+  type WarSelectMessageOverrides,
   type WarSelectMessages,
   type WarSelectOptionState,
   type WarSelectValidator,

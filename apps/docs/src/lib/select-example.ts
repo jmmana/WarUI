@@ -34,10 +34,17 @@ export interface SelectDemo {
 
 /** One live war-select with a readout of the last `war-change`. */
 export function selectExample(demo: SelectDemo): Example {
+  // Later entries win, so a demo can rename the default label.
   const attributes: readonly Attribute[] = [
-    ['label', 'Fruit'],
-    ['placeholder', 'Pick a fruit'],
-    ...(demo.attributes ?? []),
+    ...new Map<string, Attribute>(
+      (
+        [
+          ['label', 'Fruit'],
+          ['placeholder', 'Pick a fruit'],
+          ...(demo.attributes ?? []),
+        ] as Attribute[]
+      ).map((entry) => [entry[0], entry]),
+    ).values(),
   ];
   return example(
     {

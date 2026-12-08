@@ -11,6 +11,14 @@
     {
         <span slot="suffix">@SuffixContent</span>
     }
+    @if (HeaderContent is not null)
+    {
+        <span slot="header">@HeaderContent</span>
+    }
+    @if (FooterContent is not null)
+    {
+        <span slot="footer">@FooterContent</span>
+    }
 </war-select>
 
 @if (ValueExpression is { } expression && EditContext is not null)
