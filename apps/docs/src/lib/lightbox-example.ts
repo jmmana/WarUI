@@ -85,7 +85,7 @@ export function warLightboxExample(
         const doc = target.ownerDocument;
         const stage = doc.createElement('div');
         stage.style.cssText =
-          'display:flex;flex-wrap:wrap;gap:.5rem;align-items:flex-start;min-block-size:12rem;padding:1rem;--war-lightbox-width:min(34rem,92vw);--war-lightbox-height:min(26rem,70vh)';
+          'display:flex;flex-wrap:wrap;gap:.5rem;align-items:flex-start;min-block-size:12rem;padding:1rem;--war-lightbox-width:min(28rem,92vw);--war-lightbox-height:min(21rem,55vh)';
         const output = doc.createElement('output');
         output.setAttribute('data-log', '');
         output.style.cssText =
