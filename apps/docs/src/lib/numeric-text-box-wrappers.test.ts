@@ -1,8 +1,12 @@
+// @vitest-environment node
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 
-const read = (path: string) => readFileSync(join(process.cwd(), path), 'utf8');
+// Resolve from this file: CI runs the docs project with apps/docs as cwd.
+const root = new URL('../../../../', import.meta.url);
+const read = (path: string) =>
+  readFileSync(fileURLToPath(new URL(path, root)), 'utf8');
 
 it('NUME-A10-F03 the Angular wrapper supports ngModel', () => {
   const source = read('packages/angular/src/generated/WarNumericTextBox.ts');
