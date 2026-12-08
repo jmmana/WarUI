@@ -70,6 +70,7 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public double? Baseline { get; set; }
     [Parameter] public JsonElement? BaselineLine { get; set; }
     [Parameter] public bool? StackTotals { get; set; }
+    [Parameter] public JsonElement? StackLabels { get; set; }
     [Parameter] public string? StackOrder { get; set; }
     [Parameter] public bool? CollapseEmptySlots { get; set; }
     [Parameter] public JsonElement? Hover { get; set; }
@@ -101,6 +102,10 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? DataLabels { get; set; }
     [Parameter] public JsonElement? Legend { get; set; }
     [Parameter] public JsonElement? TooltipOptions { get; set; }
+    [Parameter] public JsonElement? HiddenSeries { get; set; }
+    [Parameter] public JsonElement? Interaction { get; set; }
+    [Parameter] public string? LinkGroup { get; set; }
+    [Parameter] public JsonElement? HighlightedKeys { get; set; }
     [Parameter] public string? TooltipMode { get; set; }
     [Parameter] public JsonElement? TooltipFormatter { get; set; }
     [Parameter] public JsonElement? TooltipLabelFormatter { get; set; }
@@ -137,6 +142,13 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnCategoryFocus { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLabelLayout { get; set; }
     [Parameter] public EventCallback<JsonElement> OnGroupToggle { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLabelClick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLabelHover { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTooltipShow { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTooltipHide { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnHighlightChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLegendClick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCrossFilter { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataWarning { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnimationStart { get; set; }
@@ -182,6 +194,7 @@ public partial class WarBarChart : IAsyncDisposable
         ["locale"] = Locale,
         ["grid"] = Grid,
         ["show-values"] = ShowValues,
+        ["link-group"] = LinkGroup,
         ["tooltip-mode"] = TooltipMode,
         ["color-key"] = ColorKey,
         ["no-animation"] = NoAnimation,
@@ -214,6 +227,13 @@ public partial class WarBarChart : IAsyncDisposable
                 ["war-category-focus"] = nameof(ReceiveOnCategoryFocus),
                 ["war-label-layout"] = nameof(ReceiveOnLabelLayout),
                 ["war-group-toggle"] = nameof(ReceiveOnGroupToggle),
+                ["war-label-click"] = nameof(ReceiveOnLabelClick),
+                ["war-label-hover"] = nameof(ReceiveOnLabelHover),
+                ["war-tooltip-show"] = nameof(ReceiveOnTooltipShow),
+                ["war-tooltip-hide"] = nameof(ReceiveOnTooltipHide),
+                ["war-highlight-change"] = nameof(ReceiveOnHighlightChange),
+                ["war-legend-click"] = nameof(ReceiveOnLegendClick),
+                ["war-cross-filter"] = nameof(ReceiveOnCrossFilter),
                 ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-data-warning"] = nameof(ReceiveOnDataWarning),
                 ["war-animation-start"] = nameof(ReceiveOnAnimationStart),
@@ -287,6 +307,7 @@ public partial class WarBarChart : IAsyncDisposable
             ["baseline"] = Baseline,
             ["baselineLine"] = BaselineLine,
             ["stackTotals"] = StackTotals,
+            ["stackLabels"] = StackLabels,
             ["stackOrder"] = StackOrder,
             ["collapseEmptySlots"] = CollapseEmptySlots,
             ["hover"] = Hover,
@@ -318,6 +339,10 @@ public partial class WarBarChart : IAsyncDisposable
             ["dataLabels"] = DataLabels,
             ["legend"] = Legend,
             ["tooltipOptions"] = TooltipOptions,
+            ["hiddenSeries"] = HiddenSeries,
+            ["interaction"] = Interaction,
+            ["linkGroup"] = LinkGroup,
+            ["highlightedKeys"] = HighlightedKeys,
             ["tooltipMode"] = TooltipMode,
             ["tooltipFormatter"] = TooltipFormatter,
             ["tooltipLabelFormatter"] = TooltipLabelFormatter,
@@ -415,6 +440,48 @@ public partial class WarBarChart : IAsyncDisposable
     public async Task ReceiveOnGroupToggle(JsonElement detail)
     {
         await OnGroupToggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLabelClick(JsonElement detail)
+    {
+        await OnLabelClick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLabelHover(JsonElement detail)
+    {
+        await OnLabelHover.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTooltipShow(JsonElement detail)
+    {
+        await OnTooltipShow.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTooltipHide(JsonElement detail)
+    {
+        await OnTooltipHide.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnHighlightChange(JsonElement detail)
+    {
+        await OnHighlightChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLegendClick(JsonElement detail)
+    {
+        await OnLegendClick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCrossFilter(JsonElement detail)
+    {
+        await OnCrossFilter.InvokeAsync(detail);
     }
 
     [JSInvokable]

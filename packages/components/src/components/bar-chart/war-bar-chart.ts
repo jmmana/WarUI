@@ -10,9 +10,24 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { processData, rowTotal } from './bar-chart-data.js';
-import { renderLabels } from './bar-chart-labels.js';
+import {
+  layoutLabels,
+  paintContrast,
+  percentages,
+  renderLabels,
+  type LabelOptions,
+  type PlacedLabel,
+} from './bar-chart-labels.js';
 import { renderTooltipBody, type TooltipRow } from './bar-chart-tooltip.js';
-import { renderLegend } from './bar-chart-legend.js';
+import { renderLegend, responsiveLegend } from './bar-chart-legend.js';
+import {
+  constrainSelection,
+  fillTemplate,
+  joinLinks,
+  leaveLinks,
+  shareLink,
+  tooltipPosition,
+} from './bar-chart-interaction.js';
 import { palettes, renderPattern, ruleFor } from './bar-chart-encoding.js';
 import { barChartStyles } from './bar-chart-styles.js';
 import {
@@ -97,8 +112,11 @@ import type {
   WarBarChartBreakpoint,
   WarBarChartColorRule,
   WarBarChartHover,
+  WarBarChartInteraction,
+  WarBarChartLegendItem,
   WarBarChartCategoryAxis,
   WarBarChartDataLabels,
+  WarBarChartStackLabels,
   WarBarChartPadding,
   WarBarChartValueAxis,
   WarBarChartFilterRule,
@@ -163,6 +181,13 @@ const json = {
  * @fires war-category-focus - A category label took focus.
  * @fires war-label-layout - The overlap chain changed; detail has `strategy` and `hidden`.
  * @fires war-group-toggle - A parent level was folded or opened.
+ * @fires war-label-click - An interactive value label was clicked.
+ * @fires war-label-hover - The pointer entered an interactive value label.
+ * @fires war-tooltip-show - The tooltip opened or moved to another bar.
+ * @fires war-tooltip-hide - The tooltip closed.
+ * @fires war-highlight-change - Detail has `keys` and `source`.
+ * @fires war-legend-click - A legend entry was activated; cancel to keep visibility.
+ * @fires war-cross-filter - Detail has `field` and `values`, or is null when cleared.
  * @fires war-resize - The measured width changed; detail has `width`.
  * @cssprop --war-barchart-bar-fill - Fill of the first series.
  * @cssprop --war-barchart-bar-fill-negative - Fill of negative bars.
@@ -275,6 +300,7 @@ export class WarBarChart extends WarElement {
     baseline: { type: Number },
     baselineLine: { attribute: false },
     stackTotals: { type: Boolean, attribute: 'stack-totals' },
+    stackLabels: { attribute: false },
     stackOrder: { attribute: 'stack-order' },
     collapseEmptySlots: { type: Boolean, attribute: 'collapse-empty-slots' },
     categoryAxis: { attribute: false },
@@ -308,7 +334,11 @@ export class WarBarChart extends WarElement {
       },
     },
     tooltipOptions: { attribute: false },
-    hiddenSeries: { state: true },
+    hiddenSeries: { attribute: false },
+    interaction: { attribute: false },
+    linkGroup: { attribute: 'link-group' },
+    highlightedKeys: { attribute: false },
+    legendPage: { state: true },
     highlighted: { state: true },
     pinned: { state: true },
     tooltipMode: { attribute: 'tooltip-mode' },
@@ -825,8 +855,8 @@ export class WarBarChart extends WarElement {
     visible?: boolean;
     /** Heading under which the legend lists the series. */
     legendGroup?: string;
-    /** False hides the value labels of this series. */
-    dataLabels?: boolean;
+    /** False hides the value labels of this series; options override. */
+    dataLabels?: boolean | WarBarChartDataLabels;
     /** False makes the series read-only while editing. */
     editable?: boolean;
   }[];
@@ -903,6 +933,9 @@ export class WarBarChart extends WarElement {
   declare baselineLine: WarBarChartBaselineLine | undefined;
   /** Print the total over each stack. */
   declare stackTotals: boolean;
+  /** Format, offset and style of the stack totals; setting it shows them. */
+  declare stackLabels: WarBarChartStackLabels | undefined;
+  private placed: PlacedLabel[] = [];
   /** Order of the segments of a stack. */
   declare stackOrder: 'none' | 'reverse' | 'ascending' | 'descending';
   /** Give the room of missing values to the other bars. */
@@ -973,7 +1006,18 @@ export class WarBarChart extends WarElement {
   declare legend: boolean | WarBarChartLegend;
   /** Trigger, content and crosshair of the tooltip. */
   declare tooltipOptions: WarBarChartTooltip | undefined;
-  declare private hiddenSeries: string[];
+  /** Labels of the hidden series. */
+  declare hiddenSeries: string[];
+  /** Selection, cursor, hit area and filtering behaviour. */
+  declare interaction: WarBarChartInteraction | undefined;
+  /** Charts with the same group share hover, selection and legend. */
+  declare linkGroup: string | undefined;
+  /** Bars lit from outside, as `category|series` keys or categories. */
+  declare highlightedKeys: string[] | undefined;
+  declare private legendPage: number;
+  private anchor: string | undefined;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private tooltipShown = '';
   declare private highlighted: number | undefined;
   declare private pinned: boolean;
   /** Tooltip behaviour. */
@@ -1478,6 +1522,7 @@ export class WarBarChart extends WarElement {
     this.palette = 'default';
     this.hiddenSeries = [];
     this.pinned = false;
+    this.legendPage = 0;
     this.layout = 'grouped';
     this.cornerRadius = 0;
     this.cornerRadiusMode = 'all';
@@ -1512,6 +1557,7 @@ export class WarBarChart extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.live.attach();
+    joinLinks(this);
     if (typeof ResizeObserver === 'undefined') return;
     this.observer = new ResizeObserver(([entry]) => {
       const width = Math.round(entry?.contentRect.width ?? 0);
@@ -1525,6 +1571,8 @@ export class WarBarChart extends WarElement {
   override disconnectedCallback(): void {
     this.observer?.disconnect();
     this.live.detach();
+    leaveLinks(this);
+    clearTimeout(this.timer);
     this.perf.stop();
     super.disconnectedCallback();
   }
@@ -1546,6 +1594,44 @@ export class WarBarChart extends WarElement {
     );
   }
 
+  /** Entries of the legend, for a legend of your own. */
+  getLegendItems(): WarBarChartLegendItem[] {
+    return this.seriesList.map((item, i) => ({
+      label: this.seriesLabel(i),
+      color: this.seriesColor(i),
+      visible: !this.isHidden(i),
+      highlighted: this.highlighted === i,
+      group: item.legendGroup,
+    }));
+  }
+  toggleSeries(label: string, visible?: boolean): void {
+    this.setVisible(label, visible ?? this.hiddenSeries.includes(label));
+  }
+  highlightSeries(label: string | undefined): void {
+    const at = this.seriesList.findIndex(
+      (_, i) => this.seriesLabel(i) === label,
+    );
+    this.highlighted = at < 0 ? undefined : at;
+  }
+  /** Shows only this series. */
+  isolateSeries(label: string): void {
+    this.seriesList.forEach((_, i) =>
+      this.setVisible(this.seriesLabel(i), this.seriesLabel(i) === label),
+    );
+  }
+
+  /** Applies what another chart of the same `linkGroup` did. */
+  receiveLink(kind: 'hover' | 'selection' | 'hidden', value: unknown): void {
+    if (kind === 'selection') this.selectedKeys = value as string[];
+    else if (kind === 'hidden') this.hiddenSeries = value as string[];
+    else {
+      const category = value as string | undefined;
+      this.hovered = this.shapes.find(
+        (s) => this.rawCategory(s.category) === category,
+      )?.id;
+    }
+  }
+
   private setVisible(label: string, visible: boolean): void {
     if (this.hiddenSeries.includes(label) !== visible) return;
     this.hiddenSeries = visible
@@ -1553,6 +1639,11 @@ export class WarBarChart extends WarElement {
       : [...this.hiddenSeries, label];
     this.hovered = undefined;
     this.emit('series-visibility', { series: label, visible });
+    shareLink(this, 'hidden', this.hiddenSeries);
+    if (this.legendOptions.announce)
+      this.notice = `${label} ${visible ? 'shown' : 'hidden'}, ${
+        this.seriesList.length - this.hiddenSeries.length
+      } of ${this.seriesList.length} series visible`;
   }
 
   private isHidden(index: number): boolean {
@@ -1560,12 +1651,26 @@ export class WarBarChart extends WarElement {
   }
 
   private get legendOptions(): WarBarChartLegend {
-    return typeof this.legend === 'object' ? this.legend : {};
+    return typeof this.legend === 'object'
+      ? responsiveLegend(this.legend, this.width || this.measured || 600)
+      : {};
   }
 
   private selectLegend(index: number): void {
     const options = this.legendOptions;
     const label = this.seriesLabel(index);
+    const next = this.isHidden(index)
+      ? this.hiddenSeries.filter((name) => name !== label)
+      : [...this.hiddenSeries, label];
+    if (
+      !this.emit(
+        'legend-click',
+        { series: label, hidden: next },
+        { cancelable: true },
+      ) ||
+      options.controlled
+    )
+      return;
     const others = this.seriesList
       .map((_, i) => this.seriesLabel(i))
       .filter((name) => name !== label);
@@ -1604,9 +1709,96 @@ export class WarBarChart extends WarElement {
   }
 
   private setSelection(keys: string[]): void {
-    if (keys.join('\n') === this.selectedKeys.join('\n')) return;
-    this.selectedKeys = keys;
-    this.emit('selection-change', { keys });
+    const options = this.interaction;
+    const next = constrainSelection(keys, this.selectedKeys, {
+      isSelectable:
+        options?.isSelectable &&
+        ((key) => {
+          const shape = this.shapeOf(key);
+          return !shape || options.isSelectable!(shape.datum, key);
+        }),
+      maxSelection: options?.maxSelection,
+      onLimit: options?.onLimit,
+      beforeChange: options?.beforeSelectionChange,
+    });
+    if (!next || next.join('\n') === this.selectedKeys.join('\n')) return;
+    if (!options?.controlledSelection) this.selectedKeys = next;
+    this.emit('selection-change', { keys: next });
+    shareLink(this, 'selection', next);
+    if (options?.crossFilter) {
+      const values = [...new Set(next.map((key) => key.split('|')[0]!))];
+      this.emit(
+        'cross-filter',
+        values.length
+          ? {
+              field: options.crossFilter.field ?? String(this.categoryKey),
+              values,
+            }
+          : null,
+      );
+    }
+  }
+
+  private shapeOf(key: string): BarShape | undefined {
+    return this.shapes.find((s) => this.keyOf(s) === key);
+  }
+
+  private keyOf(shape: BarShape): string {
+    return `${this.rawCategory(shape.category)}|${this.seriesLabel(shape.series)}`;
+  }
+
+  /** Lights bars up, as hovering them would. */
+  highlight(keys: string | string[]): void {
+    this.highlightedKeys = [keys].flat();
+    this.emit('highlight-change', {
+      keys: this.highlightedKeys,
+      source: 'external',
+    });
+  }
+  clearHighlight(): void {
+    this.highlightedKeys = undefined;
+    this.emit('highlight-change', { keys: [], source: 'external' });
+  }
+
+  /** Opens the tooltip of a bar. */
+  showTooltip(category: string, series?: string): boolean {
+    const shape = this.shapes.find(
+      (s) =>
+        this.rawCategory(s.category) === category &&
+        (series === undefined || this.seriesLabel(s.series) === series),
+    );
+    this.hovered = shape?.id;
+    return Boolean(shape);
+  }
+  hideTooltip(): void {
+    this.pinned = false;
+    this.hovered = undefined;
+  }
+  getTooltipState(): { visible: boolean; key?: string; pinned: boolean } {
+    const shape = this.shapes.find((s) => s.id === this.hovered);
+    return {
+      visible: Boolean(shape) && this.tooltipMode !== 'none',
+      key: shape && this.keyOf(shape),
+      pinned: this.pinned,
+    };
+  }
+
+  /** Pointer hover, honouring the show and hide delays. */
+  private point(id: string | undefined): void {
+    if (this.hover?.enabled === false && this.tooltipMode === 'none') return;
+    clearTimeout(this.timer);
+    const delay = id
+      ? this.hovered
+        ? 0
+        : (this.tooltipOptions?.showDelay ?? 0)
+      : (this.tooltipOptions?.hideDelay ?? 0);
+    const apply = () => {
+      this.hovered = id;
+      const shape = this.shapes.find((s) => s.id === id);
+      shareLink(this, 'hover', shape && this.rawCategory(shape.category));
+    };
+    if (delay) this.timer = setTimeout(apply, delay);
+    else apply();
   }
 
   private barEvent(shape: BarShape): WarBarChartBarEvent {
@@ -1618,18 +1810,67 @@ export class WarBarChart extends WarElement {
       series,
       value: shape.value,
       datum: shape.datum,
+      formattedValue: this.format(shape.value),
+      ...(this.isStacked
+        ? { stack: this.segment(shape) }
+        : { groupIndex: shape.series }),
+    };
+  }
+
+  private segment(shape: BarShape) {
+    const name = (s: BarShape) => this.seriesList[s.series]?.stack ?? '';
+    const stack = this.shapes.filter(
+      (s) =>
+        s.category === shape.category &&
+        name(s) === name(shape) &&
+        s.value < 0 === shape.value < 0,
+    );
+    const total = stack.reduce((sum, s) => sum + s.value, 0);
+    const start =
+      this.baseline +
+      stack
+        .slice(
+          0,
+          stack.findIndex((s) => s.id === shape.id),
+        )
+        .reduce((sum, s) => sum + s.value, 0);
+    return {
+      start,
+      end: start + shape.value,
+      total,
+      percent: total ? (shape.value / total) * 100 : 0,
     };
   }
 
   private clickBar(shape: BarShape, event: Event): void {
     if (this.zoomer.dragged) return;
     const detail = this.barEvent(shape);
-    this.emit('bar-click', detail);
+    if (!this.emit('bar-click', detail, { cancelable: true })) return;
     this.notes.clickBar(detail.category, detail.series, detail.value);
     if (this.driller.enabled && this.drilldown?.trigger !== 'dblclick')
       void this.driller.down(shape.datum);
     if (this.selectionMode === 'none') return;
     const { ctrlKey, metaKey, shiftKey } = event as MouseEvent;
+    if (
+      shiftKey &&
+      this.interaction?.rangeSelect &&
+      this.selectionMode === 'multiple'
+    ) {
+      const from = this.rows.findIndex((r) => r.category === this.anchor);
+      if (from >= 0) {
+        const [low, high] = [from, shape.category].sort((a, b) => a - b);
+        const range = this.shapes
+          .filter((s) => s.category >= low! && s.category <= high!)
+          .map((s) => this.keyOf(s));
+        this.setSelection(
+          ctrlKey || metaKey
+            ? [...new Set([...this.selectedKeys, ...range])]
+            : range,
+        );
+        return;
+      }
+    }
+    this.anchor = detail.category;
     if (this.selectedKeys.includes(detail.key)) this.deselect(detail.key);
     else if (
       this.selectionMode === 'multiple' &&
@@ -1642,6 +1883,19 @@ export class WarBarChart extends WarElement {
   }
 
   private isDim(shape: BarShape, hovered: BarShape | undefined): boolean {
+    const matched = this.interaction?.externalFilter;
+    if (
+      matched &&
+      !matched.categories.includes(this.rawCategory(shape.category))
+    )
+      return true;
+    const lit = this.highlightedKeys;
+    if (lit?.length)
+      return !(
+        lit.includes(this.keyOf(shape)) ||
+        lit.includes(this.rawCategory(shape.category))
+      );
+    if (this.hover?.enabled === false) hovered = undefined;
     if (
       this.highlighted !== undefined &&
       this.legendOptions.highlightOnHover !== false
@@ -1699,6 +1953,13 @@ export class WarBarChart extends WarElement {
       const sign = this.localeSort === 'desc' ? -1 : 1;
       rows.sort((a, b) => sign * collator.compare(a.category, b.category));
     }
+    const filtered = this.interaction?.externalFilter;
+    if (filtered?.mode === 'hide')
+      rows.splice(
+        0,
+        rows.length,
+        ...rows.filter((r) => filtered.categories.includes(r.category)),
+      );
     const levels = this.categoryAxis?.levels;
     this.allRows = levels
       ? collapseRows(rows, levels, this.collapsedGroups)
@@ -1709,7 +1970,11 @@ export class WarBarChart extends WarElement {
       : this.allRows;
     this.items = series;
     this.warnings = warnings;
-    if (changed.has('series'))
+    // A `hiddenSeries` set together with `series` wins over `visible: false`.
+    if (
+      changed.has('series') &&
+      !(changed.has('hiddenSeries') && this.hiddenSeries.length)
+    )
       this.hiddenSeries = series.flatMap((item, i) =>
         (item as { visible?: boolean }).visible === false
           ? [this.seriesLabel(i)]
@@ -1737,20 +2002,102 @@ export class WarBarChart extends WarElement {
       if (this.labelLayout.strategy)
         this.emit('label-layout', { ...this.labelLayout });
     }
+    this.pruneSelection();
+    this.reportTooltip();
+    this.placeTooltip();
     const position = this.legend && this.legendOptions.position;
     if (position) this.dataset.legend = position;
     else delete this.dataset.legend;
+    paintContrast(this.renderRoot, this.dataLabels?.minContrastRatio);
     const warned = JSON.stringify(this.warnings);
     if (warned !== this.warned) {
       this.warned = warned;
       if (this.warnings.length)
         this.emit('data-warning', { warnings: this.warnings });
     }
+  }
+
+  private pruneSelection(): void {
+    if (!this.interaction?.pruneSelection || !this.selectedKeys.length) return;
+    const known = new Set(this.shapes.map((s) => this.keyOf(s)));
+    const kept = this.selectedKeys.filter((key) => known.has(key));
+    if (kept.length !== this.selectedKeys.length)
+      queueMicrotask(() => this.setSelection(kept));
+  }
+
+  private reportTooltip(): void {
+    const { visible, key } = this.getTooltipState();
+    const shown = visible ? key! : '';
+    if (shown === this.tooltipShown) return;
+    this.tooltipShown = shown;
+    this.emit(shown ? 'tooltip-show' : 'tooltip-hide', { key });
+    if (shown && this.tooltipOptions?.announce)
+      queueMicrotask(() => {
+        this.notice =
+          this.renderRoot
+            .querySelector('.tooltip')
+            ?.textContent?.replace(/\s+/g, ' ')
+            .trim() ?? '';
+      });
+  }
+
+  /** Places the tooltip when a side or anchor is asked for. */
+  private placeTooltip(pointer?: { x: number; y: number }): void {
     const tip = this.renderRoot.querySelector<HTMLElement>('.tooltip');
-    tip?.classList.toggle(
-      'below',
-      parseFloat(tip.style.top) < tip.offsetHeight + 8,
+    if (!tip) return;
+    const options = this.tooltipOptions;
+    const shape = this.shapes.find((s) => s.id === this.hovered);
+    const custom =
+      options?.placement || options?.position || options?.anchorTo || pointer;
+    if (!shape || !custom) {
+      tip.classList.toggle(
+        'below',
+        parseFloat(tip.style.top) < tip.offsetHeight + 8,
+      );
+      return;
+    }
+    const horizontal = this.direct === 'horizontal';
+    const geometry = this.notes.geometry;
+    let anchor = { x: shape.x, y: shape.y, width: shape.width, height: 0 };
+    if (options?.anchorTo === 'bar-center')
+      anchor.y = shape.y + shape.height / 2;
+    else if (options?.anchorTo === 'category') {
+      const middle = geometry.bandStart(shape.category) + geometry.band / 2;
+      anchor = horizontal
+        ? {
+            x: geometry.plot.x,
+            y: middle,
+            width: geometry.plot.width,
+            height: 0,
+          }
+        : { x: middle, y: geometry.plot.y, width: 0, height: 0 };
+    } else if (horizontal)
+      anchor = {
+        x: shape.x,
+        y: shape.y,
+        width: shape.width,
+        height: shape.height,
+      };
+    if (pointer) anchor = { ...pointer, width: 0, height: 0 };
+    const spot = tooltipPosition(
+      anchor,
+      { width: tip.offsetWidth, height: tip.offsetHeight },
+      {
+        x: 0,
+        y: 0,
+        width: this.width || this.measured || 600,
+        height: this.boxHeight,
+      },
+      {
+        placement: pointer ? 'right' : options?.placement,
+        offset: options?.offset,
+        negative: shape.value < 0,
+      },
     );
+    tip.dataset.placement = spot.placement;
+    tip.classList.add('placed');
+    tip.style.left = `${spot.x}px`;
+    tip.style.top = `${spot.y}px`;
   }
 
   private get isStacked(): boolean {
@@ -1964,19 +2311,113 @@ export class WarBarChart extends WarElement {
     const everyRow = this.seriesList
       .map((_, i) => i)
       .filter((i) => options.includeHidden || !this.isHidden(i))
-      .map(row);
-    const rows = this.tooltipMode === 'shared' ? everyRow : [row(shape.series)];
+      .map(row)
+      .filter((r) => r.value !== null || options.nullDisplay !== 'omit')
+      .map((r) =>
+        r.value === null ? { ...r, text: options.nullText ?? r.text } : r,
+      );
+    let rows = this.tooltipMode === 'shared' ? everyRow : [row(shape.series)];
+    const extra = options.maxRows ? rows.length - options.maxRows : 0;
+    if (extra > 0) rows = rows.slice(0, options.maxRows);
+    const own = row(shape.series);
+    let body: unknown;
+    if (options.render)
+      body = options.render({
+        category: this.rawCategory(shape.category),
+        series: own.label,
+        value: shape.value,
+        datum: shape.datum,
+        rows,
+      });
+    else if (options.template)
+      body = fillTemplate(options.template, {
+        category: this.heading(shape.category),
+        series: own.label,
+        value: own.text,
+        rows: rows
+          .map((r) => `${r.label}: ${r.text}`.replace(/[<&]/g, ''))
+          .join('<br>'),
+      });
+    else
+      body = renderTooltipBody(
+        this.heading(shape.category),
+        rows,
+        everyRow,
+        options,
+        format,
+      );
     return html`<div
-      class="tooltip"
+      class="tooltip ${options.transition === 'fade' ? 'fade' : ''} ${
+        this.pinned && options.pinnable ? 'pinned' : ''
+      }"
       part="tooltip"
       role="tooltip"
+      id="${this.uid}-tip"
+      dir=${this.mirrored ? 'rtl' : nothing}
       style=${styleMap({
         left: `${shape.x + shape.width / 2}px`,
         top: `${shape.y}px`,
       })}
     >
-      ${renderTooltipBody(this.heading(shape.category), rows, everyRow, options, format)}
+      ${body}
+      ${
+        extra > 0
+          ? html`<div class="tooltip-more">
+              ${options.moreLabel?.(extra) ?? `+${extra} more`}
+            </div>`
+          : nothing
+      }
+      ${
+        this.pinned && options.pinnable
+          ? html`<button
+              type="button"
+              class="tooltip-close"
+              aria-label="Close"
+              @click=${() => this.hideTooltip()}
+            >
+              ×
+            </button>`
+          : nothing
+      }
     </div>`;
+  }
+
+  /** Band shade and axis labels under the pointer. */
+  private renderPointer(shape: BarShape | undefined, under: boolean) {
+    const options = this.tooltipOptions;
+    const geometry = this.notes.geometry;
+    if (!shape || !geometry) return nothing;
+    const { plot, band, bandStart } = geometry;
+    const horizontal = this.direct === 'horizontal';
+    const start = bandStart(shape.category);
+    if (under)
+      return options?.band
+        ? svg`<rect class="band-highlight"
+            x=${horizontal ? plot.x : start} y=${horizontal ? start : plot.y}
+            width=${horizontal ? plot.width : band}
+            height=${horizontal ? band : plot.height}></rect>`
+        : nothing;
+    if (!options?.axisLabels) return nothing;
+    const middle = start + band / 2;
+    const end = horizontal
+      ? shape.x + (shape.value < 0 ? 0 : shape.width)
+      : shape.y + (shape.value < 0 ? shape.height : 0);
+    const tag = (text: string, x: number, y: number) => {
+      const wide = text.length * 7 + 10;
+      return svg`<g class="axis-pointer">
+        <rect x=${x - wide / 2} y=${y - 9} width=${wide} height="18" rx="3"></rect>
+        <text x=${x} y=${y} text-anchor="middle" dominant-baseline="middle">${text}</text>
+      </g>`;
+    };
+    return svg`${tag(
+      this.categoryText(shape.category),
+      horizontal ? plot.x - 24 : middle,
+      horizontal ? middle : plot.y + plot.height + 12,
+    )}${tag(
+      this.format(shape.value),
+      horizontal ? end : plot.x - 20,
+      horizontal ? plot.y + plot.height + 12 : end,
+    )}`;
   }
 
   private renderAxisTitles(
@@ -2007,37 +2448,171 @@ export class WarBarChart extends WarElement {
     }`;
   }
 
-  private labelText(shape: BarShape): string | string[] {
+  /** Positions and visibility of the value labels on screen. */
+  getLabelLayout(): {
+    key: string;
+    text: string;
+    visible: boolean;
+    position: string;
+    x: number;
+    y: number;
+  }[] {
+    return this.placed.map((label) => ({
+      key: this.barEvent(label.shape).key,
+      text: label.lines.join('\n'),
+      visible: label.visible,
+      position: label.position,
+      x: label.x,
+      y: label.y,
+    }));
+  }
+
+  /** Share of each bar in its stack, or in its series when not stacked. */
+  private shares(): Map<string, number> {
+    const shares = new Map<string, number>();
+    const groups = new Map<string, BarShape[]>();
+    for (const shape of this.shapes) {
+      const id = this.isStacked
+        ? `${shape.category}|${this.seriesList[shape.series]?.stack ?? ''}|${shape.value < 0}`
+        : `${shape.series}`;
+      groups.set(id, [...(groups.get(id) ?? []), shape]);
+    }
+    const decimals = this.dataLabels?.percentDecimals;
+    for (const group of groups.values())
+      percentages(
+        group.map((s) => s.value),
+        decimals,
+      ).forEach((share, i) => shares.set(group[i]!.id, share));
+    return shares;
+  }
+
+  /** Chart options overridden by the series and then by the datum. */
+  private labelOptions(shape: BarShape): WarBarChartDataLabels | undefined {
+    const series = this.seriesList[shape.series]?.dataLabels;
+    const own = (shape.datum as { dataLabels?: WarBarChartDataLabels } | null)
+      ?.dataLabels;
+    if (series === false) return undefined;
+    const merged = [
+      this.dataLabels,
+      series === true ? undefined : series,
+      own,
+    ].reduce<WarBarChartDataLabels | undefined>(
+      (base, next) =>
+        next
+          ? { ...base, ...next, style: { ...base?.style, ...next.style } }
+          : base,
+      this.showValues || this.dataLabels ? {} : undefined,
+    );
+    return merged?.enabled === false ? undefined : merged;
+  }
+
+  private labelText(
+    shape: BarShape,
+    options: WarBarChartDataLabels,
+    percent: number,
+  ): string | string[] {
     const series = this.seriesLabel(shape.series);
-    const options = this.dataLabels;
-    if (options?.template)
+    if (options.template)
       return options.template({
         value: shape.value,
         category: this.categoryText(shape.category),
         series,
         datum: shape.datum,
+        percent,
       });
     const custom = this.valueLabelFormatter?.(shape.value, shape.datum, series);
     if (custom !== undefined) return custom;
-    return options?.format
+    const value = options.format
       ? new Intl.NumberFormat(this.locale || undefined, options.format).format(
           shape.value,
         )
       : this.format(shape.value);
+    if (!options.valueType || options.valueType === 'value') return value;
+    const share = Number.isNaN(percent)
+      ? ''
+      : new Intl.NumberFormat(this.tongue || undefined, {
+          style: 'percent',
+          maximumFractionDigits: options.percentDecimals ?? 0,
+        }).format(percent / 100);
+    if (options.valueType === 'percent') return share;
+    return share ? `${value} (${share})` : value;
   }
 
-  private renderValueLabels() {
-    return renderLabels(
-      this.shapes.filter(
-        (shape) => this.seriesList[shape.series]?.dataLabels !== false,
-      ),
-      {
-        ...this.dataLabels,
-        horizontal: this.direct === 'horizontal',
-        fallback: this.isStacked ? 'center' : 'outside',
-      },
-      (shape) => this.labelText(shape),
+  /** Labels of missing values, standing on the baseline. */
+  private nullLabels(
+    base: number,
+    bandStart: (i: number) => number,
+    band: number,
+  ) {
+    const text = this.dataLabels?.nullText;
+    if (!text) return nothing;
+    const horizontal = this.direct === 'horizontal';
+    const count = this.seriesList.length;
+    return this.rows.flatMap((row, i) =>
+      row.values.map((value, s) => {
+        if (value !== null || this.isHidden(s)) return nothing;
+        const at = bandStart(i) + (band * (s + 0.5)) / count;
+        return svg`<text class="value-label null-label"
+          x=${horizontal ? base + 4 : at} y=${horizontal ? at : base - 4}
+          text-anchor=${horizontal ? 'start' : 'middle'}
+          dominant-baseline=${horizontal ? 'middle' : 'auto'}>${text}</text>`;
+      }),
     );
+  }
+
+  private renderValueLabels(
+    plot: { x: number; y: number; width: number; height: number },
+    reversed: boolean,
+  ) {
+    const shares = this.shares();
+    let placed = layoutLabels(
+      this.shapes,
+      (shape): LabelOptions | undefined => {
+        const options = this.labelOptions(shape);
+        return (
+          options && {
+            ...options,
+            horizontal: this.direct === 'horizontal',
+            fallback: this.isStacked ? 'center' : 'outside',
+            reversed,
+            plot,
+          }
+        );
+      },
+      (shape) =>
+        this.labelText(
+          shape,
+          this.labelOptions(shape)!,
+          shares.get(shape.id) ?? NaN,
+        ),
+    );
+    const max = this.dataLabels?.maxLabels;
+    if (max !== undefined) {
+      const kept = new Set(
+        [...placed]
+          .sort((a, b) => Math.abs(b.shape.value) - Math.abs(a.shape.value))
+          .slice(0, max),
+      );
+      placed = placed.filter((label) => kept.has(label));
+    }
+    this.placed = placed;
+    const clip = `${this.uid}-labels`;
+    return svg`${
+      this.dataLabels?.clip
+        ? svg`<clipPath id=${clip}><rect x=${plot.x} y=${plot.y}
+            width=${plot.width} height=${plot.height}></rect></clipPath>`
+        : nothing
+    }<g aria-hidden="true" clip-path=${this.dataLabels?.clip ? `url(#${clip})` : nothing}>${renderLabels(
+      placed,
+      {
+        click: (shape) => this.emit('label-click', this.barEvent(shape)),
+        hover: (shape) => {
+          this.hovered = shape.id;
+          this.emit('label-hover', this.barEvent(shape));
+        },
+        emphasised: (shape) => this.hovered === shape.id,
+      },
+    )}</g>`;
   }
 
   private patternKeys(): string[] {
@@ -2107,16 +2682,42 @@ export class WarBarChart extends WarElement {
   }
 
   private renderSeriesLegend() {
+    const options = this.legendOptions;
+    const hovered = this.shapes.find((s) => s.id === this.hovered);
+    const aggregate = (index: number): string | undefined => {
+      if (!options.value) return undefined;
+      const values =
+        options.value === 'hovered'
+          ? [hovered && this.rows[hovered.category]?.values[index]]
+          : this.rows.map((r) => r.values[index]);
+      const found = values.filter((v): v is number => typeof v === 'number');
+      if (!found.length) return '–';
+      const sum = found.reduce((a, b) => a + b, 0);
+      const value =
+        options.value === 'max'
+          ? Math.max(...found)
+          : options.value === 'mean'
+            ? sum / found.length
+            : sum;
+      return (
+        options.valueFormatter?.(value, this.seriesLabel(index)) ??
+        this.format(value)
+      );
+    };
     return renderLegend(
       this.seriesList.map((item, index) => ({
+        value: aggregate(index),
+        active: options.linkPlotHover && hovered?.series === index,
         index,
         label: this.seriesLabel(index),
         color: this.seriesColor(index),
         group: item.legendGroup,
         hidden: this.isHidden(index),
       })),
-      this.legendOptions,
+      options,
       {
+        page: this.legendPage,
+        setPage: (page) => (this.legendPage = page),
         select: (index) => this.selectLegend(index),
         highlight: (index) => (this.highlighted = index),
       },
@@ -2295,6 +2896,11 @@ export class WarBarChart extends WarElement {
       (width - 56) / Math.max(1, this.rows.length),
       horizontal,
     );
+    const totals =
+      Boolean(this.stackTotals || this.stackLabels) && this.isStacked;
+    // Totals need headroom above the tallest stack.
+    if (totals && valueAxis.padding === undefined)
+      valueAxis = { ...valueAxis, padding: 0.08 };
     const compute = () =>
       barLayout({
         data: this.rows,
@@ -2426,6 +3032,9 @@ export class WarBarChart extends WarElement {
         style=${styleMap({
           '--war-barchart-dim-opacity':
             this.hover?.dimOpacity?.toString() ?? '',
+          '--war-bar-hover-fill': this.hover?.fill ?? '',
+          '--war-bar-hover-stroke': this.hover?.stroke ?? '',
+          cursor: this.interaction?.cursor?.plot ?? '',
         })}
         width=${width}
         height=${height}
@@ -2443,6 +3052,15 @@ export class WarBarChart extends WarElement {
         @pointerdown=${this.zoomer.down}
         @pointermove=${(event: PointerEvent) => {
           this.zoomer.move(event);
+          if (this.tooltipOptions?.position === 'pointer') {
+            const box = (
+              event.currentTarget as Element
+            ).getBoundingClientRect();
+            this.placeTooltip({
+              x: event.clientX - box.left,
+              y: event.clientY - box.top,
+            });
+          }
           this.pickPainted(event, 'hover');
         }}
         @pointerup=${this.zoomer.up}
@@ -2461,7 +3079,7 @@ export class WarBarChart extends WarElement {
         @focusout=${() => this.live.hold('focus', false)}
         @pointerleave=${() => {
           this.live.hold('hover', false);
-          if (!this.pinned) this.hovered = undefined;
+          if (!this.pinned) this.point(undefined);
         }}
         @click=${(event: MouseEvent) => {
           if ((event.target as Element).classList.contains('bar')) return;
@@ -2472,8 +3090,8 @@ export class WarBarChart extends WarElement {
       >
         <title id="${this.uid}-title">${this.label}</title>
         <desc id="${this.uid}-desc">${this.description} ${this.summary()}</desc>
-        ${this.renderPatterns()} ${this.renderGridLines('below')}
-        ${this.notes.under()}
+        ${this.renderPatterns()} ${this.renderPointer(hoveredShape, true)}
+        ${this.renderGridLines('below')} ${this.notes.under()}
         <g
           aria-hidden=${
             this.editing?.reorderable ||
@@ -2565,6 +3183,11 @@ export class WarBarChart extends WarElement {
             svg`<path class="bar ${
               this.driller.canDrill(shape.datum) ? 'drillable' : ''
             } ${this.isDim(shape, hoveredShape) ? 'dim' : ''} ${
+              hoveredShape?.id === shape.id &&
+              (this.hover?.fill || this.hover?.stroke)
+                ? 'hovering'
+                : ''
+            } ${
               this.editor.pending.has(this.barEvent(shape).key) ? 'pending' : ''
             } ${this.notes.isOutlier(shape.value) ? 'outlier' : ''} ${
               this.selectedKeys.includes(this.barEvent(shape).key)
@@ -2573,7 +3196,7 @@ export class WarBarChart extends WarElement {
             }" part="bar" role="img" data-id=${shape.id}
               aria-label=${
                 this.barLabelFormatter?.(this.barEvent(shape)) ??
-                `${this.categoryText(shape.category)}, ${this.seriesLabel(shape.series)}: ${this.tooltipValue(shape)}${
+                `${this.dataLabels?.template ? `${[this.labelText(shape, this.dataLabels, NaN)].flat().join(' ')}. ` : ''}${this.categoryText(shape.category)}, ${this.seriesLabel(shape.series)}: ${this.tooltipValue(shape)}${
                   this.styles_.get(shape.id)?.label
                     ? `, ${this.styles_.get(shape.id)!.label}`
                     : ''
@@ -2585,27 +3208,42 @@ export class WarBarChart extends WarElement {
                   : String(this.selectedKeys.includes(this.barEvent(shape).key))
               }
               tabindex=${shape.id === current ? 0 : -1}
+              aria-describedby=${
+                hoveredShape?.id === shape.id && this.tooltipMode !== 'none'
+                  ? `${this.uid}-tip`
+                  : nothing
+              }
+              aria-disabled=${
+                this.interaction?.isSelectable?.(
+                  shape.datum,
+                  this.keyOf(shape),
+                ) === false
+                  ? 'true'
+                  : nothing
+              }
               d=${this.barPath(shape)}
               x=${shape.x} y=${shape.y} width=${shape.width} height=${shape.height}
-              style="fill:${this.fillOf(shape)};${this.barLook(shape)}${barMotion(
-                {
-                  options: still ? false : this.animation,
-                  series: (
-                    this.seriesList[shape.series] as {
-                      animation?: WarBarChartAnimation;
-                    }
-                  ).animation,
-                  horizontal,
-                  tier,
-                  rank: staggerRank(
-                    index,
-                    this.shapes.length,
-                    shape.value,
-                    values,
-                    (this.animation || undefined)?.order,
-                  ),
-                },
-              )}transform-origin:${horizontal ? base : 0}px ${horizontal ? 0 : base}px"
+              style="cursor:${
+                this.interaction?.cursor?.resolver?.(shape.datum) ??
+                this.interaction?.cursor?.bar ??
+                ''
+              };fill:${this.fillOf(shape)};${this.barLook(shape)}${barMotion({
+                options: still ? false : this.animation,
+                series: (
+                  this.seriesList[shape.series] as {
+                    animation?: WarBarChartAnimation;
+                  }
+                ).animation,
+                horizontal,
+                tier,
+                rank: staggerRank(
+                  index,
+                  this.shapes.length,
+                  shape.value,
+                  values,
+                  (this.animation || undefined)?.order,
+                ),
+              })}transform-origin:${horizontal ? base : 0}px ${horizontal ? 0 : base}px"
               @dblclick=${() => {
                 this.emit('bar-dblclick', this.barEvent(shape));
                 this.editor.openEditor(
@@ -2628,12 +3266,15 @@ export class WarBarChart extends WarElement {
                 this.emit('bar-hover-end', this.barEvent(shape))}
               @pointerenter=${() => {
                 this.emit('bar-hover-start', this.barEvent(shape));
-                if (this.tooltipOptions?.trigger !== 'click')
-                  this.hovered = shape.id;
+                if (this.tooltipOptions?.trigger !== 'click' && !this.pinned)
+                  this.point(shape.id);
               }}
               @click=${(event: Event) => {
                 this.clickBar(shape, event);
-                this.pinned = this.tooltipOptions?.trigger === 'click';
+                this.pinned = Boolean(
+                  this.tooltipOptions?.trigger === 'click' ||
+                  this.tooltipOptions?.pinnable,
+                );
                 this.hovered = shape.id;
               }}
               @focus=${() => {
@@ -2670,20 +3311,58 @@ export class WarBarChart extends WarElement {
                   )
           }
           ${
-            this.stackTotals && this.isStacked
-              ? layout.stackTotals.map(
-                  (total) =>
-                    svg`<text class="stack-total" part="stack-total"
-                      x=${horizontal ? total.end + (total.value < 0 ? -4 : 4) : total.along}
-                      y=${horizontal ? total.along : total.end + (total.value < 0 ? 12 : -4)}
-                      text-anchor=${horizontal ? (total.value < 0 ? 'end' : 'start') : 'middle'}
-                      dominant-baseline=${horizontal ? 'middle' : 'auto'}>${this.format(total.value)}</text>`,
-                )
+            totals
+              ? layout.stackTotals.map((total) => {
+                  const options = this.stackLabels ?? {};
+                  const gap = options.offset ?? 4;
+                  const down = total.value < 0 !== Boolean(valueAxis.reverse);
+                  const text =
+                    options.formatter?.(
+                      total.value,
+                      this.rawCategory(total.category),
+                    ) ??
+                    (options.format
+                      ? new Intl.NumberFormat(
+                          this.tongue || undefined,
+                          options.format,
+                        ).format(total.value)
+                      : this.format(total.value));
+                  return svg`<text class="stack-total" part="stack-total"
+                      style=${styleMap({
+                        fill: options.style?.color ?? '',
+                        'font-size': options.style?.fontSize ?? '',
+                        'font-weight': options.style?.fontWeight ?? '',
+                      })}
+                      x=${horizontal ? total.end + (down ? -gap : gap) : total.along}
+                      y=${horizontal ? total.along : total.end + (down ? gap + 8 : -gap)}
+                      text-anchor=${horizontal ? (down ? 'end' : 'start') : 'middle'}
+                      dominant-baseline=${horizontal ? 'middle' : 'auto'}>${text}</text>`;
+                })
               : nothing
           }
         </g>
-        ${this.showValues || this.dataLabels ? this.renderValueLabels() : nothing}
+        ${this.renderValueLabels(plot, Boolean(valueAxis.reverse))}
+        <g aria-hidden="true">${this.nullLabels(base, bandStart, band)}</g>
         ${this.renderGridLines('above')} ${this.notes.over()}
+        ${this.renderPointer(hoveredShape, false)}
+        ${
+          this.interaction?.hit === 'column'
+            ? this.rows.map((_, i) => {
+                const target = () => this.shapes.find((s) => s.category === i);
+                return svg`<rect class="hit-column"
+                  x=${horizontal ? plot.x : bandStart(i)}
+                  y=${horizontal ? bandStart(i) : plot.y}
+                  width=${horizontal ? plot.width : band}
+                  height=${horizontal ? band : plot.height}
+                  @pointerenter=${() => this.point(target()?.id)}
+                  @click=${(event: Event) => {
+                    event.stopPropagation();
+                    const shape = target();
+                    if (shape) this.clickBar(shape, event);
+                  }}></rect>`;
+              })
+            : nothing
+        }
         ${this.editor.overlay()} ${this.live.overlay()}
         ${
           this.zoomer.brush

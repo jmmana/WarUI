@@ -31,3 +31,14 @@ export type {
   WarSelectTieBreaker,
 } from './select-rank.js';
 export { WarSelectError, type WarSelectResult } from './select-types.js';
+export type {
+  WarSelectActionItem,
+  WarSelectActionName,
+  WarSelectCounts,
+  WarSelectPanelContext,
+} from './select-actions.js';
+export type {
+  WarSelectGroupContext,
+  WarSelectOptionAction,
+} from './select-display.js';
+export type { WarSelectPage, WarSelectPageLoader } from './select-behaviour.js';

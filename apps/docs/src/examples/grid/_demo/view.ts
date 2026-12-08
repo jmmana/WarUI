@@ -94,6 +94,12 @@ export interface GridViewOptions<TRow extends object> {
   ) => CellEditing;
   /** Ready-made text for a pinned cell, for example a footer summary. */
   readonly pinnedText?: (row: TRow, columnId: string) => string | undefined;
+  /** 'treegrid' for hierarchies. Defaults to 'grid'. */
+  readonly gridRole?: 'grid' | 'treegrid';
+  /** Extra row attributes such as aria-level; undefined removes one. */
+  readonly rowAttributes?: (
+    row: TRow,
+  ) => Readonly<Record<string, string | number | undefined>>;
   /** Column and row spans, usually from `createCellSpans`. */
   readonly cellSpan?: (rowIndex: number, colIndex: number) => CellSpan;
   /** Text shown over the body when there are no rows. */
@@ -126,6 +132,8 @@ export interface GridView<TRow extends object> {
   /** The id of the row and column under the active cell, if any. */
   getActiveCell(): { rowId: string; columnId: string } | undefined;
   scrollToRow(index: number): void;
+  /** Makes a cell of this row active and focuses it. */
+  focusRow(rowId: string, columnId?: string): boolean;
   /** Moves keyboard focus to the active cell. */
   focus(): void;
   destroy(): void;
@@ -193,7 +201,7 @@ export function mountGridView<TRow extends object>(
   const gridEl = doc.createElement('div');
   gridEl.className = 'wgd-grid';
   gridEl.tabIndex = -1;
-  gridEl.setAttribute('role', 'grid');
+  gridEl.setAttribute('role', options.gridRole ?? 'grid');
   gridEl.setAttribute('aria-label', options.label);
   // The docs stage is a polite live region; a grid must not announce every redraw.
   gridEl.setAttribute('aria-live', 'off');
@@ -653,6 +661,11 @@ export function mountGridView<TRow extends object>(
       ? `${offsetOf(index + 1) - offsetOf(index)}px`
       : '';
     line.dataset.rowId = ids[index] ?? '';
+    for (const [name, attr] of Object.entries(
+      options.rowAttributes?.(row) ?? {},
+    ))
+      if (attr === undefined) line.removeAttribute(name);
+      else line.setAttribute(name, String(attr));
     if (mode !== 'none' || options.isRowSelected)
       line.setAttribute('aria-selected', String(isSelected(index)));
     else line.removeAttribute('aria-selected');
@@ -1334,6 +1347,13 @@ export function mountGridView<TRow extends object>(
     scrollToRow(index) {
       gridEl.scrollTop = Math.max(0, offsetOf(index));
       renderRows(false);
+    },
+    focusRow(rowId, columnId) {
+      const row = ids.indexOf(rowId);
+      if (row < 0) return false;
+      const col = columns.findIndex((c) => c.id === columnId);
+      setActive(row, col < 0 ? active.col : col);
+      return true;
     },
     focus: focusActive,
     destroy() {

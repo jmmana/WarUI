@@ -214,6 +214,7 @@ export abstract class SelectAvailability extends SelectValue {
     item: Item,
     context: WarSelectContext,
     rules: readonly boolean[],
+    picked: ReadonlySet<unknown>,
   ): WarSelectOptionAvailability {
     const state: WarSelectOptionAvailability = {
       disabled: false,
@@ -255,7 +256,10 @@ export abstract class SelectAvailability extends SelectValue {
         if (listed(rule.hide)) hide(`rule ${i + 1}`);
       } else if (listed(rule.show)) hide(`rule ${i + 1}`);
     });
-    const selected = has(context.selection, value, this.equal);
+    // The set answers most of thousands of rows without walking the selection.
+    const selected =
+      picked.has(value) ||
+      (Boolean(this.isValueEqual) && has(context.selection, value, this.equal));
     if (!selected) {
       const rival = this.rivals(value).find((other) =>
         has(context.selection, other, this.equal),
@@ -300,8 +304,9 @@ export abstract class SelectAvailability extends SelectValue {
     const context = this.context;
     const rules = this.optionRules.map((rule) => rule.when(context));
     this.states = new Map();
+    const picked = new Set(context.selection);
     return items.map((item) => {
-      const state = this.evaluate(item, context, rules);
+      const state = this.evaluate(item, context, rules, picked);
       this.states.set(item.value, state);
       return {
         ...item,

@@ -45,6 +45,37 @@ export type {
  * @slot suffix - Content or actions after the trigger.
  * @slot header - Content above the list.
  * @slot footer - Content below the list.
+ * @fires {CustomEvent<{ values: unknown[] }>} war-before-select-all - Cancelable, before select-all.
+ * @fires {CustomEvent<{ values: unknown[], selected: boolean }>} war-select-all - Select-all ran.
+ * @fires {CustomEvent<{ values: unknown[] }>} war-before-clear-all - Cancelable, before clear-all.
+ * @fires {CustomEvent<{ value: unknown[] }>} war-clear-all - Clear-all ran.
+ * @fires {CustomEvent<{ max: number }>} war-limit-reached - Select-all stopped at `max-selected`.
+ * @fires {CustomEvent<{ group: string, selected: boolean }>} war-group-select-all - A group was selected or cleared by method.
+ * @fires {CustomEvent<{ selectedOnly: boolean }>} war-selected-only-change - The selected-only view was toggled.
+ * @fires {CustomEvent<{ value: unknown }>} war-before-apply - Cancelable, before a pending choice is applied.
+ * @fires {CustomEvent<{ value: unknown, previousValue: unknown }>} war-apply - A pending choice was applied.
+ * @fires {CustomEvent<{ value: unknown }>} war-cancel - A pending choice was cancelled.
+ * @fires {CustomEvent<{ reason: string, action: string }>} war-dismiss - The list closed with pending changes.
+ * @fires {CustomEvent<{ id: string, query: string }>} war-action - Cancelable, a command row was run.
+ * @csspart panel-header - Area above the list.
+ * @csspart panel-footer - Area below the list.
+ * @csspart actions - Bulk action bar.
+ * @csspart clear-all - Clear-all button.
+ * @csspart selected-only - Selected-only toggle.
+ * @csspart count - Selected count.
+ * @fires {CustomEvent<{ buffer: string }>} war-typeahead - The type-ahead word changed.
+ * @fires {CustomEvent<{ query: string, count: number }>} war-filter - Local filtering ran.
+ * @fires {CustomEvent<{ query: string }>} war-load-start - The loader was called.
+ * @fires {CustomEvent<{ page: number, count: number }>} war-load-more - A further page arrived.
+ * @csspart load-more - Button that loads the next page.
+ * @csspart list-end - End of a paged list.
+ * @csspart total - How many options are loaded.
+ * @fires {CustomEvent<{ group: string, expanded: boolean, collapsedGroups: string[] }>} war-group-toggle - A group was opened or closed.
+ * @fires {CustomEvent<{ action: string, value: unknown, option: unknown }>} war-option-action - A control inside an option was used.
+ * @csspart avatar - Picture or initials of an option.
+ * @csspart option-action - Control inside an option.
+ * @csspart group-count - Count in a group heading.
+ * @csspart group-toggle - Collapse button of a selectable group heading.
  * @fires {CustomEvent<{ value: unknown, option: unknown }>} war-before-remove - Cancelable, before a tag is removed.
  * @fires {CustomEvent<{ text: string }>} war-before-create - Cancelable, before an option is created.
  * @fires {CustomEvent<{ value: unknown, option: unknown }>} war-create - An option was created.
@@ -107,15 +138,28 @@ export class WarSelect extends SelectApi {
   /** Applies a pending multiple selection and closes. */
   done(): void {
     const draft = this.draft;
-    this.draft = undefined;
-    this.hide('select');
-    if (draft) this.setList(draft, 'select', 'pointer');
-    this.focusTrigger();
+    const finish = () => {
+      this.draft = undefined;
+      this.dropKeptDraft();
+      this.hide('select');
+      if (draft) {
+        const previousValue = this.getValue();
+        this.actionName = 'apply';
+        this.setList(draft, 'select', 'pointer');
+        this.actionName = 'option';
+        this.emit('apply', { value: draft, previousValue });
+      }
+      this.focusTrigger();
+    };
+    if (!draft) return finish();
+    this.guard('before-apply', { value: draft }, finish);
   }
 
   /** Drops a pending multiple selection and closes. */
   cancel(): void {
+    if (this.draft) this.emit('cancel', { value: this.getValue() });
     this.draft = undefined;
+    this.dropKeptDraft();
     this.hide('escape');
     this.focusTrigger();
   }
@@ -179,6 +223,7 @@ export class WarSelect extends SelectApi {
     if (!allowed) return;
     this.open = false;
     this.takeQuery(reason);
+    this.settleDraft(reason);
     this.apply(false);
     this.emit('close', { reason });
   }

@@ -118,6 +118,11 @@ export const demoCss = /* css */ `
 .wgd-cell.is-positive { color: var(--war-color-success, #166534); font-weight: 600; }
 .wgd-cell.is-negative { color: var(--wgd-danger); font-weight: 600; }
 .wgd-cell.is-crash { background: color-mix(in srgb, var(--wgd-danger) 18%, transparent); }
+.wgd-row.wgd-group, .wgd-row.wgd-total, .wgd-row.wgd-footer { font-weight: 600; }
+.wgd-toggle { border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0 2px; font: inherit; }
+.wgd-row.wgd-context { color: var(--wgd-muted, inherit); font-style: italic; }
+.wgd-row.wgd-detail:hover { background: var(--wgd-bg); }
+.wgd-row.wgd-detail > .wgd-cell { padding: 0; align-items: stretch; }
 .wgd-row.row-halted { opacity: 0.6; font-style: italic; }
 .wgd-row.wgd-anchor { box-shadow: inset 3px 0 0 var(--wgd-accent); }
 .wgd-cell[aria-invalid='true'] { box-shadow: inset 0 0 0 2px var(--wgd-danger); }

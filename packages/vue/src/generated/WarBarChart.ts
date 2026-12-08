@@ -20,6 +20,7 @@ import type {
   WarBarChartFilterRule,
   WarBarChartGridLines,
   WarBarChartHover,
+  WarBarChartInteraction,
   WarBarChartLegend,
   WarBarChartLiveOptions,
   WarBarChartLiveRender,
@@ -30,6 +31,7 @@ import type {
   WarBarChartRace,
   WarBarChartReferenceLine,
   WarBarChartSort,
+  WarBarChartStackLabels,
   WarBarChartStatBand,
   WarBarChartStatLine,
   WarBarChartStreaming,
@@ -81,8 +83,8 @@ type NativeElement = HTMLElement & {
     visible?: boolean;
     /** Heading under which the legend lists the series. */
     legendGroup?: string;
-    /** False hides the value labels of this series. */
-    dataLabels?: boolean;
+    /** False hides the value labels of this series; options override. */
+    dataLabels?: boolean | WarBarChartDataLabels;
     /** False makes the series read-only while editing. */
     editable?: boolean;
   }[];
@@ -125,6 +127,7 @@ type NativeElement = HTMLElement & {
   baseline?: number;
   baselineLine?: WarBarChartBaselineLine | undefined;
   stackTotals?: boolean;
+  stackLabels?: WarBarChartStackLabels | undefined;
   stackOrder?: 'none' | 'reverse' | 'ascending' | 'descending';
   collapseEmptySlots?: boolean;
   hover?: WarBarChartHover | undefined;
@@ -158,6 +161,10 @@ type NativeElement = HTMLElement & {
   dataLabels?: WarBarChartDataLabels | undefined;
   legend?: boolean | WarBarChartLegend;
   tooltipOptions?: WarBarChartTooltip | undefined;
+  hiddenSeries?: string[];
+  interaction?: WarBarChartInteraction | undefined;
+  linkGroup?: string | undefined;
+  highlightedKeys?: string[] | undefined;
   tooltipMode?: 'item' | 'shared' | 'none';
   tooltipFormatter?:
     | ((value: number, seriesLabel: string, datum: unknown) => string)
@@ -263,8 +270,8 @@ export const WarBarChart = defineComponent({
           visible?: boolean;
           /** Heading under which the legend lists the series. */
           legendGroup?: string;
-          /** False hides the value labels of this series. */
-          dataLabels?: boolean;
+          /** False hides the value labels of this series; options override. */
+          dataLabels?: boolean | WarBarChartDataLabels;
           /** False makes the series read-only while editing. */
           editable?: boolean;
         }[]
@@ -340,6 +347,9 @@ export const WarBarChart = defineComponent({
       type: null as unknown as PropType<WarBarChartBaselineLine | undefined>,
     },
     stackTotals: { type: Boolean, default: undefined },
+    stackLabels: {
+      type: null as unknown as PropType<WarBarChartStackLabels | undefined>,
+    },
     stackOrder: {
       type: null as unknown as PropType<
         'none' | 'reverse' | 'ascending' | 'descending'
@@ -413,6 +423,14 @@ export const WarBarChart = defineComponent({
     legend: { type: null as unknown as PropType<boolean | WarBarChartLegend> },
     tooltipOptions: {
       type: null as unknown as PropType<WarBarChartTooltip | undefined>,
+    },
+    hiddenSeries: { type: null as unknown as PropType<string[]> },
+    interaction: {
+      type: null as unknown as PropType<WarBarChartInteraction | undefined>,
+    },
+    linkGroup: { type: null as unknown as PropType<string | undefined> },
+    highlightedKeys: {
+      type: null as unknown as PropType<string[] | undefined>,
     },
     tooltipMode: {
       type: null as unknown as PropType<'item' | 'shared' | 'none'>,
@@ -512,6 +530,20 @@ export const WarBarChart = defineComponent({
     'label-layout': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'group-toggle': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'label-click': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'label-hover': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'tooltip-show': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'tooltip-hide': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'highlight-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'legend-click': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'cross-filter': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     resize: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'data-warning': (event: CustomEvent<unknown>) =>
@@ -621,6 +653,8 @@ export const WarBarChart = defineComponent({
           node.baselineLine = props.baselineLine;
         if (props.stackTotals !== undefined)
           node.stackTotals = props.stackTotals;
+        if (props.stackLabels !== undefined)
+          node.stackLabels = props.stackLabels;
         if (props.stackOrder !== undefined) node.stackOrder = props.stackOrder;
         if (props.collapseEmptySlots !== undefined)
           node.collapseEmptySlots = props.collapseEmptySlots;
@@ -667,6 +701,13 @@ export const WarBarChart = defineComponent({
         if (props.legend !== undefined) node.legend = props.legend;
         if (props.tooltipOptions !== undefined)
           node.tooltipOptions = props.tooltipOptions;
+        if (props.hiddenSeries !== undefined)
+          node.hiddenSeries = props.hiddenSeries;
+        if (props.interaction !== undefined)
+          node.interaction = props.interaction;
+        if (props.linkGroup !== undefined) node.linkGroup = props.linkGroup;
+        if (props.highlightedKeys !== undefined)
+          node.highlightedKeys = props.highlightedKeys;
         if (props.tooltipMode !== undefined)
           node.tooltipMode = props.tooltipMode;
         if (props.tooltipFormatter !== undefined)
@@ -748,6 +789,27 @@ export const WarBarChart = defineComponent({
           },
           'on:war-group-toggle': (event: CustomEvent<unknown>) => {
             emit('group-toggle', event);
+          },
+          'on:war-label-click': (event: CustomEvent<unknown>) => {
+            emit('label-click', event);
+          },
+          'on:war-label-hover': (event: CustomEvent<unknown>) => {
+            emit('label-hover', event);
+          },
+          'on:war-tooltip-show': (event: CustomEvent<unknown>) => {
+            emit('tooltip-show', event);
+          },
+          'on:war-tooltip-hide': (event: CustomEvent<unknown>) => {
+            emit('tooltip-hide', event);
+          },
+          'on:war-highlight-change': (event: CustomEvent<unknown>) => {
+            emit('highlight-change', event);
+          },
+          'on:war-legend-click': (event: CustomEvent<unknown>) => {
+            emit('legend-click', event);
+          },
+          'on:war-cross-filter': (event: CustomEvent<unknown>) => {
+            emit('cross-filter', event);
           },
           'on:war-resize': (event: CustomEvent<unknown>) => {
             emit('resize', event);
