@@ -289,14 +289,14 @@ export class WarSplitButton extends WarDropdown {
     }
   }
 
-  private keys(event: KeyboardEvent): void {
+  private readonly keys = (event: KeyboardEvent): void => {
     if (!this.keyboardMenu || this.mode === 'button-only') return;
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     if (event.altKey && !this.allowAltArrowOpen) return;
     event.preventDefault();
     this.initialFocus = event.key === 'ArrowUp' ? 'last' : 'first';
     void this.show('keyboard');
-  }
+  };
 
   private spinner(): unknown {
     return html`<span part="spinner" aria-hidden="true"></span>`;
