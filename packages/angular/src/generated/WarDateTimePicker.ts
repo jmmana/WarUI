@@ -10,6 +10,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type {
+  WarDateTimePickerAsyncValidator,
+  WarDateTimePickerDisabledRange,
+  WarDateTimePickerKeyBindings,
+  WarDateTimePickerRange,
+  WarDateTimePickerValidator,
+} from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -205,6 +212,34 @@ type NativeElement = HTMLElement & {
   ariaLabels?:
     | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
     | undefined;
+  disabledDates?: string[] | undefined;
+  disabledWeekdays?: number[] | undefined;
+  disabledRanges?: WarDateTimePickerDisabledRange[] | undefined;
+  isDateDisabled?: ((date: Date) => boolean | string) | undefined;
+  loadUnavailable?:
+    | ((month: { year: number; month: number }) => Promise<readonly string[]>)
+    | undefined;
+  validators?: WarDateTimePickerValidator[] | undefined;
+  asyncValidator?: WarDateTimePickerAsyncValidator | undefined;
+  errorMessages?: Record<string, string> | undefined;
+  showValidationOn?: 'immediate' | 'blur' | 'submit' | undefined;
+  serializeForm?: ((value: unknown) => string | FormData | null) | undefined;
+  keyBindings?: WarDateTimePickerKeyBindings | undefined;
+  typeToJump?: boolean | undefined;
+  shortcutHelp?: boolean | undefined;
+  showTodayButton?: boolean | undefined;
+  showClearButton?: boolean | undefined;
+  selection?: 'single' | 'range' | undefined;
+  rangeValue?: WarDateTimePickerRange | undefined;
+  defaultRangeValue?: WarDateTimePickerRange | undefined;
+  rangeSeparator?: string | undefined;
+  startLabel?: string | undefined;
+  endLabel?: string | undefined;
+  minRangeLength?: number | undefined;
+  maxRangeLength?: number | undefined;
+  rangeUnit?: 'days' | 'nights' | undefined;
+  allowDisabledInRange?: boolean | undefined;
+  allowOpenRange?: boolean | undefined;
   parsedWith?: string | undefined;
 };
 
@@ -461,6 +496,45 @@ export class WarDateTimePicker implements ControlValueAccessor {
     | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
     | undefined
   >();
+  readonly disabledDates = input<string[] | undefined>();
+  readonly disabledWeekdays = input<number[] | undefined>();
+  readonly disabledRanges = input<
+    WarDateTimePickerDisabledRange[] | undefined
+  >();
+  readonly isDateDisabled = input<
+    ((date: Date) => boolean | string) | undefined
+  >();
+  readonly loadUnavailable = input<
+    | ((month: { year: number; month: number }) => Promise<readonly string[]>)
+    | undefined
+  >();
+  readonly validators = input<WarDateTimePickerValidator[] | undefined>();
+  readonly asyncValidator = input<
+    WarDateTimePickerAsyncValidator | undefined
+  >();
+  readonly errorMessages = input<Record<string, string> | undefined>();
+  readonly showValidationOn = input<
+    'immediate' | 'blur' | 'submit' | undefined
+  >();
+  readonly serializeForm = input<
+    ((value: unknown) => string | FormData | null) | undefined
+  >();
+  readonly keyBindings = input<WarDateTimePickerKeyBindings | undefined>();
+  readonly typeToJump = input<boolean | undefined>();
+  readonly shortcutHelp = input<boolean | undefined>();
+  readonly showTodayButton = input<boolean | undefined>();
+  readonly showClearButton = input<boolean | undefined>();
+  readonly selection = input<'single' | 'range' | undefined>();
+  readonly rangeValue = input<WarDateTimePickerRange | undefined>();
+  readonly defaultRangeValue = input<WarDateTimePickerRange | undefined>();
+  readonly rangeSeparator = input<string | undefined>();
+  readonly startLabel = input<string | undefined>();
+  readonly endLabel = input<string | undefined>();
+  readonly minRangeLength = input<number | undefined>();
+  readonly maxRangeLength = input<number | undefined>();
+  readonly rangeUnit = input<'days' | 'nights' | undefined>();
+  readonly allowDisabledInRange = input<boolean | undefined>();
+  readonly allowOpenRange = input<boolean | undefined>();
   readonly parsedWith = input<string | undefined>();
   readonly valueInput =
     output<
@@ -472,23 +546,25 @@ export class WarDateTimePicker implements ControlValueAccessor {
     >();
   readonly invalidEvent =
     output<CustomEvent<{ text: string; reason: string }>>();
-  readonly rangeViolation = output<
-    CustomEvent<{
-      attempted: unknown;
-      bound: string;
-      limit: unknown;
-      policy: string;
-    }>
-  >();
+  readonly rangeViolation =
+    output<
+      CustomEvent<{
+        attempted: unknown;
+        bound: string;
+        limit: unknown;
+        policy: string;
+      }>
+    >();
   readonly valueTypeResolved = output<CustomEvent<{ type: string }>>();
-  readonly externalUpdateConflict = output<
-    CustomEvent<{
-      pendingText: string;
-      pendingValue: unknown;
-      incoming: unknown;
-      policy: string;
-    }>
-  >();
+  readonly externalUpdateConflict =
+    output<
+      CustomEvent<{
+        pendingText: string;
+        pendingValue: unknown;
+        incoming: unknown;
+        policy: string;
+      }>
+    >();
   readonly resetRequest = output<CustomEvent<void>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -807,6 +883,65 @@ export class WarDateTimePicker implements ControlValueAccessor {
         control.fiscalYearLabel = fiscalYearLabel;
       const ariaLabels = this.ariaLabels();
       if (ariaLabels !== undefined) control.ariaLabels = ariaLabels;
+      const disabledDates = this.disabledDates();
+      if (disabledDates !== undefined) control.disabledDates = disabledDates;
+      const disabledWeekdays = this.disabledWeekdays();
+      if (disabledWeekdays !== undefined)
+        control.disabledWeekdays = disabledWeekdays;
+      const disabledRanges = this.disabledRanges();
+      if (disabledRanges !== undefined) control.disabledRanges = disabledRanges;
+      const isDateDisabled = this.isDateDisabled();
+      if (isDateDisabled !== undefined) control.isDateDisabled = isDateDisabled;
+      const loadUnavailable = this.loadUnavailable();
+      if (loadUnavailable !== undefined)
+        control.loadUnavailable = loadUnavailable;
+      const validators = this.validators();
+      if (validators !== undefined) control.validators = validators;
+      const asyncValidator = this.asyncValidator();
+      if (asyncValidator !== undefined) control.asyncValidator = asyncValidator;
+      const errorMessages = this.errorMessages();
+      if (errorMessages !== undefined) control.errorMessages = errorMessages;
+      const showValidationOn = this.showValidationOn();
+      if (showValidationOn !== undefined)
+        control.showValidationOn = showValidationOn;
+      const serializeForm = this.serializeForm();
+      if (serializeForm !== undefined) control.serializeForm = serializeForm;
+      const keyBindings = this.keyBindings();
+      if (keyBindings !== undefined) control.keyBindings = keyBindings;
+      const typeToJump = this.typeToJump();
+      if (typeToJump !== undefined) control.typeToJump = typeToJump;
+      const shortcutHelp = this.shortcutHelp();
+      if (shortcutHelp !== undefined) control.shortcutHelp = shortcutHelp;
+      const showTodayButton = this.showTodayButton();
+      if (showTodayButton !== undefined)
+        control.showTodayButton = showTodayButton;
+      const showClearButton = this.showClearButton();
+      if (showClearButton !== undefined)
+        control.showClearButton = showClearButton;
+      const selection = this.selection();
+      if (selection !== undefined) control.selection = selection;
+      const rangeValue = this.rangeValue();
+      if (rangeValue !== undefined) control.rangeValue = rangeValue;
+      const defaultRangeValue = this.defaultRangeValue();
+      if (defaultRangeValue !== undefined)
+        control.defaultRangeValue = defaultRangeValue;
+      const rangeSeparator = this.rangeSeparator();
+      if (rangeSeparator !== undefined) control.rangeSeparator = rangeSeparator;
+      const startLabel = this.startLabel();
+      if (startLabel !== undefined) control.startLabel = startLabel;
+      const endLabel = this.endLabel();
+      if (endLabel !== undefined) control.endLabel = endLabel;
+      const minRangeLength = this.minRangeLength();
+      if (minRangeLength !== undefined) control.minRangeLength = minRangeLength;
+      const maxRangeLength = this.maxRangeLength();
+      if (maxRangeLength !== undefined) control.maxRangeLength = maxRangeLength;
+      const rangeUnit = this.rangeUnit();
+      if (rangeUnit !== undefined) control.rangeUnit = rangeUnit;
+      const allowDisabledInRange = this.allowDisabledInRange();
+      if (allowDisabledInRange !== undefined)
+        control.allowDisabledInRange = allowDisabledInRange;
+      const allowOpenRange = this.allowOpenRange();
+      if (allowOpenRange !== undefined) control.allowOpenRange = allowOpenRange;
       const parsedWith = this.parsedWith();
       if (parsedWith !== undefined) control.parsedWith = parsedWith;
     });

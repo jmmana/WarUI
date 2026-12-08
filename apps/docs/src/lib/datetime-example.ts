@@ -160,6 +160,11 @@ const EVENTS = [
   'segment-change',
   'partial-change',
   'announce',
+  'range-change',
+  'range-invalid',
+  'validation',
+  'keyboard-command',
+  'availability-error',
 ];
 
 export function select(
