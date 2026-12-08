@@ -256,6 +256,14 @@ type NativeElement = HTMLElement & {
   showRangeEnds?: boolean | undefined;
   noSameDay?: boolean | undefined;
   rangeMonths?: number | undefined;
+  numberOfMonths?: number | undefined;
+  panelOrientation?: 'horizontal' | 'vertical' | 'auto' | undefined;
+  responsiveBreakpoint?: number | undefined;
+  panelGap?: number | undefined;
+  navigationStep?: number | undefined;
+  pagedNavigation?: boolean | undefined;
+  showFastJump?: boolean | undefined;
+  fastJumpStep?: number | undefined;
   monthDropdown?: boolean | undefined;
   yearDropdown?: boolean | undefined;
   yearRange?: WarDateTimePickerYearRange | undefined;
@@ -803,6 +811,20 @@ export const WarDateTimePicker = defineComponent({
     showRangeEnds: { type: null as unknown as PropType<boolean | undefined> },
     noSameDay: { type: null as unknown as PropType<boolean | undefined> },
     rangeMonths: { type: null as unknown as PropType<number | undefined> },
+    numberOfMonths: { type: null as unknown as PropType<number | undefined> },
+    panelOrientation: {
+      type: null as unknown as PropType<
+        'horizontal' | 'vertical' | 'auto' | undefined
+      >,
+    },
+    responsiveBreakpoint: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    panelGap: { type: null as unknown as PropType<number | undefined> },
+    navigationStep: { type: null as unknown as PropType<number | undefined> },
+    pagedNavigation: { type: null as unknown as PropType<boolean | undefined> },
+    showFastJump: { type: null as unknown as PropType<boolean | undefined> },
+    fastJumpStep: { type: null as unknown as PropType<number | undefined> },
     monthDropdown: { type: null as unknown as PropType<boolean | undefined> },
     yearDropdown: { type: null as unknown as PropType<boolean | undefined> },
     yearRange: {
@@ -1361,6 +1383,21 @@ export const WarDateTimePicker = defineComponent({
         if (props.noSameDay !== undefined) node.noSameDay = props.noSameDay;
         if (props.rangeMonths !== undefined)
           node.rangeMonths = props.rangeMonths;
+        if (props.numberOfMonths !== undefined)
+          node.numberOfMonths = props.numberOfMonths;
+        if (props.panelOrientation !== undefined)
+          node.panelOrientation = props.panelOrientation;
+        if (props.responsiveBreakpoint !== undefined)
+          node.responsiveBreakpoint = props.responsiveBreakpoint;
+        if (props.panelGap !== undefined) node.panelGap = props.panelGap;
+        if (props.navigationStep !== undefined)
+          node.navigationStep = props.navigationStep;
+        if (props.pagedNavigation !== undefined)
+          node.pagedNavigation = props.pagedNavigation;
+        if (props.showFastJump !== undefined)
+          node.showFastJump = props.showFastJump;
+        if (props.fastJumpStep !== undefined)
+          node.fastJumpStep = props.fastJumpStep;
         if (props.monthDropdown !== undefined)
           node.monthDropdown = props.monthDropdown;
         if (props.yearDropdown !== undefined)
