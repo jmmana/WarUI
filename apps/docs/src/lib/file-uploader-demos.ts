@@ -1,5 +1,10 @@
 import type { Demo } from './file-uploader-example.js';
 import { demosA01 } from './file-uploader-demos-a01.js';
+import { demosA03 } from './file-uploader-demos-a03.js';
 import { demosA02 } from './file-uploader-demos-a02.js';
 
-export const demos: Record<string, Demo> = { ...demosA01, ...demosA02 };
+export const demos: Record<string, Demo> = {
+  ...demosA01,
+  ...demosA02,
+  ...demosA03,
+};

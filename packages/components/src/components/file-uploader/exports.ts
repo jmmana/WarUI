@@ -3,3 +3,13 @@ export {
   type WarFileUploaderItem,
   type WarFileUploaderReject,
 } from './war-file-uploader.js';
+export {
+  UploadError,
+  backoffDelay,
+  checksum,
+  planChunks,
+  type Transport,
+  type UploadRequest,
+  type UploadResponse,
+} from './upload.js';
+export { formatSize } from './logic.js';

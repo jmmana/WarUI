@@ -22,6 +22,7 @@ export const en = {
   fileMismatch: '{name}: content does not match its extension',
   fileInvalid: '{name}: failed validation',
   fileChecking: 'Checking',
+  filePaused: 'Paused',
   fileWarn: '{name}: large file, continue?',
 };
 
@@ -49,5 +50,6 @@ export const es = {
   fileMismatch: '{name}: el contenido no coincide con la extensión',
   fileInvalid: '{name}: no pasó la validación',
   fileChecking: 'Verificando',
+  filePaused: 'En pausa',
   fileWarn: '{name}: archivo grande, ¿continuar?',
 };

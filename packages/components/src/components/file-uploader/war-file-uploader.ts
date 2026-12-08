@@ -15,6 +15,17 @@ import {
   sniffType,
   uniqueName,
 } from './logic.js';
+import {
+  UploadError,
+  checksum as digest,
+  planChunks,
+  RETRY_STATUSES,
+  sendWithRetry,
+  sleep,
+  xhrTransport,
+  type Transport,
+  type UploadRequest,
+} from './upload.js';
 
 /** One row of the file list. The application owns the upload and updates it. */
 export interface WarFileUploaderItem {
@@ -22,7 +33,15 @@ export interface WarFileUploaderItem {
   name: string;
   size?: number;
   file?: File;
-  status: 'checking' | 'pending' | 'uploading' | 'done' | 'error';
+  status: 'checking' | 'pending' | 'uploading' | 'paused' | 'done' | 'error';
+  /** Higher numbers upload first. */
+  priority?: number;
+  /** What the server answered. */
+  response?: unknown;
+  /** Hex digest when `checksum` is set. */
+  checksum?: string;
+  /** Retries used by the last attempt. */
+  attempts?: number;
   /** Path relative to a dropped or picked folder. */
   path?: string;
   /** Percent from 0 to 100; omit while uploading for an indeterminate bar. */
@@ -100,6 +119,27 @@ export class WarFileUploader extends WarElement {
     documentRules: { attribute: false },
     confirm: { attribute: false },
     initialFiles: { attribute: false },
+    action: {},
+    method: {},
+    headers: { attribute: false },
+    fields: { attribute: false },
+    transport: { attribute: false },
+    signer: { attribute: false },
+    chunked: { type: Boolean },
+    chunkSize: { type: Number },
+    retries: { type: Number },
+    backoff: { type: Number },
+    retryOn: { attribute: false },
+    concurrency: { type: Number },
+    autoUpload: { type: Boolean },
+    timeout: { type: Number },
+    stallTimeout: { type: Number },
+    maxSpeed: { type: Number },
+    checksum: {},
+    resumable: { type: Boolean },
+    resumeKey: {},
+    networkAware: { type: Boolean },
+    offline: { type: Boolean, reflect: true },
     rejected: { state: true },
     dragging: { state: true },
     pageDragging: { state: true },
@@ -217,11 +257,54 @@ export class WarFileUploader extends WarElement {
   declare confirm:
     ((message: string, file: File) => boolean | Promise<boolean>) | undefined;
   declare initialFiles: File[];
+  /** Upload URL. Without it the application owns the upload. */
+  declare action: string;
+  declare method: string;
+  declare headers: Record<string, string>;
+  declare fields: Record<string, string>;
+  /** Replaces the XMLHttpRequest transport, e.g. a mock server. */
+  declare transport: Transport | undefined;
+  /** Returns the target of each file, for direct-to-storage uploads. */
+  declare signer:
+    | ((file: File) => Promise<{
+        url: string;
+        method?: string;
+        headers?: Record<string, string>;
+      }>)
+    | undefined;
+  declare chunked: boolean;
+  declare chunkSize: number;
+  declare retries: number;
+  /** First retry delay in milliseconds; doubles each time. */
+  declare backoff: number;
+  declare retryOn: number[];
+  /** Uploads that run at once. */
+  declare concurrency: number;
+  declare autoUpload: boolean;
+  declare timeout: number;
+  declare stallTimeout: number;
+  /** Bytes per second; 0 means no limit. */
+  declare maxSpeed: number;
+  declare checksum: '' | 'sha-256' | 'sha-1' | 'sha-512';
+  declare resumable: boolean;
+  declare resumeKey: string;
+  /** Pauses uploads while `offline` and resumes them when it clears. */
+  declare networkAware: boolean;
+  declare offline: boolean;
   declare private rejected: WarFileUploaderReject[];
   declare private dragging: boolean;
   declare private pageDragging: boolean;
 
   private readonly i18n = new LocalizeController(this);
+  private readonly runs = new Map<
+    string,
+    {
+      ctrl: AbortController;
+      offset: number;
+      stop: 'pause' | 'cancel' | 'offline' | undefined;
+    }
+  >();
+  private readonly offsets = new Map<string, number>();
   private readonly uid = `war-file-uploader-${++nextId}`;
 
   constructor() {
@@ -254,6 +337,27 @@ export class WarFileUploader extends WarElement {
     this.documentRules = {};
     this.confirm = undefined;
     this.initialFiles = [];
+    this.action = '';
+    this.method = 'POST';
+    this.headers = {};
+    this.fields = {};
+    this.transport = undefined;
+    this.signer = undefined;
+    this.chunked = false;
+    this.chunkSize = 1_000_000;
+    this.retries = 0;
+    this.backoff = 500;
+    this.retryOn = RETRY_STATUSES;
+    this.concurrency = 3;
+    this.autoUpload = true;
+    this.timeout = 0;
+    this.stallTimeout = 0;
+    this.maxSpeed = 0;
+    this.checksum = '';
+    this.resumable = false;
+    this.resumeKey = '';
+    this.networkAware = false;
+    this.offline = false;
     this.rejected = [];
     this.dragging = false;
     this.pageDragging = false;
@@ -414,9 +518,225 @@ export class WarFileUploader extends WarElement {
           const entry = { file: added[i] as File, ...failure };
           this.rejected = [...this.rejected, entry];
           this.emit('files-reject', { rejected: [entry] });
-        } else this.updateItem(item.id, { status: 'pending' });
+        } else {
+          this.updateItem(item.id, { status: 'pending' });
+          this.pump();
+        }
       });
     });
+    this.pump();
+  }
+
+  override willUpdate(changed: Map<string, unknown>): void {
+    if (changed.has('offline') && this.networkAware) {
+      if (this.offline) {
+        for (const [id, run] of this.runs) {
+          run.stop = 'offline';
+          run.ctrl.abort();
+          this.updateItem(id, { status: 'pending' });
+        }
+      } else this.pump();
+    }
+  }
+
+  private get uploads(): boolean {
+    return (
+      this.action !== '' ||
+      this.signer !== undefined ||
+      this.transport !== undefined
+    );
+  }
+
+  /** Starts as many waiting rows as `concurrency` allows, highest priority first. */
+  private pump(): void {
+    if (!this.uploads || !this.autoUpload || this.disabled) return;
+    this.startPending();
+  }
+
+  private startPending(): void {
+    if (this.networkAware && this.offline) return;
+    const running = this.items.filter((i) => i.status === 'uploading').length;
+    const waiting = this.items
+      .filter((i) => i.status === 'pending' && i.file && !this.runs.has(i.id))
+      .sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+    for (const item of waiting.slice(
+      0,
+      Math.max(0, this.concurrency - running),
+    )) {
+      this.updateItem(item.id, { status: 'uploading' });
+      void this.run(item.id);
+    }
+  }
+
+  /** Starts one row now, or all waiting rows when no id is given. */
+  start(id?: string): void {
+    if (id === undefined) return this.startPending();
+    const item = this.items.find((i) => i.id === id);
+    if (!item?.file || this.runs.has(id)) return;
+    this.updateItem(id, { status: 'uploading' });
+    void this.run(id);
+  }
+
+  /** Starts every waiting row, ignoring `concurrency`. */
+  uploadAll(): void {
+    for (const item of this.items)
+      if (item.status === 'pending' && item.file && !this.runs.has(item.id))
+        this.start(item.id);
+  }
+
+  /** Stops the request of one row; `resume` continues from the last part. */
+  pause(id: string): void {
+    const run = this.runs.get(id);
+    if (!run) return;
+    run.stop = 'pause';
+    run.ctrl.abort();
+  }
+
+  resume(id: string): void {
+    const item = this.items.find((i) => i.id === id);
+    if (item?.status !== 'paused') return;
+    this.updateItem(id, { status: 'uploading' });
+    void this.run(id);
+  }
+
+  /** Aborts the request and marks the row as failed. */
+  cancel(id: string): void {
+    const run = this.runs.get(id);
+    if (!run) return;
+    run.stop = 'cancel';
+    run.ctrl.abort();
+  }
+
+  private resumeStorageKey(item: WarFileUploaderItem): string {
+    return `war-uploader:${this.resumeKey}:${item.file ? fingerprint(item.file) : item.id}`;
+  }
+
+  private async run(id: string): Promise<void> {
+    const find = () => this.items.find((i) => i.id === id);
+    const first = find();
+    const file = first?.file;
+    if (!first || !file) return;
+    const ctrl = new AbortController();
+    const key = this.resumeStorageKey(first);
+    let offset = this.offsets.get(id) ?? 0;
+    if (offset === 0 && this.resumable)
+      offset = Number(localStorage.getItem(key) ?? 0);
+    const state = {
+      ctrl,
+      offset,
+      stop: undefined as 'pause' | 'cancel' | 'offline' | undefined,
+    };
+    this.runs.set(id, state);
+    const transport = this.transport ?? xhrTransport;
+    try {
+      const fields: Record<string, string> = { ...this.fields };
+      if (this.checksum) {
+        const sum = await digest(file, this.checksum);
+        fields.checksum = sum;
+        fields.checksumAlgorithm = this.checksum;
+        this.updateItem(id, { checksum: sum });
+      }
+      const target = this.signer
+        ? await this.signer(file)
+        : { url: this.action, method: this.method, headers: this.headers };
+      const chunks = this.chunked
+        ? planChunks(file.size, this.chunkSize)
+        : planChunks(file.size, 0);
+      let response: unknown;
+      for (const chunk of chunks) {
+        if (chunk.end <= offset && chunks.length > 1) continue;
+        const began = Date.now();
+        const result = await sendWithRetry(
+          transport,
+          (signal, progress): UploadRequest => ({
+            url: target.url,
+            method: target.method ?? this.method,
+            headers: { ...target.headers },
+            fields,
+            name: file.name,
+            body: file.slice(chunk.offset, chunk.end),
+            ...(chunks.length > 1
+              ? {
+                  chunk: {
+                    index: chunk.index,
+                    count: chunks.length,
+                    offset: chunk.offset,
+                    total: file.size,
+                  },
+                }
+              : {}),
+            signal,
+            onProgress: (loaded) => {
+              progress(loaded);
+              this.updateItem(id, {
+                progress: Math.min(
+                  100,
+                  Math.round(
+                    ((chunk.offset + loaded) / Math.max(1, file.size)) * 100,
+                  ),
+                ),
+              });
+            },
+          }),
+          {
+            retries: this.retries,
+            backoff: this.backoff,
+            retryOn: this.retryOn,
+            timeout: this.timeout,
+            stallTimeout: this.stallTimeout,
+            signal: ctrl.signal,
+            onRetry: (attempt) => {
+              this.updateItem(id, { attempts: attempt });
+              this.emit('file-retrying', { id, attempt });
+            },
+          },
+        );
+        response = result.body;
+        offset = chunk.end;
+        this.offsets.set(id, offset);
+        if (this.resumable) localStorage.setItem(key, String(offset));
+        this.updateItem(id, {
+          progress: Math.round((offset / Math.max(1, file.size)) * 100),
+        });
+        if (chunks.length > 1)
+          this.emit('chunk-uploaded', {
+            id,
+            index: chunk.index,
+            count: chunks.length,
+          });
+        if (this.maxSpeed > 0)
+          await sleep(
+            Math.max(
+              0,
+              ((chunk.end - chunk.offset) / this.maxSpeed) * 1000 -
+                (Date.now() - began),
+            ),
+            ctrl.signal,
+          );
+      }
+      this.offsets.delete(id);
+      if (this.resumable) localStorage.removeItem(key);
+      this.updateItem(id, { status: 'done', progress: 100, response });
+      this.emit('file-uploaded', { id, response });
+    } catch (error) {
+      const stop = state.stop;
+      if (stop === 'pause') this.updateItem(id, { status: 'paused' });
+      else if (stop === 'offline') this.updateItem(id, { status: 'pending' });
+      else {
+        this.offsets.delete(id);
+        const message =
+          stop === 'cancel'
+            ? 'Cancelled'
+            : error instanceof UploadError
+              ? error.message
+              : 'Upload failed';
+        this.updateItem(id, { status: 'error', error: message });
+        this.emit('file-failed', { id, error: message });
+      }
+    } finally {
+      this.runs.delete(id);
+      this.pump();
+    }
   }
 
   private limitFor(file: File): number {
@@ -594,6 +914,7 @@ export class WarFileUploader extends WarElement {
       return next;
     });
     this.emit('file-retry', { id });
+    this.pump();
   }
 
   /** Empties the list and the rejection messages. */
@@ -633,6 +954,7 @@ export class WarFileUploader extends WarElement {
     const t = (key: string) => this.i18n.message(key, { name: item.name });
     const status = {
       checking: 'fileChecking',
+      paused: 'filePaused',
       pending: 'filePending',
       uploading: 'fileUploading',
       done: 'fileDone',
@@ -651,6 +973,45 @@ export class WarFileUploader extends WarElement {
           : nothing
       }
       ${item.error ? html`<span part="error">${item.error}</span>` : nothing}
+      ${
+        item.status === 'uploading' && this.uploads
+          ? html`<button
+              type="button"
+              data-action="pause"
+              @click=${() => {
+                this.pause(item.id);
+              }}
+            >
+              ⏸
+            </button>`
+          : nothing
+      }
+      ${
+        item.status === 'paused'
+          ? html`<button
+              type="button"
+              data-action="resume"
+              @click=${() => {
+                this.resume(item.id);
+              }}
+            >
+              ▶
+            </button>`
+          : nothing
+      }
+      ${
+        item.status === 'uploading' && this.uploads
+          ? html`<button
+              type="button"
+              data-action="cancel"
+              @click=${() => {
+                this.cancel(item.id);
+              }}
+            >
+              ■
+            </button>`
+          : nothing
+      }
       ${
         item.status === 'error'
           ? html`<button
