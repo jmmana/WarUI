@@ -79,6 +79,8 @@ type NativeElement = HTMLElement & {
   allowCreate?: boolean;
   createLabel?: string;
   emptyMessage?: string;
+  searchPlaceholder?: string;
+  submenuIcon?: string;
   sortItems?: boolean;
   comparer?: ((a: WarDropdownItem, b: WarDropdownItem) => number) | undefined;
   stickyHeadings?: boolean;
@@ -299,6 +301,8 @@ export class WarDropdown implements ControlValueAccessor {
   readonly allowCreate = input<boolean>();
   readonly createLabel = input<string>();
   readonly emptyMessage = input<string>();
+  readonly searchPlaceholder = input<string>();
+  readonly submenuIcon = input<string>();
   readonly sortItems = input<boolean>();
   readonly comparer = input<
     ((a: WarDropdownItem, b: WarDropdownItem) => number) | undefined
@@ -527,6 +531,11 @@ export class WarDropdown implements ControlValueAccessor {
       if (createLabel !== undefined) control.createLabel = createLabel;
       const emptyMessage = this.emptyMessage();
       if (emptyMessage !== undefined) control.emptyMessage = emptyMessage;
+      const searchPlaceholder = this.searchPlaceholder();
+      if (searchPlaceholder !== undefined)
+        control.searchPlaceholder = searchPlaceholder;
+      const submenuIcon = this.submenuIcon();
+      if (submenuIcon !== undefined) control.submenuIcon = submenuIcon;
       const sortItems = this.sortItems();
       if (sortItems !== undefined) control.sortItems = sortItems;
       const comparer = this.comparer();
