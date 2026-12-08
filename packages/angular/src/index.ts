@@ -42,3 +42,4 @@ export { WarListBox } from './generated/WarListBox.js';
 export { WarRangeSlider } from './generated/WarRangeSlider.js';
 export { WarLightbox } from './generated/WarLightbox.js';
 export { WarSpeedDial } from './generated/WarSpeedDial.js';
+export { WarTour } from './generated/WarTour.js';
