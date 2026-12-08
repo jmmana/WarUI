@@ -164,6 +164,8 @@ type NativeElement = HTMLElement & {
   spinnerMinDuration?: number;
   autoLoading?: boolean;
   pendingPolicy?: 'ignore' | 'restart' | 'allow';
+  motion?: 'auto' | 'reduce' | undefined;
+  focusFallback?: string | undefined;
   successText?: string | undefined;
   errorText?: string | ((error: unknown) => string) | undefined;
   feedbackDuration?: number;
@@ -355,6 +357,8 @@ export interface WarButtonProps extends Omit<
   | 'spinnerMinDuration'
   | 'autoLoading'
   | 'pendingPolicy'
+  | 'motion'
+  | 'focusFallback'
   | 'successText'
   | 'errorText'
   | 'feedbackDuration'
@@ -589,6 +593,8 @@ export interface WarButtonProps extends Omit<
   spinnerMinDuration?: number;
   autoLoading?: boolean;
   pendingPolicy?: 'ignore' | 'restart' | 'allow';
+  motion?: 'auto' | 'reduce' | undefined;
+  focusFallback?: string | undefined;
   successText?: string | undefined;
   errorText?: string | ((error: unknown) => string) | undefined;
   feedbackDuration?: number;
@@ -803,6 +809,8 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       spinnerMinDuration,
       autoLoading,
       pendingPolicy,
+      motion,
+      focusFallback,
       successText,
       errorText,
       feedbackDuration,
@@ -998,6 +1006,8 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
         node.spinnerMinDuration = spinnerMinDuration;
       if (autoLoading !== undefined) node.autoLoading = autoLoading;
       if (pendingPolicy !== undefined) node.pendingPolicy = pendingPolicy;
+      if (motion !== undefined) node.motion = motion;
+      if (focusFallback !== undefined) node.focusFallback = focusFallback;
       if (successText !== undefined) node.successText = successText;
       if (errorText !== undefined) node.errorText = errorText;
       if (feedbackDuration !== undefined)

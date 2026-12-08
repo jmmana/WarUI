@@ -163,6 +163,8 @@ type NativeElement = HTMLElement & {
   spinnerMinDuration?: number;
   autoLoading?: boolean;
   pendingPolicy?: 'ignore' | 'restart' | 'allow';
+  motion?: 'auto' | 'reduce' | undefined;
+  focusFallback?: string | undefined;
   successText?: string | undefined;
   errorText?: string | ((error: unknown) => string) | undefined;
   feedbackDuration?: number;
@@ -501,6 +503,10 @@ export const WarButton = defineComponent({
     pendingPolicy: {
       type: null as unknown as PropType<'ignore' | 'restart' | 'allow'>,
     },
+    motion: {
+      type: null as unknown as PropType<'auto' | 'reduce' | undefined>,
+    },
+    focusFallback: { type: null as unknown as PropType<string | undefined> },
     successText: { type: null as unknown as PropType<string | undefined> },
     errorText: {
       type: null as unknown as PropType<
@@ -854,6 +860,9 @@ export const WarButton = defineComponent({
           node.autoLoading = props.autoLoading;
         if (props.pendingPolicy !== undefined)
           node.pendingPolicy = props.pendingPolicy;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.focusFallback !== undefined)
+          node.focusFallback = props.focusFallback;
         if (props.successText !== undefined)
           node.successText = props.successText;
         if (props.errorText !== undefined) node.errorText = props.errorText;

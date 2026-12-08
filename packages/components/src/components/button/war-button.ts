@@ -277,6 +277,8 @@ function resolveAncestorInverse(host: HTMLElement): boolean {
  * @attr {string} value - Submitter value.
  * @attr {boolean} pressed - Toggle state: `true` or `false` exposes `aria-pressed`; omitted keeps a plain button.
  * @attr {string} description - Extra accessible description of the button (`aria-description`). Not applied in link mode.
+ * @attr {'auto' | 'reduce'} motion - `reduce` stops animations and transitions even without `prefers-reduced-motion`.
+ * @attr {string} focus-fallback - ID of the element that receives focus when a focused button becomes disabled or is removed.
  * @slot - Visible label or icon.
  * @slot start - Leading content.
  * @slot end - Trailing content.
@@ -579,6 +581,8 @@ export class WarButton extends WarElement {
       converter: (value: string | null) => value !== 'false',
     },
     pendingPolicy: { attribute: 'pending-policy' },
+    motion: { reflect: true },
+    focusFallback: { attribute: 'focus-fallback' },
     successText: { attribute: 'success-text' },
     errorText: { attribute: 'error-text' },
     feedbackDuration: { type: Number, attribute: 'feedback-duration' },
@@ -845,6 +849,9 @@ export class WarButton extends WarElement {
   declare spinnerMinDuration: number;
   declare autoLoading: boolean;
   declare pendingPolicy: 'ignore' | 'restart' | 'allow';
+  declare motion: 'auto' | 'reduce' | undefined;
+  declare focusFallback: string | undefined;
+  private hadFocus = false;
   declare successText: string | undefined;
   declare errorText: string | ((error: unknown) => string) | undefined;
   /** Milliseconds before success or error resets; `0` persists. */
@@ -1226,6 +1233,8 @@ export class WarButton extends WarElement {
   }
 
   override connectedCallback(): void {
+    this.addEventListener('focusin', this.trackFocus);
+    this.addEventListener('focusout', this.trackFocus);
     super.connectedCallback();
     intentRegistryChanges.addEventListener('change', this.onIntentRegistered);
     this.unsubscribeConfig = watchButtonConfig(this.ownerDocument, () => {
@@ -1238,7 +1247,21 @@ export class WarButton extends WarElement {
     this.watchFonts();
   }
 
+  private readonly trackFocus = (event: Event): void => {
+    this.hadFocus = event.type === 'focusin';
+  };
+
+  private moveFocusToFallback(): void {
+    if (!this.focusFallback || !this.hadFocus) return;
+    this.hadFocus = false;
+    this.ownerDocument.getElementById(this.focusFallback)?.focus();
+  }
+
   override disconnectedCallback(): void {
+    const root = this.ownerDocument;
+    const id = this.hadFocus ? this.focusFallback : undefined;
+    this.hadFocus = false;
+    if (id) queueMicrotask(() => root.getElementById(id)?.focus());
     intentRegistryChanges.removeEventListener(
       'change',
       this.onIntentRegistered,
@@ -1996,6 +2019,7 @@ export class WarButton extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (changed.has('disabled') && this.disabled) this.moveFocusToFallback();
     if (
       this.cta &&
       this.resolvedVariant !== 'link' &&
@@ -2168,6 +2192,19 @@ export class WarButton extends WarElement {
         'icon-only-missing-name',
         'aria-label',
         'icon-only buttons require an accessible name via label, aria-label or aria-labelledby.',
+      );
+    const spoken = (this.label || this.getAttribute('aria-label') || '')
+      .trim()
+      .toLowerCase();
+    const visible = (this.textContent ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+    if (!this.iconOnly && spoken && visible && !spoken.includes(visible))
+      warn(
+        'label-not-in-name',
+        'aria-label',
+        'the accessible name must contain the visible label (WCAG 2.5.3).',
       );
     if (this.iconOnly && this.dot && !this.dotLabel)
       warn(

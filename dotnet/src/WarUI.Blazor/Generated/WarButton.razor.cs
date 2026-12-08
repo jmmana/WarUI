@@ -111,6 +111,8 @@ public partial class WarButton : IAsyncDisposable
     [Parameter] public double? SpinnerMinDuration { get; set; }
     [Parameter] public bool? AutoLoading { get; set; }
     [Parameter] public string? PendingPolicy { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public string? FocusFallback { get; set; }
     [Parameter] public string? SuccessText { get; set; }
     [Parameter] public JsonElement? ErrorText { get; set; }
     [Parameter] public double? FeedbackDuration { get; set; }
@@ -277,6 +279,8 @@ public partial class WarButton : IAsyncDisposable
         ["spinner-min-duration"] = SpinnerMinDuration,
         ["auto-loading"] = AutoLoading,
         ["pending-policy"] = PendingPolicy,
+        ["motion"] = Motion,
+        ["focus-fallback"] = FocusFallback,
         ["success-text"] = SuccessText,
         ["feedback-duration"] = FeedbackDuration,
         ["double-click-guard"] = DoubleClickGuard,
@@ -445,6 +449,8 @@ public partial class WarButton : IAsyncDisposable
             ["spinnerMinDuration"] = SpinnerMinDuration,
             ["autoLoading"] = AutoLoading,
             ["pendingPolicy"] = PendingPolicy,
+            ["motion"] = Motion,
+            ["focusFallback"] = FocusFallback,
             ["successText"] = SuccessText,
             ["errorText"] = ErrorText,
             ["feedbackDuration"] = FeedbackDuration,

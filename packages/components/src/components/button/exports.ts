@@ -73,3 +73,9 @@ export {
   type WarButtonNativeProps,
   type WarButtonPolymorphicProps,
 } from './button-link.js';
+export {
+  auditWarButtonA11y,
+  auditWarButtonContrast,
+  type WarButtonA11yIssue,
+  type WarButtonContrastResult,
+} from './button-testing.js';

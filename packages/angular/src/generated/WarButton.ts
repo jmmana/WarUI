@@ -168,6 +168,8 @@ type NativeElement = HTMLElement & {
   spinnerMinDuration?: number;
   autoLoading?: boolean;
   pendingPolicy?: 'ignore' | 'restart' | 'allow';
+  motion?: 'auto' | 'reduce' | undefined;
+  focusFallback?: string | undefined;
   successText?: string | undefined;
   errorText?: string | ((error: unknown) => string) | undefined;
   feedbackDuration?: number;
@@ -462,6 +464,8 @@ export class WarButton implements ControlValueAccessor {
   readonly spinnerMinDuration = input<number>();
   readonly autoLoading = input<boolean>();
   readonly pendingPolicy = input<'ignore' | 'restart' | 'allow'>();
+  readonly motion = input<'auto' | 'reduce' | undefined>();
+  readonly focusFallback = input<string | undefined>();
   readonly successText = input<string | undefined>();
   readonly errorText = input<
     string | ((error: unknown) => string) | undefined
@@ -803,6 +807,10 @@ export class WarButton implements ControlValueAccessor {
       if (autoLoading !== undefined) control.autoLoading = autoLoading;
       const pendingPolicy = this.pendingPolicy();
       if (pendingPolicy !== undefined) control.pendingPolicy = pendingPolicy;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const focusFallback = this.focusFallback();
+      if (focusFallback !== undefined) control.focusFallback = focusFallback;
       const successText = this.successText();
       if (successText !== undefined) control.successText = successText;
       const errorText = this.errorText();
