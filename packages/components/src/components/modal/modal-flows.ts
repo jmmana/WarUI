@@ -149,6 +149,8 @@ export interface ModalPickOptions extends ModalAskOptions {
   items: readonly string[];
   multiple?: boolean;
   searchLabel?: string;
+  /** Rows shown at once for large lists; search reaches all of them. */
+  maxRows?: number;
 }
 
 /** Searchable selection list; resolves the chosen items or `null`. */
@@ -178,12 +180,24 @@ export async function modalPick(
     row.append(box, ` ${item}`);
     return row;
   });
-  search.addEventListener('input', () => {
+  const limit = options.maxRows ?? 200;
+  const count = doc.createElement('div');
+  const filter = () => {
     const needle = search.value.toLocaleLowerCase();
-    for (const row of rows)
-      row.hidden = !row.textContent?.toLocaleLowerCase().includes(needle);
-  });
-  root.append(search, ...rows, summary);
+    let matches = 0;
+    for (const row of rows) {
+      const hit = Boolean(
+        row.textContent?.toLocaleLowerCase().includes(needle),
+      );
+      if (hit) matches++;
+      row.hidden = !hit || matches > limit;
+    }
+    // A shortened list is always marked as such.
+    count.textContent = matches > limit ? `${limit} / ${matches}` : '';
+  };
+  search.addEventListener('input', filter);
+  filter();
+  root.append(search, ...rows, count, summary);
   const { value } = await openModal({
     ...options,
     body: root,

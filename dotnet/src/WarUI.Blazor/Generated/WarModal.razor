@@ -8,6 +8,22 @@
     {
         <span slot="header">@HeaderContent</span>
     }
+    @if (HeroContent is not null)
+    {
+        <span slot="hero">@HeroContent</span>
+    }
+    @if (EmptyContent is not null)
+    {
+        <span slot="empty">@EmptyContent</span>
+    }
+    @if (InvalidContent is not null)
+    {
+        <span slot="invalid">@InvalidContent</span>
+    }
+    @if (LoadingContent is not null)
+    {
+        <span slot="loading">@LoadingContent</span>
+    }
     @if (FooterContent is not null)
     {
         <span slot="footer">@FooterContent</span>

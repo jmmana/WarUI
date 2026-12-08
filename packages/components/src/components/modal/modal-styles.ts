@@ -379,6 +379,13 @@ export const modalStyles = css`
     --war-modal-padding: calc(var(--war-space-md) * 1.5);
     --war-modal-target: 2.75rem;
   }
+  dialog[data-compact] {
+    --war-modal-padding: var(--war-space-sm);
+  }
+  dialog[data-compact] footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
   @media (pointer: coarse) {
     dialog {
       --war-modal-target: 2.75rem;

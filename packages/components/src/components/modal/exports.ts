@@ -37,3 +37,15 @@ export {
   type ModalPromptOptions,
   type ModalTourStep,
 } from './modal-flows.js';
+export { applyModalBrand } from './modal-brand.js';
+export {
+  bindModal,
+  defineModalAs,
+  exportModalTokens,
+  modalAdapters,
+  modalReferenceStates,
+  modalTestUtils,
+  modalTokenNames,
+  type ModalAdapter,
+  type ModalModel,
+} from './modal-integration.js';

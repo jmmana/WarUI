@@ -138,7 +138,7 @@ describe('WarModal layering and layout', () => {
     expect(dialog(modal).style.cssText).toContain('16px');
     modal.resetPosition();
     await modal.updateComplete;
-    expect(dialog(modal).style.cssText).not.toContain('translate');
+    expect(dialog(modal).style.cssText).not.toContain('16px');
   });
   it('MODA-A02-F09 minimises, maximises and restores', async () => {
     const modal = await open({ maximizable: true, minimizable: true });

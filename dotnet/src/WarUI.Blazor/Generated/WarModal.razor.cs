@@ -8,6 +8,9 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarModalLocaleChangeDetail([property: JsonPropertyName("locale")] string Locale);
+public sealed record WarModalActionDetail([property: JsonPropertyName("value")] string Value);
+public sealed record WarModalDiagnosticDetail([property: JsonPropertyName("message")] string Message);
 
 public partial class WarModal : IAsyncDisposable
 {
@@ -31,10 +34,120 @@ public partial class WarModal : IAsyncDisposable
     [Parameter] public string? CloseLabel { get; set; }
     [Parameter] public string? InitialFocus { get; set; }
     [Parameter] public string? Theme { get; set; }
+    [Parameter] public bool? NonModal { get; set; }
+    [Parameter] public bool? Busy { get; set; }
+    [Parameter] public string? BackdropVariant { get; set; }
+    [Parameter] public double? BackdropOpacity { get; set; }
+    [Parameter] public bool? NoScrollLock { get; set; }
+    [Parameter] public double? MaxDepth { get; set; }
+    [Parameter] public string? Transition { get; set; }
+    [Parameter] public double? Duration { get; set; }
+    [Parameter] public JsonElement? OriginElement { get; set; }
+    [Parameter] public string? Container { get; set; }
+    [Parameter] public string? ReturnTo { get; set; }
+    [Parameter] public double? AutoClose { get; set; }
+    [Parameter] public bool? NoPauseOnHover { get; set; }
+    [Parameter] public string? Route { get; set; }
+    [Parameter] public bool? CloseOnBack { get; set; }
+    [Parameter] public string? Placement { get; set; }
+    [Parameter] public string? Offset { get; set; }
+    [Parameter] public string? Width { get; set; }
+    [Parameter] public string? MaxHeight { get; set; }
+    [Parameter] public bool? Fullscreen { get; set; }
+    [Parameter] public double? FullscreenBelow { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Edge { get; set; }
+    [Parameter] public bool? NoResponsive { get; set; }
+    [Parameter] public bool? Resizable { get; set; }
+    [Parameter] public double? MinWidth { get; set; }
+    [Parameter] public double? MinHeight { get; set; }
+    [Parameter] public bool? Movable { get; set; }
+    [Parameter] public bool? Maximizable { get; set; }
+    [Parameter] public bool? Minimizable { get; set; }
+    [Parameter] public string? View { get; set; }
+    [Parameter] public string? Padding { get; set; }
+    [Parameter] public bool? Flush { get; set; }
+    [Parameter] public bool? NoSafeAreas { get; set; }
+    [Parameter] public bool? NoKeyboardAware { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public bool? NoTrap { get; set; }
+    [Parameter] public bool? NoRestoreFocus { get; set; }
+    [Parameter] public JsonElement? Shortcuts { get; set; }
+    [Parameter] public string? Announcements { get; set; }
+    [Parameter] public bool? NoFocusOnError { get; set; }
+    [Parameter] public bool? ShowKeys { get; set; }
+    [Parameter] public JsonElement? Severity { get; set; }
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public JsonElement? Buttons { get; set; }
+    [Parameter] public string? DefaultAction { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? LoadingText { get; set; }
+    [Parameter] public string? HeroHeight { get; set; }
+    [Parameter] public double? Elevation { get; set; }
+    [Parameter] public bool? Dividers { get; set; }
+    [Parameter] public string? Spotlight { get; set; }
+    [Parameter] public double? SpotlightPadding { get; set; }
+    [Parameter] public string? HeaderBadge { get; set; }
+    [Parameter] public bool? NoSticky { get; set; }
+    [Parameter] public string? AttentionEffect { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public string? TextAlternative { get; set; }
+    [Parameter] public string? Motion { get; set; }
+    [Parameter] public string? Mode { get; set; }
+    [Parameter] public string? Layout { get; set; }
+    [Parameter] public string? DangerLevel { get; set; }
+    [Parameter] public string? ConfirmText { get; set; }
+    [Parameter] public bool? Dirty { get; set; }
+    [Parameter] public JsonElement? Guard { get; set; }
+    [Parameter] public JsonElement? Steps { get; set; }
+    [Parameter] public double? Step { get; set; }
+    [Parameter] public JsonElement? Media { get; set; }
+    [Parameter] public double? MediaIndex { get; set; }
+    [Parameter] public JsonElement? Template { get; set; }
+    [Parameter] public JsonElement? Data { get; set; }
+    [Parameter] public JsonElement? Loader { get; set; }
+    [Parameter] public bool? KeepAlive { get; set; }
+    [Parameter] public JsonElement? OnConfirm { get; set; }
+    [Parameter] public bool? ResetOnClose { get; set; }
+    [Parameter] public string? FrameSrc { get; set; }
+    [Parameter] public string? FrameSandbox { get; set; }
+    [Parameter] public string? FrameOrigin { get; set; }
+    [Parameter] public string? PrintLayout { get; set; }
+    [Parameter] public bool? DontShowAgain { get; set; }
+    [Parameter] public double? DismissDays { get; set; }
+    [Parameter] public JsonElement? Storage { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public string? Brand { get; set; }
+    [Parameter] public JsonElement? Palette { get; set; }
+    [Parameter] public double? FontScale { get; set; }
+    [Parameter] public JsonElement? WritingMode { get; set; }
+    [Parameter] public string? Locale { get; set; }
+    [Parameter] public JsonElement? Messages { get; set; }
+    [Parameter] public bool? PseudoLocale { get; set; }
+    [Parameter] public string? NumberingSystem { get; set; }
+    [Parameter] public bool? LazyParts { get; set; }
+    [Parameter] public bool? Empty { get; set; }
+    [Parameter] public string? EmptyContent { get; set; }
+    [Parameter] public bool? Invalid { get; set; }
+    [Parameter] public double? CompactBelow { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public EventCallback<JsonElement> OnOpenChange { get; set; }
+    [Parameter] public EventCallback<WarModalLocaleChangeDetail> OnLocaleChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAfterOpen { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnAfterClose { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnError { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMessage { get; set; }
+    [Parameter] public EventCallback<WarModalActionDetail> OnAction { get; set; }
+    [Parameter] public EventCallback<WarModalDiagnosticDetail> OnDiagnostic { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCloseRequest { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public RenderFragment? HeroContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
+    [Parameter] public RenderFragment? InvalidContent { get; set; }
+    [Parameter] public RenderFragment? LoadingContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -53,6 +166,88 @@ public partial class WarModal : IAsyncDisposable
         ["close-label"] = CloseLabel,
         ["initial-focus"] = InitialFocus,
         ["theme"] = Theme,
+        ["non-modal"] = NonModal,
+        ["busy"] = Busy,
+        ["backdrop-variant"] = BackdropVariant,
+        ["backdrop-opacity"] = BackdropOpacity,
+        ["no-scroll-lock"] = NoScrollLock,
+        ["max-depth"] = MaxDepth,
+        ["transition"] = Transition,
+        ["duration"] = Duration,
+        ["container"] = Container,
+        ["return-to"] = ReturnTo,
+        ["auto-close"] = AutoClose,
+        ["no-pause-on-hover"] = NoPauseOnHover,
+        ["route"] = Route,
+        ["close-on-back"] = CloseOnBack,
+        ["placement"] = Placement,
+        ["offset"] = Offset,
+        ["width"] = Width,
+        ["max-height"] = MaxHeight,
+        ["fullscreen"] = Fullscreen,
+        ["fullscreen-below"] = FullscreenBelow,
+        ["variant"] = Variant,
+        ["edge"] = Edge,
+        ["no-responsive"] = NoResponsive,
+        ["resizable"] = Resizable,
+        ["min-width"] = MinWidth,
+        ["min-height"] = MinHeight,
+        ["movable"] = Movable,
+        ["maximizable"] = Maximizable,
+        ["minimizable"] = Minimizable,
+        ["view"] = View,
+        ["padding"] = Padding,
+        ["flush"] = Flush,
+        ["no-safe-areas"] = NoSafeAreas,
+        ["no-keyboard-aware"] = NoKeyboardAware,
+        ["persist-key"] = PersistKey,
+        ["no-trap"] = NoTrap,
+        ["no-restore-focus"] = NoRestoreFocus,
+        ["announcements"] = Announcements,
+        ["no-focus-on-error"] = NoFocusOnError,
+        ["show-keys"] = ShowKeys,
+        ["icon"] = Icon,
+        ["default-action"] = DefaultAction,
+        ["loading"] = Loading,
+        ["loading-text"] = LoadingText,
+        ["hero-height"] = HeroHeight,
+        ["elevation"] = Elevation,
+        ["dividers"] = Dividers,
+        ["spotlight"] = Spotlight,
+        ["spotlight-padding"] = SpotlightPadding,
+        ["header-badge"] = HeaderBadge,
+        ["no-sticky"] = NoSticky,
+        ["attention-effect"] = AttentionEffect,
+        ["description"] = Description,
+        ["text-alternative"] = TextAlternative,
+        ["motion"] = Motion,
+        ["mode"] = Mode,
+        ["layout"] = Layout,
+        ["danger-level"] = DangerLevel,
+        ["confirm-text"] = ConfirmText,
+        ["dirty"] = Dirty,
+        ["step"] = Step,
+        ["media-index"] = MediaIndex,
+        ["keep-alive"] = KeepAlive,
+        ["reset-on-close"] = ResetOnClose,
+        ["frame-src"] = FrameSrc,
+        ["frame-sandbox"] = FrameSandbox,
+        ["frame-origin"] = FrameOrigin,
+        ["print-layout"] = PrintLayout,
+        ["dont-show-again"] = DontShowAgain,
+        ["dismiss-days"] = DismissDays,
+        ["density"] = Density,
+        ["brand"] = Brand,
+        ["font-scale"] = FontScale,
+        ["locale"] = Locale,
+        ["pseudo-locale"] = PseudoLocale,
+        ["numbering-system"] = NumberingSystem,
+        ["lazy-parts"] = LazyParts,
+        ["empty"] = Empty,
+        ["empty-content"] = EmptyContent,
+        ["invalid"] = Invalid,
+        ["compact-below"] = CompactBelow,
+        ["test-id"] = TestId,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -64,6 +259,14 @@ public partial class WarModal : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-open-change"] = nameof(ReceiveOnOpenChange),
+                ["war-locale-change"] = nameof(ReceiveOnLocaleChange),
+                ["war-before-open"] = nameof(ReceiveOnBeforeOpen),
+                ["war-after-open"] = nameof(ReceiveOnAfterOpen),
+                ["war-after-close"] = nameof(ReceiveOnAfterClose),
+                ["war-error"] = nameof(ReceiveOnError),
+                ["war-message"] = nameof(ReceiveOnMessage),
+                ["war-action"] = nameof(ReceiveOnAction),
+                ["war-diagnostic"] = nameof(ReceiveOnDiagnostic),
                 ["war-close-request"] = nameof(ReceiveOnCloseRequest),
             });
         }
@@ -85,6 +288,104 @@ public partial class WarModal : IAsyncDisposable
             ["closeLabel"] = CloseLabel,
             ["initialFocus"] = InitialFocus,
             ["theme"] = Theme,
+            ["nonModal"] = NonModal,
+            ["busy"] = Busy,
+            ["backdropVariant"] = BackdropVariant,
+            ["backdropOpacity"] = BackdropOpacity,
+            ["noScrollLock"] = NoScrollLock,
+            ["maxDepth"] = MaxDepth,
+            ["transition"] = Transition,
+            ["duration"] = Duration,
+            ["originElement"] = OriginElement,
+            ["container"] = Container,
+            ["returnTo"] = ReturnTo,
+            ["autoClose"] = AutoClose,
+            ["noPauseOnHover"] = NoPauseOnHover,
+            ["route"] = Route,
+            ["closeOnBack"] = CloseOnBack,
+            ["placement"] = Placement,
+            ["offset"] = Offset,
+            ["width"] = Width,
+            ["maxHeight"] = MaxHeight,
+            ["fullscreen"] = Fullscreen,
+            ["fullscreenBelow"] = FullscreenBelow,
+            ["variant"] = Variant,
+            ["edge"] = Edge,
+            ["noResponsive"] = NoResponsive,
+            ["resizable"] = Resizable,
+            ["minWidth"] = MinWidth,
+            ["minHeight"] = MinHeight,
+            ["movable"] = Movable,
+            ["maximizable"] = Maximizable,
+            ["minimizable"] = Minimizable,
+            ["view"] = View,
+            ["padding"] = Padding,
+            ["flush"] = Flush,
+            ["noSafeAreas"] = NoSafeAreas,
+            ["noKeyboardAware"] = NoKeyboardAware,
+            ["persistKey"] = PersistKey,
+            ["noTrap"] = NoTrap,
+            ["noRestoreFocus"] = NoRestoreFocus,
+            ["shortcuts"] = Shortcuts,
+            ["announcements"] = Announcements,
+            ["noFocusOnError"] = NoFocusOnError,
+            ["showKeys"] = ShowKeys,
+            ["severity"] = Severity,
+            ["icon"] = Icon,
+            ["buttons"] = Buttons,
+            ["defaultAction"] = DefaultAction,
+            ["loading"] = Loading,
+            ["loadingText"] = LoadingText,
+            ["heroHeight"] = HeroHeight,
+            ["elevation"] = Elevation,
+            ["dividers"] = Dividers,
+            ["spotlight"] = Spotlight,
+            ["spotlightPadding"] = SpotlightPadding,
+            ["headerBadge"] = HeaderBadge,
+            ["noSticky"] = NoSticky,
+            ["attentionEffect"] = AttentionEffect,
+            ["description"] = Description,
+            ["textAlternative"] = TextAlternative,
+            ["motion"] = Motion,
+            ["mode"] = Mode,
+            ["layout"] = Layout,
+            ["dangerLevel"] = DangerLevel,
+            ["confirmText"] = ConfirmText,
+            ["dirty"] = Dirty,
+            ["guard"] = Guard,
+            ["steps"] = Steps,
+            ["step"] = Step,
+            ["media"] = Media,
+            ["mediaIndex"] = MediaIndex,
+            ["template"] = Template,
+            ["data"] = Data,
+            ["loader"] = Loader,
+            ["keepAlive"] = KeepAlive,
+            ["onConfirm"] = OnConfirm,
+            ["resetOnClose"] = ResetOnClose,
+            ["frameSrc"] = FrameSrc,
+            ["frameSandbox"] = FrameSandbox,
+            ["frameOrigin"] = FrameOrigin,
+            ["printLayout"] = PrintLayout,
+            ["dontShowAgain"] = DontShowAgain,
+            ["dismissDays"] = DismissDays,
+            ["storage"] = Storage,
+            ["density"] = Density,
+            ["brand"] = Brand,
+            ["palette"] = Palette,
+            ["fontScale"] = FontScale,
+            ["writingMode"] = WritingMode,
+            ["locale"] = Locale,
+            ["messages"] = Messages,
+            ["pseudoLocale"] = PseudoLocale,
+            ["numberingSystem"] = NumberingSystem,
+            ["lazyParts"] = LazyParts,
+            ["empty"] = Empty,
+            ["emptyContent"] = EmptyContent,
+            ["invalid"] = Invalid,
+            ["compactBelow"] = CompactBelow,
+            ["testId"] = TestId,
+            ["clock"] = Clock,
         });
     }
 
@@ -92,6 +393,54 @@ public partial class WarModal : IAsyncDisposable
     public async Task ReceiveOnOpenChange(JsonElement detail)
     {
         await OnOpenChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLocaleChange(WarModalLocaleChangeDetail detail)
+    {
+        await OnLocaleChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeOpen(JsonElement detail)
+    {
+        await OnBeforeOpen.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAfterOpen(JsonElement detail)
+    {
+        await OnAfterOpen.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAfterClose(JsonElement detail)
+    {
+        await OnAfterClose.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnError(JsonElement detail)
+    {
+        await OnError.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMessage(JsonElement detail)
+    {
+        await OnMessage.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnAction(WarModalActionDetail detail)
+    {
+        await OnAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnDiagnostic(WarModalDiagnosticDetail detail)
+    {
+        await OnDiagnostic.InvokeAsync(detail);
     }
 
     [JSInvokable]
