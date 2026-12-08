@@ -249,11 +249,17 @@ const delimited = (
       line
         .map((value) => {
           const text =
-            value === null || value === undefined
-              ? ''
-              : typeof value === 'object' && !(value instanceof Date)
-                ? JSON.stringify(value)
-                : String(value);
+            typeof value === 'string'
+              ? value
+              : typeof value === 'number' ||
+                  typeof value === 'boolean' ||
+                  typeof value === 'bigint'
+                ? String(value)
+                : value instanceof Date
+                  ? value.toISOString()
+                  : value === null || value === undefined
+                    ? ''
+                    : JSON.stringify(value);
           return text.includes(delimiter) || /["\r\n]/u.test(text)
             ? `"${text.replaceAll('"', '""')}"`
             : text;
