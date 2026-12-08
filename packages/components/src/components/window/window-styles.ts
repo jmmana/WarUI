@@ -226,6 +226,11 @@ export const windowStyles = css`
     padding: 2px 8px 0;
     overflow: auto;
   }
+  .tabs button {
+    flex: none;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
   .tabs button[aria-selected='true'] {
     border-block-end: 2px solid var(--war-color-focus-ring);
     font-weight: 600;

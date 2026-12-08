@@ -21,7 +21,7 @@ it.each(Object.values(modules).map((m) => [m.default.featureId, m.default]))(
     );
     expect(target.querySelector('war-window')).not.toBeNull();
     for (const button of target.querySelectorAll<HTMLButtonElement>(
-      ':scope > div > button',
+      ':scope > div > div > button',
     ))
       button.click();
     await new Promise((resolve) => setTimeout(resolve));

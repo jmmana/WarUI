@@ -103,7 +103,10 @@ export function windowDemo(demo: WindowDemo): Example {
           stage.append(win);
           return win;
         };
-        target.append(bar, stage, output);
+        const root = doc.createElement('div');
+        root.style.cssText = 'inline-size:min(44rem,80vw);max-inline-size:100%';
+        root.append(bar, stage, output);
+        target.append(root);
         for (const props of demo.windows ?? [{}]) add(props);
         const win = wins[0]!;
         button('Open', () => {
