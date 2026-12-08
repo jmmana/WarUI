@@ -159,3 +159,62 @@ export interface WarBarChartColorRule {
   color: string;
   label?: string;
 }
+
+export interface WarBarChartViewport {
+  /** First visible category. */
+  start: number;
+  /** One past the last visible category. */
+  end: number;
+}
+
+export interface WarBarChartZoom {
+  enabled?: boolean;
+  /** Share of the span added or removed per wheel notch. Default 0.2. */
+  speed?: number;
+  anchor?: 'cursor' | 'center';
+  wheel?: boolean;
+  /** Key that must be held for the wheel to zoom. Default `ctrl`. */
+  wheelModifier?: 'ctrl' | 'alt' | 'shift' | 'none';
+  drag?: 'pan' | 'brush';
+  minSpan?: number;
+  maxSpan?: number;
+  visibleCategories?: number;
+  scrollbar?: boolean;
+  navigator?: boolean;
+  /** Zoom in, zoom out, reset, back and forward buttons. */
+  buttons?: boolean;
+  /** The value axis fits the visible bars. Default true. */
+  autoFitValue?: boolean;
+  /** Keep the newest categories in view when data is appended. */
+  follow?: boolean;
+  /** Only emit events; the `viewport` property is set by the host. */
+  controlled?: boolean;
+}
+
+export interface WarBarChartDrilldown {
+  enabled?: boolean;
+  /** Field holding the child rows. Default `children`. */
+  childrenKey?: string;
+  /** Field identifying a row. Default `id`. */
+  idKey?: string;
+  /** Set it for flat rows that point at their parent. */
+  parentKey?: string;
+  trigger?: 'click' | 'dblclick';
+  loadChildren?: (
+    datum: unknown,
+    context: { signal: AbortSignal },
+  ) => Promise<unknown[]>;
+  hasChildren?: (datum: unknown) => boolean;
+  cache?: boolean;
+  breadcrumb?: boolean;
+  rootLabel?: string;
+  maxCrumbs?: number;
+  /** Line of context about the parent of the level on screen. */
+  showParent?: (datum: unknown, name: string) => string;
+  /** Overrides applied while at depth 1, 2 and so on. */
+  levels?: {
+    orientation?: 'vertical' | 'horizontal';
+    valueKey?: string;
+    categoryKey?: string;
+  }[];
+}

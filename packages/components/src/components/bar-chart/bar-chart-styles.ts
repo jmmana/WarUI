@@ -210,6 +210,62 @@ export const barChartStyles = css`
   th:first-child {
     text-align: start;
   }
+  .tools,
+  .crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+  .tools button,
+  .crumbs button,
+  .retry {
+    display: inline-flex;
+    justify-content: center;
+    min-inline-size: 1.75rem;
+    padding: 0.125rem 0.375rem;
+    border: 1px solid var(--war-color-border);
+    border-radius: 0.25rem;
+  }
+  svg.zoomable {
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .drillable {
+    cursor: pointer;
+  }
+  .brush {
+    fill: var(--war-color-primary);
+    opacity: 0.2;
+  }
+  .track {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 1px;
+    block-size: 0.75rem;
+    margin-top: 0.25rem;
+    border-radius: 0.25rem;
+    background: var(--war-color-border-subtle);
+    cursor: pointer;
+    touch-action: none;
+  }
+  .track.navigator {
+    block-size: 2.5rem;
+  }
+  .mini {
+    flex: 1;
+    background: var(--war-color-secondary);
+  }
+  .thumb {
+    position: absolute;
+    inset-block: 0;
+    min-inline-size: 16px;
+    border: 2px solid var(--war-color-primary);
+    border-radius: 0.25rem;
+    box-sizing: border-box;
+  }
   .sr {
     position: absolute;
     width: 1px;
