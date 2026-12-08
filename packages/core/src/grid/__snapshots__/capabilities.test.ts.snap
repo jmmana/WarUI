@@ -414,6 +414,8 @@ export interface GridOptions<TRow extends object> {
      * row (or the previous one at the end). Defaults to false, which clears focus.
      */
     readonly focusRestoreOnRefresh?: boolean;
+    /** Rows arrive already sorted (server-side sorting): the sort model changes but rows are not reordered. */
+    readonly manualSorting?: boolean;
     readonly pipeline?: GridPipeline<TRow>;
     readonly grouping?: GridGroupingOptions;
     /** \`remote\` loads rows by index window from \`remoteSource\`. Defaults to \`local\`. */
