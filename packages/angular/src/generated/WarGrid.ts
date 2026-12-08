@@ -13,6 +13,7 @@ import type {
   WarGridApi,
   WarGridCellClickDetail,
   WarGridCellEditDetail,
+  WarGridChangesOptions,
   WarGridColumn,
   WarGridConfig,
   WarGridContextMenu,
@@ -62,6 +63,7 @@ type NativeElement = HTMLElement & {
   treeData?: WarGridTreeOptions | undefined;
   detail?: WarGridDetailOptions | undefined;
   validation?: WarGridValidationOptions | undefined;
+  changes?: WarGridChangesOptions | undefined;
   toolbar?: WarGridToolbarOptions | undefined;
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
   headerMenu?: WarGridHeaderMenu | undefined;
@@ -91,6 +93,8 @@ type NativeElement = HTMLElement & {
       (war-group-expand-change)="handleonGroupExpandChange($event)"
       (war-tree-expand-change)="handleonTreeExpandChange($event)"
       (war-validation-change)="handleonValidationChange($event)"
+      (war-changes-change)="handleonChangesChange($event)"
+      (war-save-error)="handleonSaveError($event)"
       (war-error)="handleonError($event)"
     >
     </war-grid>
@@ -117,6 +121,7 @@ export class WarGrid {
   readonly treeData = input<WarGridTreeOptions | undefined>();
   readonly detail = input<WarGridDetailOptions | undefined>();
   readonly validation = input<WarGridValidationOptions | undefined>();
+  readonly changes = input<WarGridChangesOptions | undefined>();
   readonly toolbar = input<WarGridToolbarOptions | undefined>();
   readonly statusBar = input<boolean | WarGridStatusBarOptions | undefined>();
   readonly headerMenu = input<WarGridHeaderMenu | undefined>();
@@ -141,6 +146,10 @@ export class WarGrid {
     output<CustomEvent<WarGridTreeExpandChangeDetail>>();
   readonly validationChange =
     output<CustomEvent<{ issues: readonly WarGridValidationIssue[] }>>();
+  readonly changesChange =
+    output<CustomEvent<{ changes: readonly object[]; history: object }>>();
+  readonly saveError =
+    output<CustomEvent<{ rowId: string; message: string }>>();
   readonly error = output<CustomEvent<WarGridErrorDetail>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -189,6 +198,8 @@ export class WarGrid {
       if (detail !== undefined) control.detail = detail;
       const validation = this.validation();
       if (validation !== undefined) control.validation = validation;
+      const changes = this.changes();
+      if (changes !== undefined) control.changes = changes;
       const toolbar = this.toolbar();
       if (toolbar !== undefined) control.toolbar = toolbar;
       const statusBar = this.statusBar();
@@ -274,6 +285,24 @@ export class WarGrid {
     }>;
 
     this.validationChange.emit(customEvent);
+  }
+
+  protected handleonChangesChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      changes: readonly object[];
+      history: object;
+    }>;
+
+    this.changesChange.emit(customEvent);
+  }
+
+  protected handleonSaveError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      rowId: string;
+      message: string;
+    }>;
+
+    this.saveError.emit(customEvent);
   }
 
   protected handleonError(event: Event): void {

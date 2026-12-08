@@ -21,6 +21,8 @@ export {
   type WarGridValidationIssue,
   type WarGridValidationOptions,
   type WarGridTexts,
+  type WarGridChanges,
+  type WarGridChangesOptions,
   type WarGridGroupChangeDetail,
   type WarGridGroupDisplayRow,
   type WarGridGroupExpandChangeDetail,
