@@ -122,6 +122,14 @@ import {
   type WarDateTimePickerRange,
 } from './range-selection.js';
 import {
+  addDays,
+  cleanDays,
+  daySpan,
+  type WarDateTimePickerBeforeSelection,
+  type WarDateTimePickerSelection,
+  type WarDateTimePickerSelectionSource,
+} from './multi-selection.js';
+import {
   resolvePreset,
   sameRange,
   toPresets,
@@ -246,6 +254,10 @@ function isoParts(text: string): ParsedParts | undefined {
  * @fires {CustomEvent<{value: unknown, previousValue: unknown, source: string}>} war-value-change - A committed value that differs from the last one.
  * @fires {CustomEvent<{text: string, reason: string}>} war-invalid - The text cannot become a value.
  * @fires {CustomEvent<{attempted: unknown, bound: string, limit: unknown, policy: string}>} war-range-violation - A value broke min or max.
+ * @fires {CustomEvent<{value: string[], added: string[], removed: string[], source: string}>} war-dates-change - The multiple selection changed.
+ * @fires {CustomEvent<{value: unknown, source: string, mode: string, setValue: (value: unknown) => void}>} war-before-selection-change - Cancelable; fired before a selection is applied.
+ * @fires {CustomEvent<{max: number, day: string}>} war-max-selections-reached - A date was refused or replaced because of maxSelections.
+ * @fires {CustomEvent<{selection: string, reason: string}>} war-selection-mode-change - Ctrl/Cmd-click upgraded single selection to multiple.
  * @fires {CustomEvent<{type: string}>} war-value-type-resolved - Auto type detection resolved.
  * @fires {CustomEvent<{pendingText: string, pendingValue: unknown, incoming: unknown, policy: string}>} war-external-update-conflict - The host set a value while the user was editing.
  * @fires {CustomEvent<void>} war-reset-request - A form reset asked a controlled picker to reset.
@@ -509,6 +521,22 @@ export class WarDateTimePicker extends WarElement {
     staged: { state: true },
     coarse: { state: true },
     selection: { reflect: true },
+    selectedDates: { attribute: false },
+    defaultSelectedDates: { attribute: false },
+    selectionOrder: { attribute: 'selection-order' },
+    maxSelections: { type: Number, attribute: 'max-selections' },
+    minSelections: { type: Number, attribute: 'min-selections' },
+    maxSelectionsBehavior: { attribute: 'max-selections-behavior' },
+    allowDeselect: { type: Boolean, attribute: 'allow-deselect' },
+    modifierSelection: { type: Boolean, attribute: 'modifier-selection' },
+    allowModifierUpgrade: {
+      type: Boolean,
+      attribute: 'allow-modifier-upgrade',
+    },
+    modifierPlatform: { attribute: 'modifier-platform' },
+    multiSerialization: { attribute: 'multi-serialization' },
+    multiSeparator: { attribute: 'multi-separator' },
+    sortOnSubmit: { attribute: false },
     rangeValue: { attribute: false },
     defaultRangeValue: { attribute: false },
     rangeSeparator: { attribute: 'range-separator' },
@@ -1289,6 +1317,9 @@ export class WarDateTimePicker extends WarElement {
       this.rangeValue = this.defaultRangeValue
         ? { ...this.defaultRangeValue }
         : { ...EMPTY_RANGE };
+    if (this.selection === 'multiple')
+      this.selectedDates = cleanDays(this.defaultSelectedDates);
+    this.anchorDay = undefined;
     this.rangeProblem = undefined;
     this.typedRangeBad = false;
     this.isDirty = this.isTouched = this.submitted = false;
@@ -1328,7 +1359,24 @@ export class WarDateTimePicker extends WarElement {
   declare shortcutHelp: boolean | undefined;
   declare showTodayButton: boolean | undefined;
   declare showClearButton: boolean | undefined;
-  declare selection: 'single' | 'range' | undefined;
+  declare selection: WarDateTimePickerSelection | undefined;
+  /** Chosen days (`yyyy-MM-dd`, pick order) when `selection` is `multiple`. */
+  declare selectedDates: string[] | undefined;
+  declare defaultSelectedDates: string[] | undefined;
+  declare selectionOrder: 'chronological' | 'pick-order' | undefined;
+  declare maxSelections: number | undefined;
+  declare minSelections: number | undefined;
+  declare maxSelectionsBehavior: 'block' | 'replace-oldest' | undefined;
+  /** Choosing the selected date again clears it (single and period modes). */
+  declare allowDeselect: boolean | undefined;
+  /** Shift and Ctrl/Cmd gestures with pointer and keyboard. */
+  declare modifierSelection: boolean | undefined;
+  declare allowModifierUpgrade: boolean | undefined;
+  declare modifierPlatform: 'mac' | 'other' | undefined;
+  declare multiSerialization: 'repeated' | 'joined' | undefined;
+  declare multiSeparator: string | undefined;
+  declare sortOnSubmit: boolean | undefined;
+  private anchorDay: string | undefined;
   declare rangeValue: WarDateTimePickerRange | undefined;
   declare defaultRangeValue: WarDateTimePickerRange | undefined;
   declare rangeSeparator: string | undefined;
@@ -1968,9 +2016,13 @@ export class WarDateTimePicker extends WarElement {
 
   /** Every grid command with the chords that run it. */
   getShortcuts(): { command: string; keys: readonly string[] }[] {
-    return Object.entries(resolveKeymap(this.keyBindings)).map(
-      ([command, keys]) => ({ command, keys }),
-    );
+    return Object.entries(resolveKeymap(this.keyBindings))
+      .filter(
+        ([command]) =>
+          this.modifierSelection ||
+          !(command.startsWith('extend') || command === 'toggleDate'),
+      )
+      .map(([command, keys]) => ({ command, keys }));
   }
 
   /** Chords bound to more than one command. */
@@ -2075,6 +2127,18 @@ export class WarDateTimePicker extends WarElement {
     if (this.customMessage)
       return { reason: 'custom', message: this.customMessage };
     let day = this.selectedDay();
+    if (this.multiple) {
+      const days = this.getSelectedDates();
+      day = days[0] ?? null;
+      if (this.required && !days.length)
+        return { reason: 'required', message: 'Please fill in this field.' };
+      const min = this.minSelections ?? 0;
+      if (days.length && days.length < min)
+        return {
+          reason: 'min-selections',
+          message: `Choose at least ${min} dates.`,
+        };
+    }
     if (this.selection === 'range') {
       const range = this.rangeValue ?? EMPTY_RANGE;
       day = range.start;
@@ -2203,7 +2267,10 @@ export class WarDateTimePicker extends WarElement {
     this.syncForm();
   }
 
-  private pickRangeDay(wall: number): void {
+  private pickRangeDay(
+    wall: number,
+    source: WarDateTimePickerSelectionSource = 'api',
+  ): void {
     const current = this.rangeValue ?? EMPTY_RANGE;
     const day = isoDay(wall);
     const reversed = !!current.start && !current.end && day < current.start;
@@ -2227,10 +2294,223 @@ export class WarDateTimePicker extends WarElement {
       this.syncForm();
       return;
     }
+    const checked = this.vetted(result.range, source, 'range');
+    if (!checked) return;
     this.hoverWall = undefined;
     this.activeEnd = undefined;
-    this.applyRange(result.range);
+    this.applyRange(checked.value as WarDateTimePickerRange);
     if (result.range.end && this.closeOnSelect) this.hide();
+  }
+
+  private get multiple(): boolean {
+    return this.selection === 'multiple' && this.mode === 'date';
+  }
+
+  /** The chosen days, sorted unless `selectionOrder` is `pick-order`. */
+  getSelectedDates(): string[] {
+    const days = cleanDays(this.selectedDates);
+    return this.selectionOrder === 'pick-order' ? days : days.sort();
+  }
+
+  /** The chosen days in the configured value type (ISO strings by default). */
+  getSelectedValues(): (string | number | Date)[] {
+    return this.getSelectedDates().map((day) => {
+      const wall = dayWall(day) ?? 0;
+      return this.valueType === 'date'
+        ? new Date(wall)
+        : this.valueType === 'epoch'
+          ? wall / (this.epochUnit === 's' ? 1000 : 1)
+          : day;
+    });
+  }
+
+  setSelectedDates(days: readonly string[]): boolean {
+    const next = this.vetted(cleanDays(days), 'api', 'multiple');
+    if (!next) return false;
+    this.writeDates(cleanDays(next.value as string[]), 'api');
+    return true;
+  }
+
+  /** Runs `war-before-selection-change`; undefined means vetoed. */
+  private vetted(
+    value: unknown,
+    source: WarDateTimePickerSelectionSource,
+    mode: WarDateTimePickerSelection = this.selection ?? 'single',
+  ): { value: unknown } | undefined {
+    const result = { value };
+    const detail: WarDateTimePickerBeforeSelection = {
+      value,
+      source,
+      mode,
+      setValue: (next) => {
+        result.value = next;
+      },
+    };
+    return this.emit('before-selection-change', detail, { cancelable: true })
+      ? result
+      : undefined;
+  }
+
+  private writeDates(
+    days: string[],
+    source: WarDateTimePickerSelectionSource,
+  ): void {
+    const before = cleanDays(this.selectedDates);
+    const max = this.maxSelections;
+    const next = max === undefined ? days : days.slice(0, Math.max(max, 0));
+    const added = next.filter((d) => !before.includes(d));
+    const removed = before.filter((d) => !next.includes(d));
+    if (!added.length && !removed.length) return;
+    this.selectedDates = next;
+    this.markDirty();
+    this.emit('dates-change', {
+      value: this.getSelectedDates(),
+      added,
+      removed,
+      source,
+    });
+    if (this.announce)
+      this.live =
+        max === undefined
+          ? `${next.length} dates selected`
+          : `${next.length} of ${max} dates selected`;
+    this.syncForm();
+  }
+
+  private dayAllowed(day: string): boolean {
+    const wall = dayWall(day);
+    return (
+      wall !== undefined &&
+      !this.blocked(wall, wall + DAY_MS - 1) &&
+      !dayProblem(wall, this.rules())
+    );
+  }
+
+  /** Adds days (a span or one), or removes the one day when it is chosen. */
+  private pickDates(
+    days: string[],
+    source: WarDateTimePickerSelectionSource,
+    toggle: boolean,
+  ): void {
+    const current = cleanDays(this.selectedDates);
+    const only = days.length === 1 ? days[0] : undefined;
+    let next: string[];
+    let limited = false;
+    if (toggle && only && current.includes(only)) {
+      if (current.length <= (this.minSelections ?? 0)) return;
+      next = current.filter((d) => d !== only);
+    } else {
+      ({ days: next, limited } = addDays(
+        current,
+        days.filter((d) => this.dayAllowed(d)),
+        { max: this.maxSelections, behavior: this.maxSelectionsBehavior },
+      ));
+    }
+    if (limited) {
+      this.emit('max-selections-reached', {
+        max: this.maxSelections,
+        day: days.at(-1),
+      });
+      if (this.announce)
+        this.live = `Maximum of ${this.maxSelections} dates reached`;
+    }
+    if (next.join() === current.join()) return;
+    const checked = this.vetted(next, source, 'multiple');
+    if (checked) this.writeDates(cleanDays(checked.value as string[]), source);
+  }
+
+  /** Whether the event carries the platform's additive modifier. */
+  private additive(event: MouseEvent): boolean {
+    const mac = this.modifierPlatform
+      ? this.modifierPlatform === 'mac'
+      : /Mac|iP(hone|ad)/.test(navigator.platform);
+    return mac ? event.metaKey : event.ctrlKey;
+  }
+
+  /** Multiple selection and modifier gestures on a day cell. */
+  private pickGesture(wall: number, event: MouseEvent | undefined): boolean {
+    const day = isoDay(wall);
+    const source = event && event.detail > 0 ? 'pointer' : 'keyboard';
+    const modifiers = this.modifierSelection && event;
+    const shift = !!modifiers && event.shiftKey;
+    const extra = !!modifiers && this.additive(event);
+    if (this.multiple) {
+      if (shift && this.anchorDay)
+        this.pickDates(daySpan(this.anchorDay, day), source, false);
+      else {
+        this.pickDates([day], source, true);
+        if (!extra) this.anchorDay = day;
+      }
+      return true;
+    }
+    if (this.selection === 'range') {
+      const { start, end } = this.rangeValue ?? EMPTY_RANGE;
+      if (!shift || !start || !end) return false;
+      const at = (d: string) => dayWall(d) ?? 0;
+      const nearStart =
+        Math.abs(wall - at(start)) < Math.abs(wall - at(end)) || day < start;
+      const range = nearStart ? { start: day, end } : { start, end: day };
+      const checked = this.vetted(range, source, 'range');
+      if (checked) this.applyRange(checked.value as WarDateTimePickerRange);
+      return true;
+    }
+    if (extra && this.allowModifierUpgrade && this.mode === 'date') {
+      const selected = this.selectedDay();
+      this.selectedDates = selected ? [selected] : [];
+      this.selection = 'multiple';
+      this.emit('selection-mode-change', {
+        selection: 'multiple',
+        reason: 'modifier',
+      });
+      this.pickDates([day], source, false);
+      return true;
+    }
+    this.anchorDay = day;
+    return false;
+  }
+
+  /** Keyboard counterpart of the pointer modifiers. */
+  private modifierKey(
+    command: string | undefined,
+    event: KeyboardEvent,
+  ): boolean {
+    if (!this.modifierSelection || !this.multiple || this.view !== 'day')
+      return false;
+    const arrows: Record<string, number> = {
+      ArrowLeft: -this.rtlSign(),
+      ArrowRight: this.rtlSign(),
+      ArrowUp: -7,
+      ArrowDown: 7,
+    };
+    const extend = command?.startsWith('extend');
+    const jump = event.ctrlKey ? arrows[event.key] : undefined;
+    if (command === 'toggleDate') {
+      event.preventDefault();
+      if (!this.locked) this.pickDates([isoDay(this.cursor)], 'keyboard', true);
+      return true;
+    }
+    if (!extend && jump === undefined) return false;
+    event.preventDefault();
+    const delta =
+      jump ??
+      {
+        extendPreviousDay: -this.rtlSign(),
+        extendNextDay: this.rtlSign(),
+        extendPreviousWeek: -7,
+        extendNextWeek: 7,
+      }[command as 'extendNextDay'];
+    const from = isoDay(this.cursor);
+    this.cursor = this.clampWall(addUnits(this.cursor, delta, 'day'));
+    this.pendingFocus = true;
+    if (extend && !this.locked) {
+      this.anchorDay ??= from;
+      this.pickDates(
+        daySpan(this.anchorDay, isoDay(this.cursor)),
+        'keyboard',
+        false,
+      );
+    }
+    return true;
   }
 
   private commitRangeText(text: string): void {
@@ -2445,14 +2725,16 @@ export class WarDateTimePicker extends WarElement {
     this.goToToday();
     if (this.locked || this.blocked(today, today + DAY_MS - 1)) return;
     if (dayProblem(today, this.rules())) return;
-    if (this.selection === 'range') this.pickRangeDay(today);
+    if (this.multiple) this.pickDates([isoDay(today)], 'keyboard', false);
+    else if (this.selection === 'range') this.pickRangeDay(today);
     else this.pickCell('day', today);
   }
 
   private clearFromPanel(): void {
     if (this.locked) return;
     this.markDirty();
-    if (this.selection === 'range') this.applyRange(EMPTY_RANGE);
+    if (this.multiple) this.writeDates([], 'api');
+    else if (this.selection === 'range') this.applyRange(EMPTY_RANGE);
     else this.onClear();
   }
 
@@ -2938,6 +3220,18 @@ export class WarDateTimePicker extends WarElement {
     if (this.rangeValue === undefined && this.defaultRangeValue)
       this.rangeValue = { ...this.defaultRangeValue };
     if (changed.has('rangeValue' as never)) this.rangeProblem = undefined;
+    if (this.selectedDates === undefined && this.defaultSelectedDates)
+      this.selectedDates = cleanDays(this.defaultSelectedDates);
+    const max = this.maxSelections;
+    if (this.selectedDates && max !== undefined) {
+      if (this.selectedDates.length > Math.max(max, 0)) {
+        this.warnOnce(
+          'maxSelections',
+          'war-date-time-picker: more dates than maxSelections; the extra ones were dropped',
+        );
+        this.selectedDates = this.selectedDates.slice(0, Math.max(max, 0));
+      }
+    }
     if (changed.has('loadUnavailable' as never)) this.availability.clear();
     if (!this.model) {
       this.model = this.createModel();
@@ -3419,6 +3713,7 @@ export class WarDateTimePicker extends WarElement {
       this.nativeFallback === 'auto' &&
       this.coarse &&
       this.selection !== 'range' &&
+      this.selection !== 'multiple' &&
       !this.disabledDates?.length &&
       !this.disabledWeekdays?.length &&
       !this.isDateDisabled &&
@@ -3429,6 +3724,7 @@ export class WarDateTimePicker extends WarElement {
     return (
       this.resolvedVariant === 'mobile' &&
       this.useNativeOnMobile &&
+      !this.multiple &&
       (this.mode === 'date' || this.mode === 'time' || this.mode === 'datetime')
     );
   }
@@ -3439,16 +3735,27 @@ export class WarDateTimePicker extends WarElement {
     if (!internals || !model) return;
     const range =
       this.selection === 'range' ? (this.rangeValue ?? EMPTY_RANGE) : undefined;
-    const empty = range ? !range.start : model.isEmpty;
+    const days = this.multiple ? this.getSelectedDates() : undefined;
+    const empty = days ? !days.length : range ? !range.start : model.isEmpty;
     if (this.off || this.name === '' || (empty && this.emptySubmit === 'omit'))
       internals.setFormValue(null);
     else if (this.relativeValue) internals.setFormValue(this.relativeValue);
     else if (this.serializeForm)
       internals.setFormValue(
-        this.serializeForm(range ?? (empty ? null : model.value)),
+        this.serializeForm(days ?? range ?? (empty ? null : model.value)),
       );
     else if (empty) internals.setFormValue('');
-    else if (range) internals.setFormValue(`${range.start}/${range.end ?? ''}`);
+    else if (days) {
+      const sent = this.sortOnSubmit === false ? days : [...days].sort();
+      if (this.multiSerialization === 'joined')
+        internals.setFormValue(sent.join(this.multiSeparator ?? ','));
+      else {
+        const data = new FormData();
+        for (const day of sent) data.append(this.name, day);
+        internals.setFormValue(data);
+      }
+    } else if (range)
+      internals.setFormValue(`${range.start}/${range.end ?? ''}`);
     else {
       const ms = model.ms ?? 0;
       const value = model.value;
@@ -3469,15 +3776,16 @@ export class WarDateTimePicker extends WarElement {
                 : String(value);
       internals.setFormValue(text);
     }
-    const v = range
-      ? {
-          valueMissing: false,
-          badInput: false,
-          rangeUnderflow: false,
-          rangeOverflow: false,
-          valid: true,
-        }
-      : model.validity;
+    const v =
+      range || days
+        ? {
+            valueMissing: false,
+            badInput: false,
+            rangeUnderflow: false,
+            rangeOverflow: false,
+            valid: true,
+          }
+        : model.validity;
     const problem = this.problem();
     const anchor = this.input ?? undefined;
     if (v.valid && !problem) internals.setValidity({});
@@ -4198,7 +4506,7 @@ export class WarDateTimePicker extends WarElement {
       this.show();
       return;
     }
-    if (this.locked || !editable) return;
+    if (this.locked || !editable || this.multiple) return;
     if (this.selection === 'range') {
       const pending = this.rangeValue?.start && !this.rangeValue.end;
       if (event.key === 'Escape' && pending) this.clearRange();
@@ -4223,6 +4531,7 @@ export class WarDateTimePicker extends WarElement {
   };
 
   private readonly onBlur = (): void => {
+    if (this.multiple) return;
     if (this.selection === 'range') {
       if (this.editing !== undefined) this.commitRangeText(this.editing);
       return;
@@ -4257,6 +4566,7 @@ export class WarDateTimePicker extends WarElement {
       this.editing = undefined;
       this.applyRange(EMPTY_RANGE);
     }
+    if (this.multiple) this.writeDates([], 'api');
     this.clear();
     this.emit('cleared', {});
     this.say('cleared');
@@ -4417,6 +4727,7 @@ export class WarDateTimePicker extends WarElement {
     };
     const [h, hu, v, vu, page, pu] = step[view];
     const command = commandFor(event, this.keyBindings);
+    if (this.modifierKey(command, event)) return;
     if (!command) {
       if (
         this.typeToJump &&
@@ -4522,11 +4833,13 @@ export class WarDateTimePicker extends WarElement {
       const { start, end } = this.rangeValue ?? EMPTY_RANGE;
       return isoDay(wall) === start || isoDay(wall) === end;
     }
+    if (view === 'day' && this.multiple)
+      return !!this.selectedDates?.includes(isoDay(wall));
     const sel = this.draft ?? this.selectedWall();
     return sel !== undefined && this.sameUnit(view, sel, wall);
   }
 
-  private pickCell(view: ViewName, wall: number): void {
+  private pickCell(view: ViewName, wall: number, event?: MouseEvent): void {
     if (view === 'day' && !this.locked) this.relativeValue = undefined;
     const views = resolveViews(this.mode, this.viewConfig());
     const ladder = viewLadder(this.mode);
@@ -4564,9 +4877,34 @@ export class WarDateTimePicker extends WarElement {
     }
     if (this.locked) return;
     if (view === 'day' && dayProblem(wall, this.rules())) return;
+    if (view === 'day' && this.pickGesture(wall, event)) return;
+    const source = event && event.detail > 0 ? 'pointer' : 'keyboard';
     if (view === 'day' && this.selection === 'range') {
-      this.pickRangeDay(wall);
+      this.pickRangeDay(wall, source);
       return;
+    }
+    const current = this.draft ?? this.selectedWall();
+    if (
+      this.allowDeselect &&
+      current !== undefined &&
+      this.sameUnit(view, current, wall)
+    ) {
+      const checked = this.vetted(null, source);
+      if (!checked) return;
+      this.draft = undefined;
+      this.markDirty();
+      this.api('clear').input(null, { source: 'selection' });
+      this.editing = undefined;
+      this.refresh();
+      return;
+    }
+    const checked = this.vetted(isoDay(wall), source);
+    if (!checked) return;
+    if (checked.value !== isoDay(wall)) {
+      const replaced =
+        typeof checked.value === 'string' ? dayWall(checked.value) : undefined;
+      if (replaced === undefined) return;
+      wall = replaced;
     }
     const popts = this.periodOptions;
     const unit = this.mode === 'datetime' ? 'datetime' : this.mode;
@@ -4792,8 +5130,16 @@ export class WarDateTimePicker extends WarElement {
           : ranged?.part === 'middle'
             ? 'in range'
             : '';
+    const full =
+      view === 'day' &&
+      this.multiple &&
+      !selected &&
+      this.maxSelectionsBehavior !== 'replace-oldest' &&
+      this.maxSelections !== undefined &&
+      (this.selectedDates?.length ?? 0) >= this.maxSelections;
     const name = [
       dayLabel,
+      full ? `Maximum of ${this.maxSelections} dates reached` : '',
       today ? todayName : '',
       rangeName,
       reason?.message ?? '',
@@ -4823,7 +5169,8 @@ export class WarDateTimePicker extends WarElement {
       aria-selected=${selected || ranged?.part ? 'true' : 'false'}
       aria-current=${ifDefined(today ? 'date' : undefined)}
       aria-label=${name}
-      aria-disabled=${ifDefined(reason ? 'true' : undefined)}
+      aria-disabled=${ifDefined(reason || full ? 'true' : undefined)}
+      ?data-limit=${full}
       title=${ifDefined(reason?.message)}
       data-day=${ifDefined(view === 'day' ? isoDay(wall) : undefined)}
       data-reason=${ifDefined(reason?.code)}
@@ -4850,7 +5197,7 @@ export class WarDateTimePicker extends WarElement {
             wall,
             event,
           });
-        this.pickCell(view, wall);
+        this.pickCell(view, wall, event);
       }}
     >
       ${this.digits(label)}${
@@ -4995,6 +5342,8 @@ export class WarDateTimePicker extends WarElement {
     return html`<div
       role="grid"
       aria-label=${this.headerText(month)}
+      aria-multiselectable=${ifDefined(this.multiple ? 'true' : undefined)}
+      aria-keyshortcuts=${ifDefined(this.multiple && this.modifierSelection ? 'Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Control+Space' : undefined)}
       @keydown=${this.onGridKey}
     >
       <div
@@ -5483,9 +5832,13 @@ export class WarDateTimePicker extends WarElement {
     const desktop = this.resolvedVariant === 'desktop';
     const text =
       this.editing ??
-      (ranged
-        ? this.rangeText()
-        : (model?.invalid?.text ?? this.formatMs(model?.displayMs ?? null)));
+      (this.multiple
+        ? this.getSelectedDates()
+            .map((d) => this.formatDay(d))
+            .join(', ')
+        : ranged
+          ? this.rangeText()
+          : (model?.invalid?.text ?? this.formatMs(model?.displayMs ?? null)));
     const hintId = `${this.id || this.uid}-hint`;
     const errorId = `${this.id || this.uid}-error`;
     const message =
@@ -5543,7 +5896,7 @@ export class WarDateTimePicker extends WarElement {
                 placeholder=${this.placeholder === 'auto' ? this.autoPlaceholder() : this.placeholder}
                 .value=${text}
                 ?disabled=${this.off}
-                ?readonly=${this.readonly || !this.allowTyping || !this.inputEditable || !!this.pickerOnly}
+                ?readonly=${this.multiple || this.readonly || !this.allowTyping || !this.inputEditable || !!this.pickerOnly}
                 @input=${this.onInput}
                 @compositionend=${this.onInput}
                 @focus=${this.onInputFocus}
@@ -5578,7 +5931,11 @@ export class WarDateTimePicker extends WarElement {
           model &&
           !this.locked &&
           (this.clearButtonVisibility === 'always' ||
-            (ranged ? !!this.rangeValue?.start : !model.isEmpty))
+            (this.multiple
+              ? !!this.selectedDates?.length
+              : ranged
+                ? !!this.rangeValue?.start
+                : !model.isEmpty))
             ? html`<button
                 part="clear"
                 type="button"
