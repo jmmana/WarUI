@@ -101,7 +101,7 @@ export {
   type WarButtonBidiMode,
   type WarButtonLabels,
   type WarButtonStringKey,
-  type WarI18nProvider,
+  type WarButtonI18nProvider,
   type WarPseudoLocale,
 } from './button-strings.js';
 export { type WarButtonClasses } from './button-parts.js';

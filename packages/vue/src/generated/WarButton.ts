@@ -6,6 +6,7 @@ import type {
   WarButtonContrastWarning,
   WarButtonCustomSize,
   WarButtonDevWarning,
+  WarButtonI18nProvider,
   WarButtonIgnoredEvent,
   WarButtonLabels,
   WarButtonPressEvent,
@@ -177,7 +178,7 @@ type NativeElement = HTMLElement & {
   classes?: WarButtonClasses | undefined;
   unstyled?: boolean;
   keepFocusRing?: boolean;
-  i18nProvider?: WarI18nProvider | undefined;
+  i18nProvider?: WarButtonI18nProvider | undefined;
   sanitizeBidi?: 'strip' | 'balance' | 'off';
   copyText?: string | undefined;
   announceLoaded?: boolean;
@@ -540,7 +541,7 @@ export const WarButton = defineComponent({
     unstyled: { type: Boolean, default: undefined },
     keepFocusRing: { type: Boolean, default: undefined },
     i18nProvider: {
-      type: null as unknown as PropType<WarI18nProvider | undefined>,
+      type: null as unknown as PropType<WarButtonI18nProvider | undefined>,
     },
     sanitizeBidi: {
       type: null as unknown as PropType<'strip' | 'balance' | 'off'>,

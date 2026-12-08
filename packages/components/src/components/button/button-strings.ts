@@ -27,7 +27,7 @@ export type WarButtonLabels = Partial<
 > & { badgeCount?: string | WarButtonPluralForms };
 
 /** Bridge from WarButton string lookups to any i18n system. */
-export interface WarI18nProvider {
+export interface WarButtonI18nProvider {
   t(
     key: string,
     params: Record<string, string | number>,
@@ -46,10 +46,10 @@ export interface WarPseudoLocale {
 }
 
 const listeners = new Set<() => void>();
-let globalProvider: WarI18nProvider | undefined;
+let globalProvider: WarButtonI18nProvider | undefined;
 let pseudo: WarPseudoLocale | undefined;
 let debugKeys = false;
-const scoped = new WeakMap<Element, WarI18nProvider>();
+const scoped = new WeakMap<Element, WarButtonI18nProvider>();
 
 function notify(): void {
   for (const listener of [...listeners]) listener();
@@ -62,7 +62,7 @@ export function onButtonStringsChange(listener: () => void): () => void {
 }
 
 export function setGlobalI18nProvider(
-  provider: WarI18nProvider | undefined,
+  provider: WarButtonI18nProvider | undefined,
 ): void {
   globalProvider = provider;
   notify();
@@ -71,7 +71,7 @@ export function setGlobalI18nProvider(
 /** Scopes a provider to one container; it beats the global provider. */
 export function setScopedI18nProvider(
   container: Element,
-  provider: WarI18nProvider | undefined,
+  provider: WarButtonI18nProvider | undefined,
 ): void {
   if (provider) scoped.set(container, provider);
   else scoped.delete(container);
@@ -149,13 +149,15 @@ export interface ResolveStringInput {
   params?: Record<string, string | number>;
   locale?: string;
   labels?: WarButtonLabels;
-  provider?: WarI18nProvider;
+  provider?: WarButtonI18nProvider;
   host?: Element;
   /** Skip catalogue defaults (used for optional badge plurals). */
   noDefault?: boolean;
 }
 
-function findScoped(host: Element | undefined): WarI18nProvider | undefined {
+function findScoped(
+  host: Element | undefined,
+): WarButtonI18nProvider | undefined {
   for (let node = host?.parentElement; node; node = node.parentElement) {
     const provider = scoped.get(node);
     if (provider) return provider;

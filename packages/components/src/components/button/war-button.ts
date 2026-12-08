@@ -112,7 +112,7 @@ import {
   sanitizeBidi,
   type WarButtonLabels,
   type WarButtonStringKey,
-  type WarI18nProvider,
+  type WarButtonI18nProvider,
 } from './button-strings.js';
 
 const LOADING_LABELS = ['keep', 'hide', 'replace'] as const;
@@ -915,7 +915,7 @@ export class WarButton extends WarElement {
   declare keepFocusRing: boolean;
   private appliedClasses?: WarButtonClasses;
   /** Provider for this button; beats scoped and global providers. */
-  declare i18nProvider: WarI18nProvider | undefined;
+  declare i18nProvider: WarButtonI18nProvider | undefined;
   /** Neutralises bidi controls in the slotted label. */
   declare sanitizeBidi: 'strip' | 'balance' | 'off';
   /** Text written to the clipboard on activation. */

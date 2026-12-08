@@ -17,6 +17,7 @@ import type {
   WarButtonContrastWarning,
   WarButtonCustomSize,
   WarButtonDevWarning,
+  WarButtonI18nProvider,
   WarButtonIgnoredEvent,
   WarButtonLabels,
   WarButtonPressEvent,
@@ -182,7 +183,7 @@ type NativeElement = HTMLElement & {
   classes?: WarButtonClasses | undefined;
   unstyled?: boolean;
   keepFocusRing?: boolean;
-  i18nProvider?: WarI18nProvider | undefined;
+  i18nProvider?: WarButtonI18nProvider | undefined;
   sanitizeBidi?: 'strip' | 'balance' | 'off';
   copyText?: string | undefined;
   announceLoaded?: boolean;
@@ -496,7 +497,7 @@ export class WarButton implements ControlValueAccessor {
   readonly classes = input<WarButtonClasses | undefined>();
   readonly unstyled = input<boolean>();
   readonly keepFocusRing = input<boolean>();
-  readonly i18nProvider = input<WarI18nProvider | undefined>();
+  readonly i18nProvider = input<WarButtonI18nProvider | undefined>();
   readonly sanitizeBidi = input<'strip' | 'balance' | 'off'>();
   readonly copyText = input<string | undefined>();
   readonly announceLoaded = input<boolean>();
@@ -631,27 +632,25 @@ export class WarButton implements ControlValueAccessor {
   readonly click = output<CustomEvent<{ type: string }>>();
   readonly buttonPressedChange = output<CustomEvent<{ pressed: boolean }>>();
   readonly buttonOverflowChange = output<CustomEvent<{ truncated: boolean }>>();
-  readonly buttonContrastWarning =
-    output<
-      CustomEvent<{
-        ratio: number;
-        required: number;
-        foreground: string;
-        background: string;
-        variant: string;
-        intent: string;
-      }>
-    >();
-  readonly buttonDevWarning =
-    output<
-      CustomEvent<{
-        code: string;
-        message: string;
-        prop: string;
-        value: string;
-        suggestion: string;
-      }>
-    >();
+  readonly buttonContrastWarning = output<
+    CustomEvent<{
+      ratio: number;
+      required: number;
+      foreground: string;
+      background: string;
+      variant: string;
+      intent: string;
+    }>
+  >();
+  readonly buttonDevWarning = output<
+    CustomEvent<{
+      code: string;
+      message: string;
+      prop: string;
+      value: string;
+      suggestion: string;
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
