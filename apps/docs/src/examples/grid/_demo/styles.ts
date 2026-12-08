@@ -74,7 +74,7 @@ export const demoCss = /* css */ `
 /* state and log panel next to the table */
 .wgd-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .wgd-panel:empty { display: none; }
-.wgd-box { border: 1px solid var(--wgd-line); border-radius: 10px; background: var(--wgd-bg); padding: 10px 12px; display: grid; gap: 8px; align-content: start; min-inline-size: 0; }
+.wgd-box { border: 1px solid var(--wgd-line); border-radius: 10px; background: var(--wgd-bg); padding: 10px 12px; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); align-content: start; min-inline-size: 0; }
 .wgd-box > h3 { margin: 0; font: 650 12px/1.4 var(--war-font-family, system-ui, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; color: var(--wgd-muted); }
 .wgd-box output, .wgd-box .wgd-value { display: block; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .wgd-box pre { margin: 0; max-block-size: 220px; overflow: auto; font: 12px/1.5 var(--war-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace); background: var(--wgd-zebra); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; overflow-wrap: anywhere; }

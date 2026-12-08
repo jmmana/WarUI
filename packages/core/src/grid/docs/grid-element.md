@@ -52,21 +52,45 @@ what the docs showed without writing its own renderer.
 
 ## Public surface
 
-- `mountGridView`, `GridView`, `GridViewOptions`, `GridViewTexts`
-  (`defaultGridViewTexts` for translations), `gridViewCss`,
-  `ensureGridViewStyles`.
-- Public tokens: `--war-grid-bg`, `--war-grid-fg`, `--war-grid-line`,
-  `--war-grid-border`, `--war-grid-header-bg`, `--war-grid-header-fg`,
-  `--war-grid-row-alt-bg`, `--war-grid-row-hover-bg`, `--war-grid-selected-bg`,
-  `--war-grid-selected-fg`, `--war-grid-accent`, `--war-grid-focus-ring`,
-  `--war-grid-focus-width`, `--war-grid-radius`, `--war-grid-row-height`,
-  `--war-grid-cell-padding-inline`, `--war-grid-font-family`,
-  `--war-grid-font-size`. `--wg-*` custom properties are internal.
+Renderer: `mountGridView`, `GridView`, `GridViewOptions`, `GridViewTexts`
+(`defaultGridViewTexts` for translations), `gridViewCss`,
+`ensureGridViewStyles`.
+
+Element, after `defineWarGrid()`:
+
+| Property        | Attribute        | Meaning                                                                            |
+| --------------- | ---------------- | ---------------------------------------------------------------------------------- |
+| `columns`       |                  | `WarGridColumn[]`: every core column option plus `editable` and `pinned`           |
+| `rowData`       |                  | Rows. A new array keeps sorting, widths and history                                |
+| `config`        |                  | Serializable `GridConfig` (`columns`, `rowData`, `getRowId`)                       |
+| `gridOptions`   |                  | Extra `createGrid` options: plugins, history, `defaultColDef`                      |
+| `grid`          |                  | Shows an existing `GridApi`; the element never disposes it                         |
+| `viewOptions`   |                  | Renderer hooks: `renderCell`, `cellClass`, `rowClass`, pinned rows, spans, `texts` |
+| `selectionMode` | `selection-mode` | `none` (default), `single`, `multiple`                                             |
+| `height`        | `height`         | Scrolling area in px, default 400                                                  |
+| `rowHeight`     | `row-height`     | Sets `--war-grid-row-height`                                                       |
+| `label`         | `label`          | Accessible name of the grid                                                        |
+| `theme`         | `theme`          | Sets `data-war-theme` on the host                                                  |
+| `api`, `view`   |                  | The `GridApi` and the `GridView`, while connected                                  |
+
+Methods: `refresh()`, `startEditing(rowId, columnId)`, `stopEditing(cancel?)`,
+`scrollToRow(index)`, `focusRow(rowId, columnId?)`, `focus()`.
+
+Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
+`war-sort-change`, `war-cell-edit`, `war-active-cell-change`, `war-error`.
+
+Public tokens: `--war-grid-bg`, `--war-grid-fg`, `--war-grid-line`,
+`--war-grid-border`, `--war-grid-header-bg`, `--war-grid-header-fg`,
+`--war-grid-row-alt-bg`, `--war-grid-row-hover-bg`, `--war-grid-selected-bg`,
+`--war-grid-selected-fg`, `--war-grid-accent`, `--war-grid-focus-ring`,
+`--war-grid-focus-width`, `--war-grid-radius`, `--war-grid-row-height`,
+`--war-grid-cell-padding-inline`, `--war-grid-font-family`,
+`--war-grid-font-size`. `--wg-*` custom properties are internal.
 
 ## Migration order
 
-1. Move the renderer into the package; docs import it. (this PR)
-2. Rebuild `<war-grid>` on the renderer; the docs helper mounts `<war-grid>`.
+1. Move the renderer into the package; docs import it. (done)
+2. Rebuild `<war-grid>` on the renderer; the docs helper mounts `<war-grid>`. (done)
 3. Declarative filtering, pagination, pinned columns, grouping and tree rows on
    the element.
 4. Register `<war-grid>` in `@warlockcode/warui` and generate the React,
