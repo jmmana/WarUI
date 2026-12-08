@@ -28,7 +28,16 @@ import {
 } from './element-tree.js';
 import { formatCellText } from './local-data.js';
 import { mountGridPager } from './pager-view.js';
-import { createPagination, type Pagination } from './pagination.js';
+import {
+  createFilterStore,
+  type FilterStore,
+  type FilterStoreOptions,
+} from './filter-kit.js';
+import {
+  createPagination,
+  type Pagination,
+  type PaginationOptions,
+} from './pagination.js';
 import type { AggregateSpec, GroupDisplayRow } from './row-grouping.js';
 import type { GridSort } from './state.js';
 import {
@@ -40,6 +49,21 @@ import {
 } from './view/grid-view.js';
 
 type Row = Record<string, unknown>;
+
+/**
+ * Pagination options of `<war-grid>`: page size sizes, position and the other
+ * `createPagination` options. `pageSize` and `pageIndex` of the element win.
+ */
+export type WarGridPaginationOptions = Partial<
+  Omit<PaginationOptions, 'pagination' | 'pageIndex'>
+>;
+
+/**
+ * Filter store options of `<war-grid>`: typed operators, advanced groups, set
+ * filters, fuzzy quick search and an external predicate, from `createFilterStore`.
+ */
+export type WarGridFilterOptions<TRow extends object = Row> =
+  FilterStoreOptions<TRow>;
 
 export type WarGridSelectionMode = 'none' | 'single' | 'multiple';
 
@@ -163,6 +187,14 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   pageSize: number | undefined;
   /** Zero-based page shown when `pageSize` is set. */
   pageIndex: number;
+  /** Pagination options. Setting them turns paging on (25 rows per page unless `pageSize` says otherwise). */
+  pagination: WarGridPaginationOptions | undefined;
+  /** Typed filters (operators, groups, set, fuzzy search) applied to the rows. */
+  filters: WarGridFilterOptions<TRow> | undefined;
+  /** The pagination kit while paging is on. */
+  readonly paginationApi: Pagination | undefined;
+  /** The filter store while `filters` is set. */
+  readonly filterApi: FilterStore<TRow> | undefined;
   /** Shows a filter box under every column header. Attribute: `filterable`. */
   filterable: boolean;
   /** Filter text per column id: a row stays when each cell contains its text. */
@@ -233,7 +265,10 @@ function createClass(): CustomElementConstructor {
     private pagePx: number | undefined;
     private pageAt = 0;
     private pager: Pagination | undefined;
-    private filters = false;
+    private pageOpts: WarGridPaginationOptions | undefined;
+    private filterOpts: WarGridFilterOptions<Row> | undefined;
+    private store: FilterStore<Row> | undefined;
+    private showFilters = false;
     private model: Record<string, string> = {};
     private quick = '';
     private boxes = new Map<string, HTMLInputElement>();
@@ -369,13 +404,35 @@ function createClass(): CustomElementConstructor {
       this.pageAt = Math.max(0, Math.trunc(Number(value)) || 0);
       this.pager?.goToPage(this.pageAt);
     }
+    get pagination(): WarGridPaginationOptions | undefined {
+      return this.pageOpts;
+    }
+    set pagination(value: WarGridPaginationOptions | undefined | null) {
+      if (sameShallow(this.pageOpts, value ?? undefined)) return;
+      this.pageOpts = value ?? undefined;
+      this.remount();
+    }
+    get paginationApi(): Pagination | undefined {
+      return this.pager;
+    }
+    get filters(): WarGridFilterOptions<Row> | undefined {
+      return this.filterOpts;
+    }
+    set filters(value: WarGridFilterOptions<Row> | undefined | null) {
+      if (sameShallow(this.filterOpts, value ?? undefined)) return;
+      this.filterOpts = value ?? undefined;
+      this.rebuild();
+    }
+    get filterApi(): FilterStore<Row> | undefined {
+      return this.store;
+    }
     get filterable(): boolean {
-      return this.filters;
+      return this.showFilters;
     }
     set filterable(value: boolean) {
       const next = Boolean(value);
-      if (next === this.filters) return;
-      this.filters = next;
+      if (next === this.showFilters) return;
+      this.showFilters = next;
       this.reflect('filterable', next ? '' : undefined);
       this.remount();
     }
@@ -477,8 +534,8 @@ function createClass(): CustomElementConstructor {
           this.remount();
         }
       } else if (name === 'filterable') {
-        if ((value !== null) !== this.filters) {
-          this.filters = value !== null;
+        if ((value !== null) !== this.showFilters) {
+          this.showFilters = value !== null;
           this.remount();
         }
       } else if (name === 'quick-filter') {
@@ -509,6 +566,8 @@ function createClass(): CustomElementConstructor {
         'selectionMode',
         'pageSize',
         'pageIndex',
+        'pagination',
+        'filters',
         'filterable',
         'filterModel',
         'quickFilter',
@@ -657,7 +716,9 @@ function createClass(): CustomElementConstructor {
         ...grid.getState().query.pipeline,
       };
       const had = this.filtering;
-      this.filtering = byColumn.length > 0 || quick !== '';
+      const store = this.store;
+      this.filtering =
+        byColumn.length > 0 || quick !== '' || store !== undefined;
       if (!had && !this.filtering) return;
       if (this.filtering)
         pipeline['filter'] = (row: Row) =>
@@ -665,7 +726,10 @@ function createClass(): CustomElementConstructor {
             this.textOf(row, column).includes(text),
           ) &&
           (quick === '' ||
-            columns.some((column) => this.textOf(row, column).includes(quick)));
+            columns.some((column) =>
+              this.textOf(row, column).includes(quick),
+            )) &&
+          (!store || store.test(row));
       else delete pipeline['filter'];
       grid.setPipeline(pipeline);
       if (notify) this.emitFilter(grid);
@@ -697,13 +761,16 @@ function createClass(): CustomElementConstructor {
           def?.valueFormatter?.(value, row) ?? formatCellText(value)
         ).toLowerCase();
       };
-      this.filtering = byColumn.length > 0 || quick !== '';
+      const store = this.store;
+      this.filtering =
+        byColumn.length > 0 || quick !== '' || store !== undefined;
       kit.setFilter(
-        byColumn.length
+        byColumn.length || store
           ? (row) =>
               byColumn.every(({ column, text: wanted }) =>
                 text(row, column.id).includes(wanted),
-              )
+              ) &&
+              (!store || store.test(row))
           : undefined,
       );
       kit.setQuickFilter(quick);
@@ -729,14 +796,17 @@ function createClass(): CustomElementConstructor {
     }
 
     private mountPager(grid: GridApi<Row>, view: GridView<Row>): void {
-      const size = this.pagePx;
-      if (size === undefined || grid.isDisposed()) return;
+      const own = this.pageOpts;
+      const size = this.pagePx ?? own?.paginationPageSize;
+      if ((size === undefined && !own) || grid.isDisposed()) return;
       const pager = createPagination(grid, {
+        ...own,
         pagination: true,
-        paginationPageSize: size,
+        ...(size !== undefined && { paginationPageSize: size }),
         pageIndex: this.pageAt,
         onPageChange: (page) => {
           this.pageAt = page.pageIndex;
+          own?.onPageChange?.(page);
           const detail: WarGridPageChangeDetail = { ...page };
           this.emit('war-page-change', detail);
         },
@@ -748,7 +818,17 @@ function createClass(): CustomElementConstructor {
       // The pager reports the row range; the footer keeps only its hints.
       view.element.classList.add('wg-paged');
       const texts = { ...defaultGridViewTexts, ...this.hooks?.texts };
-      const drawn = mountGridPager(host, pager, { label: texts.pagerLabel });
+      const drawn = mountGridPager(host, pager, {
+        label: texts.pagerLabel,
+        texts: {
+          first: texts.pagerFirst,
+          previous: texts.pagerPrevious,
+          next: texts.pagerNext,
+          last: texts.pagerLast,
+          button: texts.pagerButton,
+          status: texts.pagerStatus,
+        },
+      });
       const off = grid.subscribe(
         (state) => state.version,
         () => drawn.refresh(),
@@ -856,6 +936,16 @@ function createClass(): CustomElementConstructor {
       if (!this.isConnected) return;
       this.teardown();
       this.filtering = false;
+      const own = this.filterOpts;
+      this.store = own
+        ? createFilterStore<Row>({
+            ...own,
+            onChange: (state) => {
+              this.applyFilter(true);
+              own.onChange?.(state);
+            },
+          })
+        : undefined;
       try {
         if (this.external) {
           this.current = this.external;
@@ -920,7 +1010,7 @@ function createClass(): CustomElementConstructor {
         if (column.pinned) pinned[column.id] = column.pinned;
       const hasPinned = Object.keys(pinned).length > 0;
       const texts = { ...defaultGridViewTexts, ...hooks.texts };
-      if (!this.filters) this.boxes.clear();
+      if (!this.showFilters) this.boxes.clear();
       const group = this.grouped;
       const tree = this.treed;
       const merged = (
@@ -946,7 +1036,7 @@ function createClass(): CustomElementConstructor {
         ...(editable.length > 0 && { editable }),
         ...(hasPinned && { pinned: () => pinned }),
         ...merged,
-        ...(this.filters && {
+        ...(this.showFilters && {
           headerExtras: (columnId: string, index: number) => {
             const own = hooks.headerExtras?.(columnId, index);
             if (own) return own;

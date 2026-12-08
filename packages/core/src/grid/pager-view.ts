@@ -17,6 +17,32 @@ export interface GridPagerSource {
   subscribe?(listener: () => void): () => void;
 }
 
+/** Texts of the pager; replace them to translate. */
+export interface GridPagerTexts {
+  readonly first: string;
+  readonly previous: string;
+  readonly next: string;
+  readonly last: string;
+  /** Accessible name of a button, for example "First page". */
+  readonly button: (name: string) => string;
+  /** Text announced after each change. Defaults to "Page 1 of 20, Rows 1–25 of 500". */
+  readonly status: (info: {
+    readonly pageLabel: string;
+    readonly rangeLabel: string;
+    readonly pageIndex: number;
+    readonly pageCount: number;
+  }) => string;
+}
+
+export const defaultGridPagerTexts: GridPagerTexts = {
+  first: 'First',
+  previous: 'Previous',
+  next: 'Next',
+  last: 'Last',
+  button: (name) => `${name} page`,
+  status: ({ pageLabel, rangeLabel }) => `${pageLabel}, ${rangeLabel}`,
+};
+
 export interface GridPagerView {
   /** Redraws after the source changed without notifying. */
   refresh(): void;
@@ -30,9 +56,13 @@ export interface GridPagerView {
 export function mountGridPager(
   container: HTMLElement,
   source: GridPagerSource,
-  options: { readonly label?: string } = {},
+  options: {
+    readonly label?: string;
+    readonly texts?: Partial<GridPagerTexts>;
+  } = {},
 ): GridPagerView {
   const doc = container.ownerDocument;
+  const texts = { ...defaultGridPagerTexts, ...options.texts };
   const nav = doc.createElement('nav');
   nav.setAttribute('aria-label', options.label ?? 'Pagination');
   const status = doc.createElement('span');
@@ -41,7 +71,7 @@ export function mountGridPager(
     const node = doc.createElement('button');
     node.type = 'button';
     node.textContent = name;
-    node.setAttribute('aria-label', `${name} page`);
+    node.setAttribute('aria-label', texts.button(name));
     node.addEventListener('click', () => {
       // aria-disabled keeps focus on the button at the first and last page.
       if (node.getAttribute('aria-disabled') === 'true') return;
@@ -51,10 +81,10 @@ export function mountGridPager(
     nav.append(node);
     return node;
   };
-  const first = button('First', () => 0);
-  const previous = button('Previous', () => source.getPageIndex() - 1);
-  const next = button('Next', () => source.getPageIndex() + 1);
-  const last = button('Last', () => source.getPageCount() - 1);
+  const first = button(texts.first, () => 0);
+  const previous = button(texts.previous, () => source.getPageIndex() - 1);
+  const next = button(texts.next, () => source.getPageIndex() + 1);
+  const last = button(texts.last, () => source.getPageCount() - 1);
   nav.append(status);
   const refresh = () => {
     const pager = source.getPager();
@@ -64,7 +94,12 @@ export function mountGridPager(
     set(previous, pager.canPrevious);
     set(next, pager.canNext);
     set(last, pager.canLast);
-    const message = `${pager.pageLabel}, ${pager.rangeLabel}`;
+    const message = texts.status({
+      pageLabel: pager.pageLabel,
+      rangeLabel: pager.rangeLabel,
+      pageIndex: source.getPageIndex(),
+      pageCount: source.getPageCount(),
+    });
     if (status.textContent !== message) status.textContent = message;
   };
   refresh();

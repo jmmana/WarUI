@@ -1,7 +1,7 @@
-import {
-  createFilterStore,
-  type ColumnDef,
-  type FilterStoreOptions,
+import type {
+  ColumnDef,
+  FilterStore,
+  FilterStoreOptions,
 } from '@warlockcode/warui-core';
 import { mountPageDemo } from './page-demo.js';
 import type { GridDemoOptions } from './index.js';
@@ -47,7 +47,7 @@ export const filterColumns: readonly ColumnDef<FilterRow>[] = [
   { id: 'shipped', header: 'Shipped (UTC)', field: 'shipped', width: 220 },
 ];
 
-/** A real grid showing `filters.apply(rows)`, with the matching count above it. */
+/** `<war-grid>` with its `filters` property: the element owns the store and filters its rows. */
 export function mountFilterDemo(
   target: HTMLElement,
   options: FilterStoreOptions<FilterRow> = {},
@@ -55,22 +55,27 @@ export function mountFilterDemo(
   rows: readonly FilterRow[] = filterRows,
 ) {
   let redraw = () => {};
-  const filters = createFilterStore<FilterRow>({
-    ...options,
-    onChange: (state) => {
-      redraw();
-      options.onChange?.(state);
-    },
-  });
   const page = mountPageDemo(target, {
     rows: rows as never,
     columns: filterColumns as never,
-    view: {
-      getRows: () => filters.apply(rows) as never,
-      ...(view as object),
+    view: view as never,
+    props: {
+      filters: {
+        ...options,
+        onChange: (
+          state: Parameters<NonNullable<typeof options.onChange>>[0],
+        ) => {
+          redraw();
+          options.onChange?.(state);
+        },
+      },
     },
   });
   const demo = page.demo;
+  const element = demo.view.element.closest('war-grid') as unknown as {
+    filterApi: FilterStore<FilterRow>;
+  };
+  const filters = element.filterApi;
   const count = demo.stat('Matching', String(rows.length));
   redraw = () => {
     demo.refresh();
