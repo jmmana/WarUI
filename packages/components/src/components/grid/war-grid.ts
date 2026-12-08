@@ -5,8 +5,12 @@ import {
   type GridView,
   type WarGridColumn,
   type WarGridFilterModel,
+  type WarGridDetailOptions,
+  type WarGridDetailPanels,
   type WarGridGroupingOptions,
   type WarGridGrouping,
+  type WarGridTree,
+  type WarGridTreeOptions,
   type WarGridOptions,
   type WarGridSelectionMode,
   type WarGridViewOptions,
@@ -20,12 +24,19 @@ export type {
   WarGridColumn,
   WarGridFilterChangeDetail,
   WarGridFilterModel,
+  WarGridDetailOptions,
+  WarGridDetailPanels,
   WarGridGroupChangeDetail,
   WarGridGroupDisplayRow,
   WarGridGroupExpandChangeDetail,
   WarGridGrouping,
   WarGridGroupingOptions,
   WarGridGroupingTexts,
+  WarGridTree,
+  WarGridTreeExpandChangeDetail,
+  WarGridTreeLine,
+  WarGridTreeOptions,
+  WarGridTreeTexts,
   WarGridOptions,
   WarGridPageChangeDetail,
   WarGridSelectionChangeDetail,
@@ -72,6 +83,7 @@ const WarGridBase = getWarGridClass();
  * @fires {CustomEvent<WarGridActiveCellChangeDetail>} war-active-cell-change - The focused cell moved.
  * @fires {CustomEvent<WarGridGroupChangeDetail>} war-group-change - The grouping columns changed.
  * @fires {CustomEvent<WarGridGroupExpandChangeDetail>} war-group-expand-change - A group opened or closed.
+ * @fires {CustomEvent<WarGridTreeExpandChangeDetail>} war-tree-expand-change - A tree row opened or closed.
  * @fires {CustomEvent<WarGridErrorDetail>} war-error - The grid could not be built.
  * @cssprop --war-grid-bg - Background of the grid.
  * @cssprop --war-grid-fg - Text color.
@@ -117,6 +129,14 @@ export class WarGrid extends WarGridBase {
   declare grouping: WarGridGroupingOptions | undefined;
   /** The grouping kit while grouping is on: expand, collapse, group by, selection. */
   declare readonly groupingApi: WarGridGrouping | undefined;
+  /** Shows the rows as a tree: parent ids or paths, lazy children, filtering, selection, aggregates. */
+  declare treeData: WarGridTreeOptions | undefined;
+  /** Master-detail: a panel under a row, filled by `render`. Works with or without `treeData`. */
+  declare detail: WarGridDetailOptions | undefined;
+  /** The tree kit while `treeData` or `detail` is set. */
+  declare readonly treeApi: WarGridTree | undefined;
+  /** The detail panels while `detail` is set. */
+  declare readonly detailApi: WarGridDetailPanels | undefined;
   /** Accessible name of the grid. */
   declare label: string | undefined;
   /** `light`, `dark` or `high-contrast`; `undefined` follows the page. */

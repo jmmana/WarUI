@@ -1,5 +1,14 @@
 export { getWarGridClass } from './element.js';
 export type {
+  WarGridDetailOptions,
+  WarGridDetailPanels,
+  WarGridTree,
+  WarGridTreeExpandChangeDetail,
+  WarGridTreeLine,
+  WarGridTreeOptions,
+  WarGridTreeTexts,
+} from './element-tree.js';
+export type {
   WarGridGroupChangeDetail,
   WarGridGroupDisplayRow,
   WarGridGroupExpandChangeDetail,

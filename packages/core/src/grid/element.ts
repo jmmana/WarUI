@@ -15,6 +15,17 @@ import {
   type WarGridGrouping,
   type WarGridGroupingOptions,
 } from './element-grouping.js';
+import {
+  attachTreeKeys,
+  createTreeBinding,
+  treeHooks,
+  type TreeBinding,
+  type WarGridDetailOptions,
+  type WarGridDetailPanels,
+  type WarGridTree,
+  type WarGridTreeExpandChangeDetail,
+  type WarGridTreeOptions,
+} from './element-tree.js';
 import { formatCellText } from './local-data.js';
 import { mountGridPager } from './pager-view.js';
 import { createPagination, type Pagination } from './pagination.js';
@@ -162,6 +173,14 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   theme: string | undefined;
   /** Groups the rows: group by, display mode, subtotals, aggregates, group rows. */
   grouping: WarGridGroupingOptions<TRow> | undefined;
+  /** Shows the rows as a tree: parent ids or paths, lazy children, filtering, selection, aggregates. */
+  treeData: WarGridTreeOptions<TRow> | undefined;
+  /** Master-detail: a panel under a row, filled by `render`. Works with or without `treeData`. */
+  detail: WarGridDetailOptions | undefined;
+  /** The detail panels, while `detail` is set. */
+  readonly detailApi: WarGridDetailPanels | undefined;
+  /** The tree kit (expand, collapse, load, select), while `treeData` or `detail` is set. */
+  readonly treeApi: WarGridTree<TRow> | undefined;
   /** The grouping kit (expand, collapse, group by, filter, selection), while grouping is on. */
   readonly groupingApi: WarGridGrouping<TRow> | undefined;
   /** The headless grid behind the element, while connected. */
@@ -220,6 +239,9 @@ function createClass(): CustomElementConstructor {
     private boxes = new Map<string, HTMLInputElement>();
     private groupOpts: WarGridGroupingOptions<Row> | undefined;
     private grouped: GroupedGrid<Row> | undefined;
+    private treeOpts: WarGridTreeOptions<Row> | undefined;
+    private detailOpts: WarGridDetailOptions | undefined;
+    private treed: TreeBinding<Row> | undefined;
 
     get config(): Partial<GridConfig<Row>> | undefined {
       return this.cfg;
@@ -388,6 +410,28 @@ function createClass(): CustomElementConstructor {
       this.groupOpts = value ?? undefined;
       this.rebuild();
     }
+    get treeData(): WarGridTreeOptions<Row> | undefined {
+      return this.treeOpts;
+    }
+    set treeData(value: WarGridTreeOptions<Row> | undefined | null) {
+      if (sameShallow(this.treeOpts, value ?? undefined)) return;
+      this.treeOpts = value ?? undefined;
+      this.rebuild();
+    }
+    get detail(): WarGridDetailOptions | undefined {
+      return this.detailOpts;
+    }
+    set detail(value: WarGridDetailOptions | undefined | null) {
+      if (sameShallow(this.detailOpts, value ?? undefined)) return;
+      this.detailOpts = value ?? undefined;
+      this.rebuild();
+    }
+    get detailApi(): WarGridDetailPanels | undefined {
+      return this.treed?.details;
+    }
+    get treeApi(): WarGridTree<Row> | undefined {
+      return this.treed?.kit;
+    }
     get groupingApi(): WarGridGrouping<Row> | undefined {
       return this.grouped?.kit;
     }
@@ -469,6 +513,8 @@ function createClass(): CustomElementConstructor {
         'filterModel',
         'quickFilter',
         'grouping',
+        'treeData',
+        'detail',
       ]) {
         if (Object.prototype.hasOwnProperty.call(this, name)) {
           const holder = this as unknown as Record<string, unknown>;
@@ -602,8 +648,8 @@ function createClass(): CustomElementConstructor {
             item.column !== undefined && item.text !== '',
         );
       const quick = this.quick.trim().toLowerCase();
-      if (this.grouped) {
-        this.filterGroups(byColumn, quick);
+      if (this.grouped || this.treed) {
+        this.filterKit(byColumn, quick);
         if (notify) this.emitFilter(grid);
         return;
       }
@@ -634,12 +680,12 @@ function createClass(): CustomElementConstructor {
       this.emit('war-filter-change', detail);
     }
 
-    /** With grouping, the kit filters the leaf rows and rebuilds the groups. */
-    private filterGroups(
+    /** With grouping or a tree, the kit filters the rows and rebuilds its structure. */
+    private filterKit(
       byColumn: { column: ColumnDef<Row>; text: string }[],
       quick: string,
     ): void {
-      const kit = this.grouped?.kit;
+      const kit = this.grouped?.kit ?? this.treed?.kit;
       if (!kit) return;
       const defs = this.definitions();
       const text = (row: Row, id: string): string => {
@@ -759,6 +805,20 @@ function createClass(): CustomElementConstructor {
     private create(): GridApi<Row> {
       const definitions = this.definitions();
       this.grouped = undefined;
+      this.treed = undefined;
+      if (this.groupOpts && (this.treeOpts || this.detailOpts))
+        throw new Error('grouping cannot be combined with treeData or detail');
+      if (this.treeOpts || this.detailOpts) {
+        this.treed = createTreeBinding<Row>({
+          rows: this.rows(),
+          columns: definitions,
+          getRowId: this.cfg?.getRowId,
+          tree: this.treeOpts,
+          detail: this.detailOpts,
+          doc: this.ownerDocument,
+        });
+        return this.treed.grid as unknown as GridApi<Row>;
+      }
       if (this.groupOpts) {
         const getRowId = this.cfg?.getRowId;
         this.grouped = createGroupedGrid<Row>({
@@ -862,15 +922,25 @@ function createClass(): CustomElementConstructor {
       const texts = { ...defaultGridViewTexts, ...hooks.texts };
       if (!this.filters) this.boxes.clear();
       const group = this.grouped;
+      const tree = this.treed;
       const merged = (
-        group && this.groupOpts
-          ? groupingHooks(
+        tree
+          ? treeHooks(
               this.ownerDocument,
-              group.kit,
-              this.groupOpts,
+              tree,
+              this.treeOpts,
+              definitions as ColumnDef<Row>[],
               hooks as never,
+              this.treeOpts !== undefined,
             )
-          : hooks
+          : group && this.groupOpts
+            ? groupingHooks(
+                this.ownerDocument,
+                group.kit,
+                this.groupOpts,
+                hooks as never,
+              )
+            : hooks
       ) as WarGridViewOptions<Row>;
       const view = mountGridView<Row>(this, grid, {
         ...(editable.length > 0 && { editable }),
@@ -903,6 +973,7 @@ function createClass(): CustomElementConstructor {
       });
       this.currentView = view;
       if (group) this.bindGroups(group, view);
+      if (tree) this.bindTree(tree, view);
       const onClick = (event: Event) => this.onClick(event);
       view.gridElement.addEventListener('click', onClick);
       this.releases.push(() =>
@@ -949,6 +1020,30 @@ function createClass(): CustomElementConstructor {
           this.emit('war-group-expand-change', detail);
         }),
         attachGroupKeys(view.gridElement, kit, () => view.getActiveCell()),
+      ];
+      this.releases.push(() => {
+        for (const off of offs) off();
+      });
+    }
+
+    private bindTree(tree: TreeBinding<Row>, view: GridView<Row>): void {
+      const first = this.definitions()[0]?.id ?? 'id';
+      tree.bind((rowId, columnId) => void view.focusRow(rowId, columnId));
+      const emit =
+        (expanded: boolean) =>
+        (event: { rowId: string; level: number; source: string }) => {
+          const detail: WarGridTreeExpandChangeDetail = {
+            rowId: event.rowId,
+            expanded,
+            level: event.level,
+            source: event.source as WarGridTreeExpandChangeDetail['source'],
+          };
+          this.emit('war-tree-expand-change', detail);
+        };
+      const offs = [
+        tree.kit.on('rowExpanded', emit(true)),
+        tree.kit.on('rowCollapsed', emit(false)),
+        attachTreeKeys(view.gridElement, tree, first, view),
       ];
       this.releases.push(() => {
         for (const off of offs) off();
