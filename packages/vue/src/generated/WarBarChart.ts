@@ -20,6 +20,7 @@ import type {
   WarBarChartFilterRule,
   WarBarChartGridLines,
   WarBarChartHover,
+  WarBarChartInteraction,
   WarBarChartLegend,
   WarBarChartLiveOptions,
   WarBarChartLiveRender,
@@ -160,6 +161,10 @@ type NativeElement = HTMLElement & {
   dataLabels?: WarBarChartDataLabels | undefined;
   legend?: boolean | WarBarChartLegend;
   tooltipOptions?: WarBarChartTooltip | undefined;
+  hiddenSeries?: string[];
+  interaction?: WarBarChartInteraction | undefined;
+  linkGroup?: string | undefined;
+  highlightedKeys?: string[] | undefined;
   tooltipMode?: 'item' | 'shared' | 'none';
   tooltipFormatter?:
     | ((value: number, seriesLabel: string, datum: unknown) => string)
@@ -419,6 +424,14 @@ export const WarBarChart = defineComponent({
     tooltipOptions: {
       type: null as unknown as PropType<WarBarChartTooltip | undefined>,
     },
+    hiddenSeries: { type: null as unknown as PropType<string[]> },
+    interaction: {
+      type: null as unknown as PropType<WarBarChartInteraction | undefined>,
+    },
+    linkGroup: { type: null as unknown as PropType<string | undefined> },
+    highlightedKeys: {
+      type: null as unknown as PropType<string[] | undefined>,
+    },
     tooltipMode: {
       type: null as unknown as PropType<'item' | 'shared' | 'none'>,
     },
@@ -521,6 +534,16 @@ export const WarBarChart = defineComponent({
     'label-click': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'label-hover': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'tooltip-show': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'tooltip-hide': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'highlight-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'legend-click': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'cross-filter': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     resize: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'data-warning': (event: CustomEvent<unknown>) =>
@@ -678,6 +701,13 @@ export const WarBarChart = defineComponent({
         if (props.legend !== undefined) node.legend = props.legend;
         if (props.tooltipOptions !== undefined)
           node.tooltipOptions = props.tooltipOptions;
+        if (props.hiddenSeries !== undefined)
+          node.hiddenSeries = props.hiddenSeries;
+        if (props.interaction !== undefined)
+          node.interaction = props.interaction;
+        if (props.linkGroup !== undefined) node.linkGroup = props.linkGroup;
+        if (props.highlightedKeys !== undefined)
+          node.highlightedKeys = props.highlightedKeys;
         if (props.tooltipMode !== undefined)
           node.tooltipMode = props.tooltipMode;
         if (props.tooltipFormatter !== undefined)
@@ -765,6 +795,21 @@ export const WarBarChart = defineComponent({
           },
           'on:war-label-hover': (event: CustomEvent<unknown>) => {
             emit('label-hover', event);
+          },
+          'on:war-tooltip-show': (event: CustomEvent<unknown>) => {
+            emit('tooltip-show', event);
+          },
+          'on:war-tooltip-hide': (event: CustomEvent<unknown>) => {
+            emit('tooltip-hide', event);
+          },
+          'on:war-highlight-change': (event: CustomEvent<unknown>) => {
+            emit('highlight-change', event);
+          },
+          'on:war-legend-click': (event: CustomEvent<unknown>) => {
+            emit('legend-click', event);
+          },
+          'on:war-cross-filter': (event: CustomEvent<unknown>) => {
+            emit('cross-filter', event);
           },
           'on:war-resize': (event: CustomEvent<unknown>) => {
             emit('resize', event);

@@ -13,10 +13,16 @@ export interface ChipSettings {
   max: number;
   expanded: boolean;
   readonly: boolean;
+  tabbable: boolean;
+  /** Chip waiting for a second Backspace. */
+  armed: unknown;
   rtl: boolean;
   removeLabel: (label: string) => string;
   moreLabel: (count: number) => string;
-  render: ((option: unknown, label: string) => unknown) | undefined;
+  render: (option: unknown, label: string, remove: () => void) => unknown;
+  /** Custom content of the `+N` button. */
+  overflow?: ((count: number, options: unknown[]) => unknown) | undefined;
+  overflowLabel: (count: number) => string;
   remove: (value: unknown, source: 'pointer' | 'keyboard') => void;
   expand: () => void;
   focusTrigger: () => void;
@@ -33,6 +39,11 @@ function onKey(event: KeyboardEvent, chip: Chip, settings: ChipSettings) {
     ),
   ];
   const at = buttons.indexOf(button);
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    settings.focusTrigger();
+    return;
+  }
   const back = settings.rtl ? 'ArrowRight' : 'ArrowLeft';
   const forward = settings.rtl ? 'ArrowLeft' : 'ArrowRight';
   if (settings.move && event.altKey) {
@@ -82,6 +93,7 @@ export function renderChips(settings: ChipSettings) {
         html`<span
           part="tag"
           role="listitem"
+          ?data-armed=${settings.armed === chip.value}
           title=${chip.label}
           draggable=${settings.move ? 'true' : nothing}
           @dragstart=${(event: DragEvent) =>
@@ -99,11 +111,9 @@ export function renderChips(settings: ChipSettings) {
           }}
         >
           <span class="tag-text" dir="auto"
-            >${
-              settings.render
-                ? settings.render(chip.option, chip.label)
-                : chip.label
-            }</span
+            >${settings.render(chip.option, chip.label, () =>
+              settings.remove(chip.value, 'pointer'),
+            )}</span
           >
           ${
             readonly || chip.locked
@@ -111,6 +121,7 @@ export function renderChips(settings: ChipSettings) {
               : html`<button
                   part="tag-remove"
                   type="button"
+                  tabindex=${settings.tabbable ? nothing : '-1'}
                   aria-label=${settings.removeLabel(chip.label)}
                   @click=${() => settings.remove(chip.value, 'pointer')}
                   @keydown=${(event: KeyboardEvent) =>
@@ -130,9 +141,17 @@ export function renderChips(settings: ChipSettings) {
               .slice(max)
               .map((chip) => chip.label)
               .join(', ')}
+            aria-label=${settings.overflowLabel(hidden)}
             @click=${settings.expand}
           >
-            ${settings.moreLabel(hidden)}
+            ${
+              settings.overflow
+                ? settings.overflow(
+                    hidden,
+                    chips.slice(max).map((chip) => chip.option),
+                  )
+                : settings.moreLabel(hidden)
+            }
           </button>`
         : nothing
     }

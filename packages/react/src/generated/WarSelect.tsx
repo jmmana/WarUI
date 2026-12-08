@@ -11,10 +11,13 @@ import type {
   WarSelectContext,
   WarSelectCounts,
   WarSelectFilter,
+  WarSelectGroupContext,
   WarSelectGroupState,
   WarSelectLoader,
   WarSelectMessageOverrides,
+  WarSelectOptionAction,
   WarSelectOptionState,
+  WarSelectPageLoader,
   WarSelectPanelContext,
   WarSelectPredicate,
   WarSelectRecentStorage,
@@ -38,6 +41,47 @@ import {
 type NativeElement = HTMLElement & {
   hasMore?: boolean;
   scrollEndThreshold?: number;
+  closedArrowBehavior?: 'open' | 'step' | 'none';
+  enterBehavior?: 'toggle' | 'toggle-close' | 'close';
+  closeOnSelect?: boolean;
+  keepTagsOnBackspace?: boolean;
+  confirmBackspace?: boolean;
+  tagNavigation?: 'tab' | 'arrows';
+  openOnFocus?: 'off' | 'keyboard' | 'any';
+  lockBodyScroll?: boolean;
+  serialization?: 'repeated' | 'brackets' | 'delimited' | 'json';
+  delimiter?: string;
+  maxBehavior?: 'block' | 'invalid';
+  externalErrors?: readonly string[];
+  keepExternalErrors?: boolean;
+  pageLoader?: WarSelectPageLoader | undefined;
+  showEndOfList?: boolean;
+  showTotal?: boolean;
+  optionAvatar?: WarSelectAccessor | undefined;
+  avatarFallback?: 'initials' | 'none';
+  avatarShape?: 'circle' | 'rounded' | 'square';
+  optionLayout?: 'stacked' | 'inline';
+  optionText?: WarSelectAccessor | undefined;
+  optionActions?: readonly WarSelectOptionAction[];
+  renderPlaceholder?: (() => unknown) | undefined;
+  renderLoading?: (() => unknown) | undefined;
+  renderError?: ((retry: () => void) => unknown) | undefined;
+  skeletonRows?: number;
+  renderOverflow?: ((count: number, options: unknown[]) => unknown) | undefined;
+  responsiveTags?: boolean;
+  lockDisabledTags?: boolean;
+  tagTone?: WarSelectAccessor | undefined;
+  tagSize?: 'sm' | 'md' | 'lg';
+  tagShape?: 'rounded' | 'pill' | 'square';
+  tagVariant?: 'subtle' | 'outlined' | 'filled';
+  tagAnimation?: 'none' | 'fade' | 'scale';
+  collapsibleGroups?: boolean;
+  collapsedGroups?: readonly string[] | undefined;
+  defaultCollapsedGroups?: readonly string[];
+  expandGroupOfSelected?: boolean;
+  groupCountMode?: 'none' | 'total' | 'selected' | 'selected-total';
+  indeterminateBehavior?: 'select' | 'clear';
+  groupClass?: string;
   hidePanelHeader?: boolean;
   hidePanelFooter?: boolean;
   renderPanelHeader?: ((context: WarSelectPanelContext) => unknown) | undefined;
@@ -173,6 +217,8 @@ type NativeElement = HTMLElement & {
   panelOffset?: number;
   wrap?: boolean;
   pageSize?: number;
+  typeaheadTimeout?: number;
+  filterDuringComposition?: boolean;
   validators?: readonly WarSelectValidator[];
   validateOn?: 'submit' | 'blur' | 'change' | 'always';
   messages?: WarSelectMessageOverrides;
@@ -194,7 +240,9 @@ type NativeElement = HTMLElement & {
   tagOrder?:
     'selection' | 'list' | 'label' | ((a: unknown, b: unknown) => number);
   tagLabel?: ((option: unknown, label: string) => string) | undefined;
-  renderTag?: ((option: unknown, label: string) => unknown) | undefined;
+  renderTag?:
+    | ((option: unknown, label: string, remove: () => void) => unknown)
+    | undefined;
   confirmSelection?: boolean;
   creatable?: boolean;
   freeText?: boolean;
@@ -218,7 +266,13 @@ type NativeElement = HTMLElement & {
   optionIcon?: string | ((option: unknown, index: number) => unknown);
   optionBadge?: string | ((option: unknown, index: number) => unknown);
   checkIndicator?: boolean;
-  renderGroup?: ((group: string, count: number) => unknown) | undefined;
+  renderGroup?:
+    | ((
+        group: string,
+        count: number,
+        context: WarSelectGroupContext,
+      ) => unknown)
+    | undefined;
   renderEmpty?: ((query: string) => unknown) | undefined;
   sort?: 'none' | 'asc' | 'desc';
   collation?: Intl.CollatorOptions | undefined;
@@ -232,6 +286,47 @@ export interface WarSelectProps extends Omit<
   HTMLAttributes<HTMLElement>,
   | 'hasMore'
   | 'scrollEndThreshold'
+  | 'closedArrowBehavior'
+  | 'enterBehavior'
+  | 'closeOnSelect'
+  | 'keepTagsOnBackspace'
+  | 'confirmBackspace'
+  | 'tagNavigation'
+  | 'openOnFocus'
+  | 'lockBodyScroll'
+  | 'serialization'
+  | 'delimiter'
+  | 'maxBehavior'
+  | 'externalErrors'
+  | 'keepExternalErrors'
+  | 'pageLoader'
+  | 'showEndOfList'
+  | 'showTotal'
+  | 'optionAvatar'
+  | 'avatarFallback'
+  | 'avatarShape'
+  | 'optionLayout'
+  | 'optionText'
+  | 'optionActions'
+  | 'renderPlaceholder'
+  | 'renderLoading'
+  | 'renderError'
+  | 'skeletonRows'
+  | 'renderOverflow'
+  | 'responsiveTags'
+  | 'lockDisabledTags'
+  | 'tagTone'
+  | 'tagSize'
+  | 'tagShape'
+  | 'tagVariant'
+  | 'tagAnimation'
+  | 'collapsibleGroups'
+  | 'collapsedGroups'
+  | 'defaultCollapsedGroups'
+  | 'expandGroupOfSelected'
+  | 'groupCountMode'
+  | 'indeterminateBehavior'
+  | 'groupClass'
   | 'hidePanelHeader'
   | 'hidePanelFooter'
   | 'renderPanelHeader'
@@ -356,6 +451,8 @@ export interface WarSelectProps extends Omit<
   | 'panelOffset'
   | 'wrap'
   | 'pageSize'
+  | 'typeaheadTimeout'
+  | 'filterDuringComposition'
   | 'validators'
   | 'validateOn'
   | 'messages'
@@ -416,6 +513,12 @@ export interface WarSelectProps extends Omit<
   | 'onCancel'
   | 'onDismiss'
   | 'onAction'
+  | 'onTypeahead'
+  | 'onFilter'
+  | 'onLoadStart'
+  | 'onLoadMore'
+  | 'onGroupToggle'
+  | 'onOptionAction'
   | 'onBeforeRemove'
   | 'onBeforeCreate'
   | 'onCreate'
@@ -447,6 +550,47 @@ export interface WarSelectProps extends Omit<
 > {
   hasMore?: boolean;
   scrollEndThreshold?: number;
+  closedArrowBehavior?: 'open' | 'step' | 'none';
+  enterBehavior?: 'toggle' | 'toggle-close' | 'close';
+  closeOnSelect?: boolean;
+  keepTagsOnBackspace?: boolean;
+  confirmBackspace?: boolean;
+  tagNavigation?: 'tab' | 'arrows';
+  openOnFocus?: 'off' | 'keyboard' | 'any';
+  lockBodyScroll?: boolean;
+  serialization?: 'repeated' | 'brackets' | 'delimited' | 'json';
+  delimiter?: string;
+  maxBehavior?: 'block' | 'invalid';
+  externalErrors?: readonly string[];
+  keepExternalErrors?: boolean;
+  pageLoader?: WarSelectPageLoader | undefined;
+  showEndOfList?: boolean;
+  showTotal?: boolean;
+  optionAvatar?: WarSelectAccessor | undefined;
+  avatarFallback?: 'initials' | 'none';
+  avatarShape?: 'circle' | 'rounded' | 'square';
+  optionLayout?: 'stacked' | 'inline';
+  optionText?: WarSelectAccessor | undefined;
+  optionActions?: readonly WarSelectOptionAction[];
+  renderPlaceholder?: (() => unknown) | undefined;
+  renderLoading?: (() => unknown) | undefined;
+  renderError?: ((retry: () => void) => unknown) | undefined;
+  skeletonRows?: number;
+  renderOverflow?: ((count: number, options: unknown[]) => unknown) | undefined;
+  responsiveTags?: boolean;
+  lockDisabledTags?: boolean;
+  tagTone?: WarSelectAccessor | undefined;
+  tagSize?: 'sm' | 'md' | 'lg';
+  tagShape?: 'rounded' | 'pill' | 'square';
+  tagVariant?: 'subtle' | 'outlined' | 'filled';
+  tagAnimation?: 'none' | 'fade' | 'scale';
+  collapsibleGroups?: boolean;
+  collapsedGroups?: readonly string[] | undefined;
+  defaultCollapsedGroups?: readonly string[];
+  expandGroupOfSelected?: boolean;
+  groupCountMode?: 'none' | 'total' | 'selected' | 'selected-total';
+  indeterminateBehavior?: 'select' | 'clear';
+  groupClass?: string;
   hidePanelHeader?: boolean;
   hidePanelFooter?: boolean;
   renderPanelHeader?: ((context: WarSelectPanelContext) => unknown) | undefined;
@@ -582,6 +726,8 @@ export interface WarSelectProps extends Omit<
   panelOffset?: number;
   wrap?: boolean;
   pageSize?: number;
+  typeaheadTimeout?: number;
+  filterDuringComposition?: boolean;
   validators?: readonly WarSelectValidator[];
   validateOn?: 'submit' | 'blur' | 'change' | 'always';
   messages?: WarSelectMessageOverrides;
@@ -603,7 +749,9 @@ export interface WarSelectProps extends Omit<
   tagOrder?:
     'selection' | 'list' | 'label' | ((a: unknown, b: unknown) => number);
   tagLabel?: ((option: unknown, label: string) => string) | undefined;
-  renderTag?: ((option: unknown, label: string) => unknown) | undefined;
+  renderTag?:
+    | ((option: unknown, label: string, remove: () => void) => unknown)
+    | undefined;
   confirmSelection?: boolean;
   creatable?: boolean;
   freeText?: boolean;
@@ -627,7 +775,13 @@ export interface WarSelectProps extends Omit<
   optionIcon?: string | ((option: unknown, index: number) => unknown);
   optionBadge?: string | ((option: unknown, index: number) => unknown);
   checkIndicator?: boolean;
-  renderGroup?: ((group: string, count: number) => unknown) | undefined;
+  renderGroup?:
+    | ((
+        group: string,
+        count: number,
+        context: WarSelectGroupContext,
+      ) => unknown)
+    | undefined;
   renderEmpty?: ((query: string) => unknown) | undefined;
   sort?: 'none' | 'asc' | 'desc';
   collation?: Intl.CollatorOptions | undefined;
@@ -655,6 +809,20 @@ export interface WarSelectProps extends Omit<
   onCancel?: (event: CustomEvent<{ value: unknown }>) => void;
   onDismiss?: (event: CustomEvent<{ reason: string; action: string }>) => void;
   onAction?: (event: CustomEvent<{ id: string; query: string }>) => void;
+  onTypeahead?: (event: CustomEvent<{ buffer: string }>) => void;
+  onFilter?: (event: CustomEvent<{ query: string; count: number }>) => void;
+  onLoadStart?: (event: CustomEvent<{ query: string }>) => void;
+  onLoadMore?: (event: CustomEvent<{ page: number; count: number }>) => void;
+  onGroupToggle?: (
+    event: CustomEvent<{
+      group: string;
+      expanded: boolean;
+      collapsedGroups: string[];
+    }>,
+  ) => void;
+  onOptionAction?: (
+    event: CustomEvent<{ action: string; value: unknown; option: unknown }>,
+  ) => void;
   onBeforeRemove?: (
     event: CustomEvent<{ value: unknown; option: unknown }>,
   ) => void;
@@ -702,6 +870,47 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
     {
       hasMore,
       scrollEndThreshold,
+      closedArrowBehavior,
+      enterBehavior,
+      closeOnSelect,
+      keepTagsOnBackspace,
+      confirmBackspace,
+      tagNavigation,
+      openOnFocus,
+      lockBodyScroll,
+      serialization,
+      delimiter,
+      maxBehavior,
+      externalErrors,
+      keepExternalErrors,
+      pageLoader,
+      showEndOfList,
+      showTotal,
+      optionAvatar,
+      avatarFallback,
+      avatarShape,
+      optionLayout,
+      optionText,
+      optionActions,
+      renderPlaceholder,
+      renderLoading,
+      renderError,
+      skeletonRows,
+      renderOverflow,
+      responsiveTags,
+      lockDisabledTags,
+      tagTone,
+      tagSize,
+      tagShape,
+      tagVariant,
+      tagAnimation,
+      collapsibleGroups,
+      collapsedGroups,
+      defaultCollapsedGroups,
+      expandGroupOfSelected,
+      groupCountMode,
+      indeterminateBehavior,
+      groupClass,
       hidePanelHeader,
       hidePanelFooter,
       renderPanelHeader,
@@ -826,6 +1035,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       panelOffset,
       wrap,
       pageSize,
+      typeaheadTimeout,
+      filterDuringComposition,
       validators,
       validateOn,
       messages,
@@ -886,6 +1097,12 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       onCancel,
       onDismiss,
       onAction,
+      onTypeahead,
+      onFilter,
+      onLoadStart,
+      onLoadMore,
+      onGroupToggle,
+      onOptionAction,
       onBeforeRemove,
       onBeforeCreate,
       onCreate,
@@ -927,6 +1144,57 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (hasMore !== undefined) node.hasMore = hasMore;
       if (scrollEndThreshold !== undefined)
         node.scrollEndThreshold = scrollEndThreshold;
+      if (closedArrowBehavior !== undefined)
+        node.closedArrowBehavior = closedArrowBehavior;
+      if (enterBehavior !== undefined) node.enterBehavior = enterBehavior;
+      if (closeOnSelect !== undefined) node.closeOnSelect = closeOnSelect;
+      if (keepTagsOnBackspace !== undefined)
+        node.keepTagsOnBackspace = keepTagsOnBackspace;
+      if (confirmBackspace !== undefined)
+        node.confirmBackspace = confirmBackspace;
+      if (tagNavigation !== undefined) node.tagNavigation = tagNavigation;
+      if (openOnFocus !== undefined) node.openOnFocus = openOnFocus;
+      if (lockBodyScroll !== undefined) node.lockBodyScroll = lockBodyScroll;
+      if (serialization !== undefined) node.serialization = serialization;
+      if (delimiter !== undefined) node.delimiter = delimiter;
+      if (maxBehavior !== undefined) node.maxBehavior = maxBehavior;
+      if (externalErrors !== undefined) node.externalErrors = externalErrors;
+      if (keepExternalErrors !== undefined)
+        node.keepExternalErrors = keepExternalErrors;
+      if (pageLoader !== undefined) node.pageLoader = pageLoader;
+      if (showEndOfList !== undefined) node.showEndOfList = showEndOfList;
+      if (showTotal !== undefined) node.showTotal = showTotal;
+      if (optionAvatar !== undefined) node.optionAvatar = optionAvatar;
+      if (avatarFallback !== undefined) node.avatarFallback = avatarFallback;
+      if (avatarShape !== undefined) node.avatarShape = avatarShape;
+      if (optionLayout !== undefined) node.optionLayout = optionLayout;
+      if (optionText !== undefined) node.optionText = optionText;
+      if (optionActions !== undefined) node.optionActions = optionActions;
+      if (renderPlaceholder !== undefined)
+        node.renderPlaceholder = renderPlaceholder;
+      if (renderLoading !== undefined) node.renderLoading = renderLoading;
+      if (renderError !== undefined) node.renderError = renderError;
+      if (skeletonRows !== undefined) node.skeletonRows = skeletonRows;
+      if (renderOverflow !== undefined) node.renderOverflow = renderOverflow;
+      if (responsiveTags !== undefined) node.responsiveTags = responsiveTags;
+      if (lockDisabledTags !== undefined)
+        node.lockDisabledTags = lockDisabledTags;
+      if (tagTone !== undefined) node.tagTone = tagTone;
+      if (tagSize !== undefined) node.tagSize = tagSize;
+      if (tagShape !== undefined) node.tagShape = tagShape;
+      if (tagVariant !== undefined) node.tagVariant = tagVariant;
+      if (tagAnimation !== undefined) node.tagAnimation = tagAnimation;
+      if (collapsibleGroups !== undefined)
+        node.collapsibleGroups = collapsibleGroups;
+      if (collapsedGroups !== undefined) node.collapsedGroups = collapsedGroups;
+      if (defaultCollapsedGroups !== undefined)
+        node.defaultCollapsedGroups = defaultCollapsedGroups;
+      if (expandGroupOfSelected !== undefined)
+        node.expandGroupOfSelected = expandGroupOfSelected;
+      if (groupCountMode !== undefined) node.groupCountMode = groupCountMode;
+      if (indeterminateBehavior !== undefined)
+        node.indeterminateBehavior = indeterminateBehavior;
+      if (groupClass !== undefined) node.groupClass = groupClass;
       if (hidePanelHeader !== undefined) node.hidePanelHeader = hidePanelHeader;
       if (hidePanelFooter !== undefined) node.hidePanelFooter = hidePanelFooter;
       if (renderPanelHeader !== undefined)
@@ -1082,6 +1350,10 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (panelOffset !== undefined) node.panelOffset = panelOffset;
       if (wrap !== undefined) node.wrap = wrap;
       if (pageSize !== undefined) node.pageSize = pageSize;
+      if (typeaheadTimeout !== undefined)
+        node.typeaheadTimeout = typeaheadTimeout;
+      if (filterDuringComposition !== undefined)
+        node.filterDuringComposition = filterDuringComposition;
       if (validators !== undefined) node.validators = validators;
       if (validateOn !== undefined) node.validateOn = validateOn;
       if (messages !== undefined) node.messages = messages;
@@ -1194,6 +1466,42 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         onAction?.(event as CustomEvent<{ id: string; query: string }>);
       };
       node.addEventListener('war-action', handleonAction);
+      const handleonTypeahead = (event: Event) => {
+        onTypeahead?.(event as CustomEvent<{ buffer: string }>);
+      };
+      node.addEventListener('war-typeahead', handleonTypeahead);
+      const handleonFilter = (event: Event) => {
+        onFilter?.(event as CustomEvent<{ query: string; count: number }>);
+      };
+      node.addEventListener('war-filter', handleonFilter);
+      const handleonLoadStart = (event: Event) => {
+        onLoadStart?.(event as CustomEvent<{ query: string }>);
+      };
+      node.addEventListener('war-load-start', handleonLoadStart);
+      const handleonLoadMore = (event: Event) => {
+        onLoadMore?.(event as CustomEvent<{ page: number; count: number }>);
+      };
+      node.addEventListener('war-load-more', handleonLoadMore);
+      const handleonGroupToggle = (event: Event) => {
+        onGroupToggle?.(
+          event as CustomEvent<{
+            group: string;
+            expanded: boolean;
+            collapsedGroups: string[];
+          }>,
+        );
+      };
+      node.addEventListener('war-group-toggle', handleonGroupToggle);
+      const handleonOptionAction = (event: Event) => {
+        onOptionAction?.(
+          event as CustomEvent<{
+            action: string;
+            value: unknown;
+            option: unknown;
+          }>,
+        );
+      };
+      node.addEventListener('war-option-action', handleonOptionAction);
       const handleonBeforeRemove = (event: Event) => {
         onBeforeRemove?.(
           event as CustomEvent<{ value: unknown; option: unknown }>,
@@ -1360,6 +1668,12 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         node.removeEventListener('war-cancel', handleonCancel);
         node.removeEventListener('war-dismiss', handleonDismiss);
         node.removeEventListener('war-action', handleonAction);
+        node.removeEventListener('war-typeahead', handleonTypeahead);
+        node.removeEventListener('war-filter', handleonFilter);
+        node.removeEventListener('war-load-start', handleonLoadStart);
+        node.removeEventListener('war-load-more', handleonLoadMore);
+        node.removeEventListener('war-group-toggle', handleonGroupToggle);
+        node.removeEventListener('war-option-action', handleonOptionAction);
         node.removeEventListener('war-before-remove', handleonBeforeRemove);
         node.removeEventListener('war-before-create', handleonBeforeCreate);
         node.removeEventListener('war-create', handleonCreate);

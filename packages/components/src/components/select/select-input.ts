@@ -45,6 +45,10 @@ export abstract class SelectInput extends SelectPopup {
       this.removeRecent(current.value);
       return;
     }
+    if (this.shown && this.groupKey(event)) {
+      event.preventDefault();
+      return;
+    }
     if (this.multiple && this.multipleKey(event, inSearch)) {
       event.preventDefault();
       return;
@@ -70,6 +74,10 @@ export abstract class SelectInput extends SelectPopup {
       return;
     }
     if (!this.shown) {
+      if (this.closedKey(event)) {
+        event.preventDefault();
+        return;
+      }
       if (this.clearable && (key === 'Delete' || key === 'Backspace')) {
         event.preventDefault();
         this.userClear('keyboard');
@@ -147,6 +155,13 @@ export abstract class SelectInput extends SelectPopup {
     }
     return false;
   }
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected closedKey(_event: KeyboardEvent): boolean {
+    return false;
+  }
+
+  protected abstract groupKey(event: KeyboardEvent): boolean;
 
   protected abstract runAction(item: Item): void;
 

@@ -1,0 +1,911 @@
+import { devWarn } from '../../base/dev-warn.js';
+
+export type WarToastType =
+  'neutral' | 'info' | 'success' | 'warning' | 'error' | 'loading';
+export type WarToastState =
+  'queued' | 'entering' | 'visible' | 'paused' | 'exiting' | 'removed';
+export type WarToastDismissReason =
+  | 'timeout'
+  | 'user'
+  | 'api'
+  | 'action'
+  | 'overflow'
+  | 'group'
+  | 'dismiss-all'
+  | 'cancelled'
+  | 'unmount'
+  | (string & {});
+export type WarToastEventName =
+  | 'queued'
+  | 'entering'
+  | 'visible'
+  | 'paused'
+  | 'resumed'
+  | 'exiting'
+  | 'removed'
+  | 'updated'
+  | 'deduplicated';
+/** Plain text is never parsed as HTML; pass a Node for rich content. */
+export type WarToastContent = string | Node;
+export type WarToastDedupeStrategy = 'ignore' | 'replace' | 'count';
+export type WarToastOverflow = 'queue' | 'drop-oldest' | 'drop-newest';
+export type WarToastPauseSource = 'api' | 'hover' | 'focus' | 'page';
+
+export interface WarToastAction {
+  id: string;
+  label: string;
+  /** Return a reason to close with it, or `false` to keep the toast open. */
+  onClick?: (toast: WarToastSnapshot) => string | false | void;
+}
+
+export interface WarToastHookContext {
+  toast: WarToastSnapshot;
+  reason?: WarToastDismissReason;
+  preventDefault(): void;
+}
+
+export interface WarToastOptions {
+  id?: string;
+  type?: WarToastType;
+  description?: WarToastContent;
+  /** Milliseconds. `0` or `Infinity` keeps the toast until it is dismissed. */
+  duration?: number;
+  /** `null` hides the icon; a string or Node replaces it. */
+  icon?: WarToastContent | null;
+  action?: WarToastAction;
+  group?: string | readonly string[];
+  priority?: number;
+  dedupeKey?: string;
+  dedupeStrategy?: WarToastDedupeStrategy;
+  resetTimer?: boolean;
+  onEnter?: (event: WarToastEvent) => void;
+  onVisible?: (event: WarToastEvent) => void;
+  onExit?: (event: WarToastEvent) => void;
+  onRemoved?: (event: WarToastEvent) => void;
+  beforeShow?: (
+    context: WarToastHookContext,
+  ) => void | WarToastPatch | Promise<void | WarToastPatch>;
+  beforeDismiss?: (
+    context: WarToastHookContext,
+  ) => void | boolean | Promise<void | boolean>;
+}
+
+export type WarToastPatch = Partial<WarToastOptions> & {
+  message?: WarToastContent;
+};
+
+export interface WarToastSnapshot {
+  readonly id: string;
+  readonly message: WarToastContent;
+  readonly description?: WarToastContent;
+  readonly type: WarToastType;
+  readonly state: WarToastState;
+  readonly duration: number;
+  readonly icon?: WarToastContent | null;
+  readonly action?: WarToastAction;
+  readonly groups: readonly string[];
+  readonly priority: number;
+  readonly count: number;
+}
+
+export interface WarToastEvent {
+  name: WarToastEventName;
+  id: string;
+  from: WarToastState;
+  to: WarToastState;
+  reason?: WarToastDismissReason;
+  timestamp: number;
+  snapshot: WarToastSnapshot;
+  previous?: WarToastSnapshot;
+  dedupeKey?: string;
+  strategy?: WarToastDedupeStrategy;
+}
+
+export interface WarToastClose {
+  reason: WarToastDismissReason;
+  data?: unknown;
+}
+
+export interface WarToastHandle {
+  readonly id: string;
+  readonly state: WarToastState;
+  readonly count: number;
+  readonly closed: Promise<WarToastClose>;
+  update(patch: WarToastPatch): boolean;
+  dismiss(options?: WarToastClose): boolean;
+  isActive(): boolean;
+}
+
+export interface WarToastPromiseMessages<T> {
+  loading: string;
+  success: string | ((value: T) => string);
+  error: string | ((reason: unknown) => string);
+  cancelled?: string;
+  finally?: () => void;
+}
+
+export interface WarToastPromiseOptions extends WarToastOptions {
+  signal?: AbortSignal;
+  /** Shows a Cancel action while the promise is pending. */
+  cancellable?: boolean;
+  cancelLabel?: string;
+}
+
+export interface WarToasterConfig {
+  defaultDuration: number;
+  durationByType: Partial<Record<WarToastType, number>>;
+  maxVisible: number;
+  queueOverflow: WarToastOverflow;
+  /** Milliseconds in which an equal `dedupeKey` counts as a duplicate. */
+  dedupeWindow: number;
+  hookTimeout: number;
+  enterDuration: number;
+  exitDuration: number;
+  /** Keep toasts queued until a `<war-toaster>` region mounts. */
+  bufferBeforeMount: boolean;
+}
+
+export interface WarToastDismissAllOptions {
+  keepPersistent?: boolean;
+  exclude?: readonly string[] | ((toast: WarToastSnapshot) => boolean);
+  queuedOnly?: boolean;
+  animate?: boolean;
+}
+
+interface Item {
+  snapshot: WarToastSnapshot;
+  options: WarToastOptions;
+  handle: WarToastHandle;
+  resolve: (close: WarToastClose) => void;
+  order: number;
+  createdAt: number;
+  timer?: ReturnType<typeof setTimeout>;
+  phase?: ReturnType<typeof setTimeout>;
+  startedAt: number;
+  remaining: number;
+  paused: Set<WarToastPauseSource>;
+  close?: WarToastClose;
+  vetting?: boolean;
+}
+
+const defaults: WarToasterConfig = {
+  defaultDuration: 4000,
+  durationByType: {},
+  maxVisible: 5,
+  queueOverflow: 'queue',
+  dedupeWindow: 5000,
+  hookTimeout: 3000,
+  enterDuration: 150,
+  exitDuration: 150,
+  bufferBeforeMount: true,
+};
+
+const instances = new Map<string, ToasterStore>();
+let sequence = 0;
+
+function groupsOf(group: WarToastOptions['group']): readonly string[] {
+  if (group === undefined) return [];
+  return Object.freeze(typeof group === 'string' ? [group] : [...group]);
+}
+
+class ToasterStore {
+  readonly config: WarToasterConfig;
+  private items = new Map<string, Item>();
+  private listeners = new Map<string, Set<(event: WarToastEvent) => void>>();
+  private subscribers = new Set<() => void>();
+  private snapshot: readonly WarToastSnapshot[] = Object.freeze([]);
+  private dirty = false;
+  private notifying = false;
+  private blocked = false;
+  private mounts = 0;
+  private order = 0;
+  private pausedAll = new Set<WarToastPauseSource>();
+
+  constructor(
+    readonly id: string,
+    config: Partial<WarToasterConfig>,
+  ) {
+    this.config = { ...defaults, ...config };
+  }
+
+  configure(config: Partial<WarToasterConfig>): void {
+    Object.assign(this.config, config);
+    this.promote();
+  }
+
+  /** Called by a region element; returns the unmount callback. */
+  mount(): () => void {
+    this.mounts++;
+    this.promote();
+    return () => {
+      this.mounts--;
+    };
+  }
+
+  show(
+    message: WarToastContent,
+    options: WarToastOptions = {},
+  ): WarToastHandle {
+    const existing = options.id ? this.items.get(options.id) : undefined;
+    if (existing) {
+      this.upsert(existing, { ...options, message });
+      return existing.handle;
+    }
+    const duplicate = options.id ? undefined : this.duplicateOf(options);
+    if (duplicate) {
+      const strategy = options.dedupeStrategy ?? 'ignore';
+      if (strategy === 'replace')
+        this.upsert(duplicate, { ...options, message });
+      if (strategy === 'count') {
+        duplicate.snapshot = Object.freeze({
+          ...duplicate.snapshot,
+          count: duplicate.snapshot.count + 1,
+        });
+        this.restart(duplicate);
+        this.changed();
+      }
+      this.fire('deduplicated', duplicate, duplicate.snapshot.state, {
+        dedupeKey: options.dedupeKey,
+        strategy,
+      });
+      return duplicate.handle;
+    }
+
+    let id = options.id;
+    while (!id) {
+      const next = `war-toast-${++sequence}`;
+      if (!this.items.has(next)) id = next;
+    }
+    const type = options.type ?? 'neutral';
+    let resolve!: (close: WarToastClose) => void;
+    const closed = new Promise<WarToastClose>((done) => (resolve = done));
+    const snapshot: WarToastSnapshot = Object.freeze({
+      id,
+      message,
+      description: options.description,
+      type,
+      state: 'queued',
+      duration: this.durationFor(type, options.duration),
+      icon: options.icon,
+      action: options.action,
+      groups: groupsOf(options.group),
+      priority: options.priority ?? 0,
+      count: 1,
+    });
+    const item: Item = {
+      snapshot,
+      options,
+      resolve,
+      order: ++this.order,
+      createdAt: Date.now(),
+      startedAt: 0,
+      remaining: snapshot.duration,
+      paused: new Set(this.pausedAll),
+      handle: undefined as unknown as WarToastHandle,
+    };
+    const key = id;
+    const current = () => (this.items.get(key) === item ? item : undefined);
+    item.handle = {
+      id,
+      closed,
+      get state() {
+        return item.snapshot.state;
+      },
+      get count() {
+        return item.snapshot.count;
+      },
+      update: (patch) => (current() ? this.update(key, patch) : false),
+      dismiss: (close) => (current() ? this.dismiss(key, close) : false),
+      isActive: () => current() !== undefined,
+    };
+    this.items.set(id, item);
+    this.fire('queued', item, 'queued');
+    this.changed();
+    this.promote();
+    return item.handle;
+  }
+
+  update(id: string, patch: WarToastPatch): boolean {
+    const item = this.items.get(id);
+    if (!item) return false;
+    const previous = item.snapshot;
+    const type = patch.type ?? previous.type;
+    const retime = patch.duration !== undefined || type !== previous.type;
+    item.options = { ...item.options, ...patch };
+    const next: WarToastSnapshot = {
+      ...previous,
+      type,
+      message: patch.message ?? previous.message,
+      description:
+        'description' in patch ? patch.description : previous.description,
+      icon: 'icon' in patch ? patch.icon : previous.icon,
+      action: 'action' in patch ? patch.action : previous.action,
+      groups: 'group' in patch ? groupsOf(patch.group) : previous.groups,
+      priority: patch.priority ?? previous.priority,
+      duration: retime
+        ? this.durationFor(type, item.options.duration)
+        : previous.duration,
+    };
+    item.snapshot = Object.freeze(next);
+    if (retime) this.restart(item);
+    this.fire('updated', item, next.state, { previous });
+    this.changed();
+    return true;
+  }
+
+  dismiss(id: string, close: Partial<WarToastClose> = {}): boolean {
+    const item = this.items.get(id);
+    if (!item) return false;
+    const result = { reason: close.reason ?? 'api', data: close.data };
+    if (item.snapshot.state === 'exiting' || item.vetting) return true;
+    const hook = item.options.beforeDismiss;
+    if (!hook) this.exit(item, result);
+    else {
+      item.vetting = true;
+      this.runHook(item, hook, result.reason, (value, vetoed) => {
+        item.vetting = false;
+        if (!vetoed && value !== false && this.items.get(id) === item)
+          this.exit(item, result);
+      });
+    }
+    return true;
+  }
+
+  /** Removes immediately; `beforeDismiss` is told but cannot veto. */
+  remove(id: string, close: Partial<WarToastClose> = {}): boolean {
+    const item = this.items.get(id);
+    if (!item) return false;
+    const reason = close.reason ?? item.close?.reason ?? 'api';
+    void item.options.beforeDismiss?.({
+      toast: item.snapshot,
+      reason,
+      preventDefault: () => {},
+    });
+    this.destroyItem(item, { reason, data: close.data ?? item.close?.data });
+    return true;
+  }
+
+  dismissGroup(
+    group: string,
+    options: { reason?: WarToastDismissReason } = {},
+  ): number {
+    return this.bulk(this.getAll({ group }), (toast) =>
+      toast.state === 'queued'
+        ? this.remove(toast.id, { reason: options.reason ?? 'group' })
+        : this.dismiss(toast.id, { reason: options.reason ?? 'group' }),
+    );
+  }
+
+  updateGroup(group: string, patch: WarToastPatch): number {
+    return this.getAll({ group }).filter((t) => this.update(t.id, patch))
+      .length;
+  }
+
+  dismissAll(options: WarToastDismissAllOptions = {}): number {
+    const { exclude, keepPersistent, queuedOnly, animate = true } = options;
+    const targets = this.getAll().filter((toast) => {
+      if (queuedOnly && toast.state !== 'queued') return false;
+      if (keepPersistent && !Number.isFinite(toast.duration)) return false;
+      if (typeof exclude === 'function') return !exclude(toast);
+      return !exclude?.includes(toast.id);
+    });
+    return this.bulk(targets, (toast) => {
+      const close = { reason: 'dismiss-all' };
+      return !animate || toast.state === 'queued'
+        ? this.remove(toast.id, close)
+        : this.dismiss(toast.id, close);
+    });
+  }
+
+  pause(id?: string, source: WarToastPauseSource = 'api'): void {
+    if (id === undefined) this.pausedAll.add(source);
+    for (const item of this.targets(id)) {
+      item.paused.add(source);
+      if (item.snapshot.state !== 'visible') continue;
+      this.stopTimer(item);
+      this.move(item, 'paused', 'paused');
+    }
+  }
+
+  resume(id?: string, source: WarToastPauseSource = 'api'): void {
+    if (id === undefined) this.pausedAll.delete(source);
+    for (const item of this.targets(id)) {
+      item.paused.delete(source);
+      if (item.paused.size || item.snapshot.state !== 'paused') continue;
+      this.move(item, 'visible', 'resumed');
+      this.startTimer(item);
+    }
+  }
+
+  /** Milliseconds left before auto-dismiss. */
+  getRemaining(id: string): number | undefined {
+    const item = this.items.get(id);
+    if (!item) return undefined;
+    return item.timer === undefined
+      ? item.remaining
+      : Math.max(0, item.remaining - (Date.now() - item.startedAt));
+  }
+
+  getState(id: string): WarToastState | undefined {
+    return this.items.get(id)?.snapshot.state;
+  }
+
+  isActive(id: string): boolean {
+    return this.items.has(id);
+  }
+
+  getAll(filter: { group?: string } = {}): WarToastSnapshot[] {
+    const all = [...this.items.values()].map((item) => item.snapshot);
+    const { group } = filter;
+    return group === undefined
+      ? all
+      : all.filter((toast) => toast.groups.includes(group));
+  }
+
+  find(
+    predicate: (toast: WarToastSnapshot) => boolean,
+  ): WarToastSnapshot | undefined {
+    return this.getAll().find(predicate);
+  }
+
+  /** Waiting toasts in the order they will be shown. */
+  getQueue(): WarToastSnapshot[] {
+    return this.queued().map((item) => item.snapshot);
+  }
+
+  getSnapshot(): readonly WarToastSnapshot[] {
+    if (this.dirty) {
+      this.dirty = false;
+      this.snapshot = Object.freeze(this.getAll());
+    }
+    return this.snapshot;
+  }
+
+  subscribe(listener: () => void): () => void {
+    this.subscribers.add(listener);
+    return () => this.subscribers.delete(listener);
+  }
+
+  on(
+    name: WarToastEventName,
+    listener: (event: WarToastEvent) => void,
+  ): () => void {
+    const set = this.listeners.get(name) ?? new Set();
+    this.listeners.set(name, set.add(listener));
+    return () => this.off(name, listener);
+  }
+
+  off(name: WarToastEventName, listener: (event: WarToastEvent) => void): void {
+    this.listeners.get(name)?.delete(listener);
+  }
+
+  promise<T>(
+    input: Promise<T> | ((signal: AbortSignal) => Promise<T>),
+    messages: WarToastPromiseMessages<T>,
+    options: WarToastPromiseOptions = {},
+  ): { handle: WarToastHandle; unwrap: () => Promise<T> } {
+    const { signal, cancellable, cancelLabel, ...rest } = options;
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    if (signal?.aborted) abort();
+    else signal?.addEventListener('abort', abort, { once: true });
+    const source =
+      typeof input === 'function' ? input(controller.signal) : input;
+    const work = new Promise<T>((resolve, reject) => {
+      const cancel = () =>
+        reject(new DOMException('The toast was cancelled', 'AbortError'));
+      if (controller.signal.aborted) cancel();
+      else controller.signal.addEventListener('abort', cancel, { once: true });
+      source.then(resolve, reject);
+    });
+    const handle = this.show(messages.loading, {
+      ...rest,
+      type: 'loading',
+      action: cancellable
+        ? {
+            id: 'cancel',
+            label: cancelLabel ?? 'Cancel',
+            onClick: () => {
+              abort();
+              return false;
+            },
+          }
+        : rest.action,
+    });
+    const settle = (type: WarToastType, message: string) => {
+      handle.update({
+        type,
+        message,
+        duration: rest.duration,
+        action: rest.action,
+      });
+      messages.finally?.();
+    };
+    work.then(
+      (value) => {
+        const { success } = messages;
+        settle(
+          'success',
+          typeof success === 'function' ? success(value) : success,
+        );
+      },
+      (reason: unknown) => {
+        const { error, cancelled } = messages;
+        if ((reason as Error | undefined)?.name === 'AbortError')
+          settle('neutral', cancelled ?? 'Cancelled');
+        else
+          settle('error', typeof error === 'function' ? error(reason) : error);
+      },
+    );
+    return { handle, unwrap: () => work };
+  }
+
+  /** Removes every toast and listener, then forgets this instance. */
+  destroy(): void {
+    for (const item of [...this.items.values()])
+      this.remove(item.snapshot.id, { reason: 'unmount' });
+    this.listeners.clear();
+    this.subscribers.clear();
+    instances.delete(this.id);
+  }
+
+  private bulk(
+    toasts: readonly WarToastSnapshot[],
+    close: (toast: WarToastSnapshot) => boolean,
+  ): number {
+    const blocked = this.blocked;
+    this.blocked = true;
+    let count = 0;
+    try {
+      for (const toast of toasts) if (close(toast)) count++;
+    } finally {
+      this.blocked = blocked;
+    }
+    this.promote();
+    return count;
+  }
+
+  private targets(id?: string): Item[] {
+    if (id === undefined) return [...this.items.values()];
+    const item = this.items.get(id);
+    return item ? [item] : [];
+  }
+
+  private durationFor(type: WarToastType, duration?: number): number {
+    const fallback =
+      this.config.durationByType[type] ??
+      (type === 'loading' ? Infinity : this.config.defaultDuration);
+    let value = duration ?? fallback;
+    if (Number.isNaN(value) || value < 0) {
+      devWarn('war-toast', `invalid duration ${value}; using the default.`);
+      value = fallback;
+    }
+    return value === 0 ? Infinity : value;
+  }
+
+  private duplicateOf(options: WarToastOptions): Item | undefined {
+    if (!options.dedupeKey) return undefined;
+    const since = Date.now() - this.config.dedupeWindow;
+    return [...this.items.values()].find(
+      (item) =>
+        item.options.dedupeKey === options.dedupeKey &&
+        item.snapshot.state !== 'exiting' &&
+        item.createdAt >= since,
+    );
+  }
+
+  private upsert(item: Item, patch: WarToastPatch): void {
+    if (item.snapshot.state === 'exiting') {
+      clearTimeout(item.phase);
+      item.close = undefined;
+      this.move(item, 'visible', 'visible');
+    }
+    this.update(item.snapshot.id, patch);
+    if (patch.resetTimer !== false) this.restart(item);
+  }
+
+  private queued(): Item[] {
+    return [...this.items.values()]
+      .filter((item) => item.snapshot.state === 'queued')
+      .sort(
+        (a, b) =>
+          b.snapshot.priority - a.snapshot.priority || a.order - b.order,
+      );
+  }
+
+  private promote(): void {
+    if (this.blocked || (this.config.bufferBeforeMount && !this.mounts)) return;
+    for (const item of this.queued()) {
+      if (item.snapshot.state !== 'queued' || item.vetting) continue;
+      const shown = [...this.items.values()].filter(
+        (other) => other.snapshot.state !== 'queued',
+      );
+      const leaving = shown.filter(
+        (other) => other.snapshot.state === 'exiting',
+      );
+      if (shown.length - leaving.length >= this.config.maxVisible) {
+        if (this.config.queueOverflow === 'drop-newest') {
+          this.remove(item.snapshot.id, { reason: 'overflow' });
+          continue;
+        }
+        if (this.config.queueOverflow === 'drop-oldest') {
+          const oldest = shown.find(
+            (other) =>
+              other.snapshot.state !== 'exiting' &&
+              Number.isFinite(other.snapshot.duration),
+          );
+          if (oldest) {
+            this.remove(oldest.snapshot.id, { reason: 'overflow' });
+            this.promote();
+          }
+        }
+        return;
+      }
+      if (shown.length >= this.config.maxVisible) return;
+      this.enter(item);
+    }
+  }
+
+  private enter(item: Item): void {
+    const go = () => {
+      if (this.items.get(item.snapshot.id) !== item) return;
+      this.move(item, 'entering', 'entering');
+      item.options.onEnter?.(this.event('entering', item, 'queued'));
+      this.after(item, this.config.enterDuration, () => {
+        this.move(item, 'visible', 'visible');
+        item.options.onVisible?.(this.event('visible', item, 'entering'));
+        if (item.paused.size) this.move(item, 'paused', 'paused');
+        else this.startTimer(item);
+      });
+    };
+    const hook = item.options.beforeShow;
+    if (!hook) return go();
+    item.vetting = true;
+    this.runHook(item, hook, undefined, (patch, vetoed) => {
+      item.vetting = false;
+      if (vetoed) {
+        this.remove(item.snapshot.id, { reason: 'cancelled' });
+        return;
+      }
+      if (patch) this.update(item.snapshot.id, patch);
+      go();
+    });
+  }
+
+  private runHook<T>(
+    item: Item,
+    hook: (context: WarToastHookContext) => T | Promise<T>,
+    reason: WarToastDismissReason | undefined,
+    done: (value: T | undefined, vetoed: boolean) => void,
+  ): void {
+    let vetoed = false;
+    let settled = false;
+    const finish = (value: T | undefined) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      done(value, vetoed);
+    };
+    const fail = (error: unknown) => {
+      devWarn('war-toast', `a hook failed (${String(error)}); continuing.`);
+      finish(undefined);
+    };
+    const timeout = setTimeout(() => fail('timeout'), this.config.hookTimeout);
+    try {
+      const result = hook({
+        toast: item.snapshot,
+        reason,
+        preventDefault: () => {
+          vetoed = true;
+        },
+      });
+      if (result instanceof Promise) result.then(finish, fail);
+      else finish(result);
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  private after(item: Item, delay: number, run: () => void): void {
+    clearTimeout(item.phase);
+    if (delay <= 0) run();
+    else item.phase = setTimeout(run, delay);
+  }
+
+  private startTimer(item: Item): void {
+    this.stopTimer(item);
+    if (!Number.isFinite(item.remaining)) return;
+    item.startedAt = Date.now();
+    item.timer = setTimeout(() => {
+      item.timer = undefined;
+      item.remaining = 0;
+      this.dismiss(item.snapshot.id, { reason: 'timeout' });
+    }, item.remaining);
+  }
+
+  private stopTimer(item: Item): void {
+    if (item.timer === undefined) return;
+    clearTimeout(item.timer);
+    item.timer = undefined;
+    item.remaining = Math.max(
+      0,
+      item.remaining - (Date.now() - item.startedAt),
+    );
+  }
+
+  private restart(item: Item): void {
+    const running = item.snapshot.state === 'visible';
+    this.stopTimer(item);
+    item.remaining = item.snapshot.duration;
+    if (running) this.startTimer(item);
+  }
+
+  private exit(item: Item, close: WarToastClose): void {
+    if (item.snapshot.state === 'queued') return this.destroyItem(item, close);
+    this.stopTimer(item);
+    item.close = close;
+    const from = item.snapshot.state;
+    this.move(item, 'exiting', 'exiting', close.reason);
+    item.options.onExit?.(this.event('exiting', item, from));
+    this.after(item, this.config.exitDuration, () =>
+      this.destroyItem(item, close),
+    );
+  }
+
+  private destroyItem(item: Item, close: WarToastClose): void {
+    this.stopTimer(item);
+    clearTimeout(item.phase);
+    const from = item.snapshot.state;
+    this.items.delete(item.snapshot.id);
+    this.move(item, 'removed', 'removed', close.reason);
+    item.options.onRemoved?.(this.event('removed', item, from));
+    item.resolve(close);
+    this.promote();
+  }
+
+  private move(
+    item: Item,
+    state: WarToastState,
+    name: WarToastEventName,
+    reason?: WarToastDismissReason,
+  ): void {
+    const from = item.snapshot.state;
+    item.snapshot = Object.freeze({ ...item.snapshot, state });
+    this.fire(name, item, from, { reason });
+    this.changed();
+  }
+
+  private event(
+    name: WarToastEventName,
+    item: Item,
+    from: WarToastState,
+    extra: Partial<WarToastEvent> = {},
+  ): WarToastEvent {
+    return {
+      name,
+      id: item.snapshot.id,
+      from,
+      to: item.snapshot.state,
+      reason: item.close?.reason,
+      timestamp: Date.now(),
+      snapshot: item.snapshot,
+      ...extra,
+    };
+  }
+
+  private fire(
+    name: WarToastEventName,
+    item: Item,
+    from: WarToastState,
+    extra: Partial<WarToastEvent> = {},
+  ): void {
+    for (const listener of this.listeners.get(name) ?? []) {
+      try {
+        listener(this.event(name, item, from, extra));
+      } catch (error) {
+        devWarn('war-toast', `a ${name} listener failed (${String(error)}).`);
+      }
+    }
+  }
+
+  private changed(): void {
+    this.dirty = true;
+    if (this.notifying) return;
+    this.notifying = true;
+    queueMicrotask(() => {
+      this.notifying = false;
+      for (const listener of this.subscribers) listener();
+    });
+  }
+}
+
+export type WarToasterStore = ToasterStore;
+
+/** Returns the isolated toaster with this id, creating it on first use. */
+export function createToaster(
+  options: Partial<WarToasterConfig> & { id?: string } = {},
+): WarToasterStore {
+  const { id = 'default', ...config } = options;
+  let store = instances.get(id);
+  if (!store) instances.set(id, (store = new ToasterStore(id, config)));
+  else store.configure(config);
+  return store;
+}
+
+type Shortcut = (
+  message: WarToastContent,
+  options?: WarToastOptions,
+) => WarToastHandle;
+
+export type WarToastApi = Shortcut & {
+  [K in Exclude<WarToastType, 'neutral'>]: Shortcut;
+} & Pick<
+    WarToasterStore,
+    | 'update'
+    | 'dismiss'
+    | 'remove'
+    | 'dismissGroup'
+    | 'updateGroup'
+    | 'dismissAll'
+    | 'pause'
+    | 'resume'
+    | 'getRemaining'
+    | 'getState'
+    | 'isActive'
+    | 'getAll'
+    | 'find'
+    | 'getQueue'
+    | 'getSnapshot'
+    | 'subscribe'
+    | 'on'
+    | 'off'
+    | 'promise'
+  >;
+
+/** The imperative API bound to one toaster. */
+export function toastFor(toasterId = 'default'): WarToastApi {
+  const store = () => createToaster({ id: toasterId });
+  const show: Shortcut = (message, options) => store().show(message, options);
+  const api = show as unknown as Record<string, unknown>;
+  for (const type of [
+    'info',
+    'success',
+    'warning',
+    'error',
+    'loading',
+  ] as const)
+    api[type] = (message: WarToastContent, options?: WarToastOptions) =>
+      show(message, { ...options, type });
+  for (const name of [
+    'update',
+    'dismiss',
+    'remove',
+    'dismissGroup',
+    'updateGroup',
+    'dismissAll',
+    'pause',
+    'resume',
+    'getRemaining',
+    'getState',
+    'isActive',
+    'getAll',
+    'find',
+    'getQueue',
+    'getSnapshot',
+    'subscribe',
+    'on',
+    'off',
+    'promise',
+  ] as const)
+    api[name] = (...args: unknown[]) => {
+      const target = store();
+      return (target[name] as (...all: unknown[]) => unknown).apply(
+        target,
+        args,
+      );
+    };
+  return api as unknown as WarToastApi;
+}
+
+/** Shows a toast in the default `<war-toaster>` region. */
+export const toast: WarToastApi = toastFor();
