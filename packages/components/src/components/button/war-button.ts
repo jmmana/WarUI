@@ -105,6 +105,14 @@ import {
   type WarButtonTextAlign,
 } from './button-layout.js';
 import { buttonStyles } from './button-styles.js';
+import {
+  onButtonStringsChange,
+  resolveButtonString,
+  sanitizeBidi,
+  type WarButtonLabels,
+  type WarButtonStringKey,
+  type WarI18nProvider,
+} from './button-strings.js';
 
 const LOADING_LABELS = ['keep', 'hide', 'replace'] as const;
 const VISUAL_VARIANTS = [
@@ -597,6 +605,12 @@ export class WarButton extends WarElement {
     motion: { reflect: true },
     focusFallback: { attribute: 'focus-fallback' },
     successText: { attribute: 'success-text' },
+    labels: { attribute: false },
+    i18nProvider: { attribute: false },
+    sanitizeBidi: { attribute: 'sanitize-bidi' },
+    copyText: { attribute: 'copy-text' },
+    announceLoaded: { type: Boolean, attribute: 'announce-loaded' },
+    textOrientation: { attribute: 'text-orientation' },
     errorText: { attribute: 'error-text' },
     feedbackDuration: { type: Number, attribute: 'feedback-duration' },
     onActivate: { attribute: false },
@@ -878,6 +892,19 @@ export class WarButton extends WarElement {
   declare focusFallback: string | undefined;
   private hadFocus = false;
   declare successText: string | undefined;
+  /** Overrides individual catalogue strings; beats every provider. */
+  declare labels: WarButtonLabels | undefined;
+  /** Provider for this button; beats scoped and global providers. */
+  declare i18nProvider: WarI18nProvider | undefined;
+  /** Neutralises bidi controls in the slotted label. */
+  declare sanitizeBidi: 'strip' | 'balance' | 'off';
+  /** Text written to the clipboard on activation. */
+  declare copyText: string | undefined;
+  /** Announces the `loaded` string when loading ends. */
+  declare announceLoaded: boolean;
+  /** Orientation of glyphs in vertical writing modes. */
+  declare textOrientation: 'mixed' | 'upright' | 'sideways' | undefined;
+  private unsubscribeStrings?: () => void;
   declare errorText: string | ((error: unknown) => string) | undefined;
   /** Milliseconds before success or error resets; `0` persists. */
   declare feedbackDuration: number;
@@ -1127,6 +1154,8 @@ export class WarButton extends WarElement {
     this.resolvedDir = 'ltr';
     this.autoDirFromLocale = false;
     this.isolateLabel = true;
+    this.sanitizeBidi = 'off';
+    this.announceLoaded = false;
     this.deferAction = false;
   }
 
@@ -1264,6 +1293,7 @@ export class WarButton extends WarElement {
     this.addEventListener('focusin', this.trackFocus);
     this.addEventListener('focusout', this.trackFocus);
     super.connectedCallback();
+    this.unsubscribeStrings = onButtonStringsChange(() => this.requestUpdate());
     intentRegistryChanges.addEventListener('change', this.onIntentRegistered);
     this.unsubscribeConfig = watchButtonConfig(this.ownerDocument, () => {
       this.requestUpdate();
@@ -1294,6 +1324,8 @@ export class WarButton extends WarElement {
       'change',
       this.onIntentRegistered,
     );
+    this.unsubscribeStrings?.();
+    this.unsubscribeStrings = undefined;
     this.unsubscribeConfig?.();
     this.unsubscribeConfig = undefined;
     this.ancestorObserver?.disconnect();
@@ -2104,6 +2136,12 @@ export class WarButton extends WarElement {
       this.syncDirection();
     } else if (this.getAttribute('dir') === 'auto') this.syncDirection();
     this.syncTestId();
+    if (changed.has('textOrientation'))
+      this.style.textOrientation = this.textOrientation ?? '';
+    if (changed.has('sanitizeBidi') && this.sanitizeBidi !== 'off')
+      this.shadowRoot
+        ?.querySelector('slot:not([name])')
+        ?.dispatchEvent(new Event('slotchange'));
     if (changed.has('disabled') && this.disabled) this.moveFocusToFallback();
     if (
       this.cta &&
@@ -2237,7 +2275,9 @@ export class WarButton extends WarElement {
       canonicalLocale(this.locale),
       this.numberingSystem,
     );
-    const spoken = this.badgeLabel?.replace('{count}', exact) ?? exact;
+    const plural = this.str('badgeCount', { count: this.badge }, true);
+    const spoken =
+      this.badgeLabel?.replace('{count}', exact) ?? plural ?? exact;
     return { visible, spoken };
   }
 
@@ -2419,10 +2459,12 @@ export class WarButton extends WarElement {
     this.feedback = state;
     const text =
       state === 'success'
-        ? this.successText
+        ? (this.successText ??
+          (this.copyText === undefined ? undefined : this.str('copied')))
         : typeof this.errorText === 'function'
           ? this.errorText(error)
-          : this.errorText;
+          : (this.errorText ??
+            (this.copyText === undefined ? undefined : this.str('copyFailed')));
     this.feedbackText = text ?? '';
     if (text)
       buttonLiveRegion(
@@ -2442,8 +2484,9 @@ export class WarButton extends WarElement {
     const show = () => {
       this.spinnerShown = true;
       this.spinnerSince = Date.now();
-      buttonLiveRegion(this.ownerDocument, 'polite').textContent =
-        this.loadingText || 'Loading';
+      const region = buttonLiveRegion(this.ownerDocument, 'polite');
+      region.lang = this.resolvedLocale ?? '';
+      region.textContent = this.loadingText || this.str('loading') || '';
     };
     if (this.busy) {
       if (this.spinnerShown) return;
@@ -2457,6 +2500,46 @@ export class WarButton extends WarElement {
     if (rest > 0)
       this.spinnerTimer = setTimeout(() => (this.spinnerShown = false), rest);
     else this.spinnerShown = false;
+  }
+
+  private announceLoadedText(): void {
+    if (!this.announceLoaded) return;
+    const region = buttonLiveRegion(this.ownerDocument, 'polite');
+    region.lang = this.resolvedLocale ?? '';
+    region.textContent = this.str('loaded') ?? '';
+  }
+
+  private copyToClipboard(text: string): Promise<void> {
+    const write =
+      this.ownerDocument.defaultView?.navigator.clipboard?.writeText(text);
+    return (write ?? Promise.reject(new Error('unavailable'))).then(
+      () => {
+        this.emit('copy', { text });
+      },
+      (error: unknown) => {
+        this.emit('copyerror', {
+          reason: error instanceof Error ? error.message : 'denied',
+        });
+        throw error;
+      },
+    );
+  }
+
+  /** One catalogue string for this button's locale, labels and provider. */
+  private str(
+    key: WarButtonStringKey,
+    params?: Record<string, string | number>,
+    noDefault?: boolean,
+  ): string | undefined {
+    return resolveButtonString({
+      key,
+      params,
+      noDefault,
+      locale: this.resolvedLocale,
+      labels: this.labels,
+      provider: this.i18nProvider,
+      host: this,
+    });
   }
 
   private activateAfterPaint(nativeEvent: Event): void {
@@ -2474,11 +2557,14 @@ export class WarButton extends WarElement {
     if (this.pendingPolicy === 'restart') this.activation?.abort();
     const controller = new AbortController();
     this.activation = controller;
-    const result = this.onActivate?.({
-      pointerType: this.press_.pointerType,
-      signal: controller.signal,
-      nativeEvent,
-    });
+    const result =
+      this.copyText === undefined
+        ? this.onActivate?.({
+            pointerType: this.press_.pointerType,
+            signal: controller.signal,
+            nativeEvent,
+          })
+        : this.copyToClipboard(this.copyText);
     this.emit('activate', { pointerType: this.press_.pointerType });
     this.press_.pointerType = 'virtual';
     if (!isThenable(result) || !this.autoLoading) return;
@@ -2489,6 +2575,7 @@ export class WarButton extends WarElement {
       () => {
         if (controller.signal.aborted || this.activation !== controller) return;
         this.onSettled?.();
+        this.announceLoadedText();
         this.showFeedback('success', 'promise', undefined);
       },
       (error: unknown) => {
@@ -2541,11 +2628,28 @@ export class WarButton extends WarElement {
       .map((node) => node.textContent ?? '')
       .join('')
       .trim();
+    this.applyBidiSanitizing(slot);
     if (text !== this.slottedLabelText) {
       this.slottedLabelText = text;
     }
     queueMicrotask(() => this.measureLabelOverflow());
   };
+
+  private applyBidiSanitizing(slot: HTMLSlotElement): void {
+    if (this.sanitizeBidi === 'off') return;
+    let removed = 0;
+    const kinds = new Set<string>();
+    for (const node of slot.assignedNodes({ flatten: true })) {
+      if (node.nodeType !== Node.TEXT_NODE || !node.textContent) continue;
+      const result = sanitizeBidi(node.textContent, this.sanitizeBidi);
+      if (result.text === node.textContent) continue;
+      node.textContent = result.text;
+      removed += result.removed;
+      for (const kind of result.kinds) kinds.add(kind);
+    }
+    if (removed > 0 || kinds.size > 0)
+      this.emit('bidisanitize', { removed, kinds: [...kinds] });
+  }
 
   private readonly handleTooltipOpen = (): void => {
     const hasText =

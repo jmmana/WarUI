@@ -85,3 +85,18 @@ export {
   warVar,
   type WarButtonTokenPath,
 } from './button-tooling.js';
+export {
+  BUTTON_STRINGS,
+  pseudoLocalise,
+  resolveButtonString,
+  sanitizeBidi,
+  setButtonStringDebug,
+  setGlobalI18nProvider,
+  setPseudoLocale,
+  setScopedI18nProvider,
+  type WarButtonBidiMode,
+  type WarButtonLabels,
+  type WarButtonStringKey,
+  type WarI18nProvider,
+  type WarPseudoLocale,
+} from './button-strings.js';
