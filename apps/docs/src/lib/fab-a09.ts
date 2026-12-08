@@ -199,16 +199,16 @@ export const FAB_A09: Record<string, FabFeature> = {
     description:
       'collapse-below hides the extended label while the container is narrower than the limit, using ResizeObserver. Hidden containers are ignored.',
     expected:
-      'Drag the box corner narrower than 260px: the button becomes round; widen it to see the label.',
-    source: { extended: true, 'collapse-below': 260 },
+      'Drag the box corner narrower than 200px: the button becomes round; widen it to see the label.',
+    source: { extended: true, 'collapse-below': 200 },
     render(demo) {
       const box = demo.node('div', '', {
         style:
           'resize:horizontal;overflow:auto;inline-size:360px;max-inline-size:100%;padding:24px;border:1px dashed currentColor',
       });
       demo.frame.append(box);
-      box.append(demo.mount({ extended: true, 'collapse-below': 260 }));
-      demo.button('Narrow', () => (box.style.inlineSize = '180px'));
+      box.append(demo.mount({ extended: true, 'collapse-below': 200 }));
+      demo.button('Narrow', () => (box.style.inlineSize = '160px'));
       demo.button('Wide', () => (box.style.inlineSize = '360px'));
     },
   },
