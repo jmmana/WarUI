@@ -91,7 +91,7 @@ export default {
         : undefined;
     const style = doc.createElement('style');
     style.textContent =
-      '.wgd .wgd-cell.f28-focused { font-weight: 700; box-shadow: inset 0 3px 0 var(--wgd-accent), inset 0 -3px 0 var(--wgd-accent); }';
+      '.wgd .wg-cell.f28-focused { font-weight: 700; box-shadow: inset 0 3px 0 var(--wgd-accent), inset 0 -3px 0 var(--wgd-accent); }';
     const demo = mountGridDemo(target, {
       grid: first,
       label: 'This grid rows',

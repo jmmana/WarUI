@@ -2,7 +2,7 @@ import type { Example } from '../../lib/examples.js';
 import { mountSortDemo, sortSamples, sortColumns } from './_demo/sort-demo.js';
 
 const source =
-  "let locked = (_: string) => false;\nconst { sort, demo } = mountSortDemo(\n  target,\n  sortSamples,\n  sortColumns.map((c) => (c.id === 'id' ? { ...c, sortable: false } : c)),\n  { lockedSortModel: [{ columnId: 'priority', direction: 'asc' }] },\n  {\n    decorateHeader: (cell, columnId) => {\n      if (locked(columnId)) cell.querySelector('.wgd-label')?.append(' (locked)');\n    },\n  },\n);\nlocked = sort.isLocked;\ndemo.refresh();\ndemo.button('Clear sort', () => sort.clearSort());";
+  "let locked = (_: string) => false;\nconst { sort, demo } = mountSortDemo(\n  target,\n  sortSamples,\n  sortColumns.map((c) => (c.id === 'id' ? { ...c, sortable: false } : c)),\n  { lockedSortModel: [{ columnId: 'priority', direction: 'asc' }] },\n  {\n    decorateHeader: (cell, columnId) => {\n      if (locked(columnId)) cell.querySelector('.wg-label')?.append(' (locked)');\n    },\n  },\n);\nlocked = sort.isLocked;\ndemo.refresh();\ndemo.button('Clear sort', () => sort.clearSort());";
 
 export default {
   featureId: 'GRID-A09-F19',
@@ -47,7 +47,7 @@ export default {
       {
         decorateHeader: (cell, columnId) => {
           if (locked(columnId))
-            cell.querySelector('.wgd-label')?.append(' (locked)');
+            cell.querySelector('.wg-label')?.append(' (locked)');
         },
       },
     );
