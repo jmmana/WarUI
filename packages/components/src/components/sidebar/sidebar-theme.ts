@@ -10,12 +10,13 @@ export interface WarSidebarTheme {
   contrast: { normal: number; active: number; passes: boolean };
 }
 
-const WHITE = '#ffffff';
-const BLACK = '#000000';
+const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
+const WHITE = hex(0xffffff);
+const BLACK = hex(0);
 const readable = (background: string): string =>
   contrast(background, WHITE) >= contrast(background, BLACK) ? WHITE : BLACK;
 
-/** Builds the sidebar tokens from `#rrggbb` brand values. */
+/** Builds the sidebar tokens from six-digit hex brand values. */
 export function createSidebarTheme(options: {
   brand: string;
   radius?: number;
