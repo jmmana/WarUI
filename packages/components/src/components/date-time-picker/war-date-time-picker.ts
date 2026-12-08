@@ -65,6 +65,12 @@ import {
   type WarDateTimePickerRuleCode,
 } from './day-rules.js';
 import {
+  completeDate,
+  looseDate,
+  maskDate,
+  valueFormatHooks,
+} from './entry.js';
+import {
   constraintConflicts,
   dayPredicate,
   nearestAllowed,
@@ -272,6 +278,14 @@ export class WarDateTimePicker extends WarElement {
     normalizeOnReceive: { type: Boolean, attribute: 'normalize-on-receive' },
     adapter: { attribute: false },
     parseValue: { attribute: false },
+    valueFormat: { attribute: 'value-format' },
+    openOnFocus: { type: Boolean, attribute: 'open-on-focus' },
+    mask: { type: Boolean },
+    lenient: { type: Boolean },
+    partialDateCompletion: {
+      type: Boolean,
+      attribute: 'partial-date-completion',
+    },
     serializeValue: { attribute: false },
     referenceDate: { attribute: false },
     defaultTime: { attribute: 'default-time' },
@@ -864,6 +878,16 @@ export class WarDateTimePicker extends WarElement {
   declare normalizeOnReceive: boolean;
   declare adapter: object | string | undefined;
   declare parseValue: ((raw: unknown) => unknown) | undefined;
+  /** Token pattern for string values, for example `dd.MM.yyyy`. Day mode only. */
+  declare valueFormat: string | undefined;
+  /** Opens the popup when the input takes the focus. */
+  declare openOnFocus: boolean | undefined;
+  /** Typed digits fill the numeric date pattern and the separators appear by themselves. */
+  declare mask: boolean | undefined;
+  /** Accepts other separators, month names and a weekday in front of a typed date. */
+  declare lenient: boolean | undefined;
+  /** Accepts `5` or `3/5` and completes the rest from `referenceDate` (or today). */
+  declare partialDateCompletion: boolean | undefined;
   declare serializeValue: ((value: unknown) => unknown) | undefined;
   declare referenceDate: Date | number | undefined;
   declare defaultTime: string | undefined;
@@ -1182,7 +1206,7 @@ export class WarDateTimePicker extends WarElement {
   getInputText(): string {
     const model = this.api('getInputText');
     if (this.segmented) return this.ensureEditor()?.text() ?? model.inputText;
-    return model.inputText;
+    return this.editing ?? this.input?.value ?? model.inputText;
   }
 
   setValue(
@@ -2643,6 +2667,12 @@ export class WarDateTimePicker extends WarElement {
     };
     for (const [key, value] of Object.entries(optional))
       if (value !== undefined) (base as Record<string, unknown>)[key] = value;
+    if (this.valueFormat && this.mode === 'date') {
+      Object.assign(base, valueFormatHooks(this.valueFormat), {
+        valueType: 'iso',
+        isoFormat: 'date',
+      });
+    }
     return base;
   }
 
@@ -2653,7 +2683,13 @@ export class WarDateTimePicker extends WarElement {
       onValueInput: (d) => this.emit('value-input', d),
       onValueChange: (d) => {
         this.markDirty();
-        this.emit('value-change', d);
+        this.emit('value-change', {
+          ...d,
+          formatted: this.model
+            ? this.formatMs(this.model.displayMs)
+            : undefined,
+          validity: this.model?.validity,
+        });
       },
       onInvalid: (d) => this.emit('invalid', d),
       onRangeViolation: (d) => this.emit('range-violation', d),
@@ -3570,6 +3606,22 @@ export class WarDateTimePicker extends WarElement {
       parts = isoParts(trimmed);
       if (parts !== undefined) this.parsedWith = 'iso';
     }
+    if (parts === undefined && this.lenient && this.mode === 'date') {
+      parts = looseDate(trimmed, this.effectiveFormat, this.formatLocale);
+      if (parts !== undefined) this.parsedWith = 'lenient';
+    }
+    if (parts === undefined && this.partialDateCompletion) {
+      const reference = this.referenceDate;
+      parts =
+        this.mode === 'date'
+          ? completeDate(
+              trimmed,
+              this.effectiveFormat,
+              reference === undefined ? this.nowWall() : Number(reference),
+            )
+          : undefined;
+      if (parts !== undefined) this.parsedWith = 'partial';
+    }
     if (parts === undefined) return { reason: 'unparseable' };
     const wall = this.wallFromParts(parts);
     if (wall === 'bad') return { reason: 'unparseable' };
@@ -4113,7 +4165,13 @@ export class WarDateTimePicker extends WarElement {
   private readonly onInput = (event: Event): void => {
     if (this.locked || !this.model || !this.inputEditable || !this.allowTyping)
       return;
-    const text = (event.target as HTMLInputElement).value;
+    const field = event.target as HTMLInputElement;
+    // Half-composed IME text is not a date yet.
+    if ((event as InputEvent).isComposing) return;
+    const deleting = (event as InputEvent).inputType?.startsWith('delete');
+    if (this.mask && !deleting && this.selection !== 'range')
+      field.value = maskDate(field.value, this.effectiveFormat);
+    const text = field.value;
     this.editing = text;
     this.emit('input-change', { text });
     const ok = this.applyText(text, 'typing', false);
@@ -4175,6 +4233,13 @@ export class WarDateTimePicker extends WarElement {
   private readonly onLabelClick = (): void => {
     if (this.segmented)
       this.renderRoot.querySelector<HTMLElement>('[part=segment]')?.focus();
+  };
+
+  private readonly onInputFocus = (event: FocusEvent): void => {
+    // Focus coming back from the panel or the buttons must not reopen it.
+    const from = event.relatedTarget as Node | null;
+    if (from && this.renderRoot.contains(from)) return;
+    if (this.openOnFocus && !this.readonly && !this.off) this.show();
   };
 
   private readonly onInputClick = (): void => {
@@ -5480,6 +5545,8 @@ export class WarDateTimePicker extends WarElement {
                 ?disabled=${this.off}
                 ?readonly=${this.readonly || !this.allowTyping || !this.inputEditable || !!this.pickerOnly}
                 @input=${this.onInput}
+                @compositionend=${this.onInput}
+                @focus=${this.onInputFocus}
                 @keydown=${this.onKeydown}
                 @blur=${this.onBlur}
                 @paste=${this.onPaste}
