@@ -8,8 +8,8 @@ import { LocalizeController } from '../../controllers/localize-controller.js';
 /**
  * A search field with a clear button.
  * @tag war-search-box
- * @fires war-input - The query changed. Read the value property.
- * @fires war-search - Enter was pressed.
+ * @fires war-input - The query changed. Detail: `{ value }`.
+ * @fires war-search - Enter was pressed. Detail: `{ value }`.
  * @csspart label - Field label.
  * @csspart input - Native search field.
  * @csspart clear-button - Clear control.
@@ -89,7 +89,7 @@ export class WarSearchBox extends WarElement {
     if (this.disabled || !this.value) return;
     this.value = '';
     this.renderRoot.querySelector('input')?.focus();
-    this.emit('input', null);
+    this.emit('input', { value: this.value });
   }
 
   private readonly handleKey = (event: KeyboardEvent): void => {
@@ -99,7 +99,7 @@ export class WarSearchBox extends WarElement {
       event.stopPropagation();
       this.clear();
     } else if (event.key === 'Enter') {
-      this.emit('search', null);
+      this.emit('search', { value: this.value });
     }
   };
 
@@ -120,7 +120,7 @@ export class WarSearchBox extends WarElement {
           ?disabled=${this.disabled}
           @input=${(event: Event) => {
             this.value = (event.currentTarget as HTMLInputElement).value;
-            this.emit('input', null);
+            this.emit('input', { value: this.value });
           }}
           @keydown=${this.handleKey}
         />

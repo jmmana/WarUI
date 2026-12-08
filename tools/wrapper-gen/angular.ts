@@ -9,6 +9,12 @@ export function renderAngular(element: ElementModel): string {
   const untyped = element.properties.some(
     ({ name, type }) => name === 'value' && type === 'unknown',
   );
+  const numeric = element.properties.find(
+    ({ name, type }) => name === 'value' && type.includes('number'),
+  );
+  const formType = numeric ? numeric.type : 'string';
+  const writeType = numeric ? numeric.type : 'string | null';
+  const writeFallback = numeric ? '' : " ?? ''";
   const inputs = element.properties
     .map(({ name, type }) => `  readonly ${name} = input<${type}>();`)
     .join('\n');
@@ -59,16 +65,16 @@ export function renderAngular(element: ElementModel): string {
     )
     .join('\n\n');
   const formMembers = isForm
-    ? `  private readonly formValue = signal<string | undefined>(undefined);
+    ? `  private readonly formValue = signal<${formType} | undefined>(undefined);
   private readonly formDisabled = signal(false);
-  private onChange: (value: string) => void = () => undefined;
+  private onChange: (value: ${formType}) => void = () => undefined;
   protected onTouched: () => void = () => undefined;
 
-  writeValue(value: string | null): void {
-    this.formValue.set(value ?? '');
+  writeValue(value: ${writeType}): void {
+    this.formValue.set(value${writeFallback});
   }
 
-  registerOnChange(callback: (value: string) => void): void {
+  registerOnChange(callback: (value: ${formType}) => void): void {
     this.onChange = callback;
   }
 

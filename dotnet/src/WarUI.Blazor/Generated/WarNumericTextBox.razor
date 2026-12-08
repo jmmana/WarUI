@@ -5,3 +5,8 @@
 <war-numeric-text-box @ref="element" @attributes="ElementAttributes">
 
 </war-numeric-text-box>
+
+@if (ValueExpression is { } expression && EditContext is not null)
+{
+    <ValidationMessage For="expression" />
+}

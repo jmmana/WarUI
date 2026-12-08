@@ -1,0 +1,191 @@
+/** JSON-compatible value stored by a diagram. */
+export type DiagramJsonValue =
+  | null
+  | boolean
+  | number
+  | string
+  | DiagramJsonValue[]
+  | { [key: string]: DiagramJsonValue };
+
+export interface DiagramPoint {
+  x: number;
+  y: number;
+}
+
+export interface DiagramRect extends DiagramPoint {
+  width: number;
+  height: number;
+}
+
+export type DiagramPortDirection = 'input' | 'output' | 'bidirectional';
+
+export interface DiagramPort {
+  id: string;
+  /** Position in node-local model units. */
+  x: number;
+  y: number;
+  direction?: DiagramPortDirection;
+  data?: Record<string, DiagramJsonValue>;
+}
+
+export interface DiagramNode extends DiagramRect {
+  id: string;
+  type: string;
+  ports?: DiagramPort[];
+  data?: Record<string, DiagramJsonValue>;
+}
+
+export interface DiagramEndpoint {
+  nodeId: string;
+  portId?: string;
+}
+
+export interface DiagramConnector {
+  id: string;
+  source: DiagramEndpoint;
+  target: DiagramEndpoint;
+  /** Optional routing points in model coordinates. */
+  points?: DiagramPoint[];
+  type?: string;
+  data?: Record<string, DiagramJsonValue>;
+}
+
+export interface DiagramModelSnapshot {
+  nodes: DiagramNode[];
+  connectors: DiagramConnector[];
+}
+
+export class DiagramModelError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'DiagramModelError';
+  }
+}
+
+function cloneJson<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function assertFinite(value: number, name: string): void {
+  if (!Number.isFinite(value))
+    throw new DiagramModelError(`${name} must be a finite number.`);
+}
+
+function validateNode(node: DiagramNode): void {
+  if (!node.id.trim()) throw new DiagramModelError('Node id cannot be empty.');
+  if (!node.type.trim())
+    throw new DiagramModelError(`Node ${node.id} needs a type.`);
+  for (const key of ['x', 'y', 'width', 'height'] as const)
+    assertFinite(node[key], `Node ${node.id} ${key}`);
+  if (node.width < 0 || node.height < 0)
+    throw new DiagramModelError(`Node ${node.id} dimensions cannot be negative.`);
+  const portIds = new Set<string>();
+  for (const port of node.ports ?? []) {
+    if (!port.id.trim())
+      throw new DiagramModelError(`Node ${node.id} has an empty port id.`);
+    if (portIds.has(port.id))
+      throw new DiagramModelError(`Node ${node.id} has duplicate port ${port.id}.`);
+    assertFinite(port.x, `Port ${node.id}.${port.id} x`);
+    assertFinite(port.y, `Port ${node.id}.${port.id} y`);
+    if (
+      port.direction !== undefined &&
+      port.direction !== 'input' &&
+      port.direction !== 'output' &&
+      port.direction !== 'bidirectional'
+    ) {
+      throw new DiagramModelError(`Port ${node.id}.${port.id} has an invalid direction.`);
+    }
+    portIds.add(port.id);
+  }
+}
+
+/** Mutable, framework-independent graph model with defensive snapshots. */
+export class DiagramModel {
+  private readonly nodeMap = new Map<string, DiagramNode>();
+  private readonly connectorMap = new Map<string, DiagramConnector>();
+
+  constructor(snapshot: DiagramModelSnapshot = { nodes: [], connectors: [] }) {
+    for (const node of snapshot.nodes) this.addNode(node);
+    for (const connector of snapshot.connectors) this.addConnector(connector);
+  }
+
+  get nodes(): DiagramNode[] {
+    return [...this.nodeMap.values()].map(cloneJson);
+  }
+
+  get connectors(): DiagramConnector[] {
+    return [...this.connectorMap.values()].map(cloneJson);
+  }
+
+  getNode(id: string): DiagramNode | undefined {
+    const node = this.nodeMap.get(id);
+    return node ? cloneJson(node) : undefined;
+  }
+
+  addNode(value: DiagramNode): void {
+    const node = cloneJson(value);
+    validateNode(node);
+    if (this.nodeMap.has(node.id))
+      throw new DiagramModelError(`Node ${node.id} already exists.`);
+    this.nodeMap.set(node.id, node);
+  }
+
+  updateNode(id: string, update: Partial<Omit<DiagramNode, 'id'>>): void {
+    const current = this.nodeMap.get(id);
+    if (!current) throw new DiagramModelError(`Unknown node ${id}.`);
+    const next = { ...current, ...cloneJson(update), id };
+    validateNode(next);
+    this.nodeMap.set(id, next);
+  }
+
+  removeNode(id: string): boolean {
+    if (!this.nodeMap.delete(id)) return false;
+    for (const [connectorId, connector] of this.connectorMap) {
+      if (connector.source.nodeId === id || connector.target.nodeId === id)
+        this.connectorMap.delete(connectorId);
+    }
+    return true;
+  }
+
+  addConnector(value: DiagramConnector): void {
+    const connector = cloneJson(value);
+    if (!connector.id.trim())
+      throw new DiagramModelError('Connector id cannot be empty.');
+    if (this.connectorMap.has(connector.id))
+      throw new DiagramModelError(`Connector ${connector.id} already exists.`);
+    this.assertEndpoint(connector.source);
+    this.assertEndpoint(connector.target);
+    for (const point of connector.points ?? []) {
+      assertFinite(point.x, `Connector ${connector.id} point x`);
+      assertFinite(point.y, `Connector ${connector.id} point y`);
+    }
+    this.connectorMap.set(connector.id, connector);
+  }
+
+  removeConnector(id: string): boolean {
+    return this.connectorMap.delete(id);
+  }
+
+  getSnapshot(): DiagramModelSnapshot {
+    return { nodes: this.nodes, connectors: this.connectors };
+  }
+
+  private assertEndpoint(endpoint: DiagramEndpoint): void {
+    const node = this.nodeMap.get(endpoint.nodeId);
+    if (!node) throw new DiagramModelError(`Unknown endpoint node ${endpoint.nodeId}.`);
+    if (
+      endpoint.portId !== undefined &&
+      !node.ports?.some((port) => port.id === endpoint.portId)
+    ) {
+      throw new DiagramModelError(
+        `Unknown endpoint port ${endpoint.nodeId}.${endpoint.portId}.`,
+      );
+    }
+  }
+}
+
+export function createDiagramModel(
+  snapshot?: DiagramModelSnapshot,
+): DiagramModel {
+  return new DiagramModel(snapshot);
+}

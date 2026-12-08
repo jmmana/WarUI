@@ -17,6 +17,7 @@ public partial class WarNumericTextBox : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public string? Name { get; set; }
     [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public JsonElement? Min { get; set; }
     [Parameter] public JsonElement? Max { get; set; }
@@ -30,9 +31,13 @@ public partial class WarNumericTextBox : IAsyncDisposable
     [Parameter] public bool? Plaintext { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
 
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
+    [CascadingParameter] private EditContext? EditContext { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
+        ["name"] = Name,
         ["step"] = Step,
         ["integer"] = Integer,
         ["label"] = Label,
@@ -58,6 +63,7 @@ public partial class WarNumericTextBox : IAsyncDisposable
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["name"] = Name,
             ["value"] = Value,
             ["min"] = Min,
             ["max"] = Max,

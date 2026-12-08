@@ -20,6 +20,8 @@ export interface ElementModel {
   slots: string[];
   formAssociated: boolean;
   nativeModule?: string;
+  /** Package subpath whose import registers the element. */
+  registration?: string;
   eventMap?: string;
 }
 
@@ -30,17 +32,24 @@ export function publicTypeImport(element: ElementModel): string {
     ...element.events.map(({ type }) => type),
   ].join(' ');
   const prefix = element.name;
-  const types = [
-    ...new Set(
-      source.match(new RegExp(`\\b${prefix}[A-Za-z0-9_]+\\b`, 'g')) ?? [],
-    ),
+  const componentTypePattern = new RegExp(`\\b${prefix}[A-Za-z0-9_]+\\b`, 'g');
+  const componentTypes = [
+    ...new Set(source.match(componentTypePattern) ?? []),
   ]
     // `nativeTypeImport` already brings the event map of native-typed elements.
     .filter((name) => name !== `${prefix}Props` && name !== element.eventMap)
     .sort();
-  return types.length
-    ? `import type { ${types.join(', ')} } from '@warlockcode/warui';`
-    : '';
+  const diagramTypes = prefix === 'WarDiagram'
+    ? [...new Set(source.match(/\bDiagram[A-Z][A-Za-z0-9_]*\b/g) ?? [])].sort()
+    : [];
+  return [
+    componentTypes.length
+      ? `import type { ${componentTypes.join(', ')} } from '@warlockcode/warui';`
+      : '',
+    diagramTypes.length
+      ? `import type { ${diagramTypes.join(', ')} } from '@warlockcode/warui-core';`
+      : '',
+  ].filter(Boolean).join('\n');
 }
 
 interface Field {
@@ -65,7 +74,7 @@ interface Declaration {
 }
 
 export interface Manifest {
-  modules: { declarations?: Declaration[] }[];
+  modules: { path?: string; declarations?: Declaration[] }[];
 }
 
 function upperCamel(name: string): string {
@@ -123,6 +132,11 @@ export function readElements(manifest: Manifest): ElementModel[] {
         {
           name: upperCamel(tag),
           tag,
+          ...(module.path?.startsWith('src/components/')
+            ? {
+                registration: `@warlockcode/warui/${module.path.slice(4).replace(/\.ts$/, '')}`,
+              }
+            : {}),
           ...(tag === 'war-empty-state'
             ? {
                 nativeModule:

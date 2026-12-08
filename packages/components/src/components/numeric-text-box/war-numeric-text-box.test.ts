@@ -134,3 +134,24 @@ it('NUME-A08-F02 styles only through theme tokens', () => {
   expect(css).toContain('var(--war-color-surface');
   expect(css).toContain('var(--war-color-border');
 });
+
+it('takes part in native forms by name', async () => {
+  const proto = HTMLElement.prototype;
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- restored below
+  const original = proto.attachInternals;
+  const setFormValue = vi.fn();
+  proto.attachInternals = () => ({ setFormValue }) as never;
+  try {
+    const { field, type, press } = await mount({ name: 'qty', value: 4 });
+    expect(field.getAttribute('name')).toBe('qty');
+    expect(setFormValue).toHaveBeenLastCalledWith('4');
+    type('7');
+    press('Enter');
+    expect(setFormValue).toHaveBeenLastCalledWith('7');
+    field.formResetCallback();
+    await field.updateComplete;
+    expect(setFormValue).toHaveBeenLastCalledWith('4');
+  } finally {
+    proto.attachInternals = original;
+  }
+});
