@@ -4,6 +4,7 @@ export {
   type WarModalOpenChangeDetail,
   type WarModalReason,
   type WarModalButton,
+  type WarModalMedia,
 } from './war-modal.js';
 export {
   modalFormat,
@@ -17,3 +18,22 @@ export {
   type ModalMessages,
   type ModalTextOptions,
 } from './modal-i18n.js';
+export {
+  modalAlert,
+  modalConfirm,
+  modalConsent,
+  modalPick,
+  modalPrompt,
+  modalTour,
+  openModal,
+  openModalByName,
+  queueModal,
+  registerModal,
+  type ModalAskOptions,
+  type ModalConsentGroup,
+  type ModalOpenOptions,
+  type ModalOutcome,
+  type ModalPickOptions,
+  type ModalPromptOptions,
+  type ModalTourStep,
+} from './modal-flows.js';

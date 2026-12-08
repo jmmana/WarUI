@@ -41,6 +41,9 @@ const en: ModalMessages = {
   closed: '{name} closed',
   keys: 'Escape closes. Tab and Shift+Tab move between controls.',
   attention: 'This dialog needs your answer.',
+  discard: 'Discard unsaved changes?',
+  keep: 'Keep editing',
+  discardConfirm: 'Discard',
 };
 
 const es: ModalMessages = {
@@ -71,6 +74,9 @@ const es: ModalMessages = {
   step: 'Paso {step} de {total}',
   opened: '{name} abierto',
   closed: '{name} cerrado',
+  discard: '¿Descartar los cambios sin guardar?',
+  keep: 'Seguir editando',
+  discardConfirm: 'Descartar',
 };
 
 const registry = new Map<string, ModalMessages>([

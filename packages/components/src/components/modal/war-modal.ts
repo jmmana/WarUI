@@ -19,6 +19,13 @@ export type WarModalReason =
   | 'back'
   | 'swipe';
 
+export interface WarModalMedia {
+  src: string;
+  alt: string;
+  caption?: string;
+  type?: 'image' | 'video';
+}
+
 export interface WarModalButton {
   value: string;
   label: string;
@@ -85,11 +92,23 @@ const focusable =
  * @csspart button - Built-in footer button.
  * @csspart tooltip - Button tooltip.
  * @csspart spotlight - Highlight cut-out.
+ * @csspart steps - Wizard progress.
+ * @csspart media - Media viewer.
+ * @csspart frame - External content frame.
+ * @csspart failure - Error state.
+ * @csspart discard - Unsaved changes question.
+ * @csspart confirm-text - Type-to-confirm field.
+ * @csspart remember - Do-not-show-again option.
  * @csspart move - Keyboard move handle.
  * @csspart resize - Resize handle.
  * @csspart minimize - Minimise button.
  * @csspart maximize - Maximise button.
  * @fires {CustomEvent<WarModalOpenChangeDetail>} war-open-change - The user or the API asked to change the open state.
+ * @fires {CustomEvent<object>} war-before-open - Cancelable; fired by `show()`.
+ * @fires {CustomEvent<object>} war-after-open - The dialog is shown.
+ * @fires {CustomEvent<object>} war-after-close - The dialog is hidden.
+ * @fires {CustomEvent<{error: unknown}>} war-error - A loader or confirm handler failed.
+ * @fires {CustomEvent<{data: unknown}>} war-message - A trusted message from the frame.
  * @fires {CustomEvent<{value: string}>} war-action - Cancelable; a built-in button or shortcut ran.
  * @fires {CustomEvent<{message: string}>} war-diagnostic - A configuration problem was found.
  * @fires {CustomEvent<WarModalOpenChangeDetail>} war-close-request - Cancelable; fired before a dismissal.
@@ -171,6 +190,29 @@ export class WarModal extends WarElement {
     description: { type: String },
     textAlternative: { type: String, attribute: 'text-alternative' },
     motion: { type: String },
+    mode: { type: String },
+    layout: { type: String },
+    dangerLevel: { type: String, attribute: 'danger-level' },
+    confirmText: { type: String, attribute: 'confirm-text' },
+    dirty: { type: Boolean },
+    guard: { attribute: false },
+    steps: { attribute: false },
+    step: { type: Number },
+    media: { attribute: false },
+    mediaIndex: { type: Number, attribute: 'media-index' },
+    template: { attribute: false },
+    data: { attribute: false },
+    loader: { attribute: false },
+    keepAlive: { type: Boolean, attribute: 'keep-alive' },
+    onConfirm: { attribute: false },
+    resetOnClose: { type: Boolean, attribute: 'reset-on-close' },
+    frameSrc: { type: String, attribute: 'frame-src' },
+    frameSandbox: { type: String, attribute: 'frame-sandbox' },
+    frameOrigin: { type: String, attribute: 'frame-origin' },
+    printLayout: { type: String, attribute: 'print-layout' },
+    dontShowAgain: { type: Boolean, attribute: 'dont-show-again' },
+    dismissDays: { type: Number, attribute: 'dismiss-days' },
+    storage: { attribute: false },
   };
 
   /** Whether the dialog is shown. */
@@ -319,6 +361,53 @@ export class WarModal extends WarElement {
   declare textAlternative: string;
   /** Animation preference; `auto` follows the system. */
   declare motion: 'auto' | 'reduce' | 'full';
+  /** `toast` and `banner` are non-blocking, stacked notices. */
+  declare mode: 'dialog' | 'toast' | 'banner';
+  /** `consent` is a bottom-docked layout for grouped choices. */
+  declare layout: 'default' | 'consent';
+  /** Safeguard of destructive buttons: `type` requires typing `confirmText`. */
+  declare dangerLevel: 'none' | 'type';
+  /** Text the user must type when `dangerLevel` is `type`. */
+  declare confirmText: string;
+  /** There are unsaved changes; dismissals ask first. */
+  declare dirty: boolean;
+  /** Custom dismissal check; resolving `false` keeps the dialog open. */
+  declare guard:
+    ((reason: WarModalReason) => boolean | Promise<boolean>) | null;
+  /** Wizard step labels; content goes in slots `step-0`, `step-1`, … */
+  declare steps: string[];
+  /** Current wizard step. */
+  declare step: number;
+  /** Images or videos shown as a viewer. */
+  declare media: WarModalMedia[];
+  /** Current media item. */
+  declare mediaIndex: number;
+  /** Renders body content from `data`. */
+  declare template: ((data: unknown) => unknown) | null;
+  /** Data passed to `template`. */
+  declare data: unknown;
+  /** Loads body content when first opened. */
+  declare loader: (() => Promise<unknown>) | null;
+  /** Keep loaded content after closing. */
+  declare keepAlive: boolean;
+  /** Runs before an action closes; may be async. `false` keeps it open. */
+  declare onConfirm: ((value: string, modal: WarModal) => unknown) | null;
+  /** Reset slotted forms on close. */
+  declare resetOnClose: boolean;
+  /** Address of sandboxed external content. */
+  declare frameSrc: string;
+  /** Sandbox flags of the frame. */
+  declare frameSandbox: string;
+  /** Only messages from this origin are accepted. */
+  declare frameOrigin: string;
+  /** What `print()` includes. */
+  declare printLayout: 'content' | 'full';
+  /** Offer a "do not show again" checkbox (needs `persistKey`). */
+  declare dontShowAgain: boolean;
+  /** Days a saved dismissal lasts; 0 means forever. */
+  declare dismissDays: number;
+  /** Replacement for `localStorage`. */
+  declare storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null;
 
   private readonly restorer = new FocusRestoreController(this);
   private readonly trap = new FocusTrapController(this, () => this.stops());
@@ -334,6 +423,17 @@ export class WarModal extends WarElement {
   private box?: { width: number; height: number };
   private narrow = false;
   private readonly handled = new WeakSet<Event>();
+  private discarding = false;
+  private typed = '';
+  private zoom = 1;
+  private loaded: { value: unknown } | undefined;
+  private failure: unknown;
+  private framed = false;
+  private never = false;
+  private stats: { opens: number; closes: Record<string, number> } = {
+    opens: 0,
+    closes: {},
+  };
   private errors: { field: HTMLElement; message: string }[] = [];
   private cue = false;
   private tip = '';
@@ -427,6 +527,29 @@ export class WarModal extends WarElement {
     this.description = '';
     this.textAlternative = '';
     this.motion = 'auto';
+    this.mode = 'dialog';
+    this.layout = 'default';
+    this.dangerLevel = 'none';
+    this.confirmText = '';
+    this.dirty = false;
+    this.guard = null;
+    this.steps = [];
+    this.step = 0;
+    this.media = [];
+    this.mediaIndex = 0;
+    this.template = null;
+    this.data = undefined;
+    this.loader = null;
+    this.keepAlive = false;
+    this.onConfirm = null;
+    this.resetOnClose = false;
+    this.frameSrc = '';
+    this.frameSandbox = 'allow-scripts allow-forms';
+    this.frameOrigin = '';
+    this.printLayout = 'full';
+    this.dontShowAgain = false;
+    this.dismissDays = 0;
+    this.storage = null;
     this.addEventListener('invalid', this.onInvalid, true);
     this.addEventListener('submit', this.onSubmit);
     this.addEventListener('click', this.onAction);
@@ -434,7 +557,8 @@ export class WarModal extends WarElement {
 
   /** Opens the dialog. */
   show(): void {
-    if (this.open) return;
+    if (this.open || this.suppressed()) return;
+    if (!this.emit('before-open', {}, { cancelable: true })) return;
     this.open = true;
     this.announce(true, 'api', '');
   }
@@ -482,7 +606,8 @@ export class WarModal extends WarElement {
     if (!this.persistKey) return null;
     const key = `war-modal:${this.persistKey}:${name}`;
     try {
-      const storage = this.ownerDocument.defaultView?.localStorage;
+      const storage =
+        this.storage ?? this.ownerDocument.defaultView?.localStorage;
       if (value === undefined) return storage?.getItem(key) ?? null;
       if (value === null) storage?.removeItem(key);
       else storage?.setItem(key, value);
@@ -503,12 +628,20 @@ export class WarModal extends WarElement {
       returnValue,
     });
     const name = this.heading || this.label;
+    if (open) this.stats.opens++;
+    else this.stats.closes[reason] = (this.stats.closes[reason] ?? 0) + 1;
     const change = this.text(open ? 'opened' : 'closed', { name });
     this.note(change);
     this.say(change);
     if (!open) {
       this.cue = false;
       this.errors = [];
+      this.discarding = false;
+      this.typed = '';
+      this.failure = undefined;
+      if (this.never) this.remember();
+      if (this.resetOnClose)
+        for (const form of this.querySelectorAll('form')) form.reset();
       this.settle(reason, returnValue);
     }
   }
@@ -523,10 +656,29 @@ export class WarModal extends WarElement {
 
   private dismiss(reason: WarModalReason, returnValue = ''): void {
     if (!this.open || this.busy) return;
+    const keeping = reason !== 'action' && reason !== 'submit';
+    if (this.guard && keeping) {
+      void this.confirmDismiss(reason, returnValue);
+      return;
+    }
+    if (this.dirty && keeping && !this.discarding) {
+      this.discarding = true;
+      this.requestUpdate();
+      return;
+    }
+    this.finishDismiss(reason, returnValue);
+  }
+
+  private finishDismiss(reason: WarModalReason, returnValue: string): void {
+    if (!this.open) return;
     const detail = { open: false, reason, returnValue };
     if (!this.emit('close-request', detail, { cancelable: true })) return;
     if (!this.controlled) this.open = false;
     this.announce(false, reason, returnValue);
+  }
+
+  private get passive(): boolean {
+    return this.nonModal || this.mode !== 'dialog';
   }
 
   private get dialog(): HTMLDialogElement | null {
@@ -555,6 +707,7 @@ export class WarModal extends WarElement {
   override connectedCallback(): void {
     super.connectedCallback();
     const view = this.ownerDocument.defaultView;
+    view?.addEventListener('message', this.onMessage);
     view?.addEventListener('popstate', this.onHistory);
     view?.addEventListener('hashchange', this.onHistory);
     view?.addEventListener('resize', this.onViewport);
@@ -565,6 +718,7 @@ export class WarModal extends WarElement {
 
   override disconnectedCallback(): void {
     const view = this.ownerDocument.defaultView;
+    view?.removeEventListener('message', this.onMessage);
     view?.removeEventListener('popstate', this.onHistory);
     view?.removeEventListener('hashchange', this.onHistory);
     view?.removeEventListener('resize', this.onViewport);
@@ -581,7 +735,7 @@ export class WarModal extends WarElement {
     if (this.theme === 'light' || this.theme === 'dark')
       this.setAttribute('data-war-theme', this.theme);
     else this.removeAttribute('data-war-theme');
-    if (this.unlock && this.shownModal === this.nonModal) this.hideDialog();
+    if (this.unlock && this.shownModal === this.passive) this.hideDialog();
     if (this.open && !this.unlock) this.showDialog();
     else if (!this.open) {
       if (this.unlock) this.hideDialog();
@@ -616,10 +770,11 @@ export class WarModal extends WarElement {
       return;
     }
     openModals.push(this);
+    this.dataset.depth = String(openModals.length);
     this.restorer.capture();
     if (!this.heading && !this.label)
       this.emit('diagnostic', { message: 'The modal has no accessible name' });
-    this.shownModal = !this.nonModal;
+    this.shownModal = !this.passive;
     if (this.shownModal && typeof dialog.showModal === 'function')
       dialog.showModal();
     else if (!this.shownModal && typeof dialog.show === 'function')
@@ -635,6 +790,20 @@ export class WarModal extends WarElement {
     this.applyOrigin(dialog);
     this.enterRoute();
     this.startTimer();
+    if (this.mode !== 'dialog') {
+      const above = openModals.filter(
+        (other) => other !== this && other.mode === this.mode,
+      );
+      const used = above.reduce(
+        (sum, other) => sum + (other.dialog?.offsetHeight || 80) + 8,
+        0,
+      );
+      dialog.style.setProperty('--_stack', `${used}px`);
+    }
+    void this.load();
+    this.emit('after-open', {});
+    // Notices never steal focus.
+    if (this.mode !== 'dialog') return;
     const stops = this.stops();
     const target =
       (this.initialFocus
@@ -646,7 +815,6 @@ export class WarModal extends WarElement {
       dialog;
     target.focus();
     if (this.shownModal && !this.noTrap) this.trap.activate();
-    this.dataset.depth = String(openModals.indexOf(this) + 1);
   }
 
   private lockPage(): () => void {
@@ -678,6 +846,7 @@ export class WarModal extends WarElement {
     if (!this.unlock) return;
     const index = openModals.indexOf(this);
     if (index >= 0) openModals.splice(index, 1);
+    if (!this.keepAlive) this.loaded = undefined;
     delete this.dataset.depth;
     this.trap.deactivate();
     this.unlock();
@@ -696,8 +865,9 @@ export class WarModal extends WarElement {
         ? (this.ownerDocument.querySelector<HTMLElement>(this.returnTo) ??
             undefined)
         : undefined,
-      { restoreFocus: !this.noRestoreFocus },
+      { restoreFocus: !this.noRestoreFocus && this.mode === 'dialog' },
     );
+    this.emit('after-close', {});
   }
 
   /** Fallback for engines without `showModal`: make siblings inert. */
@@ -872,15 +1042,210 @@ export class WarModal extends WarElement {
     this.changes = [...this.changes.slice(-19), change];
   }
 
+  /** True while a saved "do not show again" is still valid. */
+  suppressed(): boolean {
+    const until = this.store('dismissed');
+    return until !== null && (until === '0' || Number(until) > Date.now());
+  }
+
+  /** Saves the dismissal so `show()` does nothing until it expires. */
+  remember(): void {
+    this.store(
+      'dismissed',
+      this.dismissDays > 0
+        ? String(Date.now() + this.dismissDays * 86400000)
+        : '0',
+    );
+  }
+
+  /** Clears a saved dismissal. */
+  forget(): void {
+    this.store('dismissed', null);
+    this.never = false;
+  }
+
+  /** Local counters of opens and closes by reason. Nothing is sent anywhere. */
+  getStats(): { opens: number; closes: Record<string, number> } {
+    return { opens: this.stats.opens, closes: { ...this.stats.closes } };
+  }
+
+  /** Clears the counters. */
+  resetStats(): void {
+    this.stats = { opens: 0, closes: {} };
+  }
+
+  /** Snapshot of the visible state, for tests and debugging. */
+  getState() {
+    return {
+      open: this.open,
+      busy: this.busy,
+      loading: this.loading,
+      dirty: this.dirty,
+      view: this.view,
+      step: this.step,
+      mediaIndex: this.mediaIndex,
+      depth: Number(this.dataset.depth ?? 0),
+      errors: this.errors.map((error) => error.message),
+      failed: this.failure !== undefined,
+    };
+  }
+
+  /** Validates the current wizard step and advances; false when blocked. */
+  next(): boolean {
+    const fields = this.querySelectorAll<HTMLInputElement>(
+      `:scope > [slot="step-${this.step}"] :is(input, select, textarea)`,
+    );
+    for (const field of fields) if (!field.reportValidity()) return false;
+    if (this.step >= this.steps.length - 1) {
+      this.activate('finish');
+      return true;
+    }
+    this.step++;
+    this.errors = [];
+    this.say(
+      this.text('step', { step: this.step + 1, total: this.steps.length }),
+    );
+    return true;
+  }
+
+  /** Goes to the previous wizard step. */
+  back(): void {
+    if (this.step > 0) this.step--;
+  }
+
+  /** Shows another media item, wrapping around. */
+  showMedia(index: number): void {
+    const total = this.media.length;
+    if (!total) return;
+    this.mediaIndex = (index + total) % total;
+    this.zoom = 1;
+    this.requestUpdate();
+  }
+
+  private zoomBy(delta: number): void {
+    this.zoom = Math.min(4, Math.max(0.5, this.zoom + delta));
+    this.requestUpdate();
+  }
+
+  /** Builds the printable copy: content without any controls. */
+  printableContent(): HTMLElement {
+    const doc = this.ownerDocument;
+    const root = doc.createElement('article');
+    if (this.printLayout === 'full') {
+      const title = doc.createElement('h1');
+      title.textContent = this.heading;
+      const subtitle = doc.createElement('p');
+      subtitle.textContent = this.subtitle;
+      root.append(title, subtitle);
+    }
+    for (const node of this.childNodes) {
+      if (node instanceof Element && node.slot === 'footer') continue;
+      root.append(node.cloneNode(true));
+    }
+    for (const control of root.querySelectorAll('button')) control.remove();
+    return root;
+  }
+
+  /** Prints the dialog content in an isolated frame. */
+  print(): void {
+    const doc = this.ownerDocument;
+    const frame = doc.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;width:0;height:0;border:0';
+    doc.body.append(frame);
+    const view = frame.contentWindow;
+    if (view) {
+      view.document.body.append(
+        view.document.importNode(this.printableContent(), true),
+      );
+      view.print();
+    }
+    frame.remove();
+  }
+
+  /** Runs the `loader` again after a failure. */
+  async retry(): Promise<void> {
+    this.failure = undefined;
+    this.loaded = undefined;
+    await this.load();
+  }
+
+  private fail(error: unknown): void {
+    this.failure = error;
+    this.emit('error', { error });
+    this.requestUpdate();
+  }
+
+  private async load(): Promise<void> {
+    if (!this.loader || this.loaded) return;
+    const slot = { value: undefined as unknown };
+    this.loaded = slot;
+    this.loading = true;
+    try {
+      slot.value = await this.loader();
+    } catch (error) {
+      this.loaded = undefined;
+      this.fail(error);
+    } finally {
+      this.loading = false;
+      this.requestUpdate();
+    }
+  }
+
+  private readonly onMessage = (event: MessageEvent): void => {
+    const frame = this.renderRoot.querySelector('iframe');
+    if (!frame || event.source !== frame.contentWindow) return;
+    if (!this.frameOrigin || event.origin !== this.frameOrigin) return;
+    this.emit('message', { data: event.data as unknown });
+    const data = event.data as { type?: string; value?: unknown } | null;
+    if (data?.type === 'war-modal-close')
+      this.dismiss('action', typeof data.value === 'string' ? data.value : '');
+  };
+
+  private async confirmDismiss(
+    reason: WarModalReason,
+    returnValue: string,
+  ): Promise<void> {
+    if (await this.guard!(reason)) this.finishDismiss(reason, returnValue);
+  }
+
   /** Runs the action of a button value, as a click would. */
   activate(value: string): void {
     if (this.busy || this.loading) return;
     const button = this.buttons.find((item) => item.value === value);
     if (button?.disabled) return;
+    if (button?.variant === 'danger' && !this.confirmed()) return;
     const detail = { value };
     if (!this.emit('action', detail, { cancelable: true })) return;
     if (button?.keepOpen) return;
-    this.dismiss('action', value);
+    if (!this.onConfirm || value === 'cancel') {
+      this.dismiss('action', value);
+      return;
+    }
+    void this.runConfirm(value);
+  }
+
+  private async runConfirm(value: string): Promise<void> {
+    this.failure = undefined;
+    this.busy = true;
+    let keep = false;
+    try {
+      const outcome = this.onConfirm!(value, this);
+      keep =
+        (outcome instanceof Promise
+          ? ((await outcome) as unknown)
+          : outcome) === false;
+    } catch (error) {
+      this.fail(error);
+      keep = true;
+    }
+    this.busy = false;
+    // The work is done, so unsaved-change guards no longer apply.
+    if (!keep) this.finishDismiss('action', value);
+  }
+
+  private confirmed(): boolean {
+    return this.dangerLevel !== 'type' || this.typed === this.confirmText;
   }
 
   /** Moves the dialog by a number of pixels, kept within the viewport. */
@@ -972,6 +1337,15 @@ export class WarModal extends WarElement {
       return;
     }
     if (this.runShortcut(event) || this.rove(event)) return;
+    if (
+      this.media.length &&
+      (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+    ) {
+      const forward =
+        (event.key === 'ArrowRight') !== (this.direction === 'rtl');
+      this.showMedia(this.mediaIndex + (forward ? 1 : -1));
+      return;
+    }
     const origin = event.composedPath()[0] as HTMLElement;
     if (
       event.key === 'Enter' &&
@@ -1223,7 +1597,28 @@ export class WarModal extends WarElement {
             </div>`
           : nothing
       }
+      ${
+        this.failure !== undefined
+          ? html`<div class="failure" part="failure" role="alert">
+              ${
+                this.failure instanceof Error
+                  ? this.failure.message
+                  : this.text('failed')
+              }
+              ${
+                this.loader
+                  ? html`<button type="button" @click=${() => this.retry()}>
+                      ${this.text('retry')}
+                    </button>`
+                  : nothing
+              }
+            </div>`
+          : nothing
+      }
+      ${this.renderSteps()} ${this.renderMedia()}
       <slot></slot>
+      ${this.template ? this.template(this.data) : nothing}
+      ${this.loaded?.value ?? nothing} ${this.renderFrame()}
       ${
         this.textAlternative
           ? html`<p part="alternative">${this.textAlternative}</p>`
@@ -1232,15 +1627,155 @@ export class WarModal extends WarElement {
       ${this.showKeys ? html`<p part="keys">${this.text('keys')}</p>` : nothing}`;
   }
 
+  private renderFrame() {
+    if (!this.frameSrc || !this.open) return nothing;
+    return html`${
+        this.framed
+          ? nothing
+          : html`<p role="status">${this.text('loading')}</p>`
+      }<iframe
+        part="frame"
+        title=${this.heading || this.label}
+        sandbox=${this.frameSandbox}
+        src=${this.frameSrc}
+        @load=${() => {
+          this.framed = true;
+          this.requestUpdate();
+        }}
+      ></iframe>`;
+  }
+
+  private renderSteps() {
+    if (!this.steps.length) return nothing;
+    return html`<ol part="steps">
+        ${this.steps.map(
+          (label, index) =>
+            html`<li aria-current=${index === this.step ? 'step' : nothing}>
+              ${label}
+            </li>`,
+        )}
+      </ol>
+      <slot name="step-${this.step}"></slot>`;
+  }
+
+  private renderMedia() {
+    const item = this.media[this.mediaIndex];
+    if (!item) return nothing;
+    const control = (key: string, glyph: string, action: () => void) =>
+      html`<button type="button" aria-label=${this.text(key)} @click=${action}>
+        ${glyph}
+      </button>`;
+    return html`<figure class="media" part="media" style="--_zoom:${this.zoom}">
+      ${
+        item.type === 'video'
+          ? html`<video
+              src=${item.src}
+              controls
+              aria-label=${item.alt}
+            ></video>`
+          : html`<img src=${item.src} alt=${item.alt} />`
+      }
+      <figcaption>
+        ${item.caption ?? item.alt}
+        (${this.mediaIndex + 1}/${this.media.length})
+      </figcaption>
+      ${control('previous', '‹', () => this.showMedia(this.mediaIndex - 1))}
+      ${control('next', '›', () => this.showMedia(this.mediaIndex + 1))}
+      ${control('zoomOut', '−', () => this.zoomBy(-0.5))}
+      ${control('zoomIn', '+', () => this.zoomBy(0.5))}
+    </figure>`;
+  }
+
+  private renderGuards() {
+    return html`${
+      this.discarding
+        ? html`<span part="discard" role="alert">
+            ${this.text('discard')}
+            <button
+              type="button"
+              @click=${() => {
+                this.discarding = false;
+                this.requestUpdate();
+              }}
+            >
+              ${this.text('keep')}
+            </button>
+            <button
+              type="button"
+              data-variant="danger"
+              @click=${() => this.finishDismiss('close-button', '')}
+            >
+              ${this.text('discardConfirm')}
+            </button>
+          </span>`
+        : nothing
+    }
+    ${
+      this.dangerLevel === 'type'
+        ? html`<label part="confirm-text"
+            >${this.text('typeToConfirm', { text: this.confirmText })}
+            <input
+              autocomplete="off"
+              .value=${this.typed}
+              @input=${(event: Event) => {
+                this.typed = (event.target as HTMLInputElement).value;
+                this.requestUpdate();
+              }}
+          /></label>`
+        : nothing
+    }
+    ${
+      this.dontShowAgain
+        ? html`<label part="remember"
+            ><input
+              type="checkbox"
+              .checked=${this.never}
+              @change=${(event: Event) => {
+                this.never = (event.target as HTMLInputElement).checked;
+              }}
+            />
+            ${this.text('dontShow')}</label
+          >`
+        : nothing
+    }
+    ${
+      this.steps.length
+        ? html`<button
+              type="button"
+              ?disabled=${this.step === 0}
+              @click=${() => this.back()}
+            >
+              ${this.text('back')}
+            </button>
+            <button
+              type="button"
+              data-variant="primary"
+              data-step-next
+              ?disabled=${this.busy}
+              @click=${() => this.next()}
+            >
+              ${this.text(
+                this.step >= this.steps.length - 1 ? 'finish' : 'next',
+              )}
+            </button>`
+        : nothing
+    }`;
+  }
+
   private renderFooter() {
     const filled =
       this.buttons.length ||
+      this.steps.length ||
+      this.discarding ||
+      this.dontShowAgain ||
+      this.dangerLevel === 'type' ||
       this.querySelector(':scope > [slot="footer"]') !== null;
     return html`<footer
       part="footer"
       data-layout=${this.footerLayout}
       ?hidden=${!filled}
     >
+      ${this.renderGuards()}
       <slot name="footer" @slotchange=${() => this.requestUpdate()}></slot>
       ${this.buttons.map(
         (button, index) =>
@@ -1250,7 +1785,12 @@ export class WarModal extends WarElement {
             data-value=${button.value}
             data-variant=${button.variant ?? 'secondary'}
             ?data-default=${button.value === this.defaultAction}
-            ?disabled=${button.disabled || this.busy || this.loading}
+            ?disabled=${
+              button.disabled ||
+              this.busy ||
+              this.loading ||
+              (button.variant === 'danger' && !this.confirmed())
+            }
             aria-posinset=${index + 1}
             aria-setsize=${this.buttons.length}
             aria-describedby=${button.hint ? `tip-${index}` : nothing}
@@ -1353,7 +1893,9 @@ export class WarModal extends WarElement {
       tabindex="-1"
       style=${this.surfaceStyle()}
       data-size=${this.size}
-      data-modal=${String(!this.nonModal)}
+      data-modal=${String(!this.passive)}
+      data-mode=${this.mode}
+      data-layout-kind=${this.layout}
       data-backdrop=${this.backdropVariant}
       data-placement=${this.placement}
       data-variant=${this.variant}
@@ -1374,7 +1916,7 @@ export class WarModal extends WarElement {
       data-elevation=${this.elevation}
       ?data-dividers=${this.dividers}
       data-scroll-sticky=${String(!this.noSticky)}
-      aria-modal=${String(!this.nonModal)}
+      aria-modal=${String(!this.passive)}
       aria-busy=${this.busy ? 'true' : nothing}
       aria-labelledby=${this.heading ? 'title' : nothing}
       aria-label=${!this.heading && this.label ? this.label : nothing}
