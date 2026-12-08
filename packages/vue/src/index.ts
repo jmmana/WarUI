@@ -21,3 +21,5 @@ export {
 } from './war-ui-config.js';
 export { WarFileUploader } from './generated/WarFileUploader.js';
 export { WarDrawer } from './generated/WarDrawer.js';
+export { WarWindow } from './generated/WarWindow.js';
+export { WarWindowTaskbar } from './generated/WarWindowTaskbar.js';
