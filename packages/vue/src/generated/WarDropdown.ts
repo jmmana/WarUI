@@ -74,6 +74,8 @@ type NativeElement = HTMLElement & {
   allowCreate?: boolean;
   createLabel?: string;
   emptyMessage?: string;
+  searchPlaceholder?: string;
+  submenuIcon?: string;
   sortItems?: boolean;
   comparer?: ((a: WarDropdownItem, b: WarDropdownItem) => number) | undefined;
   stickyHeadings?: boolean;
@@ -267,6 +269,8 @@ export const WarDropdown = defineComponent({
     allowCreate: { type: Boolean, default: undefined },
     createLabel: String,
     emptyMessage: String,
+    searchPlaceholder: String,
+    submenuIcon: String,
     sortItems: { type: Boolean, default: undefined },
     comparer: {
       type: null as unknown as PropType<
@@ -557,6 +561,10 @@ export const WarDropdown = defineComponent({
           node.createLabel = props.createLabel;
         if (props.emptyMessage !== undefined)
           node.emptyMessage = props.emptyMessage;
+        if (props.searchPlaceholder !== undefined)
+          node.searchPlaceholder = props.searchPlaceholder;
+        if (props.submenuIcon !== undefined)
+          node.submenuIcon = props.submenuIcon;
         if (props.sortItems !== undefined) node.sortItems = props.sortItems;
         if (props.comparer !== undefined) node.comparer = props.comparer;
         if (props.stickyHeadings !== undefined)

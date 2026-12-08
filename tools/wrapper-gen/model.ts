@@ -22,10 +22,12 @@ const openModel: TwoWayModel = { property: 'open', event: 'war-open-change' };
 
 export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-alert-dialog': openModel,
+  'war-context-menu': openModel,
   'war-drawer': openModel,
   'war-dropdown': openModel,
   'war-modal': openModel,
   'war-popover': openModel,
+  'war-window': openModel,
   'war-tabs': { property: 'value', event: 'war-value-change' },
 };
 
@@ -44,6 +46,7 @@ export interface ElementModel {
 }
 
 const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
+  WarMaskedInput: ['WarTextBox'],
   WarDropdown: ['WarPopover'],
   WarContextMenu: ['WarDropdown', 'WarPopover'],
 };
