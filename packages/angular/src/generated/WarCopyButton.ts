@@ -539,63 +539,59 @@ export class WarCopyButton {
     ((feature: string) => Promise<unknown>) | undefined
   >();
   readonly isolate = input<boolean>();
-  readonly copyBefore =
-    output<
-      CustomEvent<{
-        value: string;
-        text: string;
-        html?: string;
-        format: string;
-        source: string;
-        language: string;
-      }>
-    >();
-  readonly copy =
-    output<
-      CustomEvent<{
-        text?: string;
-        value?: string;
-        html?: string;
-        format: string;
-        source: string;
-        language: string;
-        masked?: boolean;
-        itemId?: string;
-        itemIndex?: number;
-      }>
-    >();
-  readonly copySuccess =
-    output<
-      CustomEvent<{
-        text: string;
-        value: string;
-        html?: string;
-        format: string;
-        source: string;
-        language: string;
-        masked?: boolean;
-        itemId?: string;
-        itemIndex?: number;
-        method: 'clipboard' | 'legacy';
-        fallback: boolean;
-        degraded: boolean;
-        result: 'success';
-        timestamp: number;
-      }>
-    >();
-  readonly copyError =
-    output<
-      CustomEvent<{
-        reason: string;
-        error?: unknown;
-        manual?: boolean;
-        format?: string;
-        result?: string;
-        timestamp?: number;
-        itemId?: string;
-        itemIndex?: number;
-      }>
-    >();
+  readonly copyBefore = output<
+    CustomEvent<{
+      value: string;
+      text: string;
+      html?: string;
+      format: string;
+      source: string;
+      language: string;
+    }>
+  >();
+  readonly copy = output<
+    CustomEvent<{
+      text?: string;
+      value?: string;
+      html?: string;
+      format: string;
+      source: string;
+      language: string;
+      masked?: boolean;
+      itemId?: string;
+      itemIndex?: number;
+    }>
+  >();
+  readonly copySuccess = output<
+    CustomEvent<{
+      text: string;
+      value: string;
+      html?: string;
+      format: string;
+      source: string;
+      language: string;
+      masked?: boolean;
+      itemId?: string;
+      itemIndex?: number;
+      method: 'clipboard' | 'legacy';
+      fallback: boolean;
+      degraded: boolean;
+      result: 'success';
+      timestamp: number;
+    }>
+  >();
+  readonly copyError = output<
+    CustomEvent<{
+      reason: string;
+      error?: unknown;
+      manual?: boolean;
+      format?: string;
+      result?: string;
+      timestamp?: number;
+      itemId?: string;
+      itemIndex?: number;
+    }>
+  >();
   readonly copyStateChange =
     output<CustomEvent<{ state: 'idle' | 'success' | 'error' }>>();
   readonly copyEmptyChange = output<CustomEvent<{ empty: boolean }>>();
@@ -603,31 +599,29 @@ export class WarCopyButton {
     output<
       CustomEvent<{ cleared: boolean; reason?: string; error?: unknown }>
     >();
-  readonly copyInteraction =
-    output<
-      CustomEvent<{
-        action: string;
-        result?: string;
-        format: string;
-        method?: string;
-        source?: string;
-        reason?: string;
-        trigger: string;
-        sensitive: boolean;
-        length?: number;
-        itemId?: string;
-        sequence: number;
-        timestamp: number;
-      }>
-    >();
-  readonly copyButtonLocaleChange =
-    output<
-      CustomEvent<{
-        locale: string;
-        previous: string;
-        direction: 'ltr' | 'rtl';
-      }>
-    >();
+  readonly copyInteraction = output<
+    CustomEvent<{
+      action: string;
+      result?: string;
+      format: string;
+      method?: string;
+      source?: string;
+      reason?: string;
+      trigger: string;
+      sensitive: boolean;
+      length?: number;
+      itemId?: string;
+      sequence: number;
+      timestamp: number;
+    }>
+  >();
+  readonly copyButtonLocaleChange = output<
+    CustomEvent<{
+      locale: string;
+      previous: string;
+      direction: 'ltr' | 'rtl';
+    }>
+  >();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 

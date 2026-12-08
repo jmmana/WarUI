@@ -136,7 +136,7 @@ type NativeElement = HTMLElement & {
   usedBytes?: number;
   announce?: boolean;
   announceLevel?: 'all' | 'errors';
-  value?: string;
+  value?: string[];
 };
 
 export interface WarFileUploaderProps extends Omit<
@@ -367,7 +367,7 @@ export interface WarFileUploaderProps extends Omit<
   usedBytes?: number;
   announce?: boolean;
   announceLevel?: 'all' | 'errors';
-  value?: string;
+  value?: string[];
   onFilesAdd?: (event: CustomEvent<{ files: File[]; items: object[] }>) => void;
   onFilesReject?: (event: CustomEvent<{ rejected: object[] }>) => void;
   onFileRemove?: (event: CustomEvent<{ id: string }>) => void;

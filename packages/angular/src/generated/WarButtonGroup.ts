@@ -521,105 +521,95 @@ export class WarButtonGroup {
   readonly buttonFormatter = input<
     ((button: HTMLElement, text: string) => string) | undefined
   >();
-  readonly select =
-    output<
-      CustomEvent<{
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-        mode: string;
-      }>
-    >();
-  readonly blocked =
-    output<
-      CustomEvent<{
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-        reason: string;
-      }>
-    >();
-  readonly toggle =
-    output<
-      CustomEvent<{
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-        pressed: boolean;
-      }>
-    >();
-  readonly loadingChange =
-    output<
-      CustomEvent<{
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-        loading: boolean;
-      }>
-    >();
-  readonly actionSettled =
-    output<
-      CustomEvent<{
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-        status: string;
-        error?: unknown;
-      }>
-    >();
-  readonly repeat =
-    output<
-      CustomEvent<{
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-        count: number;
-      }>
-    >();
-  readonly confirm =
-    output<
-      CustomEvent<{
-        state: string;
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-      }>
-    >();
+  readonly select = output<
+    CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      mode: string;
+    }>
+  >();
+  readonly blocked = output<
+    CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      reason: string;
+    }>
+  >();
+  readonly toggle = output<
+    CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      pressed: boolean;
+    }>
+  >();
+  readonly loadingChange = output<
+    CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      loading: boolean;
+    }>
+  >();
+  readonly actionSettled = output<
+    CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      status: string;
+      error?: unknown;
+    }>
+  >();
+  readonly repeat = output<
+    CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      count: number;
+    }>
+  >();
+  readonly confirm = output<
+    CustomEvent<{
+      state: string;
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+    }>
+  >();
   readonly undo =
     output<
       CustomEvent<{ value: unknown; index: number; button: HTMLElement }>
     >();
-  readonly undoExpire =
-    output<
-      CustomEvent<{
-        value: unknown;
-        index: number;
-        button: HTMLElement;
-        reason: string;
-      }>
-    >();
-  readonly changeRequest =
-    output<
-      CustomEvent<{
-        value: unknown;
-        values: unknown[];
-        previous: unknown[];
-        source: string;
-        index: number;
-        indices: number[];
-      }>
-    >();
-  readonly change =
-    output<
-      CustomEvent<{
-        value: unknown;
-        values: unknown[];
-        previous: unknown[];
-        source: string;
-        index: number;
-        indices: number[];
-      }>
-    >();
+  readonly undoExpire = output<
+    CustomEvent<{
+      value: unknown;
+      index: number;
+      button: HTMLElement;
+      reason: string;
+    }>
+  >();
+  readonly changeRequest = output<
+    CustomEvent<{
+      value: unknown;
+      values: unknown[];
+      previous: unknown[];
+      source: string;
+      index: number;
+      indices: number[];
+    }>
+  >();
+  readonly change = output<
+    CustomEvent<{
+      value: unknown;
+      values: unknown[];
+      previous: unknown[];
+      source: string;
+      index: number;
+      indices: number[];
+    }>
+  >();
   readonly action =
     output<
       CustomEvent<{ value: unknown; index: number; button: HTMLElement }>
@@ -635,55 +625,51 @@ export class WarButtonGroup {
     output<
       CustomEvent<{ page: number; previousPage: number; totalPages: number }>
     >();
-  readonly buttonGroupRangeChange =
-    output<
-      CustomEvent<{
-        preset: string | null;
-        start: string | null;
-        end: string | null;
-        valid: boolean;
-        data: unknown;
-      }>
-    >();
+  readonly buttonGroupRangeChange = output<
+    CustomEvent<{
+      preset: string | null;
+      start: string | null;
+      end: string | null;
+      valid: boolean;
+      data: unknown;
+    }>
+  >();
   readonly buttonGroupSplitSelect =
     output<
       CustomEvent<{ value: unknown; label: string; remembered: boolean }>
     >();
   readonly buttonGroupRovingChange =
     output<CustomEvent<{ index: number; value: unknown; total: number }>>();
-  readonly buttonGroupShortcut =
-    output<
-      CustomEvent<{
-        key: string;
-        combo: string;
-        value: unknown;
-        index: number;
-        kind: string;
-      }>
-    >();
+  readonly buttonGroupShortcut = output<
+    CustomEvent<{
+      key: string;
+      combo: string;
+      value: unknown;
+      index: number;
+      kind: string;
+    }>
+  >();
   readonly buttonGroupPersist =
     output<CustomEvent<{ action: string; key: string; ok: boolean }>>();
-  readonly buttonGroupToolbarCollapse =
-    output<
-      CustomEvent<{
-        state: string;
-        collapsedGroups: string[];
-        availableWidth: number;
-      }>
-    >();
-  readonly buttonGroupInteraction =
-    output<
-      CustomEvent<{
-        kind: string;
-        value: string | number | boolean | null;
-        values: (string | number | boolean)[];
-        index: number;
-        pattern: string;
-        mode: string;
-        source: string;
-        timestamp: number;
-      }>
-    >();
+  readonly buttonGroupToolbarCollapse = output<
+    CustomEvent<{
+      state: string;
+      collapsedGroups: string[];
+      availableWidth: number;
+    }>
+  >();
+  readonly buttonGroupInteraction = output<
+    CustomEvent<{
+      kind: string;
+      value: string | number | boolean | null;
+      values: (string | number | boolean)[];
+      index: number;
+      pattern: string;
+      mode: string;
+      source: string;
+      timestamp: number;
+    }>
+  >();
   readonly buttonGroupAnnounce =
     output<CustomEvent<{ message: string; level: string }>>();
   readonly buttonGroupKey =
@@ -694,15 +680,14 @@ export class WarButtonGroup {
     output<CustomEvent<{ summary: string }>>();
   readonly localechange =
     output<CustomEvent<{ locale: string; direction: string }>>();
-  readonly buttonGroupError =
-    output<
-      CustomEvent<{
-        source: string;
-        message: string;
-        error: unknown;
-        recoverable: boolean;
-      }>
-    >();
+  readonly buttonGroupError = output<
+    CustomEvent<{
+      source: string;
+      message: string;
+      error: unknown;
+      recoverable: boolean;
+    }>
+  >();
   readonly buttonGroupDiagnostics =
     output<CustomEvent<{ localOnly: true; enabled: boolean }>>();
 

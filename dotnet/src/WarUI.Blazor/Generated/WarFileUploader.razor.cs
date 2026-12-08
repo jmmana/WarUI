@@ -118,7 +118,7 @@ public partial class WarFileUploader : IAsyncDisposable
     [Parameter] public double? UsedBytes { get; set; }
     [Parameter] public bool? Announce { get; set; }
     [Parameter] public string? AnnounceLevel { get; set; }
-    [Parameter] public string? Value { get; set; }
+    [Parameter] public JsonElement? Value { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFilesAdd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnFilesReject { get; set; }
     [Parameter] public EventCallback<WarFileUploaderFileRemoveDetail> OnFileRemove { get; set; }
