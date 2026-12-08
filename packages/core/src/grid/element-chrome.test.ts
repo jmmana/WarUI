@@ -150,7 +150,10 @@ describe('element limits', () => {
     const element = mount({
       validation: {
         validators: {
-          qty: [async (value) => (Number(value) > 9 ? 'Too many' : undefined)],
+          qty: [
+            (value) =>
+              Promise.resolve(Number(value) > 9 ? 'Too many' : undefined),
+          ],
         },
       },
     });
