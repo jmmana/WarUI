@@ -174,7 +174,7 @@ let ids = 0;
  *
  * @fires {CustomEvent<WarGaugeValueDetail>} war-input - The value moves during interaction.
  * @fires {CustomEvent<WarGaugeValueDetail>} war-change - An interaction committed a value.
- * @fires {CustomEvent<WarGaugeValueDetail>} war-value-change - The user changed the value.
+ * @fires {CustomEvent<number | null>} war-value-change - The user changed the value; the detail is the value.
  * @fires {CustomEvent<WarGaugeRangeDetail>} war-range-change - The value entered another range.
  * @fires {CustomEvent<WarGaugeThresholdDetail>} war-threshold-crossed - A threshold was crossed.
  * @fires {CustomEvent<WarGaugeValueDetail>} war-activate - A clickable gauge was activated.
@@ -1252,7 +1252,7 @@ export class WarGauge extends WarElement {
     this.value = next;
     if (changed) {
       this.emit<WarGaugeValueDetail>('input', { value: next });
-      this.emit<WarGaugeValueDetail>('value-change', { value: next });
+      this.emit<number>('value-change', next);
     }
     if (kind === 'change')
       this.emit<WarGaugeValueDetail>('change', { value: next });
@@ -1300,7 +1300,7 @@ export class WarGauge extends WarElement {
     this.value = start;
     this.dragStart = undefined;
     this.emit<WarGaugeValueDetail>('input', { value: start });
-    this.emit<WarGaugeValueDetail>('value-change', { value: start });
+    this.emit<number | null>('value-change', start);
   }
 
   private readonly onKeyDown = (event: KeyboardEvent) => {
@@ -1385,9 +1385,10 @@ export class WarGauge extends WarElement {
     const scale = options.scale ?? 2;
     canvas.width = image.width * scale;
     canvas.height = image.height * scale;
-    canvas
-      .getContext('2d')!
-      .drawImage(image, 0, 0, canvas.width, canvas.height);
+    const context = canvas.getContext('2d');
+    // Without a 2D context (headless DOM) the SVG is the only snapshot.
+    if (!context) return url;
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL(options.type ?? 'image/png');
   }
 
