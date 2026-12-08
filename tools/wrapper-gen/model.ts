@@ -31,6 +31,7 @@ export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-split-button': openModel,
   'war-window': openModel,
   'war-tabs': { property: 'value', event: 'war-value-change' },
+  'war-gauge': { property: 'value', event: 'war-value-change' },
   'war-timeline': { property: 'value', event: 'war-value-change' },
 };
 

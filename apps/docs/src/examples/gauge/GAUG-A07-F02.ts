@@ -1,0 +1,1 @@
+export { f02 as default } from '../../lib/gauge-a07.js';

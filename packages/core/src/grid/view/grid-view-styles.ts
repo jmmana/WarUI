@@ -111,6 +111,17 @@ export const gridViewCss = /* css */ `
 .wg-popup-editor label { display: inline-flex; gap: 6px; align-items: center; }
 .wg-popup-editor input[type='checkbox'], .wg-popup-editor input[type='radio'] { inline-size: auto; margin: 0; }
 .wg-popup-editor [role='alert'] { font-weight: 600; }
+.wg-btn { font: 600 12px/1.2 inherit; color: var(--wg-fg); background: var(--wg-bg); border: 1px solid var(--wg-strong-line); border-radius: 6px; padding: 4px 10px; min-block-size: 28px; cursor: pointer; }
+.wg-sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wg-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; border-block-end: 1px solid var(--wg-line); background: var(--wg-head-bg); color: var(--wg-fg); }
+.wg-toolbar input, .wg-toolbar select { font: inherit; color: var(--wg-fg); background: var(--wg-bg); border: 1px solid var(--wg-strong-line); border-radius: 6px; padding: 4px 8px; }
+.wg-status { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 6px 12px; border-block-start: 1px solid var(--wg-line); background: var(--wg-head-bg); color: var(--wg-fg); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.wg-issues { padding: 6px 12px; max-block-size: 160px; overflow: auto; border-block-start: 1px solid var(--wg-line); color: var(--wg-fg); font-size: 12.5px; }
+.wg-issues p { margin: 0 0 4px; font-weight: 600; }
+.wg-issues ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; justify-items: start; }
+.wg-cell.is-invalid { box-shadow: inset 0 0 0 2px var(--war-color-danger, Mark); text-decoration: underline wavy; }
+.wg-cell.is-warning { box-shadow: inset 0 0 0 1px var(--war-color-warning, CanvasText); text-decoration: underline dotted; }
+.wg-cell.is-pending { opacity: 0.6; }
 .wg-menu { position: absolute; inset-block-start: 40px; inset-inline-start: 12px; z-index: 5; display: grid; gap: 4px; padding: 8px; max-block-size: 260px; overflow: auto; min-inline-size: 200px; background: var(--wg-bg); border: 1px solid var(--wg-strong-line); border-radius: 10px; }
 .wg-cell.is-editable { background: color-mix(in srgb, var(--war-cell-editable-bg, var(--wg-accent)) 8%, transparent); }
 .wg-cell.is-readonly { background: color-mix(in srgb, var(--war-cell-readonly-bg, var(--wg-muted)) 14%, transparent); }

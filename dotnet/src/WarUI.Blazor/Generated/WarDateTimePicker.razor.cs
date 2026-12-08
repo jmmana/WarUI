@@ -192,6 +192,14 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? ShowRangeEnds { get; set; }
     [Parameter] public JsonElement? NoSameDay { get; set; }
     [Parameter] public JsonElement? RangeMonths { get; set; }
+    [Parameter] public JsonElement? NumberOfMonths { get; set; }
+    [Parameter] public string? PanelOrientation { get; set; }
+    [Parameter] public JsonElement? ResponsiveBreakpoint { get; set; }
+    [Parameter] public JsonElement? PanelGap { get; set; }
+    [Parameter] public JsonElement? NavigationStep { get; set; }
+    [Parameter] public JsonElement? PagedNavigation { get; set; }
+    [Parameter] public JsonElement? ShowFastJump { get; set; }
+    [Parameter] public JsonElement? FastJumpStep { get; set; }
     [Parameter] public JsonElement? MonthDropdown { get; set; }
     [Parameter] public JsonElement? YearDropdown { get; set; }
     [Parameter] public JsonElement? YearRange { get; set; }
@@ -410,6 +418,7 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["outside-ignore"] = OutsideIgnore,
         ["scroll-policy"] = ScrollPolicy,
         ["popup-animation"] = PopupAnimation,
+        ["panel-orientation"] = PanelOrientation,
         ["year-order"] = YearOrder,
         ["default-start-time"] = DefaultStartTime,
         ["default-end-time"] = DefaultEndTime,
@@ -637,6 +646,14 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["showRangeEnds"] = ShowRangeEnds,
             ["noSameDay"] = NoSameDay,
             ["rangeMonths"] = RangeMonths,
+            ["numberOfMonths"] = NumberOfMonths,
+            ["panelOrientation"] = PanelOrientation,
+            ["responsiveBreakpoint"] = ResponsiveBreakpoint,
+            ["panelGap"] = PanelGap,
+            ["navigationStep"] = NavigationStep,
+            ["pagedNavigation"] = PagedNavigation,
+            ["showFastJump"] = ShowFastJump,
+            ["fastJumpStep"] = FastJumpStep,
             ["monthDropdown"] = MonthDropdown,
             ["yearDropdown"] = YearDropdown,
             ["yearRange"] = YearRange,

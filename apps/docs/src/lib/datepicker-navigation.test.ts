@@ -151,3 +151,44 @@ test('DATE-A04-F12: relative range, then absolute and descending', async () => {
   expect(years()[0]).toBe(2024);
   expect(years().at(-1)).toBe(1950);
 });
+
+const titles = (p: Awaited<ReturnType<typeof open>>) =>
+  p.all('.month-title').map((t) => t.textContent!.trim());
+
+test('DATE-A04-F16: step and fast jump', async () => {
+  const p = await open('DATE-A04-F16');
+  await p.tap('[part=next-fast]');
+  expect(p.all(p.day('2025-03-15'))).toHaveLength(1);
+  await p.button('Step of 3 months');
+  await p.tap('[part=previous]');
+  expect(p.all(p.day('2024-12-15'))).toHaveLength(1);
+});
+
+test('DATE-A04-F17: panels move together', async () => {
+  const p = await open('DATE-A04-F17');
+  expect(titles(p)).toEqual(['March 2024', 'April 2024']);
+  await p.tap('[part=next]');
+  expect(titles(p)).toEqual(['April 2024', 'May 2024']);
+  await p.button('Three months');
+  expect(titles(p)).toHaveLength(3);
+});
+
+test('DATE-A04-F18: vertical on request', async () => {
+  const p = await open('DATE-A04-F18');
+  await p.button('Force vertical');
+  expect(p.$('.months').dataset.orientation).toBe('vertical');
+});
+
+test('DATE-A22-F05: one cell per date and paged arrows', async () => {
+  const p = await open('DATE-A22-F05');
+  expect(p.all(p.day('2024-04-01'))).toHaveLength(1);
+  await p.button('Paged navigation');
+  await p.tap('[part=next]');
+  expect(titles(p)).toEqual(['May 2024', 'June 2024']);
+});
+
+test('DATE-A14-F16: panels keep month order in RTL', async () => {
+  const p = await open('DATE-A14-F16');
+  expect(p.el.getAttribute('dir')).toBe('rtl');
+  expect(p.all('.month')).toHaveLength(2);
+});

@@ -1,4 +1,4 @@
-import { composeDemos } from '../../lib/datepicker-demos-compose.js';
+import { navigationDemos } from '../../lib/datepicker-demos-navigation.js';
 import { featureExample } from '../../lib/datetime-feature.js';
 
-export default featureExample('DATE-A22-F05', composeDemos['DATE-A22-F05']!);
+export default featureExample('DATE-A22-F05', navigationDemos['DATE-A22-F05']!);
