@@ -1184,7 +1184,7 @@ export class WarSidebar extends WarElement {
 
   override updated(changed: PropertyValues): void {
     this.toggleAttribute('data-peek', this.ui.peek);
-    this.dataset['state'] = [
+    const state = [
       this.rail ? 'collapsed' : 'expanded',
       this.open ? 'open' : '',
       this.loading ? 'loading' : '',
@@ -1193,6 +1193,8 @@ export class WarSidebar extends WarElement {
     ]
       .filter(Boolean)
       .join(' ');
+    // Writing an unchanged attribute still notifies the observer, so compare first.
+    if (this.dataset['state'] !== state) this.dataset['state'] = state;
     for (const text of this.renderRoot.querySelectorAll<HTMLElement>('.text'))
       text
         .closest('.item')

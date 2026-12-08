@@ -1,4 +1,10 @@
-import type { WarSidebar, WarSidebarItem } from '@warlockcode/warui';
+import { html } from 'lit';
+import {
+  fromRoutes,
+  fromRows,
+  type WarSidebar,
+  type WarSidebarItem,
+} from '@warlockcode/warui';
 import { defineElementExample, type Attribute } from './element-example.js';
 import type { Example } from './examples.js';
 
@@ -47,7 +53,604 @@ const opener = (element: WarSidebar, target: HTMLElement) =>
     element.open = true;
   });
 
+const live = (element: WarSidebar, target: HTMLElement) => {
+  button(target, 'Expand Courses', () => element.expandItem('courses'));
+  button(target, 'Activate Users', () => element.setActive('users'));
+  button(target, 'Add item', () => {
+    element.items = [
+      ...(element.items ?? []),
+      { id: `new${Date.now()}`, label: 'New item', badge: 1 },
+    ];
+  });
+};
+
 const features: Record<string, Feature> = {
+  'A01-F03': two(
+    'Nested items and submenus',
+    'Courses expands inline; the chevron toggles it and the parent is also a link.',
+    {},
+  ),
+  'A01-F07': two(
+    'Badges, counters and status dots',
+    'Counts cap at the maximum; collapsed they become a dot.',
+    { collapsible: true, maxBadge: 99 },
+  ),
+  'A01-F08': two(
+    'Dividers and spacing items',
+    'A divider separates and a spacer pushes Settings to the bottom.',
+    {},
+  ),
+  'A01-F10': two(
+    'Item descriptions and tooltips',
+    'Secondary text under the label and a tooltip on focus.',
+    {},
+  ),
+  'A01-F11': two(
+    'Custom item templates',
+    'itemTemplate renders rich content; keyboard and active state stay intact.',
+    {
+      itemTemplate: (item: WarSidebarItem) =>
+        html`<b>${item.label}</b> <small>${item.id}</small>`,
+    },
+  ),
+  'A01-F12': two(
+    'Programmatic control of items',
+    'Typed methods expand, activate and focus items; events say programmatic.',
+    {},
+  ),
+  'A02-F02': two(
+    'Hidden and fully closed state',
+    'Close hides the panel; the reopen button restores it and focus.',
+    { closable: true },
+  ),
+  'A02-F04': two(
+    'Push and persistent modes',
+    'Width changes push the layout instead of overlaying it.',
+    { collapsible: true },
+  ),
+  'A02-F05': two(
+    'Hover to expand',
+    'The icon rail expands while hovered or focused, overlaying content.',
+    { collapsed: true, hoverExpand: true },
+  ),
+  'A02-F06': two(
+    'Pin and unpin',
+    'Unpinned, the sidebar rests as a rail and peeks; pinning keeps it open.',
+    { pinnable: true, persistKey: 'demo-pin' },
+  ),
+  'A02-F07': two(
+    'Resizable width',
+    'Drag or use arrow keys on the edge; double click resets.',
+    { resizable: true, collapsible: true, persistKey: 'demo-width' },
+  ),
+  'A02-F08': two(
+    'Right-side and dual sidebars',
+    'The sidebar can sit at the end edge.',
+    { side: 'end', collapsible: true },
+  ),
+  'A02-F09': two(
+    'Animations and reduced motion',
+    'Width animates for the set duration and is instant under reduced motion.',
+    { collapsible: true, duration: 400 },
+  ),
+  'A02-F10': two(
+    'Keyboard shortcut to toggle',
+    'Press Control or Command plus B; ignored while typing.',
+    { collapsible: true, shortcut: 'mod+b' },
+  ),
+  'A02-F11': two(
+    'Auto collapse by width',
+    "Below the width the sidebar collapses; above it the user's choice returns.",
+    { autoCollapse: 900, collapsible: true },
+  ),
+  'A02-F12': two(
+    'Remembering state across visits',
+    'Collapsed state and open parents are saved under persist-key.',
+    { collapsible: true, persistKey: 'demo-state' },
+  ),
+  'A03-F03': two(
+    'Expand and collapse groups',
+    'Group headings collapse; accordion keeps one parent open.',
+    { collapsibleGroups: true, accordion: true },
+  ),
+  'A03-F04': two(
+    'Keyboard navigation',
+    'Arrows move, Left and Right close and open parents, type to jump.',
+    {},
+  ),
+  'A03-F05': two(
+    'Breadcrumb and path sync',
+    'activePath gives the trail for a breadcrumb.',
+    { active: 'chem' },
+  ),
+  'A03-F06': two(
+    'Scroll active item into view',
+    'The active item scrolls into view when it changes.',
+    { active: 'chem' },
+  ),
+  'A03-F07': two(
+    'Item actions and context menus',
+    'A more button and the context menu offer actions.',
+    { itemActions: acts },
+  ),
+  'A03-F08': two(
+    'Favourites and pinned items',
+    'Star items to collect them in a Favourites group.',
+    { favorites: true },
+  ),
+  'A03-F09': two(
+    'Recent items',
+    'Visited items collect in Recent with a clear button.',
+    { recentLimit: 3 },
+  ),
+  'A03-F10': two(
+    'Drag and drop reordering',
+    'Drag rows, or press Alt plus Up or Down.',
+    { sortable: true },
+  ),
+  'A03-F11': two(
+    'Unsaved changes guard',
+    'With dirty set, navigation asks for confirmation.',
+    { dirty: true },
+  ),
+  'A03-F12': two(
+    'Loading and progress per item',
+    'Settings shows a spinner and progress.',
+    {},
+  ),
+  'A04-F01': two(
+    'Fixed and sticky positioning',
+    'position sticky keeps the sidebar in view with its own scroll.',
+    { position: 'sticky' },
+  ),
+  'A04-F02': two(
+    'Width, min and max sizes',
+    'width and the CSS tokens set the expanded and collapsed sizes.',
+    { width: 300, collapsible: true },
+  ),
+  'A04-F04': two(
+    'Mobile bottom or drawer pattern',
+    'Narrow screens get a bottom bar plus a drawer.',
+    { breakpoint: 4000, mobileMode: 'bottom' },
+  ),
+  'A04-F05': two(
+    'Density and spacing',
+    'Compact, comfortable and spacious spacing.',
+    { density: 'compact' },
+  ),
+  'A04-F06': two(
+    'Scroll shadows and fades',
+    'Edge shadows show that more items exist.',
+    { scrollIndicators: true, virtual: false },
+  ),
+  'A04-F07': two(
+    'Content area coordination',
+    'The current width is shared as --war-sidebar-current-width.',
+    { collapsible: true },
+  ),
+  'A04-F08': two(
+    'Header offset and full-height',
+    'offset-top keeps the sidebar under a top bar and honours safe areas.',
+    { position: 'sticky' },
+  ),
+  'A04-F09': two(
+    'Themes and variants',
+    'Bordered, filled and transparent variants.',
+    { variant: 'filled' },
+  ),
+  'A04-F10': two(
+    'Print and static rendering',
+    'Print hides controls and shows the full list.',
+    {},
+  ),
+  'A04-F11': two(
+    'Overflow and truncation',
+    'Long labels truncate with a tooltip or wrap.',
+    { wrap: false },
+  ),
+  'A04-F12': two(
+    'Layout with multiple panels',
+    'Panels collapse by priority when width is short.',
+    { priority: 1, minContentWidth: 300 },
+  ),
+  'A05-F01': two(
+    'Search in the sidebar',
+    'Typing filters items and expands the matching path.',
+    { searchable: true },
+  ),
+  'A05-F02': two(
+    'Workspace or account switcher',
+    'Pick a workspace; the menu follows the selection.',
+    {
+      workspaces: [
+        { id: 'a', label: 'Acme' },
+        { id: 'b', label: 'Beta' },
+      ],
+      workspace: 'a',
+    },
+  ),
+  'A05-F03': two(
+    'Role and permission aware items',
+    'Users needs admin and is locked without it.',
+    { permissions: [] },
+  ),
+  'A05-F04': two(
+    'Quick actions and create button',
+    'Prominent actions stay visible when collapsed.',
+    {
+      quickActions: [
+        { id: 'new', label: 'New course', icon: '+', shortcut: 'N' },
+      ],
+      collapsible: true,
+    },
+  ),
+  'A05-F05': two(
+    'Sections that load on demand',
+    'Children load on first expand with loading and error states.',
+    {
+      loadChildren: (item: WarSidebarItem) =>
+        new Promise<WarSidebarItem[]>((resolve) =>
+          setTimeout(
+            () =>
+              resolve([
+                { id: `${item.id}-1`, label: 'Loaded child', href: '#loaded' },
+              ]),
+            600,
+          ),
+        ),
+    },
+  ),
+  'A05-F06': two(
+    'Announcements and promo slots',
+    'A dismissible promo card remembers its dismissal.',
+    { promoDismissible: true, persistKey: 'demo-promo' },
+  ),
+  'A05-F07': two(
+    'Usage-based ordering',
+    'Items you open most move to the top.',
+    { adaptive: true, persistKey: 'demo-usage' },
+  ),
+  'A05-F08': two(
+    'Notifications and activity feed',
+    'A bell with a count opens a panel with mark as read.',
+    {
+      notifications: [
+        { id: 'n1', text: 'New grade posted' },
+        { id: 'n2', text: 'Class moved', read: true },
+      ],
+    },
+  ),
+  'A05-F09': two(
+    'Help and onboarding hints',
+    'A help link and a one-time tour of hints.',
+    {
+      helpHref: '#help',
+      [({ item: 'home', text: 'Start here.' },
+      { item: 'courses', text: 'Your classes live here.' })]: [
+        { item: 'home', text: 'Start here.' },
+        { item: 'courses', text: 'Your classes live here.' },
+      ],
+      persistKey: 'demo-tour',
+    },
+  ),
+  'A05-F10': two(
+    'Customisation by users',
+    'Edit mode hides, renames and reorders; undo and reset are offered.',
+    { customizable: true, persistKey: 'demo-custom' },
+  ),
+  'A05-F11': two(
+    'Multi-language labels',
+    'Labels switch with the language; Users is translated.',
+    { lang: 'es' },
+  ),
+  'A05-F12': two(
+    'Item tags and filters',
+    'Tag buttons filter the menu and show counts.',
+    { tagFilter: true },
+  ),
+  'A06-F01': two(
+    'Events and imperative API',
+    'Buttons call expandItem, setActive and focus; events carry programmatic.',
+    {},
+  ),
+  'A06-F02': two(
+    'Controlled and uncontrolled state',
+    'With controlled set, the host owns active and expanded.',
+    { controlled: true, active: 'home' },
+  ),
+  'A06-F03': two(
+    'Menu from a route table',
+    'fromRoutes builds the items from a route definition.',
+    {
+      items: fromRoutes([
+        { path: 'home', icon: '⌂' },
+        { path: 'courses', children: [{ path: 'maths' }] },
+      ]),
+    },
+  ),
+  'A06-F04': two(
+    'Live updates to the menu',
+    'Items change while open; focus and open state stay.',
+    {},
+  ),
+  'A06-F07': two(
+    'Analytics-free usage hooks',
+    'Events report navigation to the host; nothing leaves the page.',
+    {},
+  ),
+  'A06-F08': two(
+    'Error and empty states',
+    'Empty and error messages with retry.',
+    { error: 'Could not load the menu' },
+  ),
+  'A06-F09': two(
+    'Performance with large menus',
+    'Two thousand items render through windowing.',
+    { virtual: true, items: many },
+  ),
+  'A06-F10': two(
+    'Undo for menu edits',
+    'Edits can be stepped back with Undo.',
+    { customizable: true, editing: true },
+  ),
+  'A06-F11': two(
+    'Testing and debugging helpers',
+    'getState and data-testid selectors.',
+    {},
+  ),
+  'A06-F12': two(
+    'Versioned menu configuration',
+    'Saved choices merge safely when configVersion changes.',
+    { configVersion: 2, persistKey: 'demo-version' },
+  ),
+  'A07-F04': two(
+    'Screen-reader announcements',
+    'Changes are announced in a polite live region.',
+    { collapsible: true },
+  ),
+  'A07-F05': two(
+    'Data as text alternative',
+    'A hidden sentence describes the whole menu.',
+    { textAlternative: true },
+  ),
+  'A07-F06': two(
+    'Item-level semantics',
+    'Each entry exposes position, set size and state.',
+    {},
+  ),
+  'A07-F07': two(
+    'Pointer-free alternatives',
+    'Edit mode gives buttons for what drag does.',
+    { customizable: true, editing: true, sortable: true },
+  ),
+  'A07-F08': two(
+    'Tooltips and hover content',
+    'Tooltips show on focus and close with Escape.',
+    { collapsed: true },
+  ),
+  'A07-F09': two(
+    'High contrast and forced colours',
+    'Forced colours use system colours for markers and focus.',
+    {},
+  ),
+  'A07-F10': two('Reduced motion', 'motion reduce disables transitions.', {
+    motion: 'reduce',
+    collapsible: true,
+  }),
+  'A07-F11': two(
+    'Touch and magnification',
+    'Targets keep their size on touch devices.',
+    { density: 'spacious' },
+  ),
+  'A07-F12': two(
+    'Descriptions of change over time',
+    'describeChanges summarises the last update.',
+    {},
+  ),
+  'A08-F01': two(
+    'Design tokens',
+    'Every detail reads a --war-sidebar-* token.',
+    {},
+  ),
+  'A08-F03': two(
+    'High-contrast theme',
+    'theme high-contrast adds strong borders and focus rings.',
+    { theme: 'high-contrast' },
+  ),
+  'A08-F04': two(
+    'Density and size scales',
+    'Density and size change spacing and type.',
+    { density: 'compact', size: 'large' },
+  ),
+  'A08-F05': two(
+    'Exposed parts',
+    'panel, item, label, icon, badge and more are styleable parts.',
+    {},
+  ),
+  'A08-F06': two(
+    'State attributes for styling',
+    'The host reflects data-state for styling.',
+    { collapsible: true },
+  ),
+  'A08-F08': two(
+    'Colour scales and categorical palettes',
+    'Items take category colours from tokens.',
+    {},
+  ),
+  'A08-F09': two(
+    'Typography and number styling',
+    'Tabular figures and font tokens.',
+    {},
+  ),
+  'A08-F10': two(
+    'Custom templates and slots',
+    'empty, error, loading and promo slots.',
+    { items: [] },
+  ),
+  'A08-F11': two(
+    'Scoped theming and inheritance',
+    'Tokens set on any ancestor reach the sidebar.',
+    {},
+  ),
+  'A09-F01': two(
+    'Right-to-left mirroring',
+    'dir rtl mirrors layout and arrow keys.',
+    { dir: 'rtl', collapsible: true },
+  ),
+  'A09-F02': two('Translatable strings', 'messages replaces built-in texts.', {
+    collapsible: true,
+    messages: {
+      sidebarCollapse: 'Shrink the menu',
+      sidebarExpand: 'Grow the menu',
+    },
+  }),
+  'A09-F03': two(
+    'Locale number formatting',
+    'Badges and values follow the locale.',
+    { lang: 'de' },
+  ),
+  'A09-F04': two(
+    'Dates, times and calendars',
+    'dateFormat, timeZone and calendar format dates.',
+    { dateFormat: 'relative' },
+  ),
+  'A09-F05': two(
+    'Bidirectional text',
+    'Labels are isolated so mixed text does not reorder.',
+    {},
+  ),
+  'A09-F06': two(
+    'Numbering systems and digits',
+    'numbering-system shows Arabic-Indic digits.',
+    { numberingSystem: 'arab' },
+  ),
+  'A09-F07': two(
+    'Plural-aware messages',
+    'Counts read correctly in each language.',
+    { textAlternative: true },
+  ),
+  'A09-F08': two(
+    'Locale switching at run time',
+    'Changing lang re-renders without losing state.',
+    {},
+  ),
+  'A09-F09': two(
+    'Currency and unit localisation',
+    'currency and unit shown in the locale form.',
+    {},
+  ),
+  'A09-F10': two(
+    'Locale-aware sorting and labels',
+    'sort-labels and max-label use locale rules.',
+    { sortLabels: true, maxLabel: 8 },
+  ),
+  'A09-F11': two(
+    'Pseudo-locale and layout testing',
+    'pseudo-locale lengthens text to expose clipping.',
+    { pseudoLocale: true },
+  ),
+  'A09-F12': two(
+    'Vertical and complex scripts',
+    'writing vertical adjusts line height.',
+    { writing: 'vertical' },
+  ),
+  'A10-F01': two(
+    'Plain JavaScript usage',
+    'A standard custom element with properties and events.',
+    {},
+  ),
+  'A10-F03': two(
+    'Angular integration',
+    'The Angular wrapper takes items and outputs navigate.',
+    {},
+  ),
+  'A10-F04': two(
+    'Vue integration',
+    'The Vue wrapper takes items and emits navigate.',
+    {},
+  ),
+  'A10-F05': two(
+    'Blazor integration',
+    'The Blazor component takes Items and OnNavigate.',
+    {},
+  ),
+  'A10-F06': two(
+    'Forms and state integration',
+    'Controlled mode keeps state in the host store.',
+    { controlled: true },
+  ),
+  'A10-F08': two(
+    'Typed API and events',
+    'Typed items, events, methods and parts.',
+    {},
+  ),
+  'A10-F09': two('Data adapters', 'An adapter maps flat rows to the tree.', {
+    adapter: (data: unknown) =>
+      fromRows(data as { id: string; name: string; up?: string }[], (row) => ({
+        id: row.id,
+        label: row.name,
+        parentId: row.up,
+      })),
+  }),
+  'A11-F01': two(
+    'Rendering cost and frame budget',
+    'diagnostics reports renders and rows.',
+    {},
+  ),
+  'A11-F02': two(
+    'Large data sets',
+    'Windowing keeps thousands of rows cheap.',
+    { virtual: true, items: many },
+  ),
+  'A11-F03': two(
+    'Incremental updates and animation',
+    'Updates reuse elements; animation can be turned off.',
+    { motion: 'reduce' },
+  ),
+  'A11-F04': two(
+    'Memory and cleanup',
+    'Listeners and observers are released on removal.',
+    {},
+  ),
+  'A11-F05': two(
+    'Many instances on one page',
+    'Several sidebars share styles and stay light.',
+    {},
+  ),
+  'A11-F07': two(
+    'Error boundaries and recovery',
+    'Template and callback errors become war-error events.',
+    {
+      itemTemplate: () => {
+        throw new Error('boom');
+      },
+    },
+  ),
+  'A11-F08': two(
+    'Empty, loading and invalid data states',
+    'Designed states, and invalid items are skipped.',
+    { loading: true },
+  ),
+  'A11-F09': two(
+    'Resize and container responsiveness',
+    'resize-mode container reacts to the parent width.',
+    { breakpoint: 500, resizeMode: 'container' },
+  ),
+  'A11-F10': two(
+    'Test hooks and stable selectors',
+    'data-testid, getState and an event log.',
+    {},
+  ),
+  'A11-F11': two(
+    'Deterministic output and fake time',
+    'A clock and fixed locale make output repeatable.',
+    { dateFormat: 'relative' },
+  ),
+  'A11-F12': two(
+    'Visual regression and diagnostics',
+    'diagnostics lists warnings and events locally.',
+    {},
+  ),
   'A01-F01': {
     title: 'Items from markup and data',
     text: 'Child links become items; the items property replaces them.',
@@ -139,6 +742,17 @@ const features: Record<string, Feature> = {
   },
 };
 
+for (const id of ['A01-F12', 'A06-F01', 'A06-F04'])
+  Object.assign(features[id] as Feature, { setup: live });
+Object.assign(features['A09-F08'] as Feature, {
+  setup(element: WarSidebar, target: HTMLElement) {
+    for (const lang of ['en', 'es'])
+      button(target, lang, () => {
+        element.lang = lang;
+      });
+  },
+});
+
 export function sidebarExample(featureId: string): Example {
   const feature = features[featureId.replace('SIDE-', '')];
   if (!feature) throw new Error(`Unknown feature ${featureId}`);
@@ -161,8 +775,9 @@ export function sidebarExample(featureId: string): Example {
         ) as WarSidebar;
         element.innerHTML = feature.content ?? '';
         if (featureId !== 'SIDE-A01-F01')
-          element.items =
-            featureId === 'SIDE-A01-F06'
+          element.items = feature.menu
+            ? feature.menu
+            : featureId === 'SIDE-A01-F06'
               ? [
                   ...items,
                   {
@@ -173,6 +788,15 @@ export function sidebarExample(featureId: string): Example {
                   },
                 ]
               : items;
+        const { dir, lang, ...rest } = feature.props ?? {};
+        if (dir) element.dir = dir;
+        if (lang) element.lang = lang;
+        Object.assign(element, rest);
+        if (feature.props && 'adapter' in feature.props)
+          element.data = [
+            { id: 'a', name: 'Parent' },
+            { id: 'b', name: 'Child', up: 'a' },
+          ];
         target.append(element);
         feature.setup?.(element, target);
       },
