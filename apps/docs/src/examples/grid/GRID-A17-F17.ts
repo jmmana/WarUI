@@ -79,22 +79,26 @@ export default {
     {
       kind: 'Option',
       name: 'childPageSize',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'loadChildren(row, {offset, limit})',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: "childPagingMode ('loadMoreRow' | 'infinite')",
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'childTotalCount',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
   ],
   sources: gridSources(snippet),

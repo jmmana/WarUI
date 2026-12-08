@@ -87,22 +87,26 @@ export default {
     {
       kind: 'Option',
       name: 'type',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: "'rating'",
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: 'max',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: 'precision',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
   ],
   sources: gridSources(snippet),

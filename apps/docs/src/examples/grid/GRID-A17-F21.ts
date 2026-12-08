@@ -155,22 +155,26 @@ export default {
     {
       kind: 'Option',
       name: 'rowDragReparent',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'onRowDragMove',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'onRowDropping (cancellable)',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
     {
       kind: 'Option',
       name: 'onRowDropped',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. Available today through the `treeData` and `detail` properties of `<war-grid>`.',
     },
   ],
   sources: gridSources(snippet),

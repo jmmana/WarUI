@@ -129,22 +129,26 @@ export default {
     {
       kind: 'Option',
       name: 'parser',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: 'ParseResult',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: 'valueSetter',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
     {
       kind: 'Option',
       name: 'onCellValueChange',
-      description: 'Specified surface; shown here with the headless kit.',
+      description:
+        'Specified name. In the snippet it comes from `<war-grid>` columns and the kit imported from the core package.',
     },
   ],
   sources: gridSources(snippet),

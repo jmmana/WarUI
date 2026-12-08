@@ -16,13 +16,15 @@ import {
 } from './editor-kit.js';
 import type { WarGridElement } from './element.js';
 
-export type EditRow = Record<string, unknown> & { id: string };
+/** A row of the edit store: your fields plus a string id. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type EditRow = Record<string, any> & { id: string };
 
 export interface EditField {
   readonly field: string;
   readonly header: string;
   readonly width?: number;
-  readonly editor?: EditorKind | ((row: EditRow) => EditorKind);
+  readonly editor?: EditorKind;
   readonly format?: (value: unknown, row: EditRow) => string;
 }
 
@@ -241,7 +243,7 @@ export function attachPopupEditing(
     const cell = cellOf(id, field);
     if (!row || !spec || !cell || !store.editable(id, field)) return false;
     const label = `${spec.header}, row ${id}`;
-    const kind = (spec.editor as EditorKind | undefined) ?? createInputEditor();
+    const kind = spec.editor ?? createInputEditor();
     const handle = kind({
       doc,
       value: row[field],
