@@ -3432,7 +3432,7 @@ export class WarDateTimePicker extends WarElement {
     this.cursor = this.clampWall(this.cursor);
   }
 
-  protected override updated(): void {
+  protected override updated(changed: PropertyValues<this>): void {
     this.asyncCheck.run(this.selectedDay(), this.asyncValidator);
     this.toggleAttribute('data-validating', this.asyncCheck.pending);
     this.loadPack();

@@ -9,7 +9,7 @@ const popup = (extra: Record<string, unknown> = {}) => ({
 /** A bordered box that acts as the collision boundary, with the field in a corner. */
 const boxed = (h: Harness, justify: string, align: string): HTMLElement => {
   const box = h.doc.createElement('div');
-  box.style.cssText = `display:flex;width:100%;min-width:420px;height:520px;border:1px dashed;justify-content:${justify};align-items:${align}`;
+  box.style.cssText = `display:flex;width:100%;min-width:640px;height:520px;border:1px dashed;justify-content:${justify};align-items:${align}`;
   h.el.replaceWith(box);
   box.append(h.el);
   h.el.collisionBoundary = box;
@@ -40,8 +40,12 @@ export const collisionDemos: Record<string, Feature> = {
   'DATE-A03-F16': {
     title: 'Collision shift, boundary and padding',
     behaviour:
-      'Near the right edge the calendar slides inward and keeps the padding from the box.',
-    props: popup({ collisionPadding: 12 }),
+      'Near the right edge the two-month calendar slides inward and keeps the padding from the box.',
+    props: popup({
+      collisionPadding: 12,
+      numberOfMonths: 2,
+      panelOrientation: 'horizontal',
+    }),
     setup: (h) => {
       boxed(h, 'flex-end', 'flex-start');
       h.button('Toggle shift', () => {
