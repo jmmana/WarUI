@@ -3,10 +3,17 @@ import '@warlockcode/warui/components/date-time-picker/war-date-time-picker';
 import type {
   WarDateTimePickerAsyncValidator,
   WarDateTimePickerDisabledRange,
+  WarDateTimePickerDisabledTime,
+  WarDateTimePickerFormatStyle,
+  WarDateTimePickerHeaderFormats,
   WarDateTimePickerKeyBindings,
   WarDateTimePickerMessages,
   WarDateTimePickerPreset,
   WarDateTimePickerRange,
+  WarDateTimePickerRangeValidator,
+  WarDateTimePickerReversePolicy,
+  WarDateTimePickerShorthands,
+  WarDateTimePickerTimeUnit,
   WarDateTimePickerValidator,
 } from '@warlockcode/warui';
 import {
@@ -211,6 +218,45 @@ type NativeElement = HTMLElement & {
   ariaLabels?:
     | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
     | undefined;
+  minTime?: string | undefined;
+  maxTime?: string | undefined;
+  minDateTime?: string | undefined;
+  maxDateTime?: string | undefined;
+  disabledTimes?: WarDateTimePickerDisabledTime[] | undefined;
+  isTimeDisabled?:
+    | ((unit: WarDateTimePickerTimeUnit, value: number, date: Date) => boolean)
+    | undefined;
+  disablePast?: boolean | undefined;
+  disableFuture?: boolean | undefined;
+  enabledDates?: string[] | undefined;
+  clampDisabled?: boolean | undefined;
+  showDisabledReason?: boolean | undefined;
+  shorthand?: boolean | undefined;
+  shorthands?: WarDateTimePickerShorthands | undefined;
+  formatStyle?: WarDateTimePickerFormatStyle | undefined;
+  formatValue?: ((date: Date, text: string) => string) | undefined;
+  headerFormats?: WarDateTimePickerHeaderFormats | undefined;
+  zoneDisplay?: 'offset' | 'name' | undefined;
+  parsePreview?: boolean | undefined;
+  popupOffset?: number | undefined;
+  keepOnOutside?: boolean | undefined;
+  keepOnEscape?: boolean | undefined;
+  outsideIgnore?: string | undefined;
+  closeOnTabOut?: boolean | undefined;
+  noReturnFocus?: boolean | undefined;
+  scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
+  popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
+  modalPopup?: boolean | undefined;
+  reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  showRangeEnds?: boolean | undefined;
+  noSameDay?: boolean | undefined;
+  rangeMonths?: number | undefined;
+  rangeSummary?: boolean | undefined;
+  rangeValidator?: WarDateTimePickerRangeValidator | undefined;
+  rangeTimes?: boolean | undefined;
+  defaultStartTime?: string | undefined;
+  defaultEndTime?: string | undefined;
+  rangeInputs?: boolean | undefined;
   disabledDates?: string[] | undefined;
   disabledWeekdays?: number[] | undefined;
   disabledRanges?: WarDateTimePickerDisabledRange[] | undefined;
@@ -420,6 +466,43 @@ export interface WarDateTimePickerProps extends Omit<
   | 'announceVerbosity'
   | 'fiscalYearLabel'
   | 'ariaLabels'
+  | 'minTime'
+  | 'maxTime'
+  | 'minDateTime'
+  | 'maxDateTime'
+  | 'disabledTimes'
+  | 'isTimeDisabled'
+  | 'disablePast'
+  | 'disableFuture'
+  | 'enabledDates'
+  | 'clampDisabled'
+  | 'showDisabledReason'
+  | 'shorthand'
+  | 'shorthands'
+  | 'formatStyle'
+  | 'formatValue'
+  | 'headerFormats'
+  | 'zoneDisplay'
+  | 'parsePreview'
+  | 'popupOffset'
+  | 'keepOnOutside'
+  | 'keepOnEscape'
+  | 'outsideIgnore'
+  | 'closeOnTabOut'
+  | 'noReturnFocus'
+  | 'scrollPolicy'
+  | 'popupAnimation'
+  | 'modalPopup'
+  | 'reversePolicy'
+  | 'showRangeEnds'
+  | 'noSameDay'
+  | 'rangeMonths'
+  | 'rangeSummary'
+  | 'rangeValidator'
+  | 'rangeTimes'
+  | 'defaultStartTime'
+  | 'defaultEndTime'
+  | 'rangeInputs'
   | 'disabledDates'
   | 'disabledWeekdays'
   | 'disabledRanges'
@@ -686,6 +769,45 @@ export interface WarDateTimePickerProps extends Omit<
   ariaLabels?:
     | Partial<Record<'previous' | 'next' | 'trigger' | 'clear', string>>
     | undefined;
+  minTime?: string | undefined;
+  maxTime?: string | undefined;
+  minDateTime?: string | undefined;
+  maxDateTime?: string | undefined;
+  disabledTimes?: WarDateTimePickerDisabledTime[] | undefined;
+  isTimeDisabled?:
+    | ((unit: WarDateTimePickerTimeUnit, value: number, date: Date) => boolean)
+    | undefined;
+  disablePast?: boolean | undefined;
+  disableFuture?: boolean | undefined;
+  enabledDates?: string[] | undefined;
+  clampDisabled?: boolean | undefined;
+  showDisabledReason?: boolean | undefined;
+  shorthand?: boolean | undefined;
+  shorthands?: WarDateTimePickerShorthands | undefined;
+  formatStyle?: WarDateTimePickerFormatStyle | undefined;
+  formatValue?: ((date: Date, text: string) => string) | undefined;
+  headerFormats?: WarDateTimePickerHeaderFormats | undefined;
+  zoneDisplay?: 'offset' | 'name' | undefined;
+  parsePreview?: boolean | undefined;
+  popupOffset?: number | undefined;
+  keepOnOutside?: boolean | undefined;
+  keepOnEscape?: boolean | undefined;
+  outsideIgnore?: string | undefined;
+  closeOnTabOut?: boolean | undefined;
+  noReturnFocus?: boolean | undefined;
+  scrollPolicy?: 'reposition' | 'close' | 'block' | undefined;
+  popupAnimation?: 'fade' | 'scale' | 'slide' | undefined;
+  modalPopup?: boolean | undefined;
+  reversePolicy?: WarDateTimePickerReversePolicy | undefined;
+  showRangeEnds?: boolean | undefined;
+  noSameDay?: boolean | undefined;
+  rangeMonths?: number | undefined;
+  rangeSummary?: boolean | undefined;
+  rangeValidator?: WarDateTimePickerRangeValidator | undefined;
+  rangeTimes?: boolean | undefined;
+  defaultStartTime?: string | undefined;
+  defaultEndTime?: string | undefined;
+  rangeInputs?: boolean | undefined;
   disabledDates?: string[] | undefined;
   disabledWeekdays?: number[] | undefined;
   disabledRanges?: WarDateTimePickerDisabledRange[] | undefined;
@@ -931,6 +1053,43 @@ export const WarDateTimePicker = forwardRef<
     announceVerbosity,
     fiscalYearLabel,
     ariaLabels,
+    minTime,
+    maxTime,
+    minDateTime,
+    maxDateTime,
+    disabledTimes,
+    isTimeDisabled,
+    disablePast,
+    disableFuture,
+    enabledDates,
+    clampDisabled,
+    showDisabledReason,
+    shorthand,
+    shorthands,
+    formatStyle,
+    formatValue,
+    headerFormats,
+    zoneDisplay,
+    parsePreview,
+    popupOffset,
+    keepOnOutside,
+    keepOnEscape,
+    outsideIgnore,
+    closeOnTabOut,
+    noReturnFocus,
+    scrollPolicy,
+    popupAnimation,
+    modalPopup,
+    reversePolicy,
+    showRangeEnds,
+    noSameDay,
+    rangeMonths,
+    rangeSummary,
+    rangeValidator,
+    rangeTimes,
+    defaultStartTime,
+    defaultEndTime,
+    rangeInputs,
     disabledDates,
     disabledWeekdays,
     disabledRanges,
@@ -1185,6 +1344,45 @@ export const WarDateTimePicker = forwardRef<
       node.announceVerbosity = announceVerbosity;
     if (fiscalYearLabel !== undefined) node.fiscalYearLabel = fiscalYearLabel;
     if (ariaLabels !== undefined) node.ariaLabels = ariaLabels;
+    if (minTime !== undefined) node.minTime = minTime;
+    if (maxTime !== undefined) node.maxTime = maxTime;
+    if (minDateTime !== undefined) node.minDateTime = minDateTime;
+    if (maxDateTime !== undefined) node.maxDateTime = maxDateTime;
+    if (disabledTimes !== undefined) node.disabledTimes = disabledTimes;
+    if (isTimeDisabled !== undefined) node.isTimeDisabled = isTimeDisabled;
+    if (disablePast !== undefined) node.disablePast = disablePast;
+    if (disableFuture !== undefined) node.disableFuture = disableFuture;
+    if (enabledDates !== undefined) node.enabledDates = enabledDates;
+    if (clampDisabled !== undefined) node.clampDisabled = clampDisabled;
+    if (showDisabledReason !== undefined)
+      node.showDisabledReason = showDisabledReason;
+    if (shorthand !== undefined) node.shorthand = shorthand;
+    if (shorthands !== undefined) node.shorthands = shorthands;
+    if (formatStyle !== undefined) node.formatStyle = formatStyle;
+    if (formatValue !== undefined) node.formatValue = formatValue;
+    if (headerFormats !== undefined) node.headerFormats = headerFormats;
+    if (zoneDisplay !== undefined) node.zoneDisplay = zoneDisplay;
+    if (parsePreview !== undefined) node.parsePreview = parsePreview;
+    if (popupOffset !== undefined) node.popupOffset = popupOffset;
+    if (keepOnOutside !== undefined) node.keepOnOutside = keepOnOutside;
+    if (keepOnEscape !== undefined) node.keepOnEscape = keepOnEscape;
+    if (outsideIgnore !== undefined) node.outsideIgnore = outsideIgnore;
+    if (closeOnTabOut !== undefined) node.closeOnTabOut = closeOnTabOut;
+    if (noReturnFocus !== undefined) node.noReturnFocus = noReturnFocus;
+    if (scrollPolicy !== undefined) node.scrollPolicy = scrollPolicy;
+    if (popupAnimation !== undefined) node.popupAnimation = popupAnimation;
+    if (modalPopup !== undefined) node.modalPopup = modalPopup;
+    if (reversePolicy !== undefined) node.reversePolicy = reversePolicy;
+    if (showRangeEnds !== undefined) node.showRangeEnds = showRangeEnds;
+    if (noSameDay !== undefined) node.noSameDay = noSameDay;
+    if (rangeMonths !== undefined) node.rangeMonths = rangeMonths;
+    if (rangeSummary !== undefined) node.rangeSummary = rangeSummary;
+    if (rangeValidator !== undefined) node.rangeValidator = rangeValidator;
+    if (rangeTimes !== undefined) node.rangeTimes = rangeTimes;
+    if (defaultStartTime !== undefined)
+      node.defaultStartTime = defaultStartTime;
+    if (defaultEndTime !== undefined) node.defaultEndTime = defaultEndTime;
+    if (rangeInputs !== undefined) node.rangeInputs = rangeInputs;
     if (disabledDates !== undefined) node.disabledDates = disabledDates;
     if (disabledWeekdays !== undefined)
       node.disabledWeekdays = disabledWeekdays;
