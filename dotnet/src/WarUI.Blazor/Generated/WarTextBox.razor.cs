@@ -18,6 +18,31 @@ public partial class WarTextBox : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public string? DefaultValue { get; set; }
+    [Parameter] public bool? Autofocus { get; set; }
+    [Parameter] public string? Mask { get; set; }
+    [Parameter] public bool? Unmask { get; set; }
+    [Parameter] public string? AllowedChars { get; set; }
+    [Parameter] public string? TextCase { get; set; }
+    [Parameter] public string? Trim { get; set; }
+    [Parameter] public JsonElement? Counter { get; set; }
+    [Parameter] public string? CountMode { get; set; }
+    [Parameter] public JsonElement? MaxWords { get; set; }
+    [Parameter] public bool? Clearable { get; set; }
+    [Parameter] public bool? Revealable { get; set; }
+    [Parameter] public bool? Copyable { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public string? PrefixText { get; set; }
+    [Parameter] public string? SuffixText { get; set; }
+    [Parameter] public string? Variant { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public bool? FullWidth { get; set; }
+    [Parameter] public bool? ShowOptional { get; set; }
+    [Parameter] public string? EnterKeyHint { get; set; }
+    [Parameter] public string? SpellCheck { get; set; }
+    [Parameter] public string? Autocapitalize { get; set; }
+    [Parameter] public JsonElement? Suggestions { get; set; }
+    [Parameter] public bool? Dirty { get; set; }
+    [Parameter] public bool? Touched { get; set; }
     [Parameter] public string? Type { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? LabelPlacement { get; set; }
@@ -56,6 +81,28 @@ public partial class WarTextBox : IAsyncDisposable
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
         ["default-value"] = DefaultValue,
+        ["autofocus"] = Autofocus,
+        ["mask"] = Mask,
+        ["unmask"] = Unmask,
+        ["allowed-chars"] = AllowedChars,
+        ["text-case"] = TextCase,
+        ["trim"] = Trim,
+        ["count-mode"] = CountMode,
+        ["clearable"] = Clearable,
+        ["revealable"] = Revealable,
+        ["copyable"] = Copyable,
+        ["loading"] = Loading,
+        ["prefix-text"] = PrefixText,
+        ["suffix-text"] = SuffixText,
+        ["variant"] = Variant,
+        ["size"] = Size,
+        ["full-width"] = FullWidth,
+        ["show-optional"] = ShowOptional,
+        ["enterkeyhint"] = EnterKeyHint,
+        ["spellcheck"] = SpellCheck,
+        ["autocapitalize"] = Autocapitalize,
+        ["dirty"] = Dirty,
+        ["touched"] = Touched,
         ["type"] = Type,
         ["label"] = Label,
         ["label-placement"] = LabelPlacement,
@@ -95,6 +142,31 @@ public partial class WarTextBox : IAsyncDisposable
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
             ["defaultValue"] = DefaultValue,
+            ["autofocus"] = Autofocus,
+            ["mask"] = Mask,
+            ["unmask"] = Unmask,
+            ["allowedChars"] = AllowedChars,
+            ["textCase"] = TextCase,
+            ["trim"] = Trim,
+            ["counter"] = Counter,
+            ["countMode"] = CountMode,
+            ["maxWords"] = MaxWords,
+            ["clearable"] = Clearable,
+            ["revealable"] = Revealable,
+            ["copyable"] = Copyable,
+            ["loading"] = Loading,
+            ["prefixText"] = PrefixText,
+            ["suffixText"] = SuffixText,
+            ["variant"] = Variant,
+            ["size"] = Size,
+            ["fullWidth"] = FullWidth,
+            ["showOptional"] = ShowOptional,
+            ["enterKeyHint"] = EnterKeyHint,
+            ["spellCheck"] = SpellCheck,
+            ["autocapitalize"] = Autocapitalize,
+            ["suggestions"] = Suggestions,
+            ["dirty"] = Dirty,
+            ["touched"] = Touched,
             ["type"] = Type,
             ["label"] = Label,
             ["labelPlacement"] = LabelPlacement,

@@ -15,6 +15,31 @@ import {
 
 type NativeElement = HTMLElement & {
   defaultValue?: string | undefined;
+  autofocus?: boolean;
+  mask?: string;
+  unmask?: boolean;
+  allowedChars?: string;
+  textCase?: 'none' | 'upper' | 'lower';
+  trim?: 'none' | 'blur' | 'input';
+  counter?: '' | 'used' | 'remaining';
+  countMode?: 'character' | 'word' | 'byte';
+  maxWords?: number | undefined;
+  clearable?: boolean;
+  revealable?: boolean;
+  copyable?: boolean;
+  loading?: boolean;
+  prefixText?: string;
+  suffixText?: string;
+  variant?: 'outlined' | 'filled' | 'underlined' | 'borderless';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  fullWidth?: boolean;
+  showOptional?: boolean;
+  enterKeyHint?: string;
+  spellCheck?: string;
+  autocapitalize?: string;
+  suggestions?: readonly string[] | undefined;
+  dirty?: boolean;
+  touched?: boolean;
   type?: 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
   label?: string;
   labelPlacement?: 'top' | 'hidden';
@@ -45,6 +70,31 @@ type NativeElement = HTMLElement & {
 export interface WarTextBoxProps extends Omit<
   HTMLAttributes<HTMLElement>,
   | 'defaultValue'
+  | 'autofocus'
+  | 'mask'
+  | 'unmask'
+  | 'allowedChars'
+  | 'textCase'
+  | 'trim'
+  | 'counter'
+  | 'countMode'
+  | 'maxWords'
+  | 'clearable'
+  | 'revealable'
+  | 'copyable'
+  | 'loading'
+  | 'prefixText'
+  | 'suffixText'
+  | 'variant'
+  | 'size'
+  | 'fullWidth'
+  | 'showOptional'
+  | 'enterKeyHint'
+  | 'spellCheck'
+  | 'autocapitalize'
+  | 'suggestions'
+  | 'dirty'
+  | 'touched'
   | 'type'
   | 'label'
   | 'labelPlacement'
@@ -76,6 +126,31 @@ export interface WarTextBoxProps extends Omit<
   | 'onValidationChange'
 > {
   defaultValue?: string | undefined;
+  autofocus?: boolean;
+  mask?: string;
+  unmask?: boolean;
+  allowedChars?: string;
+  textCase?: 'none' | 'upper' | 'lower';
+  trim?: 'none' | 'blur' | 'input';
+  counter?: '' | 'used' | 'remaining';
+  countMode?: 'character' | 'word' | 'byte';
+  maxWords?: number | undefined;
+  clearable?: boolean;
+  revealable?: boolean;
+  copyable?: boolean;
+  loading?: boolean;
+  prefixText?: string;
+  suffixText?: string;
+  variant?: 'outlined' | 'filled' | 'underlined' | 'borderless';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  fullWidth?: boolean;
+  showOptional?: boolean;
+  enterKeyHint?: string;
+  spellCheck?: string;
+  autocapitalize?: string;
+  suggestions?: readonly string[] | undefined;
+  dirty?: boolean;
+  touched?: boolean;
   type?: 'text' | 'password' | 'email' | 'url' | 'tel' | 'search';
   label?: string;
   labelPlacement?: 'top' | 'hidden';
@@ -111,6 +186,31 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
   function WarTextBox(
     {
       defaultValue,
+      autofocus,
+      mask,
+      unmask,
+      allowedChars,
+      textCase,
+      trim,
+      counter,
+      countMode,
+      maxWords,
+      clearable,
+      revealable,
+      copyable,
+      loading,
+      prefixText,
+      suffixText,
+      variant,
+      size,
+      fullWidth,
+      showOptional,
+      enterKeyHint,
+      spellCheck,
+      autocapitalize,
+      suggestions,
+      dirty,
+      touched,
       type,
       label,
       labelPlacement,
@@ -151,6 +251,31 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
       const node = element.current;
       if (!node) return;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
+      if (autofocus !== undefined) node.autofocus = autofocus;
+      if (mask !== undefined) node.mask = mask;
+      if (unmask !== undefined) node.unmask = unmask;
+      if (allowedChars !== undefined) node.allowedChars = allowedChars;
+      if (textCase !== undefined) node.textCase = textCase;
+      if (trim !== undefined) node.trim = trim;
+      if (counter !== undefined) node.counter = counter;
+      if (countMode !== undefined) node.countMode = countMode;
+      if (maxWords !== undefined) node.maxWords = maxWords;
+      if (clearable !== undefined) node.clearable = clearable;
+      if (revealable !== undefined) node.revealable = revealable;
+      if (copyable !== undefined) node.copyable = copyable;
+      if (loading !== undefined) node.loading = loading;
+      if (prefixText !== undefined) node.prefixText = prefixText;
+      if (suffixText !== undefined) node.suffixText = suffixText;
+      if (variant !== undefined) node.variant = variant;
+      if (size !== undefined) node.size = size;
+      if (fullWidth !== undefined) node.fullWidth = fullWidth;
+      if (showOptional !== undefined) node.showOptional = showOptional;
+      if (enterKeyHint !== undefined) node.enterKeyHint = enterKeyHint;
+      if (spellCheck !== undefined) node.spellCheck = spellCheck;
+      if (autocapitalize !== undefined) node.autocapitalize = autocapitalize;
+      if (suggestions !== undefined) node.suggestions = suggestions;
+      if (dirty !== undefined) node.dirty = dirty;
+      if (touched !== undefined) node.touched = touched;
       if (type !== undefined) node.type = type;
       if (label !== undefined) node.label = label;
       if (labelPlacement !== undefined) node.labelPlacement = labelPlacement;
