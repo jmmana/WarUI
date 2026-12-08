@@ -7,7 +7,9 @@ afterEach(() => document.body.replaceChildren());
 const bar = (chart: WarBarChart, i = 0) => all(chart, '.bar')[i]!;
 const listen = (chart: WarBarChart, name: string) => {
   const spy = vi.fn();
-  chart.addEventListener(name, (e) => spy((e as CustomEvent).detail));
+  chart.addEventListener(name, (e) => {
+    spy((e as CustomEvent<unknown>).detail);
+  });
   return spy;
 };
 const hovered = async (hover: object) => {

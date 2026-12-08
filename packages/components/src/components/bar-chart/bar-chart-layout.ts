@@ -279,7 +279,7 @@ export function barLayout(input: {
   };
   const shapes: BarShape[] = spans.map((span, i) => {
     const [from, to] = ranges[i]!;
-    let a = scale(from);
+    const a = scale(from);
     let b = scale(to);
     const min = input.minLength ?? 0;
     if (span.value !== 0 && Math.abs(b - a) < min) {

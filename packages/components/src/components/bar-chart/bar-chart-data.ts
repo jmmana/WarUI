@@ -28,7 +28,10 @@ export function toRecords(
   const name = typeof categoryKey === 'function' ? 'category' : categoryKey;
   const value = typeof valueKey === 'function' ? 'value' : valueKey;
   if (data instanceof Map)
-    return [...data].map(([k, v]) => ({ [name]: k, [value]: v }));
+    return [...(data as Map<unknown, unknown>)].map(([k, v]) => ({
+      [name]: k,
+      [value]: v,
+    }));
   if (!isObject(data)) return [];
   const columns = Object.entries(data);
   if (columns.length && columns.every(([, v]) => Array.isArray(v))) {
@@ -152,7 +155,7 @@ export function processData(input: PipelineInput) {
         else if (raw !== null && raw !== undefined && raw !== '') {
           warnings.push({ category, series: nameOf(s), value: raw });
           if (input.invalidValueMode === 'throw')
-            throw new TypeError(`Invalid bar value: ${String(raw)}`);
+            throw new TypeError(`Invalid bar value: ${JSON.stringify(raw)}`);
           if (input.invalidValueMode === 'zero') numbers.push(0);
         }
       }
