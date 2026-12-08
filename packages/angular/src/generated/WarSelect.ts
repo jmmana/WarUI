@@ -21,10 +21,13 @@ import type {
   WarSelectContext,
   WarSelectCounts,
   WarSelectFilter,
+  WarSelectGroupContext,
   WarSelectGroupState,
   WarSelectLoader,
   WarSelectMessageOverrides,
+  WarSelectOptionAction,
   WarSelectOptionState,
+  WarSelectPageLoader,
   WarSelectPanelContext,
   WarSelectPredicate,
   WarSelectRecentStorage,
@@ -41,6 +44,47 @@ import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 type NativeElement = HTMLElement & {
   hasMore?: boolean;
   scrollEndThreshold?: number;
+  closedArrowBehavior?: 'open' | 'step' | 'none';
+  enterBehavior?: 'toggle' | 'toggle-close' | 'close';
+  closeOnSelect?: boolean;
+  keepTagsOnBackspace?: boolean;
+  confirmBackspace?: boolean;
+  tagNavigation?: 'tab' | 'arrows';
+  openOnFocus?: 'off' | 'keyboard' | 'any';
+  lockBodyScroll?: boolean;
+  serialization?: 'repeated' | 'brackets' | 'delimited' | 'json';
+  delimiter?: string;
+  maxBehavior?: 'block' | 'invalid';
+  externalErrors?: readonly string[];
+  keepExternalErrors?: boolean;
+  pageLoader?: WarSelectPageLoader | undefined;
+  showEndOfList?: boolean;
+  showTotal?: boolean;
+  optionAvatar?: WarSelectAccessor | undefined;
+  avatarFallback?: 'initials' | 'none';
+  avatarShape?: 'circle' | 'rounded' | 'square';
+  optionLayout?: 'stacked' | 'inline';
+  optionText?: WarSelectAccessor | undefined;
+  optionActions?: readonly WarSelectOptionAction[];
+  renderPlaceholder?: (() => unknown) | undefined;
+  renderLoading?: (() => unknown) | undefined;
+  renderError?: ((retry: () => void) => unknown) | undefined;
+  skeletonRows?: number;
+  renderOverflow?: ((count: number, options: unknown[]) => unknown) | undefined;
+  responsiveTags?: boolean;
+  lockDisabledTags?: boolean;
+  tagTone?: WarSelectAccessor | undefined;
+  tagSize?: 'sm' | 'md' | 'lg';
+  tagShape?: 'rounded' | 'pill' | 'square';
+  tagVariant?: 'subtle' | 'outlined' | 'filled';
+  tagAnimation?: 'none' | 'fade' | 'scale';
+  collapsibleGroups?: boolean;
+  collapsedGroups?: readonly string[] | undefined;
+  defaultCollapsedGroups?: readonly string[];
+  expandGroupOfSelected?: boolean;
+  groupCountMode?: 'none' | 'total' | 'selected' | 'selected-total';
+  indeterminateBehavior?: 'select' | 'clear';
+  groupClass?: string;
   hidePanelHeader?: boolean;
   hidePanelFooter?: boolean;
   renderPanelHeader?: ((context: WarSelectPanelContext) => unknown) | undefined;
@@ -176,6 +220,8 @@ type NativeElement = HTMLElement & {
   panelOffset?: number;
   wrap?: boolean;
   pageSize?: number;
+  typeaheadTimeout?: number;
+  filterDuringComposition?: boolean;
   validators?: readonly WarSelectValidator[];
   validateOn?: 'submit' | 'blur' | 'change' | 'always';
   messages?: WarSelectMessageOverrides;
@@ -197,7 +243,9 @@ type NativeElement = HTMLElement & {
   tagOrder?:
     'selection' | 'list' | 'label' | ((a: unknown, b: unknown) => number);
   tagLabel?: ((option: unknown, label: string) => string) | undefined;
-  renderTag?: ((option: unknown, label: string) => unknown) | undefined;
+  renderTag?:
+    | ((option: unknown, label: string, remove: () => void) => unknown)
+    | undefined;
   confirmSelection?: boolean;
   creatable?: boolean;
   freeText?: boolean;
@@ -221,7 +269,13 @@ type NativeElement = HTMLElement & {
   optionIcon?: string | ((option: unknown, index: number) => unknown);
   optionBadge?: string | ((option: unknown, index: number) => unknown);
   checkIndicator?: boolean;
-  renderGroup?: ((group: string, count: number) => unknown) | undefined;
+  renderGroup?:
+    | ((
+        group: string,
+        count: number,
+        context: WarSelectGroupContext,
+      ) => unknown)
+    | undefined;
   renderEmpty?: ((query: string) => unknown) | undefined;
   sort?: 'none' | 'asc' | 'desc';
   collation?: Intl.CollatorOptions | undefined;
@@ -257,6 +311,12 @@ type NativeElement = HTMLElement & {
       (war-cancel)="handleonCancel($event)"
       (war-dismiss)="handleonDismiss($event)"
       (war-action)="handleonAction($event)"
+      (war-typeahead)="handleonTypeahead($event)"
+      (war-filter)="handleonFilter($event)"
+      (war-load-start)="handleonLoadStart($event)"
+      (war-load-more)="handleonLoadMore($event)"
+      (war-group-toggle)="handleonGroupToggle($event)"
+      (war-option-action)="handleonOptionAction($event)"
       (war-before-remove)="handleonBeforeRemove($event)"
       (war-before-create)="handleonBeforeCreate($event)"
       (war-create)="handleonCreate($event)"
@@ -297,6 +357,53 @@ type NativeElement = HTMLElement & {
 export class WarSelect implements ControlValueAccessor {
   readonly hasMore = input<boolean>();
   readonly scrollEndThreshold = input<number>();
+  readonly closedArrowBehavior = input<'open' | 'step' | 'none'>();
+  readonly enterBehavior = input<'toggle' | 'toggle-close' | 'close'>();
+  readonly closeOnSelect = input<boolean>();
+  readonly keepTagsOnBackspace = input<boolean>();
+  readonly confirmBackspace = input<boolean>();
+  readonly tagNavigation = input<'tab' | 'arrows'>();
+  readonly openOnFocus = input<'off' | 'keyboard' | 'any'>();
+  readonly lockBodyScroll = input<boolean>();
+  readonly serialization = input<
+    'repeated' | 'brackets' | 'delimited' | 'json'
+  >();
+  readonly delimiter = input<string>();
+  readonly maxBehavior = input<'block' | 'invalid'>();
+  readonly externalErrors = input<readonly string[]>();
+  readonly keepExternalErrors = input<boolean>();
+  readonly pageLoader = input<WarSelectPageLoader | undefined>();
+  readonly showEndOfList = input<boolean>();
+  readonly showTotal = input<boolean>();
+  readonly optionAvatar = input<WarSelectAccessor | undefined>();
+  readonly avatarFallback = input<'initials' | 'none'>();
+  readonly avatarShape = input<'circle' | 'rounded' | 'square'>();
+  readonly optionLayout = input<'stacked' | 'inline'>();
+  readonly optionText = input<WarSelectAccessor | undefined>();
+  readonly optionActions = input<readonly WarSelectOptionAction[]>();
+  readonly renderPlaceholder = input<(() => unknown) | undefined>();
+  readonly renderLoading = input<(() => unknown) | undefined>();
+  readonly renderError = input<((retry: () => void) => unknown) | undefined>();
+  readonly skeletonRows = input<number>();
+  readonly renderOverflow = input<
+    ((count: number, options: unknown[]) => unknown) | undefined
+  >();
+  readonly responsiveTags = input<boolean>();
+  readonly lockDisabledTags = input<boolean>();
+  readonly tagTone = input<WarSelectAccessor | undefined>();
+  readonly tagSize = input<'sm' | 'md' | 'lg'>();
+  readonly tagShape = input<'rounded' | 'pill' | 'square'>();
+  readonly tagVariant = input<'subtle' | 'outlined' | 'filled'>();
+  readonly tagAnimation = input<'none' | 'fade' | 'scale'>();
+  readonly collapsibleGroups = input<boolean>();
+  readonly collapsedGroups = input<readonly string[] | undefined>();
+  readonly defaultCollapsedGroups = input<readonly string[]>();
+  readonly expandGroupOfSelected = input<boolean>();
+  readonly groupCountMode = input<
+    'none' | 'total' | 'selected' | 'selected-total'
+  >();
+  readonly indeterminateBehavior = input<'select' | 'clear'>();
+  readonly groupClass = input<string>();
   readonly hidePanelHeader = input<boolean>();
   readonly hidePanelFooter = input<boolean>();
   readonly renderPanelHeader = input<
@@ -467,6 +574,8 @@ export class WarSelect implements ControlValueAccessor {
   readonly panelOffset = input<number>();
   readonly wrap = input<boolean>();
   readonly pageSize = input<number>();
+  readonly typeaheadTimeout = input<number>();
+  readonly filterDuringComposition = input<boolean>();
   readonly validators = input<readonly WarSelectValidator[]>();
   readonly validateOn = input<'submit' | 'blur' | 'change' | 'always'>();
   readonly messages = input<WarSelectMessageOverrides>();
@@ -494,7 +603,8 @@ export class WarSelect implements ControlValueAccessor {
     ((option: unknown, label: string) => string) | undefined
   >();
   readonly renderTag = input<
-    ((option: unknown, label: string) => unknown) | undefined
+    | ((option: unknown, label: string, remove: () => void) => unknown)
+    | undefined
   >();
   readonly confirmSelection = input<boolean>();
   readonly creatable = input<boolean>();
@@ -527,7 +637,12 @@ export class WarSelect implements ControlValueAccessor {
   >();
   readonly checkIndicator = input<boolean>();
   readonly renderGroup = input<
-    ((group: string, count: number) => unknown) | undefined
+    | ((
+        group: string,
+        count: number,
+        context: WarSelectGroupContext,
+      ) => unknown)
+    | undefined
   >();
   readonly renderEmpty = input<((query: string) => unknown) | undefined>();
   readonly sort = input<'none' | 'asc' | 'desc'>();
@@ -552,6 +667,20 @@ export class WarSelect implements ControlValueAccessor {
   readonly cancel = output<CustomEvent<{ value: unknown }>>();
   readonly dismiss = output<CustomEvent<{ reason: string; action: string }>>();
   readonly action = output<CustomEvent<{ id: string; query: string }>>();
+  readonly typeahead = output<CustomEvent<{ buffer: string }>>();
+  readonly filterEvent =
+    output<CustomEvent<{ query: string; count: number }>>();
+  readonly loadStart = output<CustomEvent<{ query: string }>>();
+  readonly loadMore = output<CustomEvent<{ page: number; count: number }>>();
+  readonly groupToggle = output<
+    CustomEvent<{
+      group: string;
+      expanded: boolean;
+      collapsedGroups: string[];
+    }>
+  >();
+  readonly optionAction =
+    output<CustomEvent<{ action: string; value: unknown; option: unknown }>>();
   readonly beforeRemove =
     output<CustomEvent<{ value: unknown; option: unknown }>>();
   readonly beforeCreate = output<CustomEvent<{ text: string }>>();
@@ -598,6 +727,99 @@ export class WarSelect implements ControlValueAccessor {
       const scrollEndThreshold = this.scrollEndThreshold();
       if (scrollEndThreshold !== undefined)
         control.scrollEndThreshold = scrollEndThreshold;
+      const closedArrowBehavior = this.closedArrowBehavior();
+      if (closedArrowBehavior !== undefined)
+        control.closedArrowBehavior = closedArrowBehavior;
+      const enterBehavior = this.enterBehavior();
+      if (enterBehavior !== undefined) control.enterBehavior = enterBehavior;
+      const closeOnSelect = this.closeOnSelect();
+      if (closeOnSelect !== undefined) control.closeOnSelect = closeOnSelect;
+      const keepTagsOnBackspace = this.keepTagsOnBackspace();
+      if (keepTagsOnBackspace !== undefined)
+        control.keepTagsOnBackspace = keepTagsOnBackspace;
+      const confirmBackspace = this.confirmBackspace();
+      if (confirmBackspace !== undefined)
+        control.confirmBackspace = confirmBackspace;
+      const tagNavigation = this.tagNavigation();
+      if (tagNavigation !== undefined) control.tagNavigation = tagNavigation;
+      const openOnFocus = this.openOnFocus();
+      if (openOnFocus !== undefined) control.openOnFocus = openOnFocus;
+      const lockBodyScroll = this.lockBodyScroll();
+      if (lockBodyScroll !== undefined) control.lockBodyScroll = lockBodyScroll;
+      const serialization = this.serialization();
+      if (serialization !== undefined) control.serialization = serialization;
+      const delimiter = this.delimiter();
+      if (delimiter !== undefined) control.delimiter = delimiter;
+      const maxBehavior = this.maxBehavior();
+      if (maxBehavior !== undefined) control.maxBehavior = maxBehavior;
+      const externalErrors = this.externalErrors();
+      if (externalErrors !== undefined) control.externalErrors = externalErrors;
+      const keepExternalErrors = this.keepExternalErrors();
+      if (keepExternalErrors !== undefined)
+        control.keepExternalErrors = keepExternalErrors;
+      const pageLoader = this.pageLoader();
+      if (pageLoader !== undefined) control.pageLoader = pageLoader;
+      const showEndOfList = this.showEndOfList();
+      if (showEndOfList !== undefined) control.showEndOfList = showEndOfList;
+      const showTotal = this.showTotal();
+      if (showTotal !== undefined) control.showTotal = showTotal;
+      const optionAvatar = this.optionAvatar();
+      if (optionAvatar !== undefined) control.optionAvatar = optionAvatar;
+      const avatarFallback = this.avatarFallback();
+      if (avatarFallback !== undefined) control.avatarFallback = avatarFallback;
+      const avatarShape = this.avatarShape();
+      if (avatarShape !== undefined) control.avatarShape = avatarShape;
+      const optionLayout = this.optionLayout();
+      if (optionLayout !== undefined) control.optionLayout = optionLayout;
+      const optionText = this.optionText();
+      if (optionText !== undefined) control.optionText = optionText;
+      const optionActions = this.optionActions();
+      if (optionActions !== undefined) control.optionActions = optionActions;
+      const renderPlaceholder = this.renderPlaceholder();
+      if (renderPlaceholder !== undefined)
+        control.renderPlaceholder = renderPlaceholder;
+      const renderLoading = this.renderLoading();
+      if (renderLoading !== undefined) control.renderLoading = renderLoading;
+      const renderError = this.renderError();
+      if (renderError !== undefined) control.renderError = renderError;
+      const skeletonRows = this.skeletonRows();
+      if (skeletonRows !== undefined) control.skeletonRows = skeletonRows;
+      const renderOverflow = this.renderOverflow();
+      if (renderOverflow !== undefined) control.renderOverflow = renderOverflow;
+      const responsiveTags = this.responsiveTags();
+      if (responsiveTags !== undefined) control.responsiveTags = responsiveTags;
+      const lockDisabledTags = this.lockDisabledTags();
+      if (lockDisabledTags !== undefined)
+        control.lockDisabledTags = lockDisabledTags;
+      const tagTone = this.tagTone();
+      if (tagTone !== undefined) control.tagTone = tagTone;
+      const tagSize = this.tagSize();
+      if (tagSize !== undefined) control.tagSize = tagSize;
+      const tagShape = this.tagShape();
+      if (tagShape !== undefined) control.tagShape = tagShape;
+      const tagVariant = this.tagVariant();
+      if (tagVariant !== undefined) control.tagVariant = tagVariant;
+      const tagAnimation = this.tagAnimation();
+      if (tagAnimation !== undefined) control.tagAnimation = tagAnimation;
+      const collapsibleGroups = this.collapsibleGroups();
+      if (collapsibleGroups !== undefined)
+        control.collapsibleGroups = collapsibleGroups;
+      const collapsedGroups = this.collapsedGroups();
+      if (collapsedGroups !== undefined)
+        control.collapsedGroups = collapsedGroups;
+      const defaultCollapsedGroups = this.defaultCollapsedGroups();
+      if (defaultCollapsedGroups !== undefined)
+        control.defaultCollapsedGroups = defaultCollapsedGroups;
+      const expandGroupOfSelected = this.expandGroupOfSelected();
+      if (expandGroupOfSelected !== undefined)
+        control.expandGroupOfSelected = expandGroupOfSelected;
+      const groupCountMode = this.groupCountMode();
+      if (groupCountMode !== undefined) control.groupCountMode = groupCountMode;
+      const indeterminateBehavior = this.indeterminateBehavior();
+      if (indeterminateBehavior !== undefined)
+        control.indeterminateBehavior = indeterminateBehavior;
+      const groupClass = this.groupClass();
+      if (groupClass !== undefined) control.groupClass = groupClass;
       const hidePanelHeader = this.hidePanelHeader();
       if (hidePanelHeader !== undefined)
         control.hidePanelHeader = hidePanelHeader;
@@ -884,6 +1106,12 @@ export class WarSelect implements ControlValueAccessor {
       if (wrap !== undefined) control.wrap = wrap;
       const pageSize = this.pageSize();
       if (pageSize !== undefined) control.pageSize = pageSize;
+      const typeaheadTimeout = this.typeaheadTimeout();
+      if (typeaheadTimeout !== undefined)
+        control.typeaheadTimeout = typeaheadTimeout;
+      const filterDuringComposition = this.filterDuringComposition();
+      if (filterDuringComposition !== undefined)
+        control.filterDuringComposition = filterDuringComposition;
       const validators = this.validators();
       if (validators !== undefined) control.validators = validators;
       const validateOn = this.validateOn();
@@ -1096,6 +1324,50 @@ export class WarSelect implements ControlValueAccessor {
     const customEvent = event as CustomEvent<{ id: string; query: string }>;
 
     this.action.emit(customEvent);
+  }
+
+  protected handleonTypeahead(event: Event): void {
+    const customEvent = event as CustomEvent<{ buffer: string }>;
+
+    this.typeahead.emit(customEvent);
+  }
+
+  protected handleonFilter(event: Event): void {
+    const customEvent = event as CustomEvent<{ query: string; count: number }>;
+
+    this.filterEvent.emit(customEvent);
+  }
+
+  protected handleonLoadStart(event: Event): void {
+    const customEvent = event as CustomEvent<{ query: string }>;
+
+    this.loadStart.emit(customEvent);
+  }
+
+  protected handleonLoadMore(event: Event): void {
+    const customEvent = event as CustomEvent<{ page: number; count: number }>;
+
+    this.loadMore.emit(customEvent);
+  }
+
+  protected handleonGroupToggle(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      group: string;
+      expanded: boolean;
+      collapsedGroups: string[];
+    }>;
+
+    this.groupToggle.emit(customEvent);
+  }
+
+  protected handleonOptionAction(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      action: string;
+      value: unknown;
+      option: unknown;
+    }>;
+
+    this.optionAction.emit(customEvent);
   }
 
   protected handleonBeforeRemove(event: Event): void {

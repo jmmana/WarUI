@@ -56,6 +56,13 @@ export interface WarSelectMessages {
   emptySelectedQuery: string;
   changes: string;
   pending: string;
+  moreSelected: string;
+  confirmRemove: string;
+  removedValue: string;
+  loadMore: string;
+  endOfList: string;
+  loadedCount: string;
+  loadedOf: string;
 }
 
 /** A text, plural forms keyed by `Intl.PluralRules`, or a function. */
@@ -125,6 +132,13 @@ export const defaultMessages: WarSelectMessages = {
   emptySelectedQuery: 'No selected options match "{label}"',
   changes: 'Unapplied changes: {count}',
   pending: 'Unapplied changes',
+  moreSelected: '{count} more selected',
+  confirmRemove: 'Press Backspace again to remove {label}',
+  removedValue: '{label} removed',
+  loadMore: 'Load more',
+  endOfList: 'End of list',
+  loadedCount: 'Showing {count}',
+  loadedOf: 'Showing {count} of {total}',
 };
 
 export function format(

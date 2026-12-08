@@ -9,7 +9,7 @@ import {
   type WarSelectAccessor,
 } from './select-model.js';
 import { triState } from './select-multi.js';
-import { highlight } from './select-search.js';
+import { highlight, segments } from './select-search.js';
 import { windowOf } from './select-virtual.js';
 
 import { CREATE } from './select-types.js';
@@ -24,6 +24,7 @@ export abstract class SelectRender extends SelectInput {
   /** Escape also closes from the header and footer controls. */
   private readonly onPanelKeydown = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || !this.shown) return;
+    if (event.isComposing || this.composing) return;
     event.preventDefault();
     event.stopPropagation();
     this.hide('escape');
@@ -37,10 +38,17 @@ export abstract class SelectRender extends SelectInput {
         : [];
     if (this.renderOption)
       return this.renderOption(item.option, {
+        option: item.option,
         label: item.label,
         selected: this.chosen(item.value),
         query: this.appliedQuery,
         ranges,
+        segments: segments(item.label, ranges),
+        active: this.view[this.active] === item,
+        disabled: item.disabled,
+        index: this.view.indexOf(item),
+        group: item.group,
+        multiple: this.multiple,
       });
     const parts: unknown[] = [];
     let from = 0;
@@ -85,14 +93,17 @@ export abstract class SelectRender extends SelectInput {
     const full =
       this.multiple &&
       !selected &&
-      this.maxSelected > 0 &&
-      this.working.length >= this.maxSelected;
+      this.cap > 0 &&
+      this.working.length >= this.cap;
     const virtual = this.virtualised;
     const check = this.multiple || this.checkIndicator;
     return html`<div
       part="option"
       role="option"
       id="${this.uid}-option-${index}"
+      aria-label=${
+        this.textFor(item) === item.label ? nothing : this.textFor(item)
+      }
       aria-selected=${selected ? 'true' : 'false'}
       aria-disabled=${item.disabled || full ? 'true' : nothing}
       aria-setsize=${virtual ? this.view.length : nothing}
@@ -130,7 +141,7 @@ export abstract class SelectRender extends SelectInput {
     </div>`;
   }
 
-  private rowButton(
+  protected rowButton(
     part: string,
     label: string,
     text: string,
@@ -150,7 +161,7 @@ export abstract class SelectRender extends SelectInput {
     >`;
   }
 
-  private renderRowActions(item: Item) {
+  protected renderRowActions(item: Item): unknown {
     if (item.value === CREATE || item.action) return nothing;
     const pinned = this.pinnedValues.some((v) => this.equal(v, item.value));
     return [
@@ -255,6 +266,44 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
       );
   }
 
+  protected abstract renderGroupSection(
+    group: string,
+    id: string,
+    rows: unknown,
+  ): unknown;
+
+  protected renderEmptyValue(): unknown {
+    return html`<span part="placeholder">${this.placeholder}</span>`;
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  protected renderMessage(status: string, busy: boolean): unknown {
+    return !busy && !this.loadFailed && this.renderEmpty
+      ? this.renderEmpty(this.typedQuery)
+      : status;
+  }
+
+  protected renderListEnd(): unknown {
+    return nothing;
+  }
+
+  protected get showRetry(): boolean {
+    return true;
+  }
+
+  protected retryLoad(): void {
+    if (this.optionsFrom) this.retryChildren();
+    else this.reload();
+  }
+
+  protected get tagLimit(): number {
+    return this.maxTags;
+  }
+
+  protected decorateTag(_option: unknown, content: unknown): unknown {
+    return content;
+  }
+
   protected renderList() {
     if (this.virtualised) {
       const { start, end } = windowOf(
@@ -283,31 +332,7 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
         item.group === group ? this.renderItem(item, index) : nothing,
       );
       if (!group) return rows;
-      const id = `${this.uid}-group-${g}`;
-      const count = this.view.filter((item) => item.group === group).length;
-      const title = this.renderGroup?.(group, count) ?? group;
-      const state = triState(this.working, this.scope(group), this.equal);
-      return html`<div role="group" aria-labelledby=${id}>
-        ${
-          this.multiple && this.groupSelect
-            ? html`<button
-                part="group-label"
-                type="button"
-                id=${id}
-                tabindex="-1"
-                data-state=${state}
-                @mousedown=${(event: Event) => event.preventDefault()}
-                @click=${() => this.toggleValues(this.scope(group), 'pointer')}
-              >
-                <span class="check" aria-hidden="true"
-                  >${state === 'true' ? '✓' : state === 'mixed' ? '–' : ''}</span
-                >${title}
-              </button>`
-            : // prettier-ignore
-              html`<div part="group-label" role="presentation" id=${id}>${title}</div>`
-        }
-        ${rows}
-      </div>`;
+      return this.renderGroupSection(group, `${this.uid}-group-${g}`, rows);
     });
     return [...sections, ...this.renderEmptyGroups()];
   }
@@ -334,6 +359,15 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
       : selected.label;
   }
 
+  /** A template is hidden from readers, who get the option's text instead. */
+  private renderSingle(selected: Item | undefined, value: unknown) {
+    const content = this.renderSelected(selected, value);
+    if (!this.renderValue || !selected)
+      return html`<span part="value">${content}</span>`;
+    return html`<span part="value" aria-hidden="true">${content}</span
+      ><span class="announce">${this.textFor(selected)}</span>`;
+  }
+
   protected get chips(): Chip[] {
     const values = this.arrangeValues(this.list);
     return values.map((value) => {
@@ -356,17 +390,30 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
     );
   }
 
+  declare tagNavigation: 'tab' | 'arrows';
+  declare protected armed: unknown;
+  declare renderOverflow:
+    ((count: number, options: unknown[]) => unknown) | undefined;
+
   protected renderTags() {
     if (!this.multiple || this.summarised || this.empty) return nothing;
     return renderChips({
       chips: this.chips,
-      max: this.maxTags,
+      max: this.tagLimit,
       expanded: this.expandedTags,
       readonly: this.locked,
+      tabbable: this.tagNavigation !== 'arrows',
+      armed: this.armed,
       rtl: getComputedStyle(this).direction === 'rtl',
       removeLabel: (label) => this.text('remove', label),
       moreLabel: (count) => this.text('more', count),
-      render: this.renderTag,
+      render: (option, label, remove) =>
+        this.decorateTag(
+          option,
+          this.renderTag ? this.renderTag(option, label, remove) : label,
+        ),
+      overflow: this.renderOverflow,
+      overflowLabel: (count) => this.text('moreSelected', count),
       remove: (value, source) => this.removeTag(value, source),
       expand: () => (this.expandedTags = true),
       focusTrigger: () => this.focusTrigger(),
@@ -478,16 +525,14 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
             <slot name="prefix"></slot>
             ${
               empty
-                ? html`<span part="placeholder">${this.placeholder}</span>`
+                ? this.renderEmptyValue()
                 : this.multiple
                   ? html`<span
                       part="value"
                       class=${this.summarised ? '' : 'announce'}
                       >${this.text('summary', this.list.length)}</span
                     >`
-                  : html`<span part="value"
-                      >${this.renderSelected(selected, value)}</span
-                    >`
+                  : this.renderSingle(selected, value)
             }
             ${this.renderPendingMark()}
             <span aria-hidden="true">${busy ? '…' : '▾'}</span>
@@ -551,7 +596,7 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
                     this.onType(this.typedQuery + text, true);
                   }}
                   @input=${(event: Event) => {
-                    if (!this.composing)
+                    if (!this.composing || this.filterDuringComposition)
                       this.onType((event.target as HTMLInputElement).value);
                   }}
                 />`
@@ -566,20 +611,13 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
           ${
             status
               ? html`<div part="message">
+                  ${this.renderMessage(status, busy)}
                   ${
-                    !busy && !this.loadFailed && this.renderEmpty
-                      ? this.renderEmpty(this.typedQuery)
-                      : status
-                  }
-                  ${
-                    this.loadFailed && !busy
+                    this.loadFailed && !busy && this.showRetry
                       ? html`<button
                           part="retry"
                           type="button"
-                          @click=${() =>
-                            this.optionsFrom
-                              ? this.retryChildren()
-                              : this.reload()}
+                          @click=${() => this.retryLoad()}
                         >
                           ${this.text('retry')}
                         </button>`
@@ -604,7 +642,7 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
                 this.scrolled = (event.target as HTMLElement).scrollTop;
             }}
           >
-            ${this.renderList()}
+            ${this.renderList()} ${this.renderListEnd()}
           </div>
           ${this.renderUnavailable()} ${this.renderInspector()}
           ${this.renderFooterArea()} ${this.renderCommitBar()}
