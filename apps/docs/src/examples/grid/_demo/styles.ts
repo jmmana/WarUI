@@ -119,6 +119,7 @@ export const demoCss = /* css */ `
 .wgd-cell[aria-invalid='true'] { box-shadow: inset 0 0 0 2px var(--wgd-danger); }
 .wgd-cell[aria-invalid='true'] small { color: var(--wgd-danger); font-weight: 600; }
 .wgd-cell.invalid { box-shadow: inset 0 0 0 2px var(--wgd-danger); }
+.wgd-cell.changed { box-shadow: inset 0 -2px 0 var(--wgd-danger); }
 .wgd-editor { all: unset; box-sizing: border-box; inline-size: 100%; block-size: calc(100% - 6px); padding-inline: 6px; border-radius: 4px; background: var(--wgd-bg); color: var(--wgd-fg); box-shadow: inset 0 0 0 2px var(--wgd-accent); font: inherit; }
 .wgd-cell.num .wgd-editor { text-align: end; }
 .wgd-cell[aria-invalid='true'] .wgd-editor { box-shadow: inset 0 0 0 2px var(--wgd-danger); }
