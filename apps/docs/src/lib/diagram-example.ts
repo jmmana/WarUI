@@ -11,7 +11,13 @@ import { defineElementExample } from './element-example.js';
 
 export interface DiagramExampleElement extends HTMLElement {
   model: ReturnType<typeof createDiagramModel>;
-  viewport: { x: number; y: number; zoom: number; width: number; height: number };
+  viewport: {
+    x: number;
+    y: number;
+    zoom: number;
+    width: number;
+    height: number;
+  };
   canvasMode: 'bounded' | 'infinite';
   background: 'grid' | 'plain';
   minZoom: number;
@@ -19,7 +25,9 @@ export interface DiagramExampleElement extends HTMLElement {
   canvasWidth: number;
   canvasHeight: number;
   panEnabled: boolean;
-  panTriggers: readonly ('empty-drag' | 'space-drag' | 'middle-drag' | 'right-drag')[];
+  panTriggers: readonly (
+    'empty-drag' | 'space-drag' | 'middle-drag' | 'right-drag'
+  )[];
   panBoundsMode: 'none' | 'content' | 'pages';
   panBoundsSlack: number;
   showScrollbars: boolean;
@@ -73,16 +81,48 @@ const elementExample = defineElementExample({
 });
 
 const nodes: DiagramNode[] = [
-  { id: 'start', type: 'process', x: 40, y: 80, width: 140, height: 64, data: { label: 'Start' } },
-  { id: 'review', type: 'process', x: 260, y: 80, width: 140, height: 64, data: { label: 'Review' } },
-  { id: 'finish', type: 'process', x: 480, y: 80, width: 140, height: 64, data: { label: 'Finish' } },
+  {
+    id: 'start',
+    type: 'process',
+    x: 40,
+    y: 80,
+    width: 140,
+    height: 64,
+    data: { label: 'Start' },
+  },
+  {
+    id: 'review',
+    type: 'process',
+    x: 260,
+    y: 80,
+    width: 140,
+    height: 64,
+    data: { label: 'Review' },
+  },
+  {
+    id: 'finish',
+    type: 'process',
+    x: 480,
+    y: 80,
+    width: 140,
+    height: 64,
+    data: { label: 'Finish' },
+  },
 ];
 
 const model = createDiagramModel({
   nodes,
   connectors: [
-    { id: 'start-review', source: { nodeId: 'start' }, target: { nodeId: 'review' } },
-    { id: 'review-finish', source: { nodeId: 'review' }, target: { nodeId: 'finish' } },
+    {
+      id: 'start-review',
+      source: { nodeId: 'start' },
+      target: { nodeId: 'review' },
+    },
+    {
+      id: 'review-finish',
+      source: { nodeId: 'review' },
+      target: { nodeId: 'finish' },
+    },
   ],
 });
 
@@ -97,43 +137,76 @@ export function createDiagramFeatureExample(
       expectedBehavior: config.expectedBehavior,
       controls: config.controls ?? [],
       render(target, values) {
-        const element = target.ownerDocument.createElement('war-diagram') as DiagramExampleElement;
+        const element = target.ownerDocument.createElement(
+          'war-diagram',
+        ) as DiagramExampleElement;
         element.setAttribute('label', config.title);
         element.model = createDiagramModel(model.getSnapshot());
         element.style.blockSize = '26rem';
         const mode = values.canvasMode;
-        if (mode === 'bounded' || mode === 'infinite') element.canvasMode = mode;
+        if (mode === 'bounded' || mode === 'infinite')
+          element.canvasMode = mode;
         if (values.background === 'plain') element.background = 'plain';
         if (values.background === 'grid') element.background = 'grid';
-        if (typeof values.minZoom === 'number') element.minZoom = values.minZoom;
-        if (typeof values.maxZoom === 'number') element.maxZoom = values.maxZoom;
-        if (typeof values.canvasWidth === 'number') element.canvasWidth = values.canvasWidth;
-        if (typeof values.canvasHeight === 'number') element.canvasHeight = values.canvasHeight;
-        if (typeof values.panEnabled === 'boolean') element.panEnabled = values.panEnabled;
-        if (typeof values.panTrigger === 'string') element.panTriggers = [values.panTrigger as DiagramExampleElement['panTriggers'][number]];
-        if (typeof values.panBoundsMode === 'string') element.panBoundsMode = values.panBoundsMode as DiagramExampleElement['panBoundsMode'];
-        if (typeof values.panBoundsSlack === 'number') element.panBoundsSlack = values.panBoundsSlack;
-        if (typeof values.showScrollbars === 'boolean') element.showScrollbars = values.showScrollbars;
-        if (typeof values.virtualizationEnabled === 'boolean') element.virtualizationEnabled = values.virtualizationEnabled;
-        if (typeof values.virtualizationBuffer === 'number') element.virtualizationBuffer = values.virtualizationBuffer;
-        if (typeof values.adaptiveGrid === 'boolean') element.adaptiveGrid = values.adaptiveGrid;
-        if (typeof values.clampNodesToCanvas === 'boolean') element.clampNodesToCanvas = values.clampNodesToCanvas;
-        if (typeof values.pageWidth === 'number') element.pageWidth = values.pageWidth;
-        if (typeof values.pageHeight === 'number') element.pageHeight = values.pageHeight;
-        if (typeof values.autoExpandPages === 'boolean') element.autoExpandPages = values.autoExpandPages;
-        if (typeof values.showMinimap === 'boolean') element.showMinimap = values.showMinimap;
-        if (typeof values.autoPanEnabled === 'boolean') element.autoPanEnabled = values.autoPanEnabled;
-        if (typeof values.autoPanEdgeSize === 'number') element.autoPanEdgeSize = values.autoPanEdgeSize;
-        if (typeof values.autoPanMaxSpeed === 'number') element.autoPanMaxSpeed = values.autoPanMaxSpeed;
-        if (typeof values.touchOneFingerAction === 'string') element.touchOneFingerAction = values.touchOneFingerAction as DiagramExampleElement['touchOneFingerAction'];
-        if (typeof values.touchInertia === 'boolean') element.touchInertia = values.touchInertia;
-        if (typeof values.touchInertiaFriction === 'number') element.touchInertiaFriction = values.touchInertiaFriction;
-        if (typeof values.motionPolicy === 'string') element.motionPolicy = values.motionPolicy as DiagramExampleElement['motionPolicy'];
+        if (typeof values.minZoom === 'number')
+          element.minZoom = values.minZoom;
+        if (typeof values.maxZoom === 'number')
+          element.maxZoom = values.maxZoom;
+        if (typeof values.canvasWidth === 'number')
+          element.canvasWidth = values.canvasWidth;
+        if (typeof values.canvasHeight === 'number')
+          element.canvasHeight = values.canvasHeight;
+        if (typeof values.panEnabled === 'boolean')
+          element.panEnabled = values.panEnabled;
+        if (typeof values.panTrigger === 'string')
+          element.panTriggers = [
+            values.panTrigger as DiagramExampleElement['panTriggers'][number],
+          ];
+        if (typeof values.panBoundsMode === 'string')
+          element.panBoundsMode =
+            values.panBoundsMode as DiagramExampleElement['panBoundsMode'];
+        if (typeof values.panBoundsSlack === 'number')
+          element.panBoundsSlack = values.panBoundsSlack;
+        if (typeof values.showScrollbars === 'boolean')
+          element.showScrollbars = values.showScrollbars;
+        if (typeof values.virtualizationEnabled === 'boolean')
+          element.virtualizationEnabled = values.virtualizationEnabled;
+        if (typeof values.virtualizationBuffer === 'number')
+          element.virtualizationBuffer = values.virtualizationBuffer;
+        if (typeof values.adaptiveGrid === 'boolean')
+          element.adaptiveGrid = values.adaptiveGrid;
+        if (typeof values.clampNodesToCanvas === 'boolean')
+          element.clampNodesToCanvas = values.clampNodesToCanvas;
+        if (typeof values.pageWidth === 'number')
+          element.pageWidth = values.pageWidth;
+        if (typeof values.pageHeight === 'number')
+          element.pageHeight = values.pageHeight;
+        if (typeof values.autoExpandPages === 'boolean')
+          element.autoExpandPages = values.autoExpandPages;
+        if (typeof values.showMinimap === 'boolean')
+          element.showMinimap = values.showMinimap;
+        if (typeof values.autoPanEnabled === 'boolean')
+          element.autoPanEnabled = values.autoPanEnabled;
+        if (typeof values.autoPanEdgeSize === 'number')
+          element.autoPanEdgeSize = values.autoPanEdgeSize;
+        if (typeof values.autoPanMaxSpeed === 'number')
+          element.autoPanMaxSpeed = values.autoPanMaxSpeed;
+        if (typeof values.touchOneFingerAction === 'string')
+          element.touchOneFingerAction =
+            values.touchOneFingerAction as DiagramExampleElement['touchOneFingerAction'];
+        if (typeof values.touchInertia === 'boolean')
+          element.touchInertia = values.touchInertia;
+        if (typeof values.touchInertiaFriction === 'number')
+          element.touchInertiaFriction = values.touchInertiaFriction;
+        if (typeof values.motionPolicy === 'string')
+          element.motionPolicy =
+            values.motionPolicy as DiagramExampleElement['motionPolicy'];
         target.replaceChildren(element);
         config.setup?.(element, values, target);
       },
     },
-    (frame: Framework) => elementExample.source(frame, '', [['aria-label', config.title]]),
+    (frame: Framework) =>
+      elementExample.source(frame, '', [['aria-label', config.title]]),
   );
   return { ...example, status: 'experimental' };
 }
@@ -190,5 +263,8 @@ export function diagramCoordinateRoundTrip(
   element: DiagramExampleElement,
   point: { x: number; y: number },
 ): { x: number; y: number } {
-  return diagramModelToScreen(element.viewport, diagramScreenToModel(element.viewport, point));
+  return diagramModelToScreen(
+    element.viewport,
+    diagramScreenToModel(element.viewport, point),
+  );
 }

@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkboxGroupOptionsExample, renderCheckboxGroupOptionsExample } from './checkbox-group-options-example.js';
+import {
+  checkboxGroupOptionsExample,
+  renderCheckboxGroupOptionsExample,
+} from './checkbox-group-options-example.js';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -20,14 +23,22 @@ describe('WarCheckboxGroup A01 live examples', () => {
     document.body.append(target);
     await renderCheckboxGroupOptionsExample('CHECK-A01-F01', target);
     const group = target.querySelector('war-checkbox-group');
-    await (group as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    await (group as HTMLElement & { updateComplete: Promise<unknown> })
+      .updateComplete;
     const checkbox = group?.querySelector('war-checkbox');
-    (checkbox?.shadowRoot?.querySelector('[part="control"]') as HTMLButtonElement).click();
-    await (group as HTMLElement & { updateComplete: Promise<unknown> }).updateComplete;
+    (
+      checkbox?.shadowRoot?.querySelector(
+        '[part="control"]',
+      ) as HTMLButtonElement
+    ).click();
+    await (group as HTMLElement & { updateComplete: Promise<unknown> })
+      .updateComplete;
     expect(target.querySelector('output')?.textContent).toContain('email');
   });
 
   it('rejects an identifier outside A01', () => {
-    expect(() => checkboxGroupOptionsExample('CHECK-A01-F13')).toThrow('Unknown checkbox group feature');
+    expect(() => checkboxGroupOptionsExample('CHECK-A01-F13')).toThrow(
+      'Unknown checkbox group feature',
+    );
   });
 });

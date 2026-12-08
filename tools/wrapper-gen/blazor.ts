@@ -73,7 +73,11 @@ export function renderBlazor(element: ElementModel): {
   }));
   const slots = element.slots.map((slot) => ({
     slot,
-    parameter: slot ? `${pascal(slot)}Content` : 'ChildContent',
+    parameter: slot
+      ? properties.some((p) => p.parameter === `${pascal(slot)}Content`)
+        ? `${pascal(slot)}SlotContent`
+        : `${pascal(slot)}Content`
+      : 'ChildContent',
   }));
   const content = slots
     .map(({ slot, parameter }) =>

@@ -87,7 +87,10 @@ export function mountStage(
   const doc = target.ownerDocument;
   const stage = doc.createElement('div');
   stage.style.cssText = `position:relative;isolation:isolate;block-size:280px;overflow:hidden;border:1px dashed currentColor;${options.style ?? ''}`;
-  const base: Attribute[] = [['icon', '+'], ['label', 'Create']];
+  const base: Attribute[] = [
+    ['icon', '+'],
+    ['label', 'Create'],
+  ];
   const anchored: Attribute[] = [['mode', 'anchored']];
   let selector: Attribute[] = [];
   if (options.scroller) {
@@ -118,5 +121,9 @@ export function placedSource(
   frame: Framework,
   attributes: readonly Attribute[],
 ): string {
-  return fabSource(frame, '', [['icon', '+'], ['label', 'Create'], ...attributes]);
+  return fabSource(frame, '', [
+    ['icon', '+'],
+    ['label', 'Create'],
+    ...attributes,
+  ]);
 }

@@ -3,5 +3,12 @@
 @using Microsoft.AspNetCore.Components.Forms
 
 <war-search-box @ref="element" @attributes="ElementAttributes">
-
+    @if (PrefixContent is not null)
+    {
+        <span slot="prefix">@PrefixContent</span>
+    }
+    @if (SuffixContent is not null)
+    {
+        <span slot="suffix">@SuffixContent</span>
+    }
 </war-search-box>

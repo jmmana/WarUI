@@ -12,7 +12,7 @@ afterEach(() => {
 
 it('renders a real war-text-box in every TextBox example', async () => {
   const examples = Object.values(modules).map((module) => module.default);
-  expect(examples).toHaveLength(23);
+  expect(examples).toHaveLength(98);
   for (const example of examples) {
     const target = document.createElement('div');
     document.body.append(target);

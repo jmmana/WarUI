@@ -54,7 +54,12 @@ const specs: Spec[] = [
   {
     title: 'Smooth indicator morphing',
     text: 'Toggle animation and pick a transition duration while cycling states.',
-    api: [['animated, transitionDuration', 'Indicator transition on or off, with a duration in ms.']],
+    api: [
+      [
+        'animated, transitionDuration',
+        'Indicator transition on or off, with a duration in ms.',
+      ],
+    ],
     setup(c, t, r) {
       cycle(c, t, r);
       action(t, 'Toggle animated', () => {
@@ -90,7 +95,9 @@ const specs: Spec[] = [
   {
     title: 'Clickable label and hit area',
     text: 'Clicking the box or the label cycles; a link in the description does not.',
-    api: [['label hit target', 'The whole control row is one interactive target.']],
+    api: [
+      ['label hit target', 'The whole control row is one interactive target.'],
+    ],
     setup(c, t) {
       c.label = 'Accept the terms';
       const p = t.ownerDocument.createElement('p');
@@ -134,12 +141,20 @@ const specs: Spec[] = [
   {
     title: 'Batch state synchronization',
     text: 'Apply a preset map of states to five privacy checkboxes.',
-    api: [['applyCheckboxStates(items, nextStateMap)', 'Applies states by name and returns the changed count.']],
+    api: [
+      [
+        'applyCheckboxStates(items, nextStateMap)',
+        'Applies states by name and returns the changed count.',
+      ],
+    ],
     setup(c, t) {
       c.name = 'ads';
       c.label = 'Ads';
       const names = ['analytics', 'email', 'sharing', 'cookies'];
-      const items = [c, ...names.map((n) => Object.assign(more(t, n), { name: n }))];
+      const items = [
+        c,
+        ...names.map((n) => Object.assign(more(t, n), { name: n })),
+      ];
       const apply = async (map: Record<string, (typeof states)[number]>) => {
         const { applyCheckboxStates } = await import('@warlockcode/warui');
         applyCheckboxStates(items, map);
@@ -147,8 +162,17 @@ const specs: Spec[] = [
       const all = (s: (typeof states)[number]) =>
         Object.fromEntries(items.map((i) => [i.name, s]));
       action(t, 'All On', () => void apply(all('checked')));
-      action(t, 'Recommended Mixed', () =>
-        void apply({ ads: 'unchecked', analytics: 'indeterminate', email: 'checked', sharing: 'unchecked', cookies: 'indeterminate' }),
+      action(
+        t,
+        'Recommended Mixed',
+        () =>
+          void apply({
+            ads: 'unchecked',
+            analytics: 'indeterminate',
+            email: 'checked',
+            sharing: 'unchecked',
+            cookies: 'indeterminate',
+          }),
       );
       action(t, 'All Off', () => void apply(all('unchecked')));
     },
@@ -188,7 +212,8 @@ const specs: Spec[] = [
       const o = out(t);
       t.append(o);
       c.addEventListener('war-change', (e) => {
-        const d = (e as CustomEvent<{ state: string; previousState: string }>).detail;
+        const d = (e as CustomEvent<{ state: string; previousState: string }>)
+          .detail;
         o.textContent += `${d.previousState} -> ${d.state}\n`;
       });
       action(t, 'stepPrev()', () => c.stepPrev());
@@ -197,7 +222,12 @@ const specs: Spec[] = [
   {
     title: 'State history metadata',
     text: 'Record timestamped transitions and clear them on demand.',
-    api: [['trackHistory, getStateHistory(), clearStateHistory()', 'Opt-in transition log.']],
+    api: [
+      [
+        'trackHistory, getStateHistory(), clearStateHistory()',
+        'Opt-in transition log.',
+      ],
+    ],
     setup(c, t, r) {
       c.trackHistory = true;
       cycle(c, t, r);
@@ -222,7 +252,9 @@ const specs: Spec[] = [
   {
     title: 'Inline and stacked layout',
     text: 'Switch a group of three checkboxes between vertical and horizontal flow.',
-    api: [['orientation', 'Layout flow of a list of checkboxes (container CSS).']],
+    api: [
+      ['orientation', 'Layout flow of a list of checkboxes (container CSS).'],
+    ],
     setup(c, t) {
       const g = t.ownerDocument.createElement('div');
       g.style.cssText = 'display:flex;flex-direction:column;gap:0.5rem';
@@ -241,9 +273,13 @@ const specs: Spec[] = [
     api: [['label layout', 'Flex alignment of the box and label.']],
     setup(c, t, r) {
       const g = t.ownerDocument.createElement('div');
-      g.style.cssText = 'width:320px;display:flex;flex-direction:column;gap:0.5rem';
+      g.style.cssText =
+        'width:320px;display:flex;flex-direction:column;gap:0.5rem';
       c.label = 'Short label';
-      const long = more(t, 'A much longer label that wraps over several lines in a narrow container');
+      const long = more(
+        t,
+        'A much longer label that wraps over several lines in a narrow container',
+      );
       g.append(c, long);
       t.prepend(g);
       cycle(c, t, r);
@@ -269,7 +305,11 @@ export function triStateInteractionExample(featureId: string): Example {
       description: spec.text,
       expectedBehavior: spec.text,
       controls: [],
-      api: spec.api.map(([name, description]) => ({ kind: 'member' as const, name, description })),
+      api: spec.api.map(([name, description]) => ({
+        kind: 'member' as const,
+        name,
+        description,
+      })),
     },
     (control, target, _values, refresh) => spec.setup(control, target, refresh),
   );

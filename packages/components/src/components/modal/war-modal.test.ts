@@ -252,3 +252,24 @@ describe('WarModal with shadow DOM controls', () => {
     ).toBe(inner);
   });
 });
+
+describe('WarModal initial focus with shadow DOM controls', () => {
+  it('prefers a control inside slotted shadow content to the close button', async () => {
+    customElements.define(
+      'test-shadow-first',
+      class extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode: 'open' }).innerHTML =
+            '<button type="button">Go</button>';
+        }
+      },
+    );
+    const modal = document.createElement('war-modal');
+    modal.innerHTML = '<test-shadow-first slot="footer"></test-shadow-first>';
+    document.body.append(modal);
+    await open(modal);
+    const host = modal.querySelector('test-shadow-first')!;
+    expect(host.shadowRoot!.activeElement).not.toBeNull();
+  });
+});

@@ -123,7 +123,7 @@ function isoParts(text: string): ParsedParts | undefined {
  * @attr {boolean} readonly - Show the value but block edits.
  * @attr {boolean} required - A value is required.
  * @attr {boolean} clearable - Show a clear button.
- * @attr {string} label - Accessible name.
+ * @attr {string} label - Visible label of the field.
  * @attr {string} description - Helper text linked to the field with aria-describedby.
  * @attr {boolean} invalid - Marks the field invalid, for application-side validation.
  * @attr {string} placeholder - Placeholder text.
@@ -355,6 +355,10 @@ export class WarDateTimePicker extends WarElement {
       :host([disabled]) [part='base'] {
         background: var(--war-color-disabled);
         color: var(--war-color-on-disabled);
+      }
+      [part='label'] {
+        display: block;
+        margin-block-end: var(--war-space-xs);
       }
       [part='description'] {
         font-size: 0.875em;
@@ -1054,6 +1058,7 @@ export class WarDateTimePicker extends WarElement {
       commitOn: this.commitTriggers ? 'explicit' : this.commitOn,
       adapter: this.adapter as WarDateAdapter | string | undefined,
       parseValue: this.parseValue,
+      dateOnly: this.mode === 'date',
       serializeValue: this.serializeValue,
       referenceDate: this.referenceDate,
       defaultTime: this.defaultTime,
@@ -1789,6 +1794,7 @@ export class WarDateTimePicker extends WarElement {
     for (const pattern of [
       this.effectiveFormat,
       ...(this.parseFormats ?? []),
+      ...this.localePatterns(),
     ]) {
       parts = parseTokens(trimmed, pattern, this.formatOptions);
       if (parts !== undefined) {
@@ -1804,6 +1810,14 @@ export class WarDateTimePicker extends WarElement {
     const wall = this.wallFromParts(parts);
     if (wall === 'bad') return { reason: 'unparseable' };
     return wall === undefined ? { reason: 'impossible-date' } : { wall };
+  }
+
+  /** With the default ISO format, the reader's own date order is accepted too. */
+  private localePatterns(): string[] {
+    if (this.mode !== 'date' || this.strictFormat || this.format || this.locale)
+      return [];
+    const short = defaultPattern('date', { locale: this.i18n.locale });
+    return [short.replace(/y+/, 'yyyy')];
   }
 
   /** Wall time for parsed parts under the current mode; `bad` when needed parts are missing. */
@@ -2370,6 +2384,11 @@ export class WarDateTimePicker extends WarElement {
 
   private readonly onBlur = (): void => {
     this.handleBlur();
+  };
+
+  private readonly onLabelClick = (): void => {
+    if (this.segmented)
+      this.renderRoot.querySelector<HTMLElement>('[part=segment]')?.focus();
   };
 
   private readonly onInputClick = (): void => {
@@ -3337,11 +3356,18 @@ export class WarDateTimePicker extends WarElement {
       ]
         .filter((s) => s !== '')
         .join(' ') || undefined;
+    const inputId = `${this.id || this.uid}-input`;
+    const labelText = this.label
+      ? html`<label part="label" for=${inputId} @click=${this.onLabelClick}
+          >${this.label}</label
+        >`
+      : nothing;
     const field = this.segmented
       ? this.renderSegments(invalid, describedBy)
       : this.native
         ? html`<input
             part="input"
+            id=${inputId}
             type=${this.nativeType()}
             aria-label=${ifDefined(this.label || undefined)}
             aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
@@ -3352,6 +3378,7 @@ export class WarDateTimePicker extends WarElement {
           />`
         : html`<input
             part="input"
+            id=${inputId}
             type="text"
             aria-label=${ifDefined(this.label || undefined)}
             aria-invalid=${ifDefined(invalid ? 'true' : undefined)}
@@ -3391,7 +3418,8 @@ export class WarDateTimePicker extends WarElement {
           ${this.live}
         </div>`
       : nothing;
-    const input = html`<div part="base" ?data-invalid=${invalid}>
+    const input = html`${labelText}
+      <div part="base" ?data-invalid=${invalid}>
         ${field}
         ${
           this.clearable &&

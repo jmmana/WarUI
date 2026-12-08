@@ -14,6 +14,8 @@ describe('WarCheckbox A09 live examples', () => {
   });
 
   it('rejects identifiers outside A09', () => {
-    expect(() => checkboxI18nExample('CHEC-A09-F13')).toThrow('Unknown checkbox i18n feature');
+    expect(() => checkboxI18nExample('CHEC-A09-F13')).toThrow(
+      'Unknown checkbox i18n feature',
+    );
   });
 });

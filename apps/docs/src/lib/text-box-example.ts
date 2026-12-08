@@ -54,7 +54,14 @@ export function textBoxExample(
           const detail = (event as CustomEvent<object>).detail;
           output.textContent = `${event.type} ${JSON.stringify(detail)}`;
         };
-        for (const name of ['value-change', 'change', 'validation-change'])
+        for (const name of [
+          'value-change',
+          'change',
+          'validation-change',
+          'search',
+          'clear',
+          'copy',
+        ])
           field.addEventListener(`war-${name}`, report);
         if (!demo.form) {
           target.append(field, output);

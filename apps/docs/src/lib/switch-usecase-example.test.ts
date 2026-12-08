@@ -9,6 +9,8 @@ describe('WarSwitch A05 live examples', () => {
     }
   });
   it('rejects unknown ids', () => {
-    expect(() => switchUsecaseExample('SWIT-A05-F13')).toThrow('Unknown switch use-case feature');
+    expect(() => switchUsecaseExample('SWIT-A05-F13')).toThrow(
+      'Unknown switch use-case feature',
+    );
   });
 });

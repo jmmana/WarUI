@@ -32,7 +32,8 @@ const declarations = [
   rule(':root', themes.light, 'color-'),
   media(
     'prefers-color-scheme: dark',
-    rule(':root:not([data-war-theme])', themes.dark, 'color-'),
+    // :where() keeps the specificity of `:root`, so app overrides still win.
+    rule(':root:where(:not([data-war-theme]))', themes.dark, 'color-'),
   ),
   rule('war-empty-state[theme="auto"]', themes.light, 'color-'),
   media(
