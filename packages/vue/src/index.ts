@@ -34,3 +34,5 @@ export { WarRangeSlider } from './generated/WarRangeSlider.js';
 export { WarLightbox } from './generated/WarLightbox.js';
 export { WarSpeedDial } from './generated/WarSpeedDial.js';
 export { WarTour } from './generated/WarTour.js';
+export { WarAnchor } from './generated/WarAnchor.js';
+export { WarAnchorLink } from './generated/WarAnchorLink.js';
