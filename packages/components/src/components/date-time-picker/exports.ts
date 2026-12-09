@@ -30,5 +30,6 @@ export type {
   WarDateTimePickerSelectionSource,
 } from './multi-selection.js';
 export type { WarDateTimePickerYearRange } from './header-dropdowns.js';
+export type { WarDateTimePickerCalendarContext } from './calendar-context.js';
 export { missingMessages } from './strings.js';
 export { resolveExpression } from './presets.js';

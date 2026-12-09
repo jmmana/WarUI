@@ -108,7 +108,9 @@ export function warAppBarExample(
         for (const type of EVENTS)
           bar.addEventListener(type, (event) => {
             const detail = (event as CustomEvent<unknown>).detail;
-            log(`${type} ${detail === undefined ? '' : JSON.stringify(detail)}`);
+            log(
+              `${type} ${detail === undefined ? '' : JSON.stringify(detail)}`,
+            );
           });
         const controls = el('div', '', {
           style: 'display:flex;flex-wrap:wrap;gap:.5rem',

@@ -28,3 +28,4 @@ export {
   warTimelineLocales,
   type WarTimelineMessages,
 } from './timeline-messages.js';
+export { createTimelineDriver } from './timeline-driver.js';

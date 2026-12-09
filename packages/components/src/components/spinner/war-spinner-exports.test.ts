@@ -72,7 +72,9 @@ describe('SPIN-A08 public exports', () => {
 
 describe('SPIN-A08-F01 plain JS & TypeScript custom element API', () => {
   test('augments HTMLElementTagNameMap and typed CustomEvent map', () => {
-    expectTypeOf<HTMLElementTagNameMap['war-spinner']>().toEqualTypeOf<WarSpinner>();
+    expectTypeOf<
+      HTMLElementTagNameMap['war-spinner']
+    >().toEqualTypeOf<WarSpinner>();
     expectTypeOf<WarSpinnerEventMap['war-cancel']>().toEqualTypeOf<
       CustomEvent<WarSpinnerCancelDetail>
     >();
@@ -142,9 +144,7 @@ describe('SPIN-A08-F02..F07 framework wrapper parity', () => {
     const angularGen = readRepoFile(
       '../../../../angular/src/generated/WarSpinner.ts',
     );
-    const vueGen = readRepoFile(
-      '../../../../vue/src/generated/WarSpinner.ts',
-    );
+    const vueGen = readRepoFile('../../../../vue/src/generated/WarSpinner.ts');
     const blazorRazor = readRepoFile(
       '../../../../../dotnet/src/WarUI.Blazor/Generated/WarSpinner.razor',
     );
@@ -199,6 +199,7 @@ describe('SPIN-A08-F09 tree-shaking & modular package exports', () => {
     expect(pkgJson.sideEffects).toEqual([
       './dist/index.js',
       './dist/components/**/war-*.js',
+      './dist/ssr.js',
     ]);
   });
 });
