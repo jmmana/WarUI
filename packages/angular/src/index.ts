@@ -34,6 +34,7 @@ export {
   type WarUIConfigOptions,
 } from './war-ui-config.js';
 export { WarFileUploader } from './generated/WarFileUploader.js';
+export { WarFunnelChart } from './generated/WarFunnelChart.js';
 export { WarDrawer } from './generated/WarDrawer.js';
 export { WarResultPage } from './generated/WarResultPage.js';
 export { WarGauge } from './generated/WarGauge.js';
