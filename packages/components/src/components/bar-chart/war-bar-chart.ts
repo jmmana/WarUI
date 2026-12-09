@@ -56,6 +56,12 @@ import {
 } from './bar-chart-axis.js';
 import { renderGrid, type Geometry } from './bar-chart-annotations.js';
 import { AnnotationController } from './bar-chart-annotation-control.js';
+import {
+  waterfallColor,
+  waterfallConnectors,
+  waterfallRole,
+  type WarBarChartWaterfall,
+} from './bar-chart-waterfall.js';
 import type {
   WarBarChartAnnotation,
   WarBarChartAnnotationMode,
@@ -368,6 +374,7 @@ export class WarBarChart extends WarElement {
     baseline: { type: Number },
     baselineLine: { attribute: false },
     stackTotals: { type: Boolean, attribute: 'stack-totals' },
+    waterfall: { attribute: false },
     stackLabels: { attribute: false },
     stackOrder: { attribute: 'stack-order' },
     collapseEmptySlots: { type: Boolean, attribute: 'collapse-empty-slots' },
@@ -964,7 +971,14 @@ export class WarBarChart extends WarElement {
   /** Show the processed data as a table. */
   declare showDataTable: boolean;
   /** How the series share a category. */
-  declare layout: 'grouped' | 'stacked' | 'percent' | 'overlapped';
+  declare layout:
+    | 'grouped'
+    | 'stacked'
+    | 'percent'
+    | 'overlapped'
+    | 'waterfall';
+  /** Colours, totals and connectors of `layout='waterfall'`. */
+  declare waterfall: WarBarChartWaterfall | undefined;
   /** Width divided by height; overrides `height`. */
   declare aspectRatio: number | undefined;
   /** Smallest height when `aspectRatio` is set. */
@@ -2223,6 +2237,7 @@ export class WarBarChart extends WarElement {
     this.zeroValueDisplay = 'none';
     this.baseline = 0;
     this.stackTotals = false;
+    this.waterfall = undefined;
     this.stackOrder = 'none';
     this.collapseEmptySlots = false;
     this.nullPolicy = 'gap';
@@ -2899,6 +2914,7 @@ export class WarBarChart extends WarElement {
   }
 
   private colorOf(shape: BarShape): string {
+    if (shape.kind) return waterfallColor(shape.kind, this.waterfall ?? {});
     const encoded = this.styles_.get(shape.id)?.color;
     if (encoded) return encoded;
     const own =
@@ -3754,6 +3770,10 @@ export class WarBarChart extends WarElement {
                 readPath((row as WarBarChartRow).datum, s.lowKey!),
         ),
         stackOrder: this.stackOrder,
+        waterfall:
+          this.layout === 'waterfall'
+            ? (datum) => waterfallRole(datum, this.waterfall ?? {})
+            : undefined,
         categoryAxis: categoryOptions,
         categoryEnd: labelEnd && horizontal,
         categoryTop: labelEnd && !horizontal,
@@ -4236,6 +4256,20 @@ export class WarBarChart extends WarElement {
               : nothing
           }
         </g>
+        ${
+          this.layout === 'waterfall' && this.waterfall?.connectors
+            ? svg`<g class="connectors" aria-hidden="true">${waterfallConnectors(
+                this.shapes,
+                horizontal,
+              ).map(
+                (l) =>
+                  svg`<line x1=${l.x1} y1=${l.y1} x2=${l.x2} y2=${l.y2}
+                    stroke="var(--war-color-text-muted, currentColor)"
+                    stroke-width="1"
+                    stroke-dasharray=${this.waterfall?.connectorDash ?? nothing}></line>`,
+              )}</g>`
+            : nothing
+        }
         ${overlay('above')}
         ${
           this.adapt?.hides('dataLabels')

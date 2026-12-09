@@ -17,6 +17,8 @@ export interface BarShape {
   height: number;
   /** Start of a floating range bar. */
   low?: number;
+  /** Role of a waterfall bar. */
+  kind?: 'increase' | 'decrease' | 'subtotal' | 'total';
 }
 
 type Accessor = string | number | ((datum: unknown) => unknown);
@@ -124,6 +126,8 @@ export function barLayout(input: {
   baseline?: number;
   minLength?: number;
   collapse?: boolean;
+  /** Floats each bar from the running total of the first series. */
+  waterfall?: (datum: unknown) => 'delta' | 'subtotal' | 'total';
 }) {
   const { data, keys, stacks, horizontal, width, height } = input;
   const categoryAxis = input.categoryAxis ?? {};
@@ -144,7 +148,28 @@ export function barLayout(input: {
     const raw = readPath(datum, key);
     return raw === null || raw === undefined || raw === '' ? NaN : Number(raw);
   };
+  let running = base;
   data.forEach((datum, category) => {
+    if (input.waterfall) {
+      const value = read(datum, keys[0]!);
+      if (!Number.isFinite(value)) return;
+      const role = input.waterfall(datum);
+      const from = role === 'delta' ? running : base;
+      const to = role === 'delta' ? running + value : running;
+      running = to;
+      values.push(from, to);
+      spans.push({
+        id: `${category}-0`,
+        category,
+        series: 0,
+        datum,
+        value: role === 'delta' ? value : to,
+        kind:
+          role === 'delta' ? (value < 0 ? 'decrease' : 'increase') : role,
+      });
+      ranges.push([from, to]);
+      return;
+    }
     const up: number[] = [];
     const down: number[] = [];
     const order = keys.map((_, i) => i);
