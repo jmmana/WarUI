@@ -14,6 +14,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -183,6 +184,12 @@ export interface WarAlertDialogProps extends Omit<
   | 'onExtend'
   | 'onUndo'
   | 'onCommit'
+  | 'titleContent'
+  | 'descriptionContent'
+  | 'iconContent'
+  | 'heroContent'
+  | 'footerContent'
+  | 'footerStartContent'
 > {
   open?: boolean;
   defaultOpen?: boolean;
@@ -271,6 +278,12 @@ export interface WarAlertDialogProps extends Omit<
   onExtend?: (event: CustomEvent<unknown>) => void;
   onUndo?: (event: CustomEvent<unknown>) => void;
   onCommit?: (event: CustomEvent<unknown>) => void;
+  titleContent?: ReactNode;
+  descriptionContent?: ReactNode;
+  iconContent?: ReactNode;
+  heroContent?: ReactNode;
+  footerContent?: ReactNode;
+  footerStartContent?: ReactNode;
 }
 
 export const WarAlertDialog = forwardRef<HTMLElement, WarAlertDialogProps>(
@@ -363,6 +376,13 @@ export const WarAlertDialog = forwardRef<HTMLElement, WarAlertDialogProps>(
       onExtend,
       onUndo,
       onCommit,
+      titleContent,
+      descriptionContent,
+      iconContent,
+      heroContent,
+      footerContent,
+      footerStartContent,
+      children,
       ...attributes
     },
     ref,
@@ -515,6 +535,52 @@ export const WarAlertDialog = forwardRef<HTMLElement, WarAlertDialogProps>(
       };
     });
 
-    return createElement('war-alert-dialog', { ...attributes, ref: element });
+    return createElement(
+      'war-alert-dialog',
+      { ...attributes, ref: element },
+      children,
+      titleContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'title', style: { display: 'contents' } },
+            titleContent,
+          )
+        : null,
+      descriptionContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'description', style: { display: 'contents' } },
+            descriptionContent,
+          )
+        : null,
+      iconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'icon', style: { display: 'contents' } },
+            iconContent,
+          )
+        : null,
+      heroContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'hero', style: { display: 'contents' } },
+            heroContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+      footerStartContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer-start', style: { display: 'contents' } },
+            footerStartContent,
+          )
+        : null,
+    );
   },
 );

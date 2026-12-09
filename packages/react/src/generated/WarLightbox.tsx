@@ -20,6 +20,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -299,6 +300,8 @@ export interface WarLightboxProps extends Omit<
   | 'onInteraction'
   | 'onAnnounce'
   | 'onError'
+  | 'slideContent'
+  | 'tooltipContent'
 > {
   items?: readonly WarLightboxItem[];
   index?: number;
@@ -446,6 +449,8 @@ export interface WarLightboxProps extends Omit<
   onInteraction?: (event: CustomEvent<unknown>) => void;
   onAnnounce?: (event: CustomEvent<unknown>) => void;
   onError?: (event: CustomEvent<unknown>) => void;
+  slideContent?: ReactNode;
+  tooltipContent?: ReactNode;
 }
 
 export const WarLightbox = forwardRef<HTMLElement, WarLightboxProps>(
@@ -595,6 +600,9 @@ export const WarLightbox = forwardRef<HTMLElement, WarLightboxProps>(
       onInteraction,
       onAnnounce,
       onError,
+      slideContent,
+      tooltipContent,
+      children,
       ...attributes
     },
     ref,
@@ -824,6 +832,24 @@ export const WarLightbox = forwardRef<HTMLElement, WarLightboxProps>(
       };
     });
 
-    return createElement('war-lightbox', { ...attributes, ref: element });
+    return createElement(
+      'war-lightbox',
+      { ...attributes, ref: element },
+      children,
+      slideContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'slide', style: { display: 'contents' } },
+            slideContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+    );
   },
 );

@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -322,6 +323,12 @@ export interface WarTooltipProps extends Omit<
   | 'onHide'
   | 'onOpenRequest'
   | 'onLocaleChange'
+  | 'contentContent'
+  | 'actionsContent'
+  | 'iconContent'
+  | 'printContent'
+  | 'headerContent'
+  | 'emptyContent'
 > {
   trigger?: string;
   content?: string;
@@ -545,6 +552,12 @@ export interface WarTooltipProps extends Omit<
       direction: 'ltr' | 'rtl';
     }>,
   ) => void;
+  contentContent?: ReactNode;
+  actionsContent?: ReactNode;
+  iconContent?: ReactNode;
+  printContent?: ReactNode;
+  headerContent?: ReactNode;
+  emptyContent?: ReactNode;
 }
 
 export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
@@ -692,6 +705,13 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       onHide,
       onOpenRequest,
       onLocaleChange,
+      contentContent,
+      actionsContent,
+      iconContent,
+      printContent,
+      headerContent,
+      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -935,6 +955,52 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       };
     });
 
-    return createElement('war-tooltip', { ...attributes, ref: element });
+    return createElement(
+      'war-tooltip',
+      { ...attributes, ref: element },
+      children,
+      contentContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'content', style: { display: 'contents' } },
+            contentContent,
+          )
+        : null,
+      actionsContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'actions', style: { display: 'contents' } },
+            actionsContent,
+          )
+        : null,
+      iconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'icon', style: { display: 'contents' } },
+            iconContent,
+          )
+        : null,
+      printContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'print', style: { display: 'contents' } },
+            printContent,
+          )
+        : null,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+    );
   },
 );

@@ -44,6 +44,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -270,6 +271,8 @@ export interface WarScrollAreaProps extends Omit<
   | 'onRefresh'
   | 'onKeyScroll'
   | 'onZoomChange'
+  | 'stickyStartContent'
+  | 'stickyEndContent'
 > {
   orientation?: WarScrollAreaOrientation;
   height?: string | number | undefined;
@@ -393,6 +396,8 @@ export interface WarScrollAreaProps extends Omit<
   onRefresh?: (event: CustomEvent<null>) => void;
   onKeyScroll?: (event: CustomEvent<WarScrollAreaKeyDetail>) => void;
   onZoomChange?: (event: CustomEvent<WarScrollAreaZoomDetail>) => void;
+  stickyStartContent?: ReactNode;
+  stickyEndContent?: ReactNode;
 }
 
 export const WarScrollArea = forwardRef<HTMLElement, WarScrollAreaProps>(
@@ -518,6 +523,9 @@ export const WarScrollArea = forwardRef<HTMLElement, WarScrollAreaProps>(
       onRefresh,
       onKeyScroll,
       onZoomChange,
+      stickyStartContent,
+      stickyEndContent,
+      children,
       ...attributes
     },
     ref,
@@ -755,6 +763,24 @@ export const WarScrollArea = forwardRef<HTMLElement, WarScrollAreaProps>(
       };
     });
 
-    return createElement('war-scroll-area', { ...attributes, ref: element });
+    return createElement(
+      'war-scroll-area',
+      { ...attributes, ref: element },
+      children,
+      stickyStartContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'sticky-start', style: { display: 'contents' } },
+            stickyStartContent,
+          )
+        : null,
+      stickyEndContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'sticky-end', style: { display: 'contents' } },
+            stickyEndContent,
+          )
+        : null,
+    );
   },
 );

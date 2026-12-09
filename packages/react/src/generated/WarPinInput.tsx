@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -211,6 +212,10 @@ export interface WarPinInputProps extends Omit<
   | 'onLocalechange'
   | 'onPerf'
   | 'onError'
+  | 'labelContent'
+  | 'hintContent'
+  | 'emptyContent'
+  | 'tooltipContent'
 > {
   length?: number;
   type?: 'numeric' | 'alphanumeric' | 'custom';
@@ -327,6 +332,10 @@ export interface WarPinInputProps extends Omit<
   ) => void;
   onPerf?: (event: CustomEvent<{ ms: number; budget: number }>) => void;
   onError?: (event: CustomEvent<{ message: string }>) => void;
+  labelContent?: ReactNode;
+  hintContent?: ReactNode;
+  emptyContent?: ReactNode;
+  tooltipContent?: ReactNode;
 }
 
 export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
@@ -428,6 +437,11 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       onLocalechange,
       onPerf,
       onError,
+      labelContent,
+      hintContent,
+      emptyContent,
+      tooltipContent,
+      children,
       ...attributes
     },
     ref,
@@ -591,6 +605,38 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       };
     });
 
-    return createElement('war-pin-input', { ...attributes, ref: element });
+    return createElement(
+      'war-pin-input',
+      { ...attributes, ref: element },
+      children,
+      labelContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'label', style: { display: 'contents' } },
+            labelContent,
+          )
+        : null,
+      hintContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'hint', style: { display: 'contents' } },
+            hintContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+    );
   },
 );

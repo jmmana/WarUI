@@ -31,6 +31,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -684,6 +685,9 @@ export interface WarDateTimePickerProps extends Omit<
   | 'onExternalUpdateConflict'
   | 'onResetRequest'
   | 'onCalendarUpdate'
+  | 'headerContent'
+  | 'navigationContent'
+  | 'footerContent'
 > {
   value?: unknown;
   defaultValue?: unknown;
@@ -1093,6 +1097,9 @@ export interface WarDateTimePickerProps extends Omit<
   onCalendarUpdate?: (
     event: CustomEvent<{ viewDate: string; view: string }>,
   ) => void;
+  headerContent?: ReactNode;
+  navigationContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarDateTimePicker = forwardRef<
@@ -1397,6 +1404,10 @@ export const WarDateTimePicker = forwardRef<
     onExternalUpdateConflict,
     onResetRequest,
     onCalendarUpdate,
+    headerContent,
+    navigationContent,
+    footerContent,
+    children,
     ...attributes
   },
   ref,
@@ -1894,5 +1905,30 @@ export const WarDateTimePicker = forwardRef<
     };
   });
 
-  return createElement('war-date-time-picker', { ...attributes, ref: element });
+  return createElement(
+    'war-date-time-picker',
+    { ...attributes, ref: element },
+    children,
+    headerContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'header', style: { display: 'contents' } },
+          headerContent,
+        )
+      : null,
+    navigationContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'navigation', style: { display: 'contents' } },
+          navigationContent,
+        )
+      : null,
+    footerContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'footer', style: { display: 'contents' } },
+          footerContent,
+        )
+      : null,
+  );
 });

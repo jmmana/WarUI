@@ -23,6 +23,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -379,6 +380,10 @@ export interface WarMaskedInputProps extends Omit<
   | 'onValueChange'
   | 'onChange'
   | 'onValidationChange'
+  | 'prefixContent'
+  | 'suffixContent'
+  | 'beforeContent'
+  | 'afterContent'
 > {
   preset?: string;
   country?: string;
@@ -565,6 +570,10 @@ export interface WarMaskedInputProps extends Omit<
   onValueChange?: (event: CustomEvent<unknown>) => void;
   onChange?: (event: CustomEvent<unknown>) => void;
   onValidationChange?: (event: CustomEvent<unknown>) => void;
+  prefixContent?: ReactNode;
+  suffixContent?: ReactNode;
+  beforeContent?: ReactNode;
+  afterContent?: ReactNode;
 }
 
 export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
@@ -753,6 +762,11 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
       onValueChange,
       onChange,
       onValidationChange,
+      prefixContent,
+      suffixContent,
+      beforeContent,
+      afterContent,
+      children,
       ...attributes
     },
     ref,
@@ -1061,6 +1075,38 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
       };
     });
 
-    return createElement('war-masked-input', { ...attributes, ref: element });
+    return createElement(
+      'war-masked-input',
+      { ...attributes, ref: element },
+      children,
+      prefixContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'prefix', style: { display: 'contents' } },
+            prefixContent,
+          )
+        : null,
+      suffixContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'suffix', style: { display: 'contents' } },
+            suffixContent,
+          )
+        : null,
+      beforeContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'before', style: { display: 'contents' } },
+            beforeContent,
+          )
+        : null,
+      afterContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'after', style: { display: 'contents' } },
+            afterContent,
+          )
+        : null,
+    );
   },
 );

@@ -52,6 +52,14 @@ it('classes a header by rule and reads editor choices from the row', () => {
   ).toEqual(['Cali', 'Bogota']);
 });
 
+it('reflects autoHeight and reads the attribute', () => {
+  const grid = mount();
+  grid.autoHeight = true;
+  expect(grid.hasAttribute('auto-height')).toBe(true);
+  grid.removeAttribute('auto-height');
+  expect(grid.autoHeight).toBe(false);
+});
+
 it('reflects emptyRows', () => {
   const grid = mount();
   grid.emptyRows = true;

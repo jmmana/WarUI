@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -395,6 +396,13 @@ export interface WarCopyButtonProps extends Omit<
   | 'onCopyClear'
   | 'onCopyInteraction'
   | 'onCopyButtonLocaleChange'
+  | 'startContent'
+  | 'endContent'
+  | 'successContent'
+  | 'errorContent'
+  | 'headerContent'
+  | 'tooltipContent'
+  | 'emptyContent'
 > {
   value?: string;
   for?: string | Element | null | undefined;
@@ -715,6 +723,13 @@ export interface WarCopyButtonProps extends Omit<
       direction: 'ltr' | 'rtl';
     }>,
   ) => void;
+  startContent?: ReactNode;
+  endContent?: ReactNode;
+  successContent?: ReactNode;
+  errorContent?: ReactNode;
+  headerContent?: ReactNode;
+  tooltipContent?: ReactNode;
+  emptyContent?: ReactNode;
 }
 
 export const WarCopyButton = forwardRef<HTMLElement, WarCopyButtonProps>(
@@ -865,6 +880,14 @@ export const WarCopyButton = forwardRef<HTMLElement, WarCopyButtonProps>(
       onCopyClear,
       onCopyInteraction,
       onCopyButtonLocaleChange,
+      startContent,
+      endContent,
+      successContent,
+      errorContent,
+      headerContent,
+      tooltipContent,
+      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -1159,6 +1182,59 @@ export const WarCopyButton = forwardRef<HTMLElement, WarCopyButtonProps>(
       };
     });
 
-    return createElement('war-copy-button', { ...attributes, ref: element });
+    return createElement(
+      'war-copy-button',
+      { ...attributes, ref: element },
+      children,
+      startContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'start', style: { display: 'contents' } },
+            startContent,
+          )
+        : null,
+      endContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'end', style: { display: 'contents' } },
+            endContent,
+          )
+        : null,
+      successContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'success', style: { display: 'contents' } },
+            successContent,
+          )
+        : null,
+      errorContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'error', style: { display: 'contents' } },
+            errorContent,
+          )
+        : null,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+    );
   },
 );

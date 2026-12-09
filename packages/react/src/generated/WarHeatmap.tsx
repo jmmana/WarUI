@@ -30,6 +30,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -310,6 +311,8 @@ export interface WarHeatmapProps extends Omit<
   | 'onLoad'
   | 'onFrameChange'
   | 'onThemeChange'
+  | 'headerContent'
+  | 'footerContent'
 > {
   variant?: WarHeatmapVariant;
   rows?: string[] | undefined;
@@ -454,6 +457,8 @@ export interface WarHeatmapProps extends Omit<
   onLoad?: (event: CustomEvent) => void;
   onFrameChange?: (event: CustomEvent) => void;
   onThemeChange?: (event: CustomEvent) => void;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarHeatmap = forwardRef<HTMLElement, WarHeatmapProps>(
@@ -601,6 +606,9 @@ export const WarHeatmap = forwardRef<HTMLElement, WarHeatmapProps>(
       onLoad,
       onFrameChange,
       onThemeChange,
+      headerContent,
+      footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -809,6 +817,24 @@ export const WarHeatmap = forwardRef<HTMLElement, WarHeatmapProps>(
       };
     });
 
-    return createElement('war-heatmap', { ...attributes, ref: element });
+    return createElement(
+      'war-heatmap',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+    );
   },
 );

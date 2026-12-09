@@ -31,6 +31,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -282,6 +283,8 @@ export interface WarCandlestickChartProps extends Omit<
   | 'onDataError'
   | 'onLoad'
   | 'onThemeChange'
+  | 'headerContent'
+  | 'footerContent'
 > {
   fields?: Partial<WarCandlestickChartFields>;
   adapter?: ((raw: unknown) => unknown) | undefined;
@@ -413,6 +416,8 @@ export interface WarCandlestickChartProps extends Omit<
   onDataError?: (event: CustomEvent) => void;
   onLoad?: (event: CustomEvent) => void;
   onThemeChange?: (event: CustomEvent) => void;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarCandlestickChart = forwardRef<
@@ -547,6 +552,9 @@ export const WarCandlestickChart = forwardRef<
     onDataError,
     onLoad,
     onThemeChange,
+    headerContent,
+    footerContent,
+    children,
     ...attributes
   },
   ref,
@@ -742,8 +750,23 @@ export const WarCandlestickChart = forwardRef<
     };
   });
 
-  return createElement('war-candlestick-chart', {
-    ...attributes,
-    ref: element,
-  });
+  return createElement(
+    'war-candlestick-chart',
+    { ...attributes, ref: element },
+    children,
+    headerContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'header', style: { display: 'contents' } },
+          headerContent,
+        )
+      : null,
+    footerContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'footer', style: { display: 'contents' } },
+          footerContent,
+        )
+      : null,
+  );
 });

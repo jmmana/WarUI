@@ -52,6 +52,15 @@ export function warSearchBoxExample(
             box.suggestionTemplate = (item) => `★ ${item.label}`;
           return box;
         });
+        if (extras.copyTag) {
+          const view = doc.defaultView!;
+          const Base = boxes[0]!.constructor as CustomElementConstructor;
+          if (!view.customElements.get(extras.copyTag))
+            view.customElements.define(extras.copyTag, class extends Base {});
+          const other = doc.createElement(extras.copyTag) as WarSearchBox;
+          other.setAttribute('label', 'Second copy');
+          boxes.push(other);
+        }
         const log = doc.createElement('output');
         log.setAttribute('data-log', '');
         if (extras.log)
