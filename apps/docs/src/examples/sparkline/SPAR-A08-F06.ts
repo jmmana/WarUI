@@ -1,1 +1,1 @@
-export { f06 as default } from '../../lib/sparkline-a08.js';
+export { f06 as default } from '../../lib/sparkline-typed.js';

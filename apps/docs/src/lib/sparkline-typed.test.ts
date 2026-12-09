@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
-import { f06 } from './sparkline-a08.js';
+import { f06 } from './sparkline-typed.js';
 
 afterEach(() => document.body.replaceChildren());
 
