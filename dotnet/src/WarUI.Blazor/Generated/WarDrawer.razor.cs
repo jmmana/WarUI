@@ -67,6 +67,11 @@ public partial class WarDrawer : IAsyncDisposable
     [Parameter] public string? InitialFocus { get; set; }
     [Parameter] public string? Hotkey { get; set; }
     [Parameter] public bool? Announce { get; set; }
+    [Parameter] public JsonElement? ModeBasis { get; set; }
+    [Parameter] public bool? CloseOnModeChange { get; set; }
+    [Parameter] public bool? CloseOnNavigate { get; set; }
+    [Parameter] public bool? PublishOffsets { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public double? BodyScroll { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentReady { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentDestroyed { get; set; }
@@ -135,6 +140,10 @@ public partial class WarDrawer : IAsyncDisposable
         ["initial-focus"] = InitialFocus,
         ["hotkey"] = Hotkey,
         ["announce"] = Announce,
+        ["close-on-mode-change"] = CloseOnModeChange,
+        ["close-on-navigate"] = CloseOnNavigate,
+        ["publish-offsets"] = PublishOffsets,
+        ["unstyled"] = Unstyled,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -218,6 +227,11 @@ public partial class WarDrawer : IAsyncDisposable
             ["initialFocus"] = InitialFocus,
             ["hotkey"] = Hotkey,
             ["announce"] = Announce,
+            ["modeBasis"] = ModeBasis,
+            ["closeOnModeChange"] = CloseOnModeChange,
+            ["closeOnNavigate"] = CloseOnNavigate,
+            ["publishOffsets"] = PublishOffsets,
+            ["unstyled"] = Unstyled,
             ["bodyScroll"] = BodyScroll,
         });
     }

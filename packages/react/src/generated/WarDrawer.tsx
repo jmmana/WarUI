@@ -7,6 +7,7 @@ import type {
   WarDrawerDragRegion,
   WarDrawerLifecycleDetail,
   WarDrawerMode,
+  WarDrawerModeBasis,
   WarDrawerModeDetail,
   WarDrawerModeMap,
   WarDrawerOpenChangeDetail,
@@ -78,6 +79,11 @@ type NativeElement = HTMLElement & {
   initialFocus?: string;
   hotkey?: string;
   announce?: boolean;
+  modeBasis?: WarDrawerModeBasis;
+  closeOnModeChange?: boolean;
+  closeOnNavigate?: boolean;
+  publishOffsets?: boolean;
+  unstyled?: boolean;
   bodyScroll?: number;
 };
 
@@ -133,6 +139,11 @@ export interface WarDrawerProps extends Omit<
   | 'initialFocus'
   | 'hotkey'
   | 'announce'
+  | 'modeBasis'
+  | 'closeOnModeChange'
+  | 'closeOnNavigate'
+  | 'publishOffsets'
+  | 'unstyled'
   | 'bodyScroll'
   | 'onContentReady'
   | 'onContentDestroyed'
@@ -202,6 +213,11 @@ export interface WarDrawerProps extends Omit<
   initialFocus?: string;
   hotkey?: string;
   announce?: boolean;
+  modeBasis?: WarDrawerModeBasis;
+  closeOnModeChange?: boolean;
+  closeOnNavigate?: boolean;
+  publishOffsets?: boolean;
+  unstyled?: boolean;
   bodyScroll?: number;
   onContentReady?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
   onContentDestroyed?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
@@ -275,6 +291,11 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       initialFocus,
       hotkey,
       announce,
+      modeBasis,
+      closeOnModeChange,
+      closeOnNavigate,
+      publishOffsets,
+      unstyled,
       bodyScroll,
       onContentReady,
       onContentDestroyed,
@@ -355,6 +376,12 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       if (initialFocus !== undefined) node.initialFocus = initialFocus;
       if (hotkey !== undefined) node.hotkey = hotkey;
       if (announce !== undefined) node.announce = announce;
+      if (modeBasis !== undefined) node.modeBasis = modeBasis;
+      if (closeOnModeChange !== undefined)
+        node.closeOnModeChange = closeOnModeChange;
+      if (closeOnNavigate !== undefined) node.closeOnNavigate = closeOnNavigate;
+      if (publishOffsets !== undefined) node.publishOffsets = publishOffsets;
+      if (unstyled !== undefined) node.unstyled = unstyled;
       if (bodyScroll !== undefined) node.bodyScroll = bodyScroll;
       const handleonContentReady = (event: Event) => {
         onContentReady?.(event as CustomEvent<WarDrawerLifecycleDetail>);

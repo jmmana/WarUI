@@ -6,6 +6,7 @@ import type {
   WarDrawerDragRegion,
   WarDrawerLifecycleDetail,
   WarDrawerMode,
+  WarDrawerModeBasis,
   WarDrawerModeDetail,
   WarDrawerModeMap,
   WarDrawerOpenChangeDetail,
@@ -76,6 +77,11 @@ type NativeElement = HTMLElement & {
   initialFocus?: string;
   hotkey?: string;
   announce?: boolean;
+  modeBasis?: WarDrawerModeBasis;
+  closeOnModeChange?: boolean;
+  closeOnNavigate?: boolean;
+  publishOffsets?: boolean;
+  unstyled?: boolean;
   bodyScroll?: number;
 };
 
@@ -141,6 +147,11 @@ export const WarDrawer = defineComponent({
     initialFocus: String,
     hotkey: String,
     announce: { type: Boolean, default: undefined },
+    modeBasis: { type: null as unknown as PropType<WarDrawerModeBasis> },
+    closeOnModeChange: { type: Boolean, default: undefined },
+    closeOnNavigate: { type: Boolean, default: undefined },
+    publishOffsets: { type: Boolean, default: undefined },
+    unstyled: { type: Boolean, default: undefined },
     bodyScroll: Number,
   },
   emits: {
@@ -256,6 +267,14 @@ export const WarDrawer = defineComponent({
           node.initialFocus = props.initialFocus;
         if (props.hotkey !== undefined) node.hotkey = props.hotkey;
         if (props.announce !== undefined) node.announce = props.announce;
+        if (props.modeBasis !== undefined) node.modeBasis = props.modeBasis;
+        if (props.closeOnModeChange !== undefined)
+          node.closeOnModeChange = props.closeOnModeChange;
+        if (props.closeOnNavigate !== undefined)
+          node.closeOnNavigate = props.closeOnNavigate;
+        if (props.publishOffsets !== undefined)
+          node.publishOffsets = props.publishOffsets;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
         if (props.bodyScroll !== undefined) node.bodyScroll = props.bodyScroll;
       },
       { flush: 'post' },

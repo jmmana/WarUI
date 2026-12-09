@@ -15,6 +15,7 @@ import type {
   WarDrawerDragRegion,
   WarDrawerLifecycleDetail,
   WarDrawerMode,
+  WarDrawerModeBasis,
   WarDrawerModeDetail,
   WarDrawerModeMap,
   WarDrawerOpenChangeDetail,
@@ -78,6 +79,11 @@ type NativeElement = HTMLElement & {
   initialFocus?: string;
   hotkey?: string;
   announce?: boolean;
+  modeBasis?: WarDrawerModeBasis;
+  closeOnModeChange?: boolean;
+  closeOnNavigate?: boolean;
+  publishOffsets?: boolean;
+  unstyled?: boolean;
   bodyScroll?: number;
 };
 
@@ -165,6 +171,11 @@ export class WarDrawer {
   readonly initialFocus = input<string>();
   readonly hotkey = input<string>();
   readonly announce = input<boolean>();
+  readonly modeBasis = input<WarDrawerModeBasis>();
+  readonly closeOnModeChange = input<boolean>();
+  readonly closeOnNavigate = input<boolean>();
+  readonly publishOffsets = input<boolean>();
+  readonly unstyled = input<boolean>();
   readonly bodyScroll = input<number>();
   readonly contentReady = output<CustomEvent<WarDrawerLifecycleDetail>>();
   readonly contentDestroyed = output<CustomEvent<WarDrawerLifecycleDetail>>();
@@ -295,6 +306,18 @@ export class WarDrawer {
       if (hotkey !== undefined) control.hotkey = hotkey;
       const announce = this.announce();
       if (announce !== undefined) control.announce = announce;
+      const modeBasis = this.modeBasis();
+      if (modeBasis !== undefined) control.modeBasis = modeBasis;
+      const closeOnModeChange = this.closeOnModeChange();
+      if (closeOnModeChange !== undefined)
+        control.closeOnModeChange = closeOnModeChange;
+      const closeOnNavigate = this.closeOnNavigate();
+      if (closeOnNavigate !== undefined)
+        control.closeOnNavigate = closeOnNavigate;
+      const publishOffsets = this.publishOffsets();
+      if (publishOffsets !== undefined) control.publishOffsets = publishOffsets;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
       const bodyScroll = this.bodyScroll();
       if (bodyScroll !== undefined) control.bodyScroll = bodyScroll;
     });
