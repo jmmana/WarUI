@@ -419,7 +419,6 @@ export class WarDiagram extends WarElement {
         background: var(--war-color-surface);
         color: var(--war-color-on-surface);
         font: 13px var(--war-font-family);
-        box-shadow: 0 4px 16px rgb(0 0 0 / 0.25);
       }
       .er-editor label {
         display: flex;
