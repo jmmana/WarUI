@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -213,6 +214,9 @@ export interface WarDividerProps extends Omit<
   | 'onDividerFeatureState'
   | 'onDividerAction'
   | 'onDividerToggle'
+  | 'tooltipContent'
+  | 'iconContent'
+  | 'actionContent'
 > {
   orientation?: string;
   locale?: string | undefined;
@@ -335,6 +339,9 @@ export interface WarDividerProps extends Omit<
   ) => void;
   onDividerAction?: (event: CustomEvent<Record<string, never>>) => void;
   onDividerToggle?: (event: CustomEvent<{ expanded: boolean }>) => void;
+  tooltipContent?: ReactNode;
+  iconContent?: ReactNode;
+  actionContent?: ReactNode;
 }
 
 export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
@@ -437,6 +444,10 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
       onDividerFeatureState,
       onDividerAction,
       onDividerToggle,
+      tooltipContent,
+      iconContent,
+      actionContent,
+      children,
       ...attributes
     },
     ref,
@@ -617,6 +628,31 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
       };
     });
 
-    return createElement('war-divider', { ...attributes, ref: element });
+    return createElement(
+      'war-divider',
+      { ...attributes, ref: element },
+      children,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+      iconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'icon', style: { display: 'contents' } },
+            iconContent,
+          )
+        : null,
+      actionContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'action', style: { display: 'contents' } },
+            actionContent,
+          )
+        : null,
+    );
   },
 );

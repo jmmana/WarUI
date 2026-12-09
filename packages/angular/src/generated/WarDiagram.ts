@@ -9,7 +9,16 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  DiagramConnector,
+  DiagramEdgeFields,
+  DiagramLayoutOptions,
   DiagramModel,
+  DiagramNode,
+  DiagramNodeFields,
+  DiagramNodeState,
+  DiagramNodeStyle,
+  DiagramReconcileMode,
+  DiagramThemeName,
   DiagramViewportState,
 } from '@warlockcode/warui-core';
 
@@ -17,6 +26,28 @@ type NativeElement = HTMLElement & {
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
+  selectionMode?: 'none' | 'single' | 'multiple';
+  clearOnBackgroundClick?: boolean;
+  selectionAnnouncement?: string;
+  pointerBubbling?: boolean;
+  readOnly?: boolean;
+  readOnlyExceptions?: { actions?: string[]; layers?: string[] };
+  strictLock?: boolean;
+  tooltipEnabled?: boolean;
+  tooltipTargets?: 'nodes' | 'links' | 'both';
+  tooltipTextField?: string;
+  tooltipShowDelay?: number;
+  tooltipHideDelay?: number;
+  tooltip?:
+    | {
+        text: string;
+        x: number;
+        y: number;
+        targetType: string;
+        nodeId?: string;
+        connectorId?: string;
+      }
+    | undefined;
   minZoom?: number;
   maxZoom?: number;
   label?: string;
@@ -51,6 +82,62 @@ type NativeElement = HTMLElement & {
   motionPolicy?: 'system' | 'always' | 'never';
   motionDuration?: number;
   motionEasing?: string;
+  showAnchors?: boolean;
+  styleClasses?: Record<string, DiagramNodeStyle>;
+  shapeDefaults?: Record<string, DiagramNodeStyle>;
+  highlightedIds?: string[];
+  renderShadows?: boolean;
+  highContrast?: 'auto' | 'on' | 'off';
+  connectorDefaults?: Partial<
+    Omit<DiagramConnector, 'id' | 'source' | 'target'>
+  >;
+  selectedConnectorIds?: string[];
+  connectorHitWidth?: number;
+  connectorsSelectable?: boolean;
+  parallelSpacing?: number;
+  decoratorScaleWithStroke?: boolean;
+  dashScaleWithStroke?: boolean;
+  snapToGrid?: number;
+  motion?: boolean;
+  animatedEdges?: boolean;
+  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
+  allowSelfReference?: boolean;
+  searchEnabled?: boolean;
+  searchCaseSensitive?: boolean;
+  searchWholeWord?: boolean;
+  searchIncludeEdges?: boolean;
+  searchDimNonMatches?: boolean;
+  searchDimOpacity?: number;
+  searchWrapAround?: boolean;
+  searchAutoFocusMatch?: boolean;
+  theme?: DiagramThemeName;
+  themeTransition?: boolean;
+  a11yEnabled?: boolean;
+  a11yEntryNode?: string;
+  a11yRememberLastFocus?: boolean;
+  a11yArrowNavigation?: 'spatial' | 'order' | 'off';
+  a11yDirectionalCone?: number;
+  a11yWrap?: boolean;
+  a11yContainerRole?: 'application' | 'graphics-document' | 'group';
+  a11yNodeRoleDescription?: string;
+  a11yEdgeRoleDescription?: string;
+  a11yConnectionCounts?: boolean;
+  a11yGetNodeLabel?: ((node: DiagramNode) => string | undefined) | undefined;
+  a11yGetEdgeLabel?:
+    ((connector: DiagramConnector) => string | undefined) | undefined;
+  a11yGetItemDescription?:
+    | ((item: { kind: 'node' | 'edge'; id: string }) => string | undefined)
+    | undefined;
+  nodeFields?: DiagramNodeFields;
+  edgeFields?: DiagramEdgeFields;
+  reconcile?: DiagramReconcileMode;
+  preserveLayoutOnUpdate?: boolean;
+  layout?: DiagramLayoutOptions;
+  showTypes?: boolean;
+  edges?: DiagramConnector[];
+  options?: Record<string, unknown> | undefined;
+  nodes?: DiagramNode[];
+  connectors?: DiagramConnector[];
 };
 
 @Component({
@@ -63,6 +150,18 @@ type NativeElement = HTMLElement & {
       #control
       (war-viewport-change)="handleonViewportChange($event)"
       (war-selection-change)="handleonSelectionChange($event)"
+      (war-connector-click)="handleonConnectorClick($event)"
+      (war-connector-hover)="handleonConnectorHover($event)"
+      (war-connector-add)="handleonConnectorAdd($event)"
+      (war-connector-remove)="handleonConnectorRemove($event)"
+      (war-tooltip-showing)="handleonTooltipShowing($event)"
+      (war-tooltip-shown)="handleonTooltipShown($event)"
+      (war-tooltip-hidden)="handleonTooltipHidden($event)"
+      (war-read-only-change)="handleonReadOnlyChange($event)"
+      (war-node-move)="handleonNodeMove($event)"
+      (war-node-resize)="handleonNodeResize($event)"
+      (war-shape-change)="handleonShapeChange($event)"
+      (war-node-state-change)="handleonNodeStateChange($event)"
     >
     </war-diagram>
   `,
@@ -71,6 +170,32 @@ export class WarDiagram {
   readonly model = input<DiagramModel>();
   readonly viewport = input<DiagramViewportState>();
   readonly selectedIds = input<string[]>();
+  readonly selectionMode = input<'none' | 'single' | 'multiple'>();
+  readonly clearOnBackgroundClick = input<boolean>();
+  readonly selectionAnnouncement = input<string>();
+  readonly pointerBubbling = input<boolean>();
+  readonly readOnly = input<boolean>();
+  readonly readOnlyExceptions = input<{
+    actions?: string[];
+    layers?: string[];
+  }>();
+  readonly strictLock = input<boolean>();
+  readonly tooltipEnabled = input<boolean>();
+  readonly tooltipTargets = input<'nodes' | 'links' | 'both'>();
+  readonly tooltipTextField = input<string>();
+  readonly tooltipShowDelay = input<number>();
+  readonly tooltipHideDelay = input<number>();
+  readonly tooltip = input<
+    | {
+        text: string;
+        x: number;
+        y: number;
+        targetType: string;
+        nodeId?: string;
+        connectorId?: string;
+      }
+    | undefined
+  >();
   readonly minZoom = input<number>();
   readonly maxZoom = input<number>();
   readonly label = input<string>();
@@ -106,13 +231,124 @@ export class WarDiagram {
   readonly motionPolicy = input<'system' | 'always' | 'never'>();
   readonly motionDuration = input<number>();
   readonly motionEasing = input<string>();
+  readonly showAnchors = input<boolean>();
+  readonly styleClasses = input<Record<string, DiagramNodeStyle>>();
+  readonly shapeDefaults = input<Record<string, DiagramNodeStyle>>();
+  readonly highlightedIds = input<string[]>();
+  readonly renderShadows = input<boolean>();
+  readonly highContrast = input<'auto' | 'on' | 'off'>();
+  readonly connectorDefaults =
+    input<Partial<Omit<DiagramConnector, 'id' | 'source' | 'target'>>>();
+  readonly selectedConnectorIds = input<string[]>();
+  readonly connectorHitWidth = input<number>();
+  readonly connectorsSelectable = input<boolean>();
+  readonly parallelSpacing = input<number>();
+  readonly decoratorScaleWithStroke = input<boolean>();
+  readonly dashScaleWithStroke = input<boolean>();
+  readonly snapToGrid = input<number>();
+  readonly motion = input<boolean>();
+  readonly animatedEdges = input<boolean>();
+  readonly relationshipRouting = input<'orthogonal' | 'curved' | 'straight'>();
+  readonly allowSelfReference = input<boolean>();
+  readonly searchEnabled = input<boolean>();
+  readonly searchCaseSensitive = input<boolean>();
+  readonly searchWholeWord = input<boolean>();
+  readonly searchIncludeEdges = input<boolean>();
+  readonly searchDimNonMatches = input<boolean>();
+  readonly searchDimOpacity = input<number>();
+  readonly searchWrapAround = input<boolean>();
+  readonly searchAutoFocusMatch = input<boolean>();
+  readonly theme = input<DiagramThemeName>();
+  readonly themeTransition = input<boolean>();
+  readonly a11yEnabled = input<boolean>();
+  readonly a11yEntryNode = input<string>();
+  readonly a11yRememberLastFocus = input<boolean>();
+  readonly a11yArrowNavigation = input<'spatial' | 'order' | 'off'>();
+  readonly a11yDirectionalCone = input<number>();
+  readonly a11yWrap = input<boolean>();
+  readonly a11yContainerRole = input<
+    'application' | 'graphics-document' | 'group'
+  >();
+  readonly a11yNodeRoleDescription = input<string>();
+  readonly a11yEdgeRoleDescription = input<string>();
+  readonly a11yConnectionCounts = input<boolean>();
+  readonly a11yGetNodeLabel = input<
+    ((node: DiagramNode) => string | undefined) | undefined
+  >();
+  readonly a11yGetEdgeLabel = input<
+    ((connector: DiagramConnector) => string | undefined) | undefined
+  >();
+  readonly a11yGetItemDescription = input<
+    | ((item: { kind: 'node' | 'edge'; id: string }) => string | undefined)
+    | undefined
+  >();
+  readonly nodeFields = input<DiagramNodeFields>();
+  readonly edgeFields = input<DiagramEdgeFields>();
+  readonly reconcile = input<DiagramReconcileMode>();
+  readonly preserveLayoutOnUpdate = input<boolean>();
+  readonly layout = input<DiagramLayoutOptions>();
+  readonly showTypes = input<boolean>();
+  readonly edges = input<DiagramConnector[]>();
+  readonly options = input<Record<string, unknown> | undefined>();
+  readonly nodes = input<DiagramNode[]>();
+  readonly connectors = input<DiagramConnector[]>();
   readonly viewportChange = output<
     CustomEvent<{
       previous: DiagramViewportState;
       viewport: DiagramViewportState;
     }>
   >();
-  readonly selectionChange = output<CustomEvent<{ ids: string[] }>>();
+  readonly selectionChange = output<
+    CustomEvent<{
+      ids: string[];
+      connectorIds: string[];
+      added: string[];
+      removed: string[];
+      current: string[];
+      source: 'user' | 'api' | 'keyboard';
+    }>
+  >();
+  readonly connectorClick = output<CustomEvent<{ id: string }>>();
+  readonly connectorHover = output<CustomEvent<{ id: string | null }>>();
+  readonly connectorAdd =
+    output<CustomEvent<{ connector: DiagramConnector }>>();
+  readonly connectorRemove = output<CustomEvent<{ id: string }>>();
+  readonly tooltipShowing = output<
+    CustomEvent<{
+      targetType: string;
+      nodeId?: string;
+      connectorId?: string;
+      text: string;
+    }>
+  >();
+  readonly tooltipShown = output<
+    CustomEvent<{
+      targetType: string;
+      nodeId?: string;
+      connectorId?: string;
+      text: string;
+    }>
+  >();
+  readonly tooltipHidden =
+    output<
+      CustomEvent<{ targetType: string; nodeId?: string; connectorId?: string }>
+    >();
+  readonly readOnlyChange = output<CustomEvent<{ readOnly: boolean }>>();
+  readonly nodeMove = output<CustomEvent<{ id: string; node: DiagramNode }>>();
+  readonly nodeResize = output<
+    CustomEvent<{
+      id: string;
+      previous: { width: number; height: number };
+      size: { width: number; height: number };
+      clamped: boolean;
+    }>
+  >();
+  readonly shapeChange =
+    output<
+      CustomEvent<{ id: string; previous: string | null; shape: string | null }>
+    >();
+  readonly nodeStateChange =
+    output<CustomEvent<{ id: string; states: DiagramNodeState[] }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -126,6 +362,39 @@ export class WarDiagram {
       if (viewport !== undefined) control.viewport = viewport;
       const selectedIds = this.selectedIds();
       if (selectedIds !== undefined) control.selectedIds = selectedIds;
+      const selectionMode = this.selectionMode();
+      if (selectionMode !== undefined) control.selectionMode = selectionMode;
+      const clearOnBackgroundClick = this.clearOnBackgroundClick();
+      if (clearOnBackgroundClick !== undefined)
+        control.clearOnBackgroundClick = clearOnBackgroundClick;
+      const selectionAnnouncement = this.selectionAnnouncement();
+      if (selectionAnnouncement !== undefined)
+        control.selectionAnnouncement = selectionAnnouncement;
+      const pointerBubbling = this.pointerBubbling();
+      if (pointerBubbling !== undefined)
+        control.pointerBubbling = pointerBubbling;
+      const readOnly = this.readOnly();
+      if (readOnly !== undefined) control.readOnly = readOnly;
+      const readOnlyExceptions = this.readOnlyExceptions();
+      if (readOnlyExceptions !== undefined)
+        control.readOnlyExceptions = readOnlyExceptions;
+      const strictLock = this.strictLock();
+      if (strictLock !== undefined) control.strictLock = strictLock;
+      const tooltipEnabled = this.tooltipEnabled();
+      if (tooltipEnabled !== undefined) control.tooltipEnabled = tooltipEnabled;
+      const tooltipTargets = this.tooltipTargets();
+      if (tooltipTargets !== undefined) control.tooltipTargets = tooltipTargets;
+      const tooltipTextField = this.tooltipTextField();
+      if (tooltipTextField !== undefined)
+        control.tooltipTextField = tooltipTextField;
+      const tooltipShowDelay = this.tooltipShowDelay();
+      if (tooltipShowDelay !== undefined)
+        control.tooltipShowDelay = tooltipShowDelay;
+      const tooltipHideDelay = this.tooltipHideDelay();
+      if (tooltipHideDelay !== undefined)
+        control.tooltipHideDelay = tooltipHideDelay;
+      const tooltip = this.tooltip();
+      if (tooltip !== undefined) control.tooltip = tooltip;
       const minZoom = this.minZoom();
       if (minZoom !== undefined) control.minZoom = minZoom;
       const maxZoom = this.maxZoom();
@@ -199,6 +468,136 @@ export class WarDiagram {
       if (motionDuration !== undefined) control.motionDuration = motionDuration;
       const motionEasing = this.motionEasing();
       if (motionEasing !== undefined) control.motionEasing = motionEasing;
+      const showAnchors = this.showAnchors();
+      if (showAnchors !== undefined) control.showAnchors = showAnchors;
+      const styleClasses = this.styleClasses();
+      if (styleClasses !== undefined) control.styleClasses = styleClasses;
+      const shapeDefaults = this.shapeDefaults();
+      if (shapeDefaults !== undefined) control.shapeDefaults = shapeDefaults;
+      const highlightedIds = this.highlightedIds();
+      if (highlightedIds !== undefined) control.highlightedIds = highlightedIds;
+      const renderShadows = this.renderShadows();
+      if (renderShadows !== undefined) control.renderShadows = renderShadows;
+      const highContrast = this.highContrast();
+      if (highContrast !== undefined) control.highContrast = highContrast;
+      const connectorDefaults = this.connectorDefaults();
+      if (connectorDefaults !== undefined)
+        control.connectorDefaults = connectorDefaults;
+      const selectedConnectorIds = this.selectedConnectorIds();
+      if (selectedConnectorIds !== undefined)
+        control.selectedConnectorIds = selectedConnectorIds;
+      const connectorHitWidth = this.connectorHitWidth();
+      if (connectorHitWidth !== undefined)
+        control.connectorHitWidth = connectorHitWidth;
+      const connectorsSelectable = this.connectorsSelectable();
+      if (connectorsSelectable !== undefined)
+        control.connectorsSelectable = connectorsSelectable;
+      const parallelSpacing = this.parallelSpacing();
+      if (parallelSpacing !== undefined)
+        control.parallelSpacing = parallelSpacing;
+      const decoratorScaleWithStroke = this.decoratorScaleWithStroke();
+      if (decoratorScaleWithStroke !== undefined)
+        control.decoratorScaleWithStroke = decoratorScaleWithStroke;
+      const dashScaleWithStroke = this.dashScaleWithStroke();
+      if (dashScaleWithStroke !== undefined)
+        control.dashScaleWithStroke = dashScaleWithStroke;
+      const snapToGrid = this.snapToGrid();
+      if (snapToGrid !== undefined) control.snapToGrid = snapToGrid;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const animatedEdges = this.animatedEdges();
+      if (animatedEdges !== undefined) control.animatedEdges = animatedEdges;
+      const relationshipRouting = this.relationshipRouting();
+      if (relationshipRouting !== undefined)
+        control.relationshipRouting = relationshipRouting;
+      const allowSelfReference = this.allowSelfReference();
+      if (allowSelfReference !== undefined)
+        control.allowSelfReference = allowSelfReference;
+      const searchEnabled = this.searchEnabled();
+      if (searchEnabled !== undefined) control.searchEnabled = searchEnabled;
+      const searchCaseSensitive = this.searchCaseSensitive();
+      if (searchCaseSensitive !== undefined)
+        control.searchCaseSensitive = searchCaseSensitive;
+      const searchWholeWord = this.searchWholeWord();
+      if (searchWholeWord !== undefined)
+        control.searchWholeWord = searchWholeWord;
+      const searchIncludeEdges = this.searchIncludeEdges();
+      if (searchIncludeEdges !== undefined)
+        control.searchIncludeEdges = searchIncludeEdges;
+      const searchDimNonMatches = this.searchDimNonMatches();
+      if (searchDimNonMatches !== undefined)
+        control.searchDimNonMatches = searchDimNonMatches;
+      const searchDimOpacity = this.searchDimOpacity();
+      if (searchDimOpacity !== undefined)
+        control.searchDimOpacity = searchDimOpacity;
+      const searchWrapAround = this.searchWrapAround();
+      if (searchWrapAround !== undefined)
+        control.searchWrapAround = searchWrapAround;
+      const searchAutoFocusMatch = this.searchAutoFocusMatch();
+      if (searchAutoFocusMatch !== undefined)
+        control.searchAutoFocusMatch = searchAutoFocusMatch;
+      const theme = this.theme();
+      if (theme !== undefined) control.theme = theme;
+      const themeTransition = this.themeTransition();
+      if (themeTransition !== undefined)
+        control.themeTransition = themeTransition;
+      const a11yEnabled = this.a11yEnabled();
+      if (a11yEnabled !== undefined) control.a11yEnabled = a11yEnabled;
+      const a11yEntryNode = this.a11yEntryNode();
+      if (a11yEntryNode !== undefined) control.a11yEntryNode = a11yEntryNode;
+      const a11yRememberLastFocus = this.a11yRememberLastFocus();
+      if (a11yRememberLastFocus !== undefined)
+        control.a11yRememberLastFocus = a11yRememberLastFocus;
+      const a11yArrowNavigation = this.a11yArrowNavigation();
+      if (a11yArrowNavigation !== undefined)
+        control.a11yArrowNavigation = a11yArrowNavigation;
+      const a11yDirectionalCone = this.a11yDirectionalCone();
+      if (a11yDirectionalCone !== undefined)
+        control.a11yDirectionalCone = a11yDirectionalCone;
+      const a11yWrap = this.a11yWrap();
+      if (a11yWrap !== undefined) control.a11yWrap = a11yWrap;
+      const a11yContainerRole = this.a11yContainerRole();
+      if (a11yContainerRole !== undefined)
+        control.a11yContainerRole = a11yContainerRole;
+      const a11yNodeRoleDescription = this.a11yNodeRoleDescription();
+      if (a11yNodeRoleDescription !== undefined)
+        control.a11yNodeRoleDescription = a11yNodeRoleDescription;
+      const a11yEdgeRoleDescription = this.a11yEdgeRoleDescription();
+      if (a11yEdgeRoleDescription !== undefined)
+        control.a11yEdgeRoleDescription = a11yEdgeRoleDescription;
+      const a11yConnectionCounts = this.a11yConnectionCounts();
+      if (a11yConnectionCounts !== undefined)
+        control.a11yConnectionCounts = a11yConnectionCounts;
+      const a11yGetNodeLabel = this.a11yGetNodeLabel();
+      if (a11yGetNodeLabel !== undefined)
+        control.a11yGetNodeLabel = a11yGetNodeLabel;
+      const a11yGetEdgeLabel = this.a11yGetEdgeLabel();
+      if (a11yGetEdgeLabel !== undefined)
+        control.a11yGetEdgeLabel = a11yGetEdgeLabel;
+      const a11yGetItemDescription = this.a11yGetItemDescription();
+      if (a11yGetItemDescription !== undefined)
+        control.a11yGetItemDescription = a11yGetItemDescription;
+      const nodeFields = this.nodeFields();
+      if (nodeFields !== undefined) control.nodeFields = nodeFields;
+      const edgeFields = this.edgeFields();
+      if (edgeFields !== undefined) control.edgeFields = edgeFields;
+      const reconcile = this.reconcile();
+      if (reconcile !== undefined) control.reconcile = reconcile;
+      const preserveLayoutOnUpdate = this.preserveLayoutOnUpdate();
+      if (preserveLayoutOnUpdate !== undefined)
+        control.preserveLayoutOnUpdate = preserveLayoutOnUpdate;
+      const layout = this.layout();
+      if (layout !== undefined) control.layout = layout;
+      const showTypes = this.showTypes();
+      if (showTypes !== undefined) control.showTypes = showTypes;
+      const edges = this.edges();
+      if (edges !== undefined) control.edges = edges;
+      const options = this.options();
+      if (options !== undefined) control.options = options;
+      const nodes = this.nodes();
+      if (nodes !== undefined) control.nodes = nodes;
+      const connectors = this.connectors();
+      if (connectors !== undefined) control.connectors = connectors;
     });
   }
 
@@ -212,8 +611,113 @@ export class WarDiagram {
   }
 
   protected handleonSelectionChange(event: Event): void {
-    const customEvent = event as CustomEvent<{ ids: string[] }>;
+    const customEvent = event as CustomEvent<{
+      ids: string[];
+      connectorIds: string[];
+      added: string[];
+      removed: string[];
+      current: string[];
+      source: 'user' | 'api' | 'keyboard';
+    }>;
 
     this.selectionChange.emit(customEvent);
+  }
+
+  protected handleonConnectorClick(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string }>;
+
+    this.connectorClick.emit(customEvent);
+  }
+
+  protected handleonConnectorHover(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string | null }>;
+
+    this.connectorHover.emit(customEvent);
+  }
+
+  protected handleonConnectorAdd(event: Event): void {
+    const customEvent = event as CustomEvent<{ connector: DiagramConnector }>;
+
+    this.connectorAdd.emit(customEvent);
+  }
+
+  protected handleonConnectorRemove(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string }>;
+
+    this.connectorRemove.emit(customEvent);
+  }
+
+  protected handleonTooltipShowing(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      targetType: string;
+      nodeId?: string;
+      connectorId?: string;
+      text: string;
+    }>;
+
+    this.tooltipShowing.emit(customEvent);
+  }
+
+  protected handleonTooltipShown(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      targetType: string;
+      nodeId?: string;
+      connectorId?: string;
+      text: string;
+    }>;
+
+    this.tooltipShown.emit(customEvent);
+  }
+
+  protected handleonTooltipHidden(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      targetType: string;
+      nodeId?: string;
+      connectorId?: string;
+    }>;
+
+    this.tooltipHidden.emit(customEvent);
+  }
+
+  protected handleonReadOnlyChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ readOnly: boolean }>;
+
+    this.readOnlyChange.emit(customEvent);
+  }
+
+  protected handleonNodeMove(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string; node: DiagramNode }>;
+
+    this.nodeMove.emit(customEvent);
+  }
+
+  protected handleonNodeResize(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      previous: { width: number; height: number };
+      size: { width: number; height: number };
+      clamped: boolean;
+    }>;
+
+    this.nodeResize.emit(customEvent);
+  }
+
+  protected handleonShapeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      previous: string | null;
+      shape: string | null;
+    }>;
+
+    this.shapeChange.emit(customEvent);
+  }
+
+  protected handleonNodeStateChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      states: DiagramNodeState[];
+    }>;
+
+    this.nodeStateChange.emit(customEvent);
   }
 }

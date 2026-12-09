@@ -329,6 +329,11 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   density: WarGridDensity | undefined;
   /** Rules empty rows down to the bottom of a short grid. Attribute: `empty-rows`. */
   emptyRows: boolean;
+  /**
+   * The grid is as tall as its rows, up to `height`, where it scrolls. For
+   * short lists such as the lines of a quote. Attribute: `auto-height`.
+   */
+  autoHeight: boolean;
   /** Groups the rows: group by, display mode, subtotals, aggregates, group rows. */
   grouping: WarGridGroupingOptions<TRow> | undefined;
   /** Shows the rows as a tree: parent ids or paths, lazy children, filtering, selection, aggregates. */
@@ -486,6 +491,7 @@ function createClass(): CustomElementConstructor {
       'theme',
       'density',
       'empty-rows',
+      'auto-height',
       'selection-mode',
       'height',
       'label',
@@ -1120,6 +1126,14 @@ function createClass(): CustomElementConstructor {
     set emptyRows(value: boolean | undefined | null) {
       this.reflect('empty-rows', value ? '' : undefined);
     }
+    get autoHeight(): boolean {
+      return this.hasAttribute('auto-height');
+    }
+    set autoHeight(value: boolean | undefined | null) {
+      this.reflect('auto-height', value ? '' : undefined);
+      // The scrolling area changes size, so the rows in view may too.
+      this.look(true);
+    }
     get density(): WarGridDensity | undefined {
       return this.densityName;
     }
@@ -1283,6 +1297,8 @@ function createClass(): CustomElementConstructor {
       } else if (name === 'height') {
         this.heightPx = positive(value === null || value === '' ? NaN : +value);
         this.look();
+      } else if (name === 'auto-height') {
+        this.look(true);
       } else if (name === 'density') {
         this.density = (value as WarGridDensity | null) ?? undefined;
       } else if (name === 'theme') {
@@ -1363,6 +1379,7 @@ function createClass(): CustomElementConstructor {
         'theme',
         'density',
         'emptyRows',
+        'autoHeight',
         'selectionMode',
         'pageSize',
         'pageIndex',

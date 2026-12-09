@@ -31,6 +31,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -348,6 +349,10 @@ export interface WarSparklineProps extends Omit<
   | 'onDataError'
   | 'onThemeChange'
   | 'onProgress'
+  | 'emptyContent'
+  | 'tooltipContent'
+  | 'startContent'
+  | 'endContent'
 > {
   data?: unknown;
   values?: unknown;
@@ -508,6 +513,10 @@ export interface WarSparklineProps extends Omit<
   onDataError?: (event: CustomEvent<WarSparklineErrorDetail>) => void;
   onThemeChange?: (event: CustomEvent<WarSparklineThemeDetail>) => void;
   onProgress?: (event: CustomEvent<WarSparklineProgressDetail>) => void;
+  emptyContent?: ReactNode;
+  tooltipContent?: ReactNode;
+  startContent?: ReactNode;
+  endContent?: ReactNode;
 }
 
 export const WarSparkline = forwardRef<HTMLElement, WarSparklineProps>(
@@ -670,6 +679,11 @@ export const WarSparkline = forwardRef<HTMLElement, WarSparklineProps>(
       onDataError,
       onThemeChange,
       onProgress,
+      emptyContent,
+      tooltipContent,
+      startContent,
+      endContent,
+      children,
       ...attributes
     },
     ref,
@@ -871,6 +885,38 @@ export const WarSparkline = forwardRef<HTMLElement, WarSparklineProps>(
       };
     });
 
-    return createElement('war-sparkline', { ...attributes, ref: element });
+    return createElement(
+      'war-sparkline',
+      { ...attributes, ref: element },
+      children,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+      startContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'start', style: { display: 'contents' } },
+            startContent,
+          )
+        : null,
+      endContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'end', style: { display: 'contents' } },
+            endContent,
+          )
+        : null,
+    );
   },
 );

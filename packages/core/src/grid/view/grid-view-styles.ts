@@ -51,6 +51,8 @@ export const gridViewCss = /* css */ `
 .wg-frame [hidden] { display: none !important; }
 .wg-grid { position: relative; overflow: auto; block-size: var(--wg-height, 360px); background: var(--wg-bg); overscroll-behavior: contain; scrollbar-color: var(--wg-strong-line) transparent; }
 .wg-head { position: sticky; inset-block-start: 0; z-index: 2; display: flex; min-inline-size: 100%; inline-size: max-content; background: var(--wg-head-bg); color: var(--wg-head-fg); border-block-end: 1px solid var(--wg-strong-line); }
+[data-war-grid-host][auto-height] .wg-grid { block-size: auto; max-block-size: var(--wg-height, 360px); }
+[data-war-grid-host][auto-height] .wg-grid:has(+ .wg-overlay:not([hidden])) { min-block-size: calc(var(--wg-row-h, 34px) * 4); }
 [data-war-grid-host][empty-rows] .wg-grid { background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--wg-row-h) - 1px), var(--wg-line) calc(var(--wg-row-h) - 1px) var(--wg-row-h)); background-position: 0 calc(var(--wg-row-h) + 7px); background-attachment: local; }
 .wg-body { position: relative; min-inline-size: 100%; }
 .wg-pinned-rows { position: sticky; z-index: 1; min-inline-size: 100%; background: var(--wg-bg); }

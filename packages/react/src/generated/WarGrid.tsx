@@ -104,6 +104,7 @@ type NativeElement = HTMLElement & {
   syncOptions?: WarGridGroupSyncOptions | undefined;
   columnGroups?: WarGridColumnGroups | undefined;
   emptyRows?: boolean;
+  autoHeight?: boolean;
 };
 
 export interface WarGridProps extends Omit<
@@ -155,6 +156,7 @@ export interface WarGridProps extends Omit<
   | 'syncOptions'
   | 'columnGroups'
   | 'emptyRows'
+  | 'autoHeight'
   | 'onCellClick'
   | 'onSelectionChange'
   | 'onBeforeCellEdit'
@@ -228,6 +230,7 @@ export interface WarGridProps extends Omit<
   syncOptions?: WarGridGroupSyncOptions | undefined;
   columnGroups?: WarGridColumnGroups | undefined;
   emptyRows?: boolean;
+  autoHeight?: boolean;
   onCellClick?: (event: CustomEvent<WarGridCellClickDetail>) => void;
   onSelectionChange?: (
     event: CustomEvent<WarGridSelectionChangeDetail>,
@@ -333,6 +336,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     syncOptions,
     columnGroups,
     emptyRows,
+    autoHeight,
     onCellClick,
     onSelectionChange,
     onBeforeCellEdit,
@@ -416,6 +420,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (syncOptions !== undefined) node.syncOptions = syncOptions;
     if (columnGroups !== undefined) node.columnGroups = columnGroups;
     if (emptyRows !== undefined) node.emptyRows = emptyRows;
+    if (autoHeight !== undefined) node.autoHeight = autoHeight;
     const handleonCellClick = (event: Event) => {
       onCellClick?.(event as CustomEvent<WarGridCellClickDetail>);
     };

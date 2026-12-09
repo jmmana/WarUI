@@ -23,6 +23,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -301,6 +302,9 @@ export interface WarInputGroupProps extends Omit<
   | 'onToggleChange'
   | 'onLocaleChange'
   | 'onError'
+  | 'startContent'
+  | 'endContent'
+  | 'tooltipContent'
 > {
   label?: string;
   labelPlacement?: 'outside' | 'inside' | 'floating';
@@ -450,6 +454,9 @@ export interface WarInputGroupProps extends Omit<
   ) => void;
   onLocaleChange?: (event: CustomEvent<{ locale: string }>) => void;
   onError?: (event: CustomEvent<{ message: string }>) => void;
+  startContent?: ReactNode;
+  endContent?: ReactNode;
+  tooltipContent?: ReactNode;
 }
 
 export const WarInputGroup = forwardRef<HTMLElement, WarInputGroupProps>(
@@ -593,6 +600,10 @@ export const WarInputGroup = forwardRef<HTMLElement, WarInputGroupProps>(
       onToggleChange,
       onLocaleChange,
       onError,
+      startContent,
+      endContent,
+      tooltipContent,
+      children,
       ...attributes
     },
     ref,
@@ -796,6 +807,31 @@ export const WarInputGroup = forwardRef<HTMLElement, WarInputGroupProps>(
       };
     });
 
-    return createElement('war-input-group', { ...attributes, ref: element });
+    return createElement(
+      'war-input-group',
+      { ...attributes, ref: element },
+      children,
+      startContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'start', style: { display: 'contents' } },
+            startContent,
+          )
+        : null,
+      endContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'end', style: { display: 'contents' } },
+            endContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+    );
   },
 );
