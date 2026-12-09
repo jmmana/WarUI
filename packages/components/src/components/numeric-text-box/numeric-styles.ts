@@ -278,6 +278,12 @@ export const numericStyles = [
       :host([invalid]) input {
         border-width: 3px;
       }
+      :host([disabled]) input,
+      :host([disabled]) .row button,
+      .row button:disabled {
+        border-color: GrayText;
+        color: GrayText;
+      }
     }
     @media (prefers-reduced-motion: reduce) {
       label {
@@ -290,6 +296,11 @@ export const numericStyles = [
       background: Canvas;
       border: 2px solid CanvasText;
       forced-color-adjust: none;
+    }
+    :host([data-effective-theme='high-contrast'][disabled]) input,
+    :host([data-effective-theme='high-contrast'][disabled]) .row button {
+      border-color: GrayText;
+      color: GrayText;
     }
     :host([data-effective-theme='high-contrast'][focused]) input {
       outline: 3px solid Highlight;

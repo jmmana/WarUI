@@ -17,7 +17,12 @@ export default buttonGroupExample(
     expectedBehavior:
       'Selecting a part styles only that named shadow part from outside without touching internals.',
     controls: [
-      choice('partName', 'Part', 'group', ['group', 'label', 'button', 'separator']),
+      choice('partName', 'Part', 'group', [
+        'group',
+        'label',
+        'button',
+        'separator',
+      ]),
       check('accent', 'Accent style', true),
     ],
     render(target, values) {

@@ -8,6 +8,7 @@ using Microsoft.JSInterop;
 
 namespace WarUI.Blazor.Generated;
 
+public sealed record WarTourOpenChangeDetail([property: JsonPropertyName("open")] bool Open);
 
 public partial class WarTour : IAsyncDisposable
 {
@@ -124,6 +125,7 @@ public partial class WarTour : IAsyncDisposable
     [Parameter] public double? RenderBudget { get; set; }
     [Parameter] public JsonElement? Testid { get; set; }
     [Parameter] public JsonElement? Clock { get; set; }
+    [Parameter] public EventCallback<WarTourOpenChangeDetail> OnOpenChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnTourStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeStep { get; set; }
@@ -144,6 +146,7 @@ public partial class WarTour : IAsyncDisposable
     [Parameter] public RenderFragment? FooterContent { get; set; }
     [Parameter] public RenderFragment? EmptySlotContent { get; set; }
     [Parameter] public RenderFragment? TooltipContent { get; set; }
+    [Parameter] public EventCallback<bool?> OpenedChanged { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -237,6 +240,7 @@ public partial class WarTour : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-open-change"] = nameof(ReceiveOnOpenChange),
                 ["war-before-start"] = nameof(ReceiveOnBeforeStart),
                 ["war-tour-start"] = nameof(ReceiveOnTourStart),
                 ["war-before-step"] = nameof(ReceiveOnBeforeStep),
@@ -252,7 +256,7 @@ public partial class WarTour : IAsyncDisposable
                 ["war-interaction"] = nameof(ReceiveOnInteraction),
                 ["war-announce"] = nameof(ReceiveOnAnnounce),
                 ["war-error"] = nameof(ReceiveOnError),
-            });
+            }, new Dictionary<string, string> { ["war-open-change"] = nameof(ReceiveModelOpened) });
         }
 
         if (module is null) return;
@@ -369,6 +373,12 @@ public partial class WarTour : IAsyncDisposable
     }
 
     [JSInvokable]
+    public async Task ReceiveOnOpenChange(WarTourOpenChangeDetail detail)
+    {
+        await OnOpenChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
     public async Task ReceiveOnBeforeStart(JsonElement detail)
     {
         await OnBeforeStart.InvokeAsync(detail);
@@ -457,6 +467,16 @@ public partial class WarTour : IAsyncDisposable
     {
         await OnError.InvokeAsync(detail);
     }
+
+    [JSInvokable]
+    public async Task ReceiveModelOpened(JsonElement detail)
+    {
+        Opened = detail.GetProperty("open").GetBoolean();
+        await OpenedChanged.InvokeAsync(Opened.Value);
+        OnOpenReported(detail);
+    }
+
+    partial void OnOpenReported(JsonElement detail);
 
     public async ValueTask DisposeAsync()
     {

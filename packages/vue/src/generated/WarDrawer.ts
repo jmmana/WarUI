@@ -2,11 +2,17 @@
 import type {
   WarDrawerBackdrop,
   WarDrawerBackdropDetail,
+  WarDrawerContentBehavior,
   WarDrawerLifecycleDetail,
   WarDrawerMode,
+  WarDrawerModeDetail,
+  WarDrawerModeMap,
   WarDrawerOpenChangeDetail,
   WarDrawerPlacement,
+  WarDrawerResizeDetail,
   WarDrawerSizeDetail,
+  WarDrawerSizeMap,
+  WarDrawerSnapDetail,
   WarDrawerStateDetail,
 } from '@warlockcode/warui';
 import {
@@ -39,6 +45,27 @@ type NativeElement = HTMLElement & {
   keepMounted?: boolean;
   destroyOnClose?: boolean;
   hookTimeout?: number;
+  heading?: string;
+  description?: string;
+  loading?: boolean;
+  resizable?: boolean;
+  resizeLabel?: string;
+  persistKey?: string;
+  sizeMap?: WarDrawerSizeMap | undefined;
+  fullscreen?: boolean;
+  collapsed?: boolean;
+  railSize?: string;
+  snapPoints?: string;
+  snapIndex?: number;
+  scrollLock?: boolean;
+  contentBehavior?: WarDrawerContentBehavior;
+  contentTarget?: HTMLElement | undefined;
+  expandOnHover?: boolean;
+  modeMap?: WarDrawerModeMap | undefined;
+  collapseThreshold?: number;
+  restoreScroll?: boolean;
+  stagger?: boolean;
+  bodyScroll?: number;
 };
 
 export const WarDrawer = defineComponent({
@@ -66,6 +93,35 @@ export const WarDrawer = defineComponent({
     keepMounted: { type: Boolean, default: undefined },
     destroyOnClose: { type: Boolean, default: undefined },
     hookTimeout: Number,
+    heading: String,
+    description: String,
+    loading: { type: Boolean, default: undefined },
+    resizable: { type: Boolean, default: undefined },
+    resizeLabel: String,
+    persistKey: String,
+    sizeMap: {
+      type: null as unknown as PropType<WarDrawerSizeMap | undefined>,
+    },
+    fullscreen: { type: Boolean, default: undefined },
+    collapsed: { type: Boolean, default: undefined },
+    railSize: String,
+    snapPoints: String,
+    snapIndex: Number,
+    scrollLock: { type: Boolean, default: undefined },
+    contentBehavior: {
+      type: null as unknown as PropType<WarDrawerContentBehavior>,
+    },
+    contentTarget: {
+      type: null as unknown as PropType<HTMLElement | undefined>,
+    },
+    expandOnHover: { type: Boolean, default: undefined },
+    modeMap: {
+      type: null as unknown as PropType<WarDrawerModeMap | undefined>,
+    },
+    collapseThreshold: Number,
+    restoreScroll: { type: Boolean, default: undefined },
+    stagger: { type: Boolean, default: undefined },
+    bodyScroll: Number,
   },
   emits: {
     'content-ready': (event: CustomEvent<WarDrawerLifecycleDetail>) =>
@@ -87,6 +143,12 @@ export const WarDrawer = defineComponent({
     'backdrop-click': (event: CustomEvent<WarDrawerBackdropDetail>) =>
       event instanceof CustomEvent,
     'size-change': (event: CustomEvent<WarDrawerSizeDetail>) =>
+      event instanceof CustomEvent,
+    resize: (event: CustomEvent<WarDrawerResizeDetail>) =>
+      event instanceof CustomEvent,
+    'snap-change': (event: CustomEvent<WarDrawerSnapDetail>) =>
+      event instanceof CustomEvent,
+    'mode-change': (event: CustomEvent<WarDrawerModeDetail>) =>
       event instanceof CustomEvent,
     'update:open': (value: boolean) => value !== undefined,
   },
@@ -126,6 +188,34 @@ export const WarDrawer = defineComponent({
           node.destroyOnClose = props.destroyOnClose;
         if (props.hookTimeout !== undefined)
           node.hookTimeout = props.hookTimeout;
+        if (props.heading !== undefined) node.heading = props.heading;
+        if (props.description !== undefined)
+          node.description = props.description;
+        if (props.loading !== undefined) node.loading = props.loading;
+        if (props.resizable !== undefined) node.resizable = props.resizable;
+        if (props.resizeLabel !== undefined)
+          node.resizeLabel = props.resizeLabel;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.sizeMap !== undefined) node.sizeMap = props.sizeMap;
+        if (props.fullscreen !== undefined) node.fullscreen = props.fullscreen;
+        if (props.collapsed !== undefined) node.collapsed = props.collapsed;
+        if (props.railSize !== undefined) node.railSize = props.railSize;
+        if (props.snapPoints !== undefined) node.snapPoints = props.snapPoints;
+        if (props.snapIndex !== undefined) node.snapIndex = props.snapIndex;
+        if (props.scrollLock !== undefined) node.scrollLock = props.scrollLock;
+        if (props.contentBehavior !== undefined)
+          node.contentBehavior = props.contentBehavior;
+        if (props.contentTarget !== undefined)
+          node.contentTarget = props.contentTarget;
+        if (props.expandOnHover !== undefined)
+          node.expandOnHover = props.expandOnHover;
+        if (props.modeMap !== undefined) node.modeMap = props.modeMap;
+        if (props.collapseThreshold !== undefined)
+          node.collapseThreshold = props.collapseThreshold;
+        if (props.restoreScroll !== undefined)
+          node.restoreScroll = props.restoreScroll;
+        if (props.stagger !== undefined) node.stagger = props.stagger;
+        if (props.bodyScroll !== undefined) node.bodyScroll = props.bodyScroll;
       },
       { flush: 'post' },
     );
@@ -189,6 +279,15 @@ export const WarDrawer = defineComponent({
           'on:war-size-change': (event: CustomEvent<WarDrawerSizeDetail>) => {
             emit('size-change', event);
           },
+          'on:war-resize': (event: CustomEvent<WarDrawerResizeDetail>) => {
+            emit('resize', event);
+          },
+          'on:war-snap-change': (event: CustomEvent<WarDrawerSnapDetail>) => {
+            emit('snap-change', event);
+          },
+          'on:war-mode-change': (event: CustomEvent<WarDrawerModeDetail>) => {
+            emit('mode-change', event);
+          },
         },
         [
           ...(slots.default?.() ?? []),
@@ -197,6 +296,13 @@ export const WarDrawer = defineComponent({
                 'span',
                 { slot: 'header', style: 'display: contents' },
                 slots['header']?.(),
+              )
+            : null,
+          slots['header-actions']
+            ? h(
+                'span',
+                { slot: 'header-actions', style: 'display: contents' },
+                slots['header-actions']?.(),
               )
             : null,
           slots['footer']

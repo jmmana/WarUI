@@ -194,6 +194,8 @@ export const TOKENS = [
  * @fires {CustomEvent<{id: string}>} war-file-remove - A file was removed.
  * @fires {CustomEvent<{id: string}>} war-file-retry - A failed file should be retried.
  * @fires {CustomEvent<void>} war-files-clear - The list was cleared.
+ * @fires {CustomEvent<{value: string[]}>} war-change - The ids of finished files changed.
+ * @slot - Extra content per file: a child with `slot="item-<file name>"`.
  * @csspart dropzone - The drop target and picker button.
  * @csspart item - One file row.
  * @csspart error - An error message.
@@ -1044,6 +1046,8 @@ export class WarFileUploader extends WarElement {
     return this.internals?.reportValidity() ?? true;
   }
 
+  private reported = '[]';
+
   /** Server ids of finished files, as submitted with a form. */
   get value(): string[] {
     return this.items.flatMap((i) =>
@@ -1089,6 +1093,11 @@ export class WarFileUploader extends WarElement {
     ) {
       const data = new FormData();
       for (const id of this.value) data.append(this.name || 'files', id);
+      const finished = JSON.stringify(this.value);
+      if (finished !== this.reported) {
+        this.reported = finished;
+        this.emit('change', { value: this.value });
+      }
       this.internals?.setFormValue(this.name ? data : null);
       const busy =
         this.blockSubmit &&
@@ -1999,6 +2008,7 @@ export class WarFileUploader extends WarElement {
       }
       ${this.previews ? this.renderThumb(item) : nothing}
       ${this.renderName(item)}
+      <slot name="item-${item.name}"></slot>
       ${
         item.size === undefined
           ? nothing
