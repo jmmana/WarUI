@@ -3,7 +3,10 @@ import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { enumOr } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
-import { LocalizeController } from '../../controllers/localize-controller.js';
+import {
+  LocalizeController,
+  registerSharedMessages,
+} from '../../controllers/localize-controller.js';
 import { drawerStyles } from './drawer-styles.js';
 import {
   DrawerSwipe,
@@ -25,6 +28,14 @@ export type WarDrawerReason = string;
 export type WarDrawerContentBehavior = 'overlay' | 'push' | 'shrink' | 'reveal';
 /** Modes by minimum viewport width, for example `{0:'temporary',900:'permanent'}`. */
 export type WarDrawerModeMap = Record<number, WarDrawerMode>;
+export interface WarDrawerMetrics {
+  mode: WarDrawerMode;
+  open: boolean;
+  placement: 'left' | 'right' | 'top' | 'bottom';
+  /** Rendered width (side drawers) or height, in pixels; 0 while closed. */
+  size: number;
+}
+export type WarDrawerModeBasis = 'viewport' | 'container';
 export interface WarDrawerModeDetail {
   previous: WarDrawerMode;
   mode: WarDrawerMode;
@@ -134,6 +145,13 @@ const outcome = (
  * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-move - Live drag progress.
  * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-end - The pointer was released.
  * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-cancel - The swipe was interrupted.
+ * @cssprop --war-drawer-width - Default width of side drawers.
+ * @cssprop --war-drawer-height - Default height of top and bottom drawers.
+ * @cssprop --war-drawer-radius - Radius of the two inner corners.
+ * @cssprop --war-drawer-elevation - Replaces the panel shadow.
+ * @cssprop --war-drawer-padding - Body padding.
+ * @cssprop --war-drawer-safe-top - Overrides the top safe-area inset.
+ * @cssprop --war-drawer-safe-bottom - Overrides the bottom safe-area inset.
  * @csspart grabber - The drag handle shown with `drag-region="handle"`.
  * @csspart edge - The strip that listens for an opening swipe.
  * @cssprop --war-drawer-edge-offset - Keeps the opening strip clear of system gestures.
@@ -207,6 +225,11 @@ export class WarDrawer extends WarElement {
     initialFocus: { attribute: 'initial-focus' },
     hotkey: {},
     announce: { type: Boolean },
+    modeBasis: { attribute: 'mode-basis' },
+    closeOnModeChange: { type: Boolean, attribute: 'close-on-mode-change' },
+    closeOnNavigate: { type: Boolean, attribute: 'close-on-navigate' },
+    publishOffsets: { type: Boolean, attribute: 'publish-offsets' },
+    unstyled: { type: Boolean, reflect: true },
   };
 
   declare open: boolean;
@@ -279,6 +302,36 @@ export class WarDrawer extends WarElement {
   declare hotkey: string;
   /** Announce opening and closing to screen readers. */
   declare announce: boolean;
+  /** Whether `modeMap` widths refer to the viewport or the parent element. */
+  declare modeBasis: WarDrawerModeBasis;
+  /** Close an open drawer when `modeMap` changes the mode. */
+  declare closeOnModeChange: boolean;
+  /** A modal drawer closes on link clicks and history navigation. */
+  declare closeOnNavigate: boolean;
+  /** Set `--war-drawer-offset-<side>` on the parent for layout. */
+  declare publishOffsets: boolean;
+  /** Remove the built-in look, keeping behaviour. */
+  declare unstyled: boolean;
+
+  private published = '';
+
+  /** Add or replace built-in text, for example `registerMessages('fr', {drawerClose: 'Fermer'})`. */
+  static registerMessages(
+    locale: string,
+    messages: Readonly<Record<string, string>>,
+  ): void {
+    registerSharedMessages(locale, messages);
+    document.dispatchEvent(new CustomEvent('war-drawer-messages'));
+  }
+
+  get metrics(): WarDrawerMetrics {
+    return {
+      mode: this.mode,
+      open: this.mode === 'permanent' || this.target,
+      placement: this.resolvedPlacement,
+      size: this.pixels(),
+    };
+  }
 
   private announcement = '';
   private edgeStart: { x: number; y: number } | null = null;
@@ -368,6 +421,17 @@ export class WarDrawer extends WarElement {
     this.initialFocus = '';
     this.hotkey = '';
     this.announce = false;
+    this.modeBasis = 'viewport';
+    this.closeOnModeChange = false;
+    this.closeOnNavigate = false;
+    this.publishOffsets = false;
+    this.unstyled = false;
+    this.addEventListener('click', (event) => {
+      const link = event
+        .composedPath()
+        .find((node) => node instanceof HTMLAnchorElement && node.href);
+      if (link) this.onNavigate();
+    });
     // eslint-disable-next-line @typescript-eslint/no-this-alias
     const drawer = this;
     this.swipe = new DrawerSwipe({
@@ -427,12 +491,21 @@ export class WarDrawer extends WarElement {
     if (!this.modeMap) return;
     const match = Object.keys(this.modeMap)
       .map(Number)
-      .filter((width) => width <= window.innerWidth)
+      .filter(
+        (width) =>
+          width <=
+          (this.modeBasis === 'container'
+            ? (this.parentElement?.clientWidth ?? 0)
+            : window.innerWidth),
+      )
       .sort((a, b) => b - a)[0];
     if (match === undefined) return;
     const next = this.modeMap[match]!;
     const previous = this.mode;
     if (next === previous) return;
+    // A layout change is not an opening: do not animate it.
+    this.toggleAttribute('data-instant', true);
+    if (this.closeOnModeChange && this.target) void this.hide('mode-change');
     this.mode = next;
     this.emit<WarDrawerModeDetail>('mode-change', { previous, mode: next });
   }
@@ -685,6 +758,30 @@ export class WarDrawer extends WarElement {
     else void this.toggle('hotkey');
   };
 
+  private readonly onNavigate = (): void => {
+    if (this.closeOnNavigate && this.mode === 'temporary' && this.target)
+      void this.hide('navigation');
+  };
+
+  private readonly onMessages = (): void => this.requestUpdate();
+
+  private syncOffsets(): void {
+    const side = this.resolvedPlacement;
+    const shown =
+      this.mode === 'permanent' ||
+      this.phase === 'opening' ||
+      this.phase === 'open';
+    const name = `--war-drawer-offset-${side}`;
+    if (this.published && this.published !== name)
+      this.parentElement?.style.removeProperty(this.published);
+    if (!this.publishOffsets) return;
+    this.published = name;
+    this.parentElement?.style.setProperty(
+      name,
+      `${shown ? this.pixels() : 0}px`,
+    );
+  }
+
   private readonly onViewport = (): void => {
     this.applyModeMap();
     if (this.sizeMap) this.requestUpdate();
@@ -782,6 +879,21 @@ export class WarDrawer extends WarElement {
     this.disposables.add(() => observer.disconnect());
     window.addEventListener('resize', this.onViewport);
     document.addEventListener('keydown', this.onHotkey);
+    document.addEventListener('war-drawer-messages', this.onMessages);
+    window.addEventListener('popstate', this.onNavigate);
+    if (typeof ResizeObserver === 'function' && this.parentElement) {
+      const parent = new ResizeObserver(() => {
+        if (this.modeBasis === 'container') this.applyModeMap();
+      });
+      parent.observe(this.parentElement);
+      this.disposables.add(() => parent.disconnect());
+    }
+    this.disposables.add(() => {
+      document.removeEventListener('war-drawer-messages', this.onMessages);
+      window.removeEventListener('popstate', this.onNavigate);
+      if (this.published)
+        this.parentElement?.style.removeProperty(this.published);
+    });
     this.disposables.add(() => {
       document.removeEventListener('keydown', this.onHotkey);
       this.swipe.cancel();
@@ -852,6 +964,7 @@ export class WarDrawer extends WarElement {
         .querySelector('.root')
         ?.toggleAttribute('data-visible', true);
     this.syncContent();
+    this.syncOffsets();
     holdScroll(this, this.scrollLock && this.phase !== 'closed');
     const panel = this.renderRoot.querySelector<HTMLElement>('.panel');
     if (panel && typeof ResizeObserver === 'function' && !this.sizeObserver) {
@@ -874,6 +987,7 @@ export class WarDrawer extends WarElement {
     if (size === 0 || size === this.lastSize) return;
     this.lastSize = size;
     this.syncContent();
+    this.syncOffsets();
     this.emit<WarDrawerSizeDetail>('size-change', { size });
   }
 
@@ -1107,7 +1221,9 @@ export class WarDrawer extends WarElement {
 
   private panelStyle(): string {
     const vertical = this.vertical;
-    const fallback = vertical ? '16rem' : '20rem';
+    const fallback = vertical
+      ? 'var(--war-drawer-height, 16rem)'
+      : 'var(--war-drawer-width, 20rem)';
     const size = this.requestedSize() || fallback;
     const clamped =
       size === 'auto'
@@ -1139,7 +1255,11 @@ export class WarDrawer extends WarElement {
       aria-valuemin=${snaps.length ? 0 : 48}
       aria-valuemax=${snaps.length ? snaps.length - 1 : this.room()}
       aria-valuenow=${now}
-      aria-valuetext=${snaps.length ? snaps[this.snapIndex]! : `${now}px`}
+      aria-valuetext=${
+        snaps.length
+          ? snaps[this.snapIndex]!
+          : `${new Intl.NumberFormat(this.i18n.locale).format(now)} px`
+      }
       @pointerdown=${this.onHandleDown}
       @pointermove=${this.onHandleMove}
       @pointerup=${this.onHandleUp}
@@ -1244,7 +1364,7 @@ export class WarDrawer extends WarElement {
         : nothing;
     // Outside the dialog, which is not rendered while closed.
     const edge =
-      this.edgeSwipe && !permanent && this.phase === 'closed'
+      this.edgeSwipe && modal && this.phase === 'closed'
         ? html`<div
             part="edge"
             class="edge ${this.resolvedPlacement}"

@@ -60,9 +60,11 @@ export const drawerStyles = css`
     pointer-events: auto;
     background: var(--war-drawer-background, var(--war-color-surface));
     color: var(--war-drawer-color, var(--war-color-on-surface));
-    box-shadow: var(--war-drawer-shadow-offset)
-      var(--war-drawer-shadow-blur, 24px)
-      color-mix(in srgb, var(--war-color-on-surface) 25%, transparent);
+    box-shadow: var(
+      --war-drawer-elevation,
+      var(--war-drawer-shadow-offset) var(--war-drawer-shadow-blur, 24px)
+        color-mix(in srgb, var(--war-color-on-surface) 25%, transparent)
+    );
     transform-origin: var(--war-drawer-origin, center);
     transition-property: transform, opacity, translate;
     transition-duration: var(--war-drawer-duration, 220ms);
@@ -72,6 +74,32 @@ export const drawerStyles = css`
   .panel.right {
     top: 0;
     bottom: 0;
+    padding-block: var(--war-drawer-safe-top, env(safe-area-inset-top, 0px))
+      var(--war-drawer-safe-bottom, env(safe-area-inset-bottom, 0px));
+  }
+  .panel.top {
+    padding-block-start: var(
+      --war-drawer-safe-top,
+      env(safe-area-inset-top, 0px)
+    );
+  }
+  .panel.bottom {
+    padding-block-end: var(
+      --war-drawer-safe-bottom,
+      env(safe-area-inset-bottom, 0px)
+    );
+  }
+  .panel.left {
+    border-radius: 0 var(--war-drawer-radius, 0) var(--war-drawer-radius, 0) 0;
+  }
+  .panel.right {
+    border-radius: var(--war-drawer-radius, 0) 0 0 var(--war-drawer-radius, 0);
+  }
+  .panel.top {
+    border-radius: 0 0 var(--war-drawer-radius, 0) var(--war-drawer-radius, 0);
+  }
+  .panel.bottom {
+    border-radius: var(--war-drawer-radius, 0) var(--war-drawer-radius, 0) 0 0;
   }
   .panel.top,
   .panel.bottom {
@@ -299,7 +327,18 @@ export const drawerStyles = css`
     min-block-size: 0;
     overflow: auto;
     overscroll-behavior: contain;
-    padding: var(--war-space-4, 1rem);
+    padding: var(--war-drawer-padding, var(--war-space-4, 1rem));
+  }
+  :host([unstyled]) .panel {
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    border-radius: 0;
+  }
+  :host([unstyled]) header,
+  :host([unstyled]) footer,
+  :host([unstyled]) .body {
+    padding: 0;
   }
   .close:focus-visible,
   .handle:focus-visible,

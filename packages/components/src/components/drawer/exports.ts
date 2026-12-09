@@ -4,6 +4,8 @@ export {
   type WarDrawerBackdropDetail,
   type WarDrawerLifecycleDetail,
   type WarDrawerMode,
+  type WarDrawerMetrics,
+  type WarDrawerModeBasis,
   type WarDrawerContentBehavior,
   type WarDrawerModeDetail,
   type WarDrawerModeMap,
