@@ -150,6 +150,11 @@ export function createCellEditing<TRow extends object>(
         return true;
       }
       let next: unknown = edit.text;
+      if (
+        typeof edit.original === 'boolean' &&
+        (edit.text === 'true' || edit.text === 'false')
+      )
+        next = edit.text === 'true';
       if (typeof edit.original === 'number') {
         const n = Number(edit.text);
         if (!edit.text.trim() || !Number.isFinite(n)) return false;

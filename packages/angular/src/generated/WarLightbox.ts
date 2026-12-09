@@ -161,6 +161,7 @@ type NativeElement = HTMLElement & {
   template: `
     <war-lightbox
       #control
+      (war-open-change)="handleonOpenChange($event)"
       (war-before-open)="handleonBeforeOpen($event)"
       (war-open)="handleonOpen($event)"
       (war-before-close)="handleonBeforeClose($event)"
@@ -316,6 +317,8 @@ export class WarLightbox {
   readonly testid = input<string | null>();
   readonly clock = input<(() => number) | null>();
   readonly model = input<unknown>();
+  readonly openChange =
+    output<CustomEvent<{ open: boolean; reason: string }>>();
   readonly beforeOpen = output<CustomEvent<unknown>>();
   readonly open = output<CustomEvent<unknown>>();
   readonly beforeClose = output<CustomEvent<unknown>>();
@@ -331,6 +334,7 @@ export class WarLightbox {
   readonly interaction = output<CustomEvent<unknown>>();
   readonly announceEvent = output<CustomEvent<unknown>>();
   readonly errorEvent = output<CustomEvent<unknown>>();
+  readonly openedChange = output<boolean>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -605,6 +609,16 @@ export class WarLightbox {
       const model = this.model();
       if (model !== undefined) control.model = model;
     });
+  }
+
+  protected handleonOpenChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ open: boolean; reason: string }>;
+
+    this.openChange.emit(customEvent);
+    // Ignore events of nested elements and cancelled changes.
+    if (event.target !== event.currentTarget || event.defaultPrevented) return;
+    const next = (event as CustomEvent<{ open: boolean }>).detail.open;
+    this.openedChange.emit(next);
   }
 
   protected handleonBeforeOpen(event: Event): void {

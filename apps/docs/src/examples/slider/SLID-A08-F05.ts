@@ -31,7 +31,11 @@ export default sliderExample(
         'label',
         'tooltip',
       ]),
-      choice('stylePreset', 'Style', 'outline', ['outline', 'accent', 'rounded']),
+      choice('stylePreset', 'Style', 'outline', [
+        'outline',
+        'accent',
+        'rounded',
+      ]),
     ],
     render(target, { part, stylePreset }) {
       const doc = target.ownerDocument;
@@ -50,7 +54,10 @@ export default sliderExample(
         { value: 25, label: 'Low' },
         { value: 75, label: 'High' },
       ];
-      const out = readout(doc, `Styled ::part(${String(part)}) with ${String(stylePreset)}`);
+      const out = readout(
+        doc,
+        `Styled ::part(${String(part)}) with ${String(stylePreset)}`,
+      );
       target.append(css, stack(doc, el, out));
     },
   },

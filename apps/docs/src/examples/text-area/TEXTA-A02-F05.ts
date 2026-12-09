@@ -18,7 +18,8 @@ export default textAreaExample(
         name: 'text',
         label: 'Post text',
         type: 'text',
-        default: 'Launching our new design system today with full accessibility!',
+        default:
+          'Launching our new design system today with full accessibility!',
       },
     ],
     render(target, { text }) {

@@ -26,8 +26,16 @@ export default spinnerExample(
         card(
           doc,
           spinner,
-          action(doc, 'Succeed', () => void spinner.showOutcome('success', 'Saved')),
-          action(doc, 'Fail', () => void spinner.showOutcome('error', 'Save failed')),
+          action(
+            doc,
+            'Succeed',
+            () => void spinner.showOutcome('success', 'Saved'),
+          ),
+          action(
+            doc,
+            'Fail',
+            () => void spinner.showOutcome('error', 'Save failed'),
+          ),
           action(doc, 'Dismiss', () => void spinner.dismissOutcome()),
           action(doc, 'Show', () => void spinner.show()),
         ),

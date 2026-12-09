@@ -46,7 +46,9 @@ export default buttonGroupExample(
         listOut.textContent = `Structured list: ${g.describe?.('list') ?? ''}`;
       };
       group.addEventListener('war-change', refresh);
-      void (group as unknown as { updateComplete: Promise<unknown> }).updateComplete.then(refresh);
+      void (
+        group as unknown as { updateComplete: Promise<unknown> }
+      ).updateComplete.then(refresh);
       target.append(group, listOut);
     },
   },

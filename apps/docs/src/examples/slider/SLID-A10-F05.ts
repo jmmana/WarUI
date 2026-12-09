@@ -43,14 +43,20 @@ export default sliderExample(
         `Blazor (${binding}): Model.Confidence=${model.Confidence} · Culture=${model.Culture}`,
       );
       el.addEventListener('war-slider-change', (e) => {
-        model.Confidence = (e as CustomEvent<{ rawValue: number }>).detail.rawValue;
+        model.Confidence = (
+          e as CustomEvent<{ rawValue: number }>
+        ).detail.rawValue;
         out.textContent = `Blazor (${binding}): Model.Confidence=${model.Confidence} · Valid=${el.validationErrors.length === 0}`;
       });
 
-      const triggerValidation = actionButton(doc, 'Validate EditForm', async () => {
-        const ok = await el.validate({ show: true });
-        out.textContent = `Blazor (${binding}): Valid=${ok} · Errors=${el.validationErrors.join(', ') || 'none'}`;
-      });
+      const triggerValidation = actionButton(
+        doc,
+        'Validate EditForm',
+        async () => {
+          const ok = await el.validate({ show: true });
+          out.textContent = `Blazor (${binding}): Valid=${ok} · Errors=${el.validationErrors.join(', ') || 'none'}`;
+        },
+      );
 
       target.append(stack(doc, el, row(doc, triggerValidation), out));
     },

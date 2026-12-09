@@ -6,7 +6,9 @@ export default backToTopDesignExample({
   title: 'Exposed parts',
   description: 'Style a stable part from the surrounding page stylesheet.',
   expectedBehavior: 'Only the selected named part changes.',
-  controls: [choice('part', 'Part', 'base', ['base', 'icon', 'label', 'ring', 'badge'])],
+  controls: [
+    choice('part', 'Part', 'base', ['base', 'icon', 'label', 'ring', 'badge']),
+  ],
   attributes: [['progress', true]],
   source: [['progress', true]],
   configure(demo, values) {

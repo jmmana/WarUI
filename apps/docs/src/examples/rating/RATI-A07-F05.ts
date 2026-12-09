@@ -19,8 +19,11 @@ export default ratingExample(
     ],
     props: () => ({ tooltips: labels.slice(1) }),
     wire: (element, out, values) => {
-      if (values.custom) element.style.setProperty('--war-rati-font-family', 'serif');
-      out(values.custom ? 'Custom font override' : 'Default multi-script stack');
+      if (values.custom)
+        element.style.setProperty('--war-rati-font-family', 'serif');
+      out(
+        values.custom ? 'Custom font override' : 'Default multi-script stack',
+      );
     },
   },
 );

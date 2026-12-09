@@ -33,3 +33,9 @@ export type {
   WarGridSortChangeDetail,
   WarGridViewOptions,
 } from './element.js';
+export type {
+  WarGridServerData,
+  WarGridServerRequest,
+  WarGridServerResult,
+  WarGridServerState,
+} from './element-server.js';

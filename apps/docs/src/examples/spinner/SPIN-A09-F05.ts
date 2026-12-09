@@ -12,7 +12,8 @@ import {
 export default spinnerExample(
   {
     featureId: 'SPIN-A09-F05',
-    title: 'Deterministic testing hooks (data-war-* attributes & WarUITestMode)',
+    title:
+      'Deterministic testing hooks (data-war-* attributes & WarUITestMode)',
     description:
       'Reflects stable `data-war-spinning`, `data-war-mode`, `data-war-variant`, and `data-war-determinate` attributes on the host element and honors `WarUITestMode.instantTransitions` for flake-free tests.',
     expectedBehavior:
