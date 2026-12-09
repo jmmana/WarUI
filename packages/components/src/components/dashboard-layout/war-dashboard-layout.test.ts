@@ -5,7 +5,9 @@ import type { WarDashboardLayout } from './war-dashboard-layout.js';
 afterEach(() => document.body.replaceChildren());
 
 async function make(attrs: Record<string, string> = {}, width = 1200) {
-  const el = document.createElement('war-dashboard-layout') as WarDashboardLayout;
+  const el = document.createElement(
+    'war-dashboard-layout',
+  ) as WarDashboardLayout;
   for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
   el.containerWidth = width;
   el.items = [
@@ -19,7 +21,9 @@ async function make(attrs: Record<string, string> = {}, width = 1200) {
 }
 
 const key = (el: Element, k: string, shiftKey = false) =>
-  el.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey, bubbles: true }));
+  el.dispatchEvent(
+    new KeyboardEvent('keydown', { key: k, shiftKey, bubbles: true }),
+  );
 
 describe('war-dashboard-layout', () => {
   it('renders one tile per item and picks the breakpoint', async () => {
@@ -30,9 +34,12 @@ describe('war-dashboard-layout', () => {
   });
 
   it('reads widget children', async () => {
-    const el = document.createElement('war-dashboard-layout') as WarDashboardLayout;
+    const el = document.createElement(
+      'war-dashboard-layout',
+    ) as WarDashboardLayout;
     el.containerWidth = 1200;
-    el.innerHTML = '<war-dashboard-widget widget-id="w" x="2" y="1" w="3" h="2" heading="W">hi</war-dashboard-widget>';
+    el.innerHTML =
+      '<war-dashboard-widget widget-id="w" x="2" y="1" w="3" h="2" heading="W">hi</war-dashboard-widget>';
     document.body.append(el);
     await el.updateComplete;
     expect(el.getPanel('w')).toMatchObject({ x: 2, w: 3 });
@@ -53,7 +60,8 @@ describe('war-dashboard-layout', () => {
 
   it('moves panels with the keyboard in edit mode', async () => {
     const el = await make({ editable: '' }, 1200);
-    const tile = el.shadowRoot!.querySelector<HTMLElement>('.tile[data-id="a"]')!;
+    const tile =
+      el.shadowRoot!.querySelector<HTMLElement>('.tile[data-id="a"]')!;
     key(tile, ' ');
     key(tile, 'ArrowDown');
     key(tile, ' ');
@@ -62,7 +70,8 @@ describe('war-dashboard-layout', () => {
 
   it('cancels a keyboard move with Escape', async () => {
     const el = await make({ editable: '' }, 1200);
-    const tile = el.shadowRoot!.querySelector<HTMLElement>('.tile[data-id="a"]')!;
+    const tile =
+      el.shadowRoot!.querySelector<HTMLElement>('.tile[data-id="a"]')!;
     key(tile, ' ');
     key(tile, 'ArrowDown');
     key(tile, 'Escape');
@@ -74,9 +83,12 @@ describe('war-dashboard-layout', () => {
     el.toggleLock('a');
     await el.updateComplete;
     expect(el.moveItem('a', 0, 3)).toBe(false);
-    const tile = el.shadowRoot!.querySelector<HTMLElement>('.tile[data-id="a"]')!;
+    const tile =
+      el.shadowRoot!.querySelector<HTMLElement>('.tile[data-id="a"]')!;
     key(tile, ' ');
-    expect(el.getEventLog().some((e) => e.type === 'war-drag-start')).toBe(false);
+    expect(el.getEventLog().some((e) => e.type === 'war-drag-start')).toBe(
+      false,
+    );
   });
 
   it('serializes responsive state', async () => {

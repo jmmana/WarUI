@@ -18,9 +18,17 @@ export const dashboardStyles = css`
     --war-dash-handle-hit-size: 1.5rem;
     --war-dash-handle-color: var(--_border);
     --war-dash-handle-color-hover: var(--_accent);
-    --war-dash-placeholder-bg: color-mix(in srgb, var(--_accent) 20%, transparent);
+    --war-dash-placeholder-bg: color-mix(
+      in srgb,
+      var(--_accent) 20%,
+      transparent
+    );
     --war-dash-placeholder-outline: var(--_accent);
-    --war-dash-placeholder-invalid-bg: color-mix(in srgb, var(--_text) 15%, transparent);
+    --war-dash-placeholder-invalid-bg: color-mix(
+      in srgb,
+      var(--_text) 15%,
+      transparent
+    );
     --war-dash-placeholder-invalid-outline: var(--_text);
     --war-dash-focus-color: var(--_accent);
     --war-dash-focus-width: 2px;
@@ -99,7 +107,8 @@ export const dashboardStyles = css`
       var(--war-dash-header-padding-inline-end, 0.25rem);
     background: var(--war-dash-header-bg);
     color: var(--war-dash-title-color);
-    border-block-end: 1px solid var(--war-dash-divider, var(--war-dash-tile-border));
+    border-block-end: 1px solid
+      var(--war-dash-divider, var(--war-dash-tile-border));
   }
   .title {
     flex: 1;
@@ -126,7 +135,9 @@ export const dashboardStyles = css`
     display: none;
   }
   :host([handle-visibility='hover']) .tile:not(:hover):not(:focus-within) .grip,
-  :host([handle-visibility='hover']) .tile:not(:hover):not(:focus-within) .handle {
+  :host([handle-visibility='hover'])
+    .tile:not(:hover):not(:focus-within)
+    .handle {
     opacity: 0;
   }
   :host([handle-visibility='never']) .handle {
@@ -192,7 +203,10 @@ export const dashboardStyles = css`
     inset-block: 0;
     inset-inline-start: var(--_x, 0);
     inline-size: var(--_w, 0);
-    background: var(--war-dash-guide-bg, color-mix(in srgb, var(--_accent) 8%, transparent));
+    background: var(
+      --war-dash-guide-bg,
+      color-mix(in srgb, var(--_accent) 8%, transparent)
+    );
   }
   .grid[data-unstyled] .tile {
     background: none;

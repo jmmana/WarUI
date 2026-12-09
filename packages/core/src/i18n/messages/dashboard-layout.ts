@@ -2,7 +2,8 @@ export const en = {
   dashLabel: 'Dashboard',
   dashEmpty: 'No panels',
   dashCount: '{count} panels',
-  dashGrab: '{title} picked up at column {x}, row {y}. Arrow keys move it, Shift with arrows resizes it, Space drops it.',
+  dashGrab:
+    '{title} picked up at column {x}, row {y}. Arrow keys move it, Shift with arrows resizes it, Space drops it.',
   dashMoved: '{title} moved to column {x}, row {y}',
   dashResized: '{title} resized to {w} by {h}',
   dashDropped: '{title} dropped at column {x}, row {y}',
@@ -28,7 +29,8 @@ export const es = {
   dashLabel: 'Tablero',
   dashEmpty: 'Sin paneles',
   dashCount: '{count} paneles',
-  dashGrab: '{title} recogido en columna {x}, fila {y}. Las flechas lo mueven, Mayus con flechas cambia el tamaño, Espacio lo suelta.',
+  dashGrab:
+    '{title} recogido en columna {x}, fila {y}. Las flechas lo mueven, Mayus con flechas cambia el tamaño, Espacio lo suelta.',
   dashMoved: '{title} movido a columna {x}, fila {y}',
   dashResized: '{title} ahora mide {w} por {h}',
   dashDropped: '{title} soltado en columna {x}, fila {y}',
