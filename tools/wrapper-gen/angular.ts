@@ -17,7 +17,7 @@ export function renderAngular(element: ElementModel): string {
     ({ name, type }) => name === 'value' && type === 'string[]',
   );
   const formType = numeric ? numeric.type : list ? 'string[]' : 'string';
-  const modelType = model?.property === 'open' ? 'boolean' : formType;
+  const modelType = model?.event === 'war-open-change' ? 'boolean' : formType;
   const writeType = numeric ? numeric.type : `${formType} | null`;
   const writeFallback = numeric ? '' : list ? ' ?? []' : " ?? ''";
   const inputs = element.properties
@@ -78,7 +78,7 @@ export function renderAngular(element: ElementModel): string {
         ? `
     // Ignore events of nested elements and cancelled changes.
     if (event.target !== event.currentTarget || event.defaultPrevented) return;
-    const next = (event as CustomEvent<${model.property === 'open' ? '{ open: boolean }' : formType}>).detail${model.property === 'open' ? '.open' : ''};
+    const next = (event as CustomEvent<${model.event === 'war-open-change' ? '{ open: boolean }' : formType}>).detail${model.event === 'war-open-change' ? '.open' : ''};
 ${model.property === 'value' ? '    this.formValue.set(next);\n    this.onChange(next);\n' : ''}    this.${model.property}Change.emit(next);`
         : ''
     }

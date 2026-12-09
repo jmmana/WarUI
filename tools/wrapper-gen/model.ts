@@ -14,7 +14,7 @@ export interface EventModel {
 
 /** A property the user can change, with the event that reports the change. */
 export interface TwoWayModel {
-  property: 'value' | 'open';
+  property: 'value' | 'open' | 'opened';
   event: string;
 }
 
@@ -26,6 +26,8 @@ export const twoWayModels: Readonly<Record<string, TwoWayModel>> = {
   'war-bottom-sheet': openModel,
   'war-context-menu': openModel,
   'war-drawer': openModel,
+  'war-lightbox': { property: 'opened', event: 'war-open-change' },
+  'war-tour': { property: 'opened', event: 'war-open-change' },
   'war-dropdown': openModel,
   'war-dropdown-button': openModel,
   'war-modal': openModel,

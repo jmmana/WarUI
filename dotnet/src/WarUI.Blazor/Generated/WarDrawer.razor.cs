@@ -38,6 +38,27 @@ public partial class WarDrawer : IAsyncDisposable
     [Parameter] public bool? KeepMounted { get; set; }
     [Parameter] public bool? DestroyOnClose { get; set; }
     [Parameter] public double? HookTimeout { get; set; }
+    [Parameter] public string? Heading { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public bool? Loading { get; set; }
+    [Parameter] public bool? Resizable { get; set; }
+    [Parameter] public string? ResizeLabel { get; set; }
+    [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public JsonElement? SizeMap { get; set; }
+    [Parameter] public bool? Fullscreen { get; set; }
+    [Parameter] public bool? Collapsed { get; set; }
+    [Parameter] public string? RailSize { get; set; }
+    [Parameter] public string? SnapPoints { get; set; }
+    [Parameter] public double? SnapIndex { get; set; }
+    [Parameter] public bool? ScrollLock { get; set; }
+    [Parameter] public JsonElement? ContentBehavior { get; set; }
+    [Parameter] public JsonElement? ContentTarget { get; set; }
+    [Parameter] public bool? ExpandOnHover { get; set; }
+    [Parameter] public JsonElement? ModeMap { get; set; }
+    [Parameter] public double? CollapseThreshold { get; set; }
+    [Parameter] public bool? RestoreScroll { get; set; }
+    [Parameter] public bool? Stagger { get; set; }
+    [Parameter] public double? BodyScroll { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentReady { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentDestroyed { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
@@ -48,10 +69,14 @@ public partial class WarDrawer : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnStateChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBackdropClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSizeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSnapChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnModeChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public RenderFragment? HeaderActionsContent { get; set; }
     [Parameter] public RenderFragment? FooterContent { get; set; }
-    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public EventCallback<bool?> OpenChanged { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -73,6 +98,22 @@ public partial class WarDrawer : IAsyncDisposable
         ["keep-mounted"] = KeepMounted,
         ["destroy-on-close"] = DestroyOnClose,
         ["hook-timeout"] = HookTimeout,
+        ["heading"] = Heading,
+        ["description"] = Description,
+        ["loading"] = Loading,
+        ["resizable"] = Resizable,
+        ["resize-label"] = ResizeLabel,
+        ["persist-key"] = PersistKey,
+        ["fullscreen"] = Fullscreen,
+        ["collapsed"] = Collapsed,
+        ["rail-size"] = RailSize,
+        ["snap-points"] = SnapPoints,
+        ["snap-index"] = SnapIndex,
+        ["scroll-lock"] = ScrollLock,
+        ["expand-on-hover"] = ExpandOnHover,
+        ["collapse-threshold"] = CollapseThreshold,
+        ["restore-scroll"] = RestoreScroll,
+        ["stagger"] = Stagger,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -93,6 +134,9 @@ public partial class WarDrawer : IAsyncDisposable
                 ["war-state-change"] = nameof(ReceiveOnStateChange),
                 ["war-backdrop-click"] = nameof(ReceiveOnBackdropClick),
                 ["war-size-change"] = nameof(ReceiveOnSizeChange),
+                ["war-resize"] = nameof(ReceiveOnResize),
+                ["war-snap-change"] = nameof(ReceiveOnSnapChange),
+                ["war-mode-change"] = nameof(ReceiveOnModeChange),
             }, new Dictionary<string, string> { ["war-open-change"] = nameof(ReceiveModelOpen) });
         }
 
@@ -120,6 +164,27 @@ public partial class WarDrawer : IAsyncDisposable
             ["keepMounted"] = KeepMounted,
             ["destroyOnClose"] = DestroyOnClose,
             ["hookTimeout"] = HookTimeout,
+            ["heading"] = Heading,
+            ["description"] = Description,
+            ["loading"] = Loading,
+            ["resizable"] = Resizable,
+            ["resizeLabel"] = ResizeLabel,
+            ["persistKey"] = PersistKey,
+            ["sizeMap"] = SizeMap,
+            ["fullscreen"] = Fullscreen,
+            ["collapsed"] = Collapsed,
+            ["railSize"] = RailSize,
+            ["snapPoints"] = SnapPoints,
+            ["snapIndex"] = SnapIndex,
+            ["scrollLock"] = ScrollLock,
+            ["contentBehavior"] = ContentBehavior,
+            ["contentTarget"] = ContentTarget,
+            ["expandOnHover"] = ExpandOnHover,
+            ["modeMap"] = ModeMap,
+            ["collapseThreshold"] = CollapseThreshold,
+            ["restoreScroll"] = RestoreScroll,
+            ["stagger"] = Stagger,
+            ["bodyScroll"] = BodyScroll,
         });
     }
 
@@ -181,6 +246,24 @@ public partial class WarDrawer : IAsyncDisposable
     public async Task ReceiveOnSizeChange(JsonElement detail)
     {
         await OnSizeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnResize(JsonElement detail)
+    {
+        await OnResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSnapChange(JsonElement detail)
+    {
+        await OnSnapChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnModeChange(JsonElement detail)
+    {
+        await OnModeChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

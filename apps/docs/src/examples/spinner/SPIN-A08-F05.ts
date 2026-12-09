@@ -12,7 +12,8 @@ import {
 export default spinnerExample(
   {
     featureId: 'SPIN-A08-F05',
-    title: 'Angular WarLoadingOverlayDirective for container-scoped loading overlays',
+    title:
+      'Angular WarLoadingOverlayDirective for container-scoped loading overlays',
     description:
       'Provides an attribute directive ([warLoadingOverlay]="isSaving()") in @warlockcode/warui-angular that mounts a container-scoped WarSpinner overlay cleanly over any card or form and applies inert when warLoadingBlock is enabled.',
     expectedBehavior:
@@ -69,5 +70,8 @@ export default spinnerExample(
   (frame) =>
     frame === 'angular'
       ? `<form\n  [warLoadingOverlay]="isSaving()"\n  warLoadingLabel="Saving form..."\n  [warLoadingBlock]="true"\n>\n  ...\n</form>`
-      : spinnerSource(frame, '', [['overlay', true], ['loading', true]]),
+      : spinnerSource(frame, '', [
+          ['overlay', true],
+          ['loading', true],
+        ]),
 );

@@ -166,8 +166,8 @@ public partial class WarNumericTextBox : IAsyncDisposable
     [Parameter] public RenderFragment? CaptionContent { get; set; }
     [Parameter] public RenderFragment? TooltipContent { get; set; }
     [Parameter] public RenderFragment? EmptySlotContent { get; set; }
-    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
-    [Parameter] public Expression<Func<string?>>? ValueExpression { get; set; }
+    [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -450,6 +450,13 @@ public partial class WarNumericTextBox : IAsyncDisposable
     [JSInvokable]
     public async Task ReceiveOnChange(JsonElement detail)
     {
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("value", out var next))
+        {
+            Value = next.Clone();
+            await ValueChanged.InvokeAsync(Value);
+            if (EditContext is not null && ValueExpression is not null)
+                EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+        }
         await OnChange.InvokeAsync(detail);
     }
 

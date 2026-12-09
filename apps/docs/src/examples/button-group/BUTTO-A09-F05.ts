@@ -33,12 +33,16 @@ export default buttonGroupExample(
       grid.style.gap = '0.5rem';
       const groups: WarButtonGroup[] = [];
       for (let i = 0; i < count; i += 1) {
-        const g = groupOf(doc, ['On', 'Off'], [
-          ['label', `Tile ${i + 1}`],
-          ['hide-label', true],
-          ['size', 'sm'],
-          ['lazy-parts', true],
-        ]) as WarButtonGroup;
+        const g = groupOf(
+          doc,
+          ['On', 'Off'],
+          [
+            ['label', `Tile ${i + 1}`],
+            ['hide-label', true],
+            ['size', 'sm'],
+            ['lazy-parts', true],
+          ],
+        ) as WarButtonGroup;
         groups.push(g);
         grid.append(g);
       }

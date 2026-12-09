@@ -1,7 +1,16 @@
 export const en = {
   toastRegion: 'Notifications',
   toastClose: 'Close notification',
+  toastConfirm: 'Confirm',
   toastCancel: 'Cancel',
+  toastRetry: 'Retry',
+  toastSend: 'Send',
+  toastType_info: 'Information',
+  toastType_success: 'Success',
+  toastType_warning: 'Warning',
+  toastType_error: 'Error',
+  toastType_loading: 'Loading',
+  toastActionFailed: 'The action failed.',
   toastRepeated: '{count} times',
   toastQueued: '{count} more waiting',
 } as const;
@@ -9,7 +18,16 @@ export const en = {
 export const es = {
   toastRegion: 'Notificaciones',
   toastClose: 'Cerrar notificación',
+  toastConfirm: 'Confirmar',
   toastCancel: 'Cancelar',
+  toastRetry: 'Reintentar',
+  toastSend: 'Enviar',
+  toastType_info: 'Información',
+  toastType_success: 'Éxito',
+  toastType_warning: 'Advertencia',
+  toastType_error: 'Error',
+  toastType_loading: 'Cargando',
+  toastActionFailed: 'La acción falló.',
   toastRepeated: '{count} veces',
   toastQueued: '{count} más en espera',
 } as const;

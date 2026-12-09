@@ -22,10 +22,16 @@ export default textAreaExample(
         ['pattern', 'email'],
         ['label', 'Reply body'],
         ['signature', 'Alex Rivera\nSupport Engineering'],
-        ['quoted-text', 'On Mon, Sam wrote:\nCan you share the updated timeline?'],
+        [
+          'quoted-text',
+          'On Mon, Sam wrote:\nCan you share the updated timeline?',
+        ],
         ['send-guard', Boolean(sendGuard)],
       ]);
-      const status = readout(doc, 'Try inserting a signature or clicking Send.');
+      const status = readout(
+        doc,
+        'Try inserting a signature or clicking Send.',
+      );
       el.addEventListener('war-text-area-send-blocked', (e) => {
         const d = (e as CustomEvent<{ message: string }>).detail;
         status.textContent = `Blocked: ${d.message}`;
