@@ -4,6 +4,7 @@ import type {
   WarGridApi,
   WarGridCellClickDetail,
   WarGridCellEditDetail,
+  WarGridChangesOptions,
   WarGridColumn,
   WarGridConfig,
   WarGridContextMenu,
@@ -60,6 +61,7 @@ type NativeElement = HTMLElement & {
   treeData?: WarGridTreeOptions | undefined;
   detail?: WarGridDetailOptions | undefined;
   validation?: WarGridValidationOptions | undefined;
+  changes?: WarGridChangesOptions | undefined;
   toolbar?: WarGridToolbarOptions | undefined;
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
   headerMenu?: WarGridHeaderMenu | undefined;
@@ -116,6 +118,9 @@ export const WarGrid = defineComponent({
     validation: {
       type: null as unknown as PropType<WarGridValidationOptions | undefined>,
     },
+    changes: {
+      type: null as unknown as PropType<WarGridChangesOptions | undefined>,
+    },
     toolbar: {
       type: null as unknown as PropType<WarGridToolbarOptions | undefined>,
     },
@@ -162,6 +167,11 @@ export const WarGrid = defineComponent({
     'validation-change': (
       event: CustomEvent<{ issues: readonly WarGridValidationIssue[] }>,
     ) => event instanceof CustomEvent,
+    'changes-change': (
+      event: CustomEvent<{ changes: readonly object[]; history: object }>,
+    ) => event instanceof CustomEvent,
+    'save-error': (event: CustomEvent<{ rowId: string; message: string }>) =>
+      event instanceof CustomEvent,
     error: (event: CustomEvent<WarGridErrorDetail>) =>
       event instanceof CustomEvent,
   },
@@ -196,6 +206,7 @@ export const WarGrid = defineComponent({
         if (props.treeData !== undefined) node.treeData = props.treeData;
         if (props.detail !== undefined) node.detail = props.detail;
         if (props.validation !== undefined) node.validation = props.validation;
+        if (props.changes !== undefined) node.changes = props.changes;
         if (props.toolbar !== undefined) node.toolbar = props.toolbar;
         if (props.statusBar !== undefined) node.statusBar = props.statusBar;
         if (props.headerMenu !== undefined) node.headerMenu = props.headerMenu;
@@ -265,6 +276,16 @@ export const WarGrid = defineComponent({
             event: CustomEvent<{ issues: readonly WarGridValidationIssue[] }>,
           ) => {
             emit('validation-change', event);
+          },
+          'on:war-changes-change': (
+            event: CustomEvent<{ changes: readonly object[]; history: object }>,
+          ) => {
+            emit('changes-change', event);
+          },
+          'on:war-save-error': (
+            event: CustomEvent<{ rowId: string; message: string }>,
+          ) => {
+            emit('save-error', event);
           },
           'on:war-error': (event: CustomEvent<WarGridErrorDetail>) => {
             emit('error', event);

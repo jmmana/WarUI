@@ -14,6 +14,8 @@ import {
   type WarGridValidation,
   type WarGridValidationOptions,
   type WarGridTexts,
+  type WarGridChanges,
+  type WarGridChangesOptions,
   type WarGridFilterOptions,
   type WarGridPaginationOptions,
   type WarGridGroupingOptions,
@@ -47,6 +49,8 @@ export type {
   WarGridValidationIssue,
   WarGridValidationOptions,
   WarGridTexts,
+  WarGridChanges,
+  WarGridChangesOptions,
   WarGridGroupChangeDetail,
   WarGridGroupDisplayRow,
   WarGridGroupExpandChangeDetail,
@@ -107,6 +111,8 @@ const WarGridBase = getWarGridClass();
  * @fires {CustomEvent<WarGridGroupExpandChangeDetail>} war-group-expand-change - A group opened or closed.
  * @fires {CustomEvent<WarGridTreeExpandChangeDetail>} war-tree-expand-change - A tree row opened or closed.
  * @fires {CustomEvent<{ issues: readonly WarGridValidationIssue[] }>} war-validation-change - The validation issues changed.
+ * @fires {CustomEvent<{ changes: readonly object[]; history: object }>} war-changes-change - The pending changes or the history changed.
+ * @fires {CustomEvent<{ rowId: string; message: string }>} war-save-error - A row could not be saved.
  * @fires {CustomEvent<WarGridErrorDetail>} war-error - The grid could not be built.
  * @cssprop --war-grid-bg - Background of the grid.
  * @cssprop --war-grid-fg - Text color.
@@ -172,6 +178,10 @@ export class WarGrid extends WarGridBase {
   declare validation: WarGridValidationOptions | undefined;
   /** Issues, `validate()`, `save()` and server errors while `validation` is set. */
   declare readonly validationApi: WarGridValidation | undefined;
+  /** Pending changes, undo, paste, saving with rollback and conflicts. */
+  declare changes: WarGridChangesOptions | undefined;
+  /** The change set, history and save methods while `changes` is set. */
+  declare readonly changesApi: WarGridChanges | undefined;
   /** Toolbar above the grid: search, density, column chooser, your buttons. */
   declare toolbar: WarGridToolbarOptions | undefined;
   /** Status bar under the grid: row count, selection and aggregates. */

@@ -12,7 +12,7 @@ afterEach(() => document.body.replaceChildren());
 describe('masked input live examples', () => {
   it.each(
     Object.values(modules)
-      // Server rendering examples have their own suite in lib/ssr.
+      // Server rendering and bundle size examples have their own suites.
       .filter((m) => 'demo' in m.default)
       .map((m) => [m.default.featureId, m.default]),
   )('%s behaves as it says', async (_, example) => {

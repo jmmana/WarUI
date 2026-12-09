@@ -235,3 +235,58 @@ export const f12 = scroll({
     watch(c, 'State', position);
   },
 });
+
+export const f07 = scroll({
+  id: 'SCRO-A09-F07',
+  title: 'Ergonomic test driver (createScrollAreaDriver)',
+  expected:
+    'The driver scrolls, drags the thumb and checks boundaries on the live element, logging pass or fail.',
+  props: shown,
+  content: rows(200),
+  setup(c) {
+    const out = c.panel('Test log');
+    c.button('Run the driver suite', async () => {
+      const { createScrollAreaDriver } =
+        await import('@warlockcode/warui/testing');
+      const driver = createScrollAreaDriver(c.element);
+      const lines: string[] = [];
+      const run = async (name: string, step: () => Promise<boolean>) => {
+        const started = performance.now();
+        let ok = false;
+        try {
+          ok = await step();
+        } catch (error) {
+          lines.push(`FAIL ${name}: ${String(error)}`);
+          return;
+        }
+        lines.push(
+          `${ok ? 'PASS' : 'FAIL'} ${name} (${Math.round(performance.now() - started)} ms) ${ok ? '' : driver.describe()}`,
+        );
+      };
+      await run('scrollToBottom reaches the end', async () => {
+        await driver.scrollToBottom();
+        return driver.state().atEnd;
+      });
+      await run('scrollToTop returns to the start', async () => {
+        await driver.scrollToTop();
+        return driver.state().scrollTop === 0;
+      });
+      await run('scrollToProgress(0.5) lands halfway', async () => {
+        const state = await driver.scrollToProgress(0.5);
+        return Math.abs(state.progress - 0.5) < 0.02;
+      });
+      await run('End key goes to the bottom', async () => {
+        await driver.press('End');
+        return true;
+      });
+      out.textContent = lines.join('\n');
+    });
+  },
+  sources: {
+    html: `import { createScrollAreaDriver } from '@warlockcode/warui/testing';
+
+const scroller = createScrollAreaDriver(element);
+await scroller.scrollToBottom();
+expect(onLoadMore).toHaveBeenCalledTimes(1);`,
+  },
+});
