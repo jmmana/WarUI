@@ -24,6 +24,6 @@ it('NUME-A10-F05 the Blazor component supports @bind-Value', () => {
   const source = read(
     'dotnet/src/WarUI.Blazor/Generated/WarNumericTextBox.razor.cs',
   );
-  expect(source).toContain('EventCallback<string?> ValueChanged');
+  expect(source).toContain('EventCallback<JsonElement?> ValueChanged');
   expect(source).toContain('OnChange');
 });

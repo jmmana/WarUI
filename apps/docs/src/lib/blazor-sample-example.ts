@@ -42,7 +42,8 @@ export function blazorSampleExample(spec: {
     element: spec.element,
     controls: [],
     sources,
-    render(target) {
+    async render(target) {
+      await import('@warlockcode/warui');
       const doc = target.ownerDocument;
       const text = doc.createElement('p');
       text.textContent =
@@ -50,7 +51,11 @@ export function blazorSampleExample(spec: {
       const code = doc.createElement('pre');
       code.tabIndex = 0;
       code.textContent = razor;
-      target.replaceChildren(text, code);
+      const label = doc.createElement('p');
+      label.textContent = `Below is the plain <${spec.element}> custom element the wrapper renders. It is not Blazor.`;
+      const element = doc.createElement(spec.element);
+      element.setAttribute('label', spec.section);
+      target.replaceChildren(text, code, label, element);
     },
   };
 }
