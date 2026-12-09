@@ -262,7 +262,7 @@ export class StateController {
     for (const key of ['hidden', 'selected', 'drill'])
       if (full[key] === null) full[key] = [];
     this.busy = true;
-    await this.host.setState(full as WarBarChartState);
+    await this.host.setState(full);
     await this.host.updateComplete;
     this.busy = false;
   }

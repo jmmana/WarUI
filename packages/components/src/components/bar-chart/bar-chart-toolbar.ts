@@ -261,7 +261,7 @@ export class ToolbarController {
     else if (id === 'fullscreen') await host.toggleFullscreen();
     else if (id === 'export')
       await this.exportAs(
-        (detail.options.format ?? this.formats[0]!) as WarBarChartExportFormat,
+        (detail.options.format ?? this.formats[0]!),
         detail.options,
       );
     host.emit('toolbar-action', { id, source });

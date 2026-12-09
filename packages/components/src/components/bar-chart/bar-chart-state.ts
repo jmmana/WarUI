@@ -63,7 +63,7 @@ export function validateState(input: unknown): WarBarChartSanitizeReport {
     if (check?.(value)) state[key] = value;
     else dropped.push(key);
   }
-  return { state: state as WarBarChartState, dropped };
+  return { state: state, dropped };
 }
 
 export function serializeState(
@@ -86,7 +86,7 @@ export function migrateState(
     onMigrate?.(v, v + 1);
     v += 1;
   }
-  return { ...envelope, v, state: state as WarBarChartState };
+  return { ...envelope, v, state: state };
 }
 
 /** Throws a readable error for text that is not a state envelope. */
@@ -191,7 +191,7 @@ export function decodeStateToken(token: string): WarBarChartState {
 }
 
 const canonical = (value: unknown) =>
-  JSON.stringify(Array.isArray(value) ? [...value].sort() : (value ?? null));
+  JSON.stringify(Array.isArray(value) ? [...(value as unknown[])].sort() : (value ?? null));
 
 export type WarBarChartStateDiff = Partial<
   Record<WarBarChartStateSlice, { from: unknown; to: unknown }>

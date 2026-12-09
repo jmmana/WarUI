@@ -16,7 +16,7 @@ const data = ['a', 'b', 'c', 'd'].map((category, i) => ({
 }));
 
 async function mount(props: Partial<WarBarChart>) {
-  const chart = document.createElement('war-bar-chart') as WarBarChart;
+  const chart = document.createElement('war-bar-chart');
   Object.assign(chart, { data, width: 400, ...props });
   document.body.append(chart);
   await chart.updateComplete;
