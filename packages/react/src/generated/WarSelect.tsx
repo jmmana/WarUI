@@ -282,6 +282,7 @@ type NativeElement = HTMLElement & {
   selectionBehavior?: 'toggle' | 'replace';
   optionLocked?: string | ((option: unknown, index: number) => unknown);
   maxTags?: number;
+  overflowPopover?: boolean;
   tagDisplay?: 'chips' | 'summary';
   summaryThreshold?: number;
   tagOrder?:
@@ -553,6 +554,7 @@ export interface WarSelectProps extends Omit<
   | 'selectionBehavior'
   | 'optionLocked'
   | 'maxTags'
+  | 'overflowPopover'
   | 'tagDisplay'
   | 'summaryThreshold'
   | 'tagOrder'
@@ -881,6 +883,7 @@ export interface WarSelectProps extends Omit<
   selectionBehavior?: 'toggle' | 'replace';
   optionLocked?: string | ((option: unknown, index: number) => unknown);
   maxTags?: number;
+  overflowPopover?: boolean;
   tagDisplay?: 'chips' | 'summary';
   summaryThreshold?: number;
   tagOrder?:
@@ -1262,6 +1265,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       selectionBehavior,
       optionLocked,
       maxTags,
+      overflowPopover,
       tagDisplay,
       summaryThreshold,
       tagOrder,
@@ -1635,6 +1639,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
         node.selectionBehavior = selectionBehavior;
       if (optionLocked !== undefined) node.optionLocked = optionLocked;
       if (maxTags !== undefined) node.maxTags = maxTags;
+      if (overflowPopover !== undefined) node.overflowPopover = overflowPopover;
       if (tagDisplay !== undefined) node.tagDisplay = tagDisplay;
       if (summaryThreshold !== undefined)
         node.summaryThreshold = summaryThreshold;

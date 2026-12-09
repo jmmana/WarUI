@@ -49,6 +49,30 @@ describe('WarSelect templates and groups', () => {
     expect($(el, 'more').textContent.trim()).toBe('1 hidden');
     expect($(el, 'more').getAttribute('aria-label')).toBe('1 more selected');
   });
+  it('SELE-A03-F08 opens a popover where hidden values can be removed', async () => {
+    const el = await create({
+      multiple: true,
+      maxTags: 1,
+      overflowPopover: true,
+      value: ['apple', 'cherry', 'mango'],
+    });
+    $(el, 'more').click();
+    await settle(el);
+    const pop = $(el, 'overflow-popover');
+    expect(pop.querySelectorAll('[part=tag]')).toHaveLength(2);
+    pop.querySelector<HTMLElement>('[part=tag-remove]')!.click();
+    await settle(el);
+    expect($(el, 'more').textContent.trim()).toContain('1');
+    $(el, 'overflow-popover').dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    await settle(el);
+    expect(el.shadowRoot!.querySelector('[part=overflow-popover]')).toBeNull();
+  });
   it('SELE-A09-F12 and F16 replaces placeholder and loading', async () => {
     const el = await create({ renderPlaceholder: () => 'Nothing yet' });
     expect($(el, 'placeholder').textContent).toContain('Nothing yet');

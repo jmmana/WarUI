@@ -25,6 +25,8 @@ export interface ChipSettings {
   overflowLabel: (count: number) => string;
   remove: (value: unknown, source: 'pointer' | 'keyboard') => void;
   expand: () => void;
+  /** When present `+N` opens a popover listing the hidden chips. */
+  popover?: { open: boolean; toggle: () => void; close: () => void };
   focusTrigger: () => void;
   /** Present when chips can be reordered. */
   move?: (from: number, to: number) => void;
@@ -134,25 +136,72 @@ export function renderChips(settings: ChipSettings) {
     )}
     ${
       hidden
-        ? html`<button
-            part="more"
-            type="button"
-            title=${chips
-              .slice(max)
-              .map((chip) => chip.label)
-              .join(', ')}
-            aria-label=${settings.overflowLabel(hidden)}
-            @click=${settings.expand}
-          >
+        ? html`<span
+            class="more-wrap"
+            @focusout=${(event: FocusEvent) => {
+              const wrap = event.currentTarget as HTMLElement;
+              if (!wrap.contains(event.relatedTarget as Node))
+                settings.popover?.close();
+            }}
+            @keydown=${(event: KeyboardEvent) => {
+              if (event.key !== 'Escape' || !settings.popover?.open) return;
+              event.preventDefault();
+              event.stopPropagation();
+              settings.popover.close();
+              (event.currentTarget as HTMLElement)
+                .querySelector<HTMLElement>('[part=more]')
+                ?.focus();
+            }}
+            ><button
+              part="more"
+              type="button"
+              title=${chips
+                .slice(max)
+                .map((chip) => chip.label)
+                .join(', ')}
+              aria-label=${settings.overflowLabel(hidden)}
+              aria-haspopup=${settings.popover ? 'true' : nothing}
+              aria-expanded=${
+                settings.popover ? String(settings.popover.open) : nothing
+              }
+              @click=${settings.popover?.toggle ?? settings.expand}
+            >
+              ${
+                settings.overflow
+                  ? settings.overflow(
+                      hidden,
+                      chips.slice(max).map((chip) => chip.option),
+                    )
+                  : settings.moreLabel(hidden)
+              }
+            </button>
             ${
-              settings.overflow
-                ? settings.overflow(
-                    hidden,
-                    chips.slice(max).map((chip) => chip.option),
-                  )
-                : settings.moreLabel(hidden)
-            }
-          </button>`
+              settings.popover?.open
+                ? html`<span part="overflow-popover" role="list"
+                    >${chips
+                      .slice(max)
+                      .map(
+                        (chip) =>
+                          html`<span part="tag" role="listitem"
+                            ><span class="tag-text">${chip.label}</span>${
+                              readonly || chip.locked
+                                ? nothing
+                                : html`<button
+                                    part="tag-remove"
+                                    type="button"
+                                    aria-label=${settings.removeLabel(chip.label)}
+                                    @click=${() =>
+                                      settings.remove(chip.value, 'pointer')}
+                                  >
+                                    ×
+                                  </button>`
+                            }</span
+                          >`,
+                      )}</span
+                  >`
+                : nothing
+            }</span
+          >`
         : nothing
     }
   </span>`;
