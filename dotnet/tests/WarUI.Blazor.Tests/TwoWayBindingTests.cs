@@ -40,7 +40,7 @@ public sealed class TwoWayBindingTests
         var open = false;
         var cut = context.Render<WarAlertDialog>(parameters => parameters
             .Add(p => p.Open, open)
-            .Add(p => p.OpenChanged, EventCallback.Factory.Create<bool>(this, next => open = next)));
+            .Add(p => p.OpenChanged, EventCallback.Factory.Create<bool?>(this, next => open = next == true)));
 
         foreach (var reason in new[] { "confirm", "escape" })
         {
@@ -62,7 +62,7 @@ public sealed class TwoWayBindingTests
         var open = true;
         var cut = context.Render<WarModal>(parameters => parameters
             .Add(p => p.Open, open)
-            .Add(p => p.OpenChanged, EventCallback.Factory.Create<bool>(this, next => open = next)));
+            .Add(p => p.OpenChanged, EventCallback.Factory.Create<bool?>(this, next => open = next == true)));
 
         await cut.InvokeAsync(() => cut.Instance.ReceiveModelOpen(Json(new { open = false })));
 

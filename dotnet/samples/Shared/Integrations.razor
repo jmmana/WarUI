@@ -1,0 +1,131 @@
+@using System.Text.Json
+@using Microsoft.AspNetCore.Components.Web
+@using WarUI.Blazor.Generated
+@namespace WarUI.Samples
+
+<main>
+    <h1>WarUI Blazor integrations</h1>
+
+    <section aria-label="List box">
+        <WarListBox Label="Fruit" Items="Fruits" @bind-Value="fruit">
+            <EmptySlotContent>No fruit</EmptySlotContent>
+        </WarListBox>
+        <output aria-label="List box model">@Show(fruit)</output>
+    </section>
+
+    <section aria-label="Range slider">
+        <WarRangeSlider Label="Price" @bind-Value="range" />
+        <output aria-label="Range slider model">@Show(range)</output>
+    </section>
+
+    <section aria-label="Input group">
+        <WarInputGroup Label="Website" @bind-Value="site">
+            <StartContent><span>https://</span></StartContent>
+        </WarInputGroup>
+        <output aria-label="Input group model">@site</output>
+    </section>
+
+    <section aria-label="Lightbox">
+        <button type="button" @onclick="() => viewing = true">View photo</button>
+        <WarLightbox Label="Photos" Items="Photos" @bind-Opened="viewing" />
+        <output aria-label="Lightbox model">@(viewing == true ? "open" : "closed")</output>
+    </section>
+
+    <section aria-label="File uploader">
+        <WarFileUploader Label="Attachments" Items="Files" @bind-Value="files">
+            <span slot="item-report.pdf">From the server</span>
+        </WarFileUploader>
+        <output aria-label="File uploader model">@Show(files)</output>
+    </section>
+
+    <section aria-label="Tour">
+        <button type="button" id="tour-target" @onclick="() => touring = true">Start tour</button>
+        <WarTour Steps="Steps" @bind-Opened="touring">
+            <FooterContent><small>Rendered by Blazor</small></FooterContent>
+        </WarTour>
+        <output aria-label="Tour model">@(touring == true ? "open" : "closed")</output>
+    </section>
+
+    <section aria-label="Dropdown button">
+        <WarDropdownButton Label="Actions" Items="Actions" @bind-Open="dropdownOpen" OnSelect="d => picked = d.Id">
+            <PrefixContent><span aria-hidden="true">★</span></PrefixContent>
+        </WarDropdownButton>
+        <output aria-label="Dropdown button model">@(dropdownOpen == true ? "open" : "closed") @picked</output>
+    </section>
+
+    <section aria-label="Speed dial">
+        <div style="position: relative; min-block-size: 14rem">
+            <WarSpeedDial Label="Create" Actions="DialActions" @bind-Open="dialOpen" />
+        </div>
+        <output aria-label="Speed dial model">@(dialOpen == true ? "open" : "closed")</output>
+    </section>
+
+    <section aria-label="Anchor">
+        <WarAnchor Label="On this page" Items="Links" @bind-Value="section">
+            <HeaderContent><strong>Contents</strong></HeaderContent>
+        </WarAnchor>
+        <output aria-label="Anchor model">@(section)</output>
+    </section>
+
+    <section aria-label="Split button">
+        <WarSplitButton Label="Save" Items="Actions" @bind-Open="splitOpen" OnClick="_ => saved++">
+            <PrefixContent><span aria-hidden="true">★</span></PrefixContent>
+        </WarSplitButton>
+        <output aria-label="Split button model">@(splitOpen == true ? "open" : "closed") @saved</output>
+    </section>
+
+    <h2 id="intro">Introduction</h2>
+    <p style="min-block-size: 60vh">First section.</p>
+    <h2 id="usage">Usage</h2>
+    <p style="min-block-size: 100vh">Second section.</p>
+</main>
+
+@code {
+    private static JsonElement Json(object value) => JsonSerializer.SerializeToElement(value);
+    private static string Show(JsonElement? value) => value?.GetRawText() ?? "";
+
+    private static readonly JsonElement Fruits = Json(new[]
+    {
+        new { value = "apple", text = "Apple" },
+        new { value = "pear", text = "Pear" },
+    });
+    private static readonly JsonElement Photos = Json(new[]
+    {
+        new { type = "image", alt = "Blue square", src = "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><rect width='200' height='200' fill='%232563eb'/></svg>" },
+    });
+    private static readonly JsonElement Files = Json(new[]
+    {
+        new { id = "srv-1", name = "report.pdf", size = 2048, status = "done" },
+    });
+    private static readonly JsonElement Steps = Json(new[]
+    {
+        new { title = "Welcome", text = "This button starts the tour.", target = "#tour-target" },
+    });
+    private static readonly JsonElement Actions = Json(new[]
+    {
+        new { id = "copy", label = "Copy" },
+        new { id = "archive", label = "Archive" },
+    });
+    private static readonly JsonElement DialActions = Json(new[]
+    {
+        new { id = "note", label = "New note", icon = "+" },
+    });
+    private static readonly JsonElement Links = Json(new[]
+    {
+        new { id = "intro", label = "Introduction" },
+        new { id = "usage", label = "Usage" },
+    });
+
+    private JsonElement? fruit;
+    private JsonElement? range = Json(new[] { 20, 60 });
+    private JsonElement? files;
+    private string? site;
+    private string? section;
+    private string? picked;
+    private int saved;
+    private bool? viewing = false;
+    private bool? touring = false;
+    private bool? dropdownOpen = false;
+    private bool? dialOpen = false;
+    private bool? splitOpen = false;
+}

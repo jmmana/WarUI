@@ -68,7 +68,7 @@ export function renderVue(element: ElementModel): string {
     );
   if (model)
     emitDeclarations.push(
-      `    'update:${modelProp}': (value: ${model.property === 'open' ? 'boolean' : (numericValue?.type ?? 'string')}) => value !== undefined,`,
+      `    'update:${modelProp}': (value: ${model.event === 'war-open-change' ? 'boolean' : (numericValue?.type ?? 'string')}) => value !== undefined,`,
     );
   const extra = vueModels[element.tag];
   if (extra)
@@ -86,7 +86,7 @@ export function renderVue(element: ElementModel): string {
         ? `
         // Ignore events of nested elements and cancelled changes.
         if (event.target !== event.currentTarget || event.defaultPrevented) return;
-        emit('update:${modelProp}', ${model.property === 'open' ? '(event as CustomEvent<{ open: boolean }>).detail.open' : 'event.detail'});`
+        emit('update:${modelProp}', ${model.event === 'war-open-change' ? '(event as CustomEvent<{ open: boolean }>).detail.open' : 'event.detail'});`
         : '';
     const update =
       modelsValue && name === 'war-change'
