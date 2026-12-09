@@ -44,3 +44,7 @@ export type {
   WarGridColumnGroup,
   WarGridColumnGroups,
 } from './element-column-groups.js';
+export type {
+  WarGridRangeDetail,
+  WarGridSpreadsheetOptions,
+} from './element-spreadsheet.js';

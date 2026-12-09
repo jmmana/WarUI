@@ -49,6 +49,10 @@ import {
   type WarGridServerState,
 } from './element-server.js';
 import {
+  mountElementSpreadsheet,
+  type WarGridSpreadsheetOptions,
+} from './element-spreadsheet.js';
+import {
   columnGroupsModel,
   type ColumnGroupsModel,
   type WarGridColumnGroups,
@@ -316,6 +320,8 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   menuOptions: WarGridMenuOptions | undefined;
   /** Keeps density, sidebar and recent commands in a storage. */
   persistence: WarGridPersistenceOptions | undefined;
+  /** Cell ranges, clipboard, fill and range totals (GRID-A12). */
+  spreadsheet: boolean | WarGridSpreadsheetOptions | undefined;
   /** Collapsible column groups, keyed by group path (`'2027/Q1'`). */
   columnGroups: WarGridColumnGroups | undefined;
   toggleColumnGroup(key: string, collapsed?: boolean): void;
@@ -375,6 +381,7 @@ function createClass(): CustomElementConstructor {
     private external: GridApi<Row> | undefined;
     private hooks: WarGridViewOptions<Row> | undefined;
     private groupSettings: WarGridColumnGroups | undefined;
+    private sheet: boolean | WarGridSpreadsheetOptions | undefined;
     private readonly folded = new Set<string>();
     /** Columns this element hid for a group, and the grid they belong to. */
     private foldHidden = new Set<string>();
@@ -473,6 +480,17 @@ function createClass(): CustomElementConstructor {
     }
     set menuOptions(value: WarGridMenuOptions | undefined | null) {
       this.menus = value ?? undefined;
+    }
+    get spreadsheet(): boolean | WarGridSpreadsheetOptions | undefined {
+      return this.sheet;
+    }
+    set spreadsheet(
+      value: boolean | WarGridSpreadsheetOptions | undefined | null,
+    ) {
+      const next = value ?? undefined;
+      if (JSON.stringify(next) === JSON.stringify(this.sheet)) return;
+      this.sheet = next;
+      this.remount();
     }
     get columnGroups(): WarGridColumnGroups | undefined {
       return this.groupSettings;
@@ -1102,6 +1120,7 @@ function createClass(): CustomElementConstructor {
         'menuOptions',
         'persistence',
         'columnGroups',
+        'spreadsheet',
       ]) {
         if (Object.prototype.hasOwnProperty.call(this, name)) {
           const holder = this as unknown as Record<string, unknown>;
@@ -1761,6 +1780,114 @@ function createClass(): CustomElementConstructor {
       this.watch(grid);
       this.look();
       this.mountExtras(view);
+      if (this.sheet && !group && !tree) this.mountSheet(view);
+    }
+
+    private mountSheet(view: GridView<Row>): void {
+      const own = this.sheet === true ? {} : this.sheet || {};
+      const columns = () =>
+        (this.current?.getColumns() ?? []).filter((column) => !column.hidden);
+      const column = (id: string) =>
+        this.definitions().find((item) => item.id === id);
+      const field = (id: string) => {
+        const found = column(id)?.field;
+        return typeof found === 'string' ? found : undefined;
+      };
+      const options =
+        // `changes.paste` already takes pasted blocks, with validation.
+        this.trackOpts?.paste ? { ...own, paste: false } : own;
+      this.releases.push(
+        mountElementSpreadsheet(options, {
+          frame: view.element,
+          grid: view.gridElement,
+          rowIds: () => {
+            const grid = this.current;
+            if (!grid) return [];
+            const all = grid.getState().rows;
+            return grid
+              .getVisibleRows()
+              .map((row) => this.idOf(row, all.indexOf(row)) ?? '');
+          },
+          columnIds: () => columns().map((item) => item.id),
+          value: (rowId, columnId) => {
+            const row = this.current?.getRowNode(rowId)?.data;
+            return row && this.current?.getCellValue(row, columnId);
+          },
+          editable: (id) =>
+            this.owned && !!column(id)?.editable && field(id) !== undefined,
+          write: (cells, anchor, block) => {
+            if (this.tracking) {
+              void this.tracking.api.paste(block, anchor);
+              return;
+            }
+            for (const cell of cells)
+              this.writeCell(cell.rowId, cell.columnId, cell.text);
+          },
+          changed: (range) => this.emit('war-range-change', range),
+          summaryText: (range) => {
+            const texts = this.texts();
+            const number = new Intl.NumberFormat(this.activeLocale(), {
+              maximumFractionDigits: 2,
+            });
+            return [
+              `${texts.rangeCells}: ${range.cells}`,
+              range.sum !== undefined &&
+                `${texts.rangeSum}: ${number.format(range.sum)}`,
+              range.average !== undefined &&
+                `${texts.rangeAverage}: ${number.format(range.average)}`,
+            ]
+              .filter(Boolean)
+              .join(' · ');
+          },
+        }),
+      );
+    }
+
+    /** One typed value, checked and reported like an inline edit. */
+    private writeCell(rowId: string, columnId: string, text: string): void {
+      const grid = this.current;
+      const row = grid?.getRowNode(rowId)?.data;
+      const found = this.definitions().find((item) => item.id === columnId);
+      if (!grid || !row || typeof found?.field !== 'string') return;
+      const field = found.field;
+      const old = row[field];
+      let value: unknown = text;
+      // An emptied cell still belongs to a number column.
+      const sample =
+        old ??
+        grid.getState().rows.find((item) => item[field] != null)?.[field];
+      if (typeof sample === 'number' || found.editor === 'number') {
+        value = text.trim() ? Number(text) : null;
+        if (value !== null && !Number.isFinite(value)) return;
+      } else if (typeof sample === 'boolean') {
+        const word = text.trim().toLowerCase();
+        if (word !== 'true' && word !== 'false') return;
+        value = word === 'true';
+      }
+      if (Object.is(old, value)) return;
+      const apply = () => {
+        const next = { ...grid.getRowNode(rowId)!.data, [field]: value };
+        grid.setRows(
+          grid
+            .getState()
+            .rows.map((item, index) =>
+              this.idOf(item, index) === rowId ? next : item,
+            ),
+        );
+        grid.flush();
+        this.emit('war-cell-edit', {
+          rowId,
+          columnId,
+          oldValue: old,
+          newValue: value,
+          row: next,
+          header: found.header ?? columnId,
+        });
+        void this.checking?.edited(rowId, columnId, value);
+      };
+      if (this.checking?.blocks)
+        this.checking.gate(rowId, columnId, value, apply);
+      else apply();
     }
 
     private mountExtras(view: GridView<Row>): void {

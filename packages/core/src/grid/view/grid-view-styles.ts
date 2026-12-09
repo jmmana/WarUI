@@ -112,6 +112,9 @@ select.wg-editor { cursor: pointer; }
 .wg-pending .wg-cell::after { content: ''; display: block; inline-size: 60%; block-size: 8px; margin-block: auto; border-radius: 4px; background: var(--wg-line); }
 .wg-block-status { position: absolute; inset-block-end: 40px; inset-inline: 0; margin-inline: auto; inline-size: max-content; display: flex; gap: 8px; align-items: center; padding: 4px 12px; border: 1px solid var(--wg-line); border-radius: 999px; background: var(--wg-bg); color: var(--wg-fg); font-size: 12.5px; z-index: 4; }
 .wg-block-status[hidden] { display: none; }
+.wg-cell.wg-range { background-image: linear-gradient(color-mix(in srgb, var(--wg-accent) 18%, transparent), color-mix(in srgb, var(--wg-accent) 18%, transparent)); }
+.wg-range-summary { padding: 4px 12px; border-block-start: 1px solid var(--wg-line); background: var(--wg-head-bg); font-size: 12.5px; text-align: end; font-variant-numeric: tabular-nums; }
+.wg-range-summary[hidden] { display: none; }
 .wg-server-overlay[hidden] { display: none; }
 .wg-server-overlay[role='status'] { pointer-events: none; background: color-mix(in srgb, var(--wg-bg) 55%, transparent); }
 .wg-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; padding: 6px 12px; border-block-start: 1px solid var(--wg-line); background: var(--wg-head-bg); color: var(--wg-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }

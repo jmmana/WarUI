@@ -61,6 +61,9 @@ export interface WarGridTexts {
   readonly serverLoading: string;
   readonly serverError: string;
   readonly serverMore: string;
+  readonly rangeCells: string;
+  readonly rangeSum: string;
+  readonly rangeAverage: string;
   readonly discardFailed: string;
   readonly conflictCount: (rows: number) => string;
   readonly conflictReview: string;
@@ -180,6 +183,9 @@ const english: WarGridTexts = {
   serverLoading: 'Loading rows…',
   serverError: 'The rows could not be loaded.',
   serverMore: 'Loading more rows…',
+  rangeCells: 'Cells',
+  rangeSum: 'Sum',
+  rangeAverage: 'Average',
   discardFailed: 'Discard failed changes',
   conflictCount: (rows) => `Rows in conflict: ${rows}`,
   conflictReview: 'Review conflict',
@@ -296,6 +302,9 @@ const spanish: WarGridTexts = {
   serverLoading: 'Cargando filas…',
   serverError: 'No se pudieron cargar las filas.',
   serverMore: 'Cargando más filas…',
+  rangeCells: 'Celdas',
+  rangeSum: 'Suma',
+  rangeAverage: 'Promedio',
   discardFailed: 'Descartar los cambios fallidos',
   conflictCount: (rows) => `Filas en conflicto: ${rows}`,
   conflictReview: 'Revisar conflicto',

@@ -116,6 +116,13 @@ and Alt+Right on a header); `toggleColumnGroup(key)` does the same and
 `columns[].groupShow` (`open` or `closed`), or keeps its first column. Sorting,
 widths and scroll are kept.
 
+`spreadsheet` (or `{ paste, fill, clear, summary }`) selects a cell range by
+drag, Shift+click or Shift+arrows, copies and pastes tab-separated text, fills
+with Ctrl/Cmd+D and Ctrl/Cmd+R, clears with Delete and shows count, sum and
+average (`war-range-change`). Only `editable` columns are written; each write is
+validated and reported like an inline edit, and with `changes` it joins the
+pending changes and undo. It is off with `grouping` and `treeData`.
+
 Two bindings connect kits that own their rows or columns:
 `attachColumnLayout(element, { rows, columnDefs, columns })` (widths, order,
 pinning, visibility, group headers over `createColumnLayout`) and
