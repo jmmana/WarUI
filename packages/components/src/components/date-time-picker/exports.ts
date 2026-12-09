@@ -47,3 +47,10 @@ export type {
   WarDateTimePickerZoneFallback,
   WarDateTimePickerZoneProvider,
 } from './zones.js';
+export { warDateTimeEventNames, EventHub } from './api.js';
+export type {
+  WarDateTimeEventBase,
+  WarDateTimeEventName,
+  WarDateTimeHandler,
+  ValidationResult,
+} from './api.js';

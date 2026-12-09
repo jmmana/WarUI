@@ -97,6 +97,14 @@ import {
 } from './range-extras.js';
 import { extraPickerStyles } from './more-styles.js';
 import { ZoneController } from './zones-ui.js';
+import {
+  EventHub,
+  summarizeValidity,
+  type ValidationResult,
+  type WarDateTimeFocusTarget,
+  type WarDateTimeHandler,
+  type WarDateTimeSubscribeOptions,
+} from './api.js';
 import type {
   OffsetLabelFormat,
   WarDateTimePickerValueMode,
@@ -3723,8 +3731,126 @@ export class WarDateTimePicker extends WarElement {
     this.open = true;
   }
 
-  hide(): void {
+  hide(options: { commit?: boolean; reason?: string } = {}): void {
+    if (
+      this.open &&
+      !this.emit(
+        'before-close',
+        { reason: options.reason ?? 'api' },
+        { cancelable: true },
+      )
+    )
+      return;
+    if (options.commit === false) this.model?.revert();
     this.open = false;
+  }
+
+  /** True while the panel is showing. */
+  isOpen(): boolean {
+    return this.open || this.display === 'inline';
+  }
+
+  /** The view the panel is on. */
+  getView(): ViewName {
+    return this.view;
+  }
+
+  /** Moves the panel to the month of a date; `clamp` keeps it inside min and max. */
+  navigateTo(
+    date: Date | number | string,
+    options: { clamp?: boolean } = {},
+  ): boolean {
+    let ms = date instanceof Date ? date.getTime() : new Date(date).getTime();
+    if (!Number.isFinite(ms) || !this.model) return false;
+    if (options.clamp) {
+      for (const [bound, pick] of [
+        [this.min, Math.max],
+        [this.max, Math.min],
+      ] as const) {
+        const b =
+          bound === undefined ? NaN : new Date(bound as never).getTime();
+        if (Number.isFinite(b)) ms = pick(ms, b);
+      }
+    }
+    this.cursor = startOfDay(this.model.toWall(ms));
+    this.emit('navigation', {
+      view: this.view,
+      direction: 'api',
+      month: isoDay(this.cursor).slice(0, 7),
+    });
+    return true;
+  }
+
+  /** Runs validation now and optionally shows the result as the user would see it. */
+  validate(options: { reveal?: boolean } = {}): ValidationResult {
+    this.syncForm();
+    if (options.reveal) {
+      this.isTouched = true;
+      this.submitted = true;
+      this.requestUpdate();
+    }
+    const model = this.model?.validity;
+    const message = this.problem()?.message ?? this.validationMessage;
+    return summarizeValidity(
+      model
+        ? {
+            ...model,
+            customError:
+              this.customMessage !== '' && this.customMessage !== undefined,
+          }
+        : this.validity,
+      message,
+    );
+  }
+
+  /** Moves focus to a part of the picker. */
+  focusPart(target: WarDateTimeFocusTarget = 'input'): boolean {
+    const root = this.shadowRoot;
+    const node =
+      target === 'input'
+        ? root?.querySelector<HTMLElement>('[part=input]')
+        : target === 'today'
+          ? root?.querySelector<HTMLElement>('[part=today]')
+          : target === 'clear'
+            ? root?.querySelector<HTMLElement>('[part=clear]')
+            : root?.querySelector<HTMLElement>('[part=panel]');
+    node?.focus();
+    return node !== null && node !== undefined;
+  }
+
+  readonly hub = new EventHub();
+
+  /** Subscribes to an event by its short name (`value-change`) or `'*'`. */
+  subscribe(
+    name: string,
+    handler: WarDateTimeHandler,
+    options?: WarDateTimeSubscribeOptions,
+  ): () => void {
+    return this.hub.on(name, handler, options);
+  }
+
+  unsubscribe(name: string, handler: WarDateTimeHandler): void {
+    this.hub.off(name, handler);
+  }
+
+  subscribeOnce(name: string, handler: WarDateTimeHandler): () => void {
+    return this.hub.once(name, handler);
+  }
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    const ok = super.emit(name, detail, options);
+    const source = (detail as { source?: string } | undefined)?.source;
+    this.hub.dispatch(
+      name,
+      detail,
+      source === 'api' ? 'api' : 'user',
+      (detail as { reason?: string } | undefined)?.reason,
+    );
+    return ok;
   }
 
   toggle(): void {
