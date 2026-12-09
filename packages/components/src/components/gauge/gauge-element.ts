@@ -21,9 +21,17 @@ import {
   type WarGaugeGeometry,
   type WarGaugeShape,
 } from './gauge-geometry.js';
+import {
+  paintGauge,
+  resolveGaugeColors,
+  type WarGaugePrimitive,
+} from './gauge-canvas.js';
 import { gaugeStyles } from './gauge-styles.js';
 
 export type WarGaugeType = 'radial' | 'linear';
+export type WarGaugeRenderer = 'svg' | 'canvas' | 'auto';
+/** `renderer="auto"` switches to canvas above this many drawn primitives. */
+export const GAUGE_CANVAS_THRESHOLD = 150;
 export type WarGaugeVariant =
   | 'full'
   | 'semicircle'
@@ -216,6 +224,7 @@ export class WarGauge extends WarElement {
     cornerRadius: { type: Number, attribute: 'corner-radius' },
     rings: { type: Array },
     ringGap: { type: Number, attribute: 'ring-gap' },
+    renderer: { type: String, reflect: true },
     size: { type: String },
     responsive: { type: Boolean, reflect: true },
     minSize: { type: Number, attribute: 'min-size' },
@@ -494,6 +503,8 @@ export class WarGauge extends WarElement {
   declare describeRanges: boolean;
   declare tableView: boolean;
   declare tableToggle: boolean;
+  /** `svg` (default for few shapes), `canvas`, or `auto`: canvas above 150 primitives. */
+  declare renderer: WarGaugeRenderer;
   declare touchHitSlop: number;
   declare color: WarGaugeColor;
   declare theme: WarGaugeTheme;
@@ -621,6 +632,7 @@ export class WarGauge extends WarElement {
     this.describeRanges = false;
     this.tableView = false;
     this.tableToggle = false;
+    this.renderer = 'auto';
     this.touchHitSlop = 0;
     this.color = 'primary';
     this.theme = 'auto';
@@ -714,6 +726,10 @@ export class WarGauge extends WarElement {
     clearTimeout(this.peakTimer);
     clearTimeout(this.announceTimer);
     this.leaveGroup();
+    this.ratioQuery?.removeEventListener('change', this.onRatioChange);
+    this.canvasObserver?.disconnect();
+    this.canvasObserver = undefined;
+    this.observedCanvas = undefined;
   }
 
   /** Releases observers and timers; the element works again when re-added. */
@@ -1135,6 +1151,7 @@ export class WarGauge extends WarElement {
         `var(--war-color-${badge.dataset['tone']})`,
       );
     this.fit();
+    this.paintCanvas();
     const locale = `${this.resolvedLocale} ${this.direction}`;
     if (this.lastLocale && locale !== this.lastLocale)
       this.emit<WarGaugeLocaleDetail>('locale-change', {
@@ -1484,7 +1501,71 @@ export class WarGauge extends WarElement {
     return `color-mix(in srgb, ${b.color} ${share}%, ${a.color})`;
   }
 
+  /** Shapes collected for the canvas while a canvas render is built. */
+  private scene: WarGaugePrimitive[] = [];
+  private canvasDraw = false;
+  private ratioQuery?: MediaQueryList;
+  private onRatioChange = () => this.paintCanvas();
+
+  /** Number of shapes this gauge draws: ticks, labels, ranges, rings and segments. */
+  private primitiveCount(): number {
+    const { min, max } = this.domain;
+    const interval = this.option('majorTickInterval');
+    let count = 8 + (this.ranges?.length ?? 0) + (this.rings?.length ?? 0) * 2;
+    count += this.option('segments') * 2;
+    if (interval && interval > 0) {
+      const majors = Math.min(
+        201,
+        Math.floor((max - min) / interval + 1e-9) + 1,
+      );
+      const minors = this.option('minorTicksPerInterval') ?? 0;
+      count +=
+        majors * (1 + minors) + (this.option('showTickLabels') ? majors : 0);
+    }
+    return count;
+  }
+
+  private view = { x: 0, y: 0, width: 1, height: 1 };
+  private canvasObserver?: ResizeObserver;
+  private observedCanvas?: HTMLCanvasElement;
+
+  /** Paints the collected shapes; also on resize and when the pixel ratio changes. */
+  private paintCanvas(): void {
+    const canvas = this.renderRoot?.querySelector<HTMLCanvasElement>(
+      'canvas[part="canvas"]',
+    );
+    const win = this.ownerDocument.defaultView;
+    if (!canvas || !win) return;
+    const ratio = win.devicePixelRatio || 1;
+    if (typeof ResizeObserver !== 'undefined') {
+      this.canvasObserver ??= new ResizeObserver(() => this.paintCanvas());
+      if (this.observedCanvas !== canvas) {
+        this.canvasObserver.disconnect();
+        this.canvasObserver.observe(canvas);
+        this.observedCanvas = canvas;
+      }
+    }
+    paintGauge(canvas, this.view, this.scene, resolveGaugeColors(this), ratio);
+    // Moving the window to another screen changes the ratio: repaint then.
+    this.ratioQuery?.removeEventListener('change', this.onRatioChange);
+    this.ratioQuery = win.matchMedia?.(`(resolution: ${ratio}dppx)`);
+    this.ratioQuery?.addEventListener('change', this.onRatioChange, {
+      once: true,
+    });
+  }
+
+  /** The renderer in use now: `auto` promotes to canvas for dense gauges. */
+  get activeRenderer(): 'svg' | 'canvas' {
+    if (this.renderer === 'canvas') return 'canvas';
+    if (this.renderer === 'svg') return 'svg';
+    return this.primitiveCount() > GAUGE_CANVAS_THRESHOLD ? 'canvas' : 'svg';
+  }
+
   private path(part: string, d: string, color?: string, extra = '') {
+    if (this.canvasDraw) {
+      if (d) this.scene.push({ k: 'path', part: `${part} ${extra}`, d, color });
+      return nothing;
+    }
     return d
       ? svg`<path part=${part} d=${d} style=${color ? `fill:${color}` : nothing} class=${extra || nothing}></path>`
       : nothing;
@@ -1498,17 +1579,34 @@ export class WarGauge extends WarElement {
     const out: unknown[] = [];
     if (this.showGridRings && !g.linear)
       for (let i = 1; i <= this.gridRingCount; i++)
-        out.push(
-          svg`<circle part="ring-guide" r=${(g.inner * i) / (this.gridRingCount + 1)}></circle>`,
-        );
+        if (this.canvasDraw)
+          this.scene.push({
+            k: 'circle',
+            part: 'ring-guide',
+            x: 0,
+            y: 0,
+            r: (g.inner * i) / (this.gridRingCount + 1),
+          });
+        else
+          out.push(
+            svg`<circle part="ring-guide" r=${(g.inner * i) / (this.gridRingCount + 1)}></circle>`,
+          );
     if (this.showTrack && !segments && !this.rings) {
       const color = this.trackUrl ? `url(#${this.trackUrl})` : this.trackColor;
-      out.push(
-        svg`<path part="track" d=${g.band(0, 1, g.inner, g.outer, cap)} style=${
-          `${color ? `fill:${color};` : ''}${this.trackShadow ? 'filter:drop-shadow(0 2px 2px color-mix(in srgb, var(--war-color-on-surface) 40%, transparent))' : ''}` ||
-          nothing
-        }></path>`,
-      );
+      if (this.canvasDraw)
+        this.scene.push({
+          k: 'path',
+          part: 'track',
+          d: g.band(0, 1, g.inner, g.outer, cap),
+          color: this.trackColor,
+        });
+      else
+        out.push(
+          svg`<path part="track" d=${g.band(0, 1, g.inner, g.outer, cap)} style=${
+            `${color ? `fill:${color};` : ''}${this.trackShadow ? 'filter:drop-shadow(0 2px 2px color-mix(in srgb, var(--war-color-on-surface) 40%, transparent))' : ''}` ||
+            nothing
+          }></path>`,
+        );
     }
     for (const range of this.ranges ?? []) {
       if (this.rangeMode === 'fill') break;
@@ -1536,6 +1634,10 @@ export class WarGauge extends WarElement {
         const from = position === 'cross' ? base - length / 2 : base + sign * 1;
         const [x1, y1] = g.point(r, from);
         const [x2, y2] = g.point(r, from + sign * length);
+        if (this.canvasDraw) {
+          this.scene.push({ k: 'line', part: kind, x1, y1, x2, y2 });
+          return nothing;
+        }
         return svg`<line part="tick ${kind}" x1=${x1} y1=${y1} x2=${x2} y2=${y2}></line>`;
       };
       let previous: [number, number] | undefined;
@@ -1575,9 +1677,18 @@ export class WarGauge extends WarElement {
             : this.tickLabelOrientation === 'radial'
               ? g.angle(r) - 90
               : 0;
-        out.push(
-          svg`<text part="tick-label" x=${x} y=${y} text-anchor="middle" dominant-baseline="middle" transform=${turn ? `rotate(${turn} ${x} ${y})` : nothing}>${this.format(value)}</text>`,
-        );
+        if (this.canvasDraw)
+          this.scene.push({
+            k: 'text',
+            x,
+            y,
+            text: this.format(value),
+            rotate: turn,
+          });
+        else
+          out.push(
+            svg`<text part="tick-label" x=${x} y=${y} text-anchor="middle" dominant-baseline="middle" transform=${turn ? `rotate(${turn} ${x} ${y})` : nothing}>${this.format(value)}</text>`,
+          );
       }
     }
     return out;
@@ -1750,8 +1861,16 @@ export class WarGauge extends WarElement {
       }[this.needleShape];
       if (g.linear) {
         const [x, y] = g.point(to, g.thickness + 2);
-        out.push(
-          svg`<path part="needle" d=${this.orientation === 'vertical' ? `M ${x} ${y} l 9 -6 v 12 Z` : `M ${x} ${y} l -6 9 h 12 Z`}></path>`,
+        const d =
+          this.orientation === 'vertical'
+            ? `M ${x} ${y} l 9 -6 v 12 Z`
+            : `M ${x} ${y} l -6 9 h 12 Z`;
+        if (this.canvasDraw) this.scene.push({ k: 'path', part: 'needle', d });
+        else out.push(svg`<path part="needle" d=${d}></path>`);
+      } else if (this.canvasDraw) {
+        this.scene.push(
+          { k: 'needle', d: shape, angle: g.angle(to) },
+          { k: 'circle', part: 'needle', x: 0, y: 0, r: this.needleCapRadius },
         );
       } else
         out.push(
@@ -1760,9 +1879,19 @@ export class WarGauge extends WarElement {
     }
     if (this.option('showThumb') || (this.interactive && !this.showNeedle)) {
       const [x, y] = g.point(to, mid);
-      out.push(
-        svg`<circle part="thumb" cx=${x} cy=${y} r=${this.thumbRadius ?? g.thickness * 0.65} stroke-width=${this.thumbBorderWidth} style=${this.thumbColor ? `fill:${this.thumbColor}` : nothing}></circle>`,
-      );
+      if (this.canvasDraw)
+        this.scene.push({
+          k: 'circle',
+          part: 'thumb',
+          x,
+          y,
+          r: this.thumbRadius ?? g.thickness * 0.65,
+          fill: this.thumbColor,
+        });
+      else
+        out.push(
+          svg`<circle part="thumb" cx=${x} cy=${y} r=${this.thumbRadius ?? g.thickness * 0.65} stroke-width=${this.thumbBorderWidth} style=${this.thumbColor ? `fill:${this.thumbColor}` : nothing}></circle>`,
+        );
     }
     return out;
   }
@@ -1869,6 +1998,9 @@ export class WarGauge extends WarElement {
 
   protected override render() {
     const g = this.geometry();
+    this.canvasDraw = this.activeRenderer === 'canvas';
+    this.scene = [];
+    this.view = g.view;
     const { min, max } = this.domain;
     const role = this.interactive ? 'slider' : 'meter';
     const focusable = (this.interactive || this.clickable) && !this.disabled;
@@ -1968,23 +2100,28 @@ export class WarGauge extends WarElement {
                       : nothing
                   }
                   <g class="static">
-                    ${guard(
-                      [
-                        JSON.stringify([
-                          view,
-                          min,
-                          max,
-                          this.ranges,
-                          this.resolvedLocale,
-                          this.numberingSystem,
-                        ]),
-                        ...this.staticKeys(),
-                      ],
-                      () => this.staticLayer(g),
-                    )}
+                    ${
+                      this.canvasDraw
+                        ? this.staticLayer(g)
+                        : guard(
+                            [
+                              JSON.stringify([
+                                view,
+                                min,
+                                max,
+                                this.ranges,
+                                this.resolvedLocale,
+                                this.numberingSystem,
+                              ]),
+                              ...this.staticKeys(),
+                            ],
+                            () => this.staticLayer(g),
+                          )
+                    }
                   </g>
                   <g class="dynamic">${this.valueLayer(g)}</g>
                 </svg>
+                ${this.canvasDraw ? html`<canvas part="canvas" aria-hidden="true"></canvas>` : nothing}
                 <div part="center" style=${style}>
                   <slot name="center">
                     ${this.labelPosition === 'inside' ? title : nothing}
