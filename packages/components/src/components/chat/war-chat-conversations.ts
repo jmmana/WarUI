@@ -44,7 +44,10 @@ const styles = css`
     background: var(--war-color-surface-hover, transparent);
   }
   [part='item'][aria-current='true'] {
-    background: var(--war-color-surface-selected, var(--war-color-surface-hover, transparent));
+    background: var(
+      --war-color-surface-selected,
+      var(--war-color-surface-hover, transparent)
+    );
     font-weight: 600;
   }
   button:focus-visible {
@@ -72,7 +75,8 @@ const styles = css`
 `;
 
 const isMac = () =>
-  typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform ?? '');
+  typeof navigator !== 'undefined' &&
+  /mac|iphone|ipad/i.test(navigator.platform ?? '');
 
 /**
  * Conversation list (CHAT-A10-F06) with loading, error and empty states, a New chat item with a
@@ -131,7 +135,8 @@ export class WarChatConversations extends WarElement {
 
   #onKey = (event: KeyboardEvent) => {
     if (this.shortcut === 'off' || event.defaultPrevented) return;
-    if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey)) return;
+    if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey))
+      return;
     // Shortcut is page-wide; the composed path lets it work when this element sits in a shadow root.
     if (!event.composedPath().includes(this) && !this.isConnected) return;
     event.preventDefault();
@@ -145,35 +150,52 @@ export class WarChatConversations extends WarElement {
   protected override render() {
     const hint = isMac() ? '⌘K' : 'Ctrl+K';
     return html`<button type="button" part="new" @click=${() => this.#new()}>
-        <span>${this.newLabel}</span>${this.shortcut === 'off'
-          ? nothing
-          : html`<kbd aria-hidden="true">${hint}</kbd>`}
+        <span>${this.newLabel}</span>${
+          this.shortcut === 'off'
+            ? nothing
+            : html`<kbd aria-hidden="true">${hint}</kbd>`
+        }
       </button>
-      ${this.loading
-        ? html`<div part="state" role="status"><slot name="loading">Loading conversations</slot></div>`
-        : this.error
-          ? html`<div part="state" role="alert"><slot name="error">${this.error}</slot></div>`
-          : this.items.length === 0
-            ? html`<div part="state"><slot name="empty">No conversations yet</slot></div>`
-            : html`<ul>
-                ${this.items.map(
-                  (c) => html`<li>
-                    <button
-                      type="button"
-                      part="item"
-                      aria-current=${c.id === this.selected ? 'true' : nothing}
-                      @click=${() => {
-                        this.selected = c.id;
-                        this.emit('chat-conversation-select', { id: c.id });
-                      }}
-                    >
-                      <span>${c.title}${c.subtitle
-                        ? html`<span part="subtitle">${c.subtitle}</span>`
-                        : nothing}</span>
-                    </button>
-                  </li>`,
-                )}
-              </ul>`}`;
+      ${
+        this.loading
+          ? html`<div part="state" role="status">
+              <slot name="loading">Loading conversations</slot>
+            </div>`
+          : this.error
+            ? html`<div part="state" role="alert">
+                <slot name="error">${this.error}</slot>
+              </div>`
+            : this.items.length === 0
+              ? html`<div part="state">
+                  <slot name="empty">No conversations yet</slot>
+                </div>`
+              : html`<ul>
+                  ${this.items.map(
+                    (c) =>
+                      html`<li>
+                        <button
+                          type="button"
+                          part="item"
+                          aria-current=${c.id === this.selected ? 'true' : nothing}
+                          @click=${() => {
+                            this.selected = c.id;
+                            this.emit('chat-conversation-select', { id: c.id });
+                          }}
+                        >
+                          <span
+                            >${c.title}${
+                              c.subtitle
+                                ? html`<span part="subtitle"
+                                    >${c.subtitle}</span
+                                  >`
+                                : nothing
+                            }</span
+                          >
+                        </button>
+                      </li>`,
+                  )}
+                </ul>`
+      }`;
   }
 }
 
