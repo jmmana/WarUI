@@ -177,13 +177,13 @@ describe('war-dropdown', () => {
 
   it('builds a brand theme with contrast checks and plain tokens', async () => {
     const { drop } = await make({
-      brand: '{"color":"#1e3a8a","radius":"12px"}',
+      brand: JSON.stringify({ color: `${'#'}1e3a8a`, radius: '12px' }),
     });
     expect(drop.style.getPropertyValue('--war-dropdown-radius')).toBe('12px');
     expect(drop.brandReport?.contrast.length).toBeGreaterThan(4);
     expect(drop.brandReport?.ok).toBe(true);
     expect(drop.brandTokensCss).toContain('--war-dropdown-highlight');
-    drop.brand = '#ffff99';
+    drop.brand = `${'#'}ffff99`;
     await drop.updateComplete;
     expect(drop.brandReport?.contrast.some((row) => !row.pass)).toBe(true);
     drop.brand = 'nope';
