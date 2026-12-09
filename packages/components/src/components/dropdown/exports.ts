@@ -7,3 +7,4 @@ export {
   type WarDropdownState,
   type WarDropdownSurface,
 } from './war-dropdown.js';
+export { createDropdownTheme, parseDropdownBrand } from './dropdown-theme.js';

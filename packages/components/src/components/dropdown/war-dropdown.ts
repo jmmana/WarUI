@@ -1,3 +1,4 @@
+import type { ContrastCheck } from '@warlockcode/warui-themes';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
 import { WarPopover } from '../popover/war-popover.js';
@@ -9,6 +10,7 @@ import {
   valueOf,
 } from './dropdown-model.js';
 import { dropdownStyles } from './dropdown-styles.js';
+import { createDropdownTheme, parseDropdownBrand } from './dropdown-theme.js';
 import { moveAcross, switchOnHover, type BarMember } from './dropdown-bar.js';
 
 export interface WarDropdownItem {
@@ -109,6 +111,7 @@ export class WarDropdown extends WarPopover {
     values: { attribute: false },
     defaultValue: { attribute: 'default-value' },
     closeOnSelect: { converter: asBoolean, attribute: 'close-on-select' },
+    brand: {},
     menuBar: { attribute: 'menu-bar' },
     hoverSwitch: { converter: asBoolean, attribute: 'hover-switch' },
     minSelected: { type: Number, attribute: 'min-selected' },
@@ -183,6 +186,8 @@ export class WarDropdown extends WarPopover {
   declare closeOnSelect: boolean;
   /** Name of a menu bar group: dropdowns sharing it behave like desktop menus. */
   declare menuBar: string;
+  /** Brand colour (`#hex`) or JSON `{color, radius, font, scheme}`: builds a full theme with contrast checks. */
+  declare brand: string;
   /** In a menu bar, hovering a neighbour opens it while another is open. */
   declare hoverSwitch: boolean;
   declare minSelected: number;
@@ -293,6 +298,7 @@ export class WarDropdown extends WarPopover {
       splitButton: false,
       defaultAction: '',
       menuBar: '',
+      brand: '',
       hoverSwitch: true,
       rememberLast: false,
       triggerBadge: '',
@@ -1368,8 +1374,52 @@ export class WarDropdown extends WarPopover {
     if (changed.has('open') && this.open) this.noMore = false;
   }
 
+  private brandTokens: string[] = [];
+  private brandResult?: { ok: boolean; contrast: unknown[]; error?: string };
+
+  /** Contrast report of the current `brand`, or the reason it is invalid. */
+  get brandReport():
+    { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined {
+    if (this.brand !== this.brandSeen) this.applyBrand();
+    return this.brandResult as
+      { ok: boolean; contrast: ContrastCheck[]; error?: string } | undefined;
+  }
+
+  /** Tokens written by `brand`, ready to paste into a stylesheet. */
+  get brandTokensCss(): string {
+    const brand = parseDropdownBrand(this.brand);
+    return brand ? createDropdownTheme(brand).css(':root') : '';
+  }
+
+  private brandSeen = '';
+
+  private applyBrand(): void {
+    this.brandSeen = this.brand;
+    for (const name of this.brandTokens) this.style.removeProperty(name);
+    this.brandTokens = [];
+    this.brandResult = undefined;
+    if (!this.brand) return;
+    try {
+      const brand = parseDropdownBrand(this.brand);
+      if (!brand) throw new TypeError('Invalid brand');
+      const theme = createDropdownTheme(brand);
+      for (const [name, value] of Object.entries(theme.tokens)) {
+        this.style.setProperty(name, value);
+        this.brandTokens.push(name);
+      }
+      this.brandResult = { ok: theme.ok, contrast: theme.contrast };
+    } catch (error) {
+      this.brandResult = {
+        ok: false,
+        contrast: [],
+        error: (error as Error).message,
+      };
+    }
+  }
+
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    if (changed.has('brand')) this.applyBrand();
     if (changed.has('anchor') || !this.hasUpdated) this.rebind();
     if (changed.has('open') && this.open && this.loadItems && !this.loaded_)
       void this.fetch('');
