@@ -29,5 +29,11 @@ describe('server rendering without a DOM', () => {
     expect(await html('sidebar')).toContain('aria-current="page"');
     expect(await html('timeline')).toContain('Design approved');
     expect(await html('masked-input')).toContain('1234-5678');
+    const carousel = await html('carousel');
+    expect(carousel).toContain('role="region"');
+    expect(carousel).toContain('aria-roledescription="carousel"');
+    expect(carousel).toContain('3 of 6');
+    expect(carousel).toContain('alt="Product 1"');
+    expect(await html('carousel-active')).toContain('active-index="2"');
   });
 });

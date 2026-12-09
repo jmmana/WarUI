@@ -47,6 +47,32 @@ export interface DiagramExampleElement extends HTMLElement {
   touchInertiaFriction: number;
   motionPolicy: 'system' | 'always' | 'never';
   selectedIds: string[];
+  relationshipRouting: 'orthogonal' | 'curved' | 'straight';
+  allowSelfReference: boolean;
+  motion: boolean;
+  animatedEdges: boolean;
+  nodeFields: Record<string, string>;
+  edgeFields: Record<string, string>;
+  reconcile: 'byKey' | 'replace';
+  preserveLayoutOnUpdate: boolean;
+  setData(
+    nodes: readonly Record<string, unknown>[],
+    edges?: readonly Record<string, unknown>[],
+  ): void;
+  saveToJSON(options?: { includeViewport?: boolean; pretty?: boolean }): string;
+  loadFromJSON(
+    doc: string | object,
+    options?: { mode?: 'replace' | 'merge'; strict?: boolean },
+  ): { ok: boolean; errors: { path: string; message: string }[] };
+  exportJson(): string;
+  importJson(text: string): void;
+  autoLayout(): void;
+  showTypes: boolean;
+  layout: Record<string, unknown>;
+  runLayout(overrides?: Record<string, unknown>): void;
+  getLayout(): Record<string, unknown>;
+  exportSvg(padding?: number): string;
+  exportPng(scale?: number): Promise<Blob>;
   addNode(node: DiagramNode): void;
   fitToContent(): void;
   fitToSelection(): void;
@@ -201,6 +227,14 @@ export function createDiagramFeatureExample(
         if (typeof values.motionPolicy === 'string')
           element.motionPolicy =
             values.motionPolicy as DiagramExampleElement['motionPolicy'];
+        if (typeof values.relationshipRouting === 'string')
+          element.relationshipRouting =
+            values.relationshipRouting as DiagramExampleElement['relationshipRouting'];
+        if (typeof values.motion === 'boolean') element.motion = values.motion;
+        if (typeof values.animatedEdges === 'boolean')
+          element.animatedEdges = values.animatedEdges;
+        if (typeof values.allowSelfReference === 'boolean')
+          element.allowSelfReference = values.allowSelfReference;
         target.replaceChildren(element);
         config.setup?.(element, values, target);
       },

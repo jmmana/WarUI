@@ -25,6 +25,7 @@ export { WarAccordionList } from './generated/WarAccordionList.js';
 export { WarModal } from './generated/WarModal.js';
 export { WarPieChart } from './generated/WarPieChart.js';
 export { WarMegaMenu } from './generated/WarMegaMenu.js';
+export { WarGridSystem } from './generated/WarGridSystem.js';
 export { WarResizableBox } from './generated/WarResizableBox.js';
 export { WarMasonry } from './generated/WarMasonry.js';
 export { WarSplitter } from './generated/WarSplitter.js';
@@ -33,6 +34,10 @@ export { WarSpinner } from './generated/WarSpinner.js';
 export { WarSpinnerComponent } from './war-spinner.js';
 export { WarImageViewer } from './generated/WarImageViewer.js';
 export { WarLoadingOverlayDirective } from './war-loading-overlay.directive.js';
+export {
+  WarCarouselSlideDirective,
+  type WarCarouselSlideContext,
+} from './war-carousel-slide.directive.js';
 export {
   WAR_UI_CONFIG,
   provideWarUI,

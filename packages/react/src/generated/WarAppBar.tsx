@@ -14,6 +14,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -207,6 +208,14 @@ export interface WarAppBarProps extends Omit<
   | 'onSpyChange'
   | 'onSelectionClear'
   | 'onAnnouncementDismiss'
+  | 'startContent'
+  | 'brandContent'
+  | 'centerContent'
+  | 'endContent'
+  | 'topBarContent'
+  | 'bottomBarContent'
+  | 'selectionActionsContent'
+  | 'notificationsPanelContent'
 > {
   position?: 'static' | 'sticky' | 'fixed' | 'floating' | 'bottom';
   variant?: 'standard' | 'compact' | 'prominent';
@@ -309,6 +318,14 @@ export interface WarAppBarProps extends Omit<
   onSpyChange?: (event: CustomEvent<{ id: string }>) => void;
   onSelectionClear?: (event: CustomEvent<void>) => void;
   onAnnouncementDismiss?: (event: CustomEvent<void>) => void;
+  startContent?: ReactNode;
+  brandContent?: ReactNode;
+  centerContent?: ReactNode;
+  endContent?: ReactNode;
+  topBarContent?: ReactNode;
+  bottomBarContent?: ReactNode;
+  selectionActionsContent?: ReactNode;
+  notificationsPanelContent?: ReactNode;
 }
 
 export const WarAppBar = forwardRef<HTMLElement, WarAppBarProps>(
@@ -414,6 +431,15 @@ export const WarAppBar = forwardRef<HTMLElement, WarAppBarProps>(
       onSpyChange,
       onSelectionClear,
       onAnnouncementDismiss,
+      startContent,
+      brandContent,
+      centerContent,
+      endContent,
+      topBarContent,
+      bottomBarContent,
+      selectionActionsContent,
+      notificationsPanelContent,
+      children,
       ...attributes
     },
     ref,
@@ -612,6 +638,66 @@ export const WarAppBar = forwardRef<HTMLElement, WarAppBarProps>(
       };
     });
 
-    return createElement('war-app-bar', { ...attributes, ref: element });
+    return createElement(
+      'war-app-bar',
+      { ...attributes, ref: element },
+      children,
+      startContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'start', style: { display: 'contents' } },
+            startContent,
+          )
+        : null,
+      brandContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'brand', style: { display: 'contents' } },
+            brandContent,
+          )
+        : null,
+      centerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'center', style: { display: 'contents' } },
+            centerContent,
+          )
+        : null,
+      endContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'end', style: { display: 'contents' } },
+            endContent,
+          )
+        : null,
+      topBarContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'top-bar', style: { display: 'contents' } },
+            topBarContent,
+          )
+        : null,
+      bottomBarContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'bottom-bar', style: { display: 'contents' } },
+            bottomBarContent,
+          )
+        : null,
+      selectionActionsContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'selection-actions', style: { display: 'contents' } },
+            selectionActionsContent,
+          )
+        : null,
+      notificationsPanelContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'notifications-panel', style: { display: 'contents' } },
+            notificationsPanelContent,
+          )
+        : null,
+    );
   },
 );

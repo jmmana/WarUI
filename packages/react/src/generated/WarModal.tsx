@@ -13,6 +13,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -257,6 +258,11 @@ export interface WarModalProps extends Omit<
   | 'onAction'
   | 'onDiagnostic'
   | 'onCloseRequest'
+  | 'headerContent'
+  | 'heroContent'
+  | 'invalidContent'
+  | 'loadingContent'
+  | 'footerContent'
 > {
   open?: boolean;
   controlled?: boolean;
@@ -383,6 +389,11 @@ export interface WarModalProps extends Omit<
   onAction?: (event: CustomEvent<{ value: string }>) => void;
   onDiagnostic?: (event: CustomEvent<{ message: string }>) => void;
   onCloseRequest?: (event: CustomEvent<WarModalOpenChangeDetail>) => void;
+  headerContent?: ReactNode;
+  heroContent?: ReactNode;
+  invalidContent?: ReactNode;
+  loadingContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarModal = forwardRef<HTMLElement, WarModalProps>(
@@ -510,6 +521,12 @@ export const WarModal = forwardRef<HTMLElement, WarModalProps>(
       onAction,
       onDiagnostic,
       onCloseRequest,
+      headerContent,
+      heroContent,
+      invalidContent,
+      loadingContent,
+      footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -687,6 +704,45 @@ export const WarModal = forwardRef<HTMLElement, WarModalProps>(
       };
     });
 
-    return createElement('war-modal', { ...attributes, ref: element });
+    return createElement(
+      'war-modal',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      heroContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'hero', style: { display: 'contents' } },
+            heroContent,
+          )
+        : null,
+      invalidContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'invalid', style: { display: 'contents' } },
+            invalidContent,
+          )
+        : null,
+      loadingContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'loading', style: { display: 'contents' } },
+            loadingContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+    );
   },
 );

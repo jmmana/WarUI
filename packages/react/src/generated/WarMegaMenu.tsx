@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -168,6 +169,8 @@ export interface WarMegaMenuProps extends Omit<
   | 'onNavigate'
   | 'onMenuUpdate'
   | 'onSearch'
+  | 'startContent'
+  | 'endContent'
 > {
   items?: WarMegaMenuItem[];
   version?: number;
@@ -249,6 +252,8 @@ export interface WarMegaMenuProps extends Omit<
   onNavigate?: (event: CustomEvent<unknown>) => void;
   onMenuUpdate?: (event: CustomEvent<unknown>) => void;
   onSearch?: (event: CustomEvent<unknown>) => void;
+  startContent?: ReactNode;
+  endContent?: ReactNode;
 }
 
 export const WarMegaMenu = forwardRef<HTMLElement, WarMegaMenuProps>(
@@ -334,6 +339,9 @@ export const WarMegaMenu = forwardRef<HTMLElement, WarMegaMenuProps>(
       onNavigate,
       onMenuUpdate,
       onSearch,
+      startContent,
+      endContent,
+      children,
       ...attributes
     },
     ref,
@@ -456,6 +464,24 @@ export const WarMegaMenu = forwardRef<HTMLElement, WarMegaMenuProps>(
       };
     });
 
-    return createElement('war-mega-menu', { ...attributes, ref: element });
+    return createElement(
+      'war-mega-menu',
+      { ...attributes, ref: element },
+      children,
+      startContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'start', style: { display: 'contents' } },
+            startContent,
+          )
+        : null,
+      endContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'end', style: { display: 'contents' } },
+            endContent,
+          )
+        : null,
+    );
   },
 );

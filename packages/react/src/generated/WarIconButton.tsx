@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -179,6 +180,8 @@ export interface WarIconButtonProps extends Omit<
   | 'onIconButtonToggle'
   | 'onIconButtonError'
   | 'onIconButtonLocalechange'
+  | 'tooltipContent'
+  | 'emptyContent'
 > {
   icon?: string;
   iconSet?: string;
@@ -272,6 +275,8 @@ export interface WarIconButtonProps extends Omit<
   onIconButtonLocalechange?: (
     event: CustomEvent<{ locale: string; dir: string }>,
   ) => void;
+  tooltipContent?: ReactNode;
+  emptyContent?: ReactNode;
 }
 
 export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
@@ -357,6 +362,9 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
       onIconButtonToggle,
       onIconButtonError,
       onIconButtonLocalechange,
+      tooltipContent,
+      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -488,6 +496,24 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
       };
     });
 
-    return createElement('war-icon-button', { ...attributes, ref: element });
+    return createElement(
+      'war-icon-button',
+      { ...attributes, ref: element },
+      children,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+    );
   },
 );

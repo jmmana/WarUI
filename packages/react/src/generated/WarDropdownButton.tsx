@@ -46,6 +46,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -111,6 +112,10 @@ type NativeElement = HTMLElement & {
   values?: string[];
   defaultValue?: string;
   closeOnSelect?: boolean;
+  menuBar?: string;
+  brand?: string;
+  lazyPanel?: boolean;
+  hoverSwitch?: boolean;
   minSelected?: number;
   maxSelected?: number;
   limitMessage?: string;
@@ -334,6 +339,10 @@ export interface WarDropdownButtonProps extends Omit<
   | 'values'
   | 'defaultValue'
   | 'closeOnSelect'
+  | 'menuBar'
+  | 'brand'
+  | 'lazyPanel'
+  | 'hoverSwitch'
   | 'minSelected'
   | 'maxSelected'
   | 'limitMessage'
@@ -511,6 +520,15 @@ export interface WarDropdownButtonProps extends Omit<
   | 'onStep'
   | 'onError'
   | 'onAnnounce'
+  | 'prefixContent'
+  | 'suffixContent'
+  | 'triggerIconContent'
+  | 'menuHeaderContent'
+  | 'menuFooterContent'
+  | 'emptyContent'
+  | 'triggerContent'
+  | 'headerContent'
+  | 'footerContent'
 > {
   split?: boolean;
   defaultItem?: string;
@@ -574,6 +592,10 @@ export interface WarDropdownButtonProps extends Omit<
   values?: string[];
   defaultValue?: string;
   closeOnSelect?: boolean;
+  menuBar?: string;
+  brand?: string;
+  lazyPanel?: boolean;
+  hoverSwitch?: boolean;
   minSelected?: number;
   maxSelected?: number;
   limitMessage?: string;
@@ -764,6 +786,15 @@ export interface WarDropdownButtonProps extends Omit<
   onStep?: (event: CustomEvent<{ step: number }>) => void;
   onError?: (event: CustomEvent<{ error: string }>) => void;
   onAnnounce?: (event: CustomEvent<{ message: string }>) => void;
+  prefixContent?: ReactNode;
+  suffixContent?: ReactNode;
+  triggerIconContent?: ReactNode;
+  menuHeaderContent?: ReactNode;
+  menuFooterContent?: ReactNode;
+  emptyContent?: ReactNode;
+  triggerContent?: ReactNode;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarDropdownButton = forwardRef<
@@ -829,6 +860,10 @@ export const WarDropdownButton = forwardRef<
     values,
     defaultValue,
     closeOnSelect,
+    menuBar,
+    brand,
+    lazyPanel,
+    hoverSwitch,
     minSelected,
     maxSelected,
     limitMessage,
@@ -1006,6 +1041,16 @@ export const WarDropdownButton = forwardRef<
     onStep,
     onError,
     onAnnounce,
+    prefixContent,
+    suffixContent,
+    triggerIconContent,
+    menuHeaderContent,
+    menuFooterContent,
+    emptyContent,
+    triggerContent,
+    headerContent,
+    footerContent,
+    children,
     ...attributes
   },
   ref,
@@ -1082,6 +1127,10 @@ export const WarDropdownButton = forwardRef<
     if (values !== undefined) node.values = values;
     if (defaultValue !== undefined) node.defaultValue = defaultValue;
     if (closeOnSelect !== undefined) node.closeOnSelect = closeOnSelect;
+    if (menuBar !== undefined) node.menuBar = menuBar;
+    if (brand !== undefined) node.brand = brand;
+    if (lazyPanel !== undefined) node.lazyPanel = lazyPanel;
+    if (hoverSwitch !== undefined) node.hoverSwitch = hoverSwitch;
     if (minSelected !== undefined) node.minSelected = minSelected;
     if (maxSelected !== undefined) node.maxSelected = maxSelected;
     if (limitMessage !== undefined) node.limitMessage = limitMessage;
@@ -1380,5 +1429,72 @@ export const WarDropdownButton = forwardRef<
     };
   });
 
-  return createElement('war-dropdown-button', { ...attributes, ref: element });
+  return createElement(
+    'war-dropdown-button',
+    { ...attributes, ref: element },
+    children,
+    prefixContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'prefix', style: { display: 'contents' } },
+          prefixContent,
+        )
+      : null,
+    suffixContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'suffix', style: { display: 'contents' } },
+          suffixContent,
+        )
+      : null,
+    triggerIconContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'trigger-icon', style: { display: 'contents' } },
+          triggerIconContent,
+        )
+      : null,
+    menuHeaderContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'menu-header', style: { display: 'contents' } },
+          menuHeaderContent,
+        )
+      : null,
+    menuFooterContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'menu-footer', style: { display: 'contents' } },
+          menuFooterContent,
+        )
+      : null,
+    emptyContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'empty', style: { display: 'contents' } },
+          emptyContent,
+        )
+      : null,
+    triggerContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'trigger', style: { display: 'contents' } },
+          triggerContent,
+        )
+      : null,
+    headerContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'header', style: { display: 'contents' } },
+          headerContent,
+        )
+      : null,
+    footerContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'footer', style: { display: 'contents' } },
+          footerContent,
+        )
+      : null,
+  );
 });

@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -252,6 +253,13 @@ export interface WarChipProps extends Omit<
   | 'onChipTooltipToggle'
   | 'onChipError'
   | 'onChipDiagnostics'
+  | 'labelContent'
+  | 'iconContent'
+  | 'avatarContent'
+  | 'secondaryContent'
+  | 'trailingContent'
+  | 'menuContent'
+  | 'tooltipContent'
 > {
   label?: string;
   variant?: 'default' | 'filter' | 'choice' | 'input' | 'suggestion';
@@ -441,6 +449,13 @@ export interface WarChipProps extends Omit<
       enabled: boolean;
     }>,
   ) => void;
+  labelContent?: ReactNode;
+  iconContent?: ReactNode;
+  avatarContent?: ReactNode;
+  secondaryContent?: ReactNode;
+  trailingContent?: ReactNode;
+  menuContent?: ReactNode;
+  tooltipContent?: ReactNode;
 }
 
 export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
@@ -558,6 +573,14 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     onChipTooltipToggle,
     onChipError,
     onChipDiagnostics,
+    labelContent,
+    iconContent,
+    avatarContent,
+    secondaryContent,
+    trailingContent,
+    menuContent,
+    tooltipContent,
+    children,
     ...attributes
   },
   ref,
@@ -822,5 +845,58 @@ export const WarChip = forwardRef<HTMLElement, WarChipProps>(function WarChip(
     };
   });
 
-  return createElement('war-chip', { ...attributes, ref: element });
+  return createElement(
+    'war-chip',
+    { ...attributes, ref: element },
+    children,
+    labelContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'label', style: { display: 'contents' } },
+          labelContent,
+        )
+      : null,
+    iconContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'icon', style: { display: 'contents' } },
+          iconContent,
+        )
+      : null,
+    avatarContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'avatar', style: { display: 'contents' } },
+          avatarContent,
+        )
+      : null,
+    secondaryContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'secondary', style: { display: 'contents' } },
+          secondaryContent,
+        )
+      : null,
+    trailingContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'trailing', style: { display: 'contents' } },
+          trailingContent,
+        )
+      : null,
+    menuContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'menu', style: { display: 'contents' } },
+          menuContent,
+        )
+      : null,
+    tooltipContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'tooltip', style: { display: 'contents' } },
+          tooltipContent,
+        )
+      : null,
+  );
 });

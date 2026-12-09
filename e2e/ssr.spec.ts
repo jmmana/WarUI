@@ -6,6 +6,8 @@ const fixtures = [
   'alert-dialog-open',
   'bottom-sheet',
   'bottom-sheet-open',
+  'carousel',
+  'carousel-active',
   'gauge',
   'masked-input',
   'masked-input-de',

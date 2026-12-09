@@ -102,6 +102,7 @@ type NativeElement = HTMLElement & {
   syncOptions?: WarGridGroupSyncOptions | undefined;
   columnGroups?: WarGridColumnGroups | undefined;
   emptyRows?: boolean;
+  autoHeight?: boolean;
 };
 
 export const WarGrid = defineComponent({
@@ -229,6 +230,7 @@ export const WarGrid = defineComponent({
       type: null as unknown as PropType<WarGridColumnGroups | undefined>,
     },
     emptyRows: { type: Boolean, default: undefined },
+    autoHeight: { type: Boolean, default: undefined },
   },
   emits: {
     'cell-click': (event: CustomEvent<WarGridCellClickDetail>) =>
@@ -362,6 +364,7 @@ export const WarGrid = defineComponent({
         if (props.columnGroups !== undefined)
           node.columnGroups = props.columnGroups;
         if (props.emptyRows !== undefined) node.emptyRows = props.emptyRows;
+        if (props.autoHeight !== undefined) node.autoHeight = props.autoHeight;
       },
       { flush: 'post' },
     );

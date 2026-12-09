@@ -23,6 +23,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -200,6 +201,12 @@ export interface WarPieChartProps extends Omit<
   | 'onLoad'
   | 'onFrameChange'
   | 'onThemeChange'
+  | 'centerContent'
+  | 'headerContent'
+  | 'footerContent'
+  | 'loadingContent'
+  | 'errorContent'
+  | 'emptyContent'
 > {
   type?: WarPieChartType;
   series?: WarPieChartSeries[] | undefined;
@@ -292,6 +299,12 @@ export interface WarPieChartProps extends Omit<
   onLoad?: (event: CustomEvent) => void;
   onFrameChange?: (event: CustomEvent) => void;
   onThemeChange?: (event: CustomEvent) => void;
+  centerContent?: ReactNode;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
+  loadingContent?: ReactNode;
+  errorContent?: ReactNode;
+  emptyContent?: ReactNode;
 }
 
 export const WarPieChart = forwardRef<HTMLElement, WarPieChartProps>(
@@ -388,6 +401,13 @@ export const WarPieChart = forwardRef<HTMLElement, WarPieChartProps>(
       onLoad,
       onFrameChange,
       onThemeChange,
+      centerContent,
+      headerContent,
+      footerContent,
+      loadingContent,
+      errorContent,
+      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -546,6 +566,52 @@ export const WarPieChart = forwardRef<HTMLElement, WarPieChartProps>(
       };
     });
 
-    return createElement('war-pie-chart', { ...attributes, ref: element });
+    return createElement(
+      'war-pie-chart',
+      { ...attributes, ref: element },
+      children,
+      centerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'center', style: { display: 'contents' } },
+            centerContent,
+          )
+        : null,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+      loadingContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'loading', style: { display: 'contents' } },
+            loadingContent,
+          )
+        : null,
+      errorContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'error', style: { display: 'contents' } },
+            errorContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+    );
   },
 );
