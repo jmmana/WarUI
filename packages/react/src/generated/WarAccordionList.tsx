@@ -26,6 +26,14 @@ type NativeElement = HTMLElement & {
   footerField?: string;
   expandedField?: string;
   emptyText?: string;
+  childrenField?: string;
+  hashSync?: boolean;
+  persistKey?: string;
+  persistStorage?: 'local' | 'session';
+  persistence?: WarAccordionPersistence | undefined;
+  guard?: WarAccordionGuard | undefined;
+  loading?: boolean;
+  skeletonCount?: number;
 };
 
 export interface WarAccordionListProps extends Omit<
@@ -44,6 +52,14 @@ export interface WarAccordionListProps extends Omit<
   | 'footerField'
   | 'expandedField'
   | 'emptyText'
+  | 'childrenField'
+  | 'hashSync'
+  | 'persistKey'
+  | 'persistStorage'
+  | 'persistence'
+  | 'guard'
+  | 'loading'
+  | 'skeletonCount'
   | 'onExpandedChange'
   | 'onBeforeExpand'
   | 'onBeforeCollapse'
@@ -67,6 +83,14 @@ export interface WarAccordionListProps extends Omit<
   footerField?: string;
   expandedField?: string;
   emptyText?: string;
+  childrenField?: string;
+  hashSync?: boolean;
+  persistKey?: string;
+  persistStorage?: 'local' | 'session';
+  persistence?: WarAccordionPersistence | undefined;
+  guard?: WarAccordionGuard | undefined;
+  loading?: boolean;
+  skeletonCount?: number;
   onExpandedChange?: (event: CustomEvent<unknown>) => void;
   onBeforeExpand?: (event: CustomEvent<unknown>) => void;
   onBeforeCollapse?: (event: CustomEvent<unknown>) => void;
@@ -93,6 +117,14 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       footerField,
       expandedField,
       emptyText,
+      childrenField,
+      hashSync,
+      persistKey,
+      persistStorage,
+      persistence,
+      guard,
+      loading,
+      skeletonCount,
       onExpandedChange,
       onBeforeExpand,
       onBeforeCollapse,
@@ -126,6 +158,14 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       if (footerField !== undefined) node.footerField = footerField;
       if (expandedField !== undefined) node.expandedField = expandedField;
       if (emptyText !== undefined) node.emptyText = emptyText;
+      if (childrenField !== undefined) node.childrenField = childrenField;
+      if (hashSync !== undefined) node.hashSync = hashSync;
+      if (persistKey !== undefined) node.persistKey = persistKey;
+      if (persistStorage !== undefined) node.persistStorage = persistStorage;
+      if (persistence !== undefined) node.persistence = persistence;
+      if (guard !== undefined) node.guard = guard;
+      if (loading !== undefined) node.loading = loading;
+      if (skeletonCount !== undefined) node.skeletonCount = skeletonCount;
       const handleonExpandedChange = (event: Event) => {
         onExpandedChange?.(event as CustomEvent<unknown>);
       };
