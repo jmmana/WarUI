@@ -157,3 +157,37 @@ describe('axis breaks', () => {
     expect(a).toBeLessThan(b!);
   });
 });
+
+describe('large data', () => {
+  const many = Array.from({ length: 5000 }, (_, i) => ({
+    label: `p${i}`,
+    x: i % 100,
+    y: Math.floor(i / 100),
+  }));
+  const drawn = (e: WarScatterChart) =>
+    e.shadowRoot!.querySelectorAll('.mark').length;
+  it('draws at most maxPoints and says how detailed it is', async () => {
+    const element = await mount({ data: many, maxPoints: 500 });
+    expect(drawn(element)).toBeLessThanOrEqual(500);
+    expect(element.detailStep).toBe(10);
+  });
+  it('adds detail when zoomed in', async () => {
+    const element = await mount({ data: many, maxPoints: 500 });
+    const before = drawn(element);
+    element.view = { x: [0, 10], y: [0, 10] };
+    await element.updateComplete;
+    expect(element.detailStep).toBe(1);
+    expect(drawn(element)).toBeGreaterThan(0);
+    expect(drawn(element)).toBeLessThan(before);
+  });
+  it('keeps the data table of every point', async () => {
+    const element = await mount({
+      data: many,
+      maxPoints: 100,
+      table: 'visible',
+    });
+    expect(
+      element.shadowRoot!.querySelectorAll('tbody tr').length,
+    ).toBeGreaterThan(100);
+  });
+});

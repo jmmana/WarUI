@@ -193,6 +193,8 @@ export class WarScatterChart extends WarChartElement {
   declare invertY: boolean;
   /** Ranges skipped on an axis; a mark is drawn at each cut. */
   declare axisBreaks: WarScatterBreak[];
+  /** Every n-th point is drawn: 1 means all points in view. */
+  detailStep = 1;
   /** Announcement of a cut; `{axis}`, `{from}` and `{to}` are replaced. */
   declare breakLabel: string;
   declare xTitle: string;
@@ -860,8 +862,20 @@ export class WarScatterChart extends WarChartElement {
     const names = [...new Set(this.marks.map((m) => m.series ?? ''))];
     const odd = this.outliers ? this.getOutliers() : [];
     const ranked = [...marks].sort((a, b) => b.y! - a.y!).slice(0, 3);
-    const step = Math.max(1, Math.ceil(marks.length / this.maxPoints));
-    const shown = step > 1 ? marks.filter((_, i) => i % step === 0) : marks;
+    // Level of detail: only the points in view count, so zooming in
+    // brings back the points that an overview skipped.
+    const inView = this.view
+      ? marks.filter(
+          (m) =>
+            m.x! >= Math.min(...xDomain) &&
+            m.x! <= Math.max(...xDomain) &&
+            m.y! >= Math.min(...yDomain) &&
+            m.y! <= Math.max(...yDomain),
+        )
+      : marks;
+    const step = Math.max(1, Math.ceil(inView.length / this.maxPoints));
+    this.detailStep = step;
+    const shown = step > 1 ? inView.filter((_, i) => i % step === 0) : inView;
     const clip = `${this.uid}-clip`;
     const points = this.heatCells
       ? this.heat(marks, f)

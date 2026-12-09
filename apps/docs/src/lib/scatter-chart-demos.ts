@@ -3,6 +3,7 @@ import {
   check,
   choice,
   firstKey,
+  q,
   watch,
   type ChartDemo,
   type ChartElement,
@@ -993,6 +994,36 @@ const demos: Record<string, ChartDemo> = {
       axisBreaks: v.cut ? [{ axis: 'y', from: 80, to: 380 }] : [],
       invertY: v.reverse,
     }),
+  },
+  'A05-F01': {
+    expected:
+      'Large sets stay responsive: at most maxPoints are drawn, the read-out shows the step, and zooming in draws more of them.',
+    controls: [
+      choice('count', 'Points', '20000', ['2000', '20000', '100000']),
+      choice('limit', 'maxPoints', '1500', ['500', '1500', '5000']),
+    ],
+    from: (v) => ({
+      data: cloud(Number(v.count)),
+      maxPoints: Number(v.limit),
+      table: 'toggle',
+    }),
+    setup({ element, button, panel }) {
+      const out = panel('Level of detail');
+      const refresh = () =>
+        void element.updateComplete.then(() => {
+          const drawn = q(element, '.mark').length;
+          out.textContent = `drawn ${drawn} of ${element.data.length}, every ${element.detailStep} point(s)`;
+        });
+      button('Zoom in', () => {
+        element.zoom(4);
+        refresh();
+      });
+      button('Reset', () => {
+        element.resetView();
+        refresh();
+      });
+      refresh();
+    },
   },
 };
 
