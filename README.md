@@ -187,7 +187,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarRangeSlider | Form Inputs | [#2252](https://github.com/jmmana/warui/issues/2252) | 132 | 132 | ██████████ 100.0% |
 | WarRating | Form Inputs | [#2264](https://github.com/jmmana/warui/issues/2264) | 108 | 108 | ██████████ 100.0% |
 | WarColorPicker | Form Inputs | [#1115](https://github.com/jmmana/warui/issues/1115) | 289 | 0 | ░░░░░░░░░░ 0.0% |
-| WarSignaturePad | Form Inputs | [#2326](https://github.com/jmmana/warui/issues/2326) | 132 | 123 | █████████░ 93.2% |
+| WarSignaturePad | Form Inputs | [#2326](https://github.com/jmmana/warui/issues/2326) | 132 | 132 | ██████████ 100.0% |
 | WarInputGroup | Form Inputs | [#2056](https://github.com/jmmana/warui/issues/2056) | 132 | 132 | ██████████ 100.0% |
 | WarForm | Form Inputs | [#81](https://github.com/jmmana/warui/issues/81) | 735 | 0 | ░░░░░░░░░░ 0.0% |
 | WarCheckbox | Selection & Pickers | [#13](https://github.com/jmmana/warui/issues/13) | 132 | 132 | ██████████ 100.0% |
@@ -276,7 +276,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarGanttChart | Enterprise Productivity | [#79](https://github.com/jmmana/warui/issues/79) | 791 | 0 | ░░░░░░░░░░ 0.0% |
 | WarKanbanBoard | Enterprise Productivity | [#83](https://github.com/jmmana/warui/issues/83) | 783 | 9 | ░░░░░░░░░░ 1.1% |
 | WarTimeline | Enterprise Productivity | [#78](https://github.com/jmmana/warui/issues/78) | 132 | 132 | ██████████ 100.0% |
-| WarDiagram | Enterprise Productivity | [#84](https://github.com/jmmana/warui/issues/84) | 795 | 28 | ░░░░░░░░░░ 3.5% |
+| WarDiagram | Enterprise Productivity | [#84](https://github.com/jmmana/warui/issues/84) | 795 | 57 | █░░░░░░░░░ 7.2% |
 | WarWorkflowDesigner | Enterprise Productivity | [#80](https://github.com/jmmana/warui/issues/80) | 735 | 0 | ░░░░░░░░░░ 0.0% |
 | WarMindMap | Enterprise Productivity | [#763](https://github.com/jmmana/warui/issues/763) | 761 | 0 | ░░░░░░░░░░ 0.0% |
 | WarRichTextEditor | Enterprise Productivity | [#801](https://github.com/jmmana/warui/issues/801) | 437 | 0 | ░░░░░░░░░░ 0.0% |
