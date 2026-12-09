@@ -2,18 +2,21 @@ import { expect, test } from '@playwright/test';
 
 test.use({ baseURL: 'http://127.0.0.1:4321' });
 
-test('reformats number cells live when the locale changes', async ({
+test('reformats cells with the locale and mirrors for Arabic', async ({
   page,
 }) => {
   await page.goto('/components/grid/GRID-A24-F05/');
-  const table = page.getByRole('grid', { name: 'Numbers' });
+  const grid = page.getByRole('grid', { name: 'Sales' });
   await expect(
-    table.getByRole('gridcell', { name: '1,234,567.89', exact: true }),
+    grid.getByRole('gridcell', { name: '1,234,567.5', exact: true }),
   ).toBeVisible();
-  await page.getByLabel('Locale').selectOption('hi-IN');
+  await page.getByLabel('Language').selectOption('de-DE');
   await expect(
-    table.getByRole('gridcell', { name: '12,34,567.89', exact: true }),
+    grid.getByRole('gridcell', { name: '1.234.567,5', exact: true }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Sort by quantity' }).click();
-  await expect(table.getByRole('row')).toHaveCount(4);
+  await page.getByLabel('Language').selectOption('ar-EG');
+  await expect(grid).toHaveCSS('direction', 'rtl');
+  const day = await grid.getByRole('columnheader').first().boundingBox();
+  const units = await grid.getByRole('columnheader').nth(1).boundingBox();
+  expect(day!.x).toBeGreaterThan(units!.x);
 });
