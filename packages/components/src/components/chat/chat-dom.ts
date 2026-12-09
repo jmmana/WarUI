@@ -1,11 +1,10 @@
 /** Shadow-root-safe DOM helpers (CHAT-A13-F01, CHAT-A11-F06). Never read `document.activeElement`. */
 
 /** Innermost focused element, following open shadow roots from `root`. */
-export function deepActiveElement(
-  root: Document | ShadowRoot,
-): Element | null {
+export function deepActiveElement(root: Document | ShadowRoot): Element | null {
   let active = root.activeElement;
-  while (active?.shadowRoot?.activeElement) active = active.shadowRoot.activeElement;
+  while (active?.shadowRoot?.activeElement)
+    active = active.shadowRoot.activeElement;
   return active;
 }
 

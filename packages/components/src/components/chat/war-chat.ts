@@ -1071,7 +1071,9 @@ export class WarChat extends WarElement {
     super.connectedCallback();
     const doc = this.ownerDocument;
     doc.addEventListener('keydown', this.#onDocKey);
-    this.disposables.add(() => doc.removeEventListener('keydown', this.#onDocKey));
+    this.disposables.add(() =>
+      doc.removeEventListener('keydown', this.#onDocKey),
+    );
     const vv = this.ownerDocument.defaultView?.visualViewport;
     if (vv) {
       const sync = () => {

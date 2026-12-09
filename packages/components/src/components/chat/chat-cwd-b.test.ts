@@ -4,24 +4,35 @@ import './war-chat-composer.js';
 import './war-chat-quick-replies.js';
 import './war-chat-conversations.js';
 import { warChatTestKit as kit } from './chat-test-kit.js';
-import type { WarChat } from './war-chat.js';
 import type { WarChatQuickReplies } from './war-chat-quick-replies.js';
 import type { WarChatConversations } from './war-chat-conversations.js';
 
 afterEach(() => document.body.replaceChildren());
 const key = (target: EventTarget, k: string, init: KeyboardEventInit = {}) =>
   target.dispatchEvent(
-    new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true, cancelable: true, ...init }),
+    new KeyboardEvent('keydown', {
+      key: k,
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+      ...init,
+    }),
   );
 
 async function qr(props: Partial<WarChatQuickReplies> = {}) {
   const el = document.createElement('war-chat-quick-replies');
-  Object.assign(el, { question: 'When?', options: ['Today', 'This week', 'This month'] }, props);
+  Object.assign(
+    el,
+    { question: 'When?', options: ['Today', 'This week', 'This month'] },
+    props,
+  );
   document.body.append(el);
   await el.updateComplete;
   return el;
 }
-const btns = (el: HTMLElement) => [...el.shadowRoot!.querySelectorAll('button')];
+const btns = (el: HTMLElement) => [
+  ...el.shadowRoot!.querySelectorAll('button'),
+];
 
 describe('CHAT-A10-F04 quick replies', () => {
   test('group named by the question, roving tabindex, keys', async () => {
@@ -47,12 +58,17 @@ describe('CHAT-A10-F04 quick replies', () => {
     expect(el.shadowRoot!.activeElement).toBe(btns(el)[0]);
   });
   test('works while the composer is disabled and the choice stays visible', async () => {
-    const composer = document.createElement('war-chat-composer') as HTMLElement & { disabled: boolean };
+    const composer = document.createElement(
+      'war-chat-composer',
+    ) as HTMLElement & { disabled: boolean };
     composer.disabled = true;
     document.body.append(composer);
     const el = await qr();
     let got = '';
-    el.addEventListener('war-chat-quick-reply', (e) => (got = (e as CustomEvent).detail.value));
+    el.addEventListener(
+      'war-chat-quick-reply',
+      (e) => (got = (e as CustomEvent<{ value: string }>).detail.value),
+    );
     btns(el)[1]!.click();
     await el.updateComplete;
     expect(got).toBe('This week');
@@ -79,14 +95,19 @@ describe('CHAT-A10-F06 conversation list', () => {
     expect(el.shadowRoot!.textContent).toContain('No conversations yet');
     el.error = 'Boom';
     await el.updateComplete;
-    expect(el.shadowRoot!.querySelector('[role=alert]')!.textContent).toContain('Boom');
+    expect(el.shadowRoot!.querySelector('[role=alert]')!.textContent).toContain(
+      'Boom',
+    );
     el.error = '';
     el.items = [{ id: 'a', title: 'First' }];
     await el.updateComplete;
     let news = 0;
     let picked = '';
     el.addEventListener('war-chat-new', () => news++);
-    el.addEventListener('war-chat-conversation-select', (e) => (picked = (e as CustomEvent).detail.id));
+    el.addEventListener(
+      'war-chat-conversation-select',
+      (e) => (picked = (e as CustomEvent<{ id: string }>).detail.id),
+    );
     key(document.body, 'k', { ctrlKey: true });
     expect(news).toBe(1);
     el.shadowRoot!.querySelector<HTMLButtonElement>('[part=item]')!.click();
@@ -99,7 +120,7 @@ describe('CHAT-A10-F06 conversation list', () => {
 
 describe('CHAT-A13-F09 test kit', () => {
   test('finds parts through shadow roots and replays a stream', async () => {
-    const chat = document.createElement('war-chat') as WarChat;
+    const chat = document.createElement('war-chat');
     document.body.append(chat);
     await chat.updateComplete;
     await kit.replay(chat, [{ type: 'text-delta', text: 'Hello' }]);
@@ -115,7 +136,7 @@ describe('CHAT-A13-F01 / A11-F06 nested shadow root', () => {
     const host = document.createElement('div');
     document.body.append(host);
     const outer = host.attachShadow({ mode: 'open' });
-    const chat = document.createElement('war-chat') as WarChat;
+    const chat = document.createElement('war-chat');
     outer.append(chat);
     await chat.updateComplete;
     const id = chat.beginMessage();

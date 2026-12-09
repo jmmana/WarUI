@@ -32,7 +32,9 @@ export default chatExample(
       // Focus, Escape-to-stop and popovers resolve through composedPath(), not document.activeElement.
       const host = doc.createElement('div');
       target.append(host);
-      const nested = makeChat(host.attachShadow({ mode: 'open' }) as unknown as HTMLElement);
+      const nested = makeChat(
+        host.attachShadow({ mode: 'open' }) as unknown as HTMLElement,
+      );
       nested.setAttribute('label', 'Nested chat');
       const out = status(target, 'Type a message and press Enter.');
       composer.addEventListener(
