@@ -53,54 +53,6 @@ function run(input: unknown): unknown {
   const layout = input as DockLayout;
   const order = (l: DockLayout) =>
     l.root.children?.[0]?.panes?.map((p) => p.id);
-  const pinned = setPanePinned(layout, 'left', 'b', true);\n  const moved = reorderPane(pinned, 'left', 'a', 0);\n  return { pinned: order(pinned), reorderAcrossBoundary: order(moved), unpinned: order(setPanePinned(pinned, 'left', 'b', false)) };\n}\n";
-
-const initial: unknown = {
-  root: {
-    type: 'split',
-    id: 'root',
-    orientation: 'horizontal',
-    sizes: [0.3, 0.7],
-    children: [
-      {
-        type: 'tabs',
-        id: 'left',
-        activePaneId: 'a',
-        panes: [
-          {
-            id: 'a',
-            kind: 'tool',
-            title: 'Explorer',
-          },
-          {
-            id: 'b',
-            kind: 'tool',
-            title: 'Search',
-          },
-        ],
-      },
-      {
-        type: 'documentArea',
-        id: 'center',
-        activePaneId: 'd1',
-        panes: [
-          {
-            id: 'd1',
-            kind: 'document',
-            title: 'main.ts',
-          },
-        ],
-      },
-    ],
-  },
-};
-
-function run(input: unknown): unknown {
-  const layout = input as DockLayout;
-  const order = (l: DockLayout) =>
-    (layout.root === l.root ? [] : []).concat(
-      (l.root.children?.[0]?.panes ?? []).map((p) => p.id) as never[],
-    );
   const pinned = setPanePinned(layout, 'left', 'b', true);
   const moved = reorderPane(pinned, 'left', 'a', 0);
   return {
