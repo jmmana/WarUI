@@ -94,6 +94,16 @@ export interface GridViewEditor {
   )[];
 }
 
+/** One header band over a column. */
+export interface GridViewHeaderGroup {
+  /** Adjacent columns with the same key share the band. */
+  readonly key: string;
+  readonly label: string;
+  /** With `toggle`, the band has an expand and collapse button. */
+  readonly collapsed?: boolean;
+  readonly toggle?: () => void;
+}
+
 export interface GridViewOptions<TRow extends object> {
   /** Accessible name of the element with role="grid". */
   readonly label: string;
@@ -111,8 +121,10 @@ export interface GridViewOptions<TRow extends object> {
   readonly editorFor?: (columnId: string) => GridViewEditor | undefined;
   /** True for a stand-in of a row that is still loading: it draws a skeleton. */
   readonly isPlaceholder?: (row: TRow) => boolean;
-  /** Name shown over adjacent columns that share it. */
-  readonly headerGroup?: (columnId: string) => string | undefined;
+  /** Names shown over adjacent columns that share them, outermost first. */
+  readonly headerGroup?: (
+    columnId: string,
+  ) => string | readonly GridViewHeaderGroup[] | undefined;
   /** Column ids that open an inline editor, or true for every column with a plain field. */
   readonly editable?: readonly string[] | boolean;
   /** Row id for a row. By default the grid's own ids are found from `row.id` or the source position. */
@@ -571,20 +583,60 @@ export function mountGridView<TRow extends object>(
     if (rows.length === 0) active.row = -1;
   };
 
+  const groupBand = (
+    group: GridViewHeaderGroup,
+    level: number,
+    before: number,
+  ) => {
+    const band = doc.createElement('span');
+    band.className = 'wg-hgroup';
+    band.style.insetBlockStart = `${level * 24}px`;
+    band.style.inlineSize = `calc(${before}px + 100%)`;
+    const name = doc.createElement('span');
+    name.textContent = group.label;
+    name.setAttribute('aria-hidden', 'true');
+    band.append(name);
+    if (group.toggle) {
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.className = 'wg-hgroup-toggle';
+      button.tabIndex = -1;
+      button.dataset.group = group.key;
+      button.textContent = group.collapsed ? '+' : '\u2212';
+      button.setAttribute('aria-expanded', String(!group.collapsed));
+      button.setAttribute('aria-label', group.label);
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        group.toggle!();
+        [...head.querySelectorAll<HTMLElement>('[data-group]')]
+          .find((item) => item.dataset.group === group.key)
+          ?.focus({ preventScroll: true });
+      });
+      band.append(button);
+    }
+    return band;
+  };
+
   const renderHead = () => {
     const allowed = editableSet();
     const sortModel =
       grid && !disposedGrid ? safe(() => grid?.getSortModel() ?? [], []) : [];
     head.style.inlineSize = `${totalWidth()}px`;
     const focusedBefore = doc.activeElement;
-    const groups = columns.map((column) => options.headerGroup?.(column.id));
+    const groups = columns.map((column): readonly GridViewHeaderGroup[] => {
+      const found = options.headerGroup?.(column.id);
+      return typeof found === 'string'
+        ? [{ key: found, label: found }]
+        : (found ?? []);
+    });
+    const levels = Math.max(0, ...groups.map((list) => list.length));
     const side = (index: number) => options.pinned?.()[columns[index]!.id];
     // Adjacent columns of one group share a band, unless pinning splits them.
-    const joins = (left: number, right: number) =>
+    const joins = (left: number, right: number, level: number) =>
       left >= 0 &&
       right < columns.length &&
-      groups[left] !== undefined &&
-      groups[left] === groups[right] &&
+      groups[left]![level] !== undefined &&
+      groups[left]![level]?.key === groups[right]![level]?.key &&
       side(left) === side(right);
     head.replaceChildren(
       ...columns.map((column, index) => {
@@ -600,23 +652,33 @@ export function mountGridView<TRow extends object>(
         label.className = 'wg-label';
         label.textContent = headerOf(column);
         cell.append(label);
-        if (groups.some(Boolean)) {
+        if (levels) {
           cell.classList.add('wg-grouped');
-          const name = groups[index];
-          if (name) {
-            cell.setAttribute('aria-description', name);
-            // Drawn from the last column of the run, which may stretch.
-            if (!joins(index, index + 1)) {
+          cell.style.setProperty('--wg-levels', String(levels));
+          const own = groups[index]!;
+          if (own.length) {
+            cell.setAttribute(
+              'aria-description',
+              own.map((group) => group.label).join(', '),
+            );
+            own.forEach((group, level) => {
+              // Drawn from the last column of the run, which may stretch.
+              if (joins(index, index + 1, level)) return;
               let before = 0;
-              for (let at = index - 1; joins(at, at + 1); at--)
+              for (let at = index - 1; joins(at, at + 1, level); at--)
                 before += widthOf(columns[at]!);
-              const band = doc.createElement('span');
-              band.className = 'wg-hgroup';
-              band.setAttribute('aria-hidden', 'true');
-              band.textContent = name;
-              band.style.inlineSize = `calc(${before}px + 100%)`;
-              cell.append(band);
-            }
+              cell.append(groupBand(group, level, before));
+            });
+            const inner = [...own].reverse().find((group) => group.toggle);
+            if (inner)
+              cell.addEventListener('keydown', (event) => {
+                const open = event.key === 'ArrowRight';
+                if (!event.altKey || (!open && event.key !== 'ArrowLeft'))
+                  return;
+                event.preventDefault();
+                event.stopPropagation();
+                if (inner.collapsed === open) inner.toggle!();
+              });
           }
         }
         if (allowed.has(column.id) && editing) {

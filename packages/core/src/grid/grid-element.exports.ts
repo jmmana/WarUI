@@ -40,3 +40,7 @@ export type {
   WarGridServerResult,
   WarGridServerState,
 } from './element-server.js';
+export type {
+  WarGridColumnGroup,
+  WarGridColumnGroups,
+} from './element-column-groups.js';

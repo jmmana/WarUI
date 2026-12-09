@@ -103,8 +103,9 @@ export const gridViewCss = /* css */ `
 .wg-editor.wg-editor-popup { position: absolute; inset-block-start: 3px; z-index: 5; inline-size: 280px; block-size: 110px; padding: 6px; white-space: pre-wrap; overflow: auto; box-shadow: 0 0 0 2px var(--wg-accent), 0 8px 24px color-mix(in srgb, var(--wg-fg) 30%, transparent); }
 .wg-editor.wg-editor-check { all: revert; inline-size: 18px; block-size: 18px; margin: auto; accent-color: var(--wg-accent); }
 select.wg-editor { cursor: pointer; }
-.wg-head .wg-hcell.wg-grouped { block-size: calc(var(--wg-row-h) + 32px); padding-block-start: 26px; overflow: visible; }
+.wg-head .wg-hcell.wg-grouped { block-size: calc(var(--wg-row-h) + 8px + var(--wg-levels, 1) * 24px); padding-block-start: calc(var(--wg-levels, 1) * 24px + 2px); overflow: visible; }
 .wg-hgroup { position: absolute; inset-block-start: 0; inset-inline-end: 0; z-index: 1; box-sizing: border-box; block-size: 24px; line-height: 24px; padding-inline: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; font-weight: 600; background: var(--wg-head-bg); border-block-end: 1px solid var(--wg-line); border-inline-end: 1px solid var(--wg-strong-line); }
+.wg-frame .wg-hgroup-toggle { margin-inline-start: 6px; padding: 0; inline-size: 18px; block-size: 18px; min-block-size: 0; display: inline-grid; place-items: center; line-height: 1; vertical-align: middle; font: inherit; color: inherit; background: var(--wg-bg); border: 1px solid var(--wg-strong-line); border-radius: 4px; cursor: pointer; }
 .wg-cell[aria-invalid='true'] .wg-editor { box-shadow: inset 0 0 0 2px var(--wg-danger); }
 .wg-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: color-mix(in srgb, var(--wg-bg) 82%, transparent); color: var(--wg-fg); font-weight: 600; z-index: 3; }
 .wg-server-overlay { align-content: center; gap: 8px; }

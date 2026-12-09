@@ -109,6 +109,13 @@ by row id; in `window` and `pages` an addition or removal reloads the rows in
 view. Browsers limit the height of a scrolling area, so `window` suits up to
 about 400,000 rows at the default density.
 
+`columns[].group` takes a path (`['2027', 'Q1']`) for nested header bands.
+`columnGroups['2027/Q1'] = { collapsible, collapsed }` adds a button (Alt+Left
+and Alt+Right on a header); `toggleColumnGroup(key)` does the same and
+`war-column-group-change` reports it. A collapsed group follows
+`columns[].groupShow` (`open` or `closed`), or keeps its first column. Sorting,
+widths and scroll are kept.
+
 Two bindings connect kits that own their rows or columns:
 `attachColumnLayout(element, { rows, columnDefs, columns })` (widths, order,
 pinning, visibility, group headers over `createColumnLayout`) and

@@ -48,6 +48,11 @@ import {
   type WarGridServerData,
   type WarGridServerState,
 } from './element-server.js';
+import {
+  columnGroupsModel,
+  type ColumnGroupsModel,
+  type WarGridColumnGroups,
+} from './element-column-groups.js';
 import { mountElementServerBlocks } from './element-server-blocks.js';
 import {
   createElementChanges,
@@ -114,8 +119,13 @@ export type WarGridColumn<TRow extends object = Row> = ColumnDef<TRow> & {
   readonly editable?: boolean;
   /** Keeps the column visible while the grid scrolls sideways. */
   readonly pinned?: 'left' | 'right';
-  /** Header shown over adjacent columns with the same name. */
-  readonly group?: string;
+  /**
+   * Header shown over adjacent columns with the same name. A list nests
+   * groups, outermost first. See the `columnGroups` property.
+   */
+  readonly group?: string | readonly string[];
+  /** Inside a collapsible group: only while `open`, or only while `closed`. */
+  readonly groupShow?: 'open' | 'closed';
   /** Editor of an `editable` column: `text` (default), `number`, `date`, `select`, `checkbox` or `textarea`. */
   readonly editor?: GridViewEditor['type'];
   /** Choices of a `select` editor. */
@@ -306,6 +316,9 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   menuOptions: WarGridMenuOptions | undefined;
   /** Keeps density, sidebar and recent commands in a storage. */
   persistence: WarGridPersistenceOptions | undefined;
+  /** Collapsible column groups, keyed by group path (`'2027/Q1'`). */
+  columnGroups: WarGridColumnGroups | undefined;
+  toggleColumnGroup(key: string, collapsed?: boolean): void;
   registerCommand(command: WarGridCommand): void;
   unregisterCommand(id: string): boolean;
   /** Runs a command; false when it does not exist or is disabled. */
@@ -361,6 +374,11 @@ function createClass(): CustomElementConstructor {
     private extra: WarGridOptions<Row> | undefined;
     private external: GridApi<Row> | undefined;
     private hooks: WarGridViewOptions<Row> | undefined;
+    private groupSettings: WarGridColumnGroups | undefined;
+    private readonly folded = new Set<string>();
+    /** Columns this element hid for a group, and the grid they belong to. */
+    private foldHidden = new Set<string>();
+    private foldGrid: unknown;
     private rowPx: number | undefined;
     private heightPx: number | undefined;
     private themeName: string | undefined;
@@ -456,6 +474,49 @@ function createClass(): CustomElementConstructor {
     set menuOptions(value: WarGridMenuOptions | undefined | null) {
       this.menus = value ?? undefined;
     }
+    get columnGroups(): WarGridColumnGroups | undefined {
+      return this.groupSettings;
+    }
+    set columnGroups(value: WarGridColumnGroups | undefined | null) {
+      const next = value ?? undefined;
+      // Frameworks assign on every render: keep what the user collapsed.
+      if (JSON.stringify(next) === JSON.stringify(this.groupSettings)) return;
+      this.groupSettings = next;
+      this.folded.clear();
+      for (const [key, group] of Object.entries(next ?? {}))
+        if (group.collapsed) this.folded.add(key);
+      this.remount();
+    }
+    toggleColumnGroup(key: string, collapsed?: boolean): void {
+      const next = collapsed ?? !this.folded.has(key);
+      if (next === this.folded.has(key)) return;
+      if (next) this.folded.add(key);
+      else this.folded.delete(key);
+      if (this.current && this.owned) this.fold(this.groupModel());
+      this.currentView?.refresh();
+      this.emit('war-column-group-change', { key, collapsed: next });
+    }
+    private groupModel(): ColumnGroupsModel {
+      return columnGroupsModel(
+        this.owned ? this.definitions() : [],
+        this.groupSettings ?? {},
+        this.folded,
+        (key) => this.toggleColumnGroup(key),
+      );
+    }
+    private fold(model: ColumnGroupsModel): void {
+      const grid = this.current;
+      if (!grid) return;
+      if (this.foldGrid !== grid) this.foldHidden = new Set();
+      this.foldGrid = grid;
+      const hide = model.hidden();
+      const change: Record<string, boolean> = {};
+      for (const id of this.foldHidden) if (!hide.has(id)) change[id] = false;
+      for (const id of hide) if (!this.foldHidden.has(id)) change[id] = true;
+      this.foldHidden = new Set(hide);
+      if (Object.keys(change).length) grid.setColumnsHidden(change);
+    }
+
     get persistence(): WarGridPersistenceOptions | undefined {
       return this.persist;
     }
@@ -1040,6 +1101,7 @@ function createClass(): CustomElementConstructor {
         'commandPalette',
         'menuOptions',
         'persistence',
+        'columnGroups',
       ]) {
         if (Object.prototype.hasOwnProperty.call(this, name)) {
           const holder = this as unknown as Record<string, unknown>;
@@ -1587,10 +1649,12 @@ function createClass(): CustomElementConstructor {
       const idOf = (row: Row) =>
         this.idOf(row, grid.getState().rows.indexOf(row));
       const byId = new Map(definitions.map((column) => [column.id, column]));
+      const groups = this.groupModel();
+      if (this.owned) this.fold(groups);
       const view = mountGridView<Row>(this, grid, {
         ...(editable.length > 0 && { editable }),
         ...(definitions.some((column) => column.group) && {
-          headerGroup: (id: string) => byId.get(id)?.group,
+          headerGroup: (id: string) => groups.header(id),
         }),
         editorFor: (id: string) => {
           const column = byId.get(id);
@@ -1847,7 +1911,16 @@ function sameColumns(
 ): boolean {
   if (left === right) return true;
   if (!left || !right || left.length !== right.length) return false;
-  return left.every((column, index) => sameShallow(column, right[index]));
+  // `group` paths are usually literals, new on every render.
+  const plain = (column: object) => {
+    const group = (column as { group?: unknown }).group;
+    return Array.isArray(group)
+      ? { ...column, group: JSON.stringify(group) }
+      : column;
+  };
+  return left.every((column, index) =>
+    sameShallow(plain(column), plain(right[index]!)),
+  );
 }
 
 /** Drops what only the element understands before the core validates the column. */
@@ -1858,6 +1931,7 @@ function coreColumn(column: WarGridColumn<Row>): ColumnDef<Row> {
   delete copy['editable'];
   delete copy['pinned'];
   delete copy['group'];
+  delete copy['groupShow'];
   delete copy['editor'];
   delete copy['editorOptions'];
   return copy as unknown as ColumnDef<Row>;
