@@ -98,7 +98,7 @@ test('CARO-A10-F05: jumping to a far slide mounts it and destroys the ones left 
   await settle(fixture);
   const root = fixture.nativeElement as HTMLElement;
   const mounted = [...root.querySelectorAll('[data-war-mounted]')].map((n) =>
-    n.textContent!.trim(),
+    (n.textContent ?? '').trim(),
   );
   expect(mounted.join(' ')).toContain('Chart 9 (active)');
   expect(mounted.join(' ')).not.toContain('Chart 0');
