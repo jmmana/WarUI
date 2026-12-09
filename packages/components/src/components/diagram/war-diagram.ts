@@ -99,6 +99,21 @@ import {
   type DiagramShapeAnchor,
   type DiagramShapeRegistry,
   type DiagramViewportState,
+  DEFAULT_DIAGRAM_LAYER,
+  addDiagramLayer,
+  arrangeDiagramOrder,
+  diagramNodeLayer,
+  diagramNodeOpacity,
+  isDiagramNodeLocked,
+  isDiagramNodeVisible,
+  normalizeDiagramLayers,
+  removeDiagramLayer,
+  renameDiagramLayer,
+  reorderDiagramLayer,
+  sortDiagramNodesByLayer,
+  updateDiagramLayer,
+  type DiagramArrange,
+  type DiagramLayer,
 } from '@warlockcode/warui-core';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -211,6 +226,11 @@ export class WarDiagram extends WarElement {
     pointerBubbling: { type: Boolean, attribute: 'pointer-bubbling' },
     readOnly: { type: Boolean, attribute: 'read-only', reflect: true },
     readOnlyExceptions: { attribute: false },
+    activeLayer: { attribute: 'active-layer' },
+    nudgeStep: { type: Number, attribute: 'nudge-step' },
+    dragAxis: { attribute: 'drag-axis' },
+    selectableTypes: { attribute: false },
+    connectorLayer: { attribute: 'connector-layer' },
     strictLock: { type: Boolean, attribute: 'strict-lock' },
     tooltipEnabled: { type: Boolean, attribute: 'tooltip-enabled' },
     tooltipTargets: { attribute: 'tooltip-targets' },
@@ -907,6 +927,16 @@ export class WarDiagram extends WarElement {
   /** View-only: gestures, shortcuts and toolbar commands that change the model are blocked. */
   declare readOnly: boolean;
   /** Layers (`node.data.layer`) that stay editable and actions that stay usable in read-only mode. */
+  /** Layer that receives nodes added with addNode() (A11-F07). */
+  declare activeLayer: string;
+  /** Whether connectors draw below or above the nodes (A11-F18). */
+  /** Distance of one Alt+Arrow nudge of the selection, 0 turns nudging off; Shift multiplies by 10 (A07-F10). */
+  declare nudgeStep: number;
+  /** Restricts node drags to one axis (A07-F09). */
+  declare dragAxis: 'both' | 'x' | 'y';
+  /** Node types the user may select; undefined allows all (A07-F19). */
+  declare selectableTypes: readonly string[] | undefined;
+  declare connectorLayer: 'below' | 'above';
   declare readOnlyExceptions: { actions?: string[]; layers?: string[] };
   /** Also blocks programmatic mutations while read-only. */
   declare strictLock: boolean;
@@ -1178,6 +1208,11 @@ export class WarDiagram extends WarElement {
     this.pointerBubbling = false;
     this.readOnly = false;
     this.readOnlyExceptions = {};
+    this.activeLayer = DEFAULT_DIAGRAM_LAYER;
+    this.nudgeStep = 0;
+    this.dragAxis = 'both';
+    this.selectableTypes = undefined;
+    this.connectorLayer = 'below';
     this.strictLock = false;
     this.tooltipEnabled = false;
     this.tooltipTargets = 'both';
@@ -1386,6 +1421,8 @@ export class WarDiagram extends WarElement {
 
   /** Whether read-only mode blocks edits of this node (or of the canvas with no id). */
   isLocked(nodeId?: string): boolean {
+    const own = nodeId ? this.model.getNode(nodeId) : undefined;
+    if (own && isDiagramNodeLocked(own, this.layerList)) return true;
     if (!this.readOnly) return false;
     const layer = nodeId ? this.model.getNode(nodeId)?.data?.layer : undefined;
     return !(
@@ -2516,7 +2553,8 @@ export class WarDiagram extends WarElement {
     if (this.selectionMode === 'none') return false;
     if (!id) return true;
     const node = this.model.getNode(id);
-    return node?.data?.selectable !== false;
+    if (this.selectableTypes && node && !this.selectableTypes.includes(node.type)) return false;
+    return node?.data?.selectable !== false && this.can(id, 'select');
   }
 
   private layoutConnector(
@@ -2685,7 +2723,10 @@ export class WarDiagram extends WarElement {
   }
 
   addNode(node: DiagramNodeInput): void {
-    this.model.addNode(this.completeNode(node));
+    const complete = this.completeNode(node);
+    if (this.activeLayer !== DEFAULT_DIAGRAM_LAYER && complete.data?.layer === undefined)
+      complete.data = { ...complete.data, layer: this.activeLayer };
+    this.model.addNode(complete);
     this.requestUpdate();
     this.emit('node-add', { id: node.id });
   }
@@ -3252,7 +3293,7 @@ export class WarDiagram extends WarElement {
       }
     }
     if (!this.pointer || this.pointer.id !== event.pointerId) return;
-    if (this.draggedNode && this.isLocked(this.draggedNode.id)) return;
+    if (this.draggedNode && (this.isLocked(this.draggedNode.id) || !this.can(this.draggedNode.id, 'move'))) return;
     if (this.draggedNode) {
       // A press that barely moves is a click, not a drag.
       if (
@@ -3283,8 +3324,8 @@ export class WarDiagram extends WarElement {
       const node = this.model.getNode(this.draggedNode.id);
       if (!node) return;
       this.model.updateNode(node.id, {
-        x: this.snap(point.x - this.draggedNode.offset.x),
-        y: this.snap(point.y - this.draggedNode.offset.y),
+        x: this.dragAxis === 'y' ? node.x : this.snap(point.x - this.draggedNode.offset.x),
+        y: this.dragAxis === 'x' ? node.y : this.snap(point.y - this.draggedNode.offset.y),
       });
       this.requestUpdate();
       this.pointer = {
@@ -3456,6 +3497,21 @@ export class WarDiagram extends WarElement {
         this.selectAll();
         return;
       }
+      if (key === 'i' && this.selectionMode === 'multiple') {
+        event.preventDefault();
+        this.invertSelection();
+        return;
+      }
+      if (event.code === 'BracketRight' || event.code === 'BracketLeft') {
+        event.preventDefault();
+        if (!this.readOnly)
+          this.arrange(
+            event.code === 'BracketRight'
+              ? event.shiftKey ? 'front' : 'forward'
+              : event.shiftKey ? 'back' : 'backward',
+          );
+        return;
+      }
       if (key === 'c' && this.copySelection()) {
         event.preventDefault();
         return;
@@ -3465,6 +3521,10 @@ export class WarDiagram extends WarElement {
         if (!this.readOnly) this.paste();
         return;
       }
+    }
+    if (event.key === 'Escape' && !this.findOpen && !this.editor && (this.selectedIds.length || this.selectedConnectorIds.length)) {
+      this.clearSelection();
+      return;
     }
     if (event.key === 'Delete' || event.key === 'Backspace') {
       if (this.readOnly) return;
@@ -3539,7 +3599,7 @@ export class WarDiagram extends WarElement {
 
   /** Pushes a snapshot (default: the current model) so the next change can be undone. */
   private record(
-    snapshot: DiagramModelSnapshot = this.model.getSnapshot(),
+    snapshot: DiagramModelSnapshot = this.snapshotWithLayers(),
   ): void {
     this.history.push(snapshot);
     if (this.history.length > 100) this.history.shift();
@@ -3554,7 +3614,15 @@ export class WarDiagram extends WarElement {
     return this.future.length > 0;
   }
 
+  private snapshotWithLayers(): DiagramModelSnapshot {
+    return Object.assign(this.model.getSnapshot(), {
+      layers: this.layerList.map((l) => ({ ...l })),
+    });
+  }
+
   private restore(snapshot: DiagramModelSnapshot): void {
+    const layers = (snapshot as { layers?: DiagramLayer[] }).layers;
+    if (layers) this.layerList = normalizeDiagramLayers(layers);
     for (const node of this.model.nodes) this.model.removeNode(node.id);
     for (const node of snapshot.nodes) this.model.addNode(node);
     for (const connector of snapshot.connectors)
@@ -3571,7 +3639,7 @@ export class WarDiagram extends WarElement {
   undo(): boolean {
     const previous = this.history.pop();
     if (!previous) return false;
-    this.future.push(this.model.getSnapshot());
+    this.future.push(this.snapshotWithLayers());
     this.restore(previous);
     this.emit('history-change', {
       canUndo: this.canUndo,
@@ -3583,7 +3651,7 @@ export class WarDiagram extends WarElement {
   redo(): boolean {
     const next = this.future.pop();
     if (!next) return false;
-    this.history.push(this.model.getSnapshot());
+    this.history.push(this.snapshotWithLayers());
     this.restore(next);
     this.emit('history-change', {
       canUndo: this.canUndo,
@@ -3811,7 +3879,7 @@ export class WarDiagram extends WarElement {
     }
     if (!this.selectedIds.length) return;
     this.record();
-    for (const id of this.selectedIds) this.model.removeNode(id);
+    for (const id of this.selectedIds) if (this.can(id, 'delete')) this.model.removeNode(id);
     this.editor = undefined;
     this.commitSelection([], this.selectedConnectorIds, 'api');
     this.requestUpdate();
@@ -4153,6 +4221,43 @@ export class WarDiagram extends WarElement {
       : value;
   }
 
+  /**
+   * Per-element permission: `data.permissions[action] === false` denies it, a
+   * locked node denies everything but `select` (A07-F17).
+   */
+  can(id: string, action: 'select' | 'move' | 'resize' | 'delete' | 'edit' | 'connect'): boolean {
+    const node = this.model.getNode(id);
+    if (!node) return false;
+    const permissions = node.data?.permissions;
+    if (typeof permissions === 'object' && permissions !== null && !Array.isArray(permissions) && permissions[action] === false)
+      return false;
+    return action === 'select' || !isDiagramNodeLocked(node, this.layerList);
+  }
+
+  /** Selects what is not selected and deselects the rest (A07-F04). */
+  invertSelection(): void {
+    const chosen = new Set(this.selectedIds);
+    this.commitSelection(
+      this.model.nodes.filter((n) => !chosen.has(n.id) && this.userMaySelect(n.id)).map((n) => n.id),
+      [],
+      'api',
+    );
+  }
+
+  /** Moves the selected nodes by a distance; locked or protected nodes stay (A07-F10). */
+  nudge(dx: number, dy: number, ids: readonly string[] = this.selectedIds): number {
+    const movable = ids.filter((id) => this.can(id, 'move'));
+    if (!movable.length || (!dx && !dy)) return 0;
+    this.record();
+    for (const id of movable) {
+      const n = this.model.getNode(id)!;
+      this.model.updateNode(id, { x: this.snap(n.x + dx), y: this.snap(n.y + dy) });
+      this.emit('node-move', { id, node: this.model.getNode(id) });
+    }
+    this.requestUpdate();
+    return movable.length;
+  }
+
   /** Selects every table. */
   selectAll(): void {
     this.commitSelection(
@@ -4315,9 +4420,14 @@ export class WarDiagram extends WarElement {
       this.model,
       options.includeViewport === false ? undefined : this.viewport,
     );
-    const json = options.pretty
+    let json = options.pretty
       ? JSON.stringify(JSON.parse(text), null, 2)
       : text;
+    if (this.layerList.length > 1 || this.layerList.some((l) => !l.visible || l.locked || l.opacity < 1)) {
+      const doc = JSON.parse(json) as Record<string, unknown>;
+      doc.layers = this.layerList.map((l) => ({ ...l }));
+      json = JSON.stringify(doc, null, options.pretty ? 2 : undefined);
+    }
     this.emit('serialize', { json });
     return json;
   }
@@ -4350,6 +4460,9 @@ export class WarDiagram extends WarElement {
     const text = typeof doc === 'string' ? doc : JSON.stringify(doc);
     const loaded = deserializeDiagram(text);
     this.record();
+    const savedLayers = (typeof doc === 'string' ? (JSON.parse(doc) as { layers?: unknown }) : (doc as { layers?: unknown })).layers;
+    if (Array.isArray(savedLayers) && options.mode !== 'merge')
+      this.layerList = normalizeDiagramLayers(savedLayers as Partial<DiagramLayer>[]);
     if (options.mode === 'merge') {
       const have = new Set(this.model.nodes.map((n) => n.id));
       const haveC = new Set(this.model.connectors.map((c) => c.id));
@@ -4370,6 +4483,139 @@ export class WarDiagram extends WarElement {
       connectorCount: this.model.connectors.length,
     });
     return { ok: true, errors: [] };
+  }
+
+  private layerList: DiagramLayer[] = normalizeDiagramLayers([]);
+
+  /** The layers, bottom first; the default layer is always there (A11-F01). */
+  get layers(): readonly DiagramLayer[] {
+    return this.layerList;
+  }
+
+  set layers(value: readonly Partial<DiagramLayer>[] | undefined) {
+    this.layerList = normalizeDiagramLayers(value);
+    this.requestUpdate();
+  }
+
+  private changeLayers(
+    event: string,
+    detail: Record<string, unknown>,
+    next: () => DiagramLayer[],
+  ): boolean {
+    if (!this.emit(`before-${event}`, detail, { cancelable: true })) return false;
+    this.record();
+    this.layerList = next();
+    this.requestUpdate();
+    this.emit(event, detail);
+    return true;
+  }
+
+  /** Adds a named layer on top (A11-F02). */
+  addLayer(id: string, name?: string): boolean {
+    if (this.layerList.some((l) => l.id === id) || !id.trim()) return false;
+    return this.changeLayers('layer-add', { id }, () => addDiagramLayer(this.layerList, id, name));
+  }
+
+  renameLayer(id: string, name: string): boolean {
+    if (!this.layerList.some((l) => l.id === id)) return false;
+    return this.changeLayers('layer-change', { id, name }, () => renameDiagramLayer(this.layerList, id, name));
+  }
+
+  /** Deletes a layer; its nodes move to the default layer. */
+  removeLayer(id: string): boolean {
+    if (id === DEFAULT_DIAGRAM_LAYER || !this.layerList.some((l) => l.id === id)) return false;
+    return this.changeLayers('layer-remove', { id }, () => {
+      for (const n of this.model.nodes)
+        if (n.data?.layer === id) this.model.updateNode(n.id, { data: { ...n.data, layer: DEFAULT_DIAGRAM_LAYER } });
+      if (this.activeLayer === id) this.activeLayer = DEFAULT_DIAGRAM_LAYER;
+      return removeDiagramLayer(this.layerList, id);
+    });
+  }
+
+  setLayerVisible(id: string, visible: boolean): boolean {
+    return this.changeLayers('layer-change', { id, visible }, () => updateDiagramLayer(this.layerList, id, { visible }));
+  }
+
+  setLayerLocked(id: string, locked: boolean): boolean {
+    return this.changeLayers('layer-change', { id, locked }, () => updateDiagramLayer(this.layerList, id, { locked }));
+  }
+
+  setLayerOpacity(id: string, opacity: number): boolean {
+    return this.changeLayers('layer-change', { id, opacity }, () => updateDiagramLayer(this.layerList, id, { opacity }));
+  }
+
+  /** Moves a layer in the stack; index 0 is the bottom (A11-F08). */
+  moveLayer(id: string, index: number): boolean {
+    return this.changeLayers('layer-change', { id, index }, () => reorderDiagramLayer(this.layerList, id, index));
+  }
+
+  /** Assigns nodes to a layer (A11-F06). */
+  moveToLayer(ids: readonly string[], layerId: string): number {
+    if (!this.layerList.some((l) => l.id === layerId)) return 0;
+    const nodes = ids.map((id) => this.model.getNode(id)).filter((n) => n !== undefined);
+    if (!nodes.length) return 0;
+    this.record();
+    for (const n of nodes) this.model.updateNode(n.id, { data: { ...n.data, layer: layerId } });
+    this.requestUpdate();
+    this.emit('layer-assign', { ids: nodes.map((n) => n.id), layerId });
+    return nodes.length;
+  }
+
+  /** Locks or unlocks single nodes (A11-F13). */
+  setNodeLocked(ids: readonly string[], locked: boolean): void {
+    this.record();
+    for (const id of ids) {
+      const n = this.model.getNode(id);
+      if (n) this.model.updateNode(id, { data: { ...n.data, locked } });
+    }
+    this.requestUpdate();
+  }
+
+  /** Layer id a node belongs to. */
+  getNodeLayer(id: string): string | undefined {
+    const n = this.model.getNode(id);
+    return n ? diagramNodeLayer(n, this.layerList) : undefined;
+  }
+
+  /**
+   * Changes the stacking of the selection, or of `ids` (A11-F09 to F11, F20).
+   * Nodes of a container (`data.parent`) only move among their siblings.
+   */
+  arrange(action: DiagramArrange, ids: readonly string[] = this.selectedIds): boolean {
+    const movable = ids.filter((id) => this.model.getNode(id) && !this.isLocked(id));
+    if (!movable.length) return false;
+    const order = this.model.nodes.map((n) => n.id);
+    const parentOf = (id: string) => {
+      const p = this.model.getNode(id)?.data?.parent;
+      return typeof p === 'string' ? p : '';
+    };
+    const next = arrangeDiagramOrder(order, movable, action, parentOf);
+    if (next.every((id, i) => id === order[i])) return false;
+    if (!this.emit('before-arrange', { action, ids: movable }, { cancelable: true })) return false;
+    this.record();
+    const layers = this.layerList;
+    const snapshot = this.model.getSnapshot();
+    const byId = new Map(snapshot.nodes.map((n) => [n.id, n]));
+    this.restore({ nodes: next.map((id) => byId.get(id)!), connectors: snapshot.connectors });
+    this.layerList = layers;
+    this.emit('arrange', { action, ids: movable });
+    return true;
+  }
+
+  bringForward(ids?: readonly string[]): boolean {
+    return this.arrange('forward', ids);
+  }
+
+  sendBackward(ids?: readonly string[]): boolean {
+    return this.arrange('backward', ids);
+  }
+
+  bringToFront(ids?: readonly string[]): boolean {
+    return this.arrange('front', ids);
+  }
+
+  sendToBack(ids?: readonly string[]): boolean {
+    return this.arrange('back', ids);
   }
 
   exportSql(): string {
@@ -4614,6 +4860,36 @@ export class WarDiagram extends WarElement {
   }
 
   private onNodeKeyDown(id: string, event: KeyboardEvent): void {
+    const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const step = arrows[event.key];
+    if (this.nudgeStep > 0 && event.altKey && step && !this.readOnly) {
+      event.preventDefault();
+      event.stopPropagation();
+      const d = this.nudgeStep * (event.shiftKey ? 10 : 1);
+      this.nudge(step[0] * d, step[1] * d, this.selectedIds.includes(id) ? this.selectedIds : [id]);
+      return;
+    }
+    if ((event.key === 'Home' || event.key === 'End') && this.a11yEnabled) {
+      const list = this.model.nodes;
+      const target = event.key === 'Home' ? list[0] : list.at(-1);
+      if (target) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.focusItem(target.id);
+        if (event.shiftKey && this.selectionMode === 'multiple') this.commitSelection([...new Set([...this.selectedIds, target.id])], this.selectedConnectorIds, 'keyboard');
+      }
+      return;
+    }
+    if (event.ctrlKey && (event.key === ' ' || event.key === 'Enter') && this.selectionMode === 'multiple' && this.userMaySelect(id)) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.commitSelection(
+        this.selectedIds.includes(id) ? this.selectedIds.filter((x) => x !== id) : [...this.selectedIds, id],
+        this.selectedConnectorIds,
+        'keyboard',
+      );
+      return;
+    }
     if (this.onItemArrow(id, event)) return;
     this.keyboardPointerEvents(event);
     if (this.isLocked(id) && event.key !== 'Enter' && event.key !== ' ') return;
@@ -4904,25 +5180,32 @@ export class WarDiagram extends WarElement {
       Math.max(1, Math.ceil(canvas.height / pageHeight)),
     );
     const allConnectors = this.model.connectors;
-    let renderedNodes = nodes;
-    let connectors = allConnectors;
+    let renderedNodes = sortDiagramNodesByLayer(nodes, this.layerList).filter(
+      (n) => isDiagramNodeVisible(n, this.layerList),
+    );
+    const shown = new Set(renderedNodes.map((n) => n.id));
+    let connectors = allConnectors.filter(
+      (c) => shown.has(c.source.nodeId) && shown.has(c.target.nodeId),
+    );
     if (this.virtualizationEnabled) {
       const visibleSet = this.getVisibleElements(this.virtualizationBuffer);
       const nodeSet = new Set(visibleSet.nodeIds);
       // The focused node stays mounted so keyboard focus is never lost.
       if (this.focusedId) nodeSet.add(this.focusedId);
-      renderedNodes = nodes.filter((n) => nodeSet.has(n.id));
+      renderedNodes = renderedNodes.filter((n) => nodeSet.has(n.id));
       const connectorSet = new Set(visibleSet.connectorIds);
-      connectors = allConnectors.filter((c) => connectorSet.has(c.id));
+      connectors = connectors.filter((c) => connectorSet.has(c.id));
       this.scheduleVisibleChange(visibleSet.nodeIds, visibleSet.connectorIds);
     }
     const renderedIds = new Set(renderedNodes.map((node) => node.id));
     const parallel = groupDiagramParallelConnectors(allConnectors);
     const defs = new Map<string, { id: string; template: TemplateResult }>();
-    const drawnNodes = renderedNodes.map((node, index) =>
-      this.renderNode(node, index, defs),
-    );
-    const offscreenNodes = nodes.filter((node) => !renderedIds.has(node.id));
+    const drawnNodes = renderedNodes.map((node, index) => {
+      const drawn = this.renderNode(node, index, defs);
+      const opacity = diagramNodeOpacity(node, this.layerList);
+      return opacity < 1 ? svg`<g opacity=${opacity}>${drawn}</g>` : drawn;
+    });
+    const offscreenNodes = nodes.filter((node) => !renderedIds.has(node.id) && shown.has(node.id));
     const scrollMinX = Math.min(
       this.viewport.width -
         (contentBounds.x + contentBounds.width) * this.viewport.zoom,
@@ -5145,9 +5428,9 @@ export class WarDiagram extends WarElement {
           `
                 : ''
             }
-            ${connectors.map((connector) => this.renderConnector(connector, nodeById, parallel))}
+            ${this.connectorLayer === 'above' ? nothing : connectors.map((connector) => this.renderConnector(connector, nodeById, parallel))}
             <defs>${[...defs.values()].map((entry) => entry.template)}</defs>
-            <g role="listbox" aria-label="Nodes" aria-multiselectable=${this.selectionMode === 'multiple' ? 'true' : 'false'}>${drawnNodes}</g> ${this.findOverlay(nodeById)} ${this.renderEdgeHandles(nodeById)}
+            <g role="listbox" aria-label="Nodes" aria-multiselectable=${this.selectionMode === 'multiple' ? 'true' : 'false'}>${drawnNodes}</g> ${this.connectorLayer === 'above' ? connectors.map((connector) => this.renderConnector(connector, nodeById, parallel)) : nothing} ${this.findOverlay(nodeById)} ${this.renderEdgeHandles(nodeById)}
             ${this.renderEffect()}
             ${this.connectPreview ? svg`<path class=${`er-preview${this.connectPreview.valid ? '' : ' invalid'}`} d=${`M${this.connectPreview.from.x} ${this.connectPreview.from.y}L${this.connectPreview.to.x} ${this.connectPreview.to.y}`}></path>` : ''}
           </g>
