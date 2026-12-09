@@ -1117,6 +1117,22 @@ const demos: Record<string, ChartDemo> = {
       out.textContent = 'Zoom or drag the chart to see the detail.';
     },
   },
+  'A10-F07': {
+    expected:
+      'eventMap adds the names a framework binds to (rangechange) next to the war- events.',
+    props: { eventMap: { 'range-change': 'rangechange' } },
+    setup({ element, button, panel }) {
+      const out = panel('Events');
+      const lines: string[] = [];
+      for (const name of ['war-range-change', 'rangechange'])
+        element.addEventListener(name, () => {
+          lines.push(name);
+          out.textContent = lines.slice(-6).join('\n');
+        });
+      button('Zoom out', () => element.zoomBy(1.5));
+      out.textContent = `events: ${(element.constructor as { events: readonly string[] }).events.length} names`;
+    },
+  },
   'A10-F08': {
     expected: 'Methods add indicators, drawings and move the range.',
     setup({ element, button, panel }) {

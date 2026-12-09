@@ -40,7 +40,10 @@ import {
   type WarCandlestickChartIndicator,
   type WarCandlestickChartIndicatorResult,
 } from './candle-indicators.js';
-import type { WarCandlestickChartEventMap } from './candle-types.js';
+import {
+  candlestickEvents,
+  type WarCandlestickChartEventMap,
+} from './candle-types.js';
 
 export type WarCandlestickChartType =
   | 'candles'
@@ -224,6 +227,7 @@ export class WarCandlestickChart extends WarChartElement {
     announceThreshold: { type: Number, attribute: 'announce-threshold' },
     announceInterval: { type: Number, attribute: 'announce-interval' },
     names: { attribute: false },
+    eventMap: { attribute: false },
     tabularNumbers: { type: Boolean, attribute: 'tabular-numbers' },
     cursor: { state: true },
     pending: { state: true },
@@ -308,6 +312,11 @@ export class WarCandlestickChart extends WarChartElement {
   /** Names of indicator types, for other languages. */
   declare names: Record<string, string> | undefined;
   declare tabularNumbers: boolean;
+  /**
+   * Extra names for events, by event name. `{ 'range-change': 'rangechange' }`
+   * also raises `rangechange`, the style some frameworks bind to.
+   */
+  declare eventMap: Record<string, string> | undefined;
   declare private cursor: { x: number; y: number } | null;
   declare private pending: { time: number; price: number }[];
   declare private picked: string;
@@ -398,6 +407,23 @@ export class WarCandlestickChart extends WarChartElement {
     this.height = 360;
     this.legend = 'none';
     this.selectionMode = 'single';
+  }
+
+  /** The names of the events this chart raises. */
+  static readonly events = candlestickEvents;
+
+  protected override emit<T>(
+    name: string,
+    detail: T,
+    options: { cancelable?: boolean } = {},
+  ): boolean {
+    const ok = super.emit(name, detail, options);
+    const alias = this.eventMap?.[name] ?? this.eventMap?.[`war-${name}`];
+    if (alias)
+      this.dispatchEvent(
+        new CustomEvent<T>(alias, { detail, bubbles: true, composed: true }),
+      );
+    return ok;
   }
 
   override connectedCallback(): void {
