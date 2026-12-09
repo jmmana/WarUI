@@ -45,6 +45,9 @@ export type {
  * @slot suffix - Content or actions after the trigger.
  * @slot header - Content above the list.
  * @slot footer - Content below the list.
+ * @fires {CustomEvent<{ value: unknown, expanded: boolean }>} war-tree-toggle - A tree node was opened or closed.
+ * @fires {CustomEvent<{ value: unknown, error: unknown }>} war-tree-error - Children of a node could not be loaded.
+ * @csspart tree-toggle - Expand button of a tree node.
  * @fires {CustomEvent<{ values: unknown[], policy: string }>} war-selection-orphaned - New options no longer hold a chosen value.
  * @fires {CustomEvent<{ added: unknown, removed: unknown, updated: unknown, moved: unknown }>} war-options-change - With `diff-mode`, what changed in the options.
  * @fires {CustomEvent<{ previous: string, kind: string }>} war-source-change - Another kind of source was bound.

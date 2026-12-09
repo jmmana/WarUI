@@ -1,5 +1,6 @@
 import {
   createCellEditing,
+  type CellEditingOptions,
   type CellEditing,
   type CellValueChanged,
 } from '../cell-editing.js';
@@ -161,6 +162,8 @@ export interface GridViewOptions<TRow extends object> {
    * Decides whether a typed value is written: call `apply` to write it, now or
    * later; never call it to refuse the value.
    */
+  /** Editors open on stored values, as formula text (see `createCellEditing`). */
+  readonly editSource?: CellEditingOptions<TRow>['source'];
   readonly interceptEdit?: (
     change: CellValueChanged,
     apply: () => void,
@@ -614,6 +617,7 @@ export function mountGridView<TRow extends object>(
                 id: column.id,
                 editable: true,
               })),
+              ...(options.editSource && { source: options.editSource }),
               ...(options.interceptEdit && {
                 interceptCommit: options.interceptEdit,
               }),

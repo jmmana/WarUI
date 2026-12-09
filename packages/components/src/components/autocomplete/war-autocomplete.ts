@@ -265,7 +265,7 @@ export class WarAutocomplete extends WarElement {
     same: (a, b) => this.optionModel.sameOption(a, b),
   });
   protected typed = false;
-  private announcement = '';
+  protected announcement = '';
   private lastRange = '';
   protected readonly matchRanges = new Map<string, [number, number][]>();
   private groupModel: GroupModel<unknown> | undefined;
@@ -273,7 +273,7 @@ export class WarAutocomplete extends WarElement {
   protected source: AsyncSource<unknown> | undefined;
   private unsubscribeSource: (() => void) | undefined;
   private sourceItems: readonly unknown[] | undefined;
-  private syncingValue = false;
+  protected syncingValue = false;
   protected readonly model: ValueModel<unknown>;
 
   constructor() {
@@ -374,7 +374,7 @@ export class WarAutocomplete extends WarElement {
     return this.renderRoot.querySelector<HTMLInputElement>('[part=input]');
   }
 
-  private modelProps() {
+  protected modelProps(): import('@warlockcode/warui-core').ValueModelProps<unknown> {
     return {
       getOptionLabel: (value: unknown) =>
         this.optionModel.find(value)?.label ??
@@ -395,7 +395,7 @@ export class WarAutocomplete extends WarElement {
     };
   }
 
-  private handleValueChange(
+  protected handleValueChange(
     value: unknown,
     detail: ValueChangeDetail<unknown>,
   ): void {
@@ -428,6 +428,7 @@ export class WarAutocomplete extends WarElement {
       dataSource: this.dataSource,
       debounceMs: this.debounce,
       minLength: this.minLength,
+      ...this.sourceOptionsOverride(),
     });
     this.source = source;
     this.unsubscribeSource = source.subscribe(() => this.requestUpdate());
@@ -439,6 +440,37 @@ export class WarAutocomplete extends WarElement {
     this.source?.dispose();
     this.source = undefined;
     this.sourceItems = undefined;
+  }
+
+  /** More options for the async source. */
+  protected sourceOptionsOverride(): Partial<
+    import('@warlockcode/warui-core').AsyncSourceOptions<unknown>
+  > {
+    return {};
+  }
+
+  /** Content at the top and bottom of the list. */
+  protected renderListStart(): unknown {
+    return nothing;
+  }
+
+  protected renderListEnd(): unknown {
+    return nothing;
+  }
+
+  /** Shown when nothing matches. */
+  protected renderEmpty(): unknown {
+    return this.noResultsText;
+  }
+
+  /** Extra part names of one option. */
+  protected optionParts(option: OptionItem<unknown>): string {
+    void option;
+    return '';
+  }
+
+  protected renderGroupHeader(header: GroupHeaderRow): unknown {
+    return header.label;
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -464,14 +496,7 @@ export class WarAutocomplete extends WarElement {
     if (rebuild) {
       this.optionModel = new OptionModel<unknown>(
         this.source ? (asyncItems ?? []) : this.options,
-        {
-          ...(this.textField ? { textField: this.textField } : {}),
-          ...(this.valueField ? { valueField: this.valueField } : {}),
-          ...(this.descriptionField
-            ? { descriptionField: this.descriptionField }
-            : {}),
-          ...(this.disabledField ? { disabledField: this.disabledField } : {}),
-        },
+        this.optionConfig(),
       );
       this.engine = new SearchEngine<unknown>(this.optionModel);
     }
@@ -531,6 +556,63 @@ export class WarAutocomplete extends WarElement {
       : '';
   }
 
+  /** How raw items become options. */
+  protected optionConfig(): import('@warlockcode/warui-core').OptionModelConfig<unknown> {
+    return {
+      ...(this.textField ? { textField: this.textField } : {}),
+      ...(this.valueField ? { valueField: this.valueField } : {}),
+      ...(this.descriptionField
+        ? { descriptionField: this.descriptionField }
+        : {}),
+      ...(this.disabledField ? { disabledField: this.disabledField } : {}),
+    };
+  }
+
+  /** Whether the option is part of the committed value. */
+  protected isSelected(option: OptionItem<unknown>): boolean {
+    return this.optionModel.isSelected(option, this.model.value);
+  }
+
+  /** The inside of one option row. */
+  protected renderOptionContent(option: OptionItem<unknown>): unknown {
+    return html`${this.renderLabel(option)}
+    ${option.description ? html`<span part="description">${option.description}</span>` : nothing}`;
+  }
+
+  /** Content before the input, inside the field row. */
+  protected renderPrefix(): unknown {
+    return nothing;
+  }
+
+  /** Content below the field row. */
+  protected renderAfter(): unknown {
+    return nothing;
+  }
+
+  protected get showClear(): boolean {
+    return this.model.showClearButton;
+  }
+
+  protected get listMultiselectable(): boolean {
+    return false;
+  }
+
+  protected get inputReadOnly(): boolean {
+    return this.readonly;
+  }
+
+  protected get inputInvalid(): boolean {
+    return false;
+  }
+
+  protected get inputDescription(): string {
+    return '';
+  }
+
+  protected get ariaAutocomplete(): string {
+    return 'list';
+  }
+
   protected override updated(changed: PropertyValues<this>): void {
     if (this.virtualActive && this.open) {
       const { visible } = this.axis().visibleRange(
@@ -584,7 +666,7 @@ export class WarAutocomplete extends WarElement {
     return nothing;
   }
 
-  private syncForm(): void {
+  protected syncForm(): void {
     if (!this.internals) return;
     const disabled = this.disabled;
     const entries =
@@ -631,14 +713,14 @@ export class WarAutocomplete extends WarElement {
     this.requestUpdate();
   };
 
-  private choose(option: OptionItem<unknown>): void {
+  protected choose(option: OptionItem<unknown>): void {
     if (option.disabled) return;
     this.model.select(this.optionModel.committedOf(option));
     this.setOpen(false);
     this.input?.focus();
   }
 
-  private move(direction: 1 | -1): void {
+  protected move(direction: 1 | -1): void {
     const count = this.results.length;
     if (count === 0) return;
     let next = this.tracker.index + direction;
@@ -653,7 +735,7 @@ export class WarAutocomplete extends WarElement {
     this.requestUpdate();
   }
 
-  protected readonly onKeydown = (event: KeyboardEvent): void => {
+  protected onKeydown = (event: KeyboardEvent): void => {
     if (
       this.disabled ||
       this.readonly ||
@@ -712,7 +794,7 @@ export class WarAutocomplete extends WarElement {
     }
   };
 
-  private readonly onFocusout = (event: FocusEvent): void => {
+  protected onFocusout = (event: FocusEvent): void => {
     if (this.renderRoot.contains(event.relatedTarget as Node | null)) return;
     this.model.blur();
     this.setOpen(false);
@@ -737,7 +819,7 @@ export class WarAutocomplete extends WarElement {
     this.listScroll = (event.target as HTMLElement).scrollTop;
   };
 
-  private revealActive(): void {
+  protected revealActive(): void {
     if (!this.virtualActive || this.tracker.index < 0) return;
     const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
     if (!list) return;
@@ -787,7 +869,7 @@ export class WarAutocomplete extends WarElement {
     </div>`;
   }
 
-  private renderLabel(option: OptionItem<unknown>) {
+  protected renderLabel(option: OptionItem<unknown>) {
     const ranges = this.highlight ? this.matchRanges.get(option.id) : undefined;
     if (!ranges || ranges.length === 0) return option.label;
     const parts: unknown[] = [];
@@ -819,10 +901,10 @@ export class WarAutocomplete extends WarElement {
       )}
       aria-setsize=${ifDefined(position ? String(position.total) : undefined)}
       aria-posinset=${ifDefined(position ? String(position.index + 1) : undefined)}
-      part=${isActive ? 'option option-active' : 'option'}
+      part=${`${isActive ? 'option option-active' : 'option'}${this.optionParts(option)}`}
       role="option"
       id="${this.uid}-opt-${option.id}"
-      aria-selected=${String(this.optionModel.isSelected(option, this.model.value))}
+      aria-selected=${String(this.isSelected(option))}
       aria-disabled=${ifDefined(option.disabled ? 'true' : undefined)}
       @mousedown=${(e: Event) => e.preventDefault()}
       @click=${() => this.choose(option)}
@@ -833,12 +915,11 @@ export class WarAutocomplete extends WarElement {
         }
       }}
     >
-      ${this.renderLabel(option)}
-      ${option.description ? html`<span part="description">${option.description}</span>` : nothing}
+      ${this.renderOptionContent(option)}
     </div>`;
   }
 
-  private renderGroups(
+  protected renderGroups(
     results: readonly OptionItem<unknown>[],
     active: OptionItem<unknown> | undefined,
   ) {
@@ -860,7 +941,7 @@ export class WarAutocomplete extends WarElement {
             role="presentation"
             id="${this.uid}-group-${index}"
           >
-            ${header.label}
+            ${this.renderGroupHeader(header)}
           </div>
           ${options.map((option) => this.renderOption(option, results, active))}
         </div>`,
@@ -870,16 +951,17 @@ export class WarAutocomplete extends WarElement {
   override render() {
     const listId = `${this.uid}-list`;
     const active = this.tracker.active;
-    const showClear = this.model.showClearButton;
+    const showClear = this.showClear;
     const results = this.results;
     return html`
       <div part="base" @focusout=${this.onFocusout}>
+        ${this.renderPrefix()}
         <input
           part="input"
           type="text"
           role="combobox"
           autocomplete="off"
-          aria-autocomplete="list"
+          aria-autocomplete=${this.ariaAutocomplete}
           aria-haspopup="listbox"
           aria-expanded=${String(this.open)}
           aria-controls=${listId}
@@ -889,7 +971,9 @@ export class WarAutocomplete extends WarElement {
           .value=${this.model.inputValue}
           placeholder=${this.placeholder}
           ?disabled=${this.disabled}
-          ?readonly=${this.readonly}
+          ?readonly=${this.inputReadOnly}
+          aria-invalid=${ifDefined(this.inputInvalid ? 'true' : undefined)}
+          aria-description=${ifDefined(this.inputDescription || undefined)}
           @input=${this.onInput}
           @keydown=${this.onKeydown}
           @compositionstart=${() => this.model.compositionStart()}
@@ -917,6 +1001,7 @@ export class WarAutocomplete extends WarElement {
           part="listbox"
           role="listbox"
           id=${listId}
+          aria-multiselectable=${ifDefined(this.listMultiselectable ? 'true' : undefined)}
           ?hidden=${!this.open}
           style=${styleMap(
             this.virtualScroll && !this.groupRows
@@ -926,6 +1011,7 @@ export class WarAutocomplete extends WarElement {
           @scroll=${this.onScroll}
           aria-label=${ifDefined(this.label || undefined)}
         >
+          ${this.renderListStart()}
           ${
             results.length === 0
               ? this.source?.state === 'loading'
@@ -939,7 +1025,7 @@ export class WarAutocomplete extends WarElement {
                   : this.source && this.source.state !== 'empty'
                     ? nothing
                     : html`<div part="empty" role="presentation">
-                        ${this.noResultsText}
+                        ${this.renderEmpty()}
                       </div>`
               : this.virtualActive
                 ? this.renderVirtual(results, active)
@@ -949,11 +1035,13 @@ export class WarAutocomplete extends WarElement {
                       this.renderOption(option, results, active),
                     )
           }
+          ${this.renderListEnd()}
         </div>
         <span part="status" role="status" aria-live="polite"
           >${this.announcement}</span
         >
       </div>
+      ${this.renderAfter()}
     `;
   }
 }

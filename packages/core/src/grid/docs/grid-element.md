@@ -133,6 +133,34 @@ leading quote (`formulaGuard: false` turns it off). `aggregates` picks what the
 summary shows, including `min` and `max`. `fillHandle`, `cut` and `selectAll`
 can be switched off.
 
+`formulas` (or `{ columns, maxFormulaLength, maxAstDepth, maxRangeCells }`)
+calculates, in the columns that opt in, cells whose value starts with `=` (GRID-A13): arithmetic,
+comparisons, `&`, `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `ABS`, `ROUND`, `IF`,
+`AND`, `OR`, `NOT`, `CONCAT` and `LEN`. `A1` is the first column of `columns` in
+the first row of `rowData`; sorting and filtering do not move references.
+Sorting, filtering, totals and export use the results, the editor opens on the
+formula, and errors show as `#DIV/0!`, `#NAME?`, `#REF!` or `#CYCLE!`. The text
+is parsed, never run (no `eval`), and the engine is a separate chunk loaded only
+when the property is set. **Evaluation is opt-in per column**: list the ids in
+`formulas.columns` or set `allowFormulas: true` on the column
+(`allowFormulas: false` wins over the list). Everything else stays literal text,
+even with `formulas={true}`. Never opt in a column that holds untrusted text: a
+formula there can read any other cell of the grid.
+Filling or pasting does not shift references, and validation sees the formula
+text. Not combined with `grouping`, `treeData`, `detail`, `serverData` or an
+external `grid`.
+
+`pivot` (`{ rows, columns, values: [{ columnId, aggregate }], expandedDepth,
+grandTotal, blankLabel, grandTotalLabel }`, GRID-A18) summarizes `rowData`: the
+`rows` fields become levels that open and close (button, Enter, Left and
+Right), each distinct value of the `columns` fields becomes a column under its
+headers, and every cell aggregates the `values`. `format` and `valueFormatter`
+of the value column apply. The code is a separate chunk loaded only when the
+property is set. A new `rowData` array rebuilds the summary; mutating rows does
+not. Summary cells are read-only and unsorted, filters act on the summary rows,
+and a column can appear once in `values`. Not combined with `grouping`,
+`treeData`, `detail`, `serverData`, `changes`, `formulas` or an external `grid`.
+
 `columnVirtualization` (or `{ overscan }`, attribute `column-virtualization`)
 draws only the columns in view, two more on each side, the pinned ones and the
 active one; `aria-colcount` and `aria-colindex` still describe all of them.
@@ -228,7 +256,7 @@ The `columns` panel hides, shows and reorders columns (reordering assigns
 `columns`, so it needs that property) and, while `grouping` is set, adds and
 removes row groups with buttons; it has no drag and drop and no column tree.
 The `filters` panel edits `filterModel`, the same model as the filter row; it
-does not host the typed filters of `filters`. There is no pivot panel.
+does not host the typed filters of `filters`. There is no pivot panel; set `pivot`.
 
 `exportData` and `toolbar.export` write CSV, TSV and JSON themselves and load
 the XLSX writer on demand. `onBeforeExport` cancels any format and replaces the

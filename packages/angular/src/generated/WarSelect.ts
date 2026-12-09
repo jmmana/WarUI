@@ -74,6 +74,11 @@ type NativeElement = HTMLElement & {
   undoTimeout?: number | undefined;
   hasMore?: boolean;
   scrollEndThreshold?: number;
+  tree?: boolean | undefined;
+  cascade?: boolean | undefined;
+  expandedValues?: readonly unknown[] | undefined;
+  childLoader?:
+    ((option: unknown) => PromiseLike<readonly unknown[]>) | undefined;
   closedArrowBehavior?: 'open' | 'step' | 'none';
   enterBehavior?: 'toggle' | 'toggle-close' | 'close';
   closeOnSelect?: boolean;
@@ -280,6 +285,7 @@ type NativeElement = HTMLElement & {
   selectionBehavior?: 'toggle' | 'replace';
   optionLocked?: string | ((option: unknown, index: number) => unknown);
   maxTags?: number;
+  overflowPopover?: boolean;
   tagDisplay?: 'chips' | 'summary';
   summaryThreshold?: number;
   tagOrder?:
@@ -341,6 +347,8 @@ type NativeElement = HTMLElement & {
   template: `
     <war-select
       #control
+      (war-tree-toggle)="handleonTreeToggle($event)"
+      (war-tree-error)="handleonTreeError($event)"
       (war-selection-orphaned)="handleonSelectionOrphaned($event)"
       (war-options-change)="handleonOptionsChange($event)"
       (war-source-change)="handleonSourceChange($event)"
@@ -434,6 +442,12 @@ export class WarSelect implements ControlValueAccessor {
   readonly undoTimeout = input<number | undefined>();
   readonly hasMore = input<boolean>();
   readonly scrollEndThreshold = input<number>();
+  readonly tree = input<boolean | undefined>();
+  readonly cascade = input<boolean | undefined>();
+  readonly expandedValues = input<readonly unknown[] | undefined>();
+  readonly childLoader = input<
+    ((option: unknown) => PromiseLike<readonly unknown[]>) | undefined
+  >();
   readonly closedArrowBehavior = input<'open' | 'step' | 'none'>();
   readonly enterBehavior = input<'toggle' | 'toggle-close' | 'close'>();
   readonly closeOnSelect = input<boolean>();
@@ -683,6 +697,7 @@ export class WarSelect implements ControlValueAccessor {
     string | ((option: unknown, index: number) => unknown)
   >();
   readonly maxTags = input<number>();
+  readonly overflowPopover = input<boolean>();
   readonly tagDisplay = input<'chips' | 'summary'>();
   readonly summaryThreshold = input<number>();
   readonly tagOrder = input<
@@ -740,6 +755,10 @@ export class WarSelect implements ControlValueAccessor {
   readonly mobileMode = input<'dropdown' | 'sheet' | 'fullscreen'>();
   readonly mobileBreakpoint = input<number>();
   readonly pendingTimeout = input<number>();
+  readonly treeToggle =
+    output<CustomEvent<{ value: unknown; expanded: boolean }>>();
+  readonly treeError =
+    output<CustomEvent<{ value: unknown; error: unknown }>>();
   readonly selectionOrphaned =
     output<CustomEvent<{ values: unknown[]; policy: string }>>();
   readonly optionsChange = output<
@@ -885,6 +904,14 @@ export class WarSelect implements ControlValueAccessor {
       const scrollEndThreshold = this.scrollEndThreshold();
       if (scrollEndThreshold !== undefined)
         control.scrollEndThreshold = scrollEndThreshold;
+      const tree = this.tree();
+      if (tree !== undefined) control.tree = tree;
+      const cascade = this.cascade();
+      if (cascade !== undefined) control.cascade = cascade;
+      const expandedValues = this.expandedValues();
+      if (expandedValues !== undefined) control.expandedValues = expandedValues;
+      const childLoader = this.childLoader();
+      if (childLoader !== undefined) control.childLoader = childLoader;
       const closedArrowBehavior = this.closedArrowBehavior();
       if (closedArrowBehavior !== undefined)
         control.closedArrowBehavior = closedArrowBehavior;
@@ -1330,6 +1357,9 @@ export class WarSelect implements ControlValueAccessor {
       if (optionLocked !== undefined) control.optionLocked = optionLocked;
       const maxTags = this.maxTags();
       if (maxTags !== undefined) control.maxTags = maxTags;
+      const overflowPopover = this.overflowPopover();
+      if (overflowPopover !== undefined)
+        control.overflowPopover = overflowPopover;
       const tagDisplay = this.tagDisplay();
       if (tagDisplay !== undefined) control.tagDisplay = tagDisplay;
       const summaryThreshold = this.summaryThreshold();
@@ -1427,6 +1457,24 @@ export class WarSelect implements ControlValueAccessor {
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
   }
+  protected handleonTreeToggle(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      expanded: boolean;
+    }>;
+
+    this.treeToggle.emit(customEvent);
+  }
+
+  protected handleonTreeError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      error: unknown;
+    }>;
+
+    this.treeError.emit(customEvent);
+  }
+
   protected handleonSelectionOrphaned(event: Event): void {
     const customEvent = event as CustomEvent<{
       values: unknown[];

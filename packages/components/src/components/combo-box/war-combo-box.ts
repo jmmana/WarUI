@@ -1,7 +1,20 @@
-import { css, html, type CSSResultGroup, type PropertyValues } from 'lit';
-import type { OptionItem } from '@warlockcode/warui-core';
+import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import {
+  MultiValueModel,
+  tokenize,
+  type AsyncSourceOptions,
+  type GroupHeaderRow,
+  type MultiChange,
+  type MultiChangeReason,
+  type OptionItem,
+  type OptionModelConfig,
+  type ValueChangeDetail,
+  type ValueModelProps,
+} from '@warlockcode/warui-core';
 import { defineWarElement } from '../../base/registration.js';
 import { WarAutocomplete } from '../autocomplete/war-autocomplete.js';
+import { comboBoxStyles } from './combo-box-styles.js';
+import { placePopup } from './combo-popup.js';
 
 /** How the typed text is matched against option labels. */
 export type WarComboBoxFilterMode =
@@ -17,6 +30,64 @@ const STRATEGY = {
   fuzzy: 'fuzzy',
   none: 'substring',
 } as const;
+
+/** Options of the async source behind `dataSource`. */
+export type WarComboBoxSourceOptions = Partial<AsyncSourceOptions<unknown>>;
+
+/** What an option template knows about its row. */
+export interface WarComboBoxRow {
+  label: string;
+  selected: boolean;
+  active: boolean;
+  query: string;
+}
+
+/** One column of a table-style list. */
+export interface WarComboBoxColumn {
+  field: string;
+  header: string;
+  width?: string;
+}
+
+const MORE = 'war-load-more';
+const ACTIONS = ['war-create', 'war-select-all', MORE];
+
+const text = (value: unknown): string => String(value);
+
+const field = (item: unknown, name: string | undefined): unknown =>
+  name && item && typeof item === 'object'
+    ? (item as Record<string, unknown>)[name]
+    : undefined;
+
+/** Texts shown by the validation messages; `{count}` is replaced. */
+export interface WarComboBoxMessages {
+  required: string;
+  min: string;
+  max: string;
+  strict: string;
+  checking: string;
+}
+
+const MESSAGES: WarComboBoxMessages = {
+  required: 'Please fill in this field.',
+  min: 'Select at least {count}.',
+  max: 'Select at most {count}.',
+  strict: 'Pick a value from the list.',
+  checking: 'Checking…',
+};
+
+const CREATE = 'war-create';
+const ALL = 'war-select-all';
+
+const action = (id: string, label: string): OptionItem<unknown> =>
+  ({
+    id,
+    label,
+    value: id,
+    item: id,
+    index: -1,
+    disabled: false,
+  }) as unknown as OptionItem<unknown>;
 
 const fold = (text: string, caseSensitive: boolean, plain: boolean): string => {
   const base = plain ? text.normalize('NFD').replace(/\p{M}/gu, '') : text;
@@ -34,11 +105,82 @@ const fold = (text: string, caseSensitive: boolean, plain: boolean): string => {
  * @attr {number} max-results - Show at most this many options; 0 shows all.
  * @attr {boolean} open-on-focus - Open the list when the field receives focus.
  * @attr {string} toggle-label - Accessible name of the drop-down button.
+ * @attr {boolean} multiple - Select several values, shown as removable chips.
+ * @attr {boolean} creatable - Offer to create a value from the typed text.
+ * @attr {string} delimiters - Characters that split typed or pasted text into several values.
+ * @attr {number} max-selected - Most values that can be selected; 0 means no limit.
+ * @attr {number} min-selected - Fewest values for the field to be valid.
+ * @attr {string} chip-layout - wrap, single-line or summary.
+ * @attr {number} max-chips - Chips shown before the "+N more" button; 0 shows all.
+ * @attr {boolean} collapse-on-blur - Show the summary while the field is not focused.
+ * @attr {string} summary-text - Summary template; `{count}` is replaced.
+ * @attr {boolean} reorderable - Reorder chips by dragging or with Alt and the arrow keys.
+ * @attr {string} backspace - remove, highlight or none: Backspace on an empty input.
+ * @attr {boolean} checkboxes - Show a check box on each option of a multiple selection.
+ * @attr {boolean} select-all - Add a "Select all" row to a multiple selection.
+ * @attr {string} close-on-select - "true" or "false"; single selection closes by default.
+ * @attr {string} blur-behavior - revert, keep, commit or clear uncommitted text.
+ * @attr {string} escape-behavior - close-only, revert or clear on a second Escape.
+ * @attr {boolean} commit-on-tab - Tab selects the highlighted option.
+ * @attr {boolean} no-wrap - Arrow keys stop at both ends of the list.
+ * @attr {boolean} select-only - The text cannot be edited; typing jumps to a matching option.
+ * @attr {boolean} inline-complete - Complete the text with the first option that starts with it.
+ * @attr {boolean} show-label - Show the label above the field, with the required mark.
+ * @attr {string} helper-text - Help shown below the field.
+ * @attr {string} error-message - Error set by the application.
+ * @attr {string} validate-on - change, blur or submit: when errors become visible.
+ * @attr {string} serialize-mode - multiple, delimited or json: how several values are submitted.
+ * @attr {boolean} strict - Typed text that matches no option makes the field invalid.
+ * @attr {boolean} loading - Mark the options as loading.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
  * @fires {CustomEvent<{text: string, reason: string}>} war-input - The text changed.
  * @fires {CustomEvent<{query: string, count: number}>} war-filter-change - The typed text filtered the list.
  * @fires {CustomEvent<void>} war-open - The list opened.
  * @fires {CustomEvent<void>} war-close - The list closed.
+ * @fires {CustomEvent<{kind: string, limit: number}>} war-limit - A selection limit blocked a change.
+ * @fires {CustomEvent<{text: string, message: string}>} war-reject - A new value was refused.
+ * @fires {CustomEvent<{dirty: boolean, touched: boolean}>} war-state-change - Dirty or touched changed.
+ * @attr {string} placement - bottom or top side of the list.
+ * @attr {string} align - start or end edge alignment.
+ * @attr {number} offset - Gap between field and list, in pixels.
+ * @attr {boolean} no-flip - Keep the side even without room.
+ * @attr {boolean} no-shift - Do not slide the list back into the boundary.
+ * @attr {boolean} close-when-hidden - Close when the field scrolls out of the boundary.
+ * @attr {string} popup-width - anchor, auto or a CSS width.
+ * @attr {number} popup-max-height - Tallest list, in pixels.
+ * @attr {string} strategy - inline, fixed or top-layer.
+ * @attr {boolean} animated - Fade and slide the list in and out.
+ * @attr {string} mobile-mode - popup, fullscreen or sheet on narrow screens.
+ * @attr {number} mobile-breakpoint - Viewport width under which mobile-mode applies.
+ * @attr {string} icon-field - Option field with a leading icon.
+ * @attr {string} avatar-field - Option field with initials or an emoji avatar.
+ * @attr {string} badge-field - Option field with a status badge.
+ * @attr {string} separator-field - Option field that draws a line above the row.
+ * @attr {string} readonly-field - Option field that locks a row.
+ * @attr {boolean} sticky-groups - Keep the group header visible while scrolling.
+ * @attr {boolean} collapsible-groups - Let groups fold.
+ * @attr {boolean} selectable-groups - Select a whole group at once.
+ * @attr {boolean} infinite-scroll - Load the next page near the end of the list.
+ * @attr {string} load-more-text - Text of the row that loads the next page.
+ * @fires {CustomEvent<void>} war-before-open - Cancelable, before the list opens.
+ * @fires {CustomEvent<void>} war-before-close - Cancelable, before the list closes.
+ * @fires {CustomEvent<{open: boolean}>} war-open-request - A controlled field asks to open or close.
+ * @fires {CustomEvent<{query: string}>} war-filtering - Cancelable, before local filtering.
+ * @fires {CustomEvent<{value: unknown}>} war-selecting - Cancelable, before an option is selected.
+ * @fires {CustomEvent<{value: unknown}>} war-created - A new value was created.
+ * @fires {CustomEvent<{value: unknown}>} war-removed - A value was removed.
+ * @slot header - Content at the top of the list.
+ * @slot footer - Content at the bottom of the list.
+ * @slot empty - Shown when nothing matches.
+ * @slot prefix - Content before the input.
+ * @slot suffix - Content after the input.
+ * @csspart label - Visible label.
+ * @csspart chips - List of selected values.
+ * @csspart chip - One selected value.
+ * @csspart chip-remove - Remove button of a chip.
+ * @csspart more - The "+N more" button.
+ * @csspart helper - Help text.
+ * @csspart error - Error text.
  * @csspart base - Wrapper of the field.
  * @csspart input - Native input.
  * @csspart toggle - Drop-down button.
@@ -55,31 +197,95 @@ export class WarComboBox extends WarAutocomplete {
     maxResults: { type: Number, attribute: 'max-results' },
     openOnFocus: { type: Boolean, attribute: 'open-on-focus' },
     toggleLabel: { attribute: 'toggle-label' },
+    multiple: { type: Boolean, reflect: true },
+    values: { attribute: false },
+    defaultValues: { attribute: false },
+    textAccessor: { attribute: false },
+    valueAccessor: { attribute: false },
+    disabledAccessor: { attribute: false },
+    descriptionAccessor: { attribute: false },
+    compareWith: { attribute: false },
+    inputText: { attribute: false },
+    blurBehavior: { attribute: 'blur-behavior' },
+    escapeBehavior: { attribute: 'escape-behavior' },
+    creatable: { type: Boolean },
+    createLabel: { attribute: 'create-label' },
+    createValue: { attribute: false },
+    validateTag: { attribute: false },
+    delimiters: {},
+    maxSelected: { type: Number, attribute: 'max-selected' },
+    minSelected: { type: Number, attribute: 'min-selected' },
+    lockedValues: { attribute: false },
+    chipLayout: { attribute: 'chip-layout', reflect: true },
+    maxChips: { type: Number, attribute: 'max-chips' },
+    collapseOnBlur: { type: Boolean, attribute: 'collapse-on-blur' },
+    summaryText: { attribute: 'summary-text' },
+    chipTemplate: { attribute: false },
+    chipColor: { attribute: false },
+    reorderable: { type: Boolean },
+    backspace: {},
+    checkboxes: { type: Boolean },
+    selectAll: { type: Boolean, attribute: 'select-all' },
+    closeOnSelect: { attribute: 'close-on-select' },
+    commitOnTab: { type: Boolean, attribute: 'commit-on-tab' },
+    noWrap: { type: Boolean, attribute: 'no-wrap' },
+    selectOnly: { type: Boolean, attribute: 'select-only' },
+    inlineComplete: { type: Boolean, attribute: 'inline-complete' },
+    showLabel: { type: Boolean, attribute: 'show-label' },
+    helperText: { attribute: 'helper-text' },
+    errorMessage: { attribute: 'error-message' },
+    validateOn: { attribute: 'validate-on' },
+    validator: { attribute: false },
+    messages: { attribute: false },
+    serializeMode: { attribute: 'serialize-mode' },
+    strict: { type: Boolean },
+    loading: { type: Boolean, reflect: true },
+    popupOpen: { attribute: false },
+    placement: {},
+    align: {},
+    offset: { type: Number },
+    noFlip: { type: Boolean, attribute: 'no-flip' },
+    noShift: { type: Boolean, attribute: 'no-shift' },
+    boundary: { attribute: false },
+    closeWhenHidden: { type: Boolean, attribute: 'close-when-hidden' },
+    popupWidth: { attribute: 'popup-width' },
+    popupMaxHeight: { type: Number, attribute: 'popup-max-height' },
+    strategy: { reflect: true },
+    animated: { type: Boolean, reflect: true },
+    mobileMode: { attribute: 'mobile-mode' },
+    mobileBreakpoint: { type: Number, attribute: 'mobile-breakpoint' },
+    itemTemplate: { attribute: false },
+    groupTemplate: { attribute: false },
+    headerTemplate: { attribute: false },
+    footerTemplate: { attribute: false },
+    emptyTemplate: { attribute: false },
+    valueTemplate: { attribute: false },
+    columns: { attribute: false },
+    iconField: { attribute: 'icon-field' },
+    avatarField: { attribute: 'avatar-field' },
+    badgeField: { attribute: 'badge-field' },
+    separatorField: { attribute: 'separator-field' },
+    readonlyField: { attribute: 'readonly-field' },
+    stickyGroups: { type: Boolean, attribute: 'sticky-groups', reflect: true },
+    collapsibleGroups: { type: Boolean, attribute: 'collapsible-groups' },
+    selectableGroups: { type: Boolean, attribute: 'selectable-groups' },
+    sourceOptions: { attribute: false },
+    sourceParams: { attribute: false },
+    prepareRequest: { attribute: false },
+    infiniteScroll: { type: Boolean, attribute: 'infinite-scroll' },
+    loadMoreText: { attribute: 'load-more-text' },
+    resolveLabels: { attribute: false },
+    keyBindings: { attribute: false },
+    expanded: { state: true },
+    focused: { state: true },
+    validatorMessage: { state: true },
+    pending: { state: true },
+    showErrors: { state: true },
   };
 
   static override styles: CSSResultGroup = [
     WarAutocomplete.styles,
-    css`
-      [part='toggle'] {
-        min-block-size: var(--war-control-block-size);
-        min-inline-size: var(--war-control-block-size);
-        border: var(--war-border-width) solid var(--war-color-border);
-        border-radius: var(--war-radius-md);
-        background: var(--war-color-surface);
-        color: inherit;
-        font: inherit;
-        cursor: pointer;
-      }
-      [part='toggle']:disabled {
-        background: var(--war-color-disabled);
-        color: var(--war-color-on-disabled);
-        cursor: default;
-      }
-      [part='listbox'] {
-        inset-block-start: 100%;
-        inset-inline: 0;
-      }
-    `,
+    comboBoxStyles,
   ];
 
   declare defaultValue: string;
@@ -90,8 +296,131 @@ export class WarComboBox extends WarAutocomplete {
   declare maxResults: number;
   declare openOnFocus: boolean;
   declare toggleLabel: string;
+  declare multiple: boolean;
+  /** Selected values of a multiple selection. */
+  declare values: readonly unknown[] | undefined;
+  declare defaultValues: readonly unknown[] | undefined;
+  declare textAccessor: ((item: unknown) => unknown) | undefined;
+  declare valueAccessor: ((item: unknown) => unknown) | undefined;
+  declare disabledAccessor: ((item: unknown) => boolean) | undefined;
+  declare descriptionAccessor: ((item: unknown) => unknown) | undefined;
+  declare compareWith: ((a: unknown, b: unknown) => boolean) | undefined;
+  /** Controlled input text; `undefined` leaves the field in charge. */
+  declare inputText: string | undefined;
+  declare blurBehavior: 'revert' | 'keep' | 'commit' | 'clear';
+  declare escapeBehavior: 'close-only' | 'revert' | 'clear';
+  declare creatable: boolean;
+  declare createLabel: string;
+  declare createValue: ((text: string) => unknown) | undefined;
+  /** Return a message to refuse a new value. */
+  declare validateTag:
+    ((text: string) => string | null | undefined) | undefined;
+  declare delimiters: string;
+  declare maxSelected: number;
+  declare minSelected: number;
+  declare lockedValues: readonly unknown[] | undefined;
+  declare chipLayout: 'wrap' | 'single-line' | 'summary';
+  declare maxChips: number;
+  declare collapseOnBlur: boolean;
+  declare summaryText: string;
+  declare chipTemplate:
+    ((value: unknown, label: string) => unknown) | undefined;
+  /** `primary`, `success`, `warning` or `danger`. */
+  declare chipColor: ((value: unknown) => string | undefined) | undefined;
+  declare reorderable: boolean;
+  declare backspace: 'remove' | 'highlight' | 'none';
+  declare checkboxes: boolean;
+  declare selectAll: boolean;
+  declare closeOnSelect: string | undefined;
+  declare commitOnTab: boolean;
+  declare noWrap: boolean;
+  declare selectOnly: boolean;
+  declare inlineComplete: boolean;
+  declare showLabel: boolean;
+  declare helperText: string;
+  declare errorMessage: string;
+  declare validateOn: 'change' | 'blur' | 'submit';
+  declare validator:
+    ((value: unknown) => string | null | Promise<string | null>) | undefined;
+  declare messages: Partial<WarComboBoxMessages> | undefined;
+  declare serializeMode: 'multiple' | 'delimited' | 'json';
+  declare strict: boolean;
+  declare loading: boolean;
+  /** Controlled open state; `undefined` leaves the field in charge. */
+  declare popupOpen: boolean | undefined;
+  declare placement: 'bottom' | 'top';
+  declare align: 'start' | 'end';
+  declare offset: number;
+  declare noFlip: boolean;
+  declare noShift: boolean;
+  /** Element the list must stay inside; the viewport by default. */
+  declare boundary: Element | undefined;
+  declare closeWhenHidden: boolean;
+  /** `anchor`, `auto` or any CSS width. */
+  declare popupWidth: string;
+  declare popupMaxHeight: number;
+  /** `inline`, `fixed` or `top-layer`. */
+  declare strategy: 'inline' | 'fixed' | 'top-layer';
+  declare animated: boolean;
+  declare mobileMode: 'popup' | 'fullscreen' | 'sheet';
+  declare mobileBreakpoint: number;
+  declare itemTemplate:
+    ((item: unknown, row: WarComboBoxRow) => unknown) | undefined;
+  declare groupTemplate:
+    ((group: string, count: number) => unknown) | undefined;
+  declare headerTemplate: ((count: number) => unknown) | undefined;
+  declare footerTemplate: ((count: number) => unknown) | undefined;
+  declare emptyTemplate: ((query: string) => unknown) | undefined;
+  declare valueTemplate: ((item: unknown) => unknown) | undefined;
+  declare columns: readonly WarComboBoxColumn[] | undefined;
+  declare iconField: string | undefined;
+  declare avatarField: string | undefined;
+  declare badgeField: string | undefined;
+  declare separatorField: string | undefined;
+  declare readonlyField: string | undefined;
+  declare stickyGroups: boolean;
+  declare collapsibleGroups: boolean;
+  declare selectableGroups: boolean;
+  declare sourceOptions: WarComboBoxSourceOptions | undefined;
+  /** Extra request parameters; changing them fetches again. */
+  declare sourceParams: unknown;
+  /** Rewrites each request before the data source sees it. */
+  declare prepareRequest: ((context: { query: string }) => object) | undefined;
+  declare infiniteScroll: boolean;
+  declare loadMoreText: string;
+  /** Loads the items behind values that are not in `options`. */
+  declare resolveLabels:
+    ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
+  /** Extra shortcuts, such as `ctrl+k`: an action name or a function. */
+  declare keyBindings:
+    Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined;
+  declare private expanded: boolean;
+  declare private focused: boolean;
+  declare private validatorMessage: string;
+  declare private pending: boolean;
+  declare private showErrors: boolean;
 
   private reportedQuery: string | undefined;
+  private multi: MultiValueModel<unknown> | undefined;
+  private baseline: string | undefined;
+  private reportedState = '';
+  private touchedFlag = false;
+  private validation = 0;
+  private validated: string | undefined;
+  private typeahead = '';
+  private typeaheadAt = 0;
+  private completion: string | undefined;
+  private dragged = -1;
+  private readonly collapsed = new Set<string>();
+  private readonly resolved = new Map<unknown, unknown>();
+  private readonly asked = new Set<unknown>();
+  private cleanupPopup: (() => void) | undefined;
+  private matchCount = 0;
+  private lastQuery: string | undefined;
+  private spoken = '';
+  private spokenTimer: ReturnType<typeof setTimeout> | undefined;
+  private syncingValues = false;
+  private silent = false;
 
   constructor() {
     super();
@@ -102,7 +431,113 @@ export class WarComboBox extends WarAutocomplete {
     this.maxResults = 0;
     this.openOnFocus = false;
     this.toggleLabel = 'Show options';
+    this.multiple = false;
+    this.values = undefined;
+    this.defaultValues = undefined;
+    this.textAccessor = undefined;
+    this.valueAccessor = undefined;
+    this.disabledAccessor = undefined;
+    this.descriptionAccessor = undefined;
+    this.compareWith = undefined;
+    this.inputText = undefined;
+    this.blurBehavior = 'revert';
+    this.escapeBehavior = 'revert';
+    this.creatable = false;
+    this.createLabel = 'Create "{text}"';
+    this.createValue = undefined;
+    this.validateTag = undefined;
+    this.delimiters = '';
+    this.maxSelected = 0;
+    this.minSelected = 0;
+    this.lockedValues = undefined;
+    this.chipLayout = 'wrap';
+    this.maxChips = 0;
+    this.collapseOnBlur = false;
+    this.summaryText = '{count} selected';
+    this.chipTemplate = undefined;
+    this.chipColor = undefined;
+    this.reorderable = false;
+    this.backspace = 'remove';
+    this.checkboxes = false;
+    this.selectAll = false;
+    this.closeOnSelect = undefined;
+    this.commitOnTab = false;
+    this.noWrap = false;
+    this.selectOnly = false;
+    this.inlineComplete = false;
+    this.showLabel = false;
+    this.helperText = '';
+    this.errorMessage = '';
+    this.validateOn = 'blur';
+    this.validator = undefined;
+    this.messages = undefined;
+    this.serializeMode = 'multiple';
+    this.strict = false;
+    this.loading = false;
+    this.expanded = false;
+    this.focused = false;
+    this.validatorMessage = '';
+    this.pending = false;
+    this.showErrors = false;
+    this.popupOpen = undefined;
+    this.placement = 'bottom';
+    this.align = 'start';
+    this.offset = 4;
+    this.noFlip = false;
+    this.noShift = false;
+    this.boundary = undefined;
+    this.closeWhenHidden = false;
+    this.popupWidth = 'anchor';
+    this.popupMaxHeight = 0;
+    this.strategy = 'inline';
+    this.animated = false;
+    this.mobileMode = 'popup';
+    this.mobileBreakpoint = 600;
+    this.itemTemplate = undefined;
+    this.groupTemplate = undefined;
+    this.headerTemplate = undefined;
+    this.footerTemplate = undefined;
+    this.emptyTemplate = undefined;
+    this.valueTemplate = undefined;
+    this.columns = undefined;
+    this.iconField = undefined;
+    this.avatarField = undefined;
+    this.badgeField = undefined;
+    this.separatorField = undefined;
+    this.readonlyField = undefined;
+    this.stickyGroups = false;
+    this.collapsibleGroups = false;
+    this.selectableGroups = false;
+    this.sourceOptions = undefined;
+    this.sourceParams = undefined;
+    this.prepareRequest = undefined;
+    this.infiniteScroll = false;
+    this.loadMoreText = 'Load more';
+    this.resolveLabels = undefined;
+    this.keyBindings = undefined;
+    this.addEventListener('focusin', () => this.source?.focus());
+    const baseKeydown = this.onKeydown;
+    this.onKeydown = (event) => {
+      if (!this.handleKey(event)) baseKeydown(event);
+    };
+    const baseFocusout = this.onFocusout;
+    this.onFocusout = (event) => {
+      if (this.renderRoot.contains(event.relatedTarget as Node | null)) return;
+      this.focused = false;
+      this.expanded = false;
+      this.touchedFlag = true;
+      if (this.multiple && this.blurBehavior === 'commit' && this.creatable)
+        this.createFrom(this.model.inputValue);
+      baseFocusout(event);
+      if (this.validateOn === 'blur') this.showErrors = true;
+      this.requestUpdate();
+    };
+    this.addEventListener('invalid', () => {
+      this.showErrors = true;
+    });
+    this.addEventListener('paste', (event) => this.handlePaste(event));
     this.addEventListener('focusin', () => {
+      this.focused = true;
       if (this.openOnFocus) this.setOpen(true);
     });
     this.addEventListener('keydown', (event) => {
@@ -110,13 +545,87 @@ export class WarComboBox extends WarAutocomplete {
     });
   }
 
-  /** `true` when the value satisfies `required`. */
+  /** `true` when no validation rule fails. */
   checkValidity(): boolean {
-    return !(this.required && !this.disabled && this.selectedValue == null);
+    const valid = this.validationMessage === '';
+    if (!valid) this.dispatchEvent(new Event('invalid', { cancelable: true }));
+    return valid;
+  }
+
+  /** The message of the first failing rule, or an empty string. */
+  get validationMessage(): string {
+    if (this.disabled || this.readonly) return '';
+    const text = { ...MESSAGES, ...this.messages };
+    const count = this.multiple
+      ? this.selectedValues.length
+      : this.selectedValue == null
+        ? 0
+        : 1;
+    if (this.errorMessage) return this.errorMessage;
+    if (this.required && count === 0) return text.required;
+    if (this.multiple && this.minSelected > count && (count || this.required))
+      return text.min.replace('{count}', String(this.minSelected));
+    if (this.multiple && this.maxSelected > 0 && count > this.maxSelected)
+      return text.max.replace('{count}', String(this.maxSelected));
+    if (this.strict && this.strayText) return text.strict;
+    return this.validatorMessage;
+  }
+
+  /** Values of a multiple selection. */
+  get selectedValues(): readonly unknown[] {
+    return this.multi?.values ?? [];
+  }
+
+  /** `true` once the value differs from the initial one. */
+  get dirty(): boolean {
+    return this.baseline !== undefined && this.snapshot() !== this.baseline;
+  }
+
+  /** `true` once focus has left the field. */
+  get touched(): boolean {
+    return this.touchedFlag;
+  }
+
+  get pristine(): boolean {
+    return !this.dirty;
+  }
+
+  /** Makes the current value the new initial one and hides errors. */
+  markAsPristine(): void {
+    this.baseline = this.snapshot();
+    this.touchedFlag = false;
+    this.showErrors = false;
+    this.requestUpdate();
+  }
+
+  override clear(): void {
+    if (!this.multiple) {
+      super.clear();
+      return;
+    }
+    this.multi?.clear();
+    this.resetText();
+  }
+
+  /** Adds a value to a multiple selection. */
+  addValue(value: unknown): boolean {
+    return this.multi?.select(value, 'api') ?? false;
+  }
+
+  /** Removes a value from a multiple selection. */
+  removeValue(value: unknown): boolean {
+    return this.multi?.deselect(value, 'api') ?? false;
   }
 
   override formResetCallback(): void {
     super.formResetCallback();
+    this.touchedFlag = false;
+    this.showErrors = false;
+    if (this.multiple) {
+      this.multi?.reset();
+      this.resetText();
+      return;
+    }
     this.value = this.defaultValue;
     const option = this.optionModel.options.find(
       (o) => String(o.value) === this.defaultValue,
@@ -127,29 +636,494 @@ export class WarComboBox extends WarAutocomplete {
     );
   }
 
+  override formStateRestoreCallback(
+    state: string | File | FormData | null,
+  ): void {
+    if (this.multiple && typeof state === 'string')
+      this.multi?.setValue(JSON.parse(state) as unknown[]);
+    else super.formStateRestoreCallback(state);
+  }
+
+  protected override optionConfig(): OptionModelConfig<unknown> {
+    return {
+      ...super.optionConfig(),
+      ...(this.textAccessor ? { textAccessor: this.textAccessor } : {}),
+      ...(this.valueAccessor ? { valueAccessor: this.valueAccessor } : {}),
+      ...(this.disabledAccessor
+        ? { disabledAccessor: this.disabledAccessor }
+        : {}),
+      ...(this.descriptionAccessor
+        ? { descriptionAccessor: this.descriptionAccessor }
+        : {}),
+      ...(this.compareWith ? { compareWith: this.compareWith } : {}),
+    };
+  }
+
+  // Also called by the base constructor, before the fields here exist.
+  protected override modelProps(): ValueModelProps<unknown> {
+    return {
+      ...super.modelProps(),
+      blurBehavior: this.blurBehavior ?? 'revert',
+      escapeBehavior: this.escapeBehavior ?? 'revert',
+      ...(this.compareWith ? { compareWith: this.compareWith } : {}),
+      ...(this.inputText === undefined ? {} : { inputValue: this.inputText }),
+      ...(this.creatable ? { allowCustomValue: !this.multiple } : {}),
+      ...(this.createValue ? { createCustomValue: this.createValue } : {}),
+    };
+  }
+
+  protected override handleValueChange(
+    value: unknown,
+    detail: ValueChangeDetail<unknown>,
+  ): void {
+    super.handleValueChange(value, detail);
+    this.say(
+      value == null ? 'Selection cleared' : `${this.labelOf(value)} selected`,
+    );
+  }
+
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (!this.hasUpdated && this.value === '' && this.defaultValue !== '') {
       this.value = this.defaultValue;
       (changed as Map<string, unknown>).set('value', '');
     }
     this.match = STRATEGY[this.filterMode] ?? 'substring';
+    if (this.popupOpen !== undefined && changed.has('popupOpen'))
+      super.setOpen(this.popupOpen);
+    if (
+      changed.has('sourceOptions') ||
+      changed.has('sourceParams') ||
+      changed.has('prepareRequest')
+    ) {
+      const refetch = this.hasUpdated && changed.has('sourceParams');
+      if (this.dataSource) {
+        (changed as Map<string, unknown>).set('dataSource', undefined);
+        if (refetch) void this.updateComplete.then(() => this.source?.focus());
+      }
+    }
+    this.syncMulti(changed);
+    const rebuilt = [
+      'textAccessor',
+      'valueAccessor',
+      'disabledAccessor',
+      'descriptionAccessor',
+      'compareWith',
+    ].some((key) => changed.has(key as keyof WarComboBox));
+    if (rebuilt) (changed as Map<string, unknown>).set('options', []);
     super.willUpdate(changed);
+    this.baseline ??= this.snapshot();
+    if (this.spoken) this.announcement = this.spoken;
   }
 
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
     const query = this.typed ? this.inputValue : undefined;
     if (query !== undefined && query !== this.reportedQuery)
-      this.emit('filter-change', { query, count: this.results.length });
+      this.emit('filter-change', { query, count: this.matchCount });
     this.reportedQuery = query;
+    this.runValidator();
+    this.resolveMissing();
+    this.watchPopup();
+    const state = { dirty: this.dirty, touched: this.touched };
+    const key = `${state.dirty}:${state.touched}`;
+    if (this.reportedState && key !== this.reportedState)
+      this.emit('state-change', state);
+    this.reportedState = key;
+    this.toggleAttribute('data-invalid', this.inputInvalid);
+    this.toggleAttribute('data-dirty', state.dirty);
+    this.toggleAttribute('data-touched', state.touched);
+    this.syncForm();
+    if (this.completion !== undefined && this.input) {
+      const typed = this.inputValue.length;
+      this.input.value = this.completion;
+      this.input.setSelectionRange(typed, this.completion.length);
+      this.completion = undefined;
+    }
+  }
+
+  protected override computeResults(): readonly OptionItem<unknown>[] {
+    const found = super.computeResults();
+    this.matchCount = found.length;
+    const extra: OptionItem<unknown>[] = [];
+    const text = this.typed ? this.inputValue.trim() : '';
+    if (
+      this.creatable &&
+      text &&
+      !this.optionModel.options.some(
+        (o) => o.label.toLowerCase() === text.toLowerCase(),
+      )
+    )
+      extra.push(action(CREATE, this.createLabel.replace('{text}', text)));
+    if (this.source?.hasMore && !this.infiniteScroll)
+      extra.push(action(MORE, this.loadMoreText));
+    if (this.multiple && this.selectAll && !this.groupBy && found.length)
+      return [
+        action(
+          ALL,
+          found.every((o) => o.disabled || this.isSelected(o))
+            ? 'Deselect all'
+            : 'Select all',
+        ),
+        ...found,
+        ...extra,
+      ];
+    return extra.length ? [...found, ...extra] : found;
+  }
+
+  protected override setOpen(open: boolean): void {
+    if (open === this.open) return;
+    if (
+      !this.emit(
+        open ? 'before-open' : 'before-close',
+        {},
+        { cancelable: true },
+      )
+    )
+      return;
+    if (this.popupOpen !== undefined && open !== this.popupOpen) {
+      this.emit('open-request', { open });
+      return;
+    }
+    super.setOpen(open);
+  }
+
+  /** Scrolls the list so the option with this value is visible and active. */
+  scrollToItem(value: unknown): boolean {
+    const at = this.results.findIndex((o) => o.value === value);
+    if (at < 0) return false;
+    this.setOpen(true);
+    this.tracker.setActiveIndex(at);
+    this.requestUpdate();
+    void this.updateComplete.then(() => this.showActive());
+    return true;
+  }
+
+  /** Fetches the current query again, or recomputes a local list. */
+  refresh(): void {
+    this.source?.refresh();
+    this.requestUpdate();
+  }
+
+  protected override sourceOptionsOverride(): Partial<
+    AsyncSourceOptions<unknown>
+  > {
+    const load = this.dataSource;
+    const prepare = this.prepareRequest;
+    return {
+      ...this.sourceOptions,
+      ...(this.sourceParams === undefined ? {} : { params: this.sourceParams }),
+      ...(prepare && load
+        ? {
+            dataSource: (context) => load({ ...context, ...prepare(context) }),
+          }
+        : {}),
+    };
+  }
+
+  private showActive(): void {
+    this.revealActive();
+    this.renderRoot
+      .querySelector('[part~=option-active]')
+      ?.scrollIntoView?.({ block: 'nearest' });
+  }
+
+  protected override move(direction: 1 | -1): void {
+    super.move(direction);
+    void this.updateComplete.then(() => this.showActive());
+  }
+
+  private onListScroll(list: HTMLElement): void {
+    if (
+      this.infiniteScroll &&
+      list.getAttribute?.('part') === 'listbox' &&
+      list.scrollTop + list.clientHeight >= list.scrollHeight - 40 &&
+      this.source?.hasMore &&
+      !this.source.loadingMoreItems
+    )
+      this.source.loadMore();
+  }
+
+  private resolveMissing(): void {
+    if (!this.resolveLabels) return;
+    const values = this.multiple
+      ? this.selectedValues
+      : this.selectedValue == null
+        ? []
+        : [this.selectedValue];
+    const missing = values.filter(
+      (v) => !this.optionModel.find(v) && !this.asked.has(v),
+    );
+    if (!missing.length) return;
+    for (const value of missing) this.asked.add(value);
+    void this.resolveLabels(missing).then((items) => {
+      items.forEach((item, i) =>
+        this.resolved.set(missing[i], field(item, this.textField) ?? item),
+      );
+      if (!this.multiple && this.resolved.has(this.selectedValue))
+        this.model.setInputValue(
+          String(this.resolved.get(this.selectedValue)),
+          { emitEvent: false },
+        );
+      this.requestUpdate();
+    });
+  }
+
+  private positionPopup(): void {
+    const list = this.renderRoot.querySelector<HTMLElement>('[part=listbox]');
+    const base = this.renderRoot.querySelector<HTMLElement>('[part=base]');
+    const view = this.ownerDocument.defaultView;
+    if (!list || !base || !view || !this.open) return;
+    const small =
+      this.mobileMode !== 'popup' && view.innerWidth < this.mobileBreakpoint;
+    const popover = list as HTMLElement & {
+      showPopover?: () => void;
+    };
+    if (this.strategy === 'top-layer' && popover.showPopover) {
+      list.setAttribute('popover', 'manual');
+      if (!list.matches(':popover-open')) popover.showPopover();
+    }
+    const style = list.style;
+    this.toggleAttribute('data-mobile', small);
+    if (small) {
+      Object.assign(style, {
+        position: 'fixed',
+        left: '0',
+        right: '0',
+        bottom: '0',
+        top: this.mobileMode === 'fullscreen' ? '0' : 'auto',
+        width: 'auto',
+        maxHeight:
+          this.mobileMode === 'fullscreen'
+            ? 'none'
+            : `${Math.round((view.visualViewport?.height ?? view.innerHeight) * 0.6)}px`,
+        margin: '0',
+      });
+      return;
+    }
+    style.width =
+      this.popupWidth === 'anchor'
+        ? `${base.offsetWidth}px`
+        : this.popupWidth === 'auto'
+          ? 'max-content'
+          : this.popupWidth;
+    style.maxHeight = this.popupMaxHeight ? `${this.popupMaxHeight}px` : '';
+    const anchor = base.getBoundingClientRect();
+    const bounds = this.boundary?.getBoundingClientRect() ?? {
+      top: 0,
+      left: 0,
+      width: view.innerWidth,
+      height: view.visualViewport?.height ?? view.innerHeight,
+    };
+    if (
+      this.closeWhenHidden &&
+      (anchor.bottom < bounds.top || anchor.top > bounds.top + bounds.height)
+    ) {
+      this.setOpen(false);
+      return;
+    }
+    const natural = list.offsetHeight;
+    const spot = placePopup(
+      anchor,
+      { width: list.offsetWidth, height: natural },
+      bounds,
+      {
+        side: this.placement,
+        align: this.align,
+        offset: this.offset,
+        flip: !this.noFlip,
+        shift: !this.noShift,
+        rtl: this.direction === 'rtl',
+      },
+    );
+    const host = this.getBoundingClientRect();
+    const fixed = this.strategy !== 'inline';
+    if (natural > spot.maxHeight && spot.maxHeight > 80)
+      style.maxHeight = `${spot.maxHeight}px`;
+    list.dataset.side = spot.side;
+    Object.assign(style, {
+      position: fixed ? 'fixed' : 'absolute',
+      margin: '0',
+      right: 'auto',
+      bottom: 'auto',
+      left: `${spot.left - (fixed ? 0 : host.left)}px`,
+      top: `${spot.top - (fixed ? 0 : host.top)}px`,
+    });
+  }
+
+  private watchPopup(): void {
+    const view = this.ownerDocument.defaultView;
+    if (!this.open || !view) {
+      this.cleanupPopup?.();
+      return;
+    }
+    this.positionPopup();
+    if (this.cleanupPopup) return;
+    const again = () => this.positionPopup();
+    view.addEventListener('scroll', again, true);
+    view.addEventListener('resize', again);
+    view.visualViewport?.addEventListener('resize', again);
+    const watcher =
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver(again)
+        : undefined;
+    watcher?.observe(this);
+    const stop = () => {
+      view.removeEventListener('scroll', again, true);
+      view.removeEventListener('resize', again);
+      view.visualViewport?.removeEventListener('resize', again);
+      watcher?.disconnect();
+      this.disposables.delete(stop);
+      this.cleanupPopup = undefined;
+    };
+    this.cleanupPopup = stop;
+    this.disposables.add(stop);
+  }
+
+  protected override optionParts(option: OptionItem<unknown>): string {
+    let parts = '';
+    if (option.id === CREATE || option.id === ALL || option.id === MORE)
+      parts += ' option-action';
+    if (field(option.item, this.separatorField)) parts += ' option-separated';
+    if (field(option.item, this.readonlyField)) parts += ' option-readonly';
+    return parts;
+  }
+
+  protected override renderListStart(): unknown {
+    const count = this.matchCount;
+    return html`<slot name="header"></slot>${
+        this.headerTemplate
+          ? html`<div part="list-header" role="presentation">
+              ${this.headerTemplate(count)}
+            </div>`
+          : nothing
+      }${
+        this.columns
+          ? html`<div part="columns" role="presentation">
+              ${this.columns.map(
+                (c) =>
+                  html`<span style="flex:${c.width ? `0 0 ${c.width}` : '1'}"
+                    >${c.header}</span
+                  >`,
+              )}
+            </div>`
+          : nothing
+      }`;
+  }
+
+  protected override renderListEnd(): unknown {
+    return html`${
+        this.footerTemplate
+          ? html`<div part="list-footer" role="presentation">
+              ${this.footerTemplate(this.matchCount)}
+            </div>`
+          : nothing
+      }<slot name="footer"></slot>`;
+  }
+
+  protected override renderEmpty(): unknown {
+    return (
+      this.emptyTemplate?.(this.inputValue) ??
+      html`<slot name="empty">${this.noResultsText}</slot>`
+    );
+  }
+
+  protected override renderGroupHeader(header: GroupHeaderRow): unknown {
+    const label = String(header.label);
+    const members = this.groupMembers(label);
+    const content = this.groupTemplate?.(label, members.length) ?? header.label;
+    if (!this.collapsibleGroups && !this.selectableGroups) return content;
+    const closed = this.collapsed.has(label);
+    return html`${
+      this.collapsibleGroups
+        ? html`<button
+            part="group-toggle"
+            type="button"
+            tabindex="-1"
+            aria-expanded=${String(!closed)}
+            @mousedown=${(e: Event) => e.preventDefault()}
+            @click=${() => {
+              if (closed) this.collapsed.delete(label);
+              else this.collapsed.add(label);
+              this.requestUpdate();
+            }}
+          >
+            ${closed ? '▸' : '▾'}
+          </button>`
+        : nothing
+    }<span>${content}</span>${
+      this.selectableGroups && this.multiple
+        ? html`<button
+            part="group-select"
+            type="button"
+            tabindex="-1"
+            @mousedown=${(e: Event) => e.preventDefault()}
+            @click=${() => {
+              const values = members
+                .filter((o) => !o.disabled)
+                .map((o) => this.optionModel.committedOf(o));
+              if (values.every((v) => this.multi?.has(v)))
+                this.multi?.setValue(
+                  this.selectedValues.filter((v) => !values.includes(v)),
+                );
+              else this.multi?.selectMany(values);
+            }}
+          >
+            Toggle group
+          </button>`
+        : nothing
+    }`;
+  }
+
+  private groupMembers(group: string): OptionItem<unknown>[] {
+    const by = this.groupBy;
+    return this.optionModel.options.filter(
+      (o) =>
+        text(
+          (typeof by === 'function' ? by(o.item) : field(o.item, by)) ??
+            'Other',
+        ) === group,
+    );
+  }
+
+  protected override renderGroups(
+    results: readonly OptionItem<unknown>[],
+    active: OptionItem<unknown> | undefined,
+  ) {
+    const groups = super.renderGroups(results, active);
+    if (!this.collapsed.size) return groups;
+    void this.updateComplete.then(() => {
+      for (const group of this.renderRoot.querySelectorAll('[part=group]')) {
+        const closed = !!group.querySelector(
+          '[part=group-toggle][aria-expanded=false]',
+        );
+        for (const row of group.querySelectorAll<HTMLElement>('[role=option]'))
+          row.hidden = closed;
+      }
+    });
+    return groups;
   }
 
   protected override filterOptions(
     query: string,
   ): readonly OptionItem<unknown>[] {
+    if (query && !this.emit('filtering', { query }, { cancelable: true }))
+      return this.optionModel.options;
+    if (this.inlineComplete) this.complete(query);
     const found = this.matching(query);
     const max = Math.floor(this.maxResults);
     return max > 0 ? found.slice(0, max) : found;
+  }
+
+  private complete(query: string): void {
+    if (!query || query.length <= (this.lastQuery?.length ?? 0)) {
+      this.lastQuery = query;
+      return;
+    }
+    this.lastQuery = query;
+    const hit = this.optionModel.options.find((o) =>
+      o.label.toLowerCase().startsWith(query.toLowerCase()),
+    );
+    if (hit) this.completion = query + hit.label.slice(query.length);
   }
 
   private matching(query: string): readonly OptionItem<unknown>[] {
@@ -182,22 +1156,622 @@ export class WarComboBox extends WarAutocomplete {
     return this.options[this.optionModel.options.indexOf(option)];
   }
 
+  protected override isSelected(option: OptionItem<unknown>): boolean {
+    if (!this.multiple) return super.isSelected(option);
+    return this.multi?.has(this.optionModel.committedOf(option)) ?? false;
+  }
+
+  protected override get showClear(): boolean {
+    if (!this.multiple) return super.showClear;
+    return (
+      this.clearable &&
+      !this.disabled &&
+      !this.readonly &&
+      this.selectedValues.some((v) => !this.multi?.isLocked(v))
+    );
+  }
+
+  protected override get listMultiselectable(): boolean {
+    return this.multiple;
+  }
+
+  protected override get inputReadOnly(): boolean {
+    return this.readonly || this.selectOnly;
+  }
+
+  protected override get inputInvalid(): boolean {
+    return (
+      (this.showErrors ||
+        this.validateOn === 'change' ||
+        !!this.errorMessage) &&
+      this.validationMessage !== ''
+    );
+  }
+
+  protected override get inputDescription(): string {
+    return [this.helperText, this.inputInvalid ? this.validationMessage : '']
+      .filter(Boolean)
+      .join(' ');
+  }
+
+  protected override get ariaAutocomplete(): string {
+    if (this.selectOnly || this.filterMode === 'none') return 'none';
+    return this.inlineComplete ? 'both' : 'list';
+  }
+
+  protected override choose(option: OptionItem<unknown>): void {
+    if (option.id === MORE) {
+      this.source?.loadMore();
+      return;
+    }
+    if (field(option.item, this.readonlyField)) return;
+    if (
+      !ACTIONS.includes(option.id) &&
+      !this.emit(
+        'selecting',
+        { value: this.optionModel.committedOf(option) },
+        { cancelable: true },
+      )
+    )
+      return;
+    if (option.id === CREATE) {
+      this.createFrom(this.inputValue);
+    } else if (option.id === ALL) {
+      const rows = this.results.filter(
+        (o) => ![ALL, CREATE, MORE].includes(o.id) && !o.disabled,
+      );
+      const values = rows.map((o) => this.optionModel.committedOf(o));
+      if (rows.every((o) => this.isSelected(o)))
+        this.multi?.setValue(
+          this.selectedValues.filter(
+            (v) => this.multi?.isLocked(v) || !values.includes(v),
+          ),
+          { reason: 'clear' },
+        );
+      else this.multi?.selectMany(values, 'selectAll');
+    } else if (!this.multiple) {
+      super.choose(option);
+      if (this.closeOnSelect === 'false') this.setOpen(true);
+      return;
+    } else if (!option.disabled) {
+      this.multi?.toggle(this.optionModel.committedOf(option));
+      this.resetText();
+    }
+    if (
+      this.closeOnSelect === 'true' ||
+      (!this.multiple && option.id === CREATE)
+    )
+      this.setOpen(false);
+    this.input?.focus();
+    this.requestUpdate();
+  }
+
+  protected override syncForm(): void {
+    const internals = (this as unknown as { internals?: ElementInternals })
+      .internals;
+    if (!internals) return;
+    if (!this.multiple) super.syncForm();
+    else {
+      const entries =
+        this.disabled || !this.name
+          ? []
+          : (this.multi?.formEntries(this.name) ?? []);
+      if (!entries.length) internals.setFormValue(null);
+      else {
+        const data = new FormData();
+        for (const [key, value] of entries) data.append(key, value);
+        internals.setFormValue(data, JSON.stringify(this.selectedValues));
+      }
+    }
+    // The base constructor syncs before these fields exist.
+    if (this.validateOn === undefined) return;
+    const message = this.validationMessage;
+    if (message)
+      internals.setValidity(
+        { customError: true },
+        message,
+        this.input ?? undefined,
+      );
+    else internals.setValidity({});
+  }
+
+  protected override firstUpdated(): void {
+    this.renderRoot.addEventListener(
+      'scroll',
+      (event) => this.onListScroll(event.target as HTMLElement),
+      true,
+    );
+  }
+
+  protected override renderPrefix(): unknown {
+    return html`${
+        this.showLabel && this.label
+          ? html`<span part="label" @click=${() => this.focus()}
+              >${this.label}${
+                this.required
+                  ? html`<span part="required" aria-hidden="true"> *</span>`
+                  : nothing
+              }</span
+            >`
+          : nothing
+      }<slot name="prefix"></slot>${
+        this.valueTemplate && !this.multiple && this.selectedOption
+          ? html`<span part="value"
+              >${this.valueTemplate(this.selectedOption)}</span
+            >`
+          : nothing
+      }${this.multiple ? this.renderChips() : nothing}`;
+  }
+
   protected override renderSuffix(): unknown {
-    return html`<button
-      part="toggle"
-      type="button"
+    return html`${
+        this.loading || this.pending
+          ? html`<span part="busy" role="status"
+              >${this.pending ? { ...MESSAGES, ...this.messages }.checking : this.loadingText}</span
+            >`
+          : nothing
+      }<slot name="suffix"></slot
+      ><button
+        part="toggle"
+        type="button"
+        tabindex="-1"
+        aria-label=${this.toggleLabel}
+        aria-expanded=${String(this.open)}
+        ?disabled=${this.disabled || this.readonly}
+        @mousedown=${(e: Event) => e.preventDefault()}
+        @click=${() => {
+          this.setOpen(!this.open);
+          this.input?.focus();
+        }}
+      >
+        ▾
+      </button>`;
+  }
+
+  protected override renderAfter(): unknown {
+    return html`${
+      this.helperText
+        ? html`<span part="helper">${this.helperText}</span>`
+        : nothing
+    }${
+      this.inputInvalid
+        ? html`<span part="error" role="alert">${this.validationMessage}</span>`
+        : nothing
+    }`;
+  }
+
+  protected override renderOptionContent(option: OptionItem<unknown>): unknown {
+    const box =
+      this.multiple && this.checkboxes && option.id !== CREATE
+        ? html`<span part="checkbox" aria-hidden="true"
+            >${
+              (
+                option.id === ALL
+                  ? option.label === 'Deselect all'
+                  : this.isSelected(option)
+              )
+                ? '☑'
+                : '☐'
+            }</span
+          >`
+        : nothing;
+    const item = option.item;
+    if (ACTIONS.includes(option.id))
+      return html`${box}${super.renderOptionContent(option)}`;
+    if (this.itemTemplate)
+      return html`${box}${this.itemTemplate(item, {
+        label: option.label,
+        selected: this.isSelected(option),
+        active: this.tracker.active?.id === option.id,
+        query: this.typed ? this.inputValue : '',
+      })}`;
+    if (this.columns)
+      return html`<span part="row"
+        >${box}${this.columns.map(
+          (c) =>
+            html`<span style="flex:${c.width ? `0 0 ${c.width}` : '1'}"
+              >${text(field(item, c.field) ?? '')}</span
+            >`,
+        )}</span
+      >`;
+    const icon = field(item, this.iconField);
+    const avatar = field(item, this.avatarField);
+    const badge = field(item, this.badgeField);
+    return html`${box}${
+      icon
+        ? html`<span part="icon" aria-hidden="true">${text(icon)}</span>`
+        : nothing
+    }${
+      avatar
+        ? html`<span part="avatar" aria-hidden="true">${text(avatar)}</span>`
+        : nothing
+    }${super.renderOptionContent(option)}${
+      badge ? html`<span part="badge">${text(badge)}</span>` : nothing
+    }`;
+  }
+
+  /** Label of a selected value; unknown values show themselves. */
+  labelOf(value: unknown): string {
+    return (
+      this.optionModel?.find(value)?.label ??
+      String(this.resolved?.get(value) ?? value)
+    );
+  }
+
+  private renderChip(value: unknown, index: number): unknown {
+    const label = this.labelOf(value);
+    const locked =
+      this.disabled || this.readonly || !!this.multi?.isLocked(value);
+    return html`<span
+      part="chip"
+      role="listitem"
       tabindex="-1"
-      aria-label=${this.toggleLabel}
-      aria-expanded=${String(this.open)}
-      ?disabled=${this.disabled || this.readonly}
-      @mousedown=${(e: Event) => e.preventDefault()}
-      @click=${() => {
-        this.setOpen(!this.open);
-        this.input?.focus();
+      title=${label}
+      data-index=${index}
+      data-color=${this.chipColor?.(value) ?? nothing}
+      ?data-locked=${locked}
+      ?data-unresolved=${!this.optionModel.find(value)}
+      draggable=${this.reorderable && !locked ? 'true' : 'false'}
+      @keydown=${(e: KeyboardEvent) => this.chipKey(e, index)}
+      @dragstart=${(e: DragEvent) => {
+        this.dragged = index;
+        e.dataTransfer?.setData('text/plain', label);
+      }}
+      @dragover=${(e: Event) => this.reorderable && e.preventDefault()}
+      @drop=${(e: Event) => {
+        e.preventDefault();
+        if (this.reorderable && this.dragged >= 0)
+          this.multi?.reorder(this.dragged, index);
+        this.dragged = -1;
       }}
     >
-      ▾
-    </button>`;
+      <span part="chip-label"
+        >${this.chipTemplate?.(value, label) ?? label}</span
+      >
+      ${
+        locked
+          ? html`<span aria-label="locked">🔒</span>`
+          : html`<button
+              part="chip-remove"
+              type="button"
+              tabindex="-1"
+              aria-label="Remove ${label}"
+              @mousedown=${(e: Event) => e.preventDefault()}
+              @click=${() => {
+                this.multi?.deselect(value);
+                this.input?.focus();
+              }}
+            >
+              ×
+            </button>`
+      }
+    </span>`;
+  }
+
+  private renderChips(): unknown {
+    const values = this.selectedValues;
+    if (!values.length) return nothing;
+    const summary =
+      this.chipLayout === 'summary' || (this.collapseOnBlur && !this.focused);
+    if (summary)
+      return html`<span part="summary"
+        >${this.summaryText.replace('{count}', String(values.length))}</span
+      >`;
+    const max =
+      this.maxChips > 0
+        ? this.maxChips
+        : this.chipLayout === 'single-line'
+          ? 2
+          : values.length;
+    const hidden = values.length - max;
+    return html`<span part="chips" role="list" aria-label="Selected values"
+        >${values.slice(0, max).map((v, i) => this.renderChip(v, i))}</span
+      >${
+        hidden > 0
+          ? html`<button
+              part="more"
+              type="button"
+              aria-expanded=${String(this.expanded)}
+              @click=${() => (this.expanded = !this.expanded)}
+            >
+              +${hidden} more
+            </button>`
+          : nothing
+      }${
+        hidden > 0 && this.expanded
+          ? html`<span part="overflow" role="list"
+              >${values.slice(max).map((v, i) => this.renderChip(v, max + i))}</span
+            >`
+          : nothing
+      }`;
+  }
+
+  private chips(): HTMLElement[] {
+    return [...this.renderRoot.querySelectorAll<HTMLElement>('[part~=chip]')];
+  }
+
+  private chipKey(event: KeyboardEvent, index: number): void {
+    const forward = this.direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+    const back = this.direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+    const step = event.key === forward ? 1 : event.key === back ? -1 : 0;
+    let next: number | undefined;
+    if (step && event.altKey && this.reorderable) {
+      if (this.multi?.reorder(index, index + step)) next = index + step;
+    } else if (step) next = index + step;
+    else if (event.key === 'Delete' || event.key === 'Backspace') {
+      const value = this.selectedValues[index];
+      if (this.multi?.deselect(value, 'backspace'))
+        next = Math.max(0, index - (event.key === 'Backspace' ? 1 : 0));
+    } else if (event.key === 'Escape') next = Infinity;
+    else return;
+    event.preventDefault();
+    if (next === undefined) return;
+    void this.updateComplete.then(() => {
+      const chip = this.chips()[Math.max(0, next)];
+      if (chip) chip.focus();
+      else this.input?.focus();
+    });
+  }
+
+  /** Keys handled here; `false` leaves them to the base field. */
+  private handleKey(event: KeyboardEvent): boolean {
+    if (this.disabled || this.readonly || event.isComposing) return false;
+    const combo = [
+      event.ctrlKey || event.metaKey ? 'ctrl+' : '',
+      event.altKey ? 'alt+' : '',
+      event.shiftKey ? 'shift+' : '',
+      event.key.toLowerCase(),
+    ].join('');
+    const bound = this.keyBindings?.[combo];
+    if (bound) {
+      event.preventDefault();
+      if (typeof bound === 'function') bound();
+      else if (bound === 'clear') this.clear();
+      else this.setOpen(bound === 'open');
+      return true;
+    }
+    const input = this.input;
+    const empty = !input?.value;
+    const last = this.results.length - 1;
+    const key = event.key;
+    if (this.multiple && this.selectedValues.length) {
+      const atStart = (input?.selectionStart ?? 0) === 0;
+      const back = this.direction === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+      if (key === back && atStart) {
+        event.preventDefault();
+        this.chips().at(-1)?.focus();
+        return true;
+      }
+      if (key === 'Backspace' && empty && this.backspace !== 'none') {
+        event.preventDefault();
+        if (this.backspace === 'highlight') this.chips().at(-1)?.focus();
+        else {
+          const value = [...this.selectedValues]
+            .reverse()
+            .find((v) => !this.multi?.isLocked(v));
+          if (value !== undefined) this.multi?.deselect(value, 'backspace');
+        }
+        return true;
+      }
+    }
+    if (this.noWrap && this.open) {
+      const at = this.tracker.index;
+      if (
+        (key === 'ArrowDown' && at === last) ||
+        (key === 'ArrowUp' && at <= 0)
+      ) {
+        event.preventDefault();
+        return true;
+      }
+    }
+    if (this.open && (key === 'PageDown' || key === 'PageUp')) {
+      event.preventDefault();
+      const to = this.tracker.index + (key === 'PageDown' ? 10 : -10);
+      this.tracker.setActiveIndex(Math.min(last, Math.max(0, to)));
+      this.revealActive();
+      this.requestUpdate();
+      return true;
+    }
+    if (key === 'Tab' && this.commitOnTab && this.open && this.tracker.active)
+      this.choose(this.tracker.active);
+    if (
+      key === 'Enter' &&
+      this.multiple &&
+      this.creatable &&
+      !this.tracker.active &&
+      !empty
+    ) {
+      event.preventDefault();
+      this.createFrom(this.inputValue);
+      return true;
+    }
+    if (
+      this.multiple &&
+      this.creatable &&
+      this.delimiters.includes(key) &&
+      !empty
+    ) {
+      event.preventDefault();
+      this.createFrom(this.inputValue);
+      return true;
+    }
+    if (
+      this.selectOnly &&
+      key.length === 1 &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey
+    ) {
+      event.preventDefault();
+      this.jump(key);
+      return true;
+    }
+    return false;
+  }
+
+  private jump(key: string): void {
+    const now = Date.now();
+    this.typeahead =
+      (now - this.typeaheadAt > 700 ? '' : this.typeahead) + key.toLowerCase();
+    this.typeaheadAt = now;
+    const at = this.results.findIndex(
+      (o) => !o.disabled && o.label.toLowerCase().startsWith(this.typeahead),
+    );
+    if (at < 0) return;
+    this.setOpen(true);
+    this.tracker.setActiveIndex(at);
+    this.revealActive();
+    this.requestUpdate();
+  }
+
+  private createFrom(text: string): boolean {
+    const value = text.trim();
+    if (!value) return false;
+    const refused = this.validateTag?.(value);
+    if (refused) {
+      this.say(refused);
+      this.emit('reject', { text: value, message: refused });
+      return false;
+    }
+    const existing = this.optionModel.options.find(
+      (o) => o.label.toLowerCase() === value.toLowerCase(),
+    );
+    const next = existing
+      ? this.optionModel.committedOf(existing)
+      : (this.createValue?.(value) ?? value);
+    if (!this.multiple) {
+      this.model.select(next);
+      return true;
+    }
+    if (this.multi?.has(next)) {
+      this.say(`${value} is already selected`);
+      this.emit('reject', { text: value, message: 'duplicate' });
+      this.resetText();
+      return false;
+    }
+    const added = this.multi?.select(next, 'create') ?? false;
+    if (added) this.resetText();
+    return added;
+  }
+
+  private handlePaste(event: ClipboardEvent): void {
+    if (!this.multiple || !this.delimiters) return;
+    const text = event.clipboardData?.getData('text') ?? '';
+    const separators = [...this.delimiters, '\n', '\t'];
+    if (!separators.some((d) => text.includes(d))) return;
+    event.preventDefault();
+    for (const token of tokenize(text, { delimiters: separators }, true)
+      .tokens) {
+      const known = this.optionModel.options.find(
+        (o) => o.label.toLowerCase() === token.trim().toLowerCase(),
+      );
+      if (known) this.multi?.select(this.optionModel.committedOf(known));
+      else if (this.creatable) this.createFrom(token);
+      else this.emit('reject', { text: token, message: 'unknown' });
+    }
+    this.resetText();
+  }
+
+  private resetText(): void {
+    this.typed = false;
+    this.model.setInputValue('', { emitEvent: false });
+    if (this.input) this.input.value = '';
+    this.requestUpdate();
+  }
+
+  private get strayText(): boolean {
+    const text = this.inputValue.trim().toLowerCase();
+    return (
+      !!text &&
+      !this.optionModel.options.some((o) => o.label.toLowerCase() === text)
+    );
+  }
+
+  private snapshot(): string {
+    return JSON.stringify(
+      this.multiple ? this.selectedValues : (this.selectedValue ?? null),
+    );
+  }
+
+  private say(text: string): void {
+    this.spoken = text;
+    this.announcement = text;
+    this.requestUpdate();
+    clearTimeout(this.spokenTimer);
+    this.spokenTimer = setTimeout(() => (this.spoken = ''), 1000);
+  }
+
+  private syncMulti(changed: PropertyValues<this>): void {
+    if (!this.multiple) return;
+    this.multi ??= new MultiValueModel<unknown>({
+      defaultValue: this.values ?? this.defaultValues ?? [],
+      onChange: (change) => this.multiChanged(change),
+      onLimitReached: (detail) => {
+        const text = { ...MESSAGES, ...this.messages }.max;
+        this.say(text.replace('{count}', String(detail.limit)));
+        this.emit('limit', { kind: detail.kind, limit: detail.limit });
+      },
+      onWarn: (message) => console.warn(message),
+    });
+    this.multi.update({
+      ...(this.maxSelected > 0 ? { maxSelected: this.maxSelected } : {}),
+      ...(this.lockedValues ? { locked: this.lockedValues } : {}),
+      ...(this.compareWith ? { compareWith: this.compareWith } : {}),
+      reorderable: this.reorderable,
+      serializeMode: this.serializeMode,
+    });
+    if (changed.has('values') && this.values && !this.syncingValues) {
+      this.silent = true;
+      this.multi.setValue(this.values);
+      this.silent = false;
+    }
+  }
+
+  private multiChanged(change: MultiChange<unknown>): void {
+    const reason: MultiChangeReason = change.reason;
+    this.syncingValues = true;
+    this.values = [...change.value];
+    this.syncingValues = false;
+    if (this.silent) return;
+    if (reason !== 'api')
+      this.say(
+        change.added.length
+          ? `${change.added.map((v) => this.labelOf(v)).join(', ')} selected`
+          : change.removed.length
+            ? `${change.removed.map((v) => this.labelOf(v)).join(', ')} removed`
+            : 'Selection reordered',
+      );
+    for (const value of change.added)
+      if (reason === 'create') this.emit('created', { value });
+    for (const value of change.removed) this.emit('removed', { value });
+    this.emit('change', {
+      value: [...change.value],
+      added: [...change.added],
+      removed: [...change.removed],
+      reason,
+    });
+    this.syncForm();
+    this.requestUpdate();
+  }
+
+  private runValidator(): void {
+    if (!this.validator) return;
+    const key = this.snapshot();
+    if (key === this.validated) return;
+    this.validated = key;
+    const run = ++this.validation;
+    const result = this.validator(
+      this.multiple ? this.selectedValues : this.selectedValue,
+    );
+    const done = (message: string | null) => {
+      if (run !== this.validation) return;
+      this.pending = false;
+      this.validatorMessage = message ?? '';
+    };
+    if (result instanceof Promise) {
+      this.pending = true;
+      void result.then(done, () => done('Validation failed'));
+    } else done(result);
   }
 }
 
