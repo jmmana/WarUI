@@ -54,6 +54,9 @@ export {
   DIAGRAM_SERIALIZATION_VERSION,
   DiagramSerializationError,
   serializeDiagram,
+  validateDiagramDocument,
+  type DiagramValidationIssue,
+  type DiagramValidationOptions,
   type DiagramDocument,
   type DiagramDocumentV1,
 } from './serialization.js';
@@ -145,6 +148,11 @@ export {
   createErRelationship,
   type ErRelationshipOptions,
   createErTableNode,
+  createErDiagram,
+  type ErDiagramInput,
+  type ErEntity,
+  type ErEntityAttribute,
+  type ErEntityRelationship,
   erCardinalityOf,
   erColumnPorts,
   erColumnsOf,
@@ -165,3 +173,25 @@ export {
   stepDiagramMatch,
   type DiagramSearchOptions,
 } from './search.js';
+export {
+  DEFAULT_EDGE_FIELDS,
+  DEFAULT_NODE_FIELDS,
+  bindDiagramData,
+  readDiagramPath,
+  reconcileDiagramData,
+  type DiagramBindingInput,
+  type DiagramBindingResult,
+  type DiagramEdgeFields,
+  type DiagramNodeFields,
+  type DiagramReconcileMode,
+  type DiagramReconcileResult,
+} from './binding.js';
+export {
+  layoutDiagram,
+  type DiagramLayoutAlignment,
+  type DiagramLayoutOptions,
+  type DiagramLayoutOrientation,
+  type DiagramLayoutType,
+  type DiagramRankAssignment,
+  type DiagramViewportAfter,
+} from './layout.js';

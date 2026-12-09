@@ -1600,3 +1600,67 @@ test('ER tables, flowchart shapes and connectors share one canvas', async () => 
   );
   expect(element.connectors).toHaveLength(1);
 });
+
+test('DIAG-A14 setData binds records, keeps positions by key and emits events', async () => {
+  const element = await mount();
+  const bound: unknown[] = [];
+  const reconciled: unknown[] = [];
+  element.addEventListener('war-data-bound', (e) =>
+    bound.push((e as CustomEvent).detail),
+  );
+  element.addEventListener('war-data-reconciled', (e) =>
+    reconciled.push((e as CustomEvent).detail),
+  );
+  element.nodeFields = { key: 'empNo', text: 'name' };
+  element.setData(
+    [
+      { empNo: 1, name: 'Ana', x: 10, y: 20 },
+      { empNo: 2, name: 'Luis', x: 200, y: 20 },
+    ],
+    [{ from: 1, to: 2 }],
+  );
+  await element.updateComplete;
+  expect(element.nodes.map((n) => n.id)).toEqual(['1', '2']);
+  expect(element.connectors).toHaveLength(1);
+  expect(bound).toHaveLength(1);
+  element.setData(
+    [
+      { empNo: 1, name: 'Ana B', x: 999, y: 999 },
+      { empNo: 3, name: 'Eva', x: 5, y: 5 },
+    ],
+    [],
+  );
+  expect(element.nodes.find((n) => n.id === '1')).toMatchObject({ x: 10, y: 20 });
+  expect(reconciled[0]).toMatchObject({ added: ['3'], removed: ['2'], updated: ['1'] });
+  element.reconcile = 'replace';
+  element.setData([{ empNo: 1, name: 'Ana', x: 999, y: 999 }]);
+  expect(element.nodes[0]).toMatchObject({ x: 999 });
+});
+
+test('consumer flow: 30 related tables from JSON, hierarchical layout, save and reload keeps every position', async () => {
+  const { createErDiagram } = await import('@warlockcode/warui-core');
+  const entities = Array.from({ length: 30 }, (_, i) => ({
+    id: `t${i}`,
+    attributes: [{ name: 'id', key: 'pk' as const }, { name: 'parent_id', key: 'fk' as const }],
+  }));
+  const relationships = entities.slice(1).map((e, i) => ({
+    from: { entity: `t${Math.floor(i / 2)}`, attribute: 'id' },
+    to: { entity: e.id, attribute: 'parent_id' },
+  }));
+  const er = createErDiagram({ entities, relationships });
+  const first = await mount();
+  first.nodes = er.nodes;
+  first.connectors = er.connectors;
+  first.layout = { type: 'hierarchical', orientation: 'LR' };
+  first.runLayout();
+  const positions = first.nodes.map((n) => `${n.id}:${n.x},${n.y}`);
+  const json = first.saveToJSON({ pretty: true });
+  const second = await mount();
+  const result = second.loadFromJSON(json);
+  expect(result.ok).toBe(true);
+  expect(second.nodes.map((n) => `${n.id}:${n.x},${n.y}`)).toEqual(positions);
+  expect(second.connectors).toHaveLength(29);
+  second.loadFromJSON(second.saveToJSON());
+  expect(second.nodes.map((n) => `${n.id}:${n.x},${n.y}`)).toEqual(positions);
+  expect(new Set(positions).size).toBe(30);
+});

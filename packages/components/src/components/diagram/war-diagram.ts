@@ -13,7 +13,16 @@ import {
   deserializeDiagram,
   exportErSql,
   layoutErTables,
+  layoutDiagram,
+  type DiagramLayoutOptions,
+  bindDiagramData,
+  reconcileDiagramData,
   serializeDiagram,
+  validateDiagramDocument,
+  type DiagramValidationIssue,
+  type DiagramEdgeFields,
+  type DiagramNodeFields,
+  type DiagramReconcileMode,
   ER_CARDINALITIES,
   ER_SQL_TYPES,
   createErTableNode,
@@ -221,6 +230,12 @@ export class WarDiagram extends WarElement {
     findIds: { state: true },
     findIndex: { state: true },
     findAnnouncement: { state: true },
+    nodeFields: { attribute: false },
+    edgeFields: { attribute: false },
+    reconcile: {},
+    layout: { attribute: false },
+    showTypes: { converter: { fromAttribute: (v: string | null) => v !== 'false' && v !== 'off' }, attribute: 'show-types' },
+    preserveLayoutOnUpdate: { type: Boolean, attribute: 'preserve-layout' },
   };
 
   static override styles = [
@@ -894,6 +909,21 @@ export class WarDiagram extends WarElement {
     return validateDiagramPath(data);
   }
 
+  /** Property names that feed node fields when data is bound with `setData()`. */
+  declare nodeFields: DiagramNodeFields;
+  /** Property names that feed edge fields when data is bound with `setData()`. */
+  declare edgeFields: DiagramEdgeFields;
+  /** `byKey` keeps existing nodes in place on `setData()`; `replace` starts over. */
+  declare reconcile: DiagramReconcileMode;
+  /** With `byKey`, nodes that already exist keep their position. */
+  declare preserveLayoutOnUpdate: boolean;
+  /** Automatic layout settings; with `autoRun` the layout runs after `setData()`. */
+  declare layout: DiagramLayoutOptions;
+  /** Show column data types in ER tables. */
+  declare showTypes: boolean;
+  private boundWith: [DiagramNodeFields, DiagramEdgeFields] | undefined;
+  private boundNodes: readonly Record<string, unknown>[] | undefined;
+  private boundEdges: readonly Record<string, unknown>[] | undefined;
   private declaredNodes: readonly DiagramNodeInput[] | undefined;
   private declaredConnectors: readonly DiagramConnector[] | undefined;
   private readonly requestedShapeSets = new Set<DiagramLazyShapeSet>();
@@ -991,6 +1021,12 @@ export class WarDiagram extends WarElement {
     this.parallelSpacing = 24;
     this.decoratorScaleWithStroke = true;
     this.dashScaleWithStroke = true;
+    this.nodeFields = {};
+    this.edgeFields = {};
+    this.reconcile = 'byKey';
+    this.layout = {};
+    this.showTypes = true;
+    this.preserveLayoutOnUpdate = true;
   }
 
   override connectedCallback(): void {
@@ -1402,6 +1438,80 @@ export class WarDiagram extends WarElement {
   set connectors(value: readonly DiagramConnector[]) {
     this.declaredConnectors = value ?? [];
     this.rebuildModel();
+  }
+
+  /**
+   * Draws the diagram from plain records. `nodeFields` and `edgeFields` name the
+   * properties to read. Existing nodes are reconciled by key (see `reconcile`).
+   * Fires `war-data-bound` once and, when the diagram already had nodes,
+   * `war-data-reconciled`.
+   */
+  setData(
+    nodes: readonly Record<string, unknown>[],
+    edges: readonly Record<string, unknown>[] = [],
+  ): void {
+    this.boundNodes = nodes ?? [];
+    this.boundEdges = edges ?? [];
+    this.applyBoundData();
+  }
+
+  /** Reads the last data given to `setData()` again, for example after `nodeFields` changed. */
+  rebindData(): void {
+    if (this.boundNodes) this.applyBoundData();
+  }
+
+  private applyBoundData(): void {
+    this.boundWith = [this.nodeFields, this.edgeFields];
+    const bound = bindDiagramData({
+      nodes: this.boundNodes ?? [],
+      edges: this.boundEdges ?? [],
+      nodeFields: this.nodeFields,
+      edgeFields: this.edgeFields,
+    });
+    const had = this.model.nodes.length > 0;
+    const result = reconcileDiagramData(this.model.getSnapshot(), bound, {
+      mode: this.reconcile,
+      preserveLayout: this.preserveLayoutOnUpdate,
+    });
+    this.declaredNodes = result.nodes;
+    this.declaredConnectors = result.connectors;
+    this.rebuildModel();
+    this.selectedIds = this.selectedIds.filter((id) => this.model.getNode(id));
+    this.selectedConnectorIds = this.selectedConnectorIds.filter((id) =>
+      this.model.connectors.some((c) => c.id === id),
+    );
+    this.requestUpdate();
+    for (const warning of bound.warnings) console.warn(`WarDiagram: ${warning}`);
+    this.emit('data-bound', {
+      nodeCount: this.model.nodes.length,
+      edgeCount: this.model.connectors.length,
+      warnings: bound.warnings,
+    });
+    if (
+      this.layout.autoRun &&
+      (!had ||
+        this.reconcile === 'replace' ||
+        result.added.length === result.nodes.length)
+    )
+      this.runLayout();
+    if (had)
+      this.emit('data-reconciled', {
+        mode: this.reconcile,
+        added: result.added,
+        removed: result.removed,
+        updated: result.updated,
+      });
+  }
+
+  protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    super.willUpdate(changed);
+    if (
+      this.boundNodes &&
+      this.hasUpdated &&
+      (this.nodeFields !== this.boundWith?.[0] ||
+        this.edgeFields !== this.boundWith[1])
+    )
+      this.applyBoundData();
   }
 
   private rebuildModel(): void {
@@ -3097,6 +3207,67 @@ export class WarDiagram extends WarElement {
     return this.selectedIds;
   }
 
+  /** The layout settings in effect. */
+  getLayout(): DiagramLayoutOptions {
+    return { ...this.layout };
+  }
+
+  /**
+   * Arranges all nodes with the algorithm in `layout`, overridden by `overrides`.
+   * `viewportAfter` decides the view: fitAll (default), keepCurrent, keepFocused
+   * (the focused or selected node stays at the same screen position) or centerFocused.
+   * Fires `war-layout-end`.
+   */
+  runLayout(overrides: DiagramLayoutOptions = {}): void {
+    const options = { ...this.layout, ...overrides };
+    const focusId = this.focusedId ?? this.selectedIds[0];
+    const before = focusId ? this.model.getNode(focusId) : undefined;
+    const screenBefore = before
+      ? diagramModelToScreen(this.viewport, { x: before.x, y: before.y })
+      : undefined;
+    this.record();
+    const positions = layoutDiagram(
+      this.model.nodes,
+      this.model.connectors,
+      options,
+    );
+    for (const [id, at] of positions)
+      this.model.updateNode(id, { x: this.snap(at.x), y: this.snap(at.y) });
+    this.declaredNodes = this.model.nodes;
+    this.declaredConnectors = this.model.connectors;
+    this.requestUpdate();
+    const mode = options.viewportAfter ?? 'fitAll';
+    const after = focusId ? this.model.getNode(focusId) : undefined;
+    if (mode === 'keepFocused' && after && screenBefore) {
+      const now = diagramModelToScreen(this.viewport, { x: after.x, y: after.y });
+      this.setViewport({
+        ...this.viewport,
+        x: this.viewport.x + now.x - screenBefore.x,
+        y: this.viewport.y + now.y - screenBefore.y,
+      });
+    } else if (mode === 'centerFocused' && after) {
+      this.ensureVisible(after.id);
+      const z = this.viewport.zoom;
+      this.setViewport({
+        ...this.viewport,
+        x: after.x + after.width / 2 - this.viewport.width / (2 * z),
+        y: after.y + after.height / 2 - this.viewport.height / (2 * z),
+      });
+    } else if (mode === 'fitAll' || mode === 'keepFocused' || mode === 'centerFocused') {
+      const bounds = this.getContentBounds();
+      if (bounds)
+        this.setViewport(
+          fitDiagramViewportToRect(this.viewport, bounds, {
+            padding: options.fitPadding ?? 32,
+            minZoom: this.minZoom,
+            maxZoom: Math.min(this.maxZoom, options.maxZoomOnFit ?? this.maxZoom),
+          }),
+          { recordHistory: true, animate: true },
+        );
+    }
+    this.emit('layout-end', { type: options.type ?? 'hierarchical', count: positions.size });
+  }
+
   /** Arranges the tables in left-to-right layers following the relationships. */
   autoLayout(): void {
     this.record();
@@ -3120,6 +3291,73 @@ export class WarDiagram extends WarElement {
     this.record();
     this.restore(doc.model);
     this.fitToContent();
+  }
+
+  /**
+   * JSON text of the diagram. Fires `war-serialize` with the text.
+   * @param options.includeViewport Include pan and zoom (default true).
+   * @param options.pretty Indent with two spaces (default false).
+   */
+  saveToJSON(options: { includeViewport?: boolean; pretty?: boolean } = {}): string {
+    const text = serializeDiagram(
+      this.model,
+      options.includeViewport === false ? undefined : this.viewport,
+    );
+    const json = options.pretty
+      ? JSON.stringify(JSON.parse(text), null, 2)
+      : text;
+    this.emit('serialize', { json });
+    return json;
+  }
+
+  /**
+   * Validates and loads a document (text or parsed object). On errors nothing
+   * changes, `war-load-error` fires and the list of errors, each with its JSON
+   * path, is returned. `merge` adds the nodes and connectors whose ids are
+   * not used yet; `replace` (default) swaps the whole diagram.
+   */
+  loadFromJSON(
+    doc: string | object,
+    options: { mode?: 'replace' | 'merge'; strict?: boolean } = {},
+  ): { ok: boolean; errors: DiagramValidationIssue[] } {
+    let parsed: unknown = doc;
+    if (typeof doc === 'string') {
+      try {
+        parsed = JSON.parse(doc);
+      } catch {
+        const errors = [{ path: '$', message: 'Diagram JSON is malformed.' }];
+        this.emit('load-error', { errors });
+        return { ok: false, errors };
+      }
+    }
+    const errors = validateDiagramDocument(parsed, { strict: options.strict });
+    if (errors.length) {
+      this.emit('load-error', { errors });
+      return { ok: false, errors };
+    }
+    const text = typeof doc === 'string' ? doc : JSON.stringify(doc);
+    const loaded = deserializeDiagram(text);
+    this.record();
+    if (options.mode === 'merge') {
+      const have = new Set(this.model.nodes.map((n) => n.id));
+      const haveC = new Set(this.model.connectors.map((c) => c.id));
+      for (const node of loaded.model.nodes)
+        if (!have.has(node.id)) this.model.addNode(node);
+      for (const c of loaded.model.connectors)
+        if (!haveC.has(c.id) && this.model.getNode(c.source.nodeId) && this.model.getNode(c.target.nodeId))
+          this.model.addConnector(c);
+      this.requestUpdate();
+    } else {
+      this.restore(loaded.model);
+      if (loaded.viewport) this.setViewport(loaded.viewport);
+    }
+    if (!loaded.viewport || options.mode === 'merge') this.fitToContent();
+    this.emit('load', {
+      mode: options.mode ?? 'replace',
+      nodeCount: this.model.nodes.length,
+      connectorCount: this.model.connectors.length,
+    });
+    return { ok: true, errors: [] };
   }
 
   exportSql(): string {
@@ -3298,7 +3536,7 @@ export class WarDiagram extends WarElement {
           ${i > 0 ? svg`<line class="er-row-line" x1=${node.x} x2=${node.x + node.width} y1=${y} y2=${y}></line>` : ''}
           ${tags.map((t, k) => svg`<rect class="er-badge" x=${node.x + 8 + badgeOffset(tags, k)} y=${y + 6} width=${badgeWidth(t)} height="14" rx="3"></rect><text class="er-badge-text" x=${node.x + 8 + badgeOffset(tags, k) + badgeWidth(t) / 2} y=${y + 13.5}>${t}</text>`)}
           <text class="er-cell" x=${node.x + 12 + badgeOffset(tags, tags.length)} y=${y + ER_ROW_HEIGHT / 2}>${c.name}</text>
-          <text class="er-type" x=${node.x + node.width - 12} y=${y + ER_ROW_HEIGHT / 2}>${c.type}</text>
+          ${this.showTypes ? svg`<text class="er-type" x=${node.x + node.width - 12} y=${y + ER_ROW_HEIGHT / 2}>${c.type}</text>` : nothing}
         </g>`;
       })}
       <rect class="er-resize" x=${node.x + node.width - 4} y=${node.y + ER_HEADER_HEIGHT} width="8" height=${Math.max(0, node.height - ER_HEADER_HEIGHT)}></rect>
