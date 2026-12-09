@@ -45,6 +45,23 @@ import { WarFileUploader } from '@warlockcode/warui-angular';
 export class Example {
   add(event: CustomEvent<unknown>) {}
 }`,
+      {
+        label: 'Finish the uploads (updates the form)',
+        run: ({ target }) => {
+          const node =
+            target.querySelector<WarFileUploader>('war-file-uploader');
+          if (node)
+            node.items = node.items.map((item) => ({
+              ...item,
+              status: 'done' as const,
+            }));
+        },
+      },
+    ],
+    setup: async (context) =>
+      (await import('./file-uploader-angular-demo.js')).setupAngular(context),
+    sources: {
+      angular: `<war-file-uploader-angular label="Angular uploader" [multiple]="true" [formControl]="control" (filesAdd)="added($event)" />\n<p>Form state: {{ state() }}</p>`,
     },
   },
   'FILEU-A10-F04': {
