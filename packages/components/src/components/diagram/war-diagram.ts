@@ -1,4 +1,5 @@
 import { css, html, nothing, svg, type TemplateResult } from 'lit';
+import { guard } from 'lit/directives/guard.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
   assertDiagramViewport,
@@ -47,6 +48,9 @@ import {
   routeDiagramConnector,
   validateDiagramPath,
   findDiagramElements,
+  navigateDiagramDirection,
+  stepDiagramOrder,
+  type DiagramDirection,
   buildDiagramSpatialIndex,
   type DiagramSpatialIndex,
   queryDiagramVisible,
@@ -223,6 +227,31 @@ export class WarDiagram extends WarElement {
     findIds: { state: true },
     findIndex: { state: true },
     findAnnouncement: { state: true },
+    a11yEnabled: { type: Boolean, attribute: 'a11y' },
+    a11yEntryNode: { attribute: 'a11y-entry-node' },
+    a11yRememberLastFocus: {
+      attribute: 'a11y-remember-last-focus',
+      converter: {
+        fromAttribute: (v: string | null) => v !== 'false' && v !== 'off',
+      },
+    },
+    a11yArrowNavigation: { attribute: 'a11y-arrow-navigation' },
+    a11yDirectionalCone: { type: Number, attribute: 'a11y-directional-cone' },
+    a11yWrap: { type: Boolean, attribute: 'a11y-wrap' },
+    a11yContainerRole: { attribute: 'a11y-container-role' },
+    a11yNodeRoleDescription: { attribute: 'a11y-node-role-description' },
+    a11yEdgeRoleDescription: { attribute: 'a11y-edge-role-description' },
+    a11yConnectionCounts: {
+      attribute: 'a11y-connection-counts',
+      converter: {
+        fromAttribute: (v: string | null) => v !== 'false' && v !== 'off',
+      },
+    },
+    a11yGetNodeLabel: { attribute: false },
+    a11yGetEdgeLabel: { attribute: false },
+    a11yGetItemDescription: { attribute: false },
+    rovingId: { state: true },
+    a11yAnnouncement: { state: true },
   };
 
   static override styles = [
@@ -854,6 +883,31 @@ export class WarDiagram extends WarElement {
   declare private findQuery: string;
   declare private findIds: string[];
   declare private findIndex: number;
+  /** Turns on the single tab stop, roving focus and arrow-key navigation. */
+  declare a11yEnabled: boolean;
+  /** `first`, `last-focused` or the id of the node that receives Tab focus. */
+  declare a11yEntryNode: string;
+  declare a11yRememberLastFocus: boolean;
+  declare a11yArrowNavigation: 'spatial' | 'order' | 'off';
+  /** Full angle, in degrees, of the cone searched by spatial navigation. */
+  declare a11yDirectionalCone: number;
+  declare a11yWrap: boolean;
+  declare a11yContainerRole: 'application' | 'graphics-document' | 'group';
+  declare a11yNodeRoleDescription: string;
+  declare a11yEdgeRoleDescription: string;
+  declare a11yConnectionCounts: boolean;
+  declare a11yGetNodeLabel: ((node: DiagramNode) => string | undefined) | undefined;
+  declare a11yGetEdgeLabel:
+    | ((connector: DiagramConnector) => string | undefined)
+    | undefined;
+  declare a11yGetItemDescription:
+    | ((item: { kind: 'node' | 'edge'; id: string }) => string | undefined)
+    | undefined;
+  declare private rovingId: string | undefined;
+  declare private a11yAnnouncement: string;
+  private lastFocusedItem: string | undefined;
+  private hostTabindexDefaulted = false;
+  private connectionCounts = new Map<string, { in: number; out: number }>();
   private findTimer: ReturnType<typeof setTimeout> | undefined;
   private findReturnFocus: HTMLElement | null = null;
   /** The selected relationship, when the selected connector is one. */
@@ -980,6 +1034,17 @@ export class WarDiagram extends WarElement {
     this.findIds = [];
     this.findIndex = -1;
     this.findAnnouncement = '';
+    this.a11yEnabled = false;
+    this.a11yEntryNode = 'first';
+    this.a11yRememberLastFocus = true;
+    this.a11yArrowNavigation = 'spatial';
+    this.a11yDirectionalCone = 90;
+    this.a11yWrap = false;
+    this.a11yContainerRole = 'application';
+    this.a11yNodeRoleDescription = '';
+    this.a11yEdgeRoleDescription = 'connector';
+    this.a11yConnectionCounts = true;
+    this.a11yAnnouncement = '';
     this.showAnchors = false;
     this.styleClasses = {};
     this.shapeDefaults = {};
@@ -1000,7 +1065,10 @@ export class WarDiagram extends WarElement {
     // A custom element constructor must not add attributes (createElement
     // throws otherwise), so the default tab stop is set here and never
     // replaces one the application provided.
-    if (!this.hasAttribute('tabindex')) this.tabIndex = 0;
+    if (!this.hasAttribute('tabindex')) {
+      if (!this.a11yEnabled) this.tabIndex = 0;
+      this.hostTabindexDefaulted = true;
+    }
     void this.updateComplete.then(() => this.observeSurface());
   }
 
@@ -1031,7 +1099,17 @@ export class WarDiagram extends WarElement {
     this.resizeObserver.observe(surface);
   }
 
-  protected override updated(): void {
+  protected override updated(changed: Map<PropertyKey, unknown>): void {
+    // The host is not a tab stop of its own once the roving items are.
+    // A negative tabindex on the host would hide the whole shadow tree from
+    // Tab, so the default one is removed instead.
+    if (changed.has('a11yEnabled') && this.hostTabindexDefaulted) {
+      if (this.a11yEnabled) this.removeAttribute('tabindex');
+      else this.tabIndex = 0;
+    }
+    if (this.a11yEnabled) this.syncToolbarStops();
+    else if (changed.has('a11yEnabled'))
+      this.toolbarControls().forEach((c) => c.removeAttribute('tabindex'));
     // Options are rendered after the select's own bindings, so its value is
     // applied once they exist.
     const preset = this.shadowRoot?.querySelector<HTMLSelectElement>(
@@ -1085,6 +1163,243 @@ export class WarDiagram extends WarElement {
     const bounds = surface.getBoundingClientRect();
     const screen = diagramModelToScreen(this.viewport, point);
     return { x: screen.x + bounds.left, y: screen.y + bounds.top };
+  }
+
+  private toolbarStop = 0;
+
+  private toolbarControls(): HTMLElement[] {
+    return [
+      ...(this.shadowRoot?.querySelectorAll<HTMLElement>(
+        '.toolbar button:not([disabled]), .toolbar select, .toolbar input',
+      ) ?? []),
+    ];
+  }
+
+  /** The toolbar is one tab stop of its own; arrows move between controls. */
+  private syncToolbarStops(): void {
+    const controls = this.toolbarControls();
+    controls.forEach((c, i) =>
+      c.setAttribute('tabindex', i === Math.min(this.toolbarStop, controls.length - 1) ? '0' : '-1'),
+    );
+  }
+
+  private onToolbarFocusIn = (event: FocusEvent): void => {
+    if (!this.a11yEnabled) return;
+    const controls = this.toolbarControls();
+    const at = controls.indexOf(event.target as HTMLElement);
+    if (at >= 0 && at !== this.toolbarStop) {
+      this.toolbarStop = at;
+      this.syncToolbarStops();
+    }
+  };
+
+  private onToolbarKeyDown = (event: KeyboardEvent): void => {
+    if (!this.a11yEnabled) return;
+    const target = event.target as HTMLElement;
+    if (target.tagName === 'INPUT' || target.tagName === 'SELECT') return;
+    const controls = this.toolbarControls();
+    const at = controls.indexOf(target);
+    if (at < 0) return;
+    let next = at;
+    if (event.key === 'ArrowRight') next = (at + 1) % controls.length;
+    else if (event.key === 'ArrowLeft') next = (at - 1 + controls.length) % controls.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = controls.length - 1;
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+    controls[next]!.focus();
+  };
+
+  /** The id of the node or connector that has keyboard focus, if any. */
+  get focusedItem(): string | undefined {
+    return this.lastFocusedItem;
+  }
+
+  override focus(options?: FocusOptions): void {
+    if (!this.a11yEnabled) {
+      super.focus(options);
+      return;
+    }
+    this.focusItem(this.entryItem(), options);
+  }
+
+  override blur(): void {
+    const active = this.shadowRoot?.activeElement;
+    if (active instanceof HTMLElement) active.blur();
+    else super.blur();
+  }
+
+  /** The item Tab lands on: the remembered one, or the configured entry. */
+  private entryItem(): string | undefined {
+    const nodes = this.model.nodes;
+    const exists = (id: string | undefined) =>
+      id !== undefined &&
+      (this.model.getNode(id) !== undefined || this.getConnector(id) !== undefined);
+    if (exists(this.rovingId)) return this.rovingId;
+    const entry = this.a11yEntryNode;
+    if (entry === 'last-focused' && exists(this.lastFocusedItem))
+      return this.lastFocusedItem;
+    if (entry !== 'first' && entry !== 'last-focused' && exists(entry))
+      return entry;
+    const ordered = [...nodes].sort((a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id));
+    return ordered[0]?.id;
+  }
+
+  private entryNow: string | undefined;
+
+  private tabStop(id: string): string {
+    if (!this.a11yEnabled) return '0';
+    return this.entryNow === id ? '0' : '-1';
+  }
+
+  private focusItem(id: string | undefined, options?: FocusOptions): void {
+    if (!id) {
+      this.shadowRoot?.querySelector<HTMLElement>('svg[part="surface"]')?.focus(options);
+      return;
+    }
+    this.rovingId = id;
+    const target = this.model.getNode(id) ?? this.getConnector(id);
+    if (target && 'x' in target) this.ensureVisible(id, 24);
+    void this.updateComplete.then(() => {
+      this.shadowRoot
+        ?.querySelector<HTMLElement>(
+          `[data-node-id="${CSS.escape(id)}"],[data-connector-id="${CSS.escape(id)}"]`,
+        )
+        ?.focus(options);
+    });
+  }
+
+  private onFrameFocusIn = (event: FocusEvent): void => {
+    if (!this.a11yEnabled) return;
+    const el = (event.target as Element | null)?.closest?.(
+      '[data-node-id],[data-connector-id]',
+    );
+    const id = el?.getAttribute('data-node-id') ?? el?.getAttribute('data-connector-id') ?? undefined;
+    if (!id || id === this.lastFocusedItem) return;
+    const previous = this.lastFocusedItem;
+    this.lastFocusedItem = id;
+    this.rovingId = id;
+    this.emit('focus-change', { previous: previous ?? null, next: id });
+  };
+
+  private onFrameFocusOut = (event: FocusEvent): void => {
+    if (!this.a11yEnabled) return;
+    const to = event.relatedTarget as Node | null;
+    if (to && this.shadowRoot?.contains(to)) return;
+    const previous = this.lastFocusedItem;
+    if (!this.a11yRememberLastFocus) this.rovingId = undefined;
+    if (previous) {
+      this.lastFocusedItem = undefined;
+      this.emit('focus-change', { previous, next: null });
+    }
+  };
+
+  /**
+   * Moves keyboard focus from `fromId` to the nearest node in `direction`.
+   * Returns the id reached, or undefined when no node lies that way.
+   */
+  navigateDirection(fromId: string, direction: DiagramDirection): string | undefined {
+    const nodes = this.model.nodes.map((n) => ({
+      id: n.id, x: n.x, y: n.y, width: n.width, height: n.height,
+    }));
+    const connector = this.model.getNode(fromId) ? undefined : this.getConnector(fromId);
+    const items = [...nodes];
+    if (connector) {
+      const a = this.model.getNode(connector.source.nodeId);
+      const b = this.model.getNode(connector.target.nodeId);
+      if (a && b)
+        items.push({ id: fromId, x: (a.x + a.width / 2 + b.x + b.width / 2) / 2, y: (a.y + a.height / 2 + b.y + b.height / 2) / 2, width: 1, height: 1 });
+    }
+    let to: string | undefined;
+    if (this.a11yArrowNavigation === 'order') {
+      to = stepDiagramOrder(
+        nodes,
+        connector ? (nodes[0]?.id ?? fromId) : fromId,
+        direction === 'right' || direction === 'down' ? 1 : -1,
+        this.a11yWrap,
+      );
+    } else {
+      to = navigateDiagramDirection(items, fromId, direction, {
+        coneAngle: this.a11yDirectionalCone,
+        wrap: this.a11yWrap,
+      });
+    }
+    this.emit('navigate', { from: fromId, to: to ?? null, direction, result: to ? 'moved' : 'none' });
+    if (!to) {
+      this.a11yAnnouncement = `No node ${direction === 'up' || direction === 'down' ? direction === 'up' ? 'above' : 'below' : `to the ${direction}`}`;
+      return undefined;
+    }
+    this.a11yAnnouncement = '';
+    this.focusItem(to);
+    return to;
+  }
+
+  /** Handles the arrow keys of a focused item. Returns true when consumed. */
+  private onItemArrow(id: string, event: KeyboardEvent): boolean {
+    if (!this.a11yEnabled || this.a11yArrowNavigation === 'off') return false;
+    const direction = (
+      { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' } as Record<string, DiagramDirection>
+    )[event.key];
+    if (!direction || event.altKey || event.ctrlKey || event.metaKey) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    this.navigateDirection(id, direction);
+    return true;
+  }
+
+  private itemName(
+    kind: 'node' | 'edge',
+    id: string,
+    item?: DiagramNode | DiagramConnector,
+  ): { name: string; full: string } {
+    let full = '';
+    if (kind === 'node') {
+      const node = (item as DiagramNode | undefined) ?? this.model.getNode(id);
+      if (!node) return { name: id, full: id };
+      full = this.a11yGetNodeLabel?.(node) ?? (typeof node.data?.label === 'string' ? node.data.label : '');
+      if (!full.trim())
+        full = `${node.type} ${this.model.nodes.findIndex((n) => n.id === id) + 1}`;
+    } else {
+      const c = (item as DiagramConnector | undefined) ?? this.getConnector(id);
+      const a = c && this.model.getNode(c.source.nodeId);
+      const b = c && this.model.getNode(c.target.nodeId);
+      full =
+        (c && this.a11yGetEdgeLabel?.(c)) ??
+        (a && b
+          ? `Connector from ${nodeLabel(a) || a.id} to ${nodeLabel(b) || b.id}`
+          : `Connector ${this.model.connectors.findIndex((x) => x.id === id) + 1}`);
+    }
+    const name = full.length > 80 ? `${full.slice(0, 79)}\u2026` : full;
+    return { name, full };
+  }
+
+  private itemDescription(kind: 'node' | 'edge', id: string, full: string, name: string): string | undefined {
+    const custom = this.a11yGetItemDescription?.({ kind, id });
+    if (custom !== undefined) return custom;
+    const parts: string[] = [];
+    if (full !== name) parts.push(full);
+    if (kind === 'node' && this.a11yConnectionCounts) {
+      const c = this.connectionCounts.get(id) ?? { in: 0, out: 0 };
+      parts.push(`${c.in} incoming, ${c.out} outgoing ${c.in + c.out === 1 ? 'connection' : 'connections'}`);
+    }
+    return parts.length ? parts.join('. ') : undefined;
+  }
+
+  /** The accessible name of the container: aria-label, aria-labelledby or the label. */
+  private containerName(nodeCount: number): string {
+    const own = this.getAttribute('aria-label');
+    const ref = this.getAttribute('aria-labelledby');
+    if (ref) {
+      const root = this.getRootNode() as Document | ShadowRoot;
+      const text = ref
+        .split(/\s+/)
+        .map((i) => root.getElementById?.(i)?.textContent?.trim() ?? '')
+        .filter(Boolean)
+        .join(' ');
+      if (text) return text;
+    }
+    return `${own || this.label || 'Diagram'}; ${nodeCount} nodes`;
   }
 
   /** The spatial index of the current nodes and connectors (virtualization). */
@@ -1825,16 +2140,16 @@ export class WarDiagram extends WarElement {
         data-route=${route.type}
         style=${styleMap(group)}
         role=${selectable ? 'button' : 'img'}
-        tabindex=${selectable ? '0' : nothing}
-        aria-label=${name}
-        aria-roledescription="connector"
+        tabindex=${selectable ? this.tabStop(connector.id) : nothing}
+        aria-label=${this.a11yEnabled ? this.itemName('edge', connector.id, connector).name : name}
+        aria-roledescription=${this.a11yEdgeRoleDescription || 'connector'}
         aria-pressed=${selectable ? (selected ? 'true' : 'false') : nothing}
         @click=${(event: MouseEvent) => this.onConnectorClick(connector.id, event)}
         @keydown=${(event: KeyboardEvent) => this.onConnectorKeyDown(connector.id, event)}
         @pointerenter=${() => this.setHoveredConnector(connector.id)}
         @pointerleave=${() => this.setHoveredConnector(undefined)}
       >
-        <path class="connector-hit" d=${route.path} stroke-width=${Math.max(width, this.connectorHitWidth)}></path>
+        <path class="connector-hit" aria-hidden="true" d=${route.path} stroke-width=${Math.max(width, this.connectorHitWidth)}></path>
         <path part="connector" class="connector" pathLength="1" d=${route.path} style=${styleMap(line)}></path>
         ${decorator(layout.sourceDecorator, route.source, 'source')}
         ${decorator(layout.targetDecorator, route.target, 'target')}
@@ -1865,6 +2180,7 @@ export class WarDiagram extends WarElement {
   }
 
   private onConnectorKeyDown(id: string, event: KeyboardEvent): void {
+    if (this.onItemArrow(id, event)) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
     event.stopPropagation();
@@ -3324,9 +3640,21 @@ export class WarDiagram extends WarElement {
         c.unique ? 'UQ' : '',
         c.nullable ? 'NULL' : '',
       ].filter(Boolean);
-    return svg`<g class=${`diagram-node er-node${this.connecting ? ' connecting' : ''}${this.findClass(node.id)}`} data-node-id=${node.id}
-        role="button" tabindex="0"
-        aria-label=${`Table ${nodeLabel(node)}, ${columns.length} columns`}
+    // Panning re-renders the same tables: the subtree is only diffed when
+    // something it draws changed.
+    const counts = this.connectionCounts.get(node.id);
+    const key = [
+      node.x, node.y, node.width, node.height, selected, this.connecting !== undefined,
+      this.findClass(node.id), this.tabStop(node.id), this.a11yEnabled,
+      this.a11yConnectionCounts, this.a11yNodeRoleDescription, counts?.in, counts?.out,
+      this.a11yEnabled ? this.itemName('node', node.id, node).name : '',
+      JSON.stringify(node.data), JSON.stringify(node.ports),
+    ].join('|');
+    return guard([key], () => svg`<g class=${`diagram-node er-node${this.connecting ? ' connecting' : ''}${this.findClass(node.id)}`} data-node-id=${node.id}
+        role="button" tabindex=${this.tabStop(node.id)}
+        aria-label=${this.a11yEnabled ? this.itemName('node', node.id, node).name : `Table ${nodeLabel(node)}, ${columns.length} columns`}
+        aria-description=${this.a11yEnabled ? `${columns.length} columns${this.a11yConnectionCounts ? `. ${(this.connectionCounts.get(node.id)?.in ?? 0)} incoming, ${(this.connectionCounts.get(node.id)?.out ?? 0)} outgoing connections` : ''}` : nothing}
+        aria-roledescription=${this.a11yNodeRoleDescription || 'table'}
         @focus=${() => this.setNodeState('focusedId', node.id)}
         @blur=${() => this.setNodeState('focusedId', undefined)}
         @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
@@ -3348,7 +3676,7 @@ export class WarDiagram extends WarElement {
       })}
       <rect class="er-resize" x=${node.x + node.width - 4} y=${node.y + ER_HEADER_HEIGHT} width="8" height=${Math.max(0, node.height - ER_HEADER_HEIGHT)}></rect>
       ${(node.ports ?? []).map((p) => svg`<circle class="er-port" data-port-id=${p.id} cx=${node.x + p.x} cy=${node.y + p.y} r="5" role="presentation"></circle>`)}
-    </g>`;
+    </g>`);
   }
 
   private onNodeClick(id: string, event: MouseEvent): void {
@@ -3368,6 +3696,7 @@ export class WarDiagram extends WarElement {
   }
 
   private onNodeKeyDown(id: string, event: KeyboardEvent): void {
+    if (this.onItemArrow(id, event)) return;
     const node = this.model.getNode(id);
     if (node?.type === ER_NODE_TYPE) {
       const step = event.shiftKey ? 40 : 10;
@@ -3588,9 +3917,10 @@ export class WarDiagram extends WarElement {
         transform=${`translate(${node.x} ${node.y})`}
         style=${styleMap(paint.group)}
         role="button"
-        tabindex="0"
-        aria-label=${nodeLabel(node) || node.id}
-        aria-roledescription=${`${geometry.shape} node`}
+        tabindex=${this.tabStop(node.id)}
+        aria-label=${this.a11yEnabled ? this.itemName('node', node.id, node).name : nodeLabel(node) || node.id}
+        aria-description=${this.a11yEnabled ? (() => { const n = this.itemName('node', node.id, node); return this.itemDescription('node', node.id, n.full, n.name) ?? nothing; })() : nothing}
+        aria-roledescription=${this.a11yNodeRoleDescription || `${geometry.shape} node`}
         aria-pressed=${selected ? 'true' : 'false'}
         aria-disabled=${node.disabled ? 'true' : nothing}
         @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
@@ -3619,6 +3949,18 @@ export class WarDiagram extends WarElement {
   protected override render() {
     const nodes = this.model.nodes;
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
+    this.entryNow = this.a11yEnabled ? this.entryItem() : undefined;
+    if (this.a11yEnabled && this.a11yConnectionCounts) {
+      this.connectionCounts = new Map();
+      for (const c of this.model.connectors) {
+        const o = this.connectionCounts.get(c.source.nodeId) ?? { in: 0, out: 0 };
+        o.out += 1;
+        this.connectionCounts.set(c.source.nodeId, o);
+        const i = this.connectionCounts.get(c.target.nodeId) ?? { in: 0, out: 0 };
+        i.in += 1;
+        this.connectionCounts.set(c.target.nodeId, i);
+      }
+    }
     const visible = getDiagramVisibleRect(this.viewport);
     const contentBounds = this.getContentBounds() ?? visible;
     const pageWidth =
@@ -3685,12 +4027,16 @@ export class WarDiagram extends WarElement {
         style=${`--war-diagram-find-dim:${this.searchDimOpacity}`}
         aria-label=${this.label}
         @keydown=${this.onFrameKeyDown}
+        @focusin=${this.onFrameFocusIn}
+        @focusout=${this.onFrameFocusOut}
       >
         ${this.renderFindBar()}
         <div
           class="toolbar"
           role="toolbar"
           aria-label="Diagram viewport controls"
+          @keydown=${this.onToolbarKeyDown}
+          @focusin=${this.onToolbarFocusIn}
         >
           <button
             type="button"
@@ -3810,7 +4156,7 @@ export class WarDiagram extends WarElement {
           </button>
           <button
             type="button"
-            aria-label="Previous viewport"
+            aria-label="Back to previous viewport"
             ?disabled=${!this.canNavigateBack}
             @click=${() => this.navigateBack()}
           >
@@ -3818,7 +4164,7 @@ export class WarDiagram extends WarElement {
           </button>
           <button
             type="button"
-            aria-label="Next viewport"
+            aria-label="Forward to next viewport"
             ?disabled=${!this.canNavigateForward}
             @click=${() => this.navigateForward()}
           >
@@ -3827,9 +4173,9 @@ export class WarDiagram extends WarElement {
         </div>
         <svg
           part="surface"
-          role="application"
-          tabindex="0"
-          aria-label=${`${this.label}; ${nodes.length} nodes`}
+          role=${this.a11yContainerRole}
+          tabindex=${this.a11yEnabled && nodes.length > 0 ? '-1' : '0'}
+          aria-label=${this.containerName(nodes.length)}
           viewBox=${`0 0 ${this.viewport.width} ${this.viewport.height}`}
           @pointerdown=${this.onPointerDown}
           @pointermove=${this.onPointerMove}
@@ -3884,6 +4230,7 @@ export class WarDiagram extends WarElement {
                     class="scrollbar-x"
                     type="range"
                     aria-label="Horizontal scroll"
+                    tabindex=${this.a11yEnabled ? '-1' : nothing}
                     min=${scrollMinX}
                     max=${scrollMaxX}
                     .value=${String(this.viewport.x)}
@@ -3893,6 +4240,7 @@ export class WarDiagram extends WarElement {
                     class="scrollbar-y"
                     type="range"
                     aria-label="Vertical scroll"
+                    tabindex=${this.a11yEnabled ? '-1' : nothing}
                     min=${scrollMinY}
                     max=${scrollMaxY}
                     .value=${String(this.viewport.y)}
@@ -3938,12 +4286,13 @@ export class WarDiagram extends WarElement {
                   role="list"
                   aria-label="Offscreen diagram nodes"
                 >
-                  ${offscreenNodes.map((node) => html`<button type="button" aria-label=${nodeLabel(node)} @click=${() => this.ensureVisible(node.id)}>${nodeLabel(node)}</button>`)}
+                  ${offscreenNodes.map((node) => html`<button type="button" tabindex=${this.a11yEnabled ? '-1' : nothing} aria-label=${nodeLabel(node)} @click=${() => this.ensureVisible(node.id)}>${nodeLabel(node)}</button>`)}
                 </div>
               `
             : ''
         }
         <span class="sr-only" aria-live="polite">${this.findAnnouncement}</span>
+        <span class="sr-only" aria-live="polite">${this.a11yAnnouncement}</span>
         <span class="sr-only" aria-live="polite"
           >Visible area ${Math.round(visible.x)}, ${Math.round(visible.y)}</span
         >

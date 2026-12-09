@@ -16,6 +16,7 @@ for (let i = 0; i < 60; i += 1)
   });
 el.model = model;
 el.searchEnabled = true;
+el.a11yEnabled = true;
 (window as unknown as { diagram: unknown }).diagram = el;
 
 if (new URLSearchParams(location.search).has('schema')) {

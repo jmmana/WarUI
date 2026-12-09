@@ -172,3 +172,10 @@ export {
   queryDiagramVisible,
   type DiagramVisibleElements,
 } from './spatial.js';
+export {
+  navigateDiagramDirection,
+  orderDiagramItems,
+  stepDiagramOrder,
+  type DiagramDirection,
+  type DiagramNavItem,
+} from './a11y.js';
