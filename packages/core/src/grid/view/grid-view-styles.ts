@@ -101,6 +101,8 @@ export const gridViewCss = /* css */ `
 .wg-cell.num .wg-editor { text-align: end; }
 .wg-cell[aria-invalid='true'] .wg-editor { box-shadow: inset 0 0 0 2px var(--wg-danger); }
 .wg-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: color-mix(in srgb, var(--wg-bg) 82%, transparent); color: var(--wg-fg); font-weight: 600; z-index: 3; }
+.wg-server-overlay { align-content: center; gap: 8px; }
+.wg-server-overlay[hidden] { display: none; }
 .wg-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; padding: 6px 12px; border-block-start: 1px solid var(--wg-line); background: var(--wg-head-bg); color: var(--wg-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .wg-foot kbd { font: 600 11.5px/1 var(--war-font-family-mono, ui-monospace, monospace); padding: 2px 5px; border: 1px solid var(--wg-line); border-radius: 4px; background: var(--wg-bg); color: var(--wg-fg); }
 .wg-groups { overflow: hidden; background: var(--wg-head-bg); border-block-end: 1px solid var(--wg-line); }

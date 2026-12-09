@@ -225,3 +225,29 @@ The code tab of a Grid example is a self-contained script: it imports from
 `target` and creates its own data and controls. `lib/grid-snippet.ts` wraps it
 for each framework tab. `lib/grid-snippets.test.ts` rejects docs-only helpers
 and runs the rewritten snippets as they are shown.
+
+## Server data (GRID-A04)
+
+`serverData` makes the server sort, filter and page. The element sends `sort`,
+`filterModel`, `quickFilter`, `pageIndex`, `pageSize` and an `AbortSignal` to
+`load`, which returns the page `rows` and the `totalCount`.
+
+```ts
+grid.serverData = {
+  load: async ({ sort, filterModel, pageIndex, pageSize, signal }) => {
+    const response = await fetch('/orders/search', {
+      method: 'POST',
+      body: JSON.stringify({ sort, filterModel, pageIndex, pageSize }),
+      signal,
+    });
+    return response.json(); // { rows, totalCount }
+  },
+  pageSize: 50,
+};
+```
+
+Filter typing waits `debounceMs` (250). A newer request aborts the older one. A
+loading or error overlay with a retry covers the grid, `war-server-state-change`
+reports each step and `refreshServerData()` asks again. Not combined with an
+external `grid`, `grouping` or `treeData`. Scrolling through unloaded windows is
+not on the element yet: use `createGrid` with `rowModel: 'remote'`.

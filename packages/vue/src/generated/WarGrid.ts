@@ -27,6 +27,8 @@ import type {
   WarGridPersistenceOptions,
   WarGridRow,
   WarGridSelectionChangeDetail,
+  WarGridServerData,
+  WarGridServerState,
   WarGridSideBarOptions,
   WarGridSortChangeDetail,
   WarGridStatusBarOptions,
@@ -72,6 +74,8 @@ type NativeElement = HTMLElement & {
   commands?: readonly WarGridCommand[] | undefined;
   commandPalette?: boolean | WarGridCommandPaletteOptions | undefined;
   menuOptions?: WarGridMenuOptions | undefined;
+  serverData?: WarGridServerData<Record<string, unknown>> | undefined;
+  refreshServerData?: () => Promise<void>;
   persistence?: WarGridPersistenceOptions | undefined;
   toolbar?: WarGridToolbarOptions | undefined;
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
@@ -148,6 +152,14 @@ export const WarGrid = defineComponent({
     menuOptions: {
       type: null as unknown as PropType<WarGridMenuOptions | undefined>,
     },
+    serverData: {
+      type: null as unknown as PropType<
+        WarGridServerData<Record<string, unknown>> | undefined
+      >,
+    },
+    refreshServerData: {
+      type: null as unknown as PropType<() => Promise<void>>,
+    },
     persistence: {
       type: null as unknown as PropType<WarGridPersistenceOptions | undefined>,
     },
@@ -222,6 +234,8 @@ export const WarGrid = defineComponent({
     export: (
       event: CustomEvent<{ format: string; fileName: string; rows: number }>,
     ) => event instanceof CustomEvent,
+    'server-state-change': (event: CustomEvent<WarGridServerState>) =>
+      event instanceof CustomEvent,
     'chrome-state-change': (
       event: CustomEvent<{ state: WarGridChromeState }>,
     ) => event instanceof CustomEvent,
@@ -266,6 +280,9 @@ export const WarGrid = defineComponent({
           node.commandPalette = props.commandPalette;
         if (props.menuOptions !== undefined)
           node.menuOptions = props.menuOptions;
+        if (props.serverData !== undefined) node.serverData = props.serverData;
+        if (props.refreshServerData !== undefined)
+          node.refreshServerData = props.refreshServerData;
         if (props.persistence !== undefined)
           node.persistence = props.persistence;
         if (props.toolbar !== undefined) node.toolbar = props.toolbar;
@@ -386,6 +403,11 @@ export const WarGrid = defineComponent({
             }>,
           ) => {
             emit('export', event);
+          },
+          'on:war-server-state-change': (
+            event: CustomEvent<WarGridServerState>,
+          ) => {
+            emit('server-state-change', event);
           },
           'on:war-chrome-state-change': (
             event: CustomEvent<{ state: WarGridChromeState }>,

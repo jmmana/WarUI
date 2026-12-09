@@ -23,6 +23,8 @@ import {
   type WarGridExportOptions,
   type WarGridMenuOptions,
   type WarGridPersistenceOptions,
+  type WarGridServerData,
+  type WarGridServerState,
   type WarGridSideBarOptions,
   type WarGridFilterOptions,
   type WarGridPaginationOptions,
@@ -65,6 +67,8 @@ export type {
   WarGridExportFormat,
   WarGridExportOptions,
   WarGridMenuOptions,
+  WarGridServerData,
+  WarGridServerState,
   WarGridPersistenceOptions,
   WarGridSideBarOptions,
   WarGridGroupChangeDetail,
@@ -135,6 +139,7 @@ const WarGridBase = getWarGridClass();
  * @fires {CustomEvent<{ width: number }>} war-tool-panel-resize - The sidebar panel was resized.
  * @fires {CustomEvent<{ id: string; args: unknown; source: string }>} war-command-execute - A command ran.
  * @fires {CustomEvent<{ format: string; fileName: string; rows: number }>} war-export - The rows were exported.
+ * @fires {CustomEvent<WarGridServerState>} war-server-state-change - A server request started, ended or failed.
  * @fires {CustomEvent<{ state: WarGridChromeState }>} war-chrome-state-change - Density, sidebar or recent commands changed.
  * @fires {CustomEvent<WarGridErrorDetail>} war-error - The grid could not be built.
  * @cssprop --war-grid-bg - Background of the grid.
@@ -213,6 +218,12 @@ export class WarGrid extends WarGridBase {
   declare commandPalette: boolean | WarGridCommandPaletteOptions | undefined;
   /** Keyboard and touch behavior of the menus. */
   declare menuOptions: WarGridMenuOptions | undefined;
+  /** Rows from a server that sorts, filters and pages them. */
+  declare serverData: WarGridServerData<Record<string, unknown>> | undefined;
+  /** Loading, error and total of the server rows. */
+  declare readonly serverState: WarGridServerState | undefined;
+  /** Asks the server for the current page again. */
+  declare refreshServerData: () => Promise<void>;
   /** Keeps density, sidebar and recent commands in a storage. */
   declare persistence: WarGridPersistenceOptions | undefined;
   /** Toolbar above the grid: search, density, column chooser, export, your buttons. */
