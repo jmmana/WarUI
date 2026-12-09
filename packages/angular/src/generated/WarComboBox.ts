@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import type {
   WarComboBoxFilterMode,
+  WarComboBoxMessages,
   WarComboBoxPredicate,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
@@ -24,6 +25,50 @@ type NativeElement = HTMLElement & {
   maxResults?: number;
   openOnFocus?: boolean;
   toggleLabel?: string;
+  multiple?: boolean;
+  values?: readonly unknown[] | undefined;
+  defaultValues?: readonly unknown[] | undefined;
+  textAccessor?: ((item: unknown) => unknown) | undefined;
+  valueAccessor?: ((item: unknown) => unknown) | undefined;
+  disabledAccessor?: ((item: unknown) => boolean) | undefined;
+  descriptionAccessor?: ((item: unknown) => unknown) | undefined;
+  compareWith?: ((a: unknown, b: unknown) => boolean) | undefined;
+  inputText?: string | undefined;
+  blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  escapeBehavior?: 'close-only' | 'revert' | 'clear';
+  creatable?: boolean;
+  createLabel?: string;
+  createValue?: ((text: string) => unknown) | undefined;
+  validateTag?: ((text: string) => string | null | undefined) | undefined;
+  delimiters?: string;
+  maxSelected?: number;
+  minSelected?: number;
+  lockedValues?: readonly unknown[] | undefined;
+  chipLayout?: 'wrap' | 'single-line' | 'summary';
+  maxChips?: number;
+  collapseOnBlur?: boolean;
+  summaryText?: string;
+  chipTemplate?: ((value: unknown, label: string) => unknown) | undefined;
+  chipColor?: ((value: unknown) => string | undefined) | undefined;
+  reorderable?: boolean;
+  backspace?: 'remove' | 'highlight' | 'none';
+  checkboxes?: boolean;
+  selectAll?: boolean;
+  closeOnSelect?: string | undefined;
+  commitOnTab?: boolean;
+  noWrap?: boolean;
+  selectOnly?: boolean;
+  inlineComplete?: boolean;
+  showLabel?: boolean;
+  helperText?: string;
+  errorMessage?: string;
+  validateOn?: 'change' | 'blur' | 'submit';
+  validator?:
+    ((value: unknown) => string | null | Promise<string | null>) | undefined;
+  messages?: Partial<WarComboBoxMessages> | undefined;
+  serializeMode?: 'multiple' | 'delimited' | 'json';
+  strict?: boolean;
+  loading?: boolean;
   options?: readonly unknown[];
   value?: string;
   placeholder?: string;
@@ -75,9 +120,14 @@ type NativeElement = HTMLElement & {
       (war-filter-change)="handleonFilterChange($event)"
       (war-open)="handleonOpen($event)"
       (war-close)="handleonClose($event)"
+      (war-limit)="handleonLimit($event)"
+      (war-reject)="handleonReject($event)"
+      (war-state-change)="handleonStateChange($event)"
       (war-virtual-range)="handleonVirtualRange($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='prefix']"></ng-content>
+      <ng-content select="[slot='suffix']"></ng-content>
     </war-combo-box>
   `,
 })
@@ -89,6 +139,61 @@ export class WarComboBox implements ControlValueAccessor {
   readonly maxResults = input<number>();
   readonly openOnFocus = input<boolean>();
   readonly toggleLabel = input<string>();
+  readonly multiple = input<boolean>();
+  readonly values = input<readonly unknown[] | undefined>();
+  readonly defaultValues = input<readonly unknown[] | undefined>();
+  readonly textAccessor = input<((item: unknown) => unknown) | undefined>();
+  readonly valueAccessor = input<((item: unknown) => unknown) | undefined>();
+  readonly disabledAccessor = input<((item: unknown) => boolean) | undefined>();
+  readonly descriptionAccessor = input<
+    ((item: unknown) => unknown) | undefined
+  >();
+  readonly compareWith = input<
+    ((a: unknown, b: unknown) => boolean) | undefined
+  >();
+  readonly inputText = input<string | undefined>();
+  readonly blurBehavior = input<'revert' | 'keep' | 'commit' | 'clear'>();
+  readonly escapeBehavior = input<'close-only' | 'revert' | 'clear'>();
+  readonly creatable = input<boolean>();
+  readonly createLabel = input<string>();
+  readonly createValue = input<((text: string) => unknown) | undefined>();
+  readonly validateTag = input<
+    ((text: string) => string | null | undefined) | undefined
+  >();
+  readonly delimiters = input<string>();
+  readonly maxSelected = input<number>();
+  readonly minSelected = input<number>();
+  readonly lockedValues = input<readonly unknown[] | undefined>();
+  readonly chipLayout = input<'wrap' | 'single-line' | 'summary'>();
+  readonly maxChips = input<number>();
+  readonly collapseOnBlur = input<boolean>();
+  readonly summaryText = input<string>();
+  readonly chipTemplate = input<
+    ((value: unknown, label: string) => unknown) | undefined
+  >();
+  readonly chipColor = input<
+    ((value: unknown) => string | undefined) | undefined
+  >();
+  readonly reorderable = input<boolean>();
+  readonly backspace = input<'remove' | 'highlight' | 'none'>();
+  readonly checkboxes = input<boolean>();
+  readonly selectAll = input<boolean>();
+  readonly closeOnSelect = input<string | undefined>();
+  readonly commitOnTab = input<boolean>();
+  readonly noWrap = input<boolean>();
+  readonly selectOnly = input<boolean>();
+  readonly inlineComplete = input<boolean>();
+  readonly showLabel = input<boolean>();
+  readonly helperText = input<string>();
+  readonly errorMessage = input<string>();
+  readonly validateOn = input<'change' | 'blur' | 'submit'>();
+  readonly validator = input<
+    ((value: unknown) => string | null | Promise<string | null>) | undefined
+  >();
+  readonly messages = input<Partial<WarComboBoxMessages> | undefined>();
+  readonly serializeMode = input<'multiple' | 'delimited' | 'json'>();
+  readonly strict = input<boolean>();
+  readonly loading = input<boolean>();
   readonly options = input<readonly unknown[]>();
   readonly value = input<string>();
   readonly placeholder = input<string>();
@@ -128,6 +233,10 @@ export class WarComboBox implements ControlValueAccessor {
     output<CustomEvent<{ query: string; count: number }>>();
   readonly open = output<CustomEvent<void>>();
   readonly close = output<CustomEvent<void>>();
+  readonly limit = output<CustomEvent<{ kind: string; limit: number }>>();
+  readonly reject = output<CustomEvent<{ text: string; message: string }>>();
+  readonly stateChange =
+    output<CustomEvent<{ dirty: boolean; touched: boolean }>>();
   readonly virtualRange =
     output<CustomEvent<{ startIndex: number; endIndex: number }>>();
 
@@ -152,6 +261,94 @@ export class WarComboBox implements ControlValueAccessor {
       if (openOnFocus !== undefined) control.openOnFocus = openOnFocus;
       const toggleLabel = this.toggleLabel();
       if (toggleLabel !== undefined) control.toggleLabel = toggleLabel;
+      const multiple = this.multiple();
+      if (multiple !== undefined) control.multiple = multiple;
+      const values = this.values();
+      if (values !== undefined) control.values = values;
+      const defaultValues = this.defaultValues();
+      if (defaultValues !== undefined) control.defaultValues = defaultValues;
+      const textAccessor = this.textAccessor();
+      if (textAccessor !== undefined) control.textAccessor = textAccessor;
+      const valueAccessor = this.valueAccessor();
+      if (valueAccessor !== undefined) control.valueAccessor = valueAccessor;
+      const disabledAccessor = this.disabledAccessor();
+      if (disabledAccessor !== undefined)
+        control.disabledAccessor = disabledAccessor;
+      const descriptionAccessor = this.descriptionAccessor();
+      if (descriptionAccessor !== undefined)
+        control.descriptionAccessor = descriptionAccessor;
+      const compareWith = this.compareWith();
+      if (compareWith !== undefined) control.compareWith = compareWith;
+      const inputText = this.inputText();
+      if (inputText !== undefined) control.inputText = inputText;
+      const blurBehavior = this.blurBehavior();
+      if (blurBehavior !== undefined) control.blurBehavior = blurBehavior;
+      const escapeBehavior = this.escapeBehavior();
+      if (escapeBehavior !== undefined) control.escapeBehavior = escapeBehavior;
+      const creatable = this.creatable();
+      if (creatable !== undefined) control.creatable = creatable;
+      const createLabel = this.createLabel();
+      if (createLabel !== undefined) control.createLabel = createLabel;
+      const createValue = this.createValue();
+      if (createValue !== undefined) control.createValue = createValue;
+      const validateTag = this.validateTag();
+      if (validateTag !== undefined) control.validateTag = validateTag;
+      const delimiters = this.delimiters();
+      if (delimiters !== undefined) control.delimiters = delimiters;
+      const maxSelected = this.maxSelected();
+      if (maxSelected !== undefined) control.maxSelected = maxSelected;
+      const minSelected = this.minSelected();
+      if (minSelected !== undefined) control.minSelected = minSelected;
+      const lockedValues = this.lockedValues();
+      if (lockedValues !== undefined) control.lockedValues = lockedValues;
+      const chipLayout = this.chipLayout();
+      if (chipLayout !== undefined) control.chipLayout = chipLayout;
+      const maxChips = this.maxChips();
+      if (maxChips !== undefined) control.maxChips = maxChips;
+      const collapseOnBlur = this.collapseOnBlur();
+      if (collapseOnBlur !== undefined) control.collapseOnBlur = collapseOnBlur;
+      const summaryText = this.summaryText();
+      if (summaryText !== undefined) control.summaryText = summaryText;
+      const chipTemplate = this.chipTemplate();
+      if (chipTemplate !== undefined) control.chipTemplate = chipTemplate;
+      const chipColor = this.chipColor();
+      if (chipColor !== undefined) control.chipColor = chipColor;
+      const reorderable = this.reorderable();
+      if (reorderable !== undefined) control.reorderable = reorderable;
+      const backspace = this.backspace();
+      if (backspace !== undefined) control.backspace = backspace;
+      const checkboxes = this.checkboxes();
+      if (checkboxes !== undefined) control.checkboxes = checkboxes;
+      const selectAll = this.selectAll();
+      if (selectAll !== undefined) control.selectAll = selectAll;
+      const closeOnSelect = this.closeOnSelect();
+      if (closeOnSelect !== undefined) control.closeOnSelect = closeOnSelect;
+      const commitOnTab = this.commitOnTab();
+      if (commitOnTab !== undefined) control.commitOnTab = commitOnTab;
+      const noWrap = this.noWrap();
+      if (noWrap !== undefined) control.noWrap = noWrap;
+      const selectOnly = this.selectOnly();
+      if (selectOnly !== undefined) control.selectOnly = selectOnly;
+      const inlineComplete = this.inlineComplete();
+      if (inlineComplete !== undefined) control.inlineComplete = inlineComplete;
+      const showLabel = this.showLabel();
+      if (showLabel !== undefined) control.showLabel = showLabel;
+      const helperText = this.helperText();
+      if (helperText !== undefined) control.helperText = helperText;
+      const errorMessage = this.errorMessage();
+      if (errorMessage !== undefined) control.errorMessage = errorMessage;
+      const validateOn = this.validateOn();
+      if (validateOn !== undefined) control.validateOn = validateOn;
+      const validator = this.validator();
+      if (validator !== undefined) control.validator = validator;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const serializeMode = this.serializeMode();
+      if (serializeMode !== undefined) control.serializeMode = serializeMode;
+      const strict = this.strict();
+      if (strict !== undefined) control.strict = strict;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
       const options = this.options();
       if (options !== undefined) control.options = options;
       const value = this.value() ?? this.formValue();
@@ -267,6 +464,27 @@ export class WarComboBox implements ControlValueAccessor {
     const customEvent = event as CustomEvent<void>;
 
     this.close.emit(customEvent);
+  }
+
+  protected handleonLimit(event: Event): void {
+    const customEvent = event as CustomEvent<{ kind: string; limit: number }>;
+
+    this.limit.emit(customEvent);
+  }
+
+  protected handleonReject(event: Event): void {
+    const customEvent = event as CustomEvent<{ text: string; message: string }>;
+
+    this.reject.emit(customEvent);
+  }
+
+  protected handleonStateChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      dirty: boolean;
+      touched: boolean;
+    }>;
+
+    this.stateChange.emit(customEvent);
   }
 
   protected handleonVirtualRange(event: Event): void {
