@@ -22,7 +22,8 @@ export default {
       kind: 'Option',
       name: 'formulas.columns',
       type: 'string[]',
-      description: 'Columns that accept formulas. All field columns by default.',
+      description:
+        'Columns that accept formulas. All field columns by default.',
     },
   ],
   sources: moduleSources(code),

@@ -33,9 +33,7 @@ const mount = () => {
   return grid;
 };
 const totals = (grid: WarGridElement<Row>) =>
-  grid
-    .api!.getVisibleRows()
-    .map((row) => grid.api!.getCellValue(row, 'total'));
+  grid.api!.getVisibleRows().map((row) => grid.api!.getCellValue(row, 'total'));
 const edit = (grid: WarGridElement<Row>, column: string, text: string) => {
   expect(grid.startEditing('1', column)).toBe(true);
   const input = grid.querySelector<HTMLInputElement>('.wg-editor')!;

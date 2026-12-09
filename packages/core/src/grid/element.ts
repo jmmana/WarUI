@@ -1714,10 +1714,7 @@ function createClass(): CustomElementConstructor {
         );
       if (
         this.formulaOpts &&
-        (this.groupOpts ||
-          this.treeOpts ||
-          this.detailOpts ||
-          this.remoteData)
+        (this.groupOpts || this.treeOpts || this.detailOpts || this.remoteData)
       )
         throw new Error(
           'formulas cannot be combined with grouping, treeData, detail or serverData',
@@ -1755,16 +1752,18 @@ function createClass(): CustomElementConstructor {
         if (first) throw new Error(`${first.code}: ${first.message}`);
       }
       const getRowId = this.cfg?.getRowId;
+      // Getters run inside createGrid, before there is a grid to ask.
+      // eslint-disable-next-line prefer-const
       let made: GridApi<Row> | undefined;
       if (this.formulaOpts) {
         if (formulaModule) {
           const initial = this.rows();
           this.calc = formulaModule.createElementFormulas(
             this.formulaOpts === true ? {} : this.formulaOpts,
-            definitions as ColumnDef<Row>[],
+            definitions,
             () => made?.getState().rows ?? initial,
           );
-          definitions = this.calc.columns as typeof definitions;
+          definitions = this.calc.columns;
         } else this.loadFormulas();
       }
       made = createGrid<Row>({
