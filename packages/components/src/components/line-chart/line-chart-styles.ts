@@ -5,27 +5,10 @@ const tokens = (colors: string[]): string =>
   colors.map((c, i) => `--war-linechart-series-${i + 1}:${c};`).join('');
 const names = Object.keys(LINE_PALETTES) as LinePaletteName[];
 
-const light = `--war-linechart-bg:#ffffff;--war-linechart-text:#1f2933;--war-linechart-axis-label:#52606d;--war-linechart-axis-line:#7b8794;--war-linechart-grid:#d5dae0;--war-linechart-tooltip-bg:#ffffff;--war-linechart-tooltip-border:#c4ccd4;`;
-const dark = `--war-linechart-bg:#12171d;--war-linechart-text:#e4e7eb;--war-linechart-axis-label:#b0bac5;--war-linechart-axis-line:#8795a4;--war-linechart-grid:#3a434d;--war-linechart-tooltip-bg:#1c232b;--war-linechart-tooltip-border:#4a5663;`;
-
-const palettes = (scheme: 'light' | 'dark', prefix: string): string =>
-  names
-    .map(
-      (n) =>
-        `${prefix.replace('%', `[palette='${n}']`)}{${tokens(LINE_PALETTES[n][scheme])}}`,
-    )
-    .join('\n');
-
+/** Series colors per palette; every value is a theme token, so no theme needs its own copy. */
 export const lineChartThemeCss = `
-:host{${tokens(LINE_PALETTES.default.light)}}
-${palettes('light', ':host(%)')}
-:host([theme='light']){${light}}
-:host([theme='dark']){${dark}${tokens(LINE_PALETTES.default.dark)}}
-${palettes('dark', ":host([theme='dark']%)")}
-@media (prefers-color-scheme: dark){
-:host([theme='auto']){${tokens(LINE_PALETTES.default.dark)}}
-${palettes('dark', ":host([theme='auto']%)")}
-}
+:host{${tokens(LINE_PALETTES.default)}}
+${names.map((n) => `:host([palette='${n}']){${tokens(LINE_PALETTES[n])}}`).join('\n')}
 `;
 
 export const lineChartStyles = [
@@ -36,7 +19,7 @@ export const lineChartStyles = [
       width: 100%;
       position: relative;
       color: var(--war-linechart-text, var(--war-color-on-surface));
-      background: var(--war-linechart-bg, transparent);
+      background: var(--war-linechart-bg, var(--war-color-surface));
       min-width: 0;
     }
     :host([hidden]) {
@@ -52,20 +35,14 @@ export const lineChartStyles = [
     }
     text {
       font: 12px/1 var(--war-font-family, system-ui, sans-serif);
-      fill: var(
-        --war-linechart-axis-label,
-        var(--war-color-on-surface-variant, #52606d)
-      );
+      fill: var(--war-linechart-axis-label, var(--war-color-on-surface));
     }
     .axis-line {
-      stroke: var(--war-linechart-axis-line, var(--war-color-border, #7b8794));
+      stroke: var(--war-linechart-axis-line, var(--war-color-border));
       fill: none;
     }
     .grid-line {
-      stroke: var(
-        --war-linechart-grid,
-        var(--war-color-border-subtle, #d5dae0)
-      );
+      stroke: var(--war-linechart-grid, var(--war-color-border-subtle));
       fill: none;
     }
     .grid-above {
@@ -96,11 +73,11 @@ export const lineChartStyles = [
       }
     }
     .marker {
-      stroke: var(--war-linechart-bg, var(--war-color-surface, #fff));
+      stroke: var(--war-linechart-bg, var(--war-color-surface));
       stroke-width: 1;
     }
     .crosshair {
-      stroke: var(--war-linechart-axis-line, #7b8794);
+      stroke: var(--war-linechart-axis-line, var(--war-color-border));
       stroke-dasharray: 3 3;
       pointer-events: none;
     }
@@ -142,14 +119,12 @@ export const lineChartStyles = [
       padding: 8px 10px;
       border-radius: 6px;
       border: 1px solid
-        var(--war-linechart-tooltip-border, var(--war-color-border, #c4ccd4));
-      background: var(
-        --war-linechart-tooltip-bg,
-        var(--war-color-surface, #fff)
-      );
+        var(--war-linechart-tooltip-border, var(--war-color-border));
+      background: var(--war-linechart-tooltip-bg, var(--war-color-surface));
       color: var(--war-linechart-text, var(--war-color-on-surface));
       font: 12px/1.4 var(--war-font-family, system-ui, sans-serif);
-      box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
+      box-shadow: 0 2px 8px
+        color-mix(in srgb, var(--war-color-on-surface) 20%, transparent);
     }
     .tooltip b {
       display: block;

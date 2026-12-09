@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { WarLineChart } from './war-line-chart.js';
 import './war-line-chart.js';
+import { contrastRatio, themes } from '@warlockcode/warui-themes';
 import {
   assignSlots,
   monotonePath,
@@ -201,16 +202,26 @@ describe('data and series (A01)', () => {
 describe('color (A02-F04)', () => {
   it('an explicit color overrides the palette', async () => {
     const chart = await mount({
-      series: [{ yField: 'net', color: '#ff0000' }, { yField: 'cost' }],
+      series: [
+        { yField: 'net', color: 'var(--war-color-danger)' },
+        { yField: 'cost' },
+      ],
     });
-    expect(q(chart, 'path.line')[0]!.getAttribute('stroke')).toBe('#ff0000');
+    expect(q(chart, 'path.line')[0]!.getAttribute('stroke')).toBe(
+      'var(--war-color-danger)',
+    );
     expect(q(chart, 'path.line')[1]!.getAttribute('stroke')).toBe(
       'var(--war-linechart-series-1)',
     );
   });
   it('skips palette colors claimed by an explicit series', () => {
     expect(
-      assignSlots(['a', 'b'], ['#1f6feb', undefined], 'default', 'byIndex'),
+      assignSlots(
+        ['a', 'b'],
+        ['var(--war-color-primary)', undefined],
+        'default',
+        'byIndex',
+      ),
     ).toEqual([null, 1]);
   });
   it('byId is stable when other series come and go', () => {
@@ -588,7 +599,10 @@ describe('tooltip (A08)', () => {
 describe('legend (A09-F01)', () => {
   it('one entry per series with the resolved color; falls back to Series N', async () => {
     const chart = await mount({
-      series: [{ yField: 'net', color: '#c00' }, { yField: 'cost' }],
+      series: [
+        { yField: 'net', color: 'var(--war-color-danger)' },
+        { yField: 'cost' },
+      ],
     });
     const items = q(chart, '.legend li');
     expect(items).toHaveLength(2);
@@ -598,7 +612,7 @@ describe('legend (A09-F01)', () => {
     ]);
     expect(
       items[0]!.querySelector<HTMLElement>('.swatch')!.style.background,
-    ).toBe('#c00');
+    ).toBe('var(--war-color-danger)');
   });
   it('hiding the legend removes it and gives the plot the space', async () => {
     const chart = await mount({ series: two, height: 300 });
@@ -698,47 +712,48 @@ describe('layout (A18)', () => {
 });
 
 describe('theme (A19-F03)', () => {
-  const lum = (hex: string) => {
-    const c = [1, 3, 5]
-      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
-  };
-  const ratio = (a: string, b: string) => {
-    const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
-    return (x! + 0.05) / (y! + 0.05);
-  };
-  it('reflects light and dark and does not change the layout', async () => {
+  it('accepts light and dark, drives the shared theme attribute and keeps the layout', async () => {
     const chart = await mount({ theme: 'light' });
-    const a = chart
-      .shadowRoot!.querySelector('svg')!
-      .innerHTML.replace(/stroke="[^"]*"/g, '');
+    expect(chart.getAttribute('data-war-theme')).toBe('light');
+    const layout = () =>
+      chart
+        .shadowRoot!.querySelector('svg')!
+        .innerHTML.replace(/stroke="[^"]*"/g, '');
+    const before = layout();
     chart.theme = 'dark';
     await chart.updateComplete;
     expect(chart.getAttribute('theme')).toBe('dark');
-    expect(
-      chart
-        .shadowRoot!.querySelector('svg')!
-        .innerHTML.replace(/stroke="[^"]*"/g, ''),
-    ).toBe(a);
+    expect(chart.getAttribute('data-war-theme')).toBe('dark');
+    expect(layout()).toBe(before);
+    chart.theme = 'auto';
+    await chart.updateComplete;
+    expect(chart.hasAttribute('data-war-theme')).toBe(false);
   });
-  it('text meets 4.5:1 and lines 3:1 in both themes', async () => {
+  it('draws only with theme tokens, never color literals', async () => {
     const { LINE_PALETTES } = await import('./line-chart-core.js');
-    expect(ratio('#52606d', '#ffffff')).toBeGreaterThanOrEqual(4.5);
-    expect(ratio('#1f2933', '#ffffff')).toBeGreaterThanOrEqual(4.5);
-    expect(ratio('#b0bac5', '#12171d')).toBeGreaterThanOrEqual(4.5);
-    expect(ratio('#e4e7eb', '#12171d')).toBeGreaterThanOrEqual(4.5);
-    for (const name of ['default', 'colorblind', 'mono'] as const) {
-      for (const c of LINE_PALETTES[name].light.slice(0, 8))
-        expect(ratio(c, '#ffffff'), `${name} ${c}`).toBeGreaterThanOrEqual(3);
-      for (const c of LINE_PALETTES[name].dark)
-        expect(ratio(c, '#12171d'), `${name} ${c}`).toBeGreaterThanOrEqual(3);
+    for (const colors of Object.values(LINE_PALETTES)) {
+      expect(colors.length).toBeGreaterThanOrEqual(8);
+      for (const c of colors) expect(c).toMatch(/var\(--war-color-/);
     }
-  });
-  it('the stylesheet defines both themes', async () => {
     const { lineChartThemeCss } = await import('./line-chart-styles.js');
-    expect(lineChartThemeCss).toContain(":host([theme='light'])");
-    expect(lineChartThemeCss).toContain(":host([theme='dark'])");
+    expect(lineChartThemeCss).toContain('--war-linechart-series-8');
+  });
+  it('text meets 4.5:1 and series colors 3:1 against the surface in both themes', () => {
+    for (const name of ['light', 'dark'] as const) {
+      const t = themes[name] as Record<string, string>;
+      const ratio = (k: string) => contrastRatio(t[k]!, t.surface!) ?? 0;
+      expect(ratio('on-surface'), `${name} text`).toBeGreaterThanOrEqual(4.5);
+      expect(ratio('border'), `${name} axis`).toBeGreaterThanOrEqual(3);
+      for (const k of [
+        'primary',
+        'secondary',
+        'success',
+        'warning',
+        'danger',
+        'info',
+      ])
+        expect(ratio(k), `${name} ${k}`).toBeGreaterThanOrEqual(3);
+    }
   });
 });
 

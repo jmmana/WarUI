@@ -2,7 +2,7 @@
 
 export type LineMissing = 'gap' | 'connect' | 'zero';
 export type LineCurve = 'linear' | 'monotoneX';
-export type LinePaletteName = 'default' | 'colorblind' | 'mono';
+export type LinePaletteName = 'default' | 'cool' | 'mono';
 export type LineColorAssignment = 'byIndex' | 'byId';
 
 export interface LineSeriesOptions {
@@ -86,76 +86,35 @@ export const hasField = (rows: readonly unknown[], path: string): boolean =>
 
 // ---- palettes ---------------------------------------------------------------
 
-export const LINE_PALETTES: Record<
-  LinePaletteName,
-  { light: string[]; dark: string[] }
-> = {
-  default: {
-    light: [
-      '#1f6feb',
-      '#d9480f',
-      '#2b8a3e',
-      '#9c36b5',
-      '#c2255c',
-      '#0b7285',
-      '#a8590c',
-      '#5f3dc4',
-    ],
-    dark: [
-      '#58a6ff',
-      '#ffa94d',
-      '#69db7c',
-      '#da77f2',
-      '#f783ac',
-      '#3bc9db',
-      '#ffd43b',
-      '#9775fa',
-    ],
-  },
-  colorblind: {
-    light: [
-      '#0072b2',
-      '#c24e00',
-      '#007a5a',
-      '#a8498a',
-      '#7a6200',
-      '#2a7fb8',
-      '#5c5c5c',
-      '#000000',
-    ],
-    dark: [
-      '#56b4e9',
-      '#e69f00',
-      '#009e73',
-      '#cc79a7',
-      '#f0e442',
-      '#0072b2',
-      '#bdbdbd',
-      '#ffffff',
-    ],
-  },
-  mono: {
-    light: [
-      '#0b2545',
-      '#1d4e89',
-      '#2f6db0',
-      '#4f8dcc',
-      '#6f6f6f',
-      '#4a4a4a',
-      '#222222',
-      '#8a8a8a',
-    ],
-    dark: [
-      '#e3effc',
-      '#bcd7f5',
-      '#92bdee',
-      '#6aa3e6',
-      '#e0e0e0',
-      '#c2c2c2',
-      '#f5f5f5',
-      '#a8a8a8',
-    ],
-  },
+const token = (name: string): string => `var(--war-color-${name})`;
+const blend = (a: string, share: number, b: string): string =>
+  `color-mix(in srgb, ${token(a)} ${share}%, ${token(b)})`;
+
+/** Series colors, all from theme tokens, so they follow the light, dark and brand themes. */
+export const LINE_PALETTES: Record<LinePaletteName, string[]> = {
+  default: [
+    token('primary'),
+    token('danger'),
+    token('success'),
+    token('warning'),
+    token('info'),
+    blend('danger', 50, 'primary'),
+    token('secondary'),
+    blend('warning', 50, 'success'),
+  ],
+  cool: [
+    token('primary'),
+    token('info'),
+    token('success'),
+    token('secondary'),
+    blend('primary', 50, 'success'),
+    blend('info', 50, 'secondary'),
+    blend('success', 50, 'info'),
+    blend('primary', 50, 'secondary'),
+  ],
+  mono: [100, 85, 70, 55, 40, 25, 10, 0].map((share) =>
+    blend('primary', share, 'on-surface'),
+  ),
 };
 
 const hash = (text: string): number => {
@@ -177,14 +136,14 @@ export function assignSlots(
   palette: LinePaletteName,
   assignment: LineColorAssignment,
 ): (number | null)[] {
-  const { light, dark } = LINE_PALETTES[palette] ?? LINE_PALETTES.default;
-  const size = light.length;
+  const colors = LINE_PALETTES[palette] ?? LINE_PALETTES.default;
+  const size = colors.length;
+  const norm = (c: string) => c.replace(/\s+/g, '').toLowerCase();
   const claimed = new Set<number>();
   for (const c of explicit) {
     if (!c) continue;
-    const norm = c.trim().toLowerCase();
-    light.forEach((hex, i) => {
-      if (hex === norm || dark[i] === norm) claimed.add(i);
+    colors.forEach((entry, i) => {
+      if (norm(entry) === norm(c)) claimed.add(i);
     });
   }
   const free = [...Array(size).keys()].filter((i) => !claimed.has(i));

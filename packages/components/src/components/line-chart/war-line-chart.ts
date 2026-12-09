@@ -380,6 +380,9 @@ export class WarLineChart extends WarElement {
 
   override updated(changed: PropertyValues): void {
     this.toggleAttribute('data-fill-height', this.height === '100%');
+    if (this.theme === 'light' || this.theme === 'dark')
+      this.setAttribute('data-war-theme', this.theme);
+    else if (changed.has('theme')) this.removeAttribute('data-war-theme');
     if (
       changed.has('autoResize') &&
       this.hasUpdated &&
