@@ -56,3 +56,85 @@ export function paginationDemo(
       sets.map((attributes) => source(frame, '', attributes)).join('\n'),
   );
 }
+
+export {
+  source as paginationSource,
+  example as paginationExample,
+  create as paginationCreate,
+};
+
+type Pager = HTMLElement & Record<string, any>;
+
+/** A live pager lab: free-form render with the source of the shown attributes. */
+export function paginationLab(
+  featureId: string,
+  title: string,
+  description: string,
+  expectedBehavior: string,
+  attributes: readonly Attribute[],
+  render: (
+    target: HTMLElement,
+    make: (extra?: readonly Attribute[]) => Pager,
+  ) => void,
+): Example {
+  return example(
+    {
+      featureId,
+      title,
+      description,
+      expectedBehavior,
+      controls: [],
+      render(target) {
+        render(
+          target,
+          (extra = []) =>
+            create(target.ownerDocument, '', [
+              ...attributes,
+              ...extra,
+            ]) as Pager,
+        );
+      },
+    },
+    (frame: Framework) => source(frame, '', attributes),
+  );
+}
+
+/** Adds a labelled button that runs an action. */
+export function labButton(
+  target: HTMLElement,
+  label: string,
+  action: () => void,
+): HTMLButtonElement {
+  const button = target.ownerDocument.createElement('button');
+  button.type = 'button';
+  button.textContent = label;
+  button.addEventListener('click', action);
+  target.append(button);
+  return button;
+}
+
+/** A block element that shows a text readout. */
+export function labOutput(target: HTMLElement): HTMLOutputElement {
+  const output = target.ownerDocument.createElement('output');
+  output.className = 'war-lab-output';
+  target.append(output);
+  return output;
+}
+
+/** A labelled text input; calls `onInput` with the value. */
+export function labInput(
+  target: HTMLElement,
+  label: string,
+  value: string,
+  onInput: (value: string) => void,
+): HTMLInputElement {
+  const doc = target.ownerDocument;
+  const wrap = doc.createElement('label');
+  wrap.textContent = `${label} `;
+  const input = doc.createElement('input');
+  input.value = value;
+  input.addEventListener('input', () => onInput(input.value));
+  wrap.append(input);
+  target.append(wrap);
+  return input;
+}

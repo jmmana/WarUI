@@ -3,6 +3,7 @@ import type {
   WarPaginationBeforeChange,
   WarPaginationBreakpoint,
   WarPaginationClampPolicy,
+  WarPaginationController,
   WarPaginationDataSource,
   WarPaginationDisabledStrategy,
   WarPaginationItem,
@@ -126,6 +127,17 @@ type NativeElement = HTMLElement & {
   density?: 'compact' | 'comfortable' | 'spacious';
   unstyled?: boolean;
   testId?: string | undefined;
+  indexBase?: 0 | 1;
+  defaultPage?: number | undefined;
+  defaultPageSize?: number | undefined;
+  resetKey?: unknown;
+  minPageSize?: number;
+  maxCursorHistory?: number | undefined;
+  numericMode?: 'number' | 'bigint';
+  bigTotal?: BigNumeric | undefined;
+  bigPage?: BigNumeric | undefined;
+  bigPageSize?: BigNumeric | undefined;
+  controller?: WarPaginationController | undefined;
   retries?: number;
   retryDelay?: number;
 };
@@ -328,6 +340,19 @@ export const WarPagination = defineComponent({
     },
     unstyled: { type: Boolean, default: undefined },
     testId: { type: null as unknown as PropType<string | undefined> },
+    indexBase: { type: null as unknown as PropType<0 | 1> },
+    defaultPage: { type: null as unknown as PropType<number | undefined> },
+    defaultPageSize: { type: null as unknown as PropType<number | undefined> },
+    resetKey: { type: null as unknown as PropType<unknown> },
+    minPageSize: Number,
+    maxCursorHistory: { type: null as unknown as PropType<number | undefined> },
+    numericMode: { type: null as unknown as PropType<'number' | 'bigint'> },
+    bigTotal: { type: null as unknown as PropType<BigNumeric | undefined> },
+    bigPage: { type: null as unknown as PropType<BigNumeric | undefined> },
+    bigPageSize: { type: null as unknown as PropType<BigNumeric | undefined> },
+    controller: {
+      type: null as unknown as PropType<WarPaginationController | undefined>,
+    },
     retries: Number,
     retryDelay: Number,
   },
@@ -568,6 +593,23 @@ export const WarPagination = defineComponent({
         if (props.density !== undefined) node.density = props.density;
         if (props.unstyled !== undefined) node.unstyled = props.unstyled;
         if (props.testId !== undefined) node.testId = props.testId;
+        if (props.indexBase !== undefined) node.indexBase = props.indexBase;
+        if (props.defaultPage !== undefined)
+          node.defaultPage = props.defaultPage;
+        if (props.defaultPageSize !== undefined)
+          node.defaultPageSize = props.defaultPageSize;
+        if (props.resetKey !== undefined) node.resetKey = props.resetKey;
+        if (props.minPageSize !== undefined)
+          node.minPageSize = props.minPageSize;
+        if (props.maxCursorHistory !== undefined)
+          node.maxCursorHistory = props.maxCursorHistory;
+        if (props.numericMode !== undefined)
+          node.numericMode = props.numericMode;
+        if (props.bigTotal !== undefined) node.bigTotal = props.bigTotal;
+        if (props.bigPage !== undefined) node.bigPage = props.bigPage;
+        if (props.bigPageSize !== undefined)
+          node.bigPageSize = props.bigPageSize;
+        if (props.controller !== undefined) node.controller = props.controller;
         if (props.retries !== undefined) node.retries = props.retries;
         if (props.retryDelay !== undefined) node.retryDelay = props.retryDelay;
       },

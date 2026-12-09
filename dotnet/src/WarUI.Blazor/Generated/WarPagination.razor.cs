@@ -136,6 +136,17 @@ public partial class WarPagination : IAsyncDisposable
     [Parameter] public string? Density { get; set; }
     [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public string? TestId { get; set; }
+    [Parameter] public JsonElement? IndexBase { get; set; }
+    [Parameter] public JsonElement? DefaultPage { get; set; }
+    [Parameter] public JsonElement? DefaultPageSize { get; set; }
+    [Parameter] public JsonElement? ResetKey { get; set; }
+    [Parameter] public double? MinPageSize { get; set; }
+    [Parameter] public JsonElement? MaxCursorHistory { get; set; }
+    [Parameter] public string? NumericMode { get; set; }
+    [Parameter] public JsonElement? BigTotal { get; set; }
+    [Parameter] public JsonElement? BigPage { get; set; }
+    [Parameter] public JsonElement? BigPageSize { get; set; }
+    [Parameter] public JsonElement? Controller { get; set; }
     [Parameter] public double? Retries { get; set; }
     [Parameter] public double? RetryDelay { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageChange { get; set; }
@@ -250,6 +261,8 @@ public partial class WarPagination : IAsyncDisposable
         ["density"] = Density,
         ["unstyled"] = Unstyled,
         ["test-id"] = TestId,
+        ["min-page-size"] = MinPageSize,
+        ["numeric-mode"] = NumericMode,
         ["retries"] = Retries,
         ["retry-delay"] = RetryDelay,
     };
@@ -394,6 +407,17 @@ public partial class WarPagination : IAsyncDisposable
             ["density"] = Density,
             ["unstyled"] = Unstyled,
             ["testId"] = TestId,
+            ["indexBase"] = IndexBase,
+            ["defaultPage"] = DefaultPage,
+            ["defaultPageSize"] = DefaultPageSize,
+            ["resetKey"] = ResetKey,
+            ["minPageSize"] = MinPageSize,
+            ["maxCursorHistory"] = MaxCursorHistory,
+            ["numericMode"] = NumericMode,
+            ["bigTotal"] = BigTotal,
+            ["bigPage"] = BigPage,
+            ["bigPageSize"] = BigPageSize,
+            ["controller"] = Controller,
             ["retries"] = Retries,
             ["retryDelay"] = RetryDelay,
         });
