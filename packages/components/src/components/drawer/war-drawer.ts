@@ -1,5 +1,5 @@
 import { html, nothing, type PropertyValues } from 'lit';
-import { devWarn } from '../../base/dev-warn.js';
+import { devWarn, WarUITestMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { enumOr } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
@@ -34,6 +34,22 @@ export interface WarDrawerMetrics {
   placement: 'left' | 'right' | 'top' | 'bottom';
   /** Rendered width (side drawers) or height, in pixels; 0 while closed. */
   size: number;
+}
+export interface WarDrawerOptions {
+  heading?: string;
+  description?: string;
+  /** Text or a node placed in the body. */
+  content?: string | Node;
+  /** Any other drawer properties, for example `{placement: 'left'}`. */
+  props?: Partial<WarDrawer>;
+  /** Where to append the element; defaults to `document.body`. */
+  parent?: HTMLElement;
+}
+export interface WarDrawerRef {
+  readonly element: WarDrawer;
+  readonly closed: Promise<WarDrawerResult>;
+  close(result?: unknown): Promise<WarDrawerOutcome>;
+  update(options: Omit<WarDrawerOptions, 'parent'>): void;
 }
 export type WarDrawerModeBasis = 'viewport' | 'container';
 export interface WarDrawerModeDetail {
@@ -230,6 +246,8 @@ export class WarDrawer extends WarElement {
     closeOnNavigate: { type: Boolean, attribute: 'close-on-navigate' },
     publishOffsets: { type: Boolean, attribute: 'publish-offsets' },
     unstyled: { type: Boolean, reflect: true },
+    hash: {},
+    testId: { attribute: 'test-id' },
   };
 
   declare open: boolean;
@@ -312,6 +330,44 @@ export class WarDrawer extends WarElement {
   declare publishOffsets: boolean;
   /** Remove the built-in look, keeping behaviour. */
   declare unstyled: boolean;
+  /** Mirror the open state in the URL hash, so Back closes the drawer. */
+  declare hash: string;
+  /** Prefix of the test ids written on every part. */
+  declare testId: string;
+
+  /** Attribute that receives the test ids. */
+  static testIdAttribute = 'data-testid';
+
+  /** Create, open and, after closing, remove a drawer. */
+  static create(options: WarDrawerOptions = {}): WarDrawerRef {
+    const element = document.createElement('war-drawer');
+    const update: WarDrawerRef['update'] = (next) => {
+      Object.assign(element, next.props);
+      if (next.heading !== undefined) element.heading = next.heading;
+      if (next.description !== undefined)
+        element.description = next.description;
+      if (next.content !== undefined) element.replaceChildren(next.content);
+    };
+    update(options);
+    (options.parent ?? document.body).append(element);
+    const closed = new Promise<WarDrawerResult>((resolve) => {
+      element.addEventListener('war-after-close', (event) => {
+        if (event.target !== element) return;
+        const { reason, result } = (
+          event as CustomEvent<WarDrawerLifecycleDetail>
+        ).detail;
+        element.remove();
+        resolve({ reason, result });
+      });
+    });
+    void element.show();
+    return {
+      element,
+      closed,
+      update,
+      close: (result) => element.hide('programmatic', result),
+    };
+  }
 
   private published = '';
 
@@ -426,6 +482,8 @@ export class WarDrawer extends WarElement {
     this.closeOnNavigate = false;
     this.publishOffsets = false;
     this.unstyled = false;
+    this.hash = '';
+    this.testId = '';
     this.addEventListener('click', (event) => {
       const link = event
         .composedPath()
@@ -581,13 +639,40 @@ export class WarDrawer extends WarElement {
   private store(value: string | null): void {
     if (!this.persistKey) return;
     try {
-      const key = `war-drawer:${this.persistKey}`;
+      const key = this.storageKey();
       if (value === null) localStorage.removeItem(key);
       else localStorage.setItem(key, value);
     } catch {
       // Storage can be blocked; resizing still works for this visit.
     }
   }
+
+  private breakpoint(): number | undefined {
+    return Object.keys(this.sizeMap ?? {})
+      .map(Number)
+      .filter((width) => width <= window.innerWidth)
+      .sort((a, b) => b - a)[0];
+  }
+
+  /** With a `sizeMap`, each breakpoint remembers its own size. */
+  private storageKey(): string {
+    const at = this.breakpoint();
+    return `war-drawer:${this.persistKey}${at === undefined ? '' : `:${at}`}`;
+  }
+
+  private loadSize(): void {
+    this.keyLoaded = this.storageKey();
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(this.keyLoaded);
+    } catch {
+      // Blocked storage: start at the default size.
+    }
+    this.resized = saved && /^\d+px$/.test(saved) ? saved : '';
+    this.requestUpdate();
+  }
+
+  private keyLoaded = '';
 
   private get vertical(): boolean {
     return ['top', 'bottom'].includes(this.resolvedPlacement);
@@ -763,6 +848,47 @@ export class WarDrawer extends WarElement {
       void this.hide('navigation');
   };
 
+  private readonly onHash = (): void => {
+    if (!this.hash || this.mode === 'permanent') return;
+    const wanted = location.hash === `#${this.hash}`;
+    if (wanted !== this.target)
+      void this.request(wanted, 'navigation', 'method');
+  };
+
+  private writeHash(open: boolean): void {
+    if (!this.hash) return;
+    const present = location.hash === `#${this.hash}`;
+    if (open && !present) history.pushState(history.state, '', `#${this.hash}`);
+    else if (!open && present)
+      history.replaceState(
+        history.state,
+        '',
+        location.pathname + location.search,
+      );
+  }
+
+  private syncTestIds(): void {
+    if (!this.testId) return;
+    const name = (this.constructor as typeof WarDrawer).testIdAttribute;
+    for (const element of this.renderRoot.querySelectorAll('[part]'))
+      element.setAttribute(
+        name,
+        `${this.testId}-${element.getAttribute('part')}`,
+      );
+  }
+
+  private warnConfiguration(): void {
+    const gestures = this.swipeToClose || this.edgeSwipe;
+    if (gestures && this.mode === 'permanent')
+      devWarn('war-drawer', 'gestures are ignored in permanent mode.');
+    if (this.contentBehavior !== 'overlay' && this.mode !== 'persistent')
+      devWarn('war-drawer', 'content-behavior needs mode="persistent".');
+    if (this.fullscreen && this.snapPoints)
+      devWarn('war-drawer', 'fullscreen overrides snap-points.');
+    if (this.expandOnHover && !this.collapsed)
+      devWarn('war-drawer', 'expand-on-hover has no effect unless collapsed.');
+  }
+
   private readonly onMessages = (): void => this.requestUpdate();
 
   private syncOffsets(): void {
@@ -784,6 +910,8 @@ export class WarDrawer extends WarElement {
 
   private readonly onViewport = (): void => {
     this.applyModeMap();
+    if (this.persistKey && this.keyLoaded !== this.storageKey())
+      this.loadSize();
     if (this.sizeMap) this.requestUpdate();
   };
 
@@ -802,13 +930,8 @@ export class WarDrawer extends WarElement {
     if (this.resized) return this.resized;
     const snap = this.snaps[this.snapIndex];
     if (snap) return snap;
-    if (this.sizeMap) {
-      const match = Object.keys(this.sizeMap)
-        .map(Number)
-        .filter((width) => width <= window.innerWidth)
-        .sort((a, b) => b - a)[0];
-      if (match !== undefined) return this.sizeMap[match]!;
-    }
+    const match = this.breakpoint();
+    if (match !== undefined) return this.sizeMap![match]!;
     return this.size;
   }
 
@@ -881,6 +1004,12 @@ export class WarDrawer extends WarElement {
     document.addEventListener('keydown', this.onHotkey);
     document.addEventListener('war-drawer-messages', this.onMessages);
     window.addEventListener('popstate', this.onNavigate);
+    window.addEventListener('popstate', this.onHash);
+    window.addEventListener('hashchange', this.onHash);
+    this.disposables.add(() => {
+      window.removeEventListener('popstate', this.onHash);
+      window.removeEventListener('hashchange', this.onHash);
+    });
     if (typeof ResizeObserver === 'function' && this.parentElement) {
       const parent = new ResizeObserver(() => {
         if (this.modeBasis === 'container') this.applyModeMap();
@@ -930,17 +1059,9 @@ export class WarDrawer extends WarElement {
 
   protected override firstUpdated(): void {
     this.mounted = true;
-    if (this.persistKey) {
-      try {
-        const saved = localStorage.getItem(`war-drawer:${this.persistKey}`);
-        if (saved && /^\d+px$/.test(saved)) {
-          this.resized = saved;
-          this.requestUpdate();
-        }
-      } catch {
-        // Blocked storage: start at the default size.
-      }
-    }
+    this.warnConfiguration();
+    this.onHash();
+    if (this.persistKey) this.loadSize();
     if ((this.defaultOpen || this.open) && this.mode !== 'permanent')
       void this.request(true, 'initial', 'prop');
   }
@@ -965,6 +1086,7 @@ export class WarDrawer extends WarElement {
         ?.toggleAttribute('data-visible', true);
     this.syncContent();
     this.syncOffsets();
+    this.syncTestIds();
     holdScroll(this, this.scrollLock && this.phase !== 'closed');
     const panel = this.renderRoot.querySelector<HTMLElement>('.panel');
     if (panel && typeof ResizeObserver === 'function' && !this.sizeObserver) {
@@ -1102,6 +1224,7 @@ export class WarDrawer extends WarElement {
     }
     this.asked = null;
     this.settleCurrent?.({ interrupted: true });
+    this.writeHash(next);
     this.target = next;
     this.open = next;
     if (next && this.phase === 'closed')
@@ -1126,7 +1249,9 @@ export class WarDrawer extends WarElement {
     result: unknown,
     token: number,
   ): Promise<void> {
-    const instant = reason === 'initial' && !this.animateOnMount;
+    const instant =
+      WarUITestMode.instantTransitions ||
+      (reason === 'initial' && !this.animateOnMount);
     this.toggleAttribute('data-instant', instant);
     if (!next) this.savedScroll = this.bodyScroll;
     this.swipe.cancel();

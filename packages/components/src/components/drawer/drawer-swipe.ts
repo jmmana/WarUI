@@ -46,6 +46,8 @@ interface Gesture {
 
 export class DrawerSwipe {
   private gesture: Gesture | null = null;
+  private latest = 0;
+  private frame = 0;
 
   constructor(private readonly host: DrawerSwipeHost) {}
 
@@ -140,7 +142,12 @@ export class DrawerSwipe {
       event.timeStamp - gesture.samples[0]![0] > 100
     )
       gesture.samples.shift();
-    this.paint(distance);
+    // One paint per frame, whatever the pointer rate.
+    this.latest = distance;
+    this.frame ||= requestAnimationFrame(() => {
+      this.frame = 0;
+      if (this.gesture) this.paint(this.latest);
+    });
     this.host.report('move', this.detail(distance));
   }
 
@@ -211,6 +218,8 @@ export class DrawerSwipe {
   }
 
   private clear(): void {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
     for (const element of [this.host.panel(), this.host.scrim()]) {
       element?.style.removeProperty('transition');
       element?.style.removeProperty('translate');

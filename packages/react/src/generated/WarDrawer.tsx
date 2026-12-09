@@ -84,6 +84,8 @@ type NativeElement = HTMLElement & {
   closeOnNavigate?: boolean;
   publishOffsets?: boolean;
   unstyled?: boolean;
+  hash?: string;
+  testId?: string;
   bodyScroll?: number;
 };
 
@@ -144,6 +146,8 @@ export interface WarDrawerProps extends Omit<
   | 'closeOnNavigate'
   | 'publishOffsets'
   | 'unstyled'
+  | 'hash'
+  | 'testId'
   | 'bodyScroll'
   | 'onContentReady'
   | 'onContentDestroyed'
@@ -218,6 +222,8 @@ export interface WarDrawerProps extends Omit<
   closeOnNavigate?: boolean;
   publishOffsets?: boolean;
   unstyled?: boolean;
+  hash?: string;
+  testId?: string;
   bodyScroll?: number;
   onContentReady?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
   onContentDestroyed?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
@@ -296,6 +302,8 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       closeOnNavigate,
       publishOffsets,
       unstyled,
+      hash,
+      testId,
       bodyScroll,
       onContentReady,
       onContentDestroyed,
@@ -382,6 +390,8 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       if (closeOnNavigate !== undefined) node.closeOnNavigate = closeOnNavigate;
       if (publishOffsets !== undefined) node.publishOffsets = publishOffsets;
       if (unstyled !== undefined) node.unstyled = unstyled;
+      if (hash !== undefined) node.hash = hash;
+      if (testId !== undefined) node.testId = testId;
       if (bodyScroll !== undefined) node.bodyScroll = bodyScroll;
       const handleonContentReady = (event: Event) => {
         onContentReady?.(event as CustomEvent<WarDrawerLifecycleDetail>);
