@@ -160,6 +160,33 @@ type NativeElement = HTMLElement & {
   groupBy?: string | ((item: unknown) => string | null | undefined) | undefined;
   loadingText?: string;
   errorText?: string;
+  loadingDelay?: number;
+  clickToggle?: boolean;
+  selectOnTab?: boolean;
+  metaField?: string | undefined;
+  dividers?: boolean;
+  headerText?: string;
+  footerText?: string;
+  disabledReasonField?: string | undefined;
+  truncate?: boolean;
+  popupPlacement?: 'bottom' | 'top';
+  listWidth?: 'match' | 'auto' | 'min';
+  inputRateMode?: 'debounce' | 'throttle';
+  throttleEdges?: 'both' | 'leading' | 'trailing';
+  retryText?: string;
+  retryAttempts?: number;
+  retryBaseMs?: number;
+  timeoutMs?: number;
+  cancelOnClose?: boolean;
+  adaptiveDebounce?:
+    { minMs: number; maxMs: number; factor?: number } | undefined;
+  pageSize?: number;
+  loadMode?: 'scroll' | 'button';
+  loadThreshold?: number;
+  loadingMoreText?: string;
+  endText?: string;
+  showTotal?: boolean;
+  dedupeKey?: ((item: unknown) => unknown) | undefined;
 };
 
 export interface WarComboBoxProps extends Omit<
@@ -300,6 +327,32 @@ export interface WarComboBoxProps extends Omit<
   | 'groupBy'
   | 'loadingText'
   | 'errorText'
+  | 'loadingDelay'
+  | 'clickToggle'
+  | 'selectOnTab'
+  | 'metaField'
+  | 'dividers'
+  | 'headerText'
+  | 'footerText'
+  | 'disabledReasonField'
+  | 'truncate'
+  | 'popupPlacement'
+  | 'listWidth'
+  | 'inputRateMode'
+  | 'throttleEdges'
+  | 'retryText'
+  | 'retryAttempts'
+  | 'retryBaseMs'
+  | 'timeoutMs'
+  | 'cancelOnClose'
+  | 'adaptiveDebounce'
+  | 'pageSize'
+  | 'loadMode'
+  | 'loadThreshold'
+  | 'loadingMoreText'
+  | 'endText'
+  | 'showTotal'
+  | 'dedupeKey'
   | 'onChange'
   | 'onInput'
   | 'onFilterChange'
@@ -317,6 +370,8 @@ export interface WarComboBoxProps extends Omit<
   | 'onRemoved'
   | 'onWarning'
   | 'onVirtualRange'
+  | 'onLoadingChange'
+  | 'onRequest'
   | 'toggleIconContent'
   | 'loadingContent'
   | 'headerContent'
@@ -465,6 +520,33 @@ export interface WarComboBoxProps extends Omit<
   groupBy?: string | ((item: unknown) => string | null | undefined) | undefined;
   loadingText?: string;
   errorText?: string;
+  loadingDelay?: number;
+  clickToggle?: boolean;
+  selectOnTab?: boolean;
+  metaField?: string | undefined;
+  dividers?: boolean;
+  headerText?: string;
+  footerText?: string;
+  disabledReasonField?: string | undefined;
+  truncate?: boolean;
+  popupPlacement?: 'bottom' | 'top';
+  listWidth?: 'match' | 'auto' | 'min';
+  inputRateMode?: 'debounce' | 'throttle';
+  throttleEdges?: 'both' | 'leading' | 'trailing';
+  retryText?: string;
+  retryAttempts?: number;
+  retryBaseMs?: number;
+  timeoutMs?: number;
+  cancelOnClose?: boolean;
+  adaptiveDebounce?:
+    { minMs: number; maxMs: number; factor?: number } | undefined;
+  pageSize?: number;
+  loadMode?: 'scroll' | 'button';
+  loadThreshold?: number;
+  loadingMoreText?: string;
+  endText?: string;
+  showTotal?: boolean;
+  dedupeKey?: ((item: unknown) => unknown) | undefined;
   onChange?: (event: CustomEvent<{ value: unknown; reason: string }>) => void;
   onInput?: (event: CustomEvent<{ text: string; reason: string }>) => void;
   onFilterChange?: (
@@ -487,6 +569,10 @@ export interface WarComboBoxProps extends Omit<
   onWarning?: (event: CustomEvent<{ code: string; message: string }>) => void;
   onVirtualRange?: (
     event: CustomEvent<{ startIndex: number; endIndex: number }>,
+  ) => void;
+  onLoadingChange?: (event: CustomEvent<{ loading: boolean }>) => void;
+  onRequest?: (
+    event: CustomEvent<{ phase: string; query: string; ok?: boolean }>,
   ) => void;
   toggleIconContent?: ReactNode;
   loadingContent?: ReactNode;
@@ -636,6 +722,32 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       groupBy,
       loadingText,
       errorText,
+      loadingDelay,
+      clickToggle,
+      selectOnTab,
+      metaField,
+      dividers,
+      headerText,
+      footerText,
+      disabledReasonField,
+      truncate,
+      popupPlacement,
+      listWidth,
+      inputRateMode,
+      throttleEdges,
+      retryText,
+      retryAttempts,
+      retryBaseMs,
+      timeoutMs,
+      cancelOnClose,
+      adaptiveDebounce,
+      pageSize,
+      loadMode,
+      loadThreshold,
+      loadingMoreText,
+      endText,
+      showTotal,
+      dedupeKey,
       onChange,
       onInput,
       onFilterChange,
@@ -653,6 +765,8 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       onRemoved,
       onWarning,
       onVirtualRange,
+      onLoadingChange,
+      onRequest,
       toggleIconContent,
       loadingContent,
       headerContent,
@@ -815,6 +929,34 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (groupBy !== undefined) node.groupBy = groupBy;
       if (loadingText !== undefined) node.loadingText = loadingText;
       if (errorText !== undefined) node.errorText = errorText;
+      if (loadingDelay !== undefined) node.loadingDelay = loadingDelay;
+      if (clickToggle !== undefined) node.clickToggle = clickToggle;
+      if (selectOnTab !== undefined) node.selectOnTab = selectOnTab;
+      if (metaField !== undefined) node.metaField = metaField;
+      if (dividers !== undefined) node.dividers = dividers;
+      if (headerText !== undefined) node.headerText = headerText;
+      if (footerText !== undefined) node.footerText = footerText;
+      if (disabledReasonField !== undefined)
+        node.disabledReasonField = disabledReasonField;
+      if (truncate !== undefined) node.truncate = truncate;
+      if (popupPlacement !== undefined) node.popupPlacement = popupPlacement;
+      if (listWidth !== undefined) node.listWidth = listWidth;
+      if (inputRateMode !== undefined) node.inputRateMode = inputRateMode;
+      if (throttleEdges !== undefined) node.throttleEdges = throttleEdges;
+      if (retryText !== undefined) node.retryText = retryText;
+      if (retryAttempts !== undefined) node.retryAttempts = retryAttempts;
+      if (retryBaseMs !== undefined) node.retryBaseMs = retryBaseMs;
+      if (timeoutMs !== undefined) node.timeoutMs = timeoutMs;
+      if (cancelOnClose !== undefined) node.cancelOnClose = cancelOnClose;
+      if (adaptiveDebounce !== undefined)
+        node.adaptiveDebounce = adaptiveDebounce;
+      if (pageSize !== undefined) node.pageSize = pageSize;
+      if (loadMode !== undefined) node.loadMode = loadMode;
+      if (loadThreshold !== undefined) node.loadThreshold = loadThreshold;
+      if (loadingMoreText !== undefined) node.loadingMoreText = loadingMoreText;
+      if (endText !== undefined) node.endText = endText;
+      if (showTotal !== undefined) node.showTotal = showTotal;
+      if (dedupeKey !== undefined) node.dedupeKey = dedupeKey;
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<{ value: unknown; reason: string }>);
         if (value !== undefined) node.value = value;
@@ -890,6 +1032,16 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
         );
       };
       node.addEventListener('war-virtual-range', handleonVirtualRange);
+      const handleonLoadingChange = (event: Event) => {
+        onLoadingChange?.(event as CustomEvent<{ loading: boolean }>);
+      };
+      node.addEventListener('war-loading-change', handleonLoadingChange);
+      const handleonRequest = (event: Event) => {
+        onRequest?.(
+          event as CustomEvent<{ phase: string; query: string; ok?: boolean }>,
+        );
+      };
+      node.addEventListener('war-request', handleonRequest);
       return () => {
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener('war-input', handleonInput);
@@ -908,6 +1060,8 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
         node.removeEventListener('war-removed', handleonRemoved);
         node.removeEventListener('war-warning', handleonWarning);
         node.removeEventListener('war-virtual-range', handleonVirtualRange);
+        node.removeEventListener('war-loading-change', handleonLoadingChange);
+        node.removeEventListener('war-request', handleonRequest);
       };
     });
 
