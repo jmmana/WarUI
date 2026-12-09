@@ -66,8 +66,25 @@ describe('scatter-chart strict policy and writing mode examples', () => {
       mode: 'vertical-lr',
       height: '2.4',
     });
-    expect(chart.style.writingMode).toBe('vertical-lr');
+    expect(chart.shadowRoot!.querySelector('table')!.style.writingMode).toBe(
+      'vertical-lr',
+    );
     expect(chart.style.lineHeight).toBe('2.4');
     expect(chart.shadowRoot!.querySelector('.vertical-title')).not.toBeNull();
+  });
+
+  test('SCAT-A10-F07 upgrades server markup with JSON data', async () => {
+    const { target } = await run('SCAT-A10-F07');
+    await new Promise((done) => setTimeout(done, 30));
+    expect(target.textContent).toContain('4 points');
+  });
+
+  test('SCAT-A10-F12 uses the test kit', async () => {
+    const { target } = await run('SCAT-A10-F12');
+    click(target, 'pointKeys()');
+    expect(target.textContent).toContain('Ada');
+    click(target, "clickPoint('Ada')");
+    await new Promise((done) => setTimeout(done, 30));
+    expect(target.textContent).toContain('item-click: Ada');
   });
 });

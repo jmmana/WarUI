@@ -1061,6 +1061,84 @@ const demos: Record<string, ChartDemo> = {
     ],
     from: (v) => ({ writingMode: v.mode, lineHeight: v.height }),
   },
+  'A10-F03': {
+    expected:
+      'The Angular component takes data as a signal input, raises itemClick and works without zones.',
+    props: { table: 'toggle' },
+    async setup({ element, log }) {
+      try {
+        const { setupAngular } =
+          await import('./scatter-chart-angular-demo.js');
+        await setupAngular(element, data, log);
+      } catch (error) {
+        // Unit tests run without the Angular build; the docs site has it.
+        log(`The Angular wrapper is not available here: ${String(error)}`);
+      }
+    },
+  },
+  'A10-F04': {
+    expected:
+      'The Vue component takes data as a prop and emits item-click with the point.',
+    async setup({ element, log }) {
+      const [{ WarScatterChart }, { createApp, h, ref }] = await Promise.all([
+        import('@warlockcode/warui-vue'),
+        import('vue'),
+      ]);
+      const host = element.ownerDocument.createElement('div');
+      element.replaceWith(host);
+      const clicked = ref('nothing clicked');
+      createApp({
+        render: () =>
+          h('div', [
+            h(WarScatterChart, {
+              label: 'Vue scatter',
+              data,
+              table: 'toggle',
+              onItemClick: (e: CustomEvent<{ key?: string }>) => {
+                clicked.value = `clicked ${e.detail.key}`;
+                log(`Vue emitted item-click: ${e.detail.key}`);
+              },
+            }),
+            h('p', `State: ${clicked.value}`),
+          ]),
+      }).mount(host);
+    },
+  },
+  'A10-F07': {
+    expected:
+      'Markup like a server sends it, with the data as an attribute, becomes a working chart once the element is defined.',
+    setup({ element, doc, log, panel }) {
+      const out = panel('Hydration');
+      // What a server would send: the element with JSON data, before any script ran.
+      const host = doc.createElement('div');
+      const json = JSON.stringify(data.slice(0, 4)).replaceAll('"', '&quot;');
+      host.innerHTML = `<war-scatter-chart label="Rendered on the server" data="${json}"></war-scatter-chart>`;
+      element.replaceWith(host);
+      const chart = host.firstElementChild as ChartElement;
+      void chart.updateComplete.then(() => {
+        const points = q(chart, '.mark').length;
+        log(`hydrated with ${points} points from the attribute`);
+        out.textContent = `${points} points, label "${chart.label}"`;
+      });
+    },
+  },
+  'A10-F12': {
+    expected:
+      'warScatterTestKit lists the points and clicks one the way a test would.',
+    async setup({ element, button, panel }) {
+      const { warScatterTestKit: kit } =
+        await import('@warlockcode/warui/components/scatter-chart/framework-test-kit');
+      const out = panel('Test kit');
+      button('pointKeys()', () => {
+        out.textContent = kit.pointKeys(element as never).join(', ');
+      });
+      button("clickPoint('Ada')", () => {
+        void kit.clickPoint(element as never, 'Ada').then((detail) => {
+          out.textContent = `item-click: ${detail?.key}`;
+        });
+      });
+    },
+  },
 };
 
 export const scatterExamples = chartExamples(
