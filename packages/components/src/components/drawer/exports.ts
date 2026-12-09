@@ -19,3 +19,7 @@ export {
   type WarDrawerState,
   type WarDrawerStateDetail,
 } from './war-drawer.js';
+export type {
+  WarDrawerDragRegion,
+  WarDrawerSwipeDetail,
+} from './drawer-swipe.js';

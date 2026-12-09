@@ -5,6 +5,11 @@ import { enumOr } from '../../base/variants.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
 import { drawerStyles } from './drawer-styles.js';
+import {
+  DrawerSwipe,
+  type WarDrawerDragRegion,
+  type WarDrawerSwipeDetail,
+} from './drawer-swipe.js';
 
 export type WarDrawerPlacement =
   'left' | 'right' | 'top' | 'bottom' | 'start' | 'end';
@@ -125,6 +130,13 @@ const outcome = (
  * @fires {CustomEvent<WarDrawerResizeDetail>} war-resize - The user resized the drawer with the handle.
  * @fires {CustomEvent<WarDrawerSnapDetail>} war-snap-change - The drawer moved to another snap point.
  * @fires {CustomEvent<WarDrawerModeDetail>} war-mode-change - `modeMap` switched the mode.
+ * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-start - Cancelable; a swipe is about to move the drawer.
+ * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-move - Live drag progress.
+ * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-end - The pointer was released.
+ * @fires {CustomEvent<WarDrawerSwipeDetail>} war-swipe-cancel - The swipe was interrupted.
+ * @csspart grabber - The drag handle shown with `drag-region="handle"`.
+ * @csspart edge - The strip that listens for an opening swipe.
+ * @cssprop --war-drawer-edge-offset - Keeps the opening strip clear of system gestures.
  * @csspart handle - The resize separator.
  * @csspart heading - The title set with `heading`.
  * @csspart description - The text set with `description`.
@@ -186,6 +198,15 @@ export class WarDrawer extends WarElement {
     collapseThreshold: { type: Number, attribute: 'collapse-threshold' },
     restoreScroll: { type: Boolean, attribute: 'restore-scroll' },
     stagger: { type: Boolean, reflect: true },
+    swipeToClose: { type: Boolean, attribute: 'swipe-to-close' },
+    edgeSwipe: { type: Boolean, attribute: 'edge-swipe' },
+    edgeSize: { type: Number, attribute: 'edge-size' },
+    swipeThreshold: { type: Number, attribute: 'swipe-threshold' },
+    velocityThreshold: { type: Number, attribute: 'velocity-threshold' },
+    dragRegion: { attribute: 'drag-region', reflect: true },
+    initialFocus: { attribute: 'initial-focus' },
+    hotkey: {},
+    announce: { type: Boolean },
   };
 
   declare open: boolean;
@@ -241,6 +262,27 @@ export class WarDrawer extends WarElement {
   declare restoreScroll: boolean;
   /** Body children enter one after another. */
   declare stagger: boolean;
+  /** Drag toward the anchored edge to close. */
+  declare swipeToClose: boolean;
+  /** Swipe inward from the anchored edge to open. */
+  declare edgeSwipe: boolean;
+  /** Width in pixels of the opening strip. */
+  declare edgeSize: number;
+  /** Share of the drawer that must be dragged to close, 0 to 1. */
+  declare swipeThreshold: number;
+  /** Pixels per millisecond that closes regardless of distance. */
+  declare velocityThreshold: number;
+  declare dragRegion: WarDrawerDragRegion;
+  /** Selector of the light DOM element focused on open. */
+  declare initialFocus: string;
+  /** For example `alt+m`: toggles the drawer, or focuses a docked one. */
+  declare hotkey: string;
+  /** Announce opening and closing to screen readers. */
+  declare announce: boolean;
+
+  private announcement = '';
+  private edgeStart: { x: number; y: number } | null = null;
+  private readonly swipe: DrawerSwipe;
 
   private peeking = false;
   private savedScroll = 0;
@@ -317,6 +359,47 @@ export class WarDrawer extends WarElement {
     this.collapseThreshold = 0;
     this.restoreScroll = false;
     this.stagger = false;
+    this.swipeToClose = false;
+    this.edgeSwipe = false;
+    this.edgeSize = 24;
+    this.swipeThreshold = 0.4;
+    this.velocityThreshold = 0.5;
+    this.dragRegion = 'surface';
+    this.initialFocus = '';
+    this.hotkey = '';
+    this.announce = false;
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const drawer = this;
+    this.swipe = new DrawerSwipe({
+      element: this,
+      get edge() {
+        return drawer.resolvedPlacement;
+      },
+      get region() {
+        return drawer.dragRegion;
+      },
+      get threshold() {
+        return drawer.swipeThreshold;
+      },
+      get flick() {
+        return drawer.velocityThreshold;
+      },
+      get snapSizes() {
+        return drawer.snapPixels();
+      },
+      get snapIndex() {
+        return drawer.snapIndex;
+      },
+      panel: () => drawer.panelElement(),
+      scrim: () => drawer.renderRoot.querySelector<HTMLElement>('.scrim'),
+      report: (type, detail) =>
+        drawer.emit<WarDrawerSwipeDetail>(`swipe-${type}`, detail, {
+          cancelable: type === 'start',
+        }),
+      close: (detail) =>
+        void drawer.request(false, 'swipe', 'user', { ...detail }),
+      snap: (index) => drawer.snapTo(index),
+    });
     // A nested drawer reports its state through this one.
     this.addEventListener('war-state-change', (event) => {
       const child = event.target;
@@ -503,17 +586,21 @@ export class WarDrawer extends WarElement {
     else this.store(this.resized);
   };
 
-  private nearestSnap(px: number): number {
+  private snapPixels(): number[] {
     const room = this.room();
     const root = parseFloat(
       getComputedStyle(document.documentElement).fontSize,
     );
-    const sizes = this.snaps.map((snap) => {
+    return this.snaps.map((snap) => {
       const value = parseFloat(snap);
       if (snap.endsWith('px')) return value;
       if (snap.endsWith('rem')) return value * (root || 16);
       return (value / 100) * room;
     });
+  }
+
+  private nearestSnap(px: number): number {
+    const sizes = this.snapPixels();
     return sizes.reduce(
       (best, size, i) =>
         Math.abs(size - px) < Math.abs(sizes[best]! - px) ? i : best,
@@ -540,6 +627,62 @@ export class WarDrawer extends WarElement {
     if (edge) this.resizeTo(edge < 0 ? 48 : this.room());
     else this.resizeTo(this.pixels() + sign * (event.shiftKey ? 64 : 16));
     this.store(this.resized);
+  };
+
+  private readonly onSwipeDown = (event: PointerEvent): void => {
+    if (this.swipeToClose && this.mode !== 'permanent' && !this.fullscreen)
+      this.swipe.down(event);
+  };
+
+  private readonly onSwipeMove = (event: PointerEvent): void =>
+    this.swipe.move(event);
+
+  private readonly onSwipeUp = (event: PointerEvent): void =>
+    this.swipe.up(event);
+
+  private readonly onSwipeCancel = (): void => this.swipe.cancel();
+
+  private readonly onEdgeDown = (event: PointerEvent): void => {
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    this.edgeStart = { x: event.clientX, y: event.clientY };
+  };
+
+  private readonly onEdgeMove = (event: PointerEvent): void => {
+    const start = this.edgeStart;
+    if (!start) return;
+    const side = this.resolvedPlacement;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    const inward = { left: dx, right: -dx, top: dy, bottom: -dy }[side];
+    const across = Math.abs(this.vertical ? dx : dy);
+    if (inward < 32 || across > inward) return;
+    this.edgeStart = null;
+    void this.request(true, 'swipe', 'user', {
+      pointerType: event.pointerType,
+      distance: inward,
+    });
+  };
+
+  private readonly onEdgeUp = (): void => {
+    this.edgeStart = null;
+  };
+
+  private readonly onHotkey = (event: KeyboardEvent): void => {
+    if (!this.hotkey || event.defaultPrevented) return;
+    const keys = this.hotkey.toLowerCase().split('+');
+    const key = keys.pop()!;
+    const code = `key${key}`;
+    if (
+      (event.key.toLowerCase() !== key && event.code.toLowerCase() !== code) ||
+      event.altKey !== keys.includes('alt') ||
+      event.ctrlKey !== keys.includes('ctrl') ||
+      event.metaKey !== keys.includes('meta') ||
+      event.shiftKey !== keys.includes('shift')
+    )
+      return;
+    event.preventDefault();
+    if (this.mode === 'permanent') this.panelElement()?.focus();
+    else void this.toggle('hotkey');
   };
 
   private readonly onViewport = (): void => {
@@ -638,6 +781,11 @@ export class WarDrawer extends WarElement {
       observer.observe(node, { attributeFilter: ['dir'] });
     this.disposables.add(() => observer.disconnect());
     window.addEventListener('resize', this.onViewport);
+    document.addEventListener('keydown', this.onHotkey);
+    this.disposables.add(() => {
+      document.removeEventListener('keydown', this.onHotkey);
+      this.swipe.cancel();
+    });
     this.disposables.add(() => {
       window.removeEventListener('resize', this.onViewport);
       holdScroll(this, false);
@@ -867,6 +1015,7 @@ export class WarDrawer extends WarElement {
     const instant = reason === 'initial' && !this.animateOnMount;
     this.toggleAttribute('data-instant', instant);
     if (!next) this.savedScroll = this.bodyScroll;
+    this.swipe.cancel();
     this.setPhase(next ? 'opening' : 'closing');
     if (next) this.mountContent(reason);
     await this.updateComplete;
@@ -898,6 +1047,17 @@ export class WarDrawer extends WarElement {
     } else await Promise.resolve();
     if (token !== this.token) return;
     this.setPhase(next ? 'open' : 'closed');
+    if (this.announce)
+      this.announcement = `${this.heading || this.label || this.i18n.message('drawerLabel')}: ${this.i18n.message(next ? 'drawerOpened' : 'drawerClosed')}`;
+    if (next) {
+      if (!this.heading && !this.label && !this.hasAttribute('aria-label'))
+        devWarn(
+          'war-drawer',
+          'no accessible name: set `heading` or `label`; a generic one is used.',
+        );
+      if (this.initialFocus)
+        this.querySelector<HTMLElement>(this.initialFocus)?.focus();
+    }
     await this.updateComplete;
     if (token !== this.token) return;
     this.syncDialog();
@@ -1011,11 +1171,21 @@ export class WarDrawer extends WarElement {
       aria-labelledby=${!modal && this.heading ? 'heading' : nothing}
       aria-busy=${this.loading ? 'true' : nothing}
       data-placement=${this.resolvedPlacement}
+      tabindex=${permanent && this.hotkey ? '-1' : nothing}
+      @pointerdown=${this.onSwipeDown}
+      @pointermove=${this.onSwipeMove}
+      @pointerup=${this.onSwipeUp}
+      @pointercancel=${this.onSwipeCancel}
       @pointerenter=${this.onPeek}
       @pointerleave=${this.onPeek}
       @focusin=${this.onPeek}
       @focusout=${this.onPeek}
     >
+      ${
+        this.swipeToClose && this.dragRegion === 'handle'
+          ? html`<div part="grabber" class="grabber" aria-hidden="true"></div>`
+          : nothing
+      }
       <header part="header">
         ${
           this.heading || this.description
@@ -1072,25 +1242,44 @@ export class WarDrawer extends WarElement {
             @click=${this.onScrimClick}
           ></div>`
         : nothing;
+    // Outside the dialog, which is not rendered while closed.
+    const edge =
+      this.edgeSwipe && !permanent && this.phase === 'closed'
+        ? html`<div
+            part="edge"
+            class="edge ${this.resolvedPlacement}"
+            style="--size:${this.edgeSize}px"
+            aria-hidden="true"
+            @pointerdown=${this.onEdgeDown}
+            @pointermove=${this.onEdgeMove}
+            @pointerup=${this.onEdgeUp}
+            @pointercancel=${this.onEdgeUp}
+          ></div>`
+        : nothing;
+    const live = this.announce
+      ? html`<span class="live" role="status">${this.announcement}</span>`
+      : nothing;
     if (modal)
-      return html`<dialog
+      return html`${edge}${live}
+        <dialog
+          class=${classes}
+          aria-label=${this.heading ? nothing : label}
+          aria-labelledby=${this.heading ? 'heading' : nothing}
+          aria-describedby=${this.description ? 'description' : nothing}
+          aria-modal=${this.contained ? nothing : 'true'}
+          @keydown=${this.onKeydown}
+          @cancel=${this.onCancel}
+        >
+          ${scrim}${panel}
+        </dialog>`;
+    return html`${edge}${live}
+      <div
         class=${classes}
-        aria-label=${this.heading ? nothing : label}
-        aria-labelledby=${this.heading ? 'heading' : nothing}
-        aria-describedby=${this.description ? 'description' : nothing}
-        aria-modal=${this.contained ? nothing : 'true'}
+        ?hidden=${!permanent && this.phase === 'closed'}
         @keydown=${this.onKeydown}
-        @cancel=${this.onCancel}
       >
-        ${scrim}${panel}
-      </dialog>`;
-    return html`<div
-      class=${classes}
-      ?hidden=${!permanent && this.phase === 'closed'}
-      @keydown=${this.onKeydown}
-    >
-      ${panel}
-    </div>`;
+        ${panel}
+      </div>`;
   }
 }
 

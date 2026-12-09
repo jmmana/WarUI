@@ -301,6 +301,90 @@ export const drawerStyles = css`
     overscroll-behavior: contain;
     padding: var(--war-space-4, 1rem);
   }
+  .close:focus-visible,
+  .handle:focus-visible,
+  .panel:focus-visible {
+    outline: 2px solid var(--war-color-focus, currentColor);
+    outline-offset: -2px;
+  }
+  .handle::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .left .handle::after,
+  .right .handle::after {
+    inset-inline: -8px;
+  }
+  .top .handle::after,
+  .bottom .handle::after {
+    inset-block: -8px;
+  }
+  .grabber {
+    align-self: center;
+    flex: none;
+    inline-size: 3rem;
+    block-size: 0.375rem;
+    margin-block-start: var(--war-space-2, 0.5rem);
+    border-radius: 1rem;
+    background: color-mix(
+      in srgb,
+      var(--war-color-on-surface) 35%,
+      transparent
+    );
+    cursor: grab;
+    touch-action: none;
+  }
+  .left header,
+  .right header {
+    touch-action: pan-y;
+  }
+  .top header,
+  .bottom header {
+    touch-action: none;
+  }
+  .left .body,
+  .right .body {
+    touch-action: pan-y;
+  }
+  .edge {
+    position: fixed;
+    z-index: var(--war-drawer-layer, 1000);
+    touch-action: none;
+  }
+  :host([contained]) .edge {
+    position: absolute;
+  }
+  .edge.left,
+  .edge.right {
+    inset-block: 0;
+    inline-size: var(--size);
+  }
+  .edge.top,
+  .edge.bottom {
+    inset-inline: 0;
+    block-size: var(--size);
+  }
+  .edge.left {
+    left: var(--war-drawer-edge-offset, 0);
+  }
+  .edge.right {
+    right: var(--war-drawer-edge-offset, 0);
+  }
+  .edge.top {
+    top: var(--war-drawer-edge-offset, 0);
+  }
+  .edge.bottom {
+    bottom: var(--war-drawer-edge-offset, 0);
+  }
+  .live {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   footer:not(.filled) {
     display: none;
   }
@@ -317,6 +401,10 @@ export const drawerStyles = css`
   @media (forced-colors: active) {
     .panel {
       border: 1px solid CanvasText;
+    }
+    .handle,
+    .grabber {
+      background: CanvasText;
     }
   }
 `;
