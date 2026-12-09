@@ -260,7 +260,9 @@ The `filters` panel edits `filterModel`, the same model as the filter row; it
 does not host the typed filters of `filters`. There is no pivot panel; set `pivot`.
 
 `exportData` and `toolbar.export` write CSV, TSV and JSON themselves and load
-the XLSX writer on demand. `onBeforeExport` cancels any format and replaces the
+the XLSX writer on demand. In CSV, TSV and clipboard text, a text value that a
+spreadsheet would run as a formula (`=`, `+`, `-`, `@` first) gets a leading
+quote; numbers and dates are untouched and `formulaGuard: false` turns it off. `onBeforeExport` cancels any format and replaces the
 rows of all but XLSX.
 
 `getChromeState()` returns `{ version: 1, density, sideBar: { open, width },
