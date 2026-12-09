@@ -20,7 +20,7 @@ export interface WarDropdownItem {
   label: string;
   value?: string;
   data?: unknown;
-  type?: 'item' | 'checkbox' | 'radio' | 'separator' | 'label';
+  type?: 'item' | 'checkbox' | 'switch' | 'radio' | 'separator' | 'label';
   radioGroup?: string;
   checked?: boolean;
   disabled?: boolean;
@@ -48,6 +48,16 @@ export interface WarDropdownItem {
   /** Asked before the item runs, by elements that guard actions. */
   confirmMessage?: string;
   hidden?: boolean;
+  /** Secondary actions beside the item, such as rename or delete. They never replace the main action. */
+  actions?: readonly WarDropdownItemAction[];
+}
+export interface WarDropdownItemAction {
+  id: string;
+  label: string;
+  icon?: string;
+  /** Asks again before running: the button turns into a confirmation. */
+  confirmMessage?: string;
+  tone?: 'danger';
 }
 export type WarDropdownLayout = 'list' | 'drilldown' | 'cascade' | 'tree';
 export type WarDropdownIndicator = 'check' | 'bar' | 'dot';
@@ -526,7 +536,11 @@ export class WarDropdown extends WarPopover {
   }
 
   private isChecked(item: WarDropdownItem): boolean {
-    if (item.type === 'checkbox' || item.type === 'radio')
+    if (
+      item.type === 'checkbox' ||
+      item.type === 'switch' ||
+      item.type === 'radio'
+    )
       return !!item.checked;
     return this.multiple
       ? this.values.includes(valueOf(item))
@@ -577,7 +591,8 @@ export class WarDropdown extends WarPopover {
     }
     const value = valueOf(found);
     this.note = '';
-    if (found.type === 'checkbox') found.checked = !found.checked;
+    if (found.type === 'checkbox' || found.type === 'switch')
+      found.checked = !found.checked;
     else if (found.type === 'radio') {
       const clear = (items: readonly WarDropdownItem[]) => {
         for (const other of items) {
@@ -618,11 +633,19 @@ export class WarDropdown extends WarPopover {
       value,
       item: found,
       path: [...this.path, found.id],
+      ...(found.type === 'checkbox' ||
+      found.type === 'switch' ||
+      found.type === 'radio'
+        ? { checked: !!found.checked }
+        : {}),
     });
     this.requestUpdate();
     const stays =
       found.keepOpen ??
-      (this.multiple || found.type === 'checkbox' || !this.closeOnSelect);
+      (this.multiple ||
+        found.type === 'checkbox' ||
+        found.type === 'switch' ||
+        !this.closeOnSelect);
     if (!stays) void this.hide('select');
   }
 
@@ -864,6 +887,13 @@ export class WarDropdown extends WarPopover {
     event.stopPropagation();
   };
 
+  /** Goes up one submenu level; returns `false` when already at the top. */
+  goBack(): boolean {
+    if (!this.path.length) return false;
+    this.closeLevel();
+    return true;
+  }
+
   private closeLevel(): void {
     const parent = this.path.at(-1)!;
     this.path = this.path.slice(0, -1);
@@ -903,19 +933,26 @@ export class WarDropdown extends WarPopover {
       this.selectable ||
       this.multiple ||
       item.type === 'checkbox' ||
+      item.type === 'switch' ||
       item.type === 'radio';
     return html`${
-        checkable
-          ? html`<span part="check" aria-hidden="true"
-              >${
-                this.isChecked(item)
-                  ? this.indicator === 'dot' || item.type === 'radio'
-                    ? '●'
-                    : '✓'
-                  : ''
-              }</span
-            >`
-          : nothing
+        item.type === 'switch'
+          ? html`<span
+              part="switch"
+              aria-hidden="true"
+              ?data-on=${this.isChecked(item)}
+            ></span>`
+          : checkable
+            ? html`<span part="check" aria-hidden="true"
+                >${
+                  this.isChecked(item)
+                    ? this.indicator === 'dot' || item.type === 'radio'
+                      ? '●'
+                      : '✓'
+                    : ''
+                }</span
+              >`
+            : nothing
       }
       ${
         item.icon
@@ -962,12 +999,15 @@ export class WarDropdown extends WarPopover {
         ${item.label}
       </li>`;
     const listbox = this.pattern === 'listbox';
-    const checkable = item.type === 'checkbox' || item.type === 'radio';
+    const checkable =
+      item.type === 'checkbox' ||
+      item.type === 'switch' ||
+      item.type === 'radio';
     const role = listbox
       ? 'option'
       : item.type === 'radio'
         ? 'menuitemradio'
-        : item.type === 'checkbox' || this.multiple
+        : item.type === 'checkbox' || item.type === 'switch' || this.multiple
           ? 'menuitemcheckbox'
           : this.selectable
             ? 'menuitemradio'
@@ -1026,6 +1066,7 @@ export class WarDropdown extends WarPopover {
           ?data-active=${common.active}
           tabindex=${common.active && this.focusMode === 'roving' ? '0' : '-1'}
           aria-checked=${common.checked}
+          aria-roledescription=${item.type === 'switch' ? 'switch' : nothing}
           aria-selected=${listbox ? String(this.isChecked(item)) : nothing}
           aria-disabled=${item.disabled ? 'true' : nothing}
           aria-haspopup=${item.children ? 'menu' : nothing}
@@ -1046,6 +1087,19 @@ export class WarDropdown extends WarPopover {
             this.move_(e.dataTransfer?.getData('text/plain') ?? '', item.id);
           }}
           @keydown=${(e: KeyboardEvent) => {
+            if (
+              e.key === 'ArrowRight' &&
+              item.actions?.length &&
+              !item.children
+            ) {
+              e.preventDefault();
+              e.stopPropagation();
+              (e.currentTarget as HTMLElement)
+                .closest('li')
+                ?.querySelector<HTMLElement>('[part="action"]')
+                ?.focus();
+              return;
+            }
             if (!this.reorderable || !e.altKey) return;
             const list = this.source;
             const at = list.findIndex((i) => i.id === item.id);
@@ -1073,7 +1127,73 @@ export class WarDropdown extends WarPopover {
               ${this.list(item.children, 'group')}
             </div>`
           : nothing;
-    return html`<li role="none">${body}${sub}</li>`;
+    return html`<li role="none" ?data-has-actions=${!!item.actions?.length}>
+      ${body}${this.renderActions(item)}${sub}
+    </li>`;
+  }
+
+  private confirming = '';
+
+  private renderActions(item: WarDropdownItem): unknown {
+    if (!item.actions?.length) return nothing;
+    const main = (event: Event) =>
+      (event.currentTarget as HTMLElement)
+        .closest('li')
+        ?.querySelector<HTMLElement>('[part~="item"]')
+        ?.focus();
+    return html`<span part="actions" role="group" aria-label=${item.label}>
+      ${item.actions.map((action) => {
+        const asking = this.confirming === `${item.id}:${action.id}`;
+        return html`<button
+          type="button"
+          part="action"
+          tabindex="-1"
+          data-action=${action.id}
+          data-item=${item.id}
+          data-item-tone=${action.tone ?? nothing}
+          aria-label=${asking ? (action.confirmMessage ?? action.label) : `${action.label}: ${item.label}`}
+          @click=${(event: Event) => {
+            event.stopPropagation();
+            if (action.confirmMessage && !asking) {
+              this.confirming = `${item.id}:${action.id}`;
+              this.requestUpdate();
+              return;
+            }
+            this.confirming = '';
+            this.fire('item-action', { id: item.id, action: action.id });
+            this.requestUpdate();
+          }}
+          @keydown=${(event: KeyboardEvent) => {
+            const list = [
+              ...(
+                event.currentTarget as HTMLElement
+              ).parentElement!.querySelectorAll<HTMLElement>('[part="action"]'),
+            ];
+            const at = list.indexOf(event.currentTarget as HTMLElement);
+            const next =
+              event.key === 'ArrowRight'
+                ? list[at + 1]
+                : event.key === 'ArrowLeft'
+                  ? list[at - 1]
+                  : undefined;
+            if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+              event.preventDefault();
+              event.stopPropagation();
+              if (next) next.focus();
+              else if (event.key === 'ArrowLeft') main(event);
+            } else if (event.key === 'Escape') {
+              event.preventDefault();
+              event.stopPropagation();
+              this.confirming = '';
+              this.requestUpdate();
+              main(event);
+            } else event.stopPropagation();
+          }}
+        >
+          ${asking ? (action.confirmMessage ?? action.label) : (action.icon ?? action.label)}
+        </button>`;
+      })}
+    </span>`;
   }
 
   private list(
