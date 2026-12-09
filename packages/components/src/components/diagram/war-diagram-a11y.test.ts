@@ -192,7 +192,7 @@ test('DIAG-A23-F06 callbacks and localised role descriptions; selected and disab
   expect(n1.getAttribute('aria-label')).toBe('Paso n1');
   expect(n1.getAttribute('aria-roledescription')).toBe('paso del proceso');
   expect(n1.getAttribute('aria-description')).toBe('desc n1');
-  expect(n1.getAttribute('aria-pressed')).toBe('true');
+  expect(n1.getAttribute('aria-selected')).toBe('true');
   expect(R(el).querySelector('[data-node-id="n2"]')!.getAttribute('aria-disabled')).toBe('true');
   expect(R(el).querySelector('.connector-hit')!.getAttribute('aria-hidden')).toBe('true');
 });
