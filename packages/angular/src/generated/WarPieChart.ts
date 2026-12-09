@@ -9,6 +9,15 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarChartFrame,
+  WarChartLegendPosition,
+  WarChartMark,
+  WarChartMessages,
+  WarChartSelectionMode,
+  WarChartSort,
+  WarChartTable,
+  WarChartTheme,
+  WarChartThreshold,
   WarPieChartLabelContent,
   WarPieChartLabels,
   WarPieChartSeries,
@@ -55,6 +64,7 @@ type NativeElement = HTMLElement & {
   colors?: Record<string, string> | string[] | undefined;
   thresholds?: WarChartThreshold[] | undefined;
   sort?: WarChartSort;
+  aggregate?: 'none' | 'sum' | 'count' | 'average';
   heading?: string;
   subheading?: string;
   caption?: string;
@@ -168,6 +178,7 @@ export class WarPieChart {
   readonly colors = input<Record<string, string> | string[] | undefined>();
   readonly thresholds = input<WarChartThreshold[] | undefined>();
   readonly sort = input<WarChartSort>();
+  readonly aggregate = input<'none' | 'sum' | 'count' | 'average'>();
   readonly heading = input<string>();
   readonly subheading = input<string>();
   readonly caption = input<string>();
@@ -312,6 +323,8 @@ export class WarPieChart {
       if (thresholds !== undefined) control.thresholds = thresholds;
       const sort = this.sort();
       if (sort !== undefined) control.sort = sort;
+      const aggregate = this.aggregate();
+      if (aggregate !== undefined) control.aggregate = aggregate;
       const heading = this.heading();
       if (heading !== undefined) control.heading = heading;
       const subheading = this.subheading();

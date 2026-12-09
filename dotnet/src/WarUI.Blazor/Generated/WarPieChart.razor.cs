@@ -55,6 +55,7 @@ public partial class WarPieChart : IAsyncDisposable
     [Parameter] public JsonElement? Colors { get; set; }
     [Parameter] public JsonElement? Thresholds { get; set; }
     [Parameter] public JsonElement? Sort { get; set; }
+    [Parameter] public string? Aggregate { get; set; }
     [Parameter] public string? Heading { get; set; }
     [Parameter] public string? Subheading { get; set; }
     [Parameter] public string? Caption { get; set; }
@@ -138,6 +139,7 @@ public partial class WarPieChart : IAsyncDisposable
         ["value-field"] = ValueField,
         ["color-field"] = ColorField,
         ["children-field"] = ChildrenField,
+        ["aggregate"] = Aggregate,
         ["heading"] = Heading,
         ["subheading"] = Subheading,
         ["caption"] = Caption,
@@ -227,6 +229,7 @@ public partial class WarPieChart : IAsyncDisposable
             ["colors"] = Colors,
             ["thresholds"] = Thresholds,
             ["sort"] = Sort,
+            ["aggregate"] = Aggregate,
             ["heading"] = Heading,
             ["subheading"] = Subheading,
             ["caption"] = Caption,
