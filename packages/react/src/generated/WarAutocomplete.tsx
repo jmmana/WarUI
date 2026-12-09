@@ -43,6 +43,8 @@ type NativeElement = HTMLElement & {
   loadingText?: string;
   errorText?: string;
   loadingDelay?: number;
+  listMaxHeight?: number | undefined;
+  popupGap?: number | undefined;
   openOnFocus?: boolean;
   clickToggle?: boolean;
   selectOnTab?: boolean;
@@ -108,6 +110,8 @@ export interface WarAutocompleteProps extends Omit<
   | 'loadingText'
   | 'errorText'
   | 'loadingDelay'
+  | 'listMaxHeight'
+  | 'popupGap'
   | 'openOnFocus'
   | 'clickToggle'
   | 'selectOnTab'
@@ -177,6 +181,8 @@ export interface WarAutocompleteProps extends Omit<
   loadingText?: string;
   errorText?: string;
   loadingDelay?: number;
+  listMaxHeight?: number | undefined;
+  popupGap?: number | undefined;
   openOnFocus?: boolean;
   clickToggle?: boolean;
   selectOnTab?: boolean;
@@ -254,6 +260,8 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       loadingText,
       errorText,
       loadingDelay,
+      listMaxHeight,
+      popupGap,
       openOnFocus,
       clickToggle,
       selectOnTab,
@@ -333,6 +341,8 @@ export const WarAutocomplete = forwardRef<HTMLElement, WarAutocompleteProps>(
       if (loadingText !== undefined) node.loadingText = loadingText;
       if (errorText !== undefined) node.errorText = errorText;
       if (loadingDelay !== undefined) node.loadingDelay = loadingDelay;
+      if (listMaxHeight !== undefined) node.listMaxHeight = listMaxHeight;
+      if (popupGap !== undefined) node.popupGap = popupGap;
       if (openOnFocus !== undefined) node.openOnFocus = openOnFocus;
       if (clickToggle !== undefined) node.clickToggle = clickToggle;
       if (selectOnTab !== undefined) node.selectOnTab = selectOnTab;

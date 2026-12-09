@@ -164,6 +164,8 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public string? LoadingText { get; set; }
     [Parameter] public string? ErrorText { get; set; }
     [Parameter] public double? LoadingDelay { get; set; }
+    [Parameter] public JsonElement? ListMaxHeight { get; set; }
+    [Parameter] public JsonElement? PopupGap { get; set; }
     [Parameter] public bool? ClickToggle { get; set; }
     [Parameter] public bool? SelectOnTab { get; set; }
     [Parameter] public string? MetaField { get; set; }
@@ -515,6 +517,8 @@ public partial class WarComboBox : IAsyncDisposable
             ["loadingText"] = LoadingText,
             ["errorText"] = ErrorText,
             ["loadingDelay"] = LoadingDelay,
+            ["listMaxHeight"] = ListMaxHeight,
+            ["popupGap"] = PopupGap,
             ["clickToggle"] = ClickToggle,
             ["selectOnTab"] = SelectOnTab,
             ["metaField"] = MetaField,

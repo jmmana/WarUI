@@ -41,6 +41,8 @@ type NativeElement = HTMLElement & {
   loadingText?: string;
   errorText?: string;
   loadingDelay?: number;
+  listMaxHeight?: number | undefined;
+  popupGap?: number | undefined;
   openOnFocus?: boolean;
   clickToggle?: boolean;
   selectOnTab?: boolean;
@@ -124,6 +126,8 @@ export const WarAutocomplete = defineComponent({
     loadingText: String,
     errorText: String,
     loadingDelay: Number,
+    listMaxHeight: { type: null as unknown as PropType<number | undefined> },
+    popupGap: { type: null as unknown as PropType<number | undefined> },
     openOnFocus: { type: Boolean, default: undefined },
     clickToggle: { type: Boolean, default: undefined },
     selectOnTab: { type: Boolean, default: undefined },
@@ -234,6 +238,9 @@ export const WarAutocomplete = defineComponent({
         if (props.errorText !== undefined) node.errorText = props.errorText;
         if (props.loadingDelay !== undefined)
           node.loadingDelay = props.loadingDelay;
+        if (props.listMaxHeight !== undefined)
+          node.listMaxHeight = props.listMaxHeight;
+        if (props.popupGap !== undefined) node.popupGap = props.popupGap;
         if (props.openOnFocus !== undefined)
           node.openOnFocus = props.openOnFocus;
         if (props.clickToggle !== undefined)

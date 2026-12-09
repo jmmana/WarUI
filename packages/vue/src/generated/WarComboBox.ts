@@ -158,6 +158,8 @@ type NativeElement = HTMLElement & {
   loadingText?: string;
   errorText?: string;
   loadingDelay?: number;
+  listMaxHeight?: number | undefined;
+  popupGap?: number | undefined;
   clickToggle?: boolean;
   selectOnTab?: boolean;
   metaField?: string | undefined;
@@ -462,6 +464,8 @@ export const WarComboBox = defineComponent({
     loadingText: String,
     errorText: String,
     loadingDelay: Number,
+    listMaxHeight: { type: null as unknown as PropType<number | undefined> },
+    popupGap: { type: null as unknown as PropType<number | undefined> },
     clickToggle: { type: Boolean, default: undefined },
     selectOnTab: { type: Boolean, default: undefined },
     metaField: { type: null as unknown as PropType<string | undefined> },
@@ -750,6 +754,9 @@ export const WarComboBox = defineComponent({
         if (props.errorText !== undefined) node.errorText = props.errorText;
         if (props.loadingDelay !== undefined)
           node.loadingDelay = props.loadingDelay;
+        if (props.listMaxHeight !== undefined)
+          node.listMaxHeight = props.listMaxHeight;
+        if (props.popupGap !== undefined) node.popupGap = props.popupGap;
         if (props.clickToggle !== undefined)
           node.clickToggle = props.clickToggle;
         if (props.selectOnTab !== undefined)

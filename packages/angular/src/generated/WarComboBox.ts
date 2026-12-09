@@ -163,6 +163,8 @@ type NativeElement = HTMLElement & {
   loadingText?: string;
   errorText?: string;
   loadingDelay?: number;
+  listMaxHeight?: number | undefined;
+  popupGap?: number | undefined;
   clickToggle?: boolean;
   selectOnTab?: boolean;
   metaField?: string | undefined;
@@ -402,6 +404,8 @@ export class WarComboBox implements ControlValueAccessor {
   readonly loadingText = input<string>();
   readonly errorText = input<string>();
   readonly loadingDelay = input<number>();
+  readonly listMaxHeight = input<number | undefined>();
+  readonly popupGap = input<number | undefined>();
   readonly clickToggle = input<boolean>();
   readonly selectOnTab = input<boolean>();
   readonly metaField = input<string | undefined>();
@@ -743,6 +747,10 @@ export class WarComboBox implements ControlValueAccessor {
       if (errorText !== undefined) control.errorText = errorText;
       const loadingDelay = this.loadingDelay();
       if (loadingDelay !== undefined) control.loadingDelay = loadingDelay;
+      const listMaxHeight = this.listMaxHeight();
+      if (listMaxHeight !== undefined) control.listMaxHeight = listMaxHeight;
+      const popupGap = this.popupGap();
+      if (popupGap !== undefined) control.popupGap = popupGap;
       const clickToggle = this.clickToggle();
       if (clickToggle !== undefined) control.clickToggle = clickToggle;
       const selectOnTab = this.selectOnTab();

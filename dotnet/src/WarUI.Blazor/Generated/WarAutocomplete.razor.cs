@@ -52,6 +52,8 @@ public partial class WarAutocomplete : IAsyncDisposable
     [Parameter] public string? LoadingText { get; set; }
     [Parameter] public string? ErrorText { get; set; }
     [Parameter] public double? LoadingDelay { get; set; }
+    [Parameter] public JsonElement? ListMaxHeight { get; set; }
+    [Parameter] public JsonElement? PopupGap { get; set; }
     [Parameter] public bool? OpenOnFocus { get; set; }
     [Parameter] public bool? ClickToggle { get; set; }
     [Parameter] public bool? SelectOnTab { get; set; }
@@ -203,6 +205,8 @@ public partial class WarAutocomplete : IAsyncDisposable
             ["loadingText"] = LoadingText,
             ["errorText"] = ErrorText,
             ["loadingDelay"] = LoadingDelay,
+            ["listMaxHeight"] = ListMaxHeight,
+            ["popupGap"] = PopupGap,
             ["openOnFocus"] = OpenOnFocus,
             ["clickToggle"] = ClickToggle,
             ["selectOnTab"] = SelectOnTab,

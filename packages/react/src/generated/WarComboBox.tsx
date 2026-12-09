@@ -161,6 +161,8 @@ type NativeElement = HTMLElement & {
   loadingText?: string;
   errorText?: string;
   loadingDelay?: number;
+  listMaxHeight?: number | undefined;
+  popupGap?: number | undefined;
   clickToggle?: boolean;
   selectOnTab?: boolean;
   metaField?: string | undefined;
@@ -328,6 +330,8 @@ export interface WarComboBoxProps extends Omit<
   | 'loadingText'
   | 'errorText'
   | 'loadingDelay'
+  | 'listMaxHeight'
+  | 'popupGap'
   | 'clickToggle'
   | 'selectOnTab'
   | 'metaField'
@@ -521,6 +525,8 @@ export interface WarComboBoxProps extends Omit<
   loadingText?: string;
   errorText?: string;
   loadingDelay?: number;
+  listMaxHeight?: number | undefined;
+  popupGap?: number | undefined;
   clickToggle?: boolean;
   selectOnTab?: boolean;
   metaField?: string | undefined;
@@ -723,6 +729,8 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       loadingText,
       errorText,
       loadingDelay,
+      listMaxHeight,
+      popupGap,
       clickToggle,
       selectOnTab,
       metaField,
@@ -930,6 +938,8 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (loadingText !== undefined) node.loadingText = loadingText;
       if (errorText !== undefined) node.errorText = errorText;
       if (loadingDelay !== undefined) node.loadingDelay = loadingDelay;
+      if (listMaxHeight !== undefined) node.listMaxHeight = listMaxHeight;
+      if (popupGap !== undefined) node.popupGap = popupGap;
       if (clickToggle !== undefined) node.clickToggle = clickToggle;
       if (selectOnTab !== undefined) node.selectOnTab = selectOnTab;
       if (metaField !== undefined) node.metaField = metaField;
