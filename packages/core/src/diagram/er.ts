@@ -317,3 +317,108 @@ export function exportErSql(
     })
     .join('\n\n');
 }
+
+export interface ErEntityAttribute {
+  name: string;
+  type?: string;
+  key?: 'pk' | 'fk' | 'unique';
+  nullable?: boolean;
+}
+
+export interface ErEntity {
+  id: string;
+  name?: string;
+  attributes: ErEntityAttribute[];
+  x?: number;
+  y?: number;
+}
+
+export interface ErEntityRelationship {
+  id?: string;
+  from: { entity: string; attribute?: string };
+  to: { entity: string; attribute?: string };
+  /** Cardinality at the `from` and `to` ends; defaults one / many. */
+  cardinality?: { from?: ErCardinality; to?: ErCardinality };
+  label?: string;
+  identifying?: boolean;
+}
+
+export interface ErDiagramInput {
+  diagramType?: 'er';
+  entities: ErEntity[];
+  relationships?: ErEntityRelationship[];
+  /** Attach connectors to the column rows (default) instead of the table. */
+  attachToRow?: boolean;
+}
+
+/**
+ * Builds table nodes and crow's-foot relationships from entities and
+ * relationships. Entities without coordinates are placed with the layered
+ * layout. Unknown entities or attributes are reported in `warnings`.
+ */
+export function createErDiagram(input: ErDiagramInput): {
+  nodes: DiagramNode[];
+  connectors: DiagramConnector[];
+  warnings: string[];
+} {
+  const warnings: string[] = [];
+  const columnIds = new Map<string, Map<string, string>>();
+  const nodes = input.entities.map((e) => {
+    const ids = new Map<string, string>();
+    const columns: ErColumn[] = e.attributes.map((a, i) => {
+      const id = `${a.name.toLowerCase().replace(/[^a-z0-9_]+/g, '_') || 'col'}_${i}`;
+      ids.set(a.name, id);
+      return {
+        id,
+        name: a.name,
+        type: a.type ?? 'TEXT',
+        ...(a.key === 'pk' ? { pk: true } : {}),
+        ...(a.key === 'fk' ? { fk: true } : {}),
+        ...(a.key === 'unique' ? { unique: true } : {}),
+        ...(a.nullable ? { nullable: true } : {}),
+      };
+    });
+    columnIds.set(e.id, ids);
+    return createErTableNode({ id: e.id, name: e.name ?? e.id, x: e.x ?? 0, y: e.y ?? 0, columns });
+  });
+  const connectors: DiagramConnector[] = [];
+  (input.relationships ?? []).forEach((r, i) => {
+    const a = columnIds.get(r.from.entity);
+    const b = columnIds.get(r.to.entity);
+    if (!a || !b) {
+      warnings.push(`Relationship ${i} names an unknown entity.`);
+      return;
+    }
+    const end = (entity: string, ids: Map<string, string>, attr: string | undefined, side: 'r' | 'l') => {
+      const col = attr ? ids.get(attr) : undefined;
+      if (attr && !col) warnings.push(`Entity ${entity} has no attribute "${attr}".`);
+      return input.attachToRow === false || !col
+        ? { nodeId: entity }
+        : { nodeId: entity, portId: `${col}:${side}` };
+    };
+    connectors.push(
+      createErRelationship(
+        r.id ?? `${r.from.entity}-${r.to.entity}-${i}`,
+        end(r.from.entity, a, r.from.attribute, 'r') as { nodeId: string; portId: string },
+        end(r.to.entity, b, r.to.attribute, 'l') as { nodeId: string; portId: string },
+        {
+          sourceCard: r.cardinality?.from ?? 'one',
+          targetCard: r.cardinality?.to ?? 'many',
+          label: r.label,
+          identifying: r.identifying,
+        },
+      ),
+    );
+  });
+  if (input.entities.some((e) => e.x === undefined || e.y === undefined)) {
+    const at = layoutErTables(nodes, connectors);
+    input.entities.forEach((e, i) => {
+      const p = at.get(e.id);
+      if (p && (e.x === undefined || e.y === undefined)) {
+        nodes[i]!.x = p.x;
+        nodes[i]!.y = p.y;
+      }
+    });
+  }
+  return { nodes, connectors, warnings };
+}
