@@ -51,6 +51,28 @@ export interface DiagramExampleElement extends HTMLElement {
   allowSelfReference: boolean;
   motion: boolean;
   animatedEdges: boolean;
+  nodeFields: Record<string, string>;
+  edgeFields: Record<string, string>;
+  reconcile: 'byKey' | 'replace';
+  preserveLayoutOnUpdate: boolean;
+  setData(
+    nodes: readonly Record<string, unknown>[],
+    edges?: readonly Record<string, unknown>[],
+  ): void;
+  saveToJSON(options?: { includeViewport?: boolean; pretty?: boolean }): string;
+  loadFromJSON(
+    doc: string | object,
+    options?: { mode?: 'replace' | 'merge'; strict?: boolean },
+  ): { ok: boolean; errors: { path: string; message: string }[] };
+  exportJson(): string;
+  importJson(text: string): void;
+  autoLayout(): void;
+  showTypes: boolean;
+  layout: Record<string, unknown>;
+  runLayout(overrides?: Record<string, unknown>): void;
+  getLayout(): Record<string, unknown>;
+  exportSvg(padding?: number): string;
+  exportPng(scale?: number): Promise<Blob>;
   addNode(node: DiagramNode): void;
   fitToContent(): void;
   fitToSelection(): void;
