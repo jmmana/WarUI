@@ -79,3 +79,20 @@ test('loadFeature loads once, reports failures and destroy removes', async () =>
   expect(el.isConnected).toBe(false);
   expect(WarSwitch.referenceStates.length).toBeGreaterThan(4);
 });
+
+test('renders when ElementInternals lacks setFormValue (jsdom)', async () => {
+  const proto = Object.getPrototypeOf(
+    (document.createElement('div') as HTMLElement).attachInternals?.() ?? {},
+  ) as object;
+  const original = HTMLElement.prototype.attachInternals;
+  HTMLElement.prototype.attachInternals = function () {
+    return { form: null, labels: [] } as unknown as ElementInternals;
+  };
+  void proto;
+  try {
+    const el = await make({ checked: true });
+    expect(el.shadowRoot!.querySelector('button')).not.toBeNull();
+  } finally {
+    HTMLElement.prototype.attachInternals = original;
+  }
+});

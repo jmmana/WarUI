@@ -2369,23 +2369,25 @@ export class WarSwitch extends WarElement {
             ? 'on'
             : 'off'
           : serializeValue(this.mapped(this.state));
-    this.internals?.setFormValue(text, this.state);
+    // jsdom ships an incomplete ElementInternals without setFormValue.
+    if (typeof this.internals?.setFormValue === 'function')
+      this.internals.setFormValue(text, this.state);
     const anchor = this.button ?? undefined;
     if (this.error)
-      this.internals?.setValidity({ customError: true }, this.error, anchor);
+      this.internals?.setValidity?.({ customError: true }, this.error, anchor);
     else if (this.missing)
-      this.internals?.setValidity(
+      this.internals?.setValidity?.(
         { valueMissing: true },
         this.msg('switchRequired'),
         anchor,
       );
     else if (this.invalid)
-      this.internals?.setValidity(
+      this.internals?.setValidity?.(
         { customError: true },
         this.msg('switchInvalid'),
         anchor,
       );
-    else this.internals?.setValidity({});
+    else this.internals?.setValidity?.({});
   }
 
   // ---- events from the shadow tree -------------------------------------------------------
