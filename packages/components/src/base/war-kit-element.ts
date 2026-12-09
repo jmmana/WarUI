@@ -688,6 +688,7 @@ export abstract class WarKitElement extends WarElement {
     return keys;
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- subclasses read it.
   protected override willUpdate(_changed?: PropertyValues): void {
     this.renderStart = globalThis.performance?.now() ?? 0;
   }

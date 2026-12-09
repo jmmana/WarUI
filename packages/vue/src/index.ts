@@ -22,6 +22,7 @@ export {
   type WarUIConfigOptions,
 } from './war-ui-config.js';
 export { WarFileUploader } from './generated/WarFileUploader.js';
+export { WarImageViewer } from './generated/WarImageViewer.js';
 export { WarDrawer } from './generated/WarDrawer.js';
 export { WarResultPage } from './generated/WarResultPage.js';
 export { WarGauge } from './generated/WarGauge.js';
@@ -39,4 +40,3 @@ export { WarSpeedDial } from './generated/WarSpeedDial.js';
 export { WarTour } from './generated/WarTour.js';
 export { WarAnchor } from './generated/WarAnchor.js';
 export { WarAnchorLink } from './generated/WarAnchorLink.js';
-export { WarImageViewer } from './generated/WarImageViewer.js';
