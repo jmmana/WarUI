@@ -197,7 +197,9 @@ export abstract class SelectQuery extends SelectOrder {
         : this.loader
           ? (this.loaded ?? this.options)
           : this.options) ?? [];
-    const all = this.created.length ? [...source, ...this.created] : source;
+    const all = this.flatten(
+      this.created.length ? [...source, ...this.created] : source,
+    );
     const keep = this.view[this.active];
     this.items = this.applyAvailability(
       this.sorted(all, collectItems(all, this)),
@@ -253,6 +255,11 @@ export abstract class SelectQuery extends SelectOrder {
       if (this.view[this.active]?.key !== keep.key && moved >= 0)
         this.active = moved;
     }
+  }
+
+  /** Hook: turns nested options into a list. */
+  protected flatten(options: readonly unknown[]): readonly unknown[] {
+    return options;
   }
 
   /** Hook: filters applied before the search. */

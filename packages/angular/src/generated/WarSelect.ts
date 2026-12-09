@@ -44,6 +44,11 @@ import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 type NativeElement = HTMLElement & {
   hasMore?: boolean;
   scrollEndThreshold?: number;
+  tree?: boolean | undefined;
+  cascade?: boolean | undefined;
+  expandedValues?: readonly unknown[] | undefined;
+  childLoader?:
+    ((option: unknown) => PromiseLike<readonly unknown[]>) | undefined;
   closedArrowBehavior?: 'open' | 'step' | 'none';
   enterBehavior?: 'toggle' | 'toggle-close' | 'close';
   closeOnSelect?: boolean;
@@ -299,6 +304,8 @@ type NativeElement = HTMLElement & {
   template: `
     <war-select
       #control
+      (war-tree-toggle)="handleonTreeToggle($event)"
+      (war-tree-error)="handleonTreeError($event)"
       (war-before-select-all)="handleonBeforeSelectAll($event)"
       (war-select-all)="handleonSelectAll($event)"
       (war-before-clear-all)="handleonBeforeClearAll($event)"
@@ -357,6 +364,12 @@ type NativeElement = HTMLElement & {
 export class WarSelect implements ControlValueAccessor {
   readonly hasMore = input<boolean>();
   readonly scrollEndThreshold = input<number>();
+  readonly tree = input<boolean | undefined>();
+  readonly cascade = input<boolean | undefined>();
+  readonly expandedValues = input<readonly unknown[] | undefined>();
+  readonly childLoader = input<
+    ((option: unknown) => PromiseLike<readonly unknown[]>) | undefined
+  >();
   readonly closedArrowBehavior = input<'open' | 'step' | 'none'>();
   readonly enterBehavior = input<'toggle' | 'toggle-close' | 'close'>();
   readonly closeOnSelect = input<boolean>();
@@ -651,6 +664,10 @@ export class WarSelect implements ControlValueAccessor {
   readonly mobileMode = input<'dropdown' | 'sheet' | 'fullscreen'>();
   readonly mobileBreakpoint = input<number>();
   readonly pendingTimeout = input<number>();
+  readonly treeToggle =
+    output<CustomEvent<{ value: unknown; expanded: boolean }>>();
+  readonly treeError =
+    output<CustomEvent<{ value: unknown; error: unknown }>>();
   readonly beforeSelectAll = output<CustomEvent<{ values: unknown[] }>>();
   readonly selectAllEvent =
     output<CustomEvent<{ values: unknown[]; selected: boolean }>>();
@@ -727,6 +744,14 @@ export class WarSelect implements ControlValueAccessor {
       const scrollEndThreshold = this.scrollEndThreshold();
       if (scrollEndThreshold !== undefined)
         control.scrollEndThreshold = scrollEndThreshold;
+      const tree = this.tree();
+      if (tree !== undefined) control.tree = tree;
+      const cascade = this.cascade();
+      if (cascade !== undefined) control.cascade = cascade;
+      const expandedValues = this.expandedValues();
+      if (expandedValues !== undefined) control.expandedValues = expandedValues;
+      const childLoader = this.childLoader();
+      if (childLoader !== undefined) control.childLoader = childLoader;
       const closedArrowBehavior = this.closedArrowBehavior();
       if (closedArrowBehavior !== undefined)
         control.closedArrowBehavior = closedArrowBehavior;
@@ -1242,6 +1267,24 @@ export class WarSelect implements ControlValueAccessor {
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
   }
+  protected handleonTreeToggle(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      expanded: boolean;
+    }>;
+
+    this.treeToggle.emit(customEvent);
+  }
+
+  protected handleonTreeError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      value: unknown;
+      error: unknown;
+    }>;
+
+    this.treeError.emit(customEvent);
+  }
+
   protected handleonBeforeSelectAll(event: Event): void {
     const customEvent = event as CustomEvent<{ values: unknown[] }>;
 

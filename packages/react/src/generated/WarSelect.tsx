@@ -41,6 +41,11 @@ import {
 type NativeElement = HTMLElement & {
   hasMore?: boolean;
   scrollEndThreshold?: number;
+  tree?: boolean | undefined;
+  cascade?: boolean | undefined;
+  expandedValues?: readonly unknown[] | undefined;
+  childLoader?:
+    ((option: unknown) => PromiseLike<readonly unknown[]>) | undefined;
   closedArrowBehavior?: 'open' | 'step' | 'none';
   enterBehavior?: 'toggle' | 'toggle-close' | 'close';
   closeOnSelect?: boolean;
@@ -286,6 +291,10 @@ export interface WarSelectProps extends Omit<
   HTMLAttributes<HTMLElement>,
   | 'hasMore'
   | 'scrollEndThreshold'
+  | 'tree'
+  | 'cascade'
+  | 'expandedValues'
+  | 'childLoader'
   | 'closedArrowBehavior'
   | 'enterBehavior'
   | 'closeOnSelect'
@@ -501,6 +510,8 @@ export interface WarSelectProps extends Omit<
   | 'mobileMode'
   | 'mobileBreakpoint'
   | 'pendingTimeout'
+  | 'onTreeToggle'
+  | 'onTreeError'
   | 'onBeforeSelectAll'
   | 'onSelectAll'
   | 'onBeforeClearAll'
@@ -550,6 +561,11 @@ export interface WarSelectProps extends Omit<
 > {
   hasMore?: boolean;
   scrollEndThreshold?: number;
+  tree?: boolean | undefined;
+  cascade?: boolean | undefined;
+  expandedValues?: readonly unknown[] | undefined;
+  childLoader?:
+    ((option: unknown) => PromiseLike<readonly unknown[]>) | undefined;
   closedArrowBehavior?: 'open' | 'step' | 'none';
   enterBehavior?: 'toggle' | 'toggle-close' | 'close';
   closeOnSelect?: boolean;
@@ -789,6 +805,12 @@ export interface WarSelectProps extends Omit<
   mobileMode?: 'dropdown' | 'sheet' | 'fullscreen';
   mobileBreakpoint?: number;
   pendingTimeout?: number;
+  onTreeToggle?: (
+    event: CustomEvent<{ value: unknown; expanded: boolean }>,
+  ) => void;
+  onTreeError?: (
+    event: CustomEvent<{ value: unknown; error: unknown }>,
+  ) => void;
   onBeforeSelectAll?: (event: CustomEvent<{ values: unknown[] }>) => void;
   onSelectAll?: (
     event: CustomEvent<{ values: unknown[]; selected: boolean }>,
@@ -870,6 +892,10 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
     {
       hasMore,
       scrollEndThreshold,
+      tree,
+      cascade,
+      expandedValues,
+      childLoader,
       closedArrowBehavior,
       enterBehavior,
       closeOnSelect,
@@ -1085,6 +1111,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       mobileMode,
       mobileBreakpoint,
       pendingTimeout,
+      onTreeToggle,
+      onTreeError,
       onBeforeSelectAll,
       onSelectAll,
       onBeforeClearAll,
@@ -1144,6 +1172,10 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (hasMore !== undefined) node.hasMore = hasMore;
       if (scrollEndThreshold !== undefined)
         node.scrollEndThreshold = scrollEndThreshold;
+      if (tree !== undefined) node.tree = tree;
+      if (cascade !== undefined) node.cascade = cascade;
+      if (expandedValues !== undefined) node.expandedValues = expandedValues;
+      if (childLoader !== undefined) node.childLoader = childLoader;
       if (closedArrowBehavior !== undefined)
         node.closedArrowBehavior = closedArrowBehavior;
       if (enterBehavior !== undefined) node.enterBehavior = enterBehavior;
@@ -1409,6 +1441,16 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       if (mobileBreakpoint !== undefined)
         node.mobileBreakpoint = mobileBreakpoint;
       if (pendingTimeout !== undefined) node.pendingTimeout = pendingTimeout;
+      const handleonTreeToggle = (event: Event) => {
+        onTreeToggle?.(
+          event as CustomEvent<{ value: unknown; expanded: boolean }>,
+        );
+      };
+      node.addEventListener('war-tree-toggle', handleonTreeToggle);
+      const handleonTreeError = (event: Event) => {
+        onTreeError?.(event as CustomEvent<{ value: unknown; error: unknown }>);
+      };
+      node.addEventListener('war-tree-error', handleonTreeError);
       const handleonBeforeSelectAll = (event: Event) => {
         onBeforeSelectAll?.(event as CustomEvent<{ values: unknown[] }>);
       };
@@ -1644,6 +1686,8 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       };
       node.addEventListener('war-load-error', handleonLoadError);
       return () => {
+        node.removeEventListener('war-tree-toggle', handleonTreeToggle);
+        node.removeEventListener('war-tree-error', handleonTreeError);
         node.removeEventListener(
           'war-before-select-all',
           handleonBeforeSelectAll,

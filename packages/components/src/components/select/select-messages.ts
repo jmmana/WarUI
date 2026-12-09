@@ -63,6 +63,9 @@ export interface WarSelectMessages {
   endOfList: string;
   loadedCount: string;
   loadedOf: string;
+  treeExpanded: string;
+  treeCollapsed: string;
+  treeLeaf: string;
 }
 
 /** A text, plural forms keyed by `Intl.PluralRules`, or a function. */
@@ -139,6 +142,9 @@ export const defaultMessages: WarSelectMessages = {
   endOfList: 'End of list',
   loadedCount: 'Showing {count}',
   loadedOf: 'Showing {count} of {total}',
+  treeExpanded: 'level {count}, expanded',
+  treeCollapsed: 'level {count}, collapsed',
+  treeLeaf: 'level {count}',
 };
 
 export function format(
