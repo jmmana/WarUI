@@ -47,6 +47,7 @@ type NativeElement = HTMLElement & {
   minWeight?: number;
   spiral?: WarWordCloudSpiral;
   padding?: number;
+  collisionMode?: 'box' | 'hull';
   rotationMode?: WarWordCloudRotation;
   angles?: number[] | undefined;
   rotationProbability?: number;
@@ -149,6 +150,7 @@ export const WarWordCloud = defineComponent({
     minWeight: Number,
     spiral: { type: null as unknown as PropType<WarWordCloudSpiral> },
     padding: Number,
+    collisionMode: { type: null as unknown as PropType<'box' | 'hull'> },
     rotationMode: { type: null as unknown as PropType<WarWordCloudRotation> },
     angles: { type: null as unknown as PropType<number[] | undefined> },
     rotationProbability: Number,
@@ -311,6 +313,8 @@ export const WarWordCloud = defineComponent({
         if (props.minWeight !== undefined) node.minWeight = props.minWeight;
         if (props.spiral !== undefined) node.spiral = props.spiral;
         if (props.padding !== undefined) node.padding = props.padding;
+        if (props.collisionMode !== undefined)
+          node.collisionMode = props.collisionMode;
         if (props.rotationMode !== undefined)
           node.rotationMode = props.rotationMode;
         if (props.angles !== undefined) node.angles = props.angles;
@@ -462,6 +466,13 @@ export const WarWordCloud = defineComponent({
                 'span',
                 { slot: 'header', style: 'display: contents' },
                 slots['header']?.(),
+              )
+            : null,
+          slots['toolbar']
+            ? h(
+                'span',
+                { slot: 'toolbar', style: 'display: contents' },
+                slots['toolbar']?.(),
               )
             : null,
           slots['footer']

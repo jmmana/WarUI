@@ -49,6 +49,7 @@ type NativeElement = HTMLElement & {
   minWeight?: number;
   spiral?: WarWordCloudSpiral;
   padding?: number;
+  collisionMode?: 'box' | 'hull';
   rotationMode?: WarWordCloudRotation;
   angles?: number[] | undefined;
   rotationProbability?: number;
@@ -149,6 +150,7 @@ type NativeElement = HTMLElement & {
       (war-theme-change)="handleonThemeChange($event)"
     >
       <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='toolbar']"></ng-content>
       <ng-content select="[slot='footer']"></ng-content>
     </war-word-cloud>
   `,
@@ -171,6 +173,7 @@ export class WarWordCloud {
   readonly minWeight = input<number>();
   readonly spiral = input<WarWordCloudSpiral>();
   readonly padding = input<number>();
+  readonly collisionMode = input<'box' | 'hull'>();
   readonly rotationMode = input<WarWordCloudRotation>();
   readonly angles = input<number[] | undefined>();
   readonly rotationProbability = input<number>();
@@ -312,6 +315,8 @@ export class WarWordCloud {
       if (spiral !== undefined) control.spiral = spiral;
       const padding = this.padding();
       if (padding !== undefined) control.padding = padding;
+      const collisionMode = this.collisionMode();
+      if (collisionMode !== undefined) control.collisionMode = collisionMode;
       const rotationMode = this.rotationMode();
       if (rotationMode !== undefined) control.rotationMode = rotationMode;
       const angles = this.angles();

@@ -145,6 +145,7 @@ function measureWith(family: string, weight: number) {
  * @fires {CustomEvent} war-frame-change - The shown period changed.
  * @fires {CustomEvent} war-theme-change - The theme changed.
  * @slot header - Content above the cloud.
+ * @slot toolbar - Controls between the header and the cloud.
  * @slot footer - Content below the cloud.
  * @csspart mark - One word.
  * @csspart word - The text of a word.
@@ -175,6 +176,27 @@ export class WarWordCloud extends WarChartElement {
       }
       :host([hover-effect='highlight']) .mark:hover .word {
         text-decoration: underline;
+      }
+      @media print {
+        :host {
+          display: block;
+          break-inside: avoid;
+          color: CanvasText;
+          background: Canvas;
+          print-color-adjust: exact;
+          -webkit-print-color-adjust: exact;
+        }
+        :host([variant='elevated']) {
+          box-shadow: none;
+        }
+        slot[name='toolbar'],
+        .player,
+        .controls {
+          display: none;
+        }
+        .mark {
+          transition: none;
+        }
       }
       :host([animated]) .mark {
         transition: transform 0.4s ease;
@@ -221,6 +243,7 @@ export class WarWordCloud extends WarChartElement {
     minWeight: { type: Number, attribute: 'min-weight' },
     spiral: { type: String },
     padding: { type: Number },
+    collisionMode: { type: String, attribute: 'collision-mode' },
     rotationMode: { type: String, attribute: 'rotation-mode' },
     angles: { attribute: false },
     rotationProbability: { type: Number, attribute: 'rotation-probability' },
@@ -272,6 +295,8 @@ export class WarWordCloud extends WarChartElement {
   declare minWeight: number;
   declare spiral: WarWordCloudSpiral;
   declare padding: number;
+  /** `hull` tests the turned outline of a word, `box` its straight bounding box. */
+  declare collisionMode: 'box' | 'hull';
   declare rotationMode: WarWordCloudRotation;
   declare angles: number[] | undefined;
   /** Chance that a word is turned, from 0 to 1. */
@@ -336,6 +361,7 @@ export class WarWordCloud extends WarChartElement {
     this.minWeight = 0;
     this.spiral = 'archimedean';
     this.padding = 2;
+    this.collisionMode = 'box';
     this.rotationMode = 'orthogonal';
     this.rotationProbability = 0.25;
     this.shape = 'ellipse';
@@ -642,6 +668,30 @@ export class WarWordCloud extends WarChartElement {
         );
   }
 
+  /** The cloud as a standalone SVG document. */
+  exportSvg(): string {
+    return this.toSVG();
+  }
+
+  /** The cloud as a PNG, `scale` times the size on screen. */
+  exportPng(options: { scale?: number } = {}): Promise<Blob> {
+    return this.toPNG(options.scale ?? 2);
+  }
+
+  /** Saves the cloud as an image file. */
+  async downloadImage(
+    format: 'svg' | 'png' = 'png',
+    filename?: string,
+  ): Promise<void> {
+    const before = this.exportName;
+    if (filename) this.exportName = filename.replace(/\.(svg|png)$/i, '');
+    try {
+      await this.download(format);
+    } finally {
+      this.exportName = before;
+    }
+  }
+
   /** Checks that reading the cloud is possible. */
   getDiagnostics(): WarWordCloudDiagnostic[] {
     const out: WarWordCloudDiagnostic[] = [];
@@ -705,6 +755,7 @@ export class WarWordCloud extends WarChartElement {
       this.shape,
       this.spiral,
       this.padding,
+      this.collisionMode,
       this.density,
       this.seed,
       this.minFontSize,
@@ -746,6 +797,7 @@ export class WarWordCloud extends WarChartElement {
         height: box.height,
         shape: this.shape,
         spiral: this.spiral,
+        collisionMode: this.collisionMode,
         padding: Math.max(
           0,
           this.padding +
