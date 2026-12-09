@@ -87,6 +87,7 @@ export class WarGridComponent {
   readonly commandPalette = input<NativeGrid['commandPalette']>();
   readonly menuOptions = input<NativeGrid['menuOptions']>();
   readonly persistence = input<NativeGrid['persistence']>();
+  readonly serverData = input<NativeGrid['serverData']>();
   readonly locale = input<NativeGrid['locale']>();
   readonly localeText = input<NativeGrid['localeText']>();
 
@@ -109,6 +110,7 @@ export class WarGridComponent {
   readonly commandExecute = output<CustomEvent<{ id: string }>>();
   readonly dataExport = output<CustomEvent<{ format: string; rows: number }>>();
   readonly chromeStateChange = output<CustomEvent<{ state: object }>>();
+  readonly serverStateChange = output<CustomEvent<object>>();
   readonly gridError = output<CustomEvent<WarGridErrorDetail>>();
 
   private readonly gridRef = viewChild<ElementRef<NativeGrid>>('grid');
@@ -178,6 +180,7 @@ export class WarGridComponent {
     this.forward(this.commandPalette, (e, value) => (e.commandPalette = value));
     this.forward(this.menuOptions, (e, value) => (e.menuOptions = value));
     this.forward(this.persistence, (e, value) => (e.persistence = value));
+    this.forward(this.serverData, (e, value) => (e.serverData = value));
     this.forward(this.locale, (e, value) => (e.locale = value));
     this.forward(this.localeText, (e, value) => (e.localeText = value));
 
@@ -197,6 +200,7 @@ export class WarGridComponent {
     this.listen('war-command-execute', this.commandExecute);
     this.listen('war-export', this.dataExport);
     this.listen('war-chrome-state-change', this.chromeStateChange);
+    this.listen('war-server-state-change', this.serverStateChange);
     this.listen('war-error', this.gridError);
 
     inject(DestroyRef).onDestroy(() => this.gridElement?.remove());
