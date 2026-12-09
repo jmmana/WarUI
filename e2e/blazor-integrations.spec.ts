@@ -38,6 +38,14 @@ for (const [host, url] of Object.entries(hosts)) {
       await expect(model(page, 'Input group')).toContainText('warui.dev');
     });
 
+    test('raises the image comparer change in C#', async ({ page }) => {
+      await expect(model(page, 'Image comparer')).toHaveText('0');
+      const divider = section(page, 'Image comparer').getByRole('slider');
+      await divider.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(model(page, 'Image comparer')).toHaveText('1');
+    });
+
     test('binds the lightbox and the tour', async ({ page }) => {
       for (const [name, trigger] of [
         ['Lightbox', 'View photo'],
