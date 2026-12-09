@@ -117,7 +117,7 @@ export class WarSignaturePad extends WarKitElement {
       :host {
         display: block;
         container-type: inline-size;
-        min-inline-size: 12rem;
+        min-inline-size: min(20rem, 80vw);
       }
       .kit {
         display: flex;
