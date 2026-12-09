@@ -2,10 +2,15 @@
 import '@warlockcode/warui/components/diagram/war-diagram';
 import type {
   DiagramConnector,
+  DiagramEdgeFields,
+  DiagramLayoutOptions,
   DiagramModel,
   DiagramNode,
+  DiagramNodeFields,
   DiagramNodeState,
   DiagramNodeStyle,
+  DiagramReconcileMode,
+  DiagramThemeName,
   DiagramViewportState,
 } from '@warlockcode/warui-core';
 import {
@@ -21,6 +26,28 @@ type NativeElement = HTMLElement & {
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
+  selectionMode?: 'none' | 'single' | 'multiple';
+  clearOnBackgroundClick?: boolean;
+  selectionAnnouncement?: string;
+  pointerBubbling?: boolean;
+  readOnly?: boolean;
+  readOnlyExceptions?: { actions?: string[]; layers?: string[] };
+  strictLock?: boolean;
+  tooltipEnabled?: boolean;
+  tooltipTargets?: 'nodes' | 'links' | 'both';
+  tooltipTextField?: string;
+  tooltipShowDelay?: number;
+  tooltipHideDelay?: number;
+  tooltip?:
+    | {
+        text: string;
+        x: number;
+        y: number;
+        targetType: string;
+        nodeId?: string;
+        connectorId?: string;
+      }
+    | undefined;
   minZoom?: number;
   maxZoom?: number;
   label?: string;
@@ -75,6 +102,40 @@ type NativeElement = HTMLElement & {
   animatedEdges?: boolean;
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
   allowSelfReference?: boolean;
+  searchEnabled?: boolean;
+  searchCaseSensitive?: boolean;
+  searchWholeWord?: boolean;
+  searchIncludeEdges?: boolean;
+  searchDimNonMatches?: boolean;
+  searchDimOpacity?: number;
+  searchWrapAround?: boolean;
+  searchAutoFocusMatch?: boolean;
+  theme?: DiagramThemeName;
+  themeTransition?: boolean;
+  a11yEnabled?: boolean;
+  a11yEntryNode?: string;
+  a11yRememberLastFocus?: boolean;
+  a11yArrowNavigation?: 'spatial' | 'order' | 'off';
+  a11yDirectionalCone?: number;
+  a11yWrap?: boolean;
+  a11yContainerRole?: 'application' | 'graphics-document' | 'group';
+  a11yNodeRoleDescription?: string;
+  a11yEdgeRoleDescription?: string;
+  a11yConnectionCounts?: boolean;
+  a11yGetNodeLabel?: ((node: DiagramNode) => string | undefined) | undefined;
+  a11yGetEdgeLabel?:
+    ((connector: DiagramConnector) => string | undefined) | undefined;
+  a11yGetItemDescription?:
+    | ((item: { kind: 'node' | 'edge'; id: string }) => string | undefined)
+    | undefined;
+  nodeFields?: DiagramNodeFields;
+  edgeFields?: DiagramEdgeFields;
+  reconcile?: DiagramReconcileMode;
+  preserveLayoutOnUpdate?: boolean;
+  layout?: DiagramLayoutOptions;
+  showTypes?: boolean;
+  edges?: DiagramConnector[];
+  options?: Record<string, unknown> | undefined;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
 };
@@ -84,6 +145,19 @@ export interface WarDiagramProps extends Omit<
   | 'model'
   | 'viewport'
   | 'selectedIds'
+  | 'selectionMode'
+  | 'clearOnBackgroundClick'
+  | 'selectionAnnouncement'
+  | 'pointerBubbling'
+  | 'readOnly'
+  | 'readOnlyExceptions'
+  | 'strictLock'
+  | 'tooltipEnabled'
+  | 'tooltipTargets'
+  | 'tooltipTextField'
+  | 'tooltipShowDelay'
+  | 'tooltipHideDelay'
+  | 'tooltip'
   | 'minZoom'
   | 'maxZoom'
   | 'label'
@@ -134,6 +208,37 @@ export interface WarDiagramProps extends Omit<
   | 'animatedEdges'
   | 'relationshipRouting'
   | 'allowSelfReference'
+  | 'searchEnabled'
+  | 'searchCaseSensitive'
+  | 'searchWholeWord'
+  | 'searchIncludeEdges'
+  | 'searchDimNonMatches'
+  | 'searchDimOpacity'
+  | 'searchWrapAround'
+  | 'searchAutoFocusMatch'
+  | 'theme'
+  | 'themeTransition'
+  | 'a11yEnabled'
+  | 'a11yEntryNode'
+  | 'a11yRememberLastFocus'
+  | 'a11yArrowNavigation'
+  | 'a11yDirectionalCone'
+  | 'a11yWrap'
+  | 'a11yContainerRole'
+  | 'a11yNodeRoleDescription'
+  | 'a11yEdgeRoleDescription'
+  | 'a11yConnectionCounts'
+  | 'a11yGetNodeLabel'
+  | 'a11yGetEdgeLabel'
+  | 'a11yGetItemDescription'
+  | 'nodeFields'
+  | 'edgeFields'
+  | 'reconcile'
+  | 'preserveLayoutOnUpdate'
+  | 'layout'
+  | 'showTypes'
+  | 'edges'
+  | 'options'
   | 'nodes'
   | 'connectors'
   | 'onViewportChange'
@@ -142,6 +247,10 @@ export interface WarDiagramProps extends Omit<
   | 'onConnectorHover'
   | 'onConnectorAdd'
   | 'onConnectorRemove'
+  | 'onTooltipShowing'
+  | 'onTooltipShown'
+  | 'onTooltipHidden'
+  | 'onReadOnlyChange'
   | 'onNodeMove'
   | 'onNodeResize'
   | 'onShapeChange'
@@ -150,6 +259,28 @@ export interface WarDiagramProps extends Omit<
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
+  selectionMode?: 'none' | 'single' | 'multiple';
+  clearOnBackgroundClick?: boolean;
+  selectionAnnouncement?: string;
+  pointerBubbling?: boolean;
+  readOnly?: boolean;
+  readOnlyExceptions?: { actions?: string[]; layers?: string[] };
+  strictLock?: boolean;
+  tooltipEnabled?: boolean;
+  tooltipTargets?: 'nodes' | 'links' | 'both';
+  tooltipTextField?: string;
+  tooltipShowDelay?: number;
+  tooltipHideDelay?: number;
+  tooltip?:
+    | {
+        text: string;
+        x: number;
+        y: number;
+        targetType: string;
+        nodeId?: string;
+        connectorId?: string;
+      }
+    | undefined;
   minZoom?: number;
   maxZoom?: number;
   label?: string;
@@ -204,6 +335,40 @@ export interface WarDiagramProps extends Omit<
   animatedEdges?: boolean;
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
   allowSelfReference?: boolean;
+  searchEnabled?: boolean;
+  searchCaseSensitive?: boolean;
+  searchWholeWord?: boolean;
+  searchIncludeEdges?: boolean;
+  searchDimNonMatches?: boolean;
+  searchDimOpacity?: number;
+  searchWrapAround?: boolean;
+  searchAutoFocusMatch?: boolean;
+  theme?: DiagramThemeName;
+  themeTransition?: boolean;
+  a11yEnabled?: boolean;
+  a11yEntryNode?: string;
+  a11yRememberLastFocus?: boolean;
+  a11yArrowNavigation?: 'spatial' | 'order' | 'off';
+  a11yDirectionalCone?: number;
+  a11yWrap?: boolean;
+  a11yContainerRole?: 'application' | 'graphics-document' | 'group';
+  a11yNodeRoleDescription?: string;
+  a11yEdgeRoleDescription?: string;
+  a11yConnectionCounts?: boolean;
+  a11yGetNodeLabel?: ((node: DiagramNode) => string | undefined) | undefined;
+  a11yGetEdgeLabel?:
+    ((connector: DiagramConnector) => string | undefined) | undefined;
+  a11yGetItemDescription?:
+    | ((item: { kind: 'node' | 'edge'; id: string }) => string | undefined)
+    | undefined;
+  nodeFields?: DiagramNodeFields;
+  edgeFields?: DiagramEdgeFields;
+  reconcile?: DiagramReconcileMode;
+  preserveLayoutOnUpdate?: boolean;
+  layout?: DiagramLayoutOptions;
+  showTypes?: boolean;
+  edges?: DiagramConnector[];
+  options?: Record<string, unknown> | undefined;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
   onViewportChange?: (
@@ -213,7 +378,14 @@ export interface WarDiagramProps extends Omit<
     }>,
   ) => void;
   onSelectionChange?: (
-    event: CustomEvent<{ ids: string[]; connectorIds: string[] }>,
+    event: CustomEvent<{
+      ids: string[];
+      connectorIds: string[];
+      added: string[];
+      removed: string[];
+      current: string[];
+      source: 'user' | 'api' | 'keyboard';
+    }>,
   ) => void;
   onConnectorClick?: (event: CustomEvent<{ id: string }>) => void;
   onConnectorHover?: (event: CustomEvent<{ id: string | null }>) => void;
@@ -221,6 +393,30 @@ export interface WarDiagramProps extends Omit<
     event: CustomEvent<{ connector: DiagramConnector }>,
   ) => void;
   onConnectorRemove?: (event: CustomEvent<{ id: string }>) => void;
+  onTooltipShowing?: (
+    event: CustomEvent<{
+      targetType: string;
+      nodeId?: string;
+      connectorId?: string;
+      text: string;
+    }>,
+  ) => void;
+  onTooltipShown?: (
+    event: CustomEvent<{
+      targetType: string;
+      nodeId?: string;
+      connectorId?: string;
+      text: string;
+    }>,
+  ) => void;
+  onTooltipHidden?: (
+    event: CustomEvent<{
+      targetType: string;
+      nodeId?: string;
+      connectorId?: string;
+    }>,
+  ) => void;
+  onReadOnlyChange?: (event: CustomEvent<{ readOnly: boolean }>) => void;
   onNodeMove?: (event: CustomEvent<{ id: string; node: DiagramNode }>) => void;
   onNodeResize?: (
     event: CustomEvent<{
@@ -248,6 +444,19 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       model,
       viewport,
       selectedIds,
+      selectionMode,
+      clearOnBackgroundClick,
+      selectionAnnouncement,
+      pointerBubbling,
+      readOnly,
+      readOnlyExceptions,
+      strictLock,
+      tooltipEnabled,
+      tooltipTargets,
+      tooltipTextField,
+      tooltipShowDelay,
+      tooltipHideDelay,
+      tooltip,
       minZoom,
       maxZoom,
       label,
@@ -298,6 +507,37 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       animatedEdges,
       relationshipRouting,
       allowSelfReference,
+      searchEnabled,
+      searchCaseSensitive,
+      searchWholeWord,
+      searchIncludeEdges,
+      searchDimNonMatches,
+      searchDimOpacity,
+      searchWrapAround,
+      searchAutoFocusMatch,
+      theme,
+      themeTransition,
+      a11yEnabled,
+      a11yEntryNode,
+      a11yRememberLastFocus,
+      a11yArrowNavigation,
+      a11yDirectionalCone,
+      a11yWrap,
+      a11yContainerRole,
+      a11yNodeRoleDescription,
+      a11yEdgeRoleDescription,
+      a11yConnectionCounts,
+      a11yGetNodeLabel,
+      a11yGetEdgeLabel,
+      a11yGetItemDescription,
+      nodeFields,
+      edgeFields,
+      reconcile,
+      preserveLayoutOnUpdate,
+      layout,
+      showTypes,
+      edges,
+      options,
       nodes,
       connectors,
       onViewportChange,
@@ -306,6 +546,10 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       onConnectorHover,
       onConnectorAdd,
       onConnectorRemove,
+      onTooltipShowing,
+      onTooltipShown,
+      onTooltipHidden,
+      onReadOnlyChange,
       onNodeMove,
       onNodeResize,
       onShapeChange,
@@ -323,6 +567,25 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       if (model !== undefined) node.model = model;
       if (viewport !== undefined) node.viewport = viewport;
       if (selectedIds !== undefined) node.selectedIds = selectedIds;
+      if (selectionMode !== undefined) node.selectionMode = selectionMode;
+      if (clearOnBackgroundClick !== undefined)
+        node.clearOnBackgroundClick = clearOnBackgroundClick;
+      if (selectionAnnouncement !== undefined)
+        node.selectionAnnouncement = selectionAnnouncement;
+      if (pointerBubbling !== undefined) node.pointerBubbling = pointerBubbling;
+      if (readOnly !== undefined) node.readOnly = readOnly;
+      if (readOnlyExceptions !== undefined)
+        node.readOnlyExceptions = readOnlyExceptions;
+      if (strictLock !== undefined) node.strictLock = strictLock;
+      if (tooltipEnabled !== undefined) node.tooltipEnabled = tooltipEnabled;
+      if (tooltipTargets !== undefined) node.tooltipTargets = tooltipTargets;
+      if (tooltipTextField !== undefined)
+        node.tooltipTextField = tooltipTextField;
+      if (tooltipShowDelay !== undefined)
+        node.tooltipShowDelay = tooltipShowDelay;
+      if (tooltipHideDelay !== undefined)
+        node.tooltipHideDelay = tooltipHideDelay;
+      if (tooltip !== undefined) node.tooltip = tooltip;
       if (minZoom !== undefined) node.minZoom = minZoom;
       if (maxZoom !== undefined) node.maxZoom = maxZoom;
       if (label !== undefined) node.label = label;
@@ -387,6 +650,54 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         node.relationshipRouting = relationshipRouting;
       if (allowSelfReference !== undefined)
         node.allowSelfReference = allowSelfReference;
+      if (searchEnabled !== undefined) node.searchEnabled = searchEnabled;
+      if (searchCaseSensitive !== undefined)
+        node.searchCaseSensitive = searchCaseSensitive;
+      if (searchWholeWord !== undefined) node.searchWholeWord = searchWholeWord;
+      if (searchIncludeEdges !== undefined)
+        node.searchIncludeEdges = searchIncludeEdges;
+      if (searchDimNonMatches !== undefined)
+        node.searchDimNonMatches = searchDimNonMatches;
+      if (searchDimOpacity !== undefined)
+        node.searchDimOpacity = searchDimOpacity;
+      if (searchWrapAround !== undefined)
+        node.searchWrapAround = searchWrapAround;
+      if (searchAutoFocusMatch !== undefined)
+        node.searchAutoFocusMatch = searchAutoFocusMatch;
+      if (theme !== undefined) node.theme = theme;
+      if (themeTransition !== undefined) node.themeTransition = themeTransition;
+      if (a11yEnabled !== undefined) node.a11yEnabled = a11yEnabled;
+      if (a11yEntryNode !== undefined) node.a11yEntryNode = a11yEntryNode;
+      if (a11yRememberLastFocus !== undefined)
+        node.a11yRememberLastFocus = a11yRememberLastFocus;
+      if (a11yArrowNavigation !== undefined)
+        node.a11yArrowNavigation = a11yArrowNavigation;
+      if (a11yDirectionalCone !== undefined)
+        node.a11yDirectionalCone = a11yDirectionalCone;
+      if (a11yWrap !== undefined) node.a11yWrap = a11yWrap;
+      if (a11yContainerRole !== undefined)
+        node.a11yContainerRole = a11yContainerRole;
+      if (a11yNodeRoleDescription !== undefined)
+        node.a11yNodeRoleDescription = a11yNodeRoleDescription;
+      if (a11yEdgeRoleDescription !== undefined)
+        node.a11yEdgeRoleDescription = a11yEdgeRoleDescription;
+      if (a11yConnectionCounts !== undefined)
+        node.a11yConnectionCounts = a11yConnectionCounts;
+      if (a11yGetNodeLabel !== undefined)
+        node.a11yGetNodeLabel = a11yGetNodeLabel;
+      if (a11yGetEdgeLabel !== undefined)
+        node.a11yGetEdgeLabel = a11yGetEdgeLabel;
+      if (a11yGetItemDescription !== undefined)
+        node.a11yGetItemDescription = a11yGetItemDescription;
+      if (nodeFields !== undefined) node.nodeFields = nodeFields;
+      if (edgeFields !== undefined) node.edgeFields = edgeFields;
+      if (reconcile !== undefined) node.reconcile = reconcile;
+      if (preserveLayoutOnUpdate !== undefined)
+        node.preserveLayoutOnUpdate = preserveLayoutOnUpdate;
+      if (layout !== undefined) node.layout = layout;
+      if (showTypes !== undefined) node.showTypes = showTypes;
+      if (edges !== undefined) node.edges = edges;
+      if (options !== undefined) node.options = options;
       if (nodes !== undefined) node.nodes = nodes;
       if (connectors !== undefined) node.connectors = connectors;
       const handleonViewportChange = (event: Event) => {
@@ -400,7 +711,14 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       node.addEventListener('war-viewport-change', handleonViewportChange);
       const handleonSelectionChange = (event: Event) => {
         onSelectionChange?.(
-          event as CustomEvent<{ ids: string[]; connectorIds: string[] }>,
+          event as CustomEvent<{
+            ids: string[];
+            connectorIds: string[];
+            added: string[];
+            removed: string[];
+            current: string[];
+            source: 'user' | 'api' | 'keyboard';
+          }>,
         );
       };
       node.addEventListener('war-selection-change', handleonSelectionChange);
@@ -420,6 +738,42 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         onConnectorRemove?.(event as CustomEvent<{ id: string }>);
       };
       node.addEventListener('war-connector-remove', handleonConnectorRemove);
+      const handleonTooltipShowing = (event: Event) => {
+        onTooltipShowing?.(
+          event as CustomEvent<{
+            targetType: string;
+            nodeId?: string;
+            connectorId?: string;
+            text: string;
+          }>,
+        );
+      };
+      node.addEventListener('war-tooltip-showing', handleonTooltipShowing);
+      const handleonTooltipShown = (event: Event) => {
+        onTooltipShown?.(
+          event as CustomEvent<{
+            targetType: string;
+            nodeId?: string;
+            connectorId?: string;
+            text: string;
+          }>,
+        );
+      };
+      node.addEventListener('war-tooltip-shown', handleonTooltipShown);
+      const handleonTooltipHidden = (event: Event) => {
+        onTooltipHidden?.(
+          event as CustomEvent<{
+            targetType: string;
+            nodeId?: string;
+            connectorId?: string;
+          }>,
+        );
+      };
+      node.addEventListener('war-tooltip-hidden', handleonTooltipHidden);
+      const handleonReadOnlyChange = (event: Event) => {
+        onReadOnlyChange?.(event as CustomEvent<{ readOnly: boolean }>);
+      };
+      node.addEventListener('war-read-only-change', handleonReadOnlyChange);
       const handleonNodeMove = (event: Event) => {
         onNodeMove?.(event as CustomEvent<{ id: string; node: DiagramNode }>);
       };
@@ -463,6 +817,13 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         node.removeEventListener(
           'war-connector-remove',
           handleonConnectorRemove,
+        );
+        node.removeEventListener('war-tooltip-showing', handleonTooltipShowing);
+        node.removeEventListener('war-tooltip-shown', handleonTooltipShown);
+        node.removeEventListener('war-tooltip-hidden', handleonTooltipHidden);
+        node.removeEventListener(
+          'war-read-only-change',
+          handleonReadOnlyChange,
         );
         node.removeEventListener('war-node-move', handleonNodeMove);
         node.removeEventListener('war-node-resize', handleonNodeResize);

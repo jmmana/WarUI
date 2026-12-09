@@ -121,11 +121,14 @@ export const carouselStyles = css`
     display: grid;
     grid-auto-flow: column;
     grid-template-rows: repeat(var(--_rows, 1), auto);
-    grid-auto-columns: var(--_slide, 100%);
+    grid-auto-columns: var(--_slide, var(--_slide-initial, 100%));
   }
   .track[data-rows][data-fill='row'] {
     grid-auto-flow: row;
-    grid-template-columns: repeat(var(--_cols, 1), var(--_slide, 100%));
+    grid-template-columns: repeat(
+      var(--_cols, 1),
+      var(--_slide, var(--_slide-initial, 100%))
+    );
     grid-template-rows: none;
   }
   .track[data-dragging] {
@@ -150,16 +153,16 @@ export const carouselStyles = css`
   ::slotted(*),
   .slide {
     margin: 0;
-    flex: 0 0 var(--_slide, 100%);
+    flex: 0 0 var(--_slide, var(--_slide-initial, 100%));
     min-inline-size: 0;
     scroll-snap-align: var(--_snap, start);
-    aspect-ratio: var(--_ratio, auto);
+    aspect-ratio: var(--_ratio, var(--_ratio-initial, auto));
     translate: var(--_over, 0px) 0;
     transition: translate 0.25s;
   }
   .track[data-vertical] ::slotted(*),
   .track[data-vertical] .slide {
-    flex: 0 0 var(--_slide, 100%);
+    flex: 0 0 var(--_slide, var(--_slide-initial, 100%));
     translate: 0 var(--_over, 0px);
   }
   .track[data-layered] ::slotted(*),
@@ -239,9 +242,9 @@ export const carouselStyles = css`
     gap: var(--_gap);
   }
   .skeleton > span {
-    flex: 0 0 var(--_slide, 100%);
+    flex: 0 0 var(--_slide, var(--_slide-initial, 100%));
     block-size: 8rem;
-    aspect-ratio: var(--_ratio, auto);
+    aspect-ratio: var(--_ratio, var(--_ratio-initial, auto));
     border-radius: var(--_radius);
     background: linear-gradient(
         90deg,
