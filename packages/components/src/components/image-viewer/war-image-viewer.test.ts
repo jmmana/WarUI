@@ -80,11 +80,10 @@ it('IMAG2-A06-F05 lists configured metadata and hides private fields', async () 
       location: '1, 2',
       width: 5,
     });
-  viewer.metadata = null;
   await (viewer as unknown as { loadMetadata(): Promise<void> }).loadMetadata();
   await viewer.updateComplete;
   const text = () =>
-    root(viewer).querySelector('[part="metadata"]')!.textContent!;
+    root(viewer).querySelector('[part="metadata"]')!.textContent;
   expect(text()).toContain('Acme');
   expect(text()).toContain('1, 2');
   expect(text()).not.toContain('width');
