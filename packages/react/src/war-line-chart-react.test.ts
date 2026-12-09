@@ -90,10 +90,7 @@ test('LINE-A26-F02 keeps the same DOM node across prop changes and updates the c
       }),
     ),
   );
-  const next = host.querySelector('war-line-chart') as HTMLElement & {
-    updateComplete: Promise<unknown>;
-    categories: string[];
-  };
+  const next = host.querySelector('war-line-chart')!;
   expect(next).toBe(first);
   expect(next.className).toBe('b');
   await next.updateComplete;

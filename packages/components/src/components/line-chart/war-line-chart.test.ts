@@ -69,7 +69,7 @@ describe('LINE-A26-F06 web component', () => {
         part,
       ).not.toBeNull();
     chart.dispatchEvent(new Event('x'));
-    chart.active = 1;
+    chart.setActive(1);
   });
   it('releases the resize observer when disconnected', async () => {
     const disconnect = vi.fn();
@@ -135,7 +135,7 @@ describe('data and series (A01)', () => {
       series: [{ yField: 'net' }, { yField: 'cost' }],
     });
     expect(chart.parseCount).toBe(1);
-    chart.active = 2;
+    chart.setActive(2);
     await chart.updateComplete;
     expect(chart.parseCount).toBe(1);
   });
@@ -395,7 +395,9 @@ describe('axes (A06, A07)', () => {
   it('A07-F05 tick formatter gets (value, index, ticks), keeps positions, falls back on errors', async () => {
     const chart = await mount();
     const before = q(chart, '.axis-y text').map((t) => t.getAttribute('y'));
-    const formatter = vi.fn((v: number) => `$${v}`);
+    const formatter = vi.fn<
+      (v: number, index: number, ticks: readonly number[]) => string
+    >((v) => `$${v}`);
     chart.yAxis = { labels: { formatter } };
     await chart.updateComplete;
     expect(q(chart, '.axis-y text')[0]!.textContent).toMatch(/^\$/);
@@ -491,7 +493,7 @@ describe('axes (A06, A07)', () => {
 
 describe('tooltip (A08)', () => {
   const hover = async (chart: WarLineChart, index = 1) => {
-    chart.active = index;
+    chart.setActive(index);
     await chart.updateComplete;
   };
   it('F04 shared tooltip: header once, one row per visible series, hidden excluded, no-data placeholder', async () => {

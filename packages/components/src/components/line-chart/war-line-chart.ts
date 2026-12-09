@@ -474,6 +474,11 @@ export class WarLineChart extends WarElement {
     return this.title || this.label || '';
   }
 
+  /** Shows the shared tooltip at a category index, or hides it. */
+  setActive(index: number | undefined): void {
+    this.active = index;
+  }
+
   // ---- interaction ---------------------------------------------------------
 
   private plot = { left: 0, top: 0, width: 0, height: 0 };
