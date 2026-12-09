@@ -52,7 +52,6 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public string? MotionPolicy { get; set; }
     [Parameter] public double? MotionDuration { get; set; }
     [Parameter] public string? MotionEasing { get; set; }
-    [Parameter] public double? TabIndex { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
 
@@ -142,7 +141,6 @@ public partial class WarDiagram : IAsyncDisposable
             ["motionPolicy"] = MotionPolicy,
             ["motionDuration"] = MotionDuration,
             ["motionEasing"] = MotionEasing,
-            ["tabIndex"] = TabIndex,
         });
     }
 

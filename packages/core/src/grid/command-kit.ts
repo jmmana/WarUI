@@ -44,7 +44,12 @@ export type KitEvent =
   | 'commandExecuted' | 'commandFailed' | 'commandRejected' | 'permissionDenied' | 'batchExecuted' | 'journalChange' | 'catalogChange'
   | 'aiStateChange' | 'confirmationRequested' | 'confirmationResolved' | 'providerError' | 'beforeContextSend';
 
+export interface ViewFilter { readonly columnId: string; readonly operator: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'contains' | 'between'; readonly value: string | number | boolean | readonly [string | number, string | number] }
+/** The core grid has no filter model, so filters travel through an application-supplied bridge. */
+export interface ViewFilterBridge { get(): readonly ViewFilter[]; set(filters: readonly ViewFilter[]): void }
+
 export interface CommandKitOptions {
+  readonly filterBridge?: ViewFilterBridge;
   readonly commands?: { readonly strictMode?: boolean; readonly allowAdditionalProperties?: boolean; readonly journalLimit?: number };
   readonly ai?: {
     readonly enabled?: boolean;
@@ -68,6 +73,7 @@ interface OpDef {
 const dir = { type: 'string', enum: ['asc', 'desc'] } as const;
 const ops: readonly OpDef[] = [
   { name: 'sort', scope: 'view:write', mutating: false, summary: 'Sort by one or more columns', schema: (c) => ({ type: 'object', required: ['op', 'columns'], additionalProperties: false, properties: { op: { const: 'sort' }, columns: { type: 'array', minItems: 1, maxItems: 5, items: { type: 'object', required: ['columnId', 'direction'], additionalProperties: false, properties: { columnId: { type: 'string', enum: c }, direction: dir } } } } }) },
+  { name: 'setView', scope: 'view:write', mutating: false, summary: 'Set sort, grouping and filters in one step', schema: (c) => ({ type: 'object', required: ['op'], additionalProperties: false, properties: { op: { const: 'setView' }, sort: { type: 'array', maxItems: 5, items: { type: 'object', required: ['columnId', 'direction'], additionalProperties: false, properties: { columnId: { type: 'string', enum: c }, direction: dir } } }, groupBy: { type: 'array', maxItems: 5, items: { type: 'string', enum: c } }, filters: { type: 'array', maxItems: 10, items: { type: 'object', required: ['columnId', 'operator', 'value'], additionalProperties: false, properties: { columnId: { type: 'string', enum: c }, operator: { type: 'string', enum: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'contains', 'between'] }, value: {} } } } } }) },
   { name: 'clearSort', scope: 'view:write', mutating: false, summary: 'Remove all sorting', schema: () => ({ type: 'object', required: ['op'], additionalProperties: false, properties: { op: { const: 'clearSort' } } }) },
   { name: 'groupBy', scope: 'view:write', mutating: false, summary: 'Group rows by columns', schema: (c) => ({ type: 'object', required: ['op', 'columns'], additionalProperties: false, properties: { op: { const: 'groupBy' }, columns: { type: 'array', maxItems: 5, items: { type: 'string', enum: c } } } }) },
   { name: 'setColumnWidth', scope: 'view:write', mutating: false, summary: 'Set a column width in pixels', schema: (c) => ({ type: 'object', required: ['op', 'columnId', 'width'], additionalProperties: false, properties: { op: { const: 'setColumnWidth' }, columnId: { type: 'string', enum: c }, width: { type: 'integer', minimum: 40, maximum: 1000 } } }) },
@@ -134,6 +140,16 @@ export function createCommandKit<TRow extends object>(grid: GridApi<TRow>, optio
   function apply(command: Command): () => void {
     switch (command.op) {
       case 'sort': { const prev = grid.getSortModel(); grid.setSort((command.columns as { columnId: string; direction: 'asc' | 'desc' }[]).map((c) => ({ columnId: c.columnId, direction: c.direction }))); return () => grid.setSort(prev); }
+      case 'setView': {
+        const prevSort = grid.getSortModel();
+        const prevGroup = grid.getGroupBy();
+        const prevFilters = options.filterBridge?.get();
+        if (command.filters !== undefined && !options.filterBridge) throw new Error('filters need a filterBridge');
+        if (command.sort !== undefined) grid.setSort((command.sort as { columnId: string; direction: 'asc' | 'desc' }[]).map((c) => ({ columnId: c.columnId, direction: c.direction })));
+        if (command.groupBy !== undefined) grid.setGroupBy(command.groupBy as string[]);
+        if (command.filters !== undefined) options.filterBridge?.set(command.filters as ViewFilter[]);
+        return () => { grid.setSort(prevSort); grid.setGroupBy(prevGroup); if (prevFilters) options.filterBridge?.set(prevFilters); };
+      }
       case 'clearSort': { const prev = grid.getSortModel(); grid.setSort([]); return () => grid.setSort(prev); }
       case 'groupBy': { const prev = grid.getGroupBy(); grid.setGroupBy(command.columns as string[]); return () => grid.setGroupBy(prev); }
       case 'setColumnWidth': { const id = command.columnId as string; const prev = (grid.getColumns().find((c) => c.id === id) as { width?: number } | undefined)?.width ?? 120; grid.setColumnWidth(id, command.width as number); return () => grid.setColumnWidth(id, prev); }
