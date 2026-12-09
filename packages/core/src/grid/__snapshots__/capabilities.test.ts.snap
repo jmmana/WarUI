@@ -284,7 +284,7 @@ import { type GridEnvironment } from './grid-environment.js';
 import { type GridAggregator } from './aggregation.js';
 import { type JsonExportOptions } from './json-export.js';
 import type { StreamWorkerLike } from './stream-worker.js';
-import { type StreamImportInput, type StreamImportOptions, type StreamImportResult } from './streaming-import.js';
+import type { StreamImportInput, StreamImportOptions, StreamImportResult } from './streaming-import.js';
 import { type ExportResult, type ExportStartOptions } from './export-output.js';
 import type { GridCellRenderMode } from './trusted-cell-html.js';
 import { type XlsxCellType, type XlsxExport, type XlsxExportOptions } from './xlsx-export.js';
