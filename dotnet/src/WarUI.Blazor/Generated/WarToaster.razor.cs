@@ -29,7 +29,29 @@ public partial class WarToaster : IAsyncDisposable
     [Parameter] public bool? NoPauseOnHover { get; set; }
     [Parameter] public bool? NoPauseOnFocus { get; set; }
     [Parameter] public bool? NoPauseOnPageHidden { get; set; }
+    [Parameter] public JsonElement? CloseButton { get; set; }
+    [Parameter] public JsonElement? ActionLayout { get; set; }
+    [Parameter] public JsonElement? ActionDismiss { get; set; }
+    [Parameter] public JsonElement? ActionDuration { get; set; }
+    [Parameter] public bool? DismissOnClick { get; set; }
+    [Parameter] public bool? ClickThrough { get; set; }
+    [Parameter] public JsonElement? Progress { get; set; }
+    [Parameter] public bool? PauseOnBlur { get; set; }
+    [Parameter] public JsonElement? PauseScope { get; set; }
+    [Parameter] public string? Hotkey { get; set; }
+    [Parameter] public JsonElement? StackOrder { get; set; }
+    [Parameter] public bool? Collapsed { get; set; }
+    [Parameter] public bool? Contained { get; set; }
+    [Parameter] public bool? TopLayer { get; set; }
+    [Parameter] public double? CounterMax { get; set; }
+    [Parameter] public JsonElement? MinDuration { get; set; }
+    [Parameter] public JsonElement? MaxDuration { get; set; }
+    [Parameter] public JsonElement? ReadingSpeed { get; set; }
+    [Parameter] public JsonElement? DurationScale { get; set; }
+    [Parameter] public JsonElement? TimerStart { get; set; }
+    [Parameter] public JsonElement? BypassPriority { get; set; }
     [Parameter] public EventCallback<WarToasterToastRemovedDetail> OnToastRemoved { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnToastAction { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -38,6 +60,14 @@ public partial class WarToaster : IAsyncDisposable
         ["no-pause-on-hover"] = NoPauseOnHover,
         ["no-pause-on-focus"] = NoPauseOnFocus,
         ["no-pause-on-page-hidden"] = NoPauseOnPageHidden,
+        ["dismiss-on-click"] = DismissOnClick,
+        ["click-through"] = ClickThrough,
+        ["pause-on-blur"] = PauseOnBlur,
+        ["hotkey"] = Hotkey,
+        ["collapsed"] = Collapsed,
+        ["contained"] = Contained,
+        ["top-layer"] = TopLayer,
+        ["counter-max"] = CounterMax,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -49,6 +79,7 @@ public partial class WarToaster : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-toast-removed"] = nameof(ReceiveOnToastRemoved),
+                ["war-toast-action"] = nameof(ReceiveOnToastAction),
             });
         }
 
@@ -66,6 +97,27 @@ public partial class WarToaster : IAsyncDisposable
             ["noPauseOnHover"] = NoPauseOnHover,
             ["noPauseOnFocus"] = NoPauseOnFocus,
             ["noPauseOnPageHidden"] = NoPauseOnPageHidden,
+            ["closeButton"] = CloseButton,
+            ["actionLayout"] = ActionLayout,
+            ["actionDismiss"] = ActionDismiss,
+            ["actionDuration"] = ActionDuration,
+            ["dismissOnClick"] = DismissOnClick,
+            ["clickThrough"] = ClickThrough,
+            ["progress"] = Progress,
+            ["pauseOnBlur"] = PauseOnBlur,
+            ["pauseScope"] = PauseScope,
+            ["hotkey"] = Hotkey,
+            ["stackOrder"] = StackOrder,
+            ["collapsed"] = Collapsed,
+            ["contained"] = Contained,
+            ["topLayer"] = TopLayer,
+            ["counterMax"] = CounterMax,
+            ["minDuration"] = MinDuration,
+            ["maxDuration"] = MaxDuration,
+            ["readingSpeed"] = ReadingSpeed,
+            ["durationScale"] = DurationScale,
+            ["timerStart"] = TimerStart,
+            ["bypassPriority"] = BypassPriority,
         });
     }
 
@@ -73,6 +125,12 @@ public partial class WarToaster : IAsyncDisposable
     public async Task ReceiveOnToastRemoved(WarToasterToastRemovedDetail detail)
     {
         await OnToastRemoved.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnToastAction(JsonElement detail)
+    {
+        await OnToastAction.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
