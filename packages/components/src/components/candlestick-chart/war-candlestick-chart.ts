@@ -42,6 +42,11 @@ import {
 import type { WarCandlestickChartPattern } from './candle-patterns.js';
 import { sameCandles, updateTail } from './candle-incremental.js';
 import {
+  isTransferable,
+  type CandleWorkerReply,
+  type CandleWorkerRequest,
+} from './candle-worker-core.js';
+import {
   candlestickEvents,
   type WarCandlestickChartEventMap,
 } from './candle-types.js';
@@ -117,6 +122,17 @@ const need: Record<string, number> = {
   vline: 1,
   note: 1,
 };
+/** The smallest part of a worker the chart relies on. */
+export interface CandleWorkerLike {
+  postMessage(message: CandleWorkerRequest): void;
+  addEventListener(
+    type: 'message',
+    listener: (event: { data: CandleWorkerReply }) => void,
+  ): void;
+  terminate?(): void;
+}
+
+const ownPane = new Set(['rsi', 'macd', 'stochastic', 'atr']);
 const shapeTypes = new Set(['heikin', 'renko', 'range', 'linebreak']);
 const groups = new Map<string, Set<WarCandlestickChart>>();
 
@@ -234,6 +250,8 @@ export class WarCandlestickChart extends WarChartElement {
     announceInterval: { type: Number, attribute: 'announce-interval' },
     names: { attribute: false },
     eventMap: { attribute: false },
+    worker: { type: Boolean },
+    workerFactory: { attribute: false },
     preload: { attribute: false },
     incremental: { type: Boolean },
     staticFallback: { type: Boolean, attribute: 'static-fallback' },
@@ -329,6 +347,14 @@ export class WarCandlestickChart extends WarChartElement {
    * also raises `rangechange`, the style some frameworks bind to.
    */
   declare eventMap: Record<string, string> | undefined;
+  /**
+   * Computes indicators in a Web Worker so a large history does not block the
+   * page. The chart draws without them and again as each one arrives; without
+   * Worker support it computes on the page as usual.
+   */
+  declare worker: boolean;
+  /** Creates the worker; the default loads `candle-worker.js` next to this file. */
+  declare workerFactory: (() => CandleWorkerLike) | undefined;
   /** Optional modules to fetch as soon as the chart is on the page. */
   declare preload: WarCandlestickChartModuleName[] | undefined;
   /**
@@ -378,9 +404,21 @@ export class WarCandlestickChart extends WarChartElement {
   private cost = 0;
   private renders = 0;
   private computed = 0;
+  private channel: CandleWorkerLike | undefined;
+  private jobs = new Map<
+    number,
+    {
+      indicator: WarCandlestickChartIndicator;
+      key: string;
+      candles: WarCandlestickChartCandle[];
+    }
+  >();
+  private jobIds = 0;
+  private jobTotal = 0;
+  private jobDone = 0;
   private modules: Partial<WarCandlestickChartModules> = {};
   private pendingModules = new Map<string, Promise<void>>();
-  private stats = { full: 0, incremental: 0, lastBars: 0 };
+  private stats = { full: 0, incremental: 0, lastBars: 0, worker: 0 };
   private settled = new Map<
     WarCandlestickChartIndicator,
     {
@@ -453,6 +491,7 @@ export class WarCandlestickChart extends WarChartElement {
     this.announceThreshold = 0;
     this.announceInterval = 0;
     this.tabularNumbers = false;
+    this.worker = false;
     this.incremental = true;
     this.staticFallback = false;
     this.hydrated = false;
@@ -506,6 +545,7 @@ export class WarCandlestickChart extends WarChartElement {
     for (const name of this.preload ?? []) void this.loadModule(name);
     this.disposables.add(() => {
       this.replayStop();
+      this.cancel();
       clearTimeout(this.throttled);
       groups.get(this.syncGroup)?.delete(this);
     });
@@ -815,12 +855,107 @@ export class WarCandlestickChart extends WarChartElement {
     };
   }
 
+  private openChannel(): CandleWorkerLike | undefined {
+    if (this.channel) return this.channel;
+    try {
+      this.channel =
+        this.workerFactory?.() ??
+        (typeof Worker === 'undefined'
+          ? undefined
+          : (new Worker(new URL('./candle-worker.js', import.meta.url), {
+              type: 'module',
+            }) as CandleWorkerLike));
+    } catch {
+      this.channel = undefined;
+    }
+    this.channel?.addEventListener('message', (event) =>
+      this.jobFinished(event.data),
+    );
+    return this.channel;
+  }
+
+  /** Sends one indicator to the worker; false when there is no worker. */
+  private startJob(
+    i: WarCandlestickChartIndicator,
+    key: string,
+    candles: WarCandlestickChartCandle[],
+  ): boolean {
+    for (const job of this.jobs.values())
+      if (
+        job.indicator === i &&
+        job.key === key &&
+        sameCandles(job.candles, candles)
+      )
+        return true;
+    const channel = this.openChannel();
+    if (!channel) return false;
+    const id = ++this.jobIds;
+    // An older request for the same indicator is no longer wanted.
+    for (const [old, job] of this.jobs)
+      if (job.indicator === i) this.jobs.delete(old);
+    this.jobs.set(id, { indicator: i, key, candles });
+    if (this.jobs.size === 1) {
+      this.jobTotal = 0;
+      this.jobDone = 0;
+    }
+    this.jobTotal++;
+    const { compute: _unused, ...plain } = i;
+    channel.postMessage({
+      id,
+      indicator: plain,
+      candles,
+    } satisfies CandleWorkerRequest);
+    return true;
+  }
+
+  private jobFinished(reply: CandleWorkerReply): void {
+    const job = this.jobs.get(reply.id);
+    if (!job) return; // cancelled or replaced
+    this.jobs.delete(reply.id);
+    this.jobDone++;
+    if ('result' in reply) {
+      this.settled.set(job.indicator, {
+        key: job.key,
+        candles: job.candles,
+        result: reply.result,
+      });
+      this.stats.worker++;
+      this.computed++;
+      this.requestUpdate();
+    } else this.emit('data-error', { message: reply.error });
+    this.emit('progress', { done: this.jobDone, total: this.jobTotal });
+  }
+
+  /** Stops the work in the worker. Indicators not yet computed stay empty. */
+  cancel(): void {
+    const had = this.jobs.size;
+    this.jobs.clear();
+    this.channel?.terminate?.();
+    this.channel = undefined;
+    if (had)
+      this.emit('progress', {
+        done: this.jobDone,
+        total: this.jobTotal,
+        cancelled: true,
+      });
+  }
+
+  /** Indicators still being computed in the worker. */
+  pendingIndicators(): number {
+    return this.jobs.size;
+  }
+
   /**
    * How indicator values were produced: `full` computations over every
    * candle, `incremental` updates from the last bar, and `lastBars`, the
    * candles those updates read.
    */
-  indicatorStats(): { full: number; incremental: number; lastBars: number } {
+  indicatorStats(): {
+    full: number;
+    incremental: number;
+    lastBars: number;
+    worker: number;
+  } {
     return { ...this.stats };
   }
 
@@ -1109,6 +1244,14 @@ export class WarCandlestickChart extends WarChartElement {
       result = tail;
       this.stats.incremental++;
       this.stats.lastBars += 1;
+    } else if (
+      this.worker &&
+      !i.frame &&
+      isTransferable(i) &&
+      this.startJob(i, key, base)
+    ) {
+      // The answer arrives later; draw without this indicator for now.
+      return { pane: ownPane.has(i.type) ? 'own' : 'price', lines: [] };
     } else {
       result = computeIndicator(i, base);
       this.computed++;

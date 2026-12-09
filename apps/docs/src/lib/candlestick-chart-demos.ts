@@ -1322,6 +1322,37 @@ const demos: Record<string, ChartDemo> = {
       refresh();
     },
   },
+  'A11-F06': {
+    expected:
+      'With worker on, a large history draws at once and the indicators fill in when the worker answers; Cancel stops it.',
+    props: {
+      data: walk(60000, 6e4, Date.UTC(2025, 0, 1), 5),
+      visibleCount: 120,
+      worker: true,
+      indicators: [
+        { type: 'sma', period: 50, id: 'sma' },
+        { type: 'bollinger', period: 50, id: 'bb' },
+        { type: 'rsi', period: 14, id: 'rsi' },
+      ],
+    },
+    setup({ element, button, panel }) {
+      const out = panel('Worker');
+      const show = (text: string) => (out.textContent = text);
+      element.addEventListener('war-progress', (e: Event) => {
+        const d = (
+          e as CustomEvent<{ done: number; total: number; cancelled?: boolean }>
+        ).detail;
+        show(
+          `${d.cancelled ? 'cancelled at ' : ''}${d.done} of ${d.total} indicators`,
+        );
+      });
+      button('Cancel', () => element.cancel());
+      button('Recompute', () => {
+        element.indicators = element.indicators.map((i: object) => ({ ...i }));
+      });
+      show(`pending: ${element.pendingIndicators()}`);
+    },
+  },
   'A10-F08': {
     expected: 'Methods add indicators, drawings and move the range.',
     setup({ element, button, panel }) {

@@ -72,3 +72,4 @@ export {
   type WarCandlestickChartStaticOptions,
 } from './candle-static.js';
 export { warCandlestickTestKit } from './framework-test-kit.js';
+export type { CandleWorkerLike } from './war-candlestick-chart.js';

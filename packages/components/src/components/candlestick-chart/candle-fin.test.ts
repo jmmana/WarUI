@@ -1,4 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import {
+  runRequest,
+  type CandleWorkerReply,
+  type CandleWorkerRequest,
+} from './candle-worker-core.js';
 import { WarCandlestickChart } from './war-candlestick-chart.js';
 
 export const data = Array.from({ length: 40 }, (_, i) => {
@@ -153,6 +158,7 @@ describe('incremental indicators (CAND-A11-F05)', () => {
       full: 4,
       incremental: 0,
       lastBars: 0,
+      worker: 0,
     });
     // A tick changes the newest candle; then a new candle opens.
     const last = data.at(-1)!;
@@ -257,5 +263,113 @@ describe('lazy modules (CAND-A11-F09)', () => {
     const chart = await mount({ preload: ['patterns'] });
     await new Promise((done) => setTimeout(done, 20));
     expect(chart.loadedModules()).toEqual(['patterns']);
+  });
+});
+
+describe('worker computation (CAND-A11-F06)', () => {
+  /** A worker that answers when the test says so, using the real worker code. */
+  function fake() {
+    const sent: CandleWorkerRequest[] = [];
+    let listener: ((event: { data: CandleWorkerReply }) => void) | undefined;
+    return {
+      sent,
+      terminated: 0,
+      reply(count = sent.length) {
+        for (const request of sent.splice(0, count))
+          listener?.({ data: runRequest(request) });
+      },
+      factory(owner: { terminated: number }) {
+        return () => ({
+          postMessage: (m: CandleWorkerRequest) => sent.push(m),
+          addEventListener: (_: 'message', l: typeof listener) =>
+            (listener = l),
+          terminate: () => owner.terminated++,
+        });
+      },
+    };
+  }
+  const indicators = () => [
+    { type: 'sma', period: 5, id: 'a' },
+    { type: 'rsi', period: 5, id: 'b' },
+  ];
+
+  it('draws first without the indicators, then with them', async () => {
+    const w = fake();
+    const progress: unknown[] = [];
+    const chart = new WarCandlestickChart();
+    chart.addEventListener('war-progress', (e) => progress.push(e.detail));
+    Object.assign(chart, {
+      data,
+      noAnimation: true,
+      worker: true,
+      workerFactory: w.factory(w),
+      indicators: indicators(),
+    });
+    document.body.append(chart);
+    await chart.updateComplete;
+    expect(w.sent.map((r) => r.indicator.type).sort()).toEqual(['rsi', 'sma']);
+    expect(chart.pendingIndicators()).toBe(2);
+    expect(chart.getIndicator('a')!.lines).toEqual([]);
+    w.reply();
+    await chart.updateComplete;
+    expect(chart.pendingIndicators()).toBe(0);
+    expect(chart.getIndicator('a')!.lines[0]!.values.at(-1)).not.toBeNull();
+    expect(progress).toEqual([
+      { done: 1, total: 2 },
+      { done: 2, total: 2 },
+    ]);
+    expect(chart.indicatorStats().worker).toBe(2);
+  });
+
+  it('matches the result computed on the page', async () => {
+    const w = fake();
+    const chart = await mount({
+      worker: true,
+      workerFactory: w.factory(w),
+      indicators: indicators(),
+    });
+    w.reply();
+    await chart.updateComplete;
+    const plain = await mount({ indicators: indicators() });
+    expect(chart.getIndicator('b')).toEqual(plain.getIndicator('b'));
+  });
+
+  it('cancels the work and says so', async () => {
+    const w = fake();
+    const progress: { cancelled?: boolean }[] = [];
+    const chart = new WarCandlestickChart();
+    chart.addEventListener('war-progress', (e) => progress.push(e.detail));
+    Object.assign(chart, {
+      data,
+      noAnimation: true,
+      worker: true,
+      workerFactory: w.factory(w),
+      indicators: indicators(),
+    });
+    document.body.append(chart);
+    await chart.updateComplete;
+    chart.cancel();
+    expect(w.terminated).toBe(1);
+    expect(chart.pendingIndicators()).toBe(0);
+    expect(progress.at(-1)?.cancelled).toBe(true);
+  });
+
+  it('computes custom indicators on the page', async () => {
+    const w = fake();
+    const chart = await mount({
+      worker: true,
+      workerFactory: w.factory(w),
+      indicators: [
+        { type: 'custom', id: 'c', compute: (c) => c.map((x) => x.c) },
+      ],
+    });
+    expect(w.sent).toHaveLength(0);
+    expect(chart.getIndicator('c')!.lines[0]!.values).toHaveLength(40);
+  });
+
+  it('falls back to the page without Worker support', async () => {
+    const chart = await mount({ worker: true, indicators: indicators() });
+    expect(chart.getIndicator('a')!.lines[0]!.values.at(-1)).not.toBeNull();
+    expect(chart.indicatorStats().worker).toBe(0);
   });
 });
