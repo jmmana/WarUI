@@ -162,10 +162,18 @@ export function snapPosition(
 
 /** Turns data rows with any of the common key names into panes. */
 export function warSplitterRowsAdapter(rows: unknown): WarSplitterPane[] {
-  return (rows as Record<string, unknown>[]).map((row) => ({
-    id: String(row.id ?? row.key ?? row.name ?? ''),
-    title: String(row.title ?? row.name ?? row.heading ?? ''),
-    text: String(row.text ?? row.body ?? row.description ?? ''),
-    size: typeof row.size === 'string' ? row.size : undefined,
-  }));
+  return (rows as Record<string, unknown>[]).map((row) => {
+    const pick = (...keys: string[]) => {
+      const value = keys.map((key) => row[key]).find((found) => found != null);
+      return typeof value === 'string' || typeof value === 'number'
+        ? String(value)
+        : '';
+    };
+    return {
+      id: pick('id', 'key', 'name'),
+      title: pick('title', 'name', 'heading'),
+      text: pick('text', 'body', 'description'),
+      size: pick('size') || undefined,
+    };
+  });
 }
