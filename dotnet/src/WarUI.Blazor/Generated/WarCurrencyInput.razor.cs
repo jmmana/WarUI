@@ -39,6 +39,10 @@ public partial class WarCurrencyInput : IAsyncDisposable
     [Parameter] public JsonElement? MaxIntegerDigits { get; set; }
     [Parameter] public bool? LiveFormat { get; set; }
     [Parameter] public bool? Scrub { get; set; }
+    [Parameter] public JsonElement? AsOf { get; set; }
+    [Parameter] public JsonElement? HistoricalCurrencies { get; set; }
+    [Parameter] public bool? Calculator { get; set; }
+    [Parameter] public bool? CalculatorHistory { get; set; }
     [Parameter] public JsonElement? MinorUnits { get; set; }
     [Parameter] public JsonElement? Money { get; set; }
     [Parameter] public JsonElement? Format { get; set; }
@@ -184,6 +188,7 @@ public partial class WarCurrencyInput : IAsyncDisposable
     [Parameter] public bool? Focused { get; set; }
     [Parameter] public JsonElement? Model { get; set; }
     [Parameter] public double? ValueAsNumber { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCalculatorResult { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCurrencyChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
     [Parameter] public RenderFragment? StartContent { get; set; }
@@ -209,6 +214,8 @@ public partial class WarCurrencyInput : IAsyncDisposable
         ["no-zero"] = NoZero,
         ["live-format"] = LiveFormat,
         ["scrub"] = Scrub,
+        ["calculator"] = Calculator,
+        ["calculator-history"] = CalculatorHistory,
         ["currency"] = Currency,
         ["name"] = Name,
         ["step"] = Step,
@@ -331,6 +338,7 @@ public partial class WarCurrencyInput : IAsyncDisposable
             receiver = DotNetObjectReference.Create(this);
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
+                ["war-calculator-result"] = nameof(ReceiveOnCalculatorResult),
                 ["war-currency-change"] = nameof(ReceiveOnCurrencyChange),
                 ["war-change"] = nameof(ReceiveOnChange),
             });
@@ -361,6 +369,10 @@ public partial class WarCurrencyInput : IAsyncDisposable
             ["maxIntegerDigits"] = MaxIntegerDigits,
             ["liveFormat"] = LiveFormat,
             ["scrub"] = Scrub,
+            ["asOf"] = AsOf,
+            ["historicalCurrencies"] = HistoricalCurrencies,
+            ["calculator"] = Calculator,
+            ["calculatorHistory"] = CalculatorHistory,
             ["minorUnits"] = MinorUnits,
             ["money"] = Money,
             ["format"] = Format,
@@ -507,6 +519,12 @@ public partial class WarCurrencyInput : IAsyncDisposable
             ["model"] = Model,
             ["valueAsNumber"] = ValueAsNumber,
         });
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCalculatorResult(JsonElement detail)
+    {
+        await OnCalculatorResult.InvokeAsync(detail);
     }
 
     [JSInvokable]
