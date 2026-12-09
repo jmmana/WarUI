@@ -1195,10 +1195,12 @@ const demos: Record<string, ChartDemo> = {
         { WarCandlestickChart },
         { createElement: h, useState },
         { createRoot },
+        { flushSync },
       ] = await Promise.all([
         import('@warlockcode/warui-react'),
         import('react'),
         import('react-dom/client'),
+        import('react-dom'),
       ]);
       element.remove();
       const host = doc.createElement('div');
@@ -1220,7 +1222,7 @@ const demos: Record<string, ChartDemo> = {
           h('p', null, `State: ${clicked}`),
         );
       }
-      createRoot(host).render(h(Demo));
+      flushSync(() => createRoot(host).render(h(Demo)));
     },
   },
   'A10-F03': {
