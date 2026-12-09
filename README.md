@@ -246,7 +246,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarBottomSheet | Overlays & Dialogs | [#1832](https://github.com/jmmana/warui/issues/1832) | 132 | 132 | ██████████ 100.0% |
 | WarBackdrop | Overlays & Dialogs | [#2479](https://github.com/jmmana/warui/issues/2479) | 108 | 108 | ██████████ 100.0% |
 | WarAlert | Feedback & Indicators | [#1688](https://github.com/jmmana/warui/issues/1688) | 132 | 132 | ██████████ 100.0% |
-| WarToast | Feedback & Indicators | [#1134](https://github.com/jmmana/warui/issues/1134) | 289 | 21 | █░░░░░░░░░ 7.3% |
+| WarToast | Feedback & Indicators | [#1134](https://github.com/jmmana/warui/issues/1134) | 289 | 75 | ███░░░░░░░ 26.0% |
 | WarProgressBar | Feedback & Indicators | [#2209](https://github.com/jmmana/warui/issues/2209) | 132 | 132 | ██████████ 100.0% |
 | WarSpinner | Feedback & Indicators | [#1854](https://github.com/jmmana/warui/issues/1854) | 108 | 108 | ██████████ 100.0% |
 | WarSkeleton | Feedback & Indicators | [#2126](https://github.com/jmmana/warui/issues/2126) | 108 | 108 | ██████████ 100.0% |
@@ -287,7 +287,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarImageViewer | Media & Documents | [#14](https://github.com/jmmana/warui/issues/14) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarImageComparer | Media & Documents | [#69](https://github.com/jmmana/warui/issues/69) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarImageEditor | Media & Documents | [#70](https://github.com/jmmana/warui/issues/70) | 757 | 0 | ░░░░░░░░░░ 0.0% |
-| WarCarousel | Media & Documents | [#1768](https://github.com/jmmana/warui/issues/1768) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCarousel | Media & Documents | [#1768](https://github.com/jmmana/warui/issues/1768) | 132 | 128 | ██████████ 97.0% |
 | WarVideoPlayer | Media & Documents | [#1211](https://github.com/jmmana/warui/issues/1211) | 792 | 0 | ░░░░░░░░░░ 0.0% |
 | WarAudioPlayer | Media & Documents | [#1708](https://github.com/jmmana/warui/issues/1708) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarPDFViewer | Media & Documents | [#71](https://github.com/jmmana/warui/issues/71) | 767 | 0 | ░░░░░░░░░░ 0.0% |

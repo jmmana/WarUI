@@ -9,9 +9,17 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarToasterActionDismiss,
+  WarToasterActionDuration,
+  WarToasterActionLayout,
+  WarToasterCloseButton,
   WarToasterDurationByType,
+  WarToasterPauseScope,
   WarToasterPosition,
+  WarToasterProgress,
   WarToasterQueueOverflow,
+  WarToasterStackOrder,
+  WarToasterTimerStart,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -26,6 +34,27 @@ type NativeElement = HTMLElement & {
   noPauseOnHover?: boolean;
   noPauseOnFocus?: boolean;
   noPauseOnPageHidden?: boolean;
+  closeButton?: WarToasterCloseButton;
+  actionLayout?: WarToasterActionLayout;
+  actionDismiss?: WarToasterActionDismiss;
+  actionDuration?: WarToasterActionDuration | undefined;
+  dismissOnClick?: boolean;
+  clickThrough?: boolean;
+  progress?: WarToasterProgress;
+  pauseOnBlur?: boolean;
+  pauseScope?: WarToasterPauseScope;
+  hotkey?: string | undefined;
+  stackOrder?: WarToasterStackOrder;
+  collapsed?: boolean;
+  contained?: boolean;
+  topLayer?: boolean;
+  counterMax?: number;
+  minDuration?: number | undefined;
+  maxDuration?: number | undefined;
+  readingSpeed?: number | undefined;
+  durationScale?: number | undefined;
+  timerStart?: WarToasterTimerStart | undefined;
+  bypassPriority?: number | undefined;
 };
 
 @Component({
@@ -34,7 +63,11 @@ type NativeElement = HTMLElement & {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 
   template: `
-    <war-toaster #control (war-toast-removed)="handleonToastRemoved($event)">
+    <war-toaster
+      #control
+      (war-toast-removed)="handleonToastRemoved($event)"
+      (war-toast-action)="handleonToastAction($event)"
+    >
     </war-toaster>
   `,
 })
@@ -50,7 +83,30 @@ export class WarToaster {
   readonly noPauseOnHover = input<boolean>();
   readonly noPauseOnFocus = input<boolean>();
   readonly noPauseOnPageHidden = input<boolean>();
+  readonly closeButton = input<WarToasterCloseButton>();
+  readonly actionLayout = input<WarToasterActionLayout>();
+  readonly actionDismiss = input<WarToasterActionDismiss>();
+  readonly actionDuration = input<WarToasterActionDuration | undefined>();
+  readonly dismissOnClick = input<boolean>();
+  readonly clickThrough = input<boolean>();
+  readonly progress = input<WarToasterProgress>();
+  readonly pauseOnBlur = input<boolean>();
+  readonly pauseScope = input<WarToasterPauseScope>();
+  readonly hotkey = input<string | undefined>();
+  readonly stackOrder = input<WarToasterStackOrder>();
+  readonly collapsed = input<boolean>();
+  readonly contained = input<boolean>();
+  readonly topLayer = input<boolean>();
+  readonly counterMax = input<number>();
+  readonly minDuration = input<number | undefined>();
+  readonly maxDuration = input<number | undefined>();
+  readonly readingSpeed = input<number | undefined>();
+  readonly durationScale = input<number | undefined>();
+  readonly timerStart = input<WarToasterTimerStart | undefined>();
+  readonly bypassPriority = input<number | undefined>();
   readonly toastRemoved = output<CustomEvent<{ id: string; reason: string }>>();
+  readonly toastAction =
+    output<CustomEvent<{ id: string; action: string; data: unknown }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -82,6 +138,48 @@ export class WarToaster {
       const noPauseOnPageHidden = this.noPauseOnPageHidden();
       if (noPauseOnPageHidden !== undefined)
         control.noPauseOnPageHidden = noPauseOnPageHidden;
+      const closeButton = this.closeButton();
+      if (closeButton !== undefined) control.closeButton = closeButton;
+      const actionLayout = this.actionLayout();
+      if (actionLayout !== undefined) control.actionLayout = actionLayout;
+      const actionDismiss = this.actionDismiss();
+      if (actionDismiss !== undefined) control.actionDismiss = actionDismiss;
+      const actionDuration = this.actionDuration();
+      if (actionDuration !== undefined) control.actionDuration = actionDuration;
+      const dismissOnClick = this.dismissOnClick();
+      if (dismissOnClick !== undefined) control.dismissOnClick = dismissOnClick;
+      const clickThrough = this.clickThrough();
+      if (clickThrough !== undefined) control.clickThrough = clickThrough;
+      const progress = this.progress();
+      if (progress !== undefined) control.progress = progress;
+      const pauseOnBlur = this.pauseOnBlur();
+      if (pauseOnBlur !== undefined) control.pauseOnBlur = pauseOnBlur;
+      const pauseScope = this.pauseScope();
+      if (pauseScope !== undefined) control.pauseScope = pauseScope;
+      const hotkey = this.hotkey();
+      if (hotkey !== undefined) control.hotkey = hotkey;
+      const stackOrder = this.stackOrder();
+      if (stackOrder !== undefined) control.stackOrder = stackOrder;
+      const collapsed = this.collapsed();
+      if (collapsed !== undefined) control.collapsed = collapsed;
+      const contained = this.contained();
+      if (contained !== undefined) control.contained = contained;
+      const topLayer = this.topLayer();
+      if (topLayer !== undefined) control.topLayer = topLayer;
+      const counterMax = this.counterMax();
+      if (counterMax !== undefined) control.counterMax = counterMax;
+      const minDuration = this.minDuration();
+      if (minDuration !== undefined) control.minDuration = minDuration;
+      const maxDuration = this.maxDuration();
+      if (maxDuration !== undefined) control.maxDuration = maxDuration;
+      const readingSpeed = this.readingSpeed();
+      if (readingSpeed !== undefined) control.readingSpeed = readingSpeed;
+      const durationScale = this.durationScale();
+      if (durationScale !== undefined) control.durationScale = durationScale;
+      const timerStart = this.timerStart();
+      if (timerStart !== undefined) control.timerStart = timerStart;
+      const bypassPriority = this.bypassPriority();
+      if (bypassPriority !== undefined) control.bypassPriority = bypassPriority;
     });
   }
 
@@ -89,5 +187,15 @@ export class WarToaster {
     const customEvent = event as CustomEvent<{ id: string; reason: string }>;
 
     this.toastRemoved.emit(customEvent);
+  }
+
+  protected handleonToastAction(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      action: string;
+      data: unknown;
+    }>;
+
+    this.toastAction.emit(customEvent);
   }
 }

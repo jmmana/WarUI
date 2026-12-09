@@ -29,13 +29,43 @@ export type WarToastEventName =
 export type WarToastContent = string | Node;
 export type WarToastDedupeStrategy = 'ignore' | 'replace' | 'count';
 export type WarToastOverflow = 'queue' | 'drop-oldest' | 'drop-newest';
-export type WarToastPauseSource = 'api' | 'hover' | 'focus' | 'page';
+export type WarToastPauseSource = 'api' | 'hover' | 'focus' | 'page' | 'blur';
+/** What happens to the toast after an action runs. */
+export type WarToastActionDismiss = 'always' | 'never' | 'after-resolve';
+export type WarToastCloseButton = 'always' | 'auto' | 'hover' | 'never';
+export type WarToastActionDuration = 'none' | 'extend' | 'persistent';
 
 export interface WarToastAction {
   id: string;
   label: string;
-  /** Return a reason to close with it, or `false` to keep the toast open. */
-  onClick?: (toast: WarToastSnapshot) => string | false | void;
+  /**
+   * Return a reason to close with it, or `false` to keep the toast open. A
+   * promise makes the button busy until it settles; a rejection offers Retry.
+   */
+  onClick?: (
+    toast: WarToastSnapshot,
+  ) => string | false | void | Promise<unknown>;
+  variant?: 'primary' | 'secondary' | 'danger';
+  dismiss?: WarToastActionDismiss;
+  /** Label while the promise returned by `onClick` is pending. */
+  loadingLabel?: string;
+  /** Ask for a second click; a string replaces the confirm label. */
+  confirm?: boolean | string;
+  /** Key that runs the action while focus is inside the toast. */
+  key?: string;
+}
+
+export interface WarToastInput {
+  label: string;
+  placeholder?: string;
+  submitLabel?: string;
+  /** Quick replies shown as chips. */
+  suggestions?: readonly string[];
+  /** `submit` sends a chip at once; `prefill` puts it in the field. */
+  suggestionMode?: 'submit' | 'prefill';
+  /** Return an error message to keep the toast open. */
+  validate?: (value: string) => string | void;
+  onSubmit: (value: string, toast: WarToastSnapshot) => void;
 }
 
 export interface WarToastHookContext {
@@ -53,6 +83,16 @@ export interface WarToastOptions {
   /** `null` hides the icon; a string or Node replaces it. */
   icon?: WarToastContent | null;
   action?: WarToastAction;
+  /** More actions, shown after `action`. */
+  actions?: readonly WarToastAction[];
+  /** Your own value, passed back to callbacks on the snapshot. */
+  data?: unknown;
+  input?: WarToastInput;
+  closeButton?: WarToastCloseButton;
+  /** Click on the toast body closes it with reason `click`. */
+  dismissOnClick?: boolean;
+  /** On `update()`: `keep` leaves the time left, `reset` starts again. */
+  timer?: 'reset' | 'keep';
   group?: string | readonly string[];
   priority?: number;
   dedupeKey?: string;
@@ -83,6 +123,11 @@ export interface WarToastSnapshot {
   readonly duration: number;
   readonly icon?: WarToastContent | null;
   readonly action?: WarToastAction;
+  readonly actions?: readonly WarToastAction[];
+  readonly data?: unknown;
+  readonly input?: WarToastInput;
+  readonly closeButton?: WarToastCloseButton;
+  readonly dismissOnClick?: boolean;
   readonly groups: readonly string[];
   readonly priority: number;
   readonly count: number;
@@ -143,6 +188,20 @@ export interface WarToasterConfig {
   exitDuration: number;
   /** Keep toasts queued until a `<war-toaster>` region mounts. */
   bufferBeforeMount: boolean;
+  /** Shortest finite duration; `0` for no limit. */
+  minDuration: number;
+  /** Longest finite duration; `0` for no limit. */
+  maxDuration: number;
+  /** Words per minute added to default durations; `0` turns it off. */
+  readingSpeed: number;
+  /** Multiplies every finite duration, for a reader preference. */
+  durationScale: number;
+  /** What actions do to a duration that was not set on the toast. */
+  actionDuration: WarToastActionDuration;
+  /** Count from when the toast is shown or from when it is queued. */
+  timerStart: 'visible' | 'enqueued';
+  /** Toasts with at least this priority ignore `maxVisible`. */
+  bypassPriority: number;
 }
 
 export interface WarToastDismissAllOptions {
@@ -166,6 +225,7 @@ interface Item {
   paused: Set<WarToastPauseSource>;
   close?: WarToastClose;
   vetting?: boolean;
+  expiry?: ReturnType<typeof setTimeout>;
 }
 
 const defaults: WarToasterConfig = {
@@ -178,6 +238,13 @@ const defaults: WarToasterConfig = {
   enterDuration: 150,
   exitDuration: 150,
   bufferBeforeMount: true,
+  minDuration: 0,
+  maxDuration: 0,
+  readingSpeed: 0,
+  durationScale: 1,
+  actionDuration: 'none',
+  timerStart: 'visible',
+  bypassPriority: Infinity,
 };
 
 const instances = new Map<string, ToasterStore>();
@@ -200,6 +267,7 @@ class ToasterStore {
   private mounts = 0;
   private order = 0;
   private pausedAll = new Set<WarToastPauseSource>();
+  private held = false;
 
   constructor(
     readonly id: string,
@@ -265,9 +333,14 @@ class ToasterStore {
       description: options.description,
       type,
       state: 'queued',
-      duration: this.durationFor(type, options.duration),
+      duration: this.durationFor(type, options, message),
       icon: options.icon,
       action: options.action,
+      actions: options.actions,
+      data: options.data,
+      input: options.input,
+      closeButton: options.closeButton,
+      dismissOnClick: options.dismissOnClick,
       groups: groupsOf(options.group),
       priority: options.priority ?? 0,
       count: 1,
@@ -302,6 +375,15 @@ class ToasterStore {
     this.fire('queued', item, 'queued');
     this.changed();
     this.promote();
+    if (
+      this.config.timerStart === 'enqueued' &&
+      item.snapshot.state === 'queued' &&
+      Number.isFinite(item.remaining)
+    )
+      item.expiry = setTimeout(() => {
+        if (item.snapshot.state === 'queued')
+          this.remove(key, { reason: 'timeout' });
+      }, item.remaining);
     return item.handle;
   }
 
@@ -322,12 +404,22 @@ class ToasterStore {
       action: 'action' in patch ? patch.action : previous.action,
       groups: 'group' in patch ? groupsOf(patch.group) : previous.groups,
       priority: patch.priority ?? previous.priority,
+      actions: 'actions' in patch ? patch.actions : previous.actions,
+      data: 'data' in patch ? patch.data : previous.data,
+      input: 'input' in patch ? patch.input : previous.input,
+      closeButton: patch.closeButton ?? previous.closeButton,
+      dismissOnClick: patch.dismissOnClick ?? previous.dismissOnClick,
       duration: retime
-        ? this.durationFor(type, item.options.duration)
+        ? this.durationFor(
+            type,
+            item.options,
+            patch.message ?? previous.message,
+          )
         : previous.duration,
     };
     item.snapshot = Object.freeze(next);
-    if (retime) this.restart(item);
+    if (patch.timer === 'reset' || (retime && patch.timer !== 'keep'))
+      this.restart(item);
     this.fire('updated', item, next.state, { previous });
     this.changed();
     return true;
@@ -415,6 +507,21 @@ class ToasterStore {
       this.move(item, 'visible', 'resumed');
       this.startTimer(item);
     }
+  }
+
+  /** Why the countdown of a toast is stopped. */
+  getPauseReasons(id: string): WarToastPauseSource[] {
+    return [...(this.items.get(id)?.paused ?? [])];
+  }
+
+  /** Stop showing queued toasts until `resumeQueue()`. */
+  pauseQueue(): void {
+    this.held = true;
+  }
+
+  resumeQueue(): void {
+    this.held = false;
+    this.promote();
   }
 
   /** Milliseconds left before auto-dismiss. */
@@ -571,16 +678,40 @@ class ToasterStore {
     return item ? [item] : [];
   }
 
-  private durationFor(type: WarToastType, duration?: number): number {
-    const fallback =
+  private durationFor(
+    type: WarToastType,
+    options: WarToastOptions,
+    message: WarToastContent,
+  ): number {
+    const { duration } = options;
+    const { readingSpeed, actionDuration, durationScale } = this.config;
+    let fallback =
       this.config.durationByType[type] ??
       (type === 'loading' ? Infinity : this.config.defaultDuration);
+    if (readingSpeed > 0) {
+      const text = [message, options.description]
+        .map((part) =>
+          typeof part === 'string' ? part : (part?.textContent ?? ''),
+        )
+        .join(' ');
+      const words = text.split(/\s+/).filter(Boolean).length;
+      fallback += Math.round((words * 60000) / readingSpeed);
+    }
+    if (options.action || options.actions?.length || options.input) {
+      if (actionDuration === 'persistent') fallback = Infinity;
+      if (actionDuration === 'extend') fallback += 5000;
+    }
     let value = duration ?? fallback;
     if (Number.isNaN(value) || value < 0) {
       devWarn('war-toast', `invalid duration ${value}; using the default.`);
       value = fallback;
     }
-    return value === 0 ? Infinity : value;
+    if (value === 0 || !Number.isFinite(value)) return Infinity;
+    const { minDuration, maxDuration } = this.config;
+    value *= durationScale > 0 ? durationScale : 1;
+    if (minDuration > 0) value = Math.max(value, minDuration);
+    if (maxDuration > 0) value = Math.min(value, maxDuration);
+    return Math.round(value);
   }
 
   private duplicateOf(options: WarToastOptions): Item | undefined {
@@ -614,7 +745,12 @@ class ToasterStore {
   }
 
   private promote(): void {
-    if (this.blocked || (this.config.bufferBeforeMount && !this.mounts)) return;
+    if (
+      this.blocked ||
+      this.held ||
+      (this.config.bufferBeforeMount && !this.mounts)
+    )
+      return;
     for (const item of this.queued()) {
       if (item.snapshot.state !== 'queued' || item.vetting) continue;
       const shown = [...this.items.values()].filter(
@@ -623,7 +759,8 @@ class ToasterStore {
       const leaving = shown.filter(
         (other) => other.snapshot.state === 'exiting',
       );
-      if (shown.length - leaving.length >= this.config.maxVisible) {
+      const bypass = item.snapshot.priority >= this.config.bypassPriority;
+      if (!bypass && shown.length - leaving.length >= this.config.maxVisible) {
         if (this.config.queueOverflow === 'drop-newest') {
           this.remove(item.snapshot.id, { reason: 'overflow' });
           continue;
@@ -641,7 +778,7 @@ class ToasterStore {
         }
         return;
       }
-      if (shown.length >= this.config.maxVisible) return;
+      if (!bypass && shown.length >= this.config.maxVisible) return;
       this.enter(item);
     }
   }
@@ -649,6 +786,14 @@ class ToasterStore {
   private enter(item: Item): void {
     const go = () => {
       if (this.items.get(item.snapshot.id) !== item) return;
+      if (item.expiry !== undefined) {
+        clearTimeout(item.expiry);
+        item.expiry = undefined;
+        item.remaining = Math.max(
+          0,
+          item.remaining - (Date.now() - item.createdAt),
+        );
+      }
       this.move(item, 'entering', 'entering');
       item.options.onEnter?.(this.event('entering', item, 'queued'));
       this.after(item, this.config.enterDuration, () => {
@@ -755,6 +900,7 @@ class ToasterStore {
   private destroyItem(item: Item, close: WarToastClose): void {
     this.stopTimer(item);
     clearTimeout(item.phase);
+    clearTimeout(item.expiry);
     const from = item.snapshot.state;
     this.items.delete(item.snapshot.id);
     this.move(item, 'removed', 'removed', close.reason);
@@ -849,6 +995,9 @@ export type WarToastApi = Shortcut & {
     | 'dismissAll'
     | 'pause'
     | 'resume'
+    | 'getPauseReasons'
+    | 'pauseQueue'
+    | 'resumeQueue'
     | 'getRemaining'
     | 'getState'
     | 'isActive'
@@ -885,6 +1034,9 @@ export function toastFor(toasterId = 'default'): WarToastApi {
     'dismissAll',
     'pause',
     'resume',
+    'getPauseReasons',
+    'pauseQueue',
+    'resumeQueue',
     'getRemaining',
     'getState',
     'isActive',

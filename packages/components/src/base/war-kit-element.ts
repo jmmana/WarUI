@@ -366,6 +366,14 @@ export abstract class WarKitElement extends WarElement {
       : text;
   }
 
+  /** Fetches the message pack of a locale that was not set on the element. */
+  protected loadMessages(locale: string): void {
+    void catalog.load(locale).then(
+      () => this.requestUpdate(),
+      () => {},
+    );
+  }
+
   /** Formats a number or date for the locale. */
   format(value: unknown): string {
     const numberingSystem = this.numberingSystem || undefined;
