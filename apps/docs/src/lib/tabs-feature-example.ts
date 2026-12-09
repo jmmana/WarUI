@@ -1075,6 +1075,34 @@ add('A10-F09', 'Data adapters', 'An adapter converts your rows both ways.', {
   actions: [['Write back', (t) => JSON.stringify(t.fromModel())]],
 });
 add(
+  'A10-F10',
+  'Portals and micro-frontends',
+  'A copy under another tag works next to the first.',
+  {
+    actions: [
+      [
+        'Load second copy',
+        (t) => {
+          const doc = t.ownerDocument;
+          const view = doc.defaultView!;
+          const Base = t.constructor as CustomElementConstructor;
+          if (!view.customElements.get('acme-tabs'))
+            view.customElements.define('acme-tabs', class extends Base {});
+          let copy = doc.querySelector<WarTabs>('acme-tabs');
+          if (!copy) {
+            copy = doc.createElement('acme-tabs') as WarTabs;
+            copy.label = 'Second copy';
+            copy.items = [tab('one', 'One'), tab('two', 'Two')];
+            t.after(copy);
+          }
+          copy.select('two');
+          return `acme-tabs shows ${copy.value}; war-tabs keeps ${t.value}`;
+        },
+      ],
+    ],
+  },
+);
+add(
   'A10-F12',
   'Testing utilities per framework',
   'Helpers set data, press keys and read state.',
