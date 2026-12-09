@@ -29,6 +29,7 @@ export { WarImageViewer } from './generated/WarImageViewer.js';
 export { WarDrawer } from './generated/WarDrawer.js';
 export { WarResultPage } from './generated/WarResultPage.js';
 export { WarGauge } from './generated/WarGauge.js';
+export { WarHeatmap } from './generated/WarHeatmap.js';
 export { WarScrollArea } from './generated/WarScrollArea.js';
 export { WarScatterChart } from './generated/WarScatterChart.js';
 export { WarTimeline } from './generated/WarTimeline.js';
