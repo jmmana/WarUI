@@ -46,7 +46,10 @@ export default textAreaExample(
         ['bidi', 'isolate'],
         ['value', `${item.label}\n${item.hint}`],
       ]);
-      const status = readout(doc, `bidi="isolate" · unaltered label: ${item.label}`);
+      const status = readout(
+        doc,
+        `bidi="isolate" · unaltered label: ${item.label}`,
+      );
       target.append(stack(doc, el, status));
     },
   },

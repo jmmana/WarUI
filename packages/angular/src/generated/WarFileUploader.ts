@@ -182,8 +182,10 @@ type NativeElement = HTMLElement & {
       (war-file-remove)="handleonFileRemove($event)"
       (war-file-retry)="handleonFileRetry($event)"
       (war-files-clear)="handleonFilesClear($event)"
+      (war-change)="handleonChange($event)"
       (focusout)="onTouched()"
     >
+      <ng-content></ng-content>
     </war-file-uploader>
   `,
 })
@@ -346,6 +348,7 @@ export class WarFileUploader implements ControlValueAccessor {
   readonly fileRemove = output<CustomEvent<{ id: string }>>();
   readonly fileRetry = output<CustomEvent<{ id: string }>>();
   readonly filesClear = output<CustomEvent<void>>();
+  readonly change = output<CustomEvent<{ value: string[] }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -638,5 +641,12 @@ export class WarFileUploader implements ControlValueAccessor {
     const customEvent = event as CustomEvent<void>;
 
     this.filesClear.emit(customEvent);
+  }
+
+  protected handleonChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: string[] }>;
+    const value = this.control()?.nativeElement.value;
+    if (value !== undefined) this.onChange(value);
+    this.change.emit(customEvent);
   }
 }
