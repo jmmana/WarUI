@@ -88,7 +88,7 @@ test('component sources use theme tokens instead of color literals', () => {
     visit(source);
   }
   expect(violations).toEqual([]);
-});
+}, 120_000); // scans every component source; slow on a busy CI runner
 
 test('color scanner rejects hex, functional and named colors', () => {
   for (const sample of [
