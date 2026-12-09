@@ -398,3 +398,70 @@ it('registers a second tag name with its own class', () => {
   document.body.append(alias);
   expect(cells(alias)).toHaveLength(4);
 });
+
+it('types the detail of its own events and still takes any other listener', () => {
+  type Quote = { id: string; total: number };
+  const el = document.createElement(tag) as WarGridElement<Quote>;
+  const seen: unknown[] = [];
+  el.addEventListener('war-cell-edit', (event) => {
+    // Compiles only when `row` is a Quote.
+    const total: number | undefined = event.detail.row?.total;
+    seen.push(total, event.detail.rowId);
+  });
+  el.addEventListener('war-before-cell-edit', (event) => {
+    if (event.detail.newValue === 0) event.preventDefault();
+  });
+  const onSort = (event: CustomEvent<{ sort: readonly unknown[] }>) =>
+    void seen.push(event.detail.sort.length);
+  el.addEventListener('war-sort-change', onSort);
+  el.removeEventListener('war-sort-change', onSort);
+  el.addEventListener('click', (event) => void seen.push(event.clientX));
+  el.addEventListener('war-export', (event) => void seen.push(event.type));
+  el.columns = [{ id: 'total', field: 'total', editable: true }];
+  el.rowData = [{ id: 'q1', total: 1 }];
+  el.gridOptions = { getRowId: (row) => row.id };
+  document.body.append(el);
+  el.dispatchEvent(new CustomEvent('war-export'));
+  el.api!.setSort([{ columnId: 'total', direction: 'asc' }]);
+  expect(seen).toEqual(['war-export']);
+});
+
+it('knows rows by their id field when every row has a distinct one', () => {
+  const el = document.createElement(tag) as El;
+  el.columns = [{ id: 'name', field: 'name' }];
+  el.selectionMode = 'multiple';
+  // Rows often arrive after the grid is on the page.
+  document.body.append(el);
+  el.rowData = [
+    { id: 'q7', name: 'b' },
+    { id: 'q9', name: 'a' },
+  ];
+  expect(el.api!.getRowNode('q9')?.data).toMatchObject({ name: 'a' });
+  el.api!.setSelection(['q9']);
+  // A refreshed list in another order keeps the selection on the same row.
+  el.rowData = [
+    { id: 'q9', name: 'a' },
+    { id: 'q8', name: 'c' },
+    { id: 'q7', name: 'b' },
+  ];
+  expect(el.api!.getSelection()).toMatchObject({ ids: ['q9'] });
+  expect(el.api!.getRowNode('q8')?.data).toMatchObject({ name: 'c' });
+});
+
+it('falls back to positions when ids are missing or repeated, and getRowId wins', () => {
+  const el = document.createElement(tag) as El;
+  el.columns = [{ id: 'name', field: 'name' }];
+  el.rowData = [
+    { id: 1, name: 'b' },
+    { id: 1, name: 'a' },
+  ];
+  document.body.append(el);
+  expect(el.querySelectorAll('[role=gridcell]')).toHaveLength(2);
+  expect(el.api!.getRowNode('1')?.data).toMatchObject({ name: 'a' });
+  const own = document.createElement(tag) as El;
+  own.columns = [{ id: 'name', field: 'name' }];
+  own.gridOptions = { getRowId: (row) => `n-${String(row['name'])}` };
+  own.rowData = [{ id: 1, name: 'b' }];
+  document.body.append(own);
+  expect(own.api!.getRowNode('n-b')?.data).toMatchObject({ id: 1 });
+});

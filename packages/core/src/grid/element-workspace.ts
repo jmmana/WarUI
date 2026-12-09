@@ -8,6 +8,7 @@ import type { WarGridElement } from './element.js';
 import type { WarGridTexts } from './element-texts.js';
 import { formatCellText } from './local-data.js';
 import type { PopupMenuItem, PopupMenuOptions } from './popup-menu.js';
+import { protectSpreadsheetValue } from './spreadsheet-formulas.js';
 
 type Row = Record<string, unknown>;
 type Grid = WarGridElement<Row>;
@@ -124,6 +125,12 @@ export interface WarGridExportOptions {
   readonly loadRows?: () => Promise<readonly object[]>;
   /** Writes the row values instead of the formatted text. */
   readonly useRawValues?: boolean;
+  /**
+   * CSV, TSV and clipboard text: a text value that a spreadsheet would run as
+   * a formula (it starts with `=`, `+`, `-` or `@`) gets a leading quote.
+   * Numbers and dates are never changed. Defaults to true.
+   */
+  readonly formulaGuard?: boolean;
   /** Return false to cancel, or other `rows` to change what is written. */
   readonly onBeforeExport?: (
     data: WarGridExportData,
@@ -445,14 +452,21 @@ export function createWorkspace(
       options.columns ? options.columns.includes(column.id) : !column.hidden,
     );
     const raw = options.useRawValues || format === 'json' || format === 'xlsx';
+    // JSON is data and the workbook writer types its own cells; the text
+    // formats are opened by spreadsheets, which run what looks like a formula.
+    const guard =
+      options.formulaGuard !== false && format !== 'json' && format !== 'xlsx';
     const matrix = source.map((row) =>
       shown.map((column) => {
         const value = api.getCellValue(row, column.id);
-        return raw
+        const written = raw
           ? value
           : column.valueFormatter
             ? column.valueFormatter(value, row)
             : formatCellText(value);
+        return guard && typeof value === 'string'
+          ? protectSpreadsheetValue(written, { formulaGuard: 'prefix' })
+          : written;
       }),
     );
     const base = (options.fileName ?? 'export').replace(/\.[a-z]+$/iu, '');
