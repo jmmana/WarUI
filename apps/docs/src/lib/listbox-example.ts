@@ -106,7 +106,7 @@ export function defineListboxExample<T extends HTMLElement>(config: {
               log.textContent = lines.slice(-4).join('\n');
             });
           if (!extras.form) {
-            target.replaceChildren(field, bar, log);
+            target.replaceChildren(bar, field, log);
             return;
           }
           const form = doc.createElement('form');
@@ -117,7 +117,7 @@ export function defineListboxExample<T extends HTMLElement>(config: {
             event.preventDefault();
             log.textContent = `submitted: ${JSON.stringify([...new FormData(form)])}`;
           });
-          target.replaceChildren(form, bar, log);
+          target.replaceChildren(bar, form, log);
         },
       },
       (frame) => source(frame, '', all),
