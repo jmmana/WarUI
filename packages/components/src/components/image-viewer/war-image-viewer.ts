@@ -616,7 +616,7 @@ export class WarImageViewer extends WarKitElement {
       figure.append(image, caption);
       win.document.body.append(figure);
     }
-    win.addEventListener('load', () => win.print());
+    win.addEventListener('load', () => win.print?.());
     win.document.close();
   }
 
