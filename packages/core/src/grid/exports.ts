@@ -179,11 +179,7 @@ export {
   type CancelReason,
   type RequestCancelled,
 } from './remote.js';
-export type {
-  GridEventMap,
-  GridListener,
-  ListenerOptions,
-} from './events.js';
+export type { GridEventMap, GridListener, ListenerOptions } from './events.js';
 export {
   GridLifecycleError,
   type GridAttachment,
@@ -210,10 +206,7 @@ export {
   type GridSanitizationResult,
   type GridSanitizerConfig,
 } from './trusted-cell-html.js';
-export {
-  attachGridTooltip,
-  renderGridOverlayText,
-} from './text-surfaces.js';
+export { attachGridTooltip, renderGridOverlayText } from './text-surfaces.js';
 export {
   createGridCellTemplate,
   type GridCellTemplate,
@@ -266,11 +259,7 @@ export {
   type PluginKeybinding,
   type PluginManifest,
 } from './plugin.js';
-export {
-  QueryEngine,
-  type QueryDescriptor,
-  type QueryPatch,
-} from './query.js';
+export { QueryEngine, type QueryDescriptor, type QueryPatch } from './query.js';
 export {
   astVersion,
   type NullsOrder,
@@ -866,3 +855,4 @@ export {
   type ClassRulesOptions,
   type ClassSpec,
 } from './class-rules.js';
+export type { ValueCacheExpiry, ValueCacheOptions } from './value-cache.js';
