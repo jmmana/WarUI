@@ -146,7 +146,8 @@ when the property is set. **Evaluation is opt-in per column**: list the ids in
 (`allowFormulas: false` wins over the list). Everything else stays literal text,
 even with `formulas={true}`. Never opt in a column that holds untrusted text: a
 formula there can read any other cell of the grid.
-Filling or pasting does not shift references, and validation sees the formula
+Filling down or right (handle, Ctrl+D, Ctrl+R) and pasting what the grid itself copied move the relative references of a formula (`$A$1`, `A$1` and `$A1` stay
+anchored; a reference pushed off the sheet gives `#REF!`). Text pasted from elsewhere is never shifted. Validation sees the formula
 text. Not combined with `grouping`, `treeData`, `detail`, `serverData` or an
 external `grid`.
 
