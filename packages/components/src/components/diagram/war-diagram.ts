@@ -1114,7 +1114,7 @@ export class WarDiagram extends WarElement {
     if (typeof value === 'string') {
       if (value === 'manual') this.layoutOptions = {};
       else if (LAYOUT_PRESETS.has(value as DiagramLayoutType) || getDiagramLayoutNames().includes(value)) {
-        this.layoutOptions = { ...old, type: value as DiagramLayoutType };
+        this.layoutOptions = { ...old, type: value };
         void this.updateComplete.then(() => {
           if (this.model.nodes.length) this.runLayout();
         });

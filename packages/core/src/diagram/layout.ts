@@ -526,7 +526,7 @@ function mindmap(
 /** Orders decision branches: edges labelled yes/true first, no/false last, so a flowchart reads left to right. */
 function flowchartOrder(nodes: readonly DiagramNode[], connectors: readonly DiagramConnector[]): DiagramNode[] {
   const weight = (c: DiagramConnector) => {
-    const text = (c.labels?.[0]?.text ?? String(c.data?.label ?? '')).trim().toLowerCase();
+    const text = (c.labels?.[0]?.text ?? (typeof c.data?.label === 'string' ? c.data.label : '')).trim().toLowerCase();
     return ['yes', 'true', 'si', 'sí', 'ok'].includes(text) ? 0 : ['no', 'false'].includes(text) ? 2 : 1;
   };
   const rank = new Map<string, number>();
@@ -535,7 +535,7 @@ function flowchartOrder(nodes: readonly DiagramNode[], connectors: readonly Diag
 }
 
 function labelWidth(node: DiagramNode): number {
-  const text = [...(node.labels ?? []).map((l) => l.text), String(node.data?.label ?? '')].join(' ');
+  const text = [...(node.labels ?? []).map((l) => l.text), (typeof node.data?.label === 'string' ? node.data.label : '')].join(' ');
   return text.length * 7.5;
 }
 
