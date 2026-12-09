@@ -280,6 +280,7 @@ type NativeElement = HTMLElement & {
   selectionBehavior?: 'toggle' | 'replace';
   optionLocked?: string | ((option: unknown, index: number) => unknown);
   maxTags?: number;
+  overflowPopover?: boolean;
   tagDisplay?: 'chips' | 'summary';
   summaryThreshold?: number;
   tagOrder?:
@@ -825,6 +826,7 @@ export const WarSelect = defineComponent({
       >,
     },
     maxTags: Number,
+    overflowPopover: { type: Boolean, default: undefined },
     tagDisplay: { type: null as unknown as PropType<'chips' | 'summary'> },
     summaryThreshold: Number,
     tagOrder: {
@@ -1442,6 +1444,8 @@ export const WarSelect = defineComponent({
         if (props.optionLocked !== undefined)
           node.optionLocked = props.optionLocked;
         if (props.maxTags !== undefined) node.maxTags = props.maxTags;
+        if (props.overflowPopover !== undefined)
+          node.overflowPopover = props.overflowPopover;
         if (props.tagDisplay !== undefined) node.tagDisplay = props.tagDisplay;
         if (props.summaryThreshold !== undefined)
           node.summaryThreshold = props.summaryThreshold;

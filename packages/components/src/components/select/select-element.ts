@@ -100,6 +100,8 @@ export abstract class SelectElement extends WarElement {
     selectionBehavior: { attribute: 'selection-behavior' },
     optionLocked: { attribute: 'option-locked' },
     maxTags: { type: Number, attribute: 'max-tags' },
+    overflowPopover: { type: Boolean, attribute: 'overflow-popover' },
+    overflowOpen: { state: true },
     tagDisplay: { attribute: 'tag-display' },
     summaryThreshold: { type: Number, attribute: 'summary-threshold' },
     tagOrder: { attribute: 'tag-order' },
@@ -259,6 +261,9 @@ export abstract class SelectElement extends WarElement {
   /** Chosen options with this field cannot be removed. */
   declare optionLocked: string | ((option: unknown, index: number) => unknown);
   declare maxTags: number;
+  /** `+N` opens a popover of the hidden chips instead of expanding. */
+  declare overflowPopover: boolean;
+  declare protected overflowOpen: boolean;
   declare tagDisplay: 'chips' | 'summary';
   /** Switches to the summary above this many values. */
   declare summaryThreshold: number;
@@ -448,6 +453,8 @@ export abstract class SelectElement extends WarElement {
       selectionBehavior: 'toggle',
       optionLocked: 'locked',
       maxTags: 0,
+      overflowPopover: false,
+      overflowOpen: false,
       tagDisplay: 'chips',
       summaryThreshold: 0,
       tagOrder: 'selection',
