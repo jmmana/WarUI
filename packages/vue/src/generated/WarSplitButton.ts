@@ -212,7 +212,7 @@ type NativeElement = HTMLElement & {
   media?: string;
   mediaAlt?: string;
   size?: WarPopoverSize;
-  density?: 'compact' | 'comfortable' | 'spacious';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   closable?: boolean;
   closeOnOutside?: boolean;
   closeOnEscape?: boolean;
@@ -259,11 +259,17 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+<<<<<<< HEAD
   accentPalette?: string;
   dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
   rawData?: unknown;
   maxItems?: number;
   lazyParts?: boolean;
+=======
+  boundary?: string | Element | null;
+  safeArea?: boolean;
+  safeAreaPadding?: number;
+>>>>>>> origin/feat/context-menu-fin
   clock?: (() => number) | undefined;
 };
 
@@ -532,7 +538,9 @@ export const WarSplitButton = defineComponent({
     mediaAlt: String,
     size: { type: null as unknown as PropType<WarPopoverSize> },
     density: {
-      type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
+      type: null as unknown as PropType<
+        'compact' | 'comfortable' | 'spacious' | undefined
+      >,
     },
     closable: { type: Boolean, default: undefined },
     closeOnOutside: { type: Boolean, default: undefined },
@@ -597,6 +605,7 @@ export const WarSplitButton = defineComponent({
       type: null as unknown as PropType<'horizontal' | 'vertical'>,
     },
     testId: String,
+<<<<<<< HEAD
     accentPalette: String,
     dataAdapter: {
       type: null as unknown as PropType<
@@ -606,6 +615,11 @@ export const WarSplitButton = defineComponent({
     rawData: { type: null as unknown as PropType<unknown> },
     maxItems: Number,
     lazyParts: { type: Boolean, default: undefined },
+=======
+    boundary: { type: null as unknown as PropType<string | Element | null> },
+    safeArea: { type: Boolean, default: undefined },
+    safeAreaPadding: Number,
+>>>>>>> origin/feat/context-menu-fin
     clock: { type: null as unknown as PropType<(() => number) | undefined> },
   },
   emits: {
@@ -948,6 +962,7 @@ export const WarSplitButton = defineComponent({
         if (props.writingMode !== undefined)
           node.writingMode = props.writingMode;
         if (props.testId !== undefined) node.testId = props.testId;
+<<<<<<< HEAD
         if (props.accentPalette !== undefined)
           node.accentPalette = props.accentPalette;
         if (props.dataAdapter !== undefined)
@@ -955,6 +970,12 @@ export const WarSplitButton = defineComponent({
         if (props.rawData !== undefined) node.rawData = props.rawData;
         if (props.maxItems !== undefined) node.maxItems = props.maxItems;
         if (props.lazyParts !== undefined) node.lazyParts = props.lazyParts;
+=======
+        if (props.boundary !== undefined) node.boundary = props.boundary;
+        if (props.safeArea !== undefined) node.safeArea = props.safeArea;
+        if (props.safeAreaPadding !== undefined)
+          node.safeAreaPadding = props.safeAreaPadding;
+>>>>>>> origin/feat/context-menu-fin
         if (props.clock !== undefined) node.clock = props.clock;
       },
       { flush: 'post' },

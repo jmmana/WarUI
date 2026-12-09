@@ -199,11 +199,17 @@ public partial class WarContextMenu : IAsyncDisposable
     [Parameter] public bool? PseudoLocale { get; set; }
     [Parameter] public string? WritingMode { get; set; }
     [Parameter] public string? TestId { get; set; }
+<<<<<<< HEAD
     [Parameter] public string? AccentPalette { get; set; }
     [Parameter] public JsonElement? DataAdapter { get; set; }
     [Parameter] public JsonElement? RawData { get; set; }
     [Parameter] public double? MaxItems { get; set; }
     [Parameter] public bool? LazyParts { get; set; }
+=======
+    [Parameter] public JsonElement? Boundary { get; set; }
+    [Parameter] public bool? SafeArea { get; set; }
+    [Parameter] public double? SafeAreaPadding { get; set; }
+>>>>>>> origin/feat/context-menu-fin
     [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public EventCallback<WarContextMenuBeforeSelectDetail> OnBeforeSelect { get; set; }
     [Parameter] public EventCallback<WarContextMenuActionErrorDetail> OnActionError { get; set; }
@@ -364,9 +370,14 @@ public partial class WarContextMenu : IAsyncDisposable
         ["pseudo-locale"] = PseudoLocale,
         ["writing-mode"] = WritingMode,
         ["test-id"] = TestId,
+<<<<<<< HEAD
         ["accent-palette"] = AccentPalette,
         ["max-items"] = MaxItems,
         ["lazy-parts"] = LazyParts,
+=======
+        ["safe-area"] = SafeArea,
+        ["safe-area-padding"] = SafeAreaPadding,
+>>>>>>> origin/feat/context-menu-fin
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -574,11 +585,17 @@ public partial class WarContextMenu : IAsyncDisposable
             ["pseudoLocale"] = PseudoLocale,
             ["writingMode"] = WritingMode,
             ["testId"] = TestId,
+<<<<<<< HEAD
             ["accentPalette"] = AccentPalette,
             ["dataAdapter"] = DataAdapter,
             ["rawData"] = RawData,
             ["maxItems"] = MaxItems,
             ["lazyParts"] = LazyParts,
+=======
+            ["boundary"] = Boundary,
+            ["safeArea"] = SafeArea,
+            ["safeAreaPadding"] = SafeAreaPadding,
+>>>>>>> origin/feat/context-menu-fin
             ["clock"] = Clock,
         });
     }

@@ -174,7 +174,7 @@ type NativeElement = HTMLElement & {
   media?: string;
   mediaAlt?: string;
   size?: WarPopoverSize;
-  density?: 'compact' | 'comfortable' | 'spacious';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   closable?: boolean;
   closeOnOutside?: boolean;
   closeOnEscape?: boolean;
@@ -221,11 +221,17 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+<<<<<<< HEAD
   accentPalette?: string;
   dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
   rawData?: unknown;
   maxItems?: number;
   lazyParts?: boolean;
+=======
+  boundary?: string | Element | null;
+  safeArea?: boolean;
+  safeAreaPadding?: number;
+>>>>>>> origin/feat/context-menu-fin
   clock?: (() => number) | undefined;
 };
 
@@ -400,11 +406,17 @@ export interface WarContextMenuProps extends Omit<
   | 'pseudoLocale'
   | 'writingMode'
   | 'testId'
+<<<<<<< HEAD
   | 'accentPalette'
   | 'dataAdapter'
   | 'rawData'
   | 'maxItems'
   | 'lazyParts'
+=======
+  | 'boundary'
+  | 'safeArea'
+  | 'safeAreaPadding'
+>>>>>>> origin/feat/context-menu-fin
   | 'clock'
   | 'onBeforeSelect'
   | 'onActionError'
@@ -567,7 +579,7 @@ export interface WarContextMenuProps extends Omit<
   media?: string;
   mediaAlt?: string;
   size?: WarPopoverSize;
-  density?: 'compact' | 'comfortable' | 'spacious';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   closable?: boolean;
   closeOnOutside?: boolean;
   closeOnEscape?: boolean;
@@ -614,11 +626,17 @@ export interface WarContextMenuProps extends Omit<
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+<<<<<<< HEAD
   accentPalette?: string;
   dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
   rawData?: unknown;
   maxItems?: number;
   lazyParts?: boolean;
+=======
+  boundary?: string | Element | null;
+  safeArea?: boolean;
+  safeAreaPadding?: number;
+>>>>>>> origin/feat/context-menu-fin
   clock?: (() => number) | undefined;
   onBeforeSelect?: (event: CustomEvent<{ id: string }>) => void;
   onActionError?: (event: CustomEvent<{ id: string; error: string }>) => void;
@@ -822,11 +840,17 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
       pseudoLocale,
       writingMode,
       testId,
+<<<<<<< HEAD
       accentPalette,
       dataAdapter,
       rawData,
       maxItems,
       lazyParts,
+=======
+      boundary,
+      safeArea,
+      safeAreaPadding,
+>>>>>>> origin/feat/context-menu-fin
       clock,
       onBeforeSelect,
       onActionError,
@@ -1041,11 +1065,17 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
       if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
       if (writingMode !== undefined) node.writingMode = writingMode;
       if (testId !== undefined) node.testId = testId;
+<<<<<<< HEAD
       if (accentPalette !== undefined) node.accentPalette = accentPalette;
       if (dataAdapter !== undefined) node.dataAdapter = dataAdapter;
       if (rawData !== undefined) node.rawData = rawData;
       if (maxItems !== undefined) node.maxItems = maxItems;
       if (lazyParts !== undefined) node.lazyParts = lazyParts;
+=======
+      if (boundary !== undefined) node.boundary = boundary;
+      if (safeArea !== undefined) node.safeArea = safeArea;
+      if (safeAreaPadding !== undefined) node.safeAreaPadding = safeAreaPadding;
+>>>>>>> origin/feat/context-menu-fin
       if (clock !== undefined) node.clock = clock;
       const handleonBeforeSelect = (event: Event) => {
         onBeforeSelect?.(event as CustomEvent<{ id: string }>);

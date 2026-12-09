@@ -90,7 +90,7 @@ type NativeElement = HTMLElement & {
   media?: string;
   mediaAlt?: string;
   size?: WarPopoverSize;
-  density?: 'compact' | 'comfortable' | 'spacious';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   closable?: boolean;
   closeOnOutside?: boolean;
   closeOnEscape?: boolean;
@@ -137,12 +137,18 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+<<<<<<< HEAD
   brand?: string;
   accentPalette?: string;
   dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
   rawData?: unknown;
   maxItems?: number;
   lazyParts?: boolean;
+=======
+  boundary?: string | Element | null;
+  safeArea?: boolean;
+  safeAreaPadding?: number;
+>>>>>>> origin/feat/context-menu-fin
   clock?: (() => number) | undefined;
 };
 
@@ -236,7 +242,9 @@ export class WarPopover {
   readonly media = input<string>();
   readonly mediaAlt = input<string>();
   readonly size = input<WarPopoverSize>();
-  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
   readonly closable = input<boolean>();
   readonly closeOnOutside = input<boolean>();
   readonly closeOnEscape = input<boolean>();
@@ -284,6 +292,7 @@ export class WarPopover {
   readonly pseudoLocale = input<boolean>();
   readonly writingMode = input<'horizontal' | 'vertical'>();
   readonly testId = input<string>();
+<<<<<<< HEAD
   readonly brand = input<string>();
   readonly accentPalette = input<string>();
   readonly dataAdapter = input<
@@ -292,6 +301,11 @@ export class WarPopover {
   readonly rawData = input<unknown>();
   readonly maxItems = input<number>();
   readonly lazyParts = input<boolean>();
+=======
+  readonly boundary = input<string | Element | null>();
+  readonly safeArea = input<boolean>();
+  readonly safeAreaPadding = input<number>();
+>>>>>>> origin/feat/context-menu-fin
   readonly clock = input<(() => number) | undefined>();
   readonly openChangeEvent = output<CustomEvent<WarPopoverOpenChangeDetail>>();
   readonly beforeOpen = output<CustomEvent<WarPopoverOpenChangeDetail>>();
@@ -517,6 +531,7 @@ export class WarPopover {
       if (writingMode !== undefined) control.writingMode = writingMode;
       const testId = this.testId();
       if (testId !== undefined) control.testId = testId;
+<<<<<<< HEAD
       const brand = this.brand();
       if (brand !== undefined) control.brand = brand;
       const accentPalette = this.accentPalette();
@@ -529,6 +544,15 @@ export class WarPopover {
       if (maxItems !== undefined) control.maxItems = maxItems;
       const lazyParts = this.lazyParts();
       if (lazyParts !== undefined) control.lazyParts = lazyParts;
+=======
+      const boundary = this.boundary();
+      if (boundary !== undefined) control.boundary = boundary;
+      const safeArea = this.safeArea();
+      if (safeArea !== undefined) control.safeArea = safeArea;
+      const safeAreaPadding = this.safeAreaPadding();
+      if (safeAreaPadding !== undefined)
+        control.safeAreaPadding = safeAreaPadding;
+>>>>>>> origin/feat/context-menu-fin
       const clock = this.clock();
       if (clock !== undefined) control.clock = clock;
     });

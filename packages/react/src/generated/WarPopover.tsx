@@ -91,7 +91,7 @@ type NativeElement = HTMLElement & {
   media?: string;
   mediaAlt?: string;
   size?: WarPopoverSize;
-  density?: 'compact' | 'comfortable' | 'spacious';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   closable?: boolean;
   closeOnOutside?: boolean;
   closeOnEscape?: boolean;
@@ -138,12 +138,18 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+<<<<<<< HEAD
   brand?: string;
   accentPalette?: string;
   dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
   rawData?: unknown;
   maxItems?: number;
   lazyParts?: boolean;
+=======
+  boundary?: string | Element | null;
+  safeArea?: boolean;
+  safeAreaPadding?: number;
+>>>>>>> origin/feat/context-menu-fin
   clock?: (() => number) | undefined;
 };
 
@@ -248,12 +254,18 @@ export interface WarPopoverProps extends Omit<
   | 'pseudoLocale'
   | 'writingMode'
   | 'testId'
+<<<<<<< HEAD
   | 'brand'
   | 'accentPalette'
   | 'dataAdapter'
   | 'rawData'
   | 'maxItems'
   | 'lazyParts'
+=======
+  | 'boundary'
+  | 'safeArea'
+  | 'safeAreaPadding'
+>>>>>>> origin/feat/context-menu-fin
   | 'clock'
   | 'onOpenChange'
   | 'onBeforeOpen'
@@ -330,7 +342,7 @@ export interface WarPopoverProps extends Omit<
   media?: string;
   mediaAlt?: string;
   size?: WarPopoverSize;
-  density?: 'compact' | 'comfortable' | 'spacious';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   closable?: boolean;
   closeOnOutside?: boolean;
   closeOnEscape?: boolean;
@@ -377,12 +389,18 @@ export interface WarPopoverProps extends Omit<
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+<<<<<<< HEAD
   brand?: string;
   accentPalette?: string;
   dataAdapter?: WarPopoverAdapterName | WarPopoverAdapter | '';
   rawData?: unknown;
   maxItems?: number;
   lazyParts?: boolean;
+=======
+  boundary?: string | Element | null;
+  safeArea?: boolean;
+  safeAreaPadding?: number;
+>>>>>>> origin/feat/context-menu-fin
   clock?: (() => number) | undefined;
   onOpenChange?: (event: CustomEvent<WarPopoverOpenChangeDetail>) => void;
   onBeforeOpen?: (event: CustomEvent<WarPopoverOpenChangeDetail>) => void;
@@ -506,12 +524,18 @@ export const WarPopover = forwardRef<HTMLElement, WarPopoverProps>(
       pseudoLocale,
       writingMode,
       testId,
+<<<<<<< HEAD
       brand,
       accentPalette,
       dataAdapter,
       rawData,
       maxItems,
       lazyParts,
+=======
+      boundary,
+      safeArea,
+      safeAreaPadding,
+>>>>>>> origin/feat/context-menu-fin
       clock,
       onOpenChange,
       onBeforeOpen,
@@ -644,12 +668,18 @@ export const WarPopover = forwardRef<HTMLElement, WarPopoverProps>(
       if (pseudoLocale !== undefined) node.pseudoLocale = pseudoLocale;
       if (writingMode !== undefined) node.writingMode = writingMode;
       if (testId !== undefined) node.testId = testId;
+<<<<<<< HEAD
       if (brand !== undefined) node.brand = brand;
       if (accentPalette !== undefined) node.accentPalette = accentPalette;
       if (dataAdapter !== undefined) node.dataAdapter = dataAdapter;
       if (rawData !== undefined) node.rawData = rawData;
       if (maxItems !== undefined) node.maxItems = maxItems;
       if (lazyParts !== undefined) node.lazyParts = lazyParts;
+=======
+      if (boundary !== undefined) node.boundary = boundary;
+      if (safeArea !== undefined) node.safeArea = safeArea;
+      if (safeAreaPadding !== undefined) node.safeAreaPadding = safeAreaPadding;
+>>>>>>> origin/feat/context-menu-fin
       if (clock !== undefined) node.clock = clock;
       const handleonOpenChange = (event: Event) => {
         onOpenChange?.(event as CustomEvent<WarPopoverOpenChangeDetail>);

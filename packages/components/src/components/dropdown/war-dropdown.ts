@@ -1,3 +1,4 @@
+import { cssomStyle } from '../../base/cssom-style.js';
 import type { ContrastCheck } from '@warlockcode/warui-themes';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import { defineWarElement } from '../../base/registration.js';
@@ -1068,7 +1069,7 @@ export class WarDropdown extends WarPopover {
       item.children && open && this.layout === 'list'
         ? html`<div part="submenu">${this.list(item.children, 'menu')}</div>`
         : item.children && open && this.layout === 'tree'
-          ? html`<div style="padding-inline-start:1rem">
+          ? html`<div part="tree-children">
               ${this.list(item.children, 'group')}
             </div>`
           : nothing;
@@ -1169,14 +1170,14 @@ export class WarDropdown extends WarPopover {
       const end = start + Math.ceil(height / this.itemHeight) + 6;
       inner = html`<div
         part="viewport"
-        style=${`--_viewport:${height}px`}
+        style=${cssomStyle({ '--_viewport': `${height}px` })}
         @scroll=${this.onScroll}
       >
         <div
-          style=${`block-size:${items.length * this.itemHeight}px;position:relative`}
+          style=${cssomStyle({ 'block-size': `${items.length * this.itemHeight}px`, position: 'relative' })}
         >
           <div
-            style=${`position:absolute;inset-inline:0;top:${start * this.itemHeight}px`}
+            style=${cssomStyle({ position: 'absolute', 'inset-inline': '0', top: `${start * this.itemHeight}px` })}
           >
             ${this.list(items.slice(start, end), role, start, items.length)}
           </div>
@@ -1193,7 +1194,7 @@ export class WarDropdown extends WarPopover {
     } else if (this.loadMore) {
       inner = html`<div
         part="viewport"
-        style=${`--_viewport:${this.maxHeight || 200}px`}
+        style=${cssomStyle({ '--_viewport': `${this.maxHeight || 200}px` })}
         @scroll=${this.onScroll}
       >
         ${this.list(items, role, 0, total)}
@@ -1208,7 +1209,7 @@ export class WarDropdown extends WarPopover {
       @keydown=${this.onListKey}
       ?data-sticky=${this.stickyHeadings}
       ?data-columns=${this.columns > 1}
-      style=${`--_columns:${this.columns}`}
+      style=${cssomStyle({ '--_columns': `${this.columns}` })}
     >
       ${
         this.searchable
