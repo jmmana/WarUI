@@ -232,7 +232,6 @@ export interface WarStepperProps extends Omit<
   | 'actionsContent'
   | 'completedContent'
   | 'summaryContent'
-  | 'emptyContent'
 > {
   steps?: WarStepperStep[];
   activeStep?: number;
@@ -343,7 +342,6 @@ export interface WarStepperProps extends Omit<
   actionsContent?: ReactNode;
   completedContent?: ReactNode;
   summaryContent?: ReactNode;
-  emptyContent?: ReactNode;
 }
 
 export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
@@ -458,7 +456,7 @@ export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
       actionsContent,
       completedContent,
       summaryContent,
-      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -627,6 +625,7 @@ export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
     return createElement(
       'war-stepper',
       { ...attributes, ref: element },
+      children,
       actionsContent !== undefined
         ? createElement(
             'span',
@@ -646,13 +645,6 @@ export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
             'span',
             { slot: 'summary', style: { display: 'contents' } },
             summaryContent,
-          )
-        : null,
-      emptyContent !== undefined
-        ? createElement(
-            'span',
-            { slot: 'empty', style: { display: 'contents' } },
-            emptyContent,
           )
         : null,
     );

@@ -1371,6 +1371,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
       suffixContent,
       headerContent,
       footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -2115,6 +2116,7 @@ export const WarSelect = forwardRef<HTMLElement, WarSelectProps>(
     return createElement(
       'war-select',
       { ...attributes, ref: element },
+      children,
       prefixContent !== undefined
         ? createElement(
             'span',

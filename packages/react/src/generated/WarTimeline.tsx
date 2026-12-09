@@ -532,6 +532,7 @@ export const WarTimeline = forwardRef<HTMLElement, WarTimelineProps>(
       emptyContent,
       loadingContent,
       tooltipContent,
+      children,
       ...attributes
     },
     ref,
@@ -733,6 +734,7 @@ export const WarTimeline = forwardRef<HTMLElement, WarTimelineProps>(
     return createElement(
       'war-timeline',
       { ...attributes, ref: element },
+      children,
       emptyContent !== undefined
         ? createElement(
             'span',

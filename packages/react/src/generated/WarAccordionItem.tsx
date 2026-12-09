@@ -113,6 +113,7 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
       badgeContent,
       panelContent,
       footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -161,6 +162,7 @@ export const WarAccordionItem = forwardRef<HTMLElement, WarAccordionItemProps>(
     return createElement(
       'war-accordion-item',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',

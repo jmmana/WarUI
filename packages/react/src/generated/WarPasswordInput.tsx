@@ -349,6 +349,7 @@ export const WarPasswordInput = forwardRef<HTMLElement, WarPasswordInputProps>(
       prefixContent,
       suffixContent,
       helpContent,
+      children,
       ...attributes
     },
     ref,
@@ -478,6 +479,7 @@ export const WarPasswordInput = forwardRef<HTMLElement, WarPasswordInputProps>(
     return createElement(
       'war-password-input',
       { ...attributes, ref: element },
+      children,
       toggleContent !== undefined
         ? createElement(
             'span',

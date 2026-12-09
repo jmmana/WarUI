@@ -281,6 +281,7 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
       onItemsChange,
       headerContent,
       footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -358,6 +359,7 @@ export const WarStack = forwardRef<HTMLElement, WarStackProps>(
     return createElement(
       'war-stack',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',

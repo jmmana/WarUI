@@ -596,6 +596,7 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       onGroupChange,
       descriptionContent,
       helpContent,
+      children,
       ...attributes
     },
     ref,
@@ -806,6 +807,7 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
     return createElement(
       'war-switch',
       { ...attributes, ref: element },
+      children,
       descriptionContent !== undefined
         ? createElement(
             'span',

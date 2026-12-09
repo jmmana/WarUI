@@ -493,6 +493,7 @@ export const WarBottomSheet = forwardRef<HTMLElement, WarBottomSheetProps>(
       peekContent,
       asideContent,
       surfaceContent,
+      children,
       ...attributes
     },
     ref,
@@ -709,6 +710,7 @@ export const WarBottomSheet = forwardRef<HTMLElement, WarBottomSheetProps>(
     return createElement(
       'war-bottom-sheet',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',

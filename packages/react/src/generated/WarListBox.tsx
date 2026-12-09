@@ -317,7 +317,6 @@ export interface WarListBoxProps extends Omit<
   | 'onInvalid'
   | 'onAnnounce'
   | 'onError'
-  | 'emptyContent'
   | 'tooltipContent'
 > {
   items?: readonly WarListBoxInput[];
@@ -470,7 +469,6 @@ export interface WarListBoxProps extends Omit<
   onInvalid?: (event: CustomEvent<unknown>) => void;
   onAnnounce?: (event: CustomEvent<unknown>) => void;
   onError?: (event: CustomEvent<unknown>) => void;
-  emptyContent?: ReactNode;
   tooltipContent?: ReactNode;
 }
 
@@ -627,8 +625,8 @@ export const WarListBox = forwardRef<HTMLElement, WarListBoxProps>(
       onInvalid,
       onAnnounce,
       onError,
-      emptyContent,
       tooltipContent,
+      children,
       ...attributes
     },
     ref,
@@ -865,13 +863,7 @@ export const WarListBox = forwardRef<HTMLElement, WarListBoxProps>(
     return createElement(
       'war-list-box',
       { ...attributes, ref: element },
-      emptyContent !== undefined
-        ? createElement(
-            'span',
-            { slot: 'empty', style: { display: 'contents' } },
-            emptyContent,
-          )
-        : null,
+      children,
       tooltipContent !== undefined
         ? createElement(
             'span',

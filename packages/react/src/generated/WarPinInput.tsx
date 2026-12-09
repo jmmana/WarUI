@@ -441,6 +441,7 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
       hintContent,
       emptyContent,
       tooltipContent,
+      children,
       ...attributes
     },
     ref,
@@ -607,6 +608,7 @@ export const WarPinInput = forwardRef<HTMLElement, WarPinInputProps>(
     return createElement(
       'war-pin-input',
       { ...attributes, ref: element },
+      children,
       labelContent !== undefined
         ? createElement(
             'span',

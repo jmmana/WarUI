@@ -771,6 +771,7 @@ export const WarDropdown = forwardRef<HTMLElement, WarDropdownProps>(
       headerContent,
       footerContent,
       emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -1054,6 +1055,7 @@ export const WarDropdown = forwardRef<HTMLElement, WarDropdownProps>(
     return createElement(
       'war-dropdown',
       { ...attributes, ref: element },
+      children,
       triggerContent !== undefined
         ? createElement(
             'span',

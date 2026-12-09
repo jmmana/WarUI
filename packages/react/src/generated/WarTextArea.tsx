@@ -1919,6 +1919,7 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       headerContent,
       footerContent,
       actionsContent,
+      children,
       ...attributes
     },
     ref,
@@ -2750,6 +2751,7 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
     return createElement(
       'war-text-area',
       { ...attributes, ref: element },
+      children,
       labelContent !== undefined
         ? createElement(
             'span',

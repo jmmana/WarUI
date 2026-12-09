@@ -241,6 +241,7 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       pressedIconContent,
       unpressedIconContent,
       suffixContent,
+      children,
       ...attributes
     },
     ref,
@@ -328,6 +329,7 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
     return createElement(
       'war-toggle-button',
       { ...attributes, ref: element },
+      children,
       startContent !== undefined
         ? createElement(
             'span',

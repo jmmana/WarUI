@@ -525,6 +525,7 @@ export const WarScrollArea = forwardRef<HTMLElement, WarScrollAreaProps>(
       onZoomChange,
       stickyStartContent,
       stickyEndContent,
+      children,
       ...attributes
     },
     ref,
@@ -765,6 +766,7 @@ export const WarScrollArea = forwardRef<HTMLElement, WarScrollAreaProps>(
     return createElement(
       'war-scroll-area',
       { ...attributes, ref: element },
+      children,
       stickyStartContent !== undefined
         ? createElement(
             'span',

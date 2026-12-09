@@ -13,7 +13,6 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
-  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -161,7 +160,6 @@ export interface WarSplitterProps extends Omit<
   | 'onCollapse'
   | 'onClose'
   | 'onReorder'
-  | 'emptyContent'
 > {
   panes?: WarSplitterPane[];
   orientation?: WarSplitterOrientation;
@@ -237,7 +235,6 @@ export interface WarSplitterProps extends Omit<
   onCollapse?: (event: CustomEvent<unknown>) => void;
   onClose?: (event: CustomEvent<unknown>) => void;
   onReorder?: (event: CustomEvent<unknown>) => void;
-  emptyContent?: ReactNode;
 }
 
 export const WarSplitter = forwardRef<HTMLElement, WarSplitterProps>(
@@ -317,7 +314,6 @@ export const WarSplitter = forwardRef<HTMLElement, WarSplitterProps>(
       onCollapse,
       onClose,
       onReorder,
-      emptyContent,
       ...attributes
     },
     ref,
@@ -439,16 +435,6 @@ export const WarSplitter = forwardRef<HTMLElement, WarSplitterProps>(
       };
     });
 
-    return createElement(
-      'war-splitter',
-      { ...attributes, ref: element },
-      emptyContent !== undefined
-        ? createElement(
-            'span',
-            { slot: 'empty', style: { display: 'contents' } },
-            emptyContent,
-          )
-        : null,
-    );
+    return createElement('war-splitter', { ...attributes, ref: element });
   },
 );

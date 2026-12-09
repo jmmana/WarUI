@@ -554,6 +554,7 @@ export const WarCandlestickChart = forwardRef<
     onThemeChange,
     headerContent,
     footerContent,
+    children,
     ...attributes
   },
   ref,
@@ -752,6 +753,7 @@ export const WarCandlestickChart = forwardRef<
   return createElement(
     'war-candlestick-chart',
     { ...attributes, ref: element },
+    children,
     headerContent !== undefined
       ? createElement(
           'span',

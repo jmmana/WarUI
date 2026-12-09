@@ -491,6 +491,7 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
       actionsContent,
       footerContent,
       emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -725,6 +726,7 @@ export const WarWindow = forwardRef<HTMLElement, WarWindowProps>(
     return createElement(
       'war-window',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',

@@ -312,7 +312,6 @@ export interface WarNumericTextBoxProps extends Omit<
   | 'endContent'
   | 'captionContent'
   | 'tooltipContent'
-  | 'emptyContent'
 > {
   name?: string;
   value?: number | null;
@@ -468,7 +467,6 @@ export interface WarNumericTextBoxProps extends Omit<
   endContent?: ReactNode;
   captionContent?: ReactNode;
   tooltipContent?: ReactNode;
-  emptyContent?: ReactNode;
 }
 
 export const WarNumericTextBox = forwardRef<
@@ -624,7 +622,7 @@ export const WarNumericTextBox = forwardRef<
     endContent,
     captionContent,
     tooltipContent,
-    emptyContent,
+    children,
     ...attributes
   },
   ref,
@@ -795,6 +793,7 @@ export const WarNumericTextBox = forwardRef<
   return createElement(
     'war-numeric-text-box',
     { ...attributes, ref: element },
+    children,
     startContent !== undefined
       ? createElement(
           'span',
@@ -821,13 +820,6 @@ export const WarNumericTextBox = forwardRef<
           'span',
           { slot: 'tooltip', style: { display: 'contents' } },
           tooltipContent,
-        )
-      : null,
-    emptyContent !== undefined
-      ? createElement(
-          'span',
-          { slot: 'empty', style: { display: 'contents' } },
-          emptyContent,
         )
       : null,
   );

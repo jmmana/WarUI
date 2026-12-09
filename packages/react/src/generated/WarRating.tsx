@@ -152,6 +152,7 @@ export const WarRating = forwardRef<HTMLElement, WarRatingProps>(
       onChange,
       onHoverChange,
       iconContent,
+      children,
       ...attributes
     },
     ref,
@@ -207,6 +208,7 @@ export const WarRating = forwardRef<HTMLElement, WarRatingProps>(
     return createElement(
       'war-rating',
       { ...attributes, ref: element },
+      children,
       iconContent !== undefined
         ? createElement(
             'span',

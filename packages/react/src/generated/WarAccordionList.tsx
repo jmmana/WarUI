@@ -100,6 +100,7 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       onItemCollapse,
       onItemsChange,
       emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -162,6 +163,7 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
     return createElement(
       'war-accordion-list',
       { ...attributes, ref: element },
+      children,
       emptyContent !== undefined
         ? createElement(
             'span',

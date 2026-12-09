@@ -193,6 +193,7 @@ export const WarMenuBar = forwardRef<HTMLElement, WarMenuBarProps>(
       onShortcutChange,
       startContent,
       endContent,
+      children,
       ...attributes
     },
     ref,
@@ -279,6 +280,7 @@ export const WarMenuBar = forwardRef<HTMLElement, WarMenuBarProps>(
     return createElement(
       'war-menu-bar',
       { ...attributes, ref: element },
+      children,
       startContent !== undefined
         ? createElement(
             'span',

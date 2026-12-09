@@ -30,7 +30,16 @@ export interface WarFixtureProps extends Omit<
 
 export const WarFixture = forwardRef<HTMLElement, WarFixtureProps>(
   function WarFixture(
-    { label, active, settings, value, onChange, extraContent, ...attributes },
+    {
+      label,
+      active,
+      settings,
+      value,
+      onChange,
+      extraContent,
+      children,
+      ...attributes
+    },
     ref,
   ) {
     const element = useRef<NativeElement>(null);
@@ -56,6 +65,7 @@ export const WarFixture = forwardRef<HTMLElement, WarFixtureProps>(
     return createElement(
       'war-fixture',
       { ...attributes, ref: element },
+      children,
       extraContent !== undefined
         ? createElement(
             'span',

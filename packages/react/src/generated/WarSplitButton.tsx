@@ -977,6 +977,7 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
       headerContent,
       footerContent,
       emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -1341,6 +1342,7 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
     return createElement(
       'war-split-button',
       { ...attributes, ref: element },
+      children,
       prefixContent !== undefined
         ? createElement(
             'span',

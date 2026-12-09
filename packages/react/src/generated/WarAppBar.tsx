@@ -439,6 +439,7 @@ export const WarAppBar = forwardRef<HTMLElement, WarAppBarProps>(
       bottomBarContent,
       selectionActionsContent,
       notificationsPanelContent,
+      children,
       ...attributes
     },
     ref,
@@ -640,6 +641,7 @@ export const WarAppBar = forwardRef<HTMLElement, WarAppBarProps>(
     return createElement(
       'war-app-bar',
       { ...attributes, ref: element },
+      children,
       startContent !== undefined
         ? createElement(
             'span',

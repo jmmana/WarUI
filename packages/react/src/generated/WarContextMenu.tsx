@@ -816,6 +816,7 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
       headerContent,
       footerContent,
       emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -1119,6 +1120,7 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
     return createElement(
       'war-context-menu',
       { ...attributes, ref: element },
+      children,
       triggerContent !== undefined
         ? createElement(
             'span',

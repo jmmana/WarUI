@@ -467,6 +467,7 @@ export const WarSunburst = forwardRef<HTMLElement, WarSunburstProps>(
       headerContent,
       footerContent,
       centerContent,
+      children,
       ...attributes
     },
     ref,
@@ -640,6 +641,7 @@ export const WarSunburst = forwardRef<HTMLElement, WarSunburstProps>(
     return createElement(
       'war-sunburst',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',

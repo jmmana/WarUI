@@ -887,6 +887,7 @@ export const WarCopyButton = forwardRef<HTMLElement, WarCopyButtonProps>(
       headerContent,
       tooltipContent,
       emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -1184,6 +1185,7 @@ export const WarCopyButton = forwardRef<HTMLElement, WarCopyButtonProps>(
     return createElement(
       'war-copy-button',
       { ...attributes, ref: element },
+      children,
       startContent !== undefined
         ? createElement(
             'span',

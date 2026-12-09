@@ -1407,6 +1407,7 @@ export const WarDateTimePicker = forwardRef<
     headerContent,
     navigationContent,
     footerContent,
+    children,
     ...attributes
   },
   ref,
@@ -1907,6 +1908,7 @@ export const WarDateTimePicker = forwardRef<
   return createElement(
     'war-date-time-picker',
     { ...attributes, ref: element },
+    children,
     headerContent !== undefined
       ? createElement(
           'span',

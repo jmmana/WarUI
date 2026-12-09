@@ -368,7 +368,6 @@ export interface WarCurrencyInputProps extends Omit<
   | 'endContent'
   | 'captionContent'
   | 'tooltipContent'
-  | 'emptyContent'
 > {
   customCurrencies?: WarCurrencyInputDefinitions | undefined;
   allowedCurrencies?: string;
@@ -549,7 +548,6 @@ export interface WarCurrencyInputProps extends Omit<
   endContent?: ReactNode;
   captionContent?: ReactNode;
   tooltipContent?: ReactNode;
-  emptyContent?: ReactNode;
 }
 
 export const WarCurrencyInput = forwardRef<HTMLElement, WarCurrencyInputProps>(
@@ -728,7 +726,7 @@ export const WarCurrencyInput = forwardRef<HTMLElement, WarCurrencyInputProps>(
       endContent,
       captionContent,
       tooltipContent,
-      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -934,6 +932,7 @@ export const WarCurrencyInput = forwardRef<HTMLElement, WarCurrencyInputProps>(
     return createElement(
       'war-currency-input',
       { ...attributes, ref: element },
+      children,
       startContent !== undefined
         ? createElement(
             'span',
@@ -960,13 +959,6 @@ export const WarCurrencyInput = forwardRef<HTMLElement, WarCurrencyInputProps>(
             'span',
             { slot: 'tooltip', style: { display: 'contents' } },
             tooltipContent,
-          )
-        : null,
-      emptyContent !== undefined
-        ? createElement(
-            'span',
-            { slot: 'empty', style: { display: 'contents' } },
-            emptyContent,
           )
         : null,
     );

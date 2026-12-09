@@ -11,7 +11,6 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
-  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -168,7 +167,6 @@ export interface WarGridSystemProps extends Omit<
   | 'onLayoutChange'
   | 'onCellMove'
   | 'onCellResize'
-  | 'emptyContent'
 > {
   columns?: number;
   columnsAt?: Record<string, number> | null;
@@ -247,7 +245,6 @@ export interface WarGridSystemProps extends Omit<
   onLayoutChange?: (event: CustomEvent<unknown>) => void;
   onCellMove?: (event: CustomEvent<unknown>) => void;
   onCellResize?: (event: CustomEvent<unknown>) => void;
-  emptyContent?: ReactNode;
 }
 
 export const WarGridSystem = forwardRef<HTMLElement, WarGridSystemProps>(
@@ -330,7 +327,6 @@ export const WarGridSystem = forwardRef<HTMLElement, WarGridSystemProps>(
       onLayoutChange,
       onCellMove,
       onCellResize,
-      emptyContent,
       ...attributes
     },
     ref,
@@ -446,16 +442,6 @@ export const WarGridSystem = forwardRef<HTMLElement, WarGridSystemProps>(
       };
     });
 
-    return createElement(
-      'war-grid-system',
-      { ...attributes, ref: element },
-      emptyContent !== undefined
-        ? createElement(
-            'span',
-            { slot: 'empty', style: { display: 'contents' } },
-            emptyContent,
-          )
-        : null,
-    );
+    return createElement('war-grid-system', { ...attributes, ref: element });
   },
 );

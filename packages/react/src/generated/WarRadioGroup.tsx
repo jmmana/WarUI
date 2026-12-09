@@ -456,6 +456,7 @@ export const WarRadioGroup = forwardRef<HTMLElement, WarRadioGroupProps>(
       hintContent,
       emptyContent,
       footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -598,6 +599,7 @@ export const WarRadioGroup = forwardRef<HTMLElement, WarRadioGroupProps>(
     return createElement(
       'war-radio-group',
       { ...attributes, ref: element },
+      children,
       hintContent !== undefined
         ? createElement(
             'span',

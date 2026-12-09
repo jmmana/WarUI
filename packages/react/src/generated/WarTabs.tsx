@@ -539,6 +539,7 @@ export const WarTabs = forwardRef<HTMLElement, WarTabsProps>(function WarTabs(
     extraContent,
     emptyContent,
     tooltipContent,
+    children,
     ...attributes
   },
   ref,
@@ -714,6 +715,7 @@ export const WarTabs = forwardRef<HTMLElement, WarTabsProps>(function WarTabs(
   return createElement(
     'war-tabs',
     { ...attributes, ref: element },
+    children,
     extraContent !== undefined
       ? createElement(
           'span',

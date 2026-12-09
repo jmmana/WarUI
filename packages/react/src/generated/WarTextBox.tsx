@@ -543,6 +543,7 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
       suffixContent,
       beforeContent,
       afterContent,
+      children,
       ...attributes
     },
     ref,
@@ -779,6 +780,7 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
     return createElement(
       'war-text-box',
       { ...attributes, ref: element },
+      children,
       prefixContent !== undefined
         ? createElement(
             'span',

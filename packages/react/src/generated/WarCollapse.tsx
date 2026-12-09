@@ -557,6 +557,7 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
       loadingContent,
       labelContent,
       emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -778,6 +779,7 @@ export const WarCollapse = forwardRef<HTMLElement, WarCollapseProps>(
     return createElement(
       'war-collapse',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',

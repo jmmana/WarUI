@@ -608,6 +608,7 @@ export const WarSpinner = forwardRef<HTMLElement, WarSpinnerProps>(
       artworkContent,
       indicatorContent,
       labelContent,
+      children,
       ...attributes
     },
     ref,
@@ -851,6 +852,7 @@ export const WarSpinner = forwardRef<HTMLElement, WarSpinnerProps>(
     return createElement(
       'war-spinner',
       { ...attributes, ref: element },
+      children,
       artworkContent !== undefined
         ? createElement(
             'span',

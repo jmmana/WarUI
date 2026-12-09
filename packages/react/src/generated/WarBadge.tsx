@@ -563,6 +563,7 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
       iconContent,
       tooltipContent,
       emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -753,6 +754,7 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
     return createElement(
       'war-badge',
       { ...attributes, ref: element },
+      children,
       iconContent !== undefined
         ? createElement(
             'span',

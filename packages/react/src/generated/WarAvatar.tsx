@@ -416,6 +416,7 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
       overlayContent,
       tooltipContent,
       emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -566,6 +567,7 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
     return createElement(
       'war-avatar',
       { ...attributes, ref: element },
+      children,
       iconContent !== undefined
         ? createElement(
             'span',

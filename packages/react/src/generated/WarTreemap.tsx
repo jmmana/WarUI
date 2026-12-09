@@ -455,6 +455,7 @@ export const WarTreemap = forwardRef<HTMLElement, WarTreemapProps>(
       onThemeChange,
       headerContent,
       footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -624,6 +625,7 @@ export const WarTreemap = forwardRef<HTMLElement, WarTreemapProps>(
     return createElement(
       'war-treemap',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',

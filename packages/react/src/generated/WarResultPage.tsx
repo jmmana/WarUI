@@ -183,6 +183,7 @@ export const WarResultPage = forwardRef<HTMLElement, WarResultPageProps>(
       iconContent,
       extraContent,
       actionsContent,
+      children,
       ...attributes
     },
     ref,
@@ -255,6 +256,7 @@ export const WarResultPage = forwardRef<HTMLElement, WarResultPageProps>(
     return createElement(
       'war-result-page',
       { ...attributes, ref: element },
+      children,
       iconContent !== undefined
         ? createElement(
             'span',

@@ -1034,6 +1034,7 @@ export const WarDropdownButton = forwardRef<
     triggerContent,
     headerContent,
     footerContent,
+    children,
     ...attributes
   },
   ref,
@@ -1411,6 +1412,7 @@ export const WarDropdownButton = forwardRef<
   return createElement(
     'war-dropdown-button',
     { ...attributes, ref: element },
+    children,
     prefixContent !== undefined
       ? createElement(
           'span',

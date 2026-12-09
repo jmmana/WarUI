@@ -505,6 +505,7 @@ export const WarPopover = forwardRef<HTMLElement, WarPopoverProps>(
       headerContent,
       footerContent,
       emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -695,6 +696,7 @@ export const WarPopover = forwardRef<HTMLElement, WarPopoverProps>(
     return createElement(
       'war-popover',
       { ...attributes, ref: element },
+      children,
       triggerContent !== undefined
         ? createElement(
             'span',

@@ -449,6 +449,7 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
       onThemeChange,
       headerContent,
       footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -618,6 +619,7 @@ export const WarWordCloud = forwardRef<HTMLElement, WarWordCloudProps>(
     return createElement(
       'war-word-cloud',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',

@@ -669,6 +669,7 @@ export const WarAlert = forwardRef<HTMLElement, WarAlertProps>(
       onContentError,
       iconContent,
       actionsContent,
+      children,
       ...attributes
     },
     ref,
@@ -893,6 +894,7 @@ export const WarAlert = forwardRef<HTMLElement, WarAlertProps>(
     return createElement(
       'war-alert',
       { ...attributes, ref: element },
+      children,
       iconContent !== undefined
         ? createElement(
             'span',

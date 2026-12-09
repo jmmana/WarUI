@@ -400,6 +400,7 @@ export const WarSearchBox = forwardRef<HTMLElement, WarSearchBoxProps>(
       onKeydown,
       prefixContent,
       suffixContent,
+      children,
       ...attributes
     },
     ref,
@@ -576,6 +577,7 @@ export const WarSearchBox = forwardRef<HTMLElement, WarSearchBoxProps>(
     return createElement(
       'war-search-box',
       { ...attributes, ref: element },
+      children,
       prefixContent !== undefined
         ? createElement(
             'span',

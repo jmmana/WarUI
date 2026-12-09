@@ -374,6 +374,7 @@ export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
       onThemeChange,
       headerContent,
       footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -525,6 +526,7 @@ export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
     return createElement(
       'war-radar-chart',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',

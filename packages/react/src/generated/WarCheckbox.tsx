@@ -295,6 +295,7 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       onChange,
       onCheckboxMetrics,
       labelContent,
+      children,
       ...attributes
     },
     ref,
@@ -403,6 +404,7 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
     return createElement(
       'war-checkbox',
       { ...attributes, ref: element },
+      children,
       labelContent !== undefined
         ? createElement(
             'span',

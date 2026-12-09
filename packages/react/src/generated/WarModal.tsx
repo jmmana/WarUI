@@ -260,7 +260,6 @@ export interface WarModalProps extends Omit<
   | 'onCloseRequest'
   | 'headerContent'
   | 'heroContent'
-  | 'emptyContent'
   | 'invalidContent'
   | 'loadingContent'
   | 'footerContent'
@@ -392,7 +391,6 @@ export interface WarModalProps extends Omit<
   onCloseRequest?: (event: CustomEvent<WarModalOpenChangeDetail>) => void;
   headerContent?: ReactNode;
   heroContent?: ReactNode;
-  emptyContent?: ReactNode;
   invalidContent?: ReactNode;
   loadingContent?: ReactNode;
   footerContent?: ReactNode;
@@ -525,10 +523,10 @@ export const WarModal = forwardRef<HTMLElement, WarModalProps>(
       onCloseRequest,
       headerContent,
       heroContent,
-      emptyContent,
       invalidContent,
       loadingContent,
       footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -709,6 +707,7 @@ export const WarModal = forwardRef<HTMLElement, WarModalProps>(
     return createElement(
       'war-modal',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',
@@ -721,13 +720,6 @@ export const WarModal = forwardRef<HTMLElement, WarModalProps>(
             'span',
             { slot: 'hero', style: { display: 'contents' } },
             heroContent,
-          )
-        : null,
-      emptyContent !== undefined
-        ? createElement(
-            'span',
-            { slot: 'empty', style: { display: 'contents' } },
-            emptyContent,
           )
         : null,
       invalidContent !== undefined

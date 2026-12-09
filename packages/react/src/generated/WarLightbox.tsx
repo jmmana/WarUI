@@ -301,7 +301,6 @@ export interface WarLightboxProps extends Omit<
   | 'onAnnounce'
   | 'onError'
   | 'slideContent'
-  | 'emptyContent'
   | 'tooltipContent'
 > {
   items?: readonly WarLightboxItem[];
@@ -451,7 +450,6 @@ export interface WarLightboxProps extends Omit<
   onAnnounce?: (event: CustomEvent<unknown>) => void;
   onError?: (event: CustomEvent<unknown>) => void;
   slideContent?: ReactNode;
-  emptyContent?: ReactNode;
   tooltipContent?: ReactNode;
 }
 
@@ -603,8 +601,8 @@ export const WarLightbox = forwardRef<HTMLElement, WarLightboxProps>(
       onAnnounce,
       onError,
       slideContent,
-      emptyContent,
       tooltipContent,
+      children,
       ...attributes
     },
     ref,
@@ -837,18 +835,12 @@ export const WarLightbox = forwardRef<HTMLElement, WarLightboxProps>(
     return createElement(
       'war-lightbox',
       { ...attributes, ref: element },
+      children,
       slideContent !== undefined
         ? createElement(
             'span',
             { slot: 'slide', style: { display: 'contents' } },
             slideContent,
-          )
-        : null,
-      emptyContent !== undefined
-        ? createElement(
-            'span',
-            { slot: 'empty', style: { display: 'contents' } },
-            emptyContent,
           )
         : null,
       tooltipContent !== undefined

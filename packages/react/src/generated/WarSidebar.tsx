@@ -423,6 +423,7 @@ export const WarSidebar = forwardRef<HTMLElement, WarSidebarProps>(
       emptyContent,
       errorContent,
       loadingContent,
+      children,
       ...attributes
     },
     ref,
@@ -571,6 +572,7 @@ export const WarSidebar = forwardRef<HTMLElement, WarSidebarProps>(
     return createElement(
       'war-sidebar',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',

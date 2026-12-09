@@ -344,6 +344,7 @@ export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
       titleContent,
       bodyContent,
       actionsContent,
+      children,
       ...attributes
     },
     ref,
@@ -490,6 +491,7 @@ export const WarEmptyState = forwardRef<NativeElement, WarEmptyStateProps>(
     return createElement(
       'war-empty-state',
       { ...attributes, ref: element },
+      children,
       imageContent !== undefined
         ? createElement(
             'span',

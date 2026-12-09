@@ -242,7 +242,6 @@ export interface WarCarouselProps extends Omit<
   | 'controlsContent'
   | 'paginationContent'
   | 'captionContent'
-  | 'emptyContent'
 > {
   items?: WarCarouselItem[];
   renderItem?: WarCarouselRenderer | null;
@@ -356,7 +355,6 @@ export interface WarCarouselProps extends Omit<
   controlsContent?: ReactNode;
   paginationContent?: ReactNode;
   captionContent?: ReactNode;
-  emptyContent?: ReactNode;
 }
 
 export const WarCarousel = forwardRef<HTMLElement, WarCarouselProps>(
@@ -474,7 +472,7 @@ export const WarCarousel = forwardRef<HTMLElement, WarCarouselProps>(
       controlsContent,
       paginationContent,
       captionContent,
-      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -625,6 +623,7 @@ export const WarCarousel = forwardRef<HTMLElement, WarCarouselProps>(
     return createElement(
       'war-carousel',
       { ...attributes, ref: element },
+      children,
       prevIconContent !== undefined
         ? createElement(
             'span',
@@ -672,13 +671,6 @@ export const WarCarousel = forwardRef<HTMLElement, WarCarouselProps>(
             'span',
             { slot: 'caption', style: { display: 'contents' } },
             captionContent,
-          )
-        : null,
-      emptyContent !== undefined
-        ? createElement(
-            'span',
-            { slot: 'empty', style: { display: 'contents' } },
-            emptyContent,
           )
         : null,
     );

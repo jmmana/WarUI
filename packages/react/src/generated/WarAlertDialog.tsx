@@ -378,6 +378,7 @@ export const WarAlertDialog = forwardRef<HTMLElement, WarAlertDialogProps>(
       heroContent,
       footerContent,
       footerStartContent,
+      children,
       ...attributes
     },
     ref,
@@ -531,6 +532,7 @@ export const WarAlertDialog = forwardRef<HTMLElement, WarAlertDialogProps>(
     return createElement(
       'war-alert-dialog',
       { ...attributes, ref: element },
+      children,
       titleContent !== undefined
         ? createElement(
             'span',

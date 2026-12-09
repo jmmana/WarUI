@@ -190,7 +190,6 @@ export interface WarAnchorProps extends Omit<
   | 'onInteraction'
   | 'headerContent'
   | 'footerContent'
-  | 'emptyContent'
 > {
   items?: readonly WarAnchorItem[] | undefined;
   value?: string;
@@ -274,7 +273,6 @@ export interface WarAnchorProps extends Omit<
   onInteraction?: (event: CustomEvent<{ type: string; id: string }>) => void;
   headerContent?: ReactNode;
   footerContent?: ReactNode;
-  emptyContent?: ReactNode;
 }
 
 export const WarAnchor = forwardRef<HTMLElement, WarAnchorProps>(
@@ -362,7 +360,7 @@ export const WarAnchor = forwardRef<HTMLElement, WarAnchorProps>(
       onInteraction,
       headerContent,
       footerContent,
-      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -489,6 +487,7 @@ export const WarAnchor = forwardRef<HTMLElement, WarAnchorProps>(
     return createElement(
       'war-anchor',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',
@@ -501,13 +500,6 @@ export const WarAnchor = forwardRef<HTMLElement, WarAnchorProps>(
             'span',
             { slot: 'footer', style: { display: 'contents' } },
             footerContent,
-          )
-        : null,
-      emptyContent !== undefined
-        ? createElement(
-            'span',
-            { slot: 'empty', style: { display: 'contents' } },
-            emptyContent,
           )
         : null,
     );

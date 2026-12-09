@@ -482,6 +482,7 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       onThemeChange,
       headerContent,
       footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -663,6 +664,7 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
     return createElement(
       'war-org-chart',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',

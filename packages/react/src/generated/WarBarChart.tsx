@@ -800,6 +800,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       onDrillThrough,
       toolbarStartContent,
       toolbarEndContent,
+      children,
       ...attributes
     },
     ref,
@@ -1192,6 +1193,7 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
     return createElement(
       'war-bar-chart',
       { ...attributes, ref: element },
+      children,
       toolbarStartContent !== undefined
         ? createElement(
             'span',

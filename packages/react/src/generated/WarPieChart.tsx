@@ -407,6 +407,7 @@ export const WarPieChart = forwardRef<HTMLElement, WarPieChartProps>(
       loadingContent,
       errorContent,
       emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -568,6 +569,7 @@ export const WarPieChart = forwardRef<HTMLElement, WarPieChartProps>(
     return createElement(
       'war-pie-chart',
       { ...attributes, ref: element },
+      children,
       centerContent !== undefined
         ? createElement(
             'span',

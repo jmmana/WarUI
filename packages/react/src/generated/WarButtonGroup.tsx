@@ -947,6 +947,7 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
       menuContent,
       tooltipContent,
       emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -1471,6 +1472,7 @@ export const WarButtonGroup = forwardRef<HTMLElement, WarButtonGroupProps>(
     return createElement(
       'war-button-group',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',

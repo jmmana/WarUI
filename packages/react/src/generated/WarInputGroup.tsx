@@ -305,7 +305,6 @@ export interface WarInputGroupProps extends Omit<
   | 'startContent'
   | 'endContent'
   | 'tooltipContent'
-  | 'emptyContent'
 > {
   label?: string;
   labelPlacement?: 'outside' | 'inside' | 'floating';
@@ -458,7 +457,6 @@ export interface WarInputGroupProps extends Omit<
   startContent?: ReactNode;
   endContent?: ReactNode;
   tooltipContent?: ReactNode;
-  emptyContent?: ReactNode;
 }
 
 export const WarInputGroup = forwardRef<HTMLElement, WarInputGroupProps>(
@@ -605,7 +603,7 @@ export const WarInputGroup = forwardRef<HTMLElement, WarInputGroupProps>(
       startContent,
       endContent,
       tooltipContent,
-      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -812,6 +810,7 @@ export const WarInputGroup = forwardRef<HTMLElement, WarInputGroupProps>(
     return createElement(
       'war-input-group',
       { ...attributes, ref: element },
+      children,
       startContent !== undefined
         ? createElement(
             'span',
@@ -831,13 +830,6 @@ export const WarInputGroup = forwardRef<HTMLElement, WarInputGroupProps>(
             'span',
             { slot: 'tooltip', style: { display: 'contents' } },
             tooltipContent,
-          )
-        : null,
-      emptyContent !== undefined
-        ? createElement(
-            'span',
-            { slot: 'empty', style: { display: 'contents' } },
-            emptyContent,
           )
         : null,
     );

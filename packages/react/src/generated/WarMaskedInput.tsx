@@ -766,6 +766,7 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
       suffixContent,
       beforeContent,
       afterContent,
+      children,
       ...attributes
     },
     ref,
@@ -1077,6 +1078,7 @@ export const WarMaskedInput = forwardRef<HTMLElement, WarMaskedInputProps>(
     return createElement(
       'war-masked-input',
       { ...attributes, ref: element },
+      children,
       prefixContent !== undefined
         ? createElement(
             'span',

@@ -364,6 +364,7 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
       onIconButtonLocalechange,
       tooltipContent,
       emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -498,6 +499,7 @@ export const WarIconButton = forwardRef<HTMLElement, WarIconButtonProps>(
     return createElement(
       'war-icon-button',
       { ...attributes, ref: element },
+      children,
       tooltipContent !== undefined
         ? createElement(
             'span',

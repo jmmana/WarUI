@@ -587,6 +587,7 @@ export const WarFab = forwardRef<HTMLElement, WarFabProps>(function WarFab(
     labelContent,
     iconContent,
     activeIconContent,
+    children,
     ...attributes
   },
   ref,
@@ -856,6 +857,7 @@ export const WarFab = forwardRef<HTMLElement, WarFabProps>(function WarFab(
   return createElement(
     'war-fab',
     { ...attributes, ref: element },
+    children,
     tooltipContent !== undefined
       ? createElement(
           'span',

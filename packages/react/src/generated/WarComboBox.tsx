@@ -660,6 +660,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       emptyContent,
       prefixContent,
       suffixContent,
+      children,
       ...attributes
     },
     ref,
@@ -913,6 +914,7 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
     return createElement(
       'war-combo-box',
       { ...attributes, ref: element },
+      children,
       toggleIconContent !== undefined
         ? createElement(
             'span',

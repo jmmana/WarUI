@@ -683,6 +683,7 @@ export const WarSparkline = forwardRef<HTMLElement, WarSparklineProps>(
       tooltipContent,
       startContent,
       endContent,
+      children,
       ...attributes
     },
     ref,
@@ -887,6 +888,7 @@ export const WarSparkline = forwardRef<HTMLElement, WarSparklineProps>(
     return createElement(
       'war-sparkline',
       { ...attributes, ref: element },
+      children,
       emptyContent !== undefined
         ? createElement(
             'span',

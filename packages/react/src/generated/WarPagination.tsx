@@ -577,6 +577,7 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
       endEllipsisContent,
       sizeSelectorContent,
       jumperContent,
+      children,
       ...attributes
     },
     ref,
@@ -870,6 +871,7 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
     return createElement(
       'war-pagination',
       { ...attributes, ref: element },
+      children,
       infoContent !== undefined
         ? createElement(
             'span',

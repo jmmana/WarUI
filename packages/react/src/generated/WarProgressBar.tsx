@@ -400,6 +400,7 @@ export const WarProgressBar = forwardRef<HTMLElement, WarProgressBarProps>(
       onLoop,
       labelContent,
       iconContent,
+      children,
       ...attributes
     },
     ref,
@@ -533,6 +534,7 @@ export const WarProgressBar = forwardRef<HTMLElement, WarProgressBarProps>(
     return createElement(
       'war-progress-bar',
       { ...attributes, ref: element },
+      children,
       labelContent !== undefined
         ? createElement(
             'span',

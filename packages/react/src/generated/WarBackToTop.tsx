@@ -653,6 +653,7 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       labelContent,
       tooltipContent,
       emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -918,6 +919,7 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
     return createElement(
       'war-back-to-top',
       { ...attributes, ref: element },
+      children,
       contentContent !== undefined
         ? createElement(
             'span',

@@ -469,6 +469,7 @@ export const WarScatterChart = forwardRef<HTMLElement, WarScatterChartProps>(
       onThemeChange,
       headerContent,
       footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -642,6 +643,7 @@ export const WarScatterChart = forwardRef<HTMLElement, WarScatterChartProps>(
     return createElement(
       'war-scatter-chart',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',

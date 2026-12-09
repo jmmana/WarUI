@@ -332,6 +332,7 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       headerContent,
       headerActionsContent,
       footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -498,6 +499,7 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
     return createElement(
       'war-drawer',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',

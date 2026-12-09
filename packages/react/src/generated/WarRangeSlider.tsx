@@ -332,7 +332,6 @@ export interface WarRangeSliderProps extends Omit<
   | 'onBounds'
   | 'onError'
   | 'tooltipContent'
-  | 'emptyContent'
 > {
   value?: readonly (number | string | Date | null)[] | null;
   defaultValue?: WarRangeSliderValue | null;
@@ -488,7 +487,6 @@ export interface WarRangeSliderProps extends Omit<
   onBounds?: (event: CustomEvent<unknown>) => void;
   onError?: (event: CustomEvent<unknown>) => void;
   tooltipContent?: ReactNode;
-  emptyContent?: ReactNode;
 }
 
 export const WarRangeSlider = forwardRef<HTMLElement, WarRangeSliderProps>(
@@ -648,7 +646,7 @@ export const WarRangeSlider = forwardRef<HTMLElement, WarRangeSliderProps>(
       onBounds,
       onError,
       tooltipContent,
-      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -865,18 +863,12 @@ export const WarRangeSlider = forwardRef<HTMLElement, WarRangeSliderProps>(
     return createElement(
       'war-range-slider',
       { ...attributes, ref: element },
+      children,
       tooltipContent !== undefined
         ? createElement(
             'span',
             { slot: 'tooltip', style: { display: 'contents' } },
             tooltipContent,
-          )
-        : null,
-      emptyContent !== undefined
-        ? createElement(
-            'span',
-            { slot: 'empty', style: { display: 'contents' } },
-            emptyContent,
           )
         : null,
     );

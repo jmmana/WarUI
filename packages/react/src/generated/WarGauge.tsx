@@ -669,6 +669,7 @@ export const WarGauge = forwardRef<HTMLElement, WarGaugeProps>(
       valueContent,
       defsContent,
       tooltipContent,
+      children,
       ...attributes
     },
     ref,
@@ -894,6 +895,7 @@ export const WarGauge = forwardRef<HTMLElement, WarGaugeProps>(
     return createElement(
       'war-gauge',
       { ...attributes, ref: element },
+      children,
       centerContent !== undefined
         ? createElement(
             'span',

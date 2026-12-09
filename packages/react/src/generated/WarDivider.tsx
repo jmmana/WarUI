@@ -447,6 +447,7 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
       tooltipContent,
       iconContent,
       actionContent,
+      children,
       ...attributes
     },
     ref,
@@ -630,6 +631,7 @@ export const WarDivider = forwardRef<HTMLElement, WarDividerProps>(
     return createElement(
       'war-divider',
       { ...attributes, ref: element },
+      children,
       tooltipContent !== undefined
         ? createElement(
             'span',

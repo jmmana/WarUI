@@ -8,7 +8,6 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
-  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -181,7 +180,6 @@ export interface WarMasonryProps extends Omit<
   | 'onAnimationStart'
   | 'onAnimationEnd'
   | 'onAnimationCancel'
-  | 'emptyContent'
 > {
   columns?: number;
   breakpoints?: Record<string, number> | null;
@@ -270,7 +268,6 @@ export interface WarMasonryProps extends Omit<
   onAnimationStart?: (event: CustomEvent<unknown>) => void;
   onAnimationEnd?: (event: CustomEvent<unknown>) => void;
   onAnimationCancel?: (event: CustomEvent<unknown>) => void;
-  emptyContent?: ReactNode;
 }
 
 export const WarMasonry = forwardRef<HTMLElement, WarMasonryProps>(
@@ -363,7 +360,6 @@ export const WarMasonry = forwardRef<HTMLElement, WarMasonryProps>(
       onAnimationStart,
       onAnimationEnd,
       onAnimationCancel,
-      emptyContent,
       ...attributes
     },
     ref,
@@ -509,16 +505,6 @@ export const WarMasonry = forwardRef<HTMLElement, WarMasonryProps>(
       };
     });
 
-    return createElement(
-      'war-masonry',
-      { ...attributes, ref: element },
-      emptyContent !== undefined
-        ? createElement(
-            'span',
-            { slot: 'empty', style: { display: 'contents' } },
-            emptyContent,
-          )
-        : null,
-    );
+    return createElement('war-masonry', { ...attributes, ref: element });
   },
 );

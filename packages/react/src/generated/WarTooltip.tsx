@@ -711,6 +711,7 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
       printContent,
       headerContent,
       emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -957,6 +958,7 @@ export const WarTooltip = forwardRef<HTMLElement, WarTooltipProps>(
     return createElement(
       'war-tooltip',
       { ...attributes, ref: element },
+      children,
       contentContent !== undefined
         ? createElement(
             'span',

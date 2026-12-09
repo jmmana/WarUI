@@ -608,6 +608,7 @@ export const WarHeatmap = forwardRef<HTMLElement, WarHeatmapProps>(
       onThemeChange,
       headerContent,
       footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -819,6 +820,7 @@ export const WarHeatmap = forwardRef<HTMLElement, WarHeatmapProps>(
     return createElement(
       'war-heatmap',
       { ...attributes, ref: element },
+      children,
       headerContent !== undefined
         ? createElement(
             'span',

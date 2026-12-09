@@ -17,7 +17,10 @@ export function renderReact(element: ElementModel): string {
     .map((name) => ({
       name,
       prop: `${name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())}Content`,
-    }));
+    }))
+    .filter(
+      ({ prop }) => !element.properties.some(({ name }) => name === prop),
+    );
   const slotProperties = slots.map(({ prop }) => `  ${prop}?: ReactNode;`);
   const keys = [
     ...element.properties.map(({ name }) => name),
@@ -69,7 +72,7 @@ export function renderReact(element: ElementModel): string {
   const sync = [assign, listeners].filter(Boolean).join('\n');
   const destructure =
     keys.length > 0
-      ? `{ ${keys.map((key) => (key === 'for' ? 'for: forTarget' : key)).join(', ')}, ...attributes }`
+      ? `{ ${[...keys.map((key) => (key === 'for' ? 'for: forTarget' : key)), ...(slots.length > 0 ? ['children'] : [])].join(', ')}, ...attributes }`
       : 'attributes';
   const avatarTypes = publicTypeImport(element);
   const reactNodeType = slots.length > 0 ? ', type ReactNode' : '';
@@ -112,7 +115,7 @@ export const ${element.name} = forwardRef<${element.nativeModule ? 'NativeElemen
 ${sync}
 ${cleanup ? `      return () => {\n${cleanup}\n      };\n` : ''}    });
 
-    return createElement(${JSON.stringify(element.tag)}, { ...attributes, ref: element }${slotChildren ? `,\n${slotChildren}` : ''});
+    return createElement(${JSON.stringify(element.tag)}, { ...attributes, ref: element }${slotChildren ? `,\n      children,\n${slotChildren}` : ''});
   },
 );
 `;

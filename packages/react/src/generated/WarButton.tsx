@@ -982,6 +982,7 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       onButtonDevWarning,
       startContent,
       endContent,
+      children,
       ...attributes
     },
     ref,
@@ -1274,6 +1275,7 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
     return createElement(
       'war-button',
       { ...attributes, ref: element },
+      children,
       startContent !== undefined
         ? createElement(
             'span',

@@ -966,6 +966,7 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
     skeletonContent,
     emptyContent,
     contextMenuContent,
+    children,
     ...attributes
   },
   ref,
@@ -1345,6 +1346,7 @@ export const WarCard = forwardRef<HTMLElement, WarCardProps>(function WarCard(
   return createElement(
     'war-card',
     { ...attributes, ref: element },
+    children,
     headerContent !== undefined
       ? createElement(
           'span',

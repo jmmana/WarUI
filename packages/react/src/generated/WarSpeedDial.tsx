@@ -671,6 +671,7 @@ export const WarSpeedDial = forwardRef<HTMLElement, WarSpeedDialProps>(
       labelContent,
       iconContent,
       activeIconContent,
+      children,
       ...attributes
     },
     ref,
@@ -971,6 +972,7 @@ export const WarSpeedDial = forwardRef<HTMLElement, WarSpeedDialProps>(
     return createElement(
       'war-speed-dial',
       { ...attributes, ref: element },
+      children,
       triggerContent !== undefined
         ? createElement(
             'span',

@@ -191,6 +191,7 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       labelCount,
       onLoadingChange,
       placeholderContent,
+      children,
       ...attributes
     },
     ref,
@@ -256,6 +257,7 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
     return createElement(
       'war-skeleton',
       { ...attributes, ref: element },
+      children,
       placeholderContent !== undefined
         ? createElement(
             'span',

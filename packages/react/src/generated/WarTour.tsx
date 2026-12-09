@@ -262,7 +262,6 @@ export interface WarTourProps extends Omit<
   | 'bodyContent'
   | 'headerContent'
   | 'footerContent'
-  | 'emptyContent'
   | 'tooltipContent'
 > {
   steps?: readonly WarTourStep[];
@@ -391,7 +390,6 @@ export interface WarTourProps extends Omit<
   bodyContent?: ReactNode;
   headerContent?: ReactNode;
   footerContent?: ReactNode;
-  emptyContent?: ReactNode;
   tooltipContent?: ReactNode;
 }
 
@@ -523,8 +521,8 @@ export const WarTour = forwardRef<HTMLElement, WarTourProps>(function WarTour(
     bodyContent,
     headerContent,
     footerContent,
-    emptyContent,
     tooltipContent,
+    children,
     ...attributes
   },
   ref,
@@ -732,6 +730,7 @@ export const WarTour = forwardRef<HTMLElement, WarTourProps>(function WarTour(
   return createElement(
     'war-tour',
     { ...attributes, ref: element },
+    children,
     bodyContent !== undefined
       ? createElement(
           'span',
@@ -751,13 +750,6 @@ export const WarTour = forwardRef<HTMLElement, WarTourProps>(function WarTour(
           'span',
           { slot: 'footer', style: { display: 'contents' } },
           footerContent,
-        )
-      : null,
-    emptyContent !== undefined
-      ? createElement(
-          'span',
-          { slot: 'empty', style: { display: 'contents' } },
-          emptyContent,
         )
       : null,
     tooltipContent !== undefined

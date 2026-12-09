@@ -1415,6 +1415,7 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
       emptyContent,
       beforeContent,
       afterContent,
+      children,
       ...attributes
     },
     ref,
@@ -2035,6 +2036,7 @@ export const WarSlider = forwardRef<HTMLElement, WarSliderProps>(
     return createElement(
       'war-slider',
       { ...attributes, ref: element },
+      children,
       thumbContent !== undefined
         ? createElement(
             'span',
