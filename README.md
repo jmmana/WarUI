@@ -178,7 +178,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarTextArea | Form Inputs | [#68](https://github.com/jmmana/warui/issues/68) | 132 | 132 | ██████████ 100.0% |
 | WarPasswordInput | Form Inputs | [#2645](https://github.com/jmmana/warui/issues/2645) | 108 | 108 | ██████████ 100.0% |
 | WarNumericTextBox | Form Inputs | [#62](https://github.com/jmmana/warui/issues/62) | 132 | 132 | ██████████ 100.0% |
-| WarMaskedInput | Form Inputs | [#2092](https://github.com/jmmana/warui/issues/2092) | 132 | 130 | ██████████ 98.5% |
+| WarMaskedInput | Form Inputs | [#2092](https://github.com/jmmana/warui/issues/2092) | 132 | 123 | █████████░ 93.2% |
 | WarCurrencyInput | Form Inputs | [#1924](https://github.com/jmmana/warui/issues/1924) | 132 | 125 | █████████░ 94.7% |
 | WarSearchBox | Form Inputs | [#2299](https://github.com/jmmana/warui/issues/2299) | 132 | 131 | ██████████ 99.2% |
 | WarPinInput | Form Inputs | [#2656](https://github.com/jmmana/warui/issues/2656) | 108 | 108 | ██████████ 100.0% |
@@ -202,7 +202,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarCascadingSelect | Selection & Pickers | [#1910](https://github.com/jmmana/warui/issues/1910) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarTransferList | Selection & Pickers | [#1136](https://github.com/jmmana/warui/issues/1136) | 267 | 0 | ░░░░░░░░░░ 0.0% |
 | WarListBox | Selection & Pickers | [#2080](https://github.com/jmmana/warui/issues/2080) | 132 | 131 | ██████████ 99.2% |
-| WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 428 | ██████░░░░ 56.6% |
+| WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 433 | ██████░░░░ 57.3% |
 | WarDateRangePicker | Date & Time | [#272](https://github.com/jmmana/warui/issues/272) | 700 | 107 | ██░░░░░░░░ 15.3% |
 | WarTimePicker | Date & Time | [#1131](https://github.com/jmmana/warui/issues/1131) | 292 | 80 | ███░░░░░░░ 27.4% |
 | WarDateTimePicker | Date & Time | [#276](https://github.com/jmmana/warui/issues/276) | 777 | 200 | ███░░░░░░░ 25.7% |
@@ -242,7 +242,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarPopover | Overlays & Dialogs | [#2197](https://github.com/jmmana/warui/issues/2197) | 132 | 118 | █████████░ 89.4% |
 | WarTooltip | Overlays & Dialogs | [#91](https://github.com/jmmana/warui/issues/91) | 132 | 132 | ██████████ 100.0% |
 | WarDropdown | Overlays & Dialogs | [#1936](https://github.com/jmmana/warui/issues/1936) | 132 | 118 | █████████░ 89.4% |
-| WarLightbox | Overlays & Dialogs | [#2068](https://github.com/jmmana/warui/issues/2068) | 132 | 132 | ██████████ 100.0% |
+| WarLightbox | Overlays & Dialogs | [#2068](https://github.com/jmmana/warui/issues/2068) | 132 | 130 | ██████████ 98.5% |
 | WarBottomSheet | Overlays & Dialogs | [#1832](https://github.com/jmmana/warui/issues/1832) | 132 | 132 | ██████████ 100.0% |
 | WarBackdrop | Overlays & Dialogs | [#2479](https://github.com/jmmana/warui/issues/2479) | 108 | 108 | ██████████ 100.0% |
 | WarAlert | Feedback & Indicators | [#1688](https://github.com/jmmana/warui/issues/1688) | 132 | 132 | ██████████ 100.0% |
@@ -275,7 +275,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarScheduler | Enterprise Productivity | [#86](https://github.com/jmmana/warui/issues/86) | 787 | 0 | ░░░░░░░░░░ 0.0% |
 | WarGanttChart | Enterprise Productivity | [#79](https://github.com/jmmana/warui/issues/79) | 791 | 0 | ░░░░░░░░░░ 0.0% |
 | WarKanbanBoard | Enterprise Productivity | [#83](https://github.com/jmmana/warui/issues/83) | 783 | 9 | ░░░░░░░░░░ 1.1% |
-| WarTimeline | Enterprise Productivity | [#78](https://github.com/jmmana/warui/issues/78) | 132 | 132 | ██████████ 100.0% |
+| WarTimeline | Enterprise Productivity | [#78](https://github.com/jmmana/warui/issues/78) | 132 | 130 | ██████████ 98.5% |
 | WarDiagram | Enterprise Productivity | [#84](https://github.com/jmmana/warui/issues/84) | 795 | 27 | ░░░░░░░░░░ 3.4% |
 | WarWorkflowDesigner | Enterprise Productivity | [#80](https://github.com/jmmana/warui/issues/80) | 735 | 0 | ░░░░░░░░░░ 0.0% |
 | WarMindMap | Enterprise Productivity | [#763](https://github.com/jmmana/warui/issues/763) | 761 | 0 | ░░░░░░░░░░ 0.0% |

@@ -16,10 +16,19 @@ export function renderAngular(element: ElementModel): string {
   const list = element.properties.some(
     ({ name, type }) => name === 'value' && type === 'string[]',
   );
-  const formType = numeric ? numeric.type : list ? 'string[]' : 'string';
+  const objectList = element.properties.some(
+    ({ name, type }) => name === 'value' && type === 'readonly unknown[]',
+  );
+  const formType = numeric
+    ? numeric.type
+    : objectList
+      ? 'readonly unknown[]'
+      : list
+        ? 'string[]'
+        : 'string';
   const modelType = model?.event === 'war-open-change' ? 'boolean' : formType;
   const writeType = numeric ? numeric.type : `${formType} | null`;
-  const writeFallback = numeric ? '' : list ? ' ?? []' : " ?? ''";
+  const writeFallback = numeric ? '' : list || objectList ? ' ?? []' : " ?? ''";
   const inputs = element.properties
     .map(({ name, type }) => `  readonly ${name} = input<${type}>();`)
     .join('\n');
