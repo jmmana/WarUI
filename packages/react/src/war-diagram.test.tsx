@@ -131,6 +131,13 @@ describe('React WarDiagram', () => {
     expect(document.activeElement).toBe(outside);
   });
 
+  it('a string layout is passed as the attribute, an options object as the property', () => {
+    const { host, render } = mount({ nodes, layout: 'grid' });
+    expect(el(host).getAttribute('layout')).toBe('grid');
+    render({ nodes, layout: { type: 'tree', autoRun: false } });
+    expect((el(host) as unknown as { layout: unknown }).layout).toEqual({ type: 'tree', autoRun: false });
+  });
+
   it('unmounting while a layout is pending does not throw', () => {
     const { render } = mount({ nodes, edges });
     render({ nodes, edges, layout: 'hierarchical' });

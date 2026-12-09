@@ -9,6 +9,8 @@ import {
 import type { WarDiagram as WarDiagramElement } from '@warlockcode/warui';
 import type {
   DiagramConnector,
+  DiagramLayoutOptions,
+  DiagramLayoutType,
   DiagramModel,
   DiagramNodeInput,
 } from '@warlockcode/warui-core';
@@ -51,8 +53,8 @@ export type WarDiagramProps = Omit<
     nodes?: readonly DiagramNodeInput[];
     edges?: readonly DiagramConnector[];
     model?: DiagramModel;
-    /** `manual` keeps positions; `hierarchical` lays the diagram out. */
-    layout?: 'manual' | 'hierarchical';
+    /** A preset name (attribute) or an options object (property). */
+    layout?: DiagramLayoutType | 'manual' | DiagramLayoutOptions;
     readOnly?: boolean;
     /** Any other element property, for example `theme`, `a11yEnabled` or `virtualizationEnabled`. */
     [property: string]: unknown;
@@ -72,12 +74,8 @@ const ATTRIBUTE_PROPS = new Set([
   'tabIndex',
   'children',
 ]);
-// A string `layout` is the element's `layout` attribute; an object is a property.
-const isAttributeProp = (key: string, value?: unknown) =>
-  ATTRIBUTE_PROPS.has(key) ||
-  key.startsWith('aria-') ||
-  key.startsWith('data-') ||
-  (key === 'layout' && typeof value === 'string');
+const isAttributeProp = (key: string) =>
+  ATTRIBUTE_PROPS.has(key) || key.startsWith('aria-') || key.startsWith('data-');
 const isHandler = (key: string, value: unknown) =>
   /^on[A-Z]/.test(key) && typeof value === 'function';
 const eventName = (handler: string) =>
@@ -111,11 +109,17 @@ export const WarDiagram = forwardRef<WarDiagramHandle, WarDiagramProps>(
       const target = element.current as unknown as Record<string, unknown> | null;
       if (!target) return;
       for (const [key, value] of Object.entries(props)) {
-        if (isAttributeProp(key, value) || isHandler(key, value)) continue;
+        if (isAttributeProp(key) || isHandler(key, value)) continue;
         if (applied.current.has(key) && Object.is(applied.current.get(key), value))
           continue;
         applied.current.set(key, value);
-        if (value !== undefined) target[key] = value;
+        // A string `layout` is the element's attribute; an options object is a property.
+        if (key === 'layout' && typeof value === 'string')
+          element.current?.setAttribute('layout', value);
+        else if (key === 'layout' && element.current?.hasAttribute('layout')) {
+          element.current.removeAttribute('layout');
+          target[key] = value;
+        } else if (value !== undefined) target[key] = value;
       }
     });
 
@@ -143,7 +147,7 @@ export const WarDiagram = forwardRef<WarDiagramHandle, WarDiagramProps>(
 
     const attributes: Record<string, unknown> = { ref: element };
     for (const [key, value] of Object.entries(props))
-      if (isAttributeProp(key, value)) attributes[key === 'className' ? 'class' : key] = value;
+      if (isAttributeProp(key)) attributes[key === 'className' ? 'class' : key] = value;
     return createElement('war-diagram', attributes);
   },
 );

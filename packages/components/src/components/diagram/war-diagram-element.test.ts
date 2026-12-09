@@ -24,8 +24,8 @@ test('DIAG-A27-F03 properties assigned before the element is defined are applied
   expect(upgraded.model.connectors).toHaveLength(1);
 });
 
-test('DIAG-A27-F03 readonly follows HTML presence semantics', () => {
-  const el = document.createElement('war-diagram') as WarDiagram & { readOnly?: boolean };
+test('DIAG-A27-F03 readonly follows HTML presence semantics', async () => {
+  const el = document.createElement('war-diagram') as WarDiagram;
   document.body.append(el);
   el.setAttribute('readonly', '');
   expect(el.readOnly).toBe(true);
@@ -33,9 +33,11 @@ test('DIAG-A27-F03 readonly follows HTML presence semantics', () => {
   expect(el.readOnly).toBe(false);
   el.setAttribute('readonly', 'false'); // presence, not value
   expect(el.readOnly).toBe(true);
+  await el.updateComplete;
+  expect(el.isLocked()).toBe(true); // the real read-only switch is on
 });
 
-test('DIAG-A27-F03 layout attribute: hierarchical lays out, invalid value is ignored with a warning', async () => {
+test('DIAG-A27-F03 layout accepts a preset string (attribute or property) and an options object', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const el = document.createElement('war-diagram') as WarDiagram;
   el.nodes = nodes.map((n) => ({ ...n, x: 0, y: 0 }));
@@ -43,11 +45,24 @@ test('DIAG-A27-F03 layout attribute: hierarchical lays out, invalid value is ign
   document.body.append(el);
   await el.updateComplete;
   el.setAttribute('layout', 'spiral');
-  expect(el.layoutMode).toBe('manual');
+  expect(el.layout).toEqual({});
   expect(warn).toHaveBeenCalled();
+  // string form through the attribute: lays out once drawn
   el.setAttribute('layout', 'hierarchical');
+  expect(el.layout.type).toBe('hierarchical');
   await el.updateComplete; await new Promise((r) => setTimeout(r, 0));
-  expect(el.layoutMode).toBe('hierarchical');
+  expect(el.model.getNode('b')!.y).not.toBe(el.model.getNode('a')!.y);
+  // every preset name is accepted through the property
+  for (const preset of ['tree', 'radial', 'force', 'circular', 'grid'] as const) {
+    (el as unknown as { layout: string }).layout = preset;
+    expect(el.layout.type).toBe(preset);
+  }
+  // object form through the property
+  el.layout = { type: 'grid', autoRun: false };
+  expect(el.layout).toEqual({ type: 'grid', autoRun: false });
+  expect(el.getLayout()).toEqual({ type: 'grid', autoRun: false });
+  (el as unknown as { layout: string }).layout = 'manual';
+  expect(el.layout).toEqual({});
   warn.mockRestore();
 });
 
