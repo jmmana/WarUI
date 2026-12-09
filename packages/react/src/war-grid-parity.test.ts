@@ -13,7 +13,9 @@ const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
 const prototype = getWarGridClass().prototype as object;
 const properties = Object.entries(Object.getOwnPropertyDescriptors(prototype))
-  .filter(([, descriptor]) => descriptor.set)
+  .filter(
+    ([, descriptor]) => 'set' in descriptor && descriptor.set !== undefined,
+  )
   .map(([name]) => name);
 
 const gridDirectory = join(root, 'packages/core/src/grid');
