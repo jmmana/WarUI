@@ -14,7 +14,12 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'assistant.audit', description: 'record, export, validateExport and clear; never sent anywhere.' },
+    {
+      kind: 'Function',
+      name: 'assistant.audit',
+      description:
+        'record, export, validateExport and clear; never sent anywhere.',
+    },
   ],
   sources: {
     html: source,
@@ -30,10 +35,29 @@ export default {
     const out = demo.code('Audit export');
     const valid = demo.output('Export validates', '', 'Audit');
     const count = demo.output('Audit entries', '0', 'Audit');
-    demo.toggle('Enable audit log', false, (on) => { assistant.audit.setEnabled(on); });
-    demo.toggle('Redact prompts', false, (on) => { assistant.audit.setRedactPrompts(on); });
-    demo.button('Run: translate, preview, apply', async () => { const t = assistant.translate('sort by age secret-token'); if (t.ok) { assistant.preview(t.ast); await assistant.applyPreview(); } count.value = String(assistant.audit.list().length); });
-    demo.button('Export audit log', () => { const text = assistant.audit.export(); out.textContent = text; valid.value = assistant.audit.validateExport(text).length === 0 ? 'yes' : 'no'; });
-    demo.button('Clear audit log', () => { assistant.audit.clear(); count.value = '0'; });
+    demo.toggle('Enable audit log', false, (on) => {
+      assistant.audit.setEnabled(on);
+    });
+    demo.toggle('Redact prompts', false, (on) => {
+      assistant.audit.setRedactPrompts(on);
+    });
+    demo.button('Run: translate, preview, apply', async () => {
+      const t = assistant.translate('sort by age secret-token');
+      if (t.ok) {
+        assistant.preview(t.ast);
+        await assistant.applyPreview();
+      }
+      count.value = String(assistant.audit.list().length);
+    });
+    demo.button('Export audit log', () => {
+      const text = assistant.audit.export();
+      out.textContent = text;
+      valid.value =
+        assistant.audit.validateExport(text).length === 0 ? 'yes' : 'no';
+    });
+    demo.button('Clear audit log', () => {
+      assistant.audit.clear();
+      count.value = '0';
+    });
   },
 } satisfies Example;

@@ -14,7 +14,11 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'assistant.translate', description: 'Prompt to QueryAst, or a clarification request.' },
+    {
+      kind: 'Function',
+      name: 'assistant.translate',
+      description: 'Prompt to QueryAst, or a clarification request.',
+    },
   ],
   sources: {
     html: source,
@@ -30,9 +34,23 @@ export default {
     const ast = demo.code('QueryAst');
     const status = demo.output('Translation status', '', 'Natural language');
     let prompt = 'age over 30 and sort by name';
-    demo.input('Prompt', { type: 'text' }, (t) => { prompt = t; });
-    demo.button('Translate', () => { const r = assistant.translate(prompt); status.value = r.ok ? 'ok' : r.code; ast.textContent = r.ok ? pretty(r.ast) : r.message; });
-    demo.button('Try an excluded column', () => { const r = assistant.translate('sort by balance'); status.value = r.ok ? 'ok' : r.code; ast.textContent = r.ok ? pretty(r.ast) : r.message; });
-    demo.button('Registered in the last 7 days', () => { const r = assistant.translate('registered in the last 7 days'); status.value = r.ok ? 'ok' : r.code; ast.textContent = r.ok ? pretty(r.ast) : r.message; });
+    demo.input('Prompt', { type: 'text' }, (t) => {
+      prompt = t;
+    });
+    demo.button('Translate', () => {
+      const r = assistant.translate(prompt);
+      status.value = r.ok ? 'ok' : r.code;
+      ast.textContent = r.ok ? pretty(r.ast) : r.message;
+    });
+    demo.button('Try an excluded column', () => {
+      const r = assistant.translate('sort by balance');
+      status.value = r.ok ? 'ok' : r.code;
+      ast.textContent = r.ok ? pretty(r.ast) : r.message;
+    });
+    demo.button('Registered in the last 7 days', () => {
+      const r = assistant.translate('registered in the last 7 days');
+      status.value = r.ok ? 'ok' : r.code;
+      ast.textContent = r.ok ? pretty(r.ast) : r.message;
+    });
   },
 } satisfies Example;

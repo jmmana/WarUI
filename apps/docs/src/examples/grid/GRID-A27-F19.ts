@@ -15,7 +15,12 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'createMcpAdapter', description: 'Catalogue-driven MCP tools and boundary-aware resources over an explicit transport.' },
+    {
+      kind: 'Function',
+      name: 'createMcpAdapter',
+      description:
+        'Catalogue-driven MCP tools and boundary-aware resources over an explicit transport.',
+    },
   ],
   sources: {
     html: source,
@@ -31,13 +36,36 @@ export default {
     const tools = demo.output('MCP tools', '', 'MCP');
     const call = demo.output('MCP call result', '', 'MCP');
     const res = demo.output('MCP resource', '', 'MCP');
-    const mcp = createMcpAdapter(kit, { exposeResources: true, requireClientConsent: false });
-    const show = () => { tools.value = mcp.listTools().map((t) => t.name).join(','); };
+    const mcp = createMcpAdapter(kit, {
+      exposeResources: true,
+      requireClientConsent: false,
+    });
+    const show = () => {
+      tools.value = mcp
+        .listTools()
+        .map((t) => t.name)
+        .join(',');
+    };
     kit.on('catalogChange', show);
-    demo.toggle('Grant data:write', false, (on) => { if (on) kit.ai.grant('data:write'); else kit.ai.revoke('data:write'); });
-    demo.button('Call sort tool', async () => { const r = await mcp.callTool('sort', { columns: [{ columnId: 'age', direction: 'desc' }] }); call.value = r.ok ? 'ran' : r.code; });
-    demo.button('Call updateCells tool', async () => { const r = await mcp.callTool('updateCells', { edits: [{ rowId: '1', columnId: 'name', value: 'x' }] }); call.value = r.ok ? 'ran' : r.code; });
-    demo.button('Read columns resource', () => { res.value = JSON.stringify(mcp.readResource('grid://columns')); });
+    demo.toggle('Grant data:write', false, (on) => {
+      if (on) kit.ai.grant('data:write');
+      else kit.ai.revoke('data:write');
+    });
+    demo.button('Call sort tool', async () => {
+      const r = await mcp.callTool('sort', {
+        columns: [{ columnId: 'age', direction: 'desc' }],
+      });
+      call.value = r.ok ? 'ran' : r.code;
+    });
+    demo.button('Call updateCells tool', async () => {
+      const r = await mcp.callTool('updateCells', {
+        edits: [{ rowId: '1', columnId: 'name', value: 'x' }],
+      });
+      call.value = r.ok ? 'ran' : r.code;
+    });
+    demo.button('Read columns resource', () => {
+      res.value = JSON.stringify(mcp.readResource('grid://columns'));
+    });
     show();
   },
 } satisfies Example;

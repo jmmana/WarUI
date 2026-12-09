@@ -15,7 +15,11 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'createNetworkGuard', description: 'Allow-list fetch with a local URL, size and time log.' },
+    {
+      kind: 'Function',
+      name: 'createNetworkGuard',
+      description: 'Allow-list fetch with a local URL, size and time log.',
+    },
   ],
   sources: {
     html: source,
@@ -31,10 +35,31 @@ export default {
     const sent = demo.output('Requests actually sent', '0', 'Network policy');
     const log = demo.log('Network log');
     let count = 0;
-    const net = createNetworkGuard({ allowedOrigins: ['https://llm.example.test'], fetcher: (() => { count += 1; return Promise.resolve(new Response('{}')); }) as unknown as typeof fetch, onOutboundRequest: (e) => log.add(`${e.allowed ? 'sent' : 'blocked'} ${e.url} ${e.bytes}B`) });
-    const go = async (url: string) => { try { await net.fetch(url, { method: 'POST', body: '{"prompt":"x"}' }); } catch { /* refused, already logged */ } sent.value = String(count); };
-    demo.button('Call the allowed endpoint', () => go('https://llm.example.test/v1'));
-    demo.button('Call a WarGrid domain', () => go('https://telemetry.warlockcode.com/collect'));
-    demo.button('Call an unlisted host', () => go('https://other.example.test/x'));
+    const net = createNetworkGuard({
+      allowedOrigins: ['https://llm.example.test'],
+      fetcher: (() => {
+        count += 1;
+        return Promise.resolve(new Response('{}'));
+      }) as unknown as typeof fetch,
+      onOutboundRequest: (e) =>
+        log.add(`${e.allowed ? 'sent' : 'blocked'} ${e.url} ${e.bytes}B`),
+    });
+    const go = async (url: string) => {
+      try {
+        await net.fetch(url, { method: 'POST', body: '{"prompt":"x"}' });
+      } catch {
+        /* refused, already logged */
+      }
+      sent.value = String(count);
+    };
+    demo.button('Call the allowed endpoint', () =>
+      go('https://llm.example.test/v1'),
+    );
+    demo.button('Call a WarGrid domain', () =>
+      go('https://telemetry.warlockcode.com/collect'),
+    );
+    demo.button('Call an unlisted host', () =>
+      go('https://other.example.test/x'),
+    );
   },
 } satisfies Example;

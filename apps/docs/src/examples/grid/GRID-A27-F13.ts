@@ -14,7 +14,11 @@ export default {
   status: 'experimental',
   controls: [],
   api: [
-    { kind: 'Function', name: 'createLocalRuleProvider', description: 'Rule provider with synonyms, locale and custom grammar.' },
+    {
+      kind: 'Function',
+      name: 'createLocalRuleProvider',
+      description: 'Rule provider with synonyms, locale and custom grammar.',
+    },
   ],
   sources: {
     html: source,
@@ -28,17 +32,31 @@ export default {
     const demo = mountGridDemo(target, { grid });
     void [pretty, provider, assistant, getFilters, kit];
     const out = demo.code('Commands');
-    const requests = demo.output('Resource requests during translation', '', 'Local provider');
+    const requests = demo.output(
+      'Resource requests during translation',
+      '',
+      'Local provider',
+    );
     let prompt = 'sort by age descending';
-    demo.input('Prompt', { type: 'text' }, (t) => { prompt = t; });
+    demo.input('Prompt', { type: 'text' }, (t) => {
+      prompt = t;
+    });
     const run = async () => {
       const before = performance.getEntriesByType('resource').length;
       const r = await kit.ai.translate(prompt);
       out.textContent = r.ok ? pretty(r.commands) : String(r.code);
-      requests.value = String(performance.getEntriesByType('resource').length - before);
+      requests.value = String(
+        performance.getEntriesByType('resource').length - before,
+      );
     };
     demo.button('Translate with local rules', run);
-    demo.button('Add synonym "years" for age', () => { provider.addSynonym('age', 'years'); });
-    demo.button('Run it on the grid', async () => { const r = await kit.ai.translate(prompt); for (const c of r.commands) await kit.commands.execute(c, { origin: 'ai' }); });
+    demo.button('Add synonym "years" for age', () => {
+      provider.addSynonym('age', 'years');
+    });
+    demo.button('Run it on the grid', async () => {
+      const r = await kit.ai.translate(prompt);
+      for (const c of r.commands)
+        await kit.commands.execute(c, { origin: 'ai' });
+    });
   },
 } satisfies Example;

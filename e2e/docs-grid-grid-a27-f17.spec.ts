@@ -7,10 +7,16 @@ test('Verifiable no-telemetry guarantee', async ({ page }) => {
   await expect(page.getByRole('grid')).toHaveAttribute('aria-rowcount', /\d+/);
   await page.getByRole('button', { name: 'Call a WarGrid domain' }).click();
   await page.getByRole('button', { name: 'Call an unlisted host' }).click();
-  await expect(page.getByRole('status', { name: 'Requests actually sent' })).toHaveText('0');
+  await expect(
+    page.getByRole('status', { name: 'Requests actually sent' }),
+  ).toHaveText('0');
   await page.getByRole('button', { name: 'Call the allowed endpoint' }).click();
-  await expect(page.getByRole('status', { name: 'Requests actually sent' })).toHaveText('1');
+  await expect(
+    page.getByRole('status', { name: 'Requests actually sent' }),
+  ).toHaveText('1');
   const log = page.getByRole('log', { name: 'Network log' });
-  await expect(log).toContainText('blocked https://telemetry.warlockcode.com/collect');
+  await expect(log).toContainText(
+    'blocked https://telemetry.warlockcode.com/collect',
+  );
   await expect(log).toContainText('sent https://llm.example.test/v1 14B');
 });
