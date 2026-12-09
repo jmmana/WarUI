@@ -21,11 +21,13 @@ import type {
   WarOrgChartChildLayout,
   WarOrgChartConnectorStyle,
   WarOrgChartFilterMode,
+  WarOrgChartKeymap,
   WarOrgChartLink,
   WarOrgChartOrientation,
   WarOrgChartParentAlign,
   WarOrgChartRule,
   WarOrgChartShape,
+  WarOrgChartSummaryItem,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
@@ -80,6 +82,16 @@ type NativeElement = HTMLElement & {
   filters?: Record<string, unknown> | undefined;
   filterMode?: WarOrgChartFilterMode;
   searchFields?: string[];
+  treeKeys?: boolean;
+  keymap?: Partial<WarOrgChartKeymap> | undefined;
+  assistantField?: string;
+  groupField?: string;
+  summary?: boolean;
+  summaryItems?: WarOrgChartSummaryItem[] | undefined;
+  successors?: Record<string, string[]> | undefined;
+  detailPanel?: boolean;
+  detailTemplate?: ((record: unknown) => string[]) | undefined;
+  inlineEdit?: boolean;
   labelField?: string;
   legend?: WarChartLegendPosition;
   height?: number;
@@ -150,6 +162,7 @@ type NativeElement = HTMLElement & {
       (war-data-error)="handleonDataError($event)"
       (war-load)="handleonLoad($event)"
       (war-frame-change)="handleonFrameChange($event)"
+      (war-tour-step)="handleonTourStep($event)"
       (war-theme-change)="handleonThemeChange($event)"
     >
       <ng-content select="[slot='header']"></ng-content>
@@ -215,6 +228,18 @@ export class WarOrgChart {
   readonly filters = input<Record<string, unknown> | undefined>();
   readonly filterMode = input<WarOrgChartFilterMode>();
   readonly searchFields = input<string[]>();
+  readonly treeKeys = input<boolean>();
+  readonly keymap = input<Partial<WarOrgChartKeymap> | undefined>();
+  readonly assistantField = input<string>();
+  readonly groupField = input<string>();
+  readonly summary = input<boolean>();
+  readonly summaryItems = input<WarOrgChartSummaryItem[] | undefined>();
+  readonly successors = input<Record<string, string[]> | undefined>();
+  readonly detailPanel = input<boolean>();
+  readonly detailTemplate = input<
+    ((record: unknown) => string[]) | undefined
+  >();
+  readonly inlineEdit = input<boolean>();
   readonly labelField = input<string>();
   readonly legend = input<WarChartLegendPosition>();
   readonly height = input<number>();
@@ -281,6 +306,7 @@ export class WarOrgChart {
   readonly dataError = output<CustomEvent>();
   readonly load = output<CustomEvent>();
   readonly frameChange = output<CustomEvent>();
+  readonly tourStep = output<CustomEvent>();
   readonly themeChange = output<CustomEvent>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -392,6 +418,26 @@ export class WarOrgChart {
       if (filterMode !== undefined) control.filterMode = filterMode;
       const searchFields = this.searchFields();
       if (searchFields !== undefined) control.searchFields = searchFields;
+      const treeKeys = this.treeKeys();
+      if (treeKeys !== undefined) control.treeKeys = treeKeys;
+      const keymap = this.keymap();
+      if (keymap !== undefined) control.keymap = keymap;
+      const assistantField = this.assistantField();
+      if (assistantField !== undefined) control.assistantField = assistantField;
+      const groupField = this.groupField();
+      if (groupField !== undefined) control.groupField = groupField;
+      const summary = this.summary();
+      if (summary !== undefined) control.summary = summary;
+      const summaryItems = this.summaryItems();
+      if (summaryItems !== undefined) control.summaryItems = summaryItems;
+      const successors = this.successors();
+      if (successors !== undefined) control.successors = successors;
+      const detailPanel = this.detailPanel();
+      if (detailPanel !== undefined) control.detailPanel = detailPanel;
+      const detailTemplate = this.detailTemplate();
+      if (detailTemplate !== undefined) control.detailTemplate = detailTemplate;
+      const inlineEdit = this.inlineEdit();
+      if (inlineEdit !== undefined) control.inlineEdit = inlineEdit;
       const labelField = this.labelField();
       if (labelField !== undefined) control.labelField = labelField;
       const legend = this.legend();
@@ -557,6 +603,12 @@ export class WarOrgChart {
     const customEvent = event as CustomEvent;
 
     this.frameChange.emit(customEvent);
+  }
+
+  protected handleonTourStep(event: Event): void {
+    const customEvent = event as CustomEvent;
+
+    this.tourStep.emit(customEvent);
   }
 
   protected handleonThemeChange(event: Event): void {
