@@ -197,8 +197,8 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarSwitch | Selection & Pickers | [#65](https://github.com/jmmana/warui/issues/65) | 132 | 132 | ██████████ 100.0% |
 | WarSelect | Selection & Pickers | [#313](https://github.com/jmmana/warui/issues/313) | 770 | 489 | ██████░░░░ 63.5% |
 | WarComboBox | Selection & Pickers | [#12](https://github.com/jmmana/warui/issues/12) | 290 | 232 | ████████░░ 80.0% |
-| WarMultiSelect | Selection & Pickers | [#59](https://github.com/jmmana/warui/issues/59) | 672 | 70 | █░░░░░░░░░ 10.4% |
-| WarAutoComplete | Selection & Pickers | [#60](https://github.com/jmmana/warui/issues/60) | 671 | 55 | █░░░░░░░░░ 8.2% |
+| WarMultiSelect | Selection & Pickers | [#59](https://github.com/jmmana/warui/issues/59) | 672 | 126 | ██░░░░░░░░ 18.8% |
+| WarAutoComplete | Selection & Pickers | [#60](https://github.com/jmmana/warui/issues/60) | 671 | 114 | ██░░░░░░░░ 17.0% |
 | WarCascadingSelect | Selection & Pickers | [#1910](https://github.com/jmmana/warui/issues/1910) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarTransferList | Selection & Pickers | [#1136](https://github.com/jmmana/warui/issues/1136) | 267 | 0 | ░░░░░░░░░░ 0.0% |
 | WarListBox | Selection & Pickers | [#2080](https://github.com/jmmana/warui/issues/2080) | 132 | 131 | ██████████ 99.2% |
