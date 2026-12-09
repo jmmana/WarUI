@@ -9,7 +9,12 @@ import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
-import { processData, rowTotal } from './bar-chart-data.js';
+import {
+  processData,
+  rowTotal,
+  type DataDiagnostic,
+  type WarBarChartCoerce,
+} from './bar-chart-data.js';
 import {
   layoutLabels,
   paintContrast,
@@ -345,6 +350,7 @@ export class WarBarChart extends WarElement {
     aggregate: {},
     nullPolicy: { attribute: 'null-policy' },
     invalidValueMode: { attribute: 'invalid-value-mode' },
+    coerce: {},
     sort: { attribute: false },
     topN: { attribute: false },
     normalizeTo: { attribute: 'normalize' },
@@ -954,7 +960,9 @@ export class WarBarChart extends WarElement {
   /** What a missing value does. */
   declare nullPolicy: 'gap' | 'zero' | 'drop';
   /** What a value that is not a number does. */
-  declare invalidValueMode: 'gap' | 'zero' | 'throw';
+  declare invalidValueMode: 'gap' | 'zero' | 'drop' | 'throw';
+  /** How raw values become numbers: `strict` rejects strings, `number` also parses '1,200'. */
+  declare coerce: WarBarChartCoerce | undefined;
   /** Sorts the categories. */
   declare sort: WarBarChartSort | undefined;
   /** Keeps the largest categories and groups the rest. */
@@ -1126,6 +1134,7 @@ export class WarBarChart extends WarElement {
   private rows: WarBarChartRow[] = [];
   private items: WarBarChart['series'] = [];
   private warnings: unknown[] = [];
+  private diagnostics: DataDiagnostic[] = [];
   private warned = '';
   private observer: ResizeObserver | undefined;
 
@@ -1292,6 +1301,11 @@ export class WarBarChart extends WarElement {
   }
 
   /** Everything the user changed, as plain JSON. */
+  /** Every rejected raw value of the last data pass: row, field, raw value, reason and action. */
+  getDiagnostics(): DataDiagnostic[] {
+    return this.diagnostics.map((d) => ({ ...d }));
+  }
+
   getState(): WarBarChartState {
     return {
       viewport: this.zoomer.enabled ? this.zoomer.view : undefined,
@@ -2637,6 +2651,7 @@ export class WarBarChart extends WarElement {
       aggregate: this.aggregate,
       nullPolicy: this.nullPolicy,
       invalidValueMode: this.invalidValueMode,
+      coerce: this.coerce,
       sort: this.sort,
       topN: this.fitTopN() ?? this.topN,
       normalize: this.shareMode,
@@ -2655,7 +2670,7 @@ export class WarBarChart extends WarElement {
     this.editor.seed();
     if (changed.has('data') || changed.has('series')) this.hovered = undefined;
     if (changed.has('data') && this.driller.depth) this.driller.refresh();
-    const { rows, series, warnings } = this.process();
+    const { rows, series, warnings, diagnostics } = this.process();
     if (this.localeSort) {
       const collator = new Intl.Collator(this.tongue || undefined, {
         numeric: true,
@@ -2680,6 +2695,7 @@ export class WarBarChart extends WarElement {
       : this.allRows;
     this.items = series;
     this.warnings = warnings;
+    this.diagnostics = diagnostics;
     // A `hiddenSeries` set together with `series` wins over `visible: false`.
     if (
       changed.has('series') &&
