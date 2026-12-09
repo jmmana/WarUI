@@ -52,6 +52,7 @@ import {
   mountElementSpreadsheet,
   type WarGridSpreadsheetOptions,
 } from './element-spreadsheet.js';
+import { mountElementA11y } from './element-a11y.js';
 import {
   columnGroupsModel,
   type ColumnGroupsModel,
@@ -322,6 +323,12 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   persistence: WarGridPersistenceOptions | undefined;
   /** Draws only the columns in view (GRID-A06). Attribute: `column-virtualization`. */
   columnVirtualization: boolean | { overscan?: number };
+  /** Visible title above the grid; names it when there is no `label`. */
+  caption: string | undefined;
+  /** Hidden text read with the grid name (`aria-describedby`). */
+  description: string | undefined;
+  /** Speaks sort and filter changes in a polite live region. */
+  announce: boolean;
   /** Cell ranges, clipboard, fill and range totals (GRID-A12). */
   spreadsheet: boolean | WarGridSpreadsheetOptions | undefined;
   /** Collapsible column groups, keyed by group path (`'2027/Q1'`). */
@@ -368,6 +375,9 @@ function createClass(): CustomElementConstructor {
       'page-size',
       'filterable',
       'column-virtualization',
+      'caption',
+      'description',
+      'announce',
       'quick-filter',
       'locale',
     ];
@@ -385,6 +395,9 @@ function createClass(): CustomElementConstructor {
     private hooks: WarGridViewOptions<Row> | undefined;
     private groupSettings: WarGridColumnGroups | undefined;
     private sheet: boolean | WarGridSpreadsheetOptions | undefined;
+    private captionText: string | undefined;
+    private descriptionText: string | undefined;
+    private speaks = false;
     private virtualColumns: boolean | { overscan?: number } = false;
     private readonly folded = new Set<string>();
     /** Columns this element hid for a group, and the grid they belong to. */
@@ -494,6 +507,36 @@ function createClass(): CustomElementConstructor {
       const next = value ?? undefined;
       if (JSON.stringify(next) === JSON.stringify(this.sheet)) return;
       this.sheet = next;
+      this.remount();
+    }
+    get caption(): string | undefined {
+      return this.captionText;
+    }
+    set caption(value: string | undefined | null) {
+      const next = value || undefined;
+      if (next === this.captionText) return;
+      this.captionText = next;
+      this.reflect('caption', next);
+      this.remount();
+    }
+    get description(): string | undefined {
+      return this.descriptionText;
+    }
+    set description(value: string | undefined | null) {
+      const next = value || undefined;
+      if (next === this.descriptionText) return;
+      this.descriptionText = next;
+      this.reflect('description', next);
+      this.remount();
+    }
+    get announce(): boolean {
+      return this.speaks;
+    }
+    set announce(value: boolean) {
+      const next = Boolean(value);
+      if (next === this.speaks) return;
+      this.speaks = next;
+      this.reflect('announce', next ? '' : undefined);
       this.remount();
     }
     get columnVirtualization(): boolean | { overscan?: number } {
@@ -1085,6 +1128,21 @@ function createClass(): CustomElementConstructor {
           this.virtualColumns = value !== null;
           this.remount();
         }
+      } else if (name === 'caption') {
+        if ((value || undefined) !== this.captionText) {
+          this.captionText = value || undefined;
+          this.remount();
+        }
+      } else if (name === 'description') {
+        if ((value || undefined) !== this.descriptionText) {
+          this.descriptionText = value || undefined;
+          this.remount();
+        }
+      } else if (name === 'announce') {
+        if ((value !== null) !== this.speaks) {
+          this.speaks = value !== null;
+          this.remount();
+        }
       } else if (name === 'quick-filter') {
         if ((value ?? '') !== this.quick) {
           this.quick = value ?? '';
@@ -1143,6 +1201,9 @@ function createClass(): CustomElementConstructor {
         'columnGroups',
         'spreadsheet',
         'columnVirtualization',
+        'caption',
+        'description',
+        'announce',
       ]) {
         if (Object.prototype.hasOwnProperty.call(this, name)) {
           const holder = this as unknown as Record<string, unknown>;
@@ -1805,6 +1866,20 @@ function createClass(): CustomElementConstructor {
       this.watch(grid);
       this.look();
       this.mountExtras(view);
+      if (this.captionText || this.descriptionText || this.speaks)
+        this.releases.push(
+          mountElementA11y({
+            element: this,
+            frame: view.element,
+            gridElement: view.gridElement,
+            grid: grid as unknown as GridApi<object>,
+            texts: () => this.texts(),
+            caption: this.captionText,
+            description: this.descriptionText,
+            announce: this.speaks,
+            named: !!(this.name ?? this.getAttribute('aria-label')),
+          }),
+        );
       if (this.sheet && !group && !tree) this.mountSheet(view);
     }
 

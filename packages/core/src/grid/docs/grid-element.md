@@ -129,6 +129,12 @@ active one; `aria-colcount` and `aria-colindex` still describe all of them.
 Columns need no measuring: widths come from `columns[].width` (140 px by
 default). With column groups the header keeps every cell.
 
+`caption` shows a title above the grid and names it when there is no `label`;
+`description` is read with the name (`aria-describedby`); `announce` speaks the
+sort order and the row count after filtering, in the language of `locale`. All
+three are also attributes. Roles, `aria-rowcount`, `aria-colcount`, `aria-sort`
+and the keyboard pattern are always on.
+
 Two bindings connect kits that own their rows or columns:
 `attachColumnLayout(element, { rows, columnDefs, columns })` (widths, order,
 pinning, visibility, group headers over `createColumnLayout`) and

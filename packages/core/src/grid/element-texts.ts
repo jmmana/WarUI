@@ -15,6 +15,12 @@ export interface WarGridTexts {
   readonly densityComfortable: string;
   readonly columns: string;
   readonly sortAscending: string;
+  /** Spoken with `announce` after a sort or filter change. */
+  readonly announceSorted: (columns: string) => string;
+  readonly announceUnsorted: string;
+  readonly announceAscending: string;
+  readonly announceDescending: string;
+  readonly announceRows: (rows: number) => string;
   readonly sortDescending: string;
   readonly sortClear: string;
   readonly hideColumn: string;
@@ -137,6 +143,11 @@ const english: WarGridTexts = {
   densityComfortable: 'Comfortable',
   columns: 'Columns',
   sortAscending: 'Sort ascending',
+  announceSorted: (columns) => `Sorted by ${columns}`,
+  announceUnsorted: 'Sorting removed',
+  announceAscending: 'ascending',
+  announceDescending: 'descending',
+  announceRows: (rows) => `Rows shown: ${rows}`,
   sortDescending: 'Sort descending',
   sortClear: 'Clear sort',
   hideColumn: 'Hide column',
@@ -256,6 +267,11 @@ const spanish: WarGridTexts = {
   densityComfortable: 'Amplia',
   columns: 'Columnas',
   sortAscending: 'Orden ascendente',
+  announceSorted: (columns) => `Ordenado por ${columns}`,
+  announceUnsorted: 'Orden quitado',
+  announceAscending: 'ascendente',
+  announceDescending: 'descendente',
+  announceRows: (rows) => `Filas visibles: ${rows}`,
   sortDescending: 'Orden descendente',
   sortClear: 'Quitar orden',
   hideColumn: 'Ocultar columna',
