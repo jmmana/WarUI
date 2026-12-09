@@ -39,8 +39,8 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? DescriptionAccessor { get; set; }
     [Parameter] public JsonElement? CompareWith { get; set; }
     [Parameter] public string? InputText { get; set; }
-    [Parameter] public JsonElement? BlurBehavior { get; set; }
-    [Parameter] public JsonElement? EscapeBehavior { get; set; }
+    [Parameter] public string? BlurBehavior { get; set; }
+    [Parameter] public string? EscapeBehavior { get; set; }
     [Parameter] public bool? Creatable { get; set; }
     [Parameter] public string? CreateLabel { get; set; }
     [Parameter] public JsonElement? CreateValue { get; set; }
@@ -125,6 +125,8 @@ public partial class WarComboBox : IAsyncDisposable
         ["open-on-focus"] = OpenOnFocus,
         ["toggle-label"] = ToggleLabel,
         ["multiple"] = Multiple,
+        ["blur-behavior"] = BlurBehavior,
+        ["escape-behavior"] = EscapeBehavior,
         ["creatable"] = Creatable,
         ["create-label"] = CreateLabel,
         ["delimiters"] = Delimiters,

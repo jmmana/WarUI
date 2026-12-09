@@ -2,8 +2,6 @@ import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
 import {
   MultiValueModel,
   tokenize,
-  type BlurBehavior,
-  type EscapeBehavior,
   type MultiChange,
   type MultiChangeReason,
   type OptionItem,
@@ -29,8 +27,6 @@ const STRATEGY = {
   fuzzy: 'fuzzy',
   none: 'substring',
 } as const;
-
-type Accessor = (item: unknown) => unknown;
 
 /** Texts shown by the validation messages; `{count}` is replaced. */
 export interface WarComboBoxMessages {
@@ -205,15 +201,15 @@ export class WarComboBox extends WarAutocomplete {
   /** Selected values of a multiple selection. */
   declare values: readonly unknown[] | undefined;
   declare defaultValues: readonly unknown[] | undefined;
-  declare textAccessor: Accessor | undefined;
-  declare valueAccessor: Accessor | undefined;
+  declare textAccessor: ((item: unknown) => unknown) | undefined;
+  declare valueAccessor: ((item: unknown) => unknown) | undefined;
   declare disabledAccessor: ((item: unknown) => boolean) | undefined;
-  declare descriptionAccessor: Accessor | undefined;
+  declare descriptionAccessor: ((item: unknown) => unknown) | undefined;
   declare compareWith: ((a: unknown, b: unknown) => boolean) | undefined;
   /** Controlled input text; `undefined` leaves the field in charge. */
   declare inputText: string | undefined;
-  declare blurBehavior: BlurBehavior;
-  declare escapeBehavior: EscapeBehavior;
+  declare blurBehavior: 'revert' | 'keep' | 'commit' | 'clear';
+  declare escapeBehavior: 'close-only' | 'revert' | 'clear';
   declare creatable: boolean;
   declare createLabel: string;
   declare createValue: ((text: string) => unknown) | undefined;

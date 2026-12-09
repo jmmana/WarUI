@@ -23,14 +23,14 @@ type NativeElement = HTMLElement & {
   multiple?: boolean;
   values?: readonly unknown[] | undefined;
   defaultValues?: readonly unknown[] | undefined;
-  textAccessor?: Accessor | undefined;
-  valueAccessor?: Accessor | undefined;
+  textAccessor?: ((item: unknown) => unknown) | undefined;
+  valueAccessor?: ((item: unknown) => unknown) | undefined;
   disabledAccessor?: ((item: unknown) => boolean) | undefined;
-  descriptionAccessor?: Accessor | undefined;
+  descriptionAccessor?: ((item: unknown) => unknown) | undefined;
   compareWith?: ((a: unknown, b: unknown) => boolean) | undefined;
   inputText?: string | undefined;
-  blurBehavior?: BlurBehavior;
-  escapeBehavior?: EscapeBehavior;
+  blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  escapeBehavior?: 'close-only' | 'revert' | 'clear';
   creatable?: boolean;
   createLabel?: string;
   createValue?: ((text: string) => unknown) | undefined;
@@ -116,15 +116,25 @@ export const WarComboBox = defineComponent({
     defaultValues: {
       type: null as unknown as PropType<readonly unknown[] | undefined>,
     },
-    textAccessor: { type: null as unknown as PropType<Accessor | undefined> },
-    valueAccessor: { type: null as unknown as PropType<Accessor | undefined> },
+    textAccessor: {
+      type: null as unknown as PropType<
+        ((item: unknown) => unknown) | undefined
+      >,
+    },
+    valueAccessor: {
+      type: null as unknown as PropType<
+        ((item: unknown) => unknown) | undefined
+      >,
+    },
     disabledAccessor: {
       type: null as unknown as PropType<
         ((item: unknown) => boolean) | undefined
       >,
     },
     descriptionAccessor: {
-      type: null as unknown as PropType<Accessor | undefined>,
+      type: null as unknown as PropType<
+        ((item: unknown) => unknown) | undefined
+      >,
     },
     compareWith: {
       type: null as unknown as PropType<
@@ -132,8 +142,12 @@ export const WarComboBox = defineComponent({
       >,
     },
     inputText: { type: null as unknown as PropType<string | undefined> },
-    blurBehavior: { type: null as unknown as PropType<BlurBehavior> },
-    escapeBehavior: { type: null as unknown as PropType<EscapeBehavior> },
+    blurBehavior: {
+      type: null as unknown as PropType<'revert' | 'keep' | 'commit' | 'clear'>,
+    },
+    escapeBehavior: {
+      type: null as unknown as PropType<'close-only' | 'revert' | 'clear'>,
+    },
     creatable: { type: Boolean, default: undefined },
     createLabel: String,
     createValue: {

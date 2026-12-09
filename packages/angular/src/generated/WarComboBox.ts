@@ -28,14 +28,14 @@ type NativeElement = HTMLElement & {
   multiple?: boolean;
   values?: readonly unknown[] | undefined;
   defaultValues?: readonly unknown[] | undefined;
-  textAccessor?: Accessor | undefined;
-  valueAccessor?: Accessor | undefined;
+  textAccessor?: ((item: unknown) => unknown) | undefined;
+  valueAccessor?: ((item: unknown) => unknown) | undefined;
   disabledAccessor?: ((item: unknown) => boolean) | undefined;
-  descriptionAccessor?: Accessor | undefined;
+  descriptionAccessor?: ((item: unknown) => unknown) | undefined;
   compareWith?: ((a: unknown, b: unknown) => boolean) | undefined;
   inputText?: string | undefined;
-  blurBehavior?: BlurBehavior;
-  escapeBehavior?: EscapeBehavior;
+  blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  escapeBehavior?: 'close-only' | 'revert' | 'clear';
   creatable?: boolean;
   createLabel?: string;
   createValue?: ((text: string) => unknown) | undefined;
@@ -142,16 +142,18 @@ export class WarComboBox implements ControlValueAccessor {
   readonly multiple = input<boolean>();
   readonly values = input<readonly unknown[] | undefined>();
   readonly defaultValues = input<readonly unknown[] | undefined>();
-  readonly textAccessor = input<Accessor | undefined>();
-  readonly valueAccessor = input<Accessor | undefined>();
+  readonly textAccessor = input<((item: unknown) => unknown) | undefined>();
+  readonly valueAccessor = input<((item: unknown) => unknown) | undefined>();
   readonly disabledAccessor = input<((item: unknown) => boolean) | undefined>();
-  readonly descriptionAccessor = input<Accessor | undefined>();
+  readonly descriptionAccessor = input<
+    ((item: unknown) => unknown) | undefined
+  >();
   readonly compareWith = input<
     ((a: unknown, b: unknown) => boolean) | undefined
   >();
   readonly inputText = input<string | undefined>();
-  readonly blurBehavior = input<BlurBehavior>();
-  readonly escapeBehavior = input<EscapeBehavior>();
+  readonly blurBehavior = input<'revert' | 'keep' | 'commit' | 'clear'>();
+  readonly escapeBehavior = input<'close-only' | 'revert' | 'clear'>();
   readonly creatable = input<boolean>();
   readonly createLabel = input<string>();
   readonly createValue = input<((text: string) => unknown) | undefined>();
