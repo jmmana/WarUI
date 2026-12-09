@@ -32,6 +32,9 @@ export interface DashboardItem extends LayoutItem, SizeConstraints {
   stackPriority?: number;
   stackHeight?: number;
   locked?: boolean;
+  draggable?: boolean;
+  resizable?: boolean;
+  description?: string;
   /** Size limits that replace the base ones at a breakpoint. */
   constraints?: Record<string, SizeConstraints>;
   /** Per panel token overrides, for example `--war-dash-tile-accent`. */
@@ -228,6 +231,14 @@ export class WarDashboardLayout extends WarKitElement {
     panelSizeClasses: { type: Object },
     tileClass: { attribute: false },
     unstyled: { type: Boolean, reflect: true },
+    editOverlay: { type: Boolean, attribute: 'edit-overlay' },
+    moveStep: { type: Number, attribute: 'move-step' },
+    resizeStep: { type: Number, attribute: 'resize-step' },
+    acceleratorMultiplier: { type: Number, attribute: 'accelerator-multiplier' },
+    editShortcut: { type: Boolean, attribute: 'edit-shortcut' },
+    focusOnAdd: { type: Boolean, attribute: 'focus-on-add' },
+    modality: { state: true },
+    tokens: { type: Object },
     opened: { state: true },
   };
 
@@ -262,6 +273,14 @@ export class WarDashboardLayout extends WarKitElement {
     | ((item: DashboardItem, state: Record<string, unknown>) => string)
     | null;
   declare unstyled: boolean;
+  declare editOverlay: boolean;
+  declare moveStep: number;
+  declare resizeStep: number;
+  declare acceleratorMultiplier: number;
+  declare editShortcut: boolean;
+  declare focusOnAdd: boolean;
+  declare tokens: Record<string, string> | null;
+  declare modality: 'keyboard' | 'pointer' | 'none';
   declare opened: string;
 
   private view!: View;
@@ -310,6 +329,14 @@ export class WarDashboardLayout extends WarKitElement {
     this.panelSizeClasses = { sm: 0, md: 320, lg: 640 };
     this.tileClass = null;
     this.unstyled = false;
+    this.editOverlay = false;
+    this.moveStep = 1;
+    this.resizeStep = 1;
+    this.acceleratorMultiplier = 4;
+    this.editShortcut = true;
+    this.focusOnAdd = false;
+    this.modality = 'none';
+    this.tokens = null;
     this.opened = '';
   }
 
@@ -576,6 +603,7 @@ export class WarDashboardLayout extends WarKitElement {
   addItem(item: DashboardItem): void {
     this.items = [...this.items, item];
     this.updateComplete.then(() => {
+      if (this.focusOnAdd) this.focusTile(item.id);
       this.speak(this.text('dashAdded', { title: item.title ?? item.id }));
       this.send('layout-change', this.change('add', 'commit', item.id));
     }, () => {});
@@ -589,7 +617,9 @@ export class WarDashboardLayout extends WarKitElement {
       Array.from(this.children)
         .filter((c) => c instanceof WarDashboardWidget && c.item.id === id)
         .forEach((c) => c.remove());
+    const sibling = this.order().find((p) => p.id !== id)?.id;
     this.updateComplete.then(() => {
+      if (sibling && this.focusOnAdd) this.focusTile(sibling);
       this.speak(this.text('dashRemoved', { title: item.title ?? id }));
       this.send('layout-change', this.change('remove', 'commit', id));
     }, () => {});
@@ -599,9 +629,75 @@ export class WarDashboardLayout extends WarKitElement {
     this.editable = value;
   }
 
+  get lastInputModality(): 'keyboard' | 'pointer' | 'none' {
+    return this.modality;
+  }
+
+  get mode(): 'edit' | 'view' {
+    return this.editable ? 'edit' : 'view';
+  }
+
+  /** Switches mode; a listener can cancel through `war-before-mode-change`. */
+  setMode(mode: 'edit' | 'view'): boolean {
+    if (mode === this.mode) return true;
+    if (!this.send('before-mode-change', { from: this.mode, to: mode }, true)) return false;
+    this.editable = mode === 'edit';
+    return true;
+  }
+
+  private snapshot: Record<string, DashboardItem[]> | null = null;
+
+  get isDirty(): boolean {
+    return this.snapshot !== null && JSON.stringify(this.snapshot) !== JSON.stringify(this.edits);
+  }
+
+  beginEdit(): void {
+    this.snapshot = JSON.parse(JSON.stringify(this.edits)) as Record<string, DashboardItem[]>;
+    this.editable = true;
+  }
+
+  commitEdit(): void {
+    this.send('edit-commit', { layout: this.getLayout() });
+    this.snapshot = null;
+    this.editable = false;
+  }
+
+  revertEdit(): void {
+    if (this.snapshot) this.edits = this.snapshot;
+    this.snapshot = null;
+    this.editable = false;
+    this.requestUpdate();
+    this.send('edit-revert', { layout: this.getLayout() });
+  }
+
+  /** Speaks a message to assistive technology. */
+  announceMessage(message: string): void {
+    this.speak(message, 'minimal');
+  }
+
+  getPanelPositionText(id: string): string {
+    const item = this.view?.items.find((p) => p.id === id);
+    return item
+      ? this.text('dashPosition', { x: item.x + 1, y: item.y + 1, w: item.w, h: item.h })
+      : '';
+  }
+
+  focusPanel(id: string, options: { announce?: boolean } = {}): boolean {
+    if (!this.view?.items.some((p) => p.id === id)) return false;
+    this.focusTile(id);
+    if (options.announce) this.speak(this.getPanelPositionText(id));
+    return true;
+  }
+
+  getFocusedPanelId(): string {
+    return this.renderRoot?.querySelector<HTMLElement>('.tile:focus-within')?.dataset['id'] ?? '';
+  }
+
   toggleLock(id: string): void {
     const base = this.declared().find((p) => p.id === id);
     if (!base) return;
+    this.send('panel-lock-change', { id, locked: !base.locked });
+    this.speak(this.text(base.locked ? 'dashUnlockedMsg' : 'dashLocked', { title: base.title ?? id }));
     this.items = [
       ...this.items.filter((p) => p.id !== id),
       { ...base, locked: !base.locked },
@@ -707,8 +803,16 @@ export class WarDashboardLayout extends WarKitElement {
     );
   }
 
+  private canDrag(item: DashboardItem): boolean {
+    return this.canEdit(item) && item.draggable !== false;
+  }
+
+  private canResize(item: DashboardItem): boolean {
+    return this.canEdit(item) && item.resizable !== false;
+  }
+
   private begin(item: DashboardItem, mode: Drag['mode'], keyboard: boolean, x = 0, y = 0): boolean {
-    if (!this.canEdit(item)) {
+    if (mode === 'move' ? !this.canDrag(item) : !this.canResize(item)) {
       if (this.editable && (item.locked || item.static || this.locked))
         this.speak(this.text('dashLocked', { title: item.title ?? item.id }));
       return false;
@@ -803,6 +907,7 @@ export class WarDashboardLayout extends WarKitElement {
 
   private onPointerDown(event: PointerEvent, item: DashboardItem, mode: Drag['mode']): void {
     if (event.button !== 0) return;
+    this.modality = 'pointer';
     if (!this.begin(item, mode, false, event.clientX, event.clientY)) return;
     const target = event.currentTarget as HTMLElement;
     target.setPointerCapture?.(event.pointerId);
@@ -870,12 +975,30 @@ export class WarDashboardLayout extends WarKitElement {
       ArrowUp: [0, -1],
       ArrowDown: [0, 1],
     };
+    this.modality = 'keyboard';
+    if (event.ctrlKey && event.altKey && event.key.toLowerCase() === 'e' && this.editShortcut) {
+      event.preventDefault();
+      this.setMode(this.editable ? 'view' : 'edit');
+      return;
+    }
     const drag = this.drag;
+    const rtl = this.direction === 'rtl';
+    const accel = event.ctrlKey || event.metaKey ? this.acceleratorMultiplier : 1;
     if (drag?.keyboard) {
-      const d = arrows[event.key];
+      const raw = arrows[event.key];
+      const d: [number, number] | undefined = raw
+        ? [
+            (rtl ? -raw[0] : raw[0]) * (event.shiftKey ? this.resizeStep : this.moveStep) * accel,
+            raw[1] * (event.shiftKey ? this.resizeStep : this.moveStep) * accel,
+          ]
+        : undefined;
       if (d) {
         event.preventDefault();
         if (event.shiftKey) {
+          if (!this.canResize(drag.origin)) {
+            this.speak(this.text('dashLocked', { title: name }));
+            return;
+          }
           const t = drag.target;
           drag.mode = 'resize';
           this.preview(drag.origin.x, drag.origin.y, t.w + d[0], t.h + d[1]);
@@ -897,7 +1020,8 @@ export class WarDashboardLayout extends WarKitElement {
       }
       return;
     }
-    const d = arrows[event.key];
+    const raw = arrows[event.key];
+    const d: [number, number] | undefined = raw ? [rtl ? -raw[0] : raw[0], raw[1]] : undefined;
     if (d) {
       event.preventDefault();
       const list = this.order();
@@ -992,9 +1116,7 @@ export class WarDashboardLayout extends WarKitElement {
     const view = this.view;
     const drag = this.drag;
     const list = drag?.preview ?? view.items;
-    this.style.setProperty('--war-dash-duration-reflow', `${this.reducedMotionActive ? 0 : this.transitionDuration}ms`);
-    this.style.setProperty('--war-dash-gap-column', `${view.gap}px`);
-    this.style.setProperty('--war-dash-gap-row', `${view.gap}px`);
+    this.applyHostTokens(view);
     for (const tile of this.tiles()) {
       const item = list.find((p) => p.id === tile.dataset['id']);
       if (!item) continue;
@@ -1012,6 +1134,10 @@ export class WarDashboardLayout extends WarKitElement {
           this.send('panel-size-class-change', { id: item.id, from: before, to: cls });
       }
     }
+    this.renderRoot.querySelectorAll<HTMLElement>('.guides i').forEach((guide, i) => {
+      guide.style.setProperty('--_x', `${view.geometry.columnOffsets[i] ?? 0}px`);
+      guide.style.setProperty('--_w', `${view.geometry.columnWidths[i] ?? 0}px`);
+    });
     const holder = this.renderRoot.querySelector<HTMLElement>('.placeholder');
     if (holder && drag) this.place(holder, drag.target as LayoutItem & { id: string }, view.geometry);
     const grid = this.renderRoot.querySelector<HTMLElement>('.grid');
@@ -1025,6 +1151,23 @@ export class WarDashboardLayout extends WarKitElement {
       const target = this.tileFor(id) ?? this.tiles()[0];
       target?.focus();
       this.send('focus-restored', { id: target?.dataset['id'] ?? '', requested: id });
+    }
+  }
+
+  private hostSheet: CSSStyleSheet | undefined;
+
+  /** Host level tokens go through a constructed stylesheet, never a style attribute. */
+  private applyHostTokens(view: View): void {
+    const css = `:host{--war-dash-duration-reflow:${this.reducedMotionActive ? 0 : this.transitionDuration}ms;--war-dash-gap-column:${view.gap}px;--war-dash-gap-row:${view.gap}px;${Object.entries(this.tokens ?? {}).filter(([k]) => /^--war-dash-[\w-]+$/.test(k)).map(([k, v]) => `${k}:${String(v).replace(/[;{}]/g, '')}`).join(';')}}`;
+    const root = this.renderRoot as ShadowRoot;
+    if (typeof CSSStyleSheet === 'undefined' || !('adoptedStyleSheets' in root)) return;
+    try {
+      this.hostSheet ??= new CSSStyleSheet();
+      this.hostSheet.replaceSync(css);
+      if (!root.adoptedStyleSheets.includes(this.hostSheet))
+        root.adoptedStyleSheets = [...root.adoptedStyleSheets, this.hostSheet];
+    } catch {
+      /* styling is optional */
     }
   }
 
@@ -1061,7 +1204,8 @@ export class WarDashboardLayout extends WarKitElement {
       tabindex=${first ? 0 : -1}
       aria-labelledby=${`t-${item.id}`}
       aria-roledescription=${this.editable ? 'movable panel' : nothing}
-      aria-description=${editing ? this.text('dashKeyMove') : nothing}
+      aria-describedby=${item.description ? `d-${item.id}` : nothing}
+      aria-description=${item.locked || item.static ? `${this.text('dashLockedBadge')}. ${this.getPanelPositionText(item.id)}` : editing ? `${this.getPanelPositionText(item.id)}. ${this.text('dashKeyMove')}` : this.getPanelPositionText(item.id)}
       aria-posinset=${this.order().findIndex((p) => p.id === item.id) + 1}
       aria-setsize=${view.items.length}
       ?data-dragging=${dragging && this.drag?.mode === 'move'}
@@ -1076,6 +1220,7 @@ export class WarDashboardLayout extends WarKitElement {
         <slot name=${`header-${item.id}`}
           ><span class="title" part="title" id=${`t-${item.id}`}>${this.isolate(title)}</span></slot
         >
+        ${item.locked || item.static ? html`<span class="lock" part="lock" role="img" aria-label=${this.text('dashLockedBadge')}>${this.text('dashLockedBadge')}</span>` : nothing}
         <slot name="actions"></slot>
         <button
           type="button"
@@ -1084,16 +1229,17 @@ export class WarDashboardLayout extends WarKitElement {
           tabindex="-1"
           aria-label=${this.text('dashGrip', { title })}
           aria-pressed=${grabbed ? 'true' : 'false'}
-          ?disabled=${!editing}
+          ?disabled=${!this.canDrag(item)}
           @pointerdown=${(e: PointerEvent) => this.onPointerDown(e, item, 'move')}
         >
           ⠿
         </button>
       </header>
+      ${item.description ? html`<span id=${`d-${item.id}`} class="sr-only">${item.description}</span>` : nothing}
       <div class="body" part="body">
         <slot name=${`slot-${item.id}`}>${item.content ?? ''}</slot>
       </div>
-      ${editing
+      ${this.canResize(item)
         ? html`<button
             type="button"
             class="handle"
@@ -1122,10 +1268,13 @@ export class WarDashboardLayout extends WarKitElement {
           ?data-stacked=${view.stacked}
           ?data-unstyled=${this.unstyled}
         >
+          ${this.editable && this.editOverlay
+            ? html`<div class="guides" part="guides" aria-hidden="true">${view.geometry.columnOffsets.map((_, i) => html`<i data-col=${i}></i>`)}</div>`
+            : nothing}
           ${list.length === 0
             ? html`<slot name="empty"><p>${this.text('dashEmpty')}</p></slot>`
             : nothing}
-          ${repeat(list.filter((i) => view.items.some((v) => v.id === i.id)), (item) => item.id, (item) => this.tile(item))}
+          ${repeat([...list.filter((i) => view.items.some((v) => v.id === i.id))].sort((a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id)), (item) => item.id, (item) => this.tile(item))}
           ${this.drag
             ? html`<div
                 class="placeholder"

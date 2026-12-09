@@ -20,6 +20,9 @@ export const en = {
   dashKeyMove: 'Pick up, move and drop a panel',
   dashKeyResize: 'Resize a picked up panel',
   dashKeyFocus: 'Move between panels',
+  dashLockedBadge: 'Locked',
+  dashUnlockedMsg: '{title} unlocked',
+  dashPosition: 'Column {x}, row {y}, {w} by {h}',
 };
 export const es = {
   dashLabel: 'Tablero',
@@ -43,4 +46,7 @@ export const es = {
   dashKeyMove: 'Recoger, mover y soltar un panel',
   dashKeyResize: 'Cambiar el tamaño de un panel recogido',
   dashKeyFocus: 'Moverse entre paneles',
+  dashLockedBadge: 'Bloqueado',
+  dashUnlockedMsg: '{title} desbloqueado',
+  dashPosition: 'Columna {x}, fila {y}, {w} por {h}',
 };

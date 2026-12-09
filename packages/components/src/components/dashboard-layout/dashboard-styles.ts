@@ -182,6 +182,29 @@ export const dashboardStyles = css`
     background: var(--war-dash-placeholder-invalid-bg);
     outline-color: var(--war-dash-placeholder-invalid-outline);
   }
+  .guides {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .guides i {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--_x, 0);
+    inline-size: var(--_w, 0);
+    background: var(--war-dash-guide-bg, color-mix(in srgb, var(--_accent) 8%, transparent));
+  }
+  .grid[data-unstyled] .tile {
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  .lock {
+    font-size: 0.75em;
+    border: 1px solid var(--war-dash-locked-border, var(--war-dash-tile-border));
+    border-radius: var(--war-dash-radius-tile);
+    padding-inline: 0.25rem;
+  }
   .hidden-menu {
     margin-block-start: 0.5rem;
   }
