@@ -51,6 +51,41 @@ export const splitterStyles = css`
   .pane[data-collapsed] > .body {
     visibility: hidden;
   }
+  .pane[data-zone] {
+    outline: 2px dashed var(--war-color-accent, currentColor);
+    outline-offset: -2px;
+  }
+  .pane[data-zone='start'] {
+    box-shadow: inset 0.5rem 0 0 var(--war-color-accent, currentColor);
+  }
+  .pane[data-zone='end'] {
+    box-shadow: inset -0.5rem 0 0 var(--war-color-accent, currentColor);
+  }
+  .head [role='tablist'] {
+    display: flex;
+    flex: 1;
+    gap: 0.125rem;
+  }
+  .head [role='tab'][aria-selected='true'] {
+    font-weight: 600;
+    border-block-end: 2px solid currentColor;
+  }
+  .float {
+    position: absolute;
+    z-index: 3;
+    inline-size: min(20rem, 80%);
+    max-block-size: 80%;
+    display: flex;
+    flex-direction: column;
+    background: var(--_surface, Canvas);
+    color: inherit;
+    border: 1px solid var(--_border);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.25);
+  }
+  .float .head {
+    cursor: move;
+    touch-action: none;
+  }
   .head {
     display: flex;
     align-items: center;

@@ -104,3 +104,89 @@ describe('safe areas and keyboard avoidance', () => {
     expect(viewport.height).toBe(window.innerHeight - 200);
   });
 });
+
+async function three(attributes: string[]): Promise<WarSplitter> {
+  const element = document.createElement('war-splitter');
+  for (const attribute of attributes) element.setAttribute(attribute, '');
+  for (const title of ['One', 'Two', 'Three']) {
+    const pane = document.createElement('div');
+    pane.dataset.title = title;
+    pane.textContent = title;
+    element.append(pane);
+  }
+  document.body.append(element);
+  await element.updateComplete;
+  return element;
+}
+
+const names = (splitter: WarSplitter): string[] =>
+  [...(splitter.shadowRoot?.querySelectorAll('.pane') ?? [])].map(
+    (pane) =>
+      pane
+        .querySelector('.head strong, .head [aria-selected="true"]')
+        ?.textContent?.trim() ?? '',
+  );
+
+describe('splitter docking by drop', () => {
+  it('splits on an edge and tabs in the middle', async () => {
+    const splitter = await three(['dockable']);
+    const events: string[] = [];
+    splitter.addEventListener('war-dock', (event) =>
+      events.push((event as CustomEvent<{ zone: string }>).detail.zone),
+    );
+    expect(splitter.dock(2, 0, 'start')).toBe(true);
+    await splitter.updateComplete;
+    expect(names(splitter)).toEqual(['Three', 'One', 'Two']);
+    expect(splitter.dock(1, 0, 'tab')).toBe(true);
+    await splitter.updateComplete;
+    const tabs = splitter.shadowRoot!.querySelectorAll('[role="tab"]');
+    expect(tabs).toHaveLength(2);
+    expect(names(splitter)).toHaveLength(2);
+    (tabs[1] as HTMLElement).click();
+    await splitter.updateComplete;
+    expect(
+      splitter
+        .shadowRoot!.querySelector('[role="tab"][aria-selected="true"]')
+        ?.textContent?.trim(),
+    ).toBe('Two');
+    expect(events).toEqual(['start', 'tab']);
+    expect(splitter.dock(0, 0, 'tab')).toBe(false);
+  });
+});
+
+describe('splitter floating panes', () => {
+  it('detaches, keeps its position and returns to its place', async () => {
+    const splitter = await three(['floatable']);
+    expect(splitter.float(1, 40, 30)).toBe(true);
+    await splitter.updateComplete;
+    const float = splitter.shadowRoot!.querySelector<HTMLElement>('.float')!;
+    expect(float.getAttribute('role')).toBe('dialog');
+    expect(float.getAttribute('aria-label')).toBe('Two');
+    expect(splitter.floating).toEqual([{ pane: 1, x: 40, y: 30 }]);
+    expect(names(splitter)).toEqual(['One', 'Three']);
+    splitter.moveFloat(1, 100, 80);
+    expect(splitter.floating[0]).toEqual({ pane: 1, x: 100, y: 80 });
+    float.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    expect(splitter.floating[0]!.x).toBe(110);
+    expect(splitter.unfloat(1)).toBe(true);
+    await splitter.updateComplete;
+    expect(splitter.shadowRoot!.querySelector('.float')).toBeNull();
+    expect(names(splitter)).toEqual(['One', 'Two', 'Three']);
+    expect(splitter.float(9)).toBe(false);
+  });
+
+  it('returns with Escape', async () => {
+    const splitter = await three(['floatable']);
+    splitter.float(0);
+    await splitter.updateComplete;
+    splitter
+      .shadowRoot!.querySelector('.float')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+    await splitter.updateComplete;
+    expect(splitter.floating).toEqual([]);
+  });
+});
