@@ -1263,6 +1263,43 @@ const demos: Record<string, ChartDemo> = {
       }).mount(host);
     },
   },
+  'A11-F05': {
+    expected:
+      'A live tick recomputes only the newest value of moving averages and bands; changing a period computes in full once.',
+    props: {
+      indicators: [
+        { type: 'sma', period: 20, id: 'sma' },
+        { type: 'bollinger', period: 20, id: 'bb' },
+        { type: 'rsi', period: 14, id: 'rsi' },
+      ],
+    },
+    setup({ element, button, panel }) {
+      const out = panel('Indicator stats');
+      const refresh = () =>
+        void element.updateComplete.then(() => {
+          out.textContent = JSON.stringify(element.indicatorStats());
+        });
+      button('Tick (change last candle)', () => {
+        const rows = [...element.data];
+        const last = rows.at(-1);
+        rows[rows.length - 1] = {
+          ...last,
+          close: last.close + 0.5,
+          high: Math.max(last.high, last.close + 0.5),
+        };
+        element.data = rows;
+        refresh();
+      });
+      button('Change SMA period', () => {
+        element.indicators = element.indicators.map(
+          (i: { type: string; period?: number }) =>
+            i.type === 'sma' ? { ...i, period: (i.period ?? 20) + 5 } : i,
+        );
+        refresh();
+      });
+      refresh();
+    },
+  },
   'A10-F08': {
     expected: 'Methods add indicators, drawings and move the range.',
     setup({ element, button, panel }) {

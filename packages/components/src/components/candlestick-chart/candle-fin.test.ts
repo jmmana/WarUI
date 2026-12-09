@@ -124,3 +124,95 @@ describe('test kit (CAND-A10-F12)', () => {
     await expect(kit.clickCandle(chart, 'nope')).rejects.toThrow('No candle');
   });
 });
+
+describe('incremental indicators (CAND-A11-F05)', () => {
+  const kinds = [
+    { type: 'sma', period: 5 },
+    { type: 'ema', period: 5 },
+    { type: 'bollinger', period: 5, deviations: 2 },
+    { type: 'rsi', period: 5 },
+  ] as const;
+  const values = (chart: WarCandlestickChart, id: string) =>
+    chart.getIndicator(id)!.lines.map((l) => l.values);
+  const close = (a: unknown[][], b: unknown[][]) => {
+    expect(a.length).toBe(b.length);
+    a.forEach((line, n) =>
+      line.forEach((v, k) => {
+        const w = b[n]![k];
+        if (v === null || w === null) expect(v).toBe(w);
+        else expect(Math.abs((v as number) - (w as number))).toBeLessThan(1e-9);
+      }),
+    );
+  };
+
+  it('updates from the last bar and matches a full recompute', async () => {
+    const indicators = kinds.map((k, n) => ({ ...k, id: `i${n}` }));
+    const chart = await mount({ indicators });
+    indicators.forEach((i) => chart.getIndicator(i.id));
+    expect(chart.indicatorStats()).toEqual({
+      full: 4,
+      incremental: 0,
+      lastBars: 0,
+    });
+    // A tick changes the newest candle; then a new candle opens.
+    const last = data.at(-1)!;
+    chart.data = [
+      ...data.slice(0, -1),
+      { ...last, close: last.close + 2, high: last.high + 2 },
+    ];
+    await chart.updateComplete;
+    indicators.forEach((i) => chart.getIndicator(i.id));
+    chart.data = [
+      ...data.slice(0, -1),
+      { ...last, close: last.close + 2, high: last.high + 2 },
+      {
+        time: new Date(Date.parse(last.time) + 864e5).toISOString(),
+        open: 140,
+        high: 150,
+        low: 130,
+        close: 145,
+        volume: 5,
+      },
+    ];
+    await chart.updateComplete;
+    indicators.forEach((i) => chart.getIndicator(i.id));
+    const stats = chart.indicatorStats();
+    // sma, ema and bollinger update twice each; rsi is always full.
+    expect(stats.incremental).toBe(6);
+    expect(stats.lastBars).toBe(6);
+    expect(stats.full).toBe(4 + 2);
+
+    const fresh = await mount({
+      data: chart.data,
+      indicators: indicators.map((i) => ({ ...i })),
+    });
+    for (const i of indicators) close(values(chart, i.id), values(fresh, i.id));
+  });
+
+  it('computes in full when a parameter changes, once', async () => {
+    const indicator = { type: 'sma', period: 5, id: 'a' } as const;
+    const chart = await mount({ indicators: [{ ...indicator }] });
+    chart.getIndicator('a');
+    const next = { ...indicator, period: 8 };
+    chart.indicators = [next];
+    await chart.updateComplete;
+    chart.getIndicator('a');
+    chart.getIndicator('a');
+    expect(chart.indicatorStats()).toMatchObject({ full: 2, incremental: 0 });
+  });
+
+  it('can be turned off', async () => {
+    const chart = await mount({
+      incremental: false,
+      indicators: [{ type: 'sma', period: 5, id: 'a' }],
+    });
+    chart.getIndicator('a');
+    chart.data = [
+      ...data,
+      { ...data.at(-1)!, time: '2027-01-01T00:00:00.000Z' },
+    ];
+    await chart.updateComplete;
+    chart.getIndicator('a');
+    expect(chart.indicatorStats()).toMatchObject({ full: 2, incremental: 0 });
+  });
+});

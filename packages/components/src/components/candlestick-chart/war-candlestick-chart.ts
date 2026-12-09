@@ -40,6 +40,7 @@ import {
   type WarCandlestickChartIndicator,
   type WarCandlestickChartIndicatorResult,
 } from './candle-indicators.js';
+import { sameCandles, updateTail } from './candle-incremental.js';
 import {
   candlestickEvents,
   type WarCandlestickChartEventMap,
@@ -230,6 +231,7 @@ export class WarCandlestickChart extends WarChartElement {
     announceInterval: { type: Number, attribute: 'announce-interval' },
     names: { attribute: false },
     eventMap: { attribute: false },
+    incremental: { type: Boolean },
     staticFallback: { type: Boolean, attribute: 'static-fallback' },
     hydrated: { type: Boolean, reflect: true },
     tooltipTemplate: { attribute: false },
@@ -324,6 +326,11 @@ export class WarCandlestickChart extends WarChartElement {
    */
   declare eventMap: Record<string, string> | undefined;
   /**
+   * When a tick changes only the newest candle or adds one, moving averages
+   * and bands are updated from that candle alone. On by default.
+   */
+  declare incremental: boolean;
+  /**
    * Server markup: the light-DOM child with `slot="static"` is shown until the
    * chart has drawn once, then removed. `hydrated` turns true at that point.
    */
@@ -365,6 +372,15 @@ export class WarCandlestickChart extends WarChartElement {
   private cost = 0;
   private renders = 0;
   private computed = 0;
+  private stats = { full: 0, incremental: 0, lastBars: 0 };
+  private settled = new Map<
+    WarCandlestickChartIndicator,
+    {
+      key: string;
+      candles: WarCandlestickChartCandle[];
+      result: WarCandlestickChartIndicatorResult;
+    }
+  >();
   private fired = new Set<string>();
   private announcedAt = { time: 0, price: 0 };
   private replayTimer: ReturnType<typeof setInterval> | undefined;
@@ -429,6 +445,7 @@ export class WarCandlestickChart extends WarChartElement {
     this.announceThreshold = 0;
     this.announceInterval = 0;
     this.tabularNumbers = false;
+    this.incremental = true;
     this.staticFallback = false;
     this.hydrated = false;
     this.cursor = null;
@@ -584,6 +601,8 @@ export class WarCandlestickChart extends WarChartElement {
     this.raw = candles;
     this.series = this.shape(candles);
     this.results = new Map();
+    for (const key of this.settled.keys())
+      if (!this.indicators.includes(key)) this.settled.delete(key);
     const shown =
       this.replayAt === null
         ? this.series
@@ -748,6 +767,15 @@ export class WarCandlestickChart extends WarChartElement {
     };
   }
 
+  /**
+   * How indicator values were produced: `full` computations over every
+   * candle, `incremental` updates from the last bar, and `lastBars`, the
+   * candles those updates read.
+   */
+  indicatorStats(): { full: number; incremental: number; lastBars: number } {
+    return { ...this.stats };
+  }
+
   getMemory(): { candles: number; indicatorValues: number } {
     let values = 0;
     for (const r of this.results.values())
@@ -760,6 +788,7 @@ export class WarCandlestickChart extends WarChartElement {
     this.replayStop();
     clearTimeout(this.throttled);
     this.results.clear();
+    this.settled.clear();
     this.raw = this.series = this.window = [];
     this.data = [];
   }
@@ -1017,8 +1046,28 @@ export class WarCandlestickChart extends WarChartElement {
           fiscalStart: this.fiscalStart,
         })
       : this.series;
-    result = computeIndicator(i, base);
-    this.computed++;
+    const key = `${i.type}|${i.period}|${i.deviations}|${i.frame}`;
+    const before = this.settled.get(i);
+    // The same candles as the last time (a redraw): nothing to compute.
+    if (before?.key === key && sameCandles(before.candles, base)) {
+      this.results.set(i, before.result);
+      return before.result;
+    }
+    const tail =
+      this.incremental && before?.key === key
+        ? updateTail(i, before.candles, base, before.result)
+        : null;
+    if (tail) {
+      result = tail;
+      this.stats.incremental++;
+      this.stats.lastBars += 1;
+    } else {
+      result = computeIndicator(i, base);
+      this.computed++;
+      this.stats.full++;
+    }
+    if (!i.frame && i.type !== 'custom')
+      this.settled.set(i, { key, candles: base, result });
     if (i.frame) {
       // Each candle takes the value of the larger candle it belongs to.
       const at = (t: number) => {
