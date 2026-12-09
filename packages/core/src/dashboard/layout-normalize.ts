@@ -84,7 +84,7 @@ export interface NormalizationResult<T extends LayoutItem> {
  *   wrap   x = 0 and y moved below every item that would collide there
  * Idempotent: a normalized layout is returned unchanged.
  */
-export function normalizeLayout<T extends LayoutItem>(
+export function normalizeGridLayout<T extends LayoutItem>(
   layout: readonly T[],
   columns: number,
   strategy: OverflowStrategy = 'shift',
@@ -117,7 +117,7 @@ export function normalizeLayout<T extends LayoutItem>(
         fix(item, 'x', 0, 'overflow-wrap');
         const others = out.filter((o) => o !== item);
         const bottom = others
-          .filter((o) => collides({ ...item, y: o.y, h: o.h }, o, { columns }))
+          .filter((o) => collides({ ...item, y: o.y, h: o.h }, o, {}))
           .reduce((max, o) => Math.max(max, o.y + o.h), item.y);
         fix(item, 'y', Math.max(item.y, bottom), 'overflow-wrap');
       }
@@ -140,7 +140,7 @@ export function compactHorizontal<T extends LayoutItem>(
   for (const item of layout.filter((i) => !i.static).sort(order)) {
     let x = 0;
     const next = { ...item, x };
-    while (placed.some((o) => collides(next, o, { columns }))) {
+    while (placed.some((o) => collides(next, o, {}))) {
       next.x = ++x;
       if (x + next.w > columns) {
         next.x = item.x;
@@ -191,7 +191,7 @@ export function autoPlace(
         candidate.y++;
         continue;
       }
-      if (!placed.some((o) => collides(candidate, o, { columns }))) break;
+      if (!placed.some((o) => collides(candidate, o, {}))) break;
       candidate.x++;
     }
     placed.push(candidate);

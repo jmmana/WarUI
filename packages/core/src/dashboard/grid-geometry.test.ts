@@ -18,7 +18,7 @@ import {
   autoPlace,
   compactHorizontal,
   constrainSize,
-  normalizeLayout,
+  normalizeGridLayout,
   occupancy,
 } from './layout-normalize.js';
 
@@ -88,18 +88,18 @@ describe('normalize and constraints', () => {
       { id: 'c', x: 10.5, y: -1, w: 4, h: 1 },
     ];
     for (const s of ['shift', 'shrink', 'wrap'] as const) {
-      const r = normalizeLayout(broken, 12, s);
+      const r = normalizeGridLayout(broken, 12, s);
       expect(r.changed).toBe(true);
       for (const i of r.layout) {
         expect(i.x).toBeGreaterThanOrEqual(0);
         expect(i.x + i.w).toBeLessThanOrEqual(12);
       }
-      const again = normalizeLayout(r.layout, 12, s);
+      const again = normalizeGridLayout(r.layout, 12, s);
       expect(again.layout).toEqual(r.layout);
       expect(again.changed).toBe(false);
     }
-    expect(normalizeLayout(broken, 12, 'shrink').layout[2]).toMatchObject({ x: 10, w: 2 });
-    expect(normalizeLayout(broken, 12, 'shift').layout[2]).toMatchObject({ x: 8 });
+    expect(normalizeGridLayout(broken, 12, 'shrink').layout[2]).toMatchObject({ x: 10, w: 2 });
+    expect(normalizeGridLayout(broken, 12, 'shift').layout[2]).toMatchObject({ x: 8 });
   });
   it('constrains sizes', () => {
     const it1 = { id: 'a', x: 0, y: 0, w: 2, h: 2, minW: 2, maxW: 4, minH: 1, maxH: 3 };

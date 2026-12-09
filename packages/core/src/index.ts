@@ -103,7 +103,7 @@ export {
   autoPlace,
   compactHorizontal,
   constrainSize,
-  normalizeLayout,
+  normalizeGridLayout,
   occupancy,
   type AutoPlaceItem,
   type ConstrainedItem,
