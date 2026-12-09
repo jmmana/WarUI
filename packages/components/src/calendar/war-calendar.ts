@@ -30,6 +30,10 @@ import {
   type ResolvedWarCalendarOptions,
   type WarCalendarOptions,
 } from './options.js';
+import { annotateGrid } from './a11y.js';
+import { extraInputs } from './extra-options.js';
+import { Interactions, type InteractionEventMap } from './interactions.js';
+import type { SelectionRange } from './extra-options.js';
 import { normalizeBreakpoints, pickBreakpoint, type Breakpoint } from './breakpoints.js';
 import { parseLength } from './length.js';
 import { Disposer, Emitter, nextInstanceId } from './lifecycle.js';
@@ -58,6 +62,13 @@ import {
 import { measureLaneLimit, refitMonthOverflow, type EventViewOptions } from './event-render.js';
 import {
   buildView,
+  effectiveHiddenDays,
+  mountSlotLanes,
+  slotWindow,
+  stepDays,
+  unmountSlotLanes,
+  viewDays,
+  type DayLayout,
   isTimeGrid,
   isoDate,
   shiftDate,
@@ -75,7 +86,7 @@ export type {
   WarCalendarOptions,
 };
 
-export interface WarCalendarEventMap {
+export interface WarCalendarEventMap extends InteractionEventMap {
   regionvisibilitychange: { region: RegionName; visible: boolean };
   error: { region?: RegionName; event?: string; error: unknown };
   resize: {
@@ -225,6 +236,7 @@ export class WarCalendar {
   private passes = 0;
   private lastSize: { width: number; height: number } | undefined;
   private geometry: SlotGeometry;
+  private readonly interactions: Interactions;
   private pendingScroll: (() => void) | undefined;
   private queuedScroll: (() => void) | undefined;
   private readonly warned = new Set<string>();
@@ -299,10 +311,33 @@ export class WarCalendar {
     el: HTMLElement | string | null | undefined,
     options: WarCalendarOptions = {},
   ) {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const self = this;
     this.el = resolveTarget(el);
     this.baseInput = sanitizeOptions(options as Record<string, unknown>, warn);
     this.resolved = DEFAULT_OPTIONS;
     this.geometry = { slotMinutes: 30, slotHeight: 24 };
+    this.interactions = new Interactions({
+      get root() {
+        return self.root;
+      },
+      options: () => this.resolved,
+      rtl: () => this.direction() === 'rtl',
+      view: () => this.resolved.view,
+      slotMinutes: () => this.geometry.slotMinutes,
+      slotHeight: () => this.geometry.slotHeight,
+      slotWindow: () => slotWindow(this.resolved, this.resolved.slotMinutes),
+      getEvent: (id) => this.getEventById(id),
+      getEvents: () => this.getEvents(),
+      updateEvent: (id, patch) => this.updateEvent(id, patch),
+      addEvent: (input) => this.addEvent(input),
+      fire: (type, detail) => !this.emitter.emit(type as keyof WarCalendarEventMap, detail as never).cancelled,
+      announce: (text) => {
+        if (this.live) this.live.textContent = text;
+      },
+      goTo: (date) => this.goTo(date),
+      step: (delta) => (delta > 0 ? this.next() : this.prev()),
+    });
     this.recompute();
     this.committed = this.resolved;
     this.id = nextInstanceId(this.resolved.idPrefix);
@@ -381,6 +416,7 @@ export class WarCalendar {
     root.style.setProperty('box-sizing', 'border-box');
     root.style.setProperty('position', 'relative');
     this.root = root;
+    this.interactions.attach(root);
     if (this.resolved.visibilityStrategy === 'measure-then-show') {
       root.style.setProperty('visibility', 'hidden');
     }
@@ -506,6 +542,8 @@ export class WarCalendar {
     this.sizeFrame = undefined;
     this.scrollFrame = undefined;
     this.debug = undefined;
+    this.interactions.detach();
+    this.root?.querySelectorAll<HTMLElement>('.war-calendar__grid').forEach(unmountSlotLanes);
     this.root?.remove();
     this.root = undefined;
     this.live = undefined;
@@ -654,19 +692,44 @@ export class WarCalendar {
 
   goTo(date: Date): void {
     if (!this.alive()) return;
-    this.viewDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    this.viewDate = this.clampToValid(new Date(date.getFullYear(), date.getMonth(), date.getDate()));
     this.flush();
+  }
+
+  /** Layout of the time-grid day columns for the current options. */
+  private dayLayout(): DayLayout {
+    return { dayCount: this.resolved.dayCount, hiddenDays: effectiveHiddenDays(this.resolved) };
+  }
+
+  private stepDays(): number | undefined {
+    return stepDays(this.resolved.view, this.dayLayout(), this.resolved.dateIncrement);
+  }
+
+  /** Keeps navigation inside `validRange`. */
+  private clampToValid(date: Date): Date {
+    const range = this.resolved.validRange;
+    if (!range) return date;
+    const parse = (value: string | Date | undefined): Date | null => {
+      if (value === undefined) return null;
+      const d = value instanceof Date ? value : new Date(`${value}T00:00:00`);
+      return Number.isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    };
+    const start = parse(range.start);
+    const end = parse(range.end);
+    if (start && date < start) return start;
+    if (end && date >= end) return new Date(end.getFullYear(), end.getMonth(), end.getDate() - 1);
+    return date;
   }
 
   next(): void {
     if (!this.alive()) return;
-    this.viewDate = shiftDate(this.viewDate, this.resolved.view, 1);
+    this.viewDate = this.clampToValid(shiftDate(this.viewDate, this.resolved.view, 1, this.stepDays()));
     this.flush();
   }
 
   prev(): void {
     if (!this.alive()) return;
-    this.viewDate = shiftDate(this.viewDate, this.resolved.view, -1);
+    this.viewDate = this.clampToValid(shiftDate(this.viewDate, this.resolved.view, -1, this.stepDays()));
     this.flush();
   }
 
@@ -1237,6 +1300,7 @@ export class WarCalendar {
       inputs.push(o.maxEventsPerDay, o.overflowMode, o.dayCellContent, o.dayCellClassNames);
       inputs.push(o.dayCellStyle, o.eventContent, o.eventCollision, o.maxEventColumns);
       inputs.push(o.eventMinHeight, o.allDaySlot, o.allDayMaxRows, o.nowIndicator, o.autoContrastText);
+      inputs.push(...extraInputs(o), o.compact === 'auto' ? this.activeBreakpoint : null);
     }
     return inputs;
   }
@@ -1261,6 +1325,7 @@ export class WarCalendar {
     this.geometry = {
       slotMinutes: this.resolved.slotMinutes,
       slotHeight: Math.round(this.resolved.slotHeight * DENSITY_SCALE[this.resolved.density]),
+      origin: slotWindow(this.resolved, this.resolved.slotMinutes).min,
     };
 
     for (const region of REGIONS) {
@@ -1292,6 +1357,7 @@ export class WarCalendar {
           const name = region.charAt(0).toUpperCase() + region.slice(1);
           lost = { announcement: element ? undefined : `${name} region hidden` };
         }
+        before.querySelectorAll<HTMLElement>('.war-calendar__grid').forEach(unmountSlotLanes);
         before.remove();
       }
       if (element) {
@@ -1312,6 +1378,10 @@ export class WarCalendar {
     });
 
     if (bodyRebuilt) {
+      this.entries
+        .get('body')
+        ?.element?.querySelectorAll<HTMLElement>('.war-calendar__grid')
+        .forEach((grid) => mountSlotLanes(grid, this.resolved));
       const first = snapshot === undefined;
       this.pendingScroll = () => {
         this.restoreScroll(first ? undefined : snapshot);
@@ -1330,7 +1400,29 @@ export class WarCalendar {
       this.emit('viewchange', { view: view, date: new Date(this.viewDate) });
     }
     this.viewKey = key;
-    if (bodyRebuilt) this.refitEvents();
+    if (bodyRebuilt) {
+      this.refitEvents();
+      annotateGrid(root, undefined);
+      this.interactions.refresh();
+    }
+  }
+
+  /** Selects a date or time range and emits `select`. */
+  select(start: Date, end: Date, allDay = false): boolean {
+    return this.alive() ? this.interactions.select(start, end, allDay) : false;
+  }
+
+  unselect(): void {
+    if (this.alive()) this.interactions.unselect();
+  }
+
+  getSelection(): SelectionRange | null {
+    return this.interactions.getSelection();
+  }
+
+  /** Reverts the most recent drag, resize or keyboard move. */
+  undoEdit(): boolean {
+    return this.alive() ? this.interactions.undo() : false;
   }
 
   /** Re-measures the month cells and re-applies the `'auto'` event limit. */
@@ -1367,8 +1459,10 @@ export class WarCalendar {
     if (view === 'day') {
       return { start: new Date(d.getFullYear(), d.getMonth(), d.getDate()), end: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) };
     }
-    const start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());
-    return { start, end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7) };
+    const days = viewDays(d, 'week', this.dayLayout());
+    const first = days[0] as Date;
+    const last = days[days.length - 1] as Date;
+    return { start: first, end: new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1) };
   }
 
   /** Pushes event options into the store when they changed. */
@@ -1453,6 +1547,9 @@ export class WarCalendar {
       allDaySlot: o.allDaySlot,
       allDayMaxRows: o.allDayMaxRows,
       nowIndicator: o.nowIndicator,
+      nowIndicatorContent: o.nowIndicatorContent,
+      eventClassNames: o.eventClassNames,
+      eventStyle: o.eventStyle,
       now: new Date(),
       locale: undefined,
     };
@@ -1461,7 +1558,10 @@ export class WarCalendar {
   private recoverFocus(announcement: string | undefined): void {
     const body = this.entries.get('body')?.element;
     if (!body) return;
-    let target = body.querySelector<HTMLElement>(FOCUSABLE);
+    let target =
+      [...body.querySelectorAll<HTMLElement>(FOCUSABLE)].find(
+        (el) => !el.matches('td.war-calendar__day, .war-calendar__slot'),
+      ) ?? null;
     if (!target) {
       body.tabIndex = -1;
       target = body;
@@ -1616,7 +1716,7 @@ export class WarCalendar {
   }
 
   private title(): string {
-    return viewTitle(this.resolved.view, this.viewDate);
+    return viewTitle(this.resolved.view, this.viewDate, this.dayLayout());
   }
 
   private defaultTitle(doc: Document): HTMLElement {
@@ -1639,6 +1739,14 @@ export class WarCalendar {
       title: this.title(),
       id: this.id,
       eventView: this.eventView(),
+      extra: {
+        options: this.resolved,
+        compact: this.resolved.compact === 'auto' ? this.activeBreakpoint === 'xs' : this.resolved.compact,
+        onNavLink: (date) => {
+          this.viewDate = date;
+          this.setView('day');
+        },
+      },
     });
   }
 

@@ -47,6 +47,10 @@ export interface EventViewOptions {
   readonly nowIndicator: boolean;
   readonly now: Date;
   readonly locale: string | undefined;
+  readonly nowIndicatorContent?: ((now: Date) => string | Node | null | undefined) | null;
+  /** Extra class names and styles per event (CALE-A19-F14). */
+  readonly eventClassNames?: ((event: EventApi) => string | string[] | null | undefined) | null;
+  readonly eventStyle?: ((event: EventApi) => Record<string, string> | null | undefined) | null;
 }
 
 const LANE = '1.5rem';
@@ -170,6 +174,10 @@ export function renderEvent(
         ? 'var(--war-radius-sm, 0.25rem) 0 0 var(--war-radius-sm, 0.25rem)'
         : 'var(--war-radius-sm, 0.25rem)',
   });
+  const extraNames = options.eventClassNames?.(event);
+  if (extraNames) for (const name of Array.isArray(extraNames) ? extraNames : [extraNames]) if (name) el.classList.add(name);
+  const extraStyle = options.eventStyle?.(event);
+  if (extraStyle) for (const [prop, value] of Object.entries(extraStyle)) el.style.setProperty(prop, value);
   const custom = options.eventContent?.(context);
   if (custom === undefined || custom === null) {
     if (!context.allDay && !context.continuesBefore) {
@@ -602,6 +610,9 @@ interface TimeDecorateInput {
   readonly slotHeight: number;
   readonly options: EventViewOptions;
   readonly view: 'week' | 'day';
+  /** Visible window of the day axis in minutes (defaults to the whole day). */
+  readonly minMinutes?: number;
+  readonly maxMinutes?: number;
 }
 
 export function decorateTimeGrid(input: TimeDecorateInput): void {
@@ -697,7 +708,19 @@ export function decorateTimeGrid(input: TimeDecorateInput): void {
   for (const day of days) {
     const iso = isoOf(day);
     const placements = layoutDay(options.events, day, options.maxColumns);
-    for (const p of placements) {
+    for (const placed of placements) {
+      const lo = input.minMinutes ?? 0;
+      const hi = input.maxMinutes ?? 1440;
+      const clipStart = Math.max(placed.start, lo);
+      const clipEnd = Math.min(placed.end, hi);
+      if (clipEnd <= clipStart) continue;
+      const p = {
+        ...placed,
+        start: clipStart,
+        end: clipEnd,
+        continuesBefore: placed.continuesBefore || placed.start < lo,
+        continuesAfter: placed.continuesAfter || placed.end > hi,
+      };
       const slotIndex = Math.floor(p.start / input.slotMinutes);
       const hh = pad(Math.floor((slotIndex * input.slotMinutes) / 60));
       const mm = pad((slotIndex * input.slotMinutes) % 60);
@@ -741,11 +764,14 @@ export function decorateTimeGrid(input: TimeDecorateInput): void {
     const iso = isoOf(options.now);
     const minutes = options.now.getHours() * 60 + options.now.getMinutes();
     const index = Math.floor(minutes / input.slotMinutes);
-    const cell = slots.get(`${iso}|${pad(Math.floor((index * input.slotMinutes) / 60))}:${pad((index * input.slotMinutes) % 60)}`);
+    const inWindow = minutes >= (input.minMinutes ?? 0) && minutes < (input.maxMinutes ?? 1440);
+    const cell = !inWindow ? undefined : slots.get(`${iso}|${pad(Math.floor((index * input.slotMinutes) / 60))}:${pad((index * input.slotMinutes) % 60)}`);
     if (cell) {
       const line = doc.createElement('div');
       line.className = 'war-calendar__now';
       line.setAttribute('role', 'presentation');
+      const custom = options.nowIndicatorContent?.(options.now);
+      if (custom !== null && custom !== undefined) line.append(custom);
       setStyle(line, {
         position: 'absolute',
         'inset-inline': '0',

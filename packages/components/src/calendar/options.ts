@@ -10,6 +10,7 @@ import type {
 } from './event-render.js';
 import type { EventApi, EventInput, EventSourceInput } from './events.js';
 import { parseDuration } from './events.js';
+import { EXTRA_CHECKS, EXTRA_DEFAULTS, type ExtraOptions } from './extra-options.js';
 
 /** Option model, defaults and validation for WarCalendar. DOM-free. */
 
@@ -31,7 +32,7 @@ export type RegionRenderer = (
   context: RegionRenderContext,
 ) => RegionContent | null | undefined;
 
-export interface WarCalendarOptions {
+export interface WarCalendarOptions extends Partial<ExtraOptions> {
   label?: string;
   toolbarLabel?: string;
   headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
@@ -221,6 +222,7 @@ const defaults: ResolvedWarCalendarOptions = {
   allDaySlot: true,
   allDayMaxRows: null,
   nowIndicator: false,
+  ...EXTRA_DEFAULTS,
 };
 
 export const DEFAULT_OPTIONS: ResolvedWarCalendarOptions = Object.freeze(defaults);
@@ -343,6 +345,7 @@ const CHECKS: Readonly<Record<string, Check>> = {
   nowIndicator: bool,
   slotHeight: (v) =>
     typeof v === 'number' && Number.isFinite(v) && v > 0 ? ok(v) : 'must be a positive number',
+  ...EXTRA_CHECKS,
 };
 
 /**
