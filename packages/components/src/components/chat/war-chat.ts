@@ -1,5 +1,6 @@
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
+import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 import { devWarn } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
@@ -1244,13 +1245,11 @@ export class WarChat extends WarElement {
               ><button
                 type="button"
                 part="scroll-button"
-                aria-label=${t.scrollToBottom}
+                aria-label=${this.newCount > 0 ? `${t.scrollToBottom}, ${formatChat(t.newMessages, { count: this.newCount }, this.locale || 'en')}` : t.scrollToBottom}
               >
-                <war-icon-button
-                  .icon=${chatIcons.down}
-                  .label=${t.scrollToBottom}
-                  tabindex="-1"
-                ></war-icon-button>
+                <span part="scroll-icon" aria-hidden="true"
+                  >${unsafeHTML(chatIcons.down)}</span
+                >
                 ${
                   this.newCount > 0
                     ? html`<span part="badge"

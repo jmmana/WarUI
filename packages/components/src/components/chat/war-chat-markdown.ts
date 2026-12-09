@@ -129,6 +129,15 @@ const markdownStyles = css`
     position: relative;
     display: inline-block;
   }
+  [part='sr'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   [part='citation-pill'] {
     display: inline-block;
     min-inline-size: 1.25rem;
@@ -343,8 +352,9 @@ export class WarChatMarkdown extends WarElement {
         href=${href ?? nothing}
         target=${this.linkTarget}
         rel="noopener noreferrer nofollow"
-        aria-label=${formatChat(t.sourceN, { n: first.number }, this.locale || 'en')}
-        >${label(first)}${
+        >${label(first)}<span part="sr"
+          >${formatChat(t.sourceN, { n: first.number }, this.locale || 'en')}</span
+        >${
           group.length > 1
             ? html`<span>
                 ${formatChat(t.citationMore, { n: group.length - 1 })}</span

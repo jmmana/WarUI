@@ -164,6 +164,15 @@ export const chatStyles = css`
       animation: none;
     }
   }
+  [part='scroll-icon'] {
+    display: inline-flex;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+  }
+  [part='scroll-icon'] svg {
+    inline-size: 100%;
+    block-size: 100%;
+  }
   [part='scroll-button'] {
     position: absolute;
     inset-inline-end: var(--war-space-md, 1rem);
@@ -365,6 +374,9 @@ export const messageStyles = css`
     gap: var(--war-space-xs, 0.25rem);
     align-items: center;
     font-size: var(--war-font-size-sm, 0.875rem);
+  }
+  [part='source'] a {
+    color: var(--war-color-primary, inherit);
   }
   [part='favicon'] {
     display: inline-flex;
