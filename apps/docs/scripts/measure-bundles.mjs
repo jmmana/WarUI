@@ -86,6 +86,7 @@ const components = [
   'tour',
   'gauge',
   'alert-dialog',
+  'currency-input',
 ];
 const sizes = {
   measuredWith: `esbuild, minified, ES modules, tree-shaken`,
@@ -113,6 +114,18 @@ sizes.variants['masked-input'] = {
   ),
   loader: await measure(
     `import { loadMaskedInput } from '${comp}/masked-input/extras'; loadMaskedInput();`,
+  ),
+};
+// Helpers a basic field never pays for: they are separate modules.
+sizes.variants['currency-input'] = {
+  formBinding: await measure(
+    `import { bindCurrencyForm } from '${comp}/currency-input/form-binding'; console.log(bindCurrencyForm);`,
+  ),
+  testUtils: await measure(
+    `import { warCurrencyTestUtils } from '${comp}/currency-input/currency-test-utils'; console.log(warCurrencyTestUtils);`,
+  ),
+  money: await measure(
+    `import { addMoney } from '${comp}/currency-input/money'; console.log(addMoney);`,
   ),
 };
 sizes.variants['sidebar'] = {
