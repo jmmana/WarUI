@@ -14,6 +14,8 @@ const FOLDER_NAME: Record<string, string> = {
   dashboard: 'WarDashboardLayout',
   'date-time-picker': 'WarDateTimePicker',
   dock: 'WarDockManager',
+  fab: 'WarFAB',
+  kanban: 'WarKanbanBoard',
 };
 const pascal = (folder: string): string =>
   'War' +
