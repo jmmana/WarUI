@@ -43,10 +43,12 @@ export {
   type LayoutChangeReason,
   type LayoutWarning,
 } from './dock/layout.js';
-export type {
-  ChangeRejected,
-  CollisionConfig,
-  LayoutItem,
+export {
+  moveLayoutItem,
+  resizeLayoutItem,
+  type ChangeRejected,
+  type CollisionConfig,
+  type LayoutItem,
 } from './dashboard/collision-modes.js';
 export {
   compareIds,
