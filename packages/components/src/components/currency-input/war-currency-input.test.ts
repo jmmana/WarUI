@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
 import { evaluateExpression } from './calculator.js';
+import { bindCurrencyForm } from './form-binding.js';
 import { warCurrencyTestUtils } from './currency-test-utils.js';
 import { historicalRules } from './historical.js';
 import { addMoney, allocateMoney, toMinor } from './money.js';
@@ -218,5 +219,35 @@ describe('test utilities', () => {
     await element.updateComplete;
     await warCurrencyTestUtils.calculate(element, '5 + 1.25');
     expect(warCurrencyTestUtils.amount(element)).toBe('6.25');
+  });
+});
+
+describe('form library binding', () => {
+  it('reports money, dirty, touched and resets', async () => {
+    const element = await field({ value: 10 });
+    const seen: unknown[] = [];
+    let blurred = 0;
+    const binding = bindCurrencyForm(element, {
+      onChange: (money) => seen.push(money),
+      onBlur: () => blurred++,
+    });
+    expect(binding.dirty).toBe(false);
+    await warCurrencyTestUtils.typeAmount(element, '25.5');
+    expect(seen.at(-1)).toEqual({ amount: '25.50', currency: 'USD' });
+    expect(binding.dirty).toBe(true);
+    expect(binding.touched).toBe(true);
+    expect(blurred).toBeGreaterThan(0);
+    binding.value = { amount: '7.00', currency: 'EUR' };
+    await element.updateComplete;
+    expect(element.currency).toBe('EUR');
+    binding.reset();
+    await element.updateComplete;
+    expect(binding.dirty).toBe(false);
+    expect(binding.touched).toBe(false);
+    expect(element.getDecimal()).toBe('10.00');
+    binding.dispose();
+    const count = seen.length;
+    await warCurrencyTestUtils.typeAmount(element, '1');
+    expect(seen).toHaveLength(count);
   });
 });

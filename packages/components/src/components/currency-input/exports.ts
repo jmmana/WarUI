@@ -30,3 +30,7 @@ export {
   type WarCurrencyInputHistoricalRules,
 } from './historical.js';
 export { warCurrencyTestUtils } from './currency-test-utils.js';
+export {
+  bindCurrencyForm,
+  type WarCurrencyFormBinding,
+} from './form-binding.js';
