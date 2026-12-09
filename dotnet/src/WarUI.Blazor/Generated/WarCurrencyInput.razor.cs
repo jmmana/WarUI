@@ -196,6 +196,10 @@ public partial class WarCurrencyInput : IAsyncDisposable
     [Parameter] public RenderFragment? CaptionContent { get; set; }
     [Parameter] public RenderFragment? TooltipContent { get; set; }
     [Parameter] public RenderFragment? EmptySlotContent { get; set; }
+    /// <summary>The amount as an exact decimal; use <c>@bind-Amount</c>.</summary>
+    [Parameter] public decimal? Amount { get; set; }
+    [Parameter] public EventCallback<decimal?> AmountChanged { get; set; }
+    [Parameter] public Expression<Func<decimal?>>? AmountExpression { get; set; }
     [Parameter] public EventCallback<JsonElement?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<JsonElement?>>? ValueExpression { get; set; }
     [CascadingParameter] private EditContext? EditContext { get; set; }
@@ -378,7 +382,7 @@ public partial class WarCurrencyInput : IAsyncDisposable
             ["format"] = Format,
             ["currency"] = Currency,
             ["name"] = Name,
-            ["value"] = Value,
+            ["value"] = Amount.HasValue ? JsonSerializer.SerializeToElement(Amount.Value) : Value,
             ["min"] = Min,
             ["max"] = Max,
             ["step"] = Step,
@@ -539,6 +543,17 @@ public partial class WarCurrencyInput : IAsyncDisposable
         if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("value", out var next))
         {
             Value = next.Clone();
+            if (next.ValueKind is JsonValueKind.Number or JsonValueKind.Null)
+            {
+                var amount = next.ValueKind == JsonValueKind.Number ? next.GetDecimal() : (decimal?)null;
+                if (amount != Amount)
+                {
+                    Amount = amount;
+                    await AmountChanged.InvokeAsync(Amount);
+                    if (EditContext is not null && AmountExpression is not null)
+                        EditContext.NotifyFieldChanged(FieldIdentifier.Create(AmountExpression));
+                }
+            }
             await ValueChanged.InvokeAsync(Value);
             if (EditContext is not null && ValueExpression is not null)
                 EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));

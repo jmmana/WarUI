@@ -90,6 +90,16 @@ for (const [host, url] of Object.entries(hosts)) {
       await expect(model(page, 'Speed dial')).toHaveText('closed');
     });
 
+    test('binds the currency amount as an exact decimal', async ({ page }) => {
+      const field = section(page, 'Currency input').getByRole('textbox');
+      await field.fill('1234.56');
+      await field.blur();
+      await expect(model(page, 'Currency input')).toHaveText('1234.56 0');
+      await field.fill('0.10');
+      await field.blur();
+      await expect(model(page, 'Currency input')).toHaveText('0.1 0');
+    });
+
     test('binds the section of the anchor', async ({ page }) => {
       await section(page, 'Anchor')
         .getByRole('link', { name: 'Usage' })
