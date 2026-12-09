@@ -129,6 +129,10 @@ function nodeLabel(node: DiagramNode): string {
  * @fires {CustomEvent<{id: string | null}>} war-connector-hover - The pointer entered or left a connector.
  * @fires {CustomEvent<{connector: DiagramConnector}>} war-connector-add - A connector was added with addConnector().
  * @fires {CustomEvent<{id: string}>} war-connector-remove - A connector was removed with removeConnector().
+ * @fires {CustomEvent<{targetType: string, nodeId?: string, connectorId?: string, text: string}>} war-tooltip-showing - A tooltip is about to show; cancel it with preventDefault().
+ * @fires {CustomEvent<{targetType: string, nodeId?: string, connectorId?: string, text: string}>} war-tooltip-shown - A tooltip is visible.
+ * @fires {CustomEvent<{targetType: string, nodeId?: string, connectorId?: string}>} war-tooltip-hidden - A tooltip was removed.
+ * @cssprop --war-diagram-tooltip-max-width - Widest a tooltip grows before its text wraps.
  * @csspart surface - The interactive diagram surface.
  * @fires {CustomEvent<{id: string, node: DiagramNode}>} war-node-move - A node was dragged to a new position.
  * @fires {CustomEvent<{id: string, previous: {width: number, height: number}, size: {width: number, height: number}, clamped: boolean}>} war-node-resize - A node changed size.
@@ -156,6 +160,12 @@ export class WarDiagram extends WarElement {
     clearOnBackgroundClick: { type: Boolean, attribute: 'clear-on-background-click' },
     selectionAnnouncement: { state: true },
     pointerBubbling: { type: Boolean, attribute: 'pointer-bubbling' },
+    tooltipEnabled: { type: Boolean, attribute: 'tooltip-enabled' },
+    tooltipTargets: { attribute: 'tooltip-targets' },
+    tooltipTextField: { attribute: 'tooltip-text-field' },
+    tooltipShowDelay: { type: Number, attribute: 'tooltip-show-delay' },
+    tooltipHideDelay: { type: Number, attribute: 'tooltip-hide-delay' },
+    tooltip: { state: true },
     minZoom: { type: Number, attribute: 'min-zoom' },
     maxZoom: { type: Number, attribute: 'max-zoom' },
     label: {},
@@ -708,6 +718,19 @@ export class WarDiagram extends WarElement {
         dominant-baseline: middle;
         pointer-events: none;
       }
+      .tooltip {
+        position: fixed;
+        z-index: 10;
+        max-inline-size: var(--war-diagram-tooltip-max-width, 20rem);
+        padding: 0.375rem 0.625rem;
+        border-radius: 0.375rem;
+        background: var(--war-color-inverse-surface, #1f2937);
+        color: var(--war-color-inverse-on-surface, #f9fafb);
+        font: 0.8125rem/1.3 var(--war-font-family);
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+        pointer-events: none;
+      }
       .sr-only {
         position: absolute;
         inline-size: 1px;
@@ -732,6 +755,19 @@ export class WarDiagram extends WarElement {
   declare selectionAnnouncement: string;
   /** When true a port or column event is also reported for its table. */
   declare pointerBubbling: boolean;
+  /** Shows a tooltip when the pointer rests on an item. */
+  declare tooltipEnabled: boolean;
+  /** Which items show tooltips. */
+  declare tooltipTargets: 'nodes' | 'links' | 'both';
+  /** Field of the item data that supplies the text; `id` and `label` are always available. */
+  declare tooltipTextField: string;
+  /** Milliseconds the pointer rests before the tooltip shows. */
+  declare tooltipShowDelay: number;
+  /** Milliseconds after the pointer leaves before the tooltip is removed. */
+  declare tooltipHideDelay: number;
+  declare tooltip:
+    | { text: string; x: number; y: number; targetType: string; nodeId?: string; connectorId?: string }
+    | undefined;
   declare minZoom: number;
   declare maxZoom: number;
   declare label: string;
@@ -887,6 +923,11 @@ export class WarDiagram extends WarElement {
     this.clearOnBackgroundClick = true;
     this.selectionAnnouncement = '';
     this.pointerBubbling = false;
+    this.tooltipEnabled = false;
+    this.tooltipTargets = 'both';
+    this.tooltipTextField = 'description';
+    this.tooltipShowDelay = 400;
+    this.tooltipHideDelay = 100;
     this.minZoom = 0.1;
     this.maxZoom = 4;
     this.label = 'Diagram';
@@ -978,6 +1019,13 @@ export class WarDiagram extends WarElement {
 
   protected override updated(): void {
     // An item removed while hovered reports leave before it is gone.
+    const tip = this.tooltip;
+    if (
+      tip &&
+      ((tip.nodeId && !this.model.getNode(tip.nodeId)) ||
+        (tip.connectorId && !this.getConnector(tip.connectorId)))
+    )
+      this.hideTooltip();
     const hovered = this.hoverTarget;
     if (
       hovered &&
@@ -1625,6 +1673,7 @@ export class WarDiagram extends WarElement {
         tabindex=${selectable ? '0' : nothing}
         aria-label=${name}
         aria-roledescription="connector"
+        aria-describedby=${this.tooltip?.connectorId === connector.id ? 'war-diagram-tooltip' : nothing}
         aria-pressed=${selectable ? (selected ? 'true' : 'false') : nothing}
         @click=${(event: MouseEvent) => this.onConnectorClick(connector.id, event)}
         @keydown=${(event: KeyboardEvent) => this.onConnectorKeyDown(connector.id, event)}
@@ -1830,6 +1879,7 @@ export class WarDiagram extends WarElement {
     if (resolved?.key === this.hoverTarget?.key) return;
     const previous = this.hoverTarget;
     this.hoverTarget = resolved;
+    this.syncTooltip(resolved, event);
     if (previous)
       this.emitPointerEvent('item-pointer-leave', event, {
         target: previous,
@@ -1840,6 +1890,64 @@ export class WarDiagram extends WarElement {
         target: resolved,
         source,
       });
+  }
+
+  private tooltipTimer: ReturnType<typeof setTimeout> | undefined;
+  private tooltipSeq = 0;
+
+  private tooltipText(target: DiagramPointerTarget): string {
+    const field = this.tooltipTextField;
+    const data = target.connectorId
+      ? this.getConnector(target.connectorId)?.data
+      : target.nodeId
+        ? this.model.getNode(target.nodeId)?.data
+        : undefined;
+    const id = target.connectorId ?? target.nodeId ?? '';
+    const value = field === 'id' ? id : (data?.[field] ?? (field === 'label' ? id : undefined));
+    return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+  }
+
+  /** Schedules, or removes, the tooltip for the item under the pointer or focus. */
+  private syncTooltip(target: DiagramPointerTarget | undefined, event: Event): void {
+    if (this.tooltipTimer) clearTimeout(this.tooltipTimer);
+    this.tooltipTimer = undefined;
+    const seq = (this.tooltipSeq += 1);
+    const wanted =
+      this.tooltipEnabled &&
+      target &&
+      (target.connectorId
+        ? this.tooltipTargets !== 'nodes'
+        : this.tooltipTargets !== 'links');
+    if (!wanted || !target) {
+      if (this.tooltip) {
+        if (this.tooltipHideDelay <= 0) this.hideTooltip();
+        else this.tooltipTimer = setTimeout(() => this.hideTooltip(), this.tooltipHideDelay);
+      }
+      return;
+    }
+    const m = event as MouseEvent;
+    const at = { x: (m.clientX ?? 0) + 12, y: (m.clientY ?? 0) + 16 };
+    const show = () => {
+      if (seq !== this.tooltipSeq) return;
+      const text = this.tooltipText(target);
+      if (!text) {
+        this.hideTooltip();
+        return;
+      }
+      const detail = { targetType: target.targetType, nodeId: target.nodeId, connectorId: target.connectorId, text };
+      if (!this.emit('tooltip-showing', detail, { cancelable: true })) return;
+      this.tooltip = { ...detail, ...at };
+      this.emit('tooltip-shown', detail);
+    };
+    if (this.tooltipShowDelay <= 0) show();
+    else this.tooltipTimer = setTimeout(show, this.tooltipShowDelay);
+  }
+
+  private hideTooltip(): void {
+    const old = this.tooltip;
+    if (!old) return;
+    this.tooltip = undefined;
+    this.emit('tooltip-hidden', { targetType: old.targetType, nodeId: old.nodeId, connectorId: old.connectorId });
   }
 
   private readonly keyHandled = new WeakSet<Event>();
@@ -3347,6 +3455,7 @@ export class WarDiagram extends WarElement {
         role="option" tabindex="0" aria-selected=${selected ? 'true' : 'false'}
         aria-label=${`Table ${diagramLabelAccessibility(node).name ?? nodeLabel(node)}, ${columns.length} columns`}
         aria-description=${diagramLabelAccessibility(node).description ?? nothing}
+        aria-describedby=${this.tooltip?.nodeId === node.id && !this.tooltip.connectorId ? 'war-diagram-tooltip' : nothing}
         @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
         @keydown=${(event: KeyboardEvent) => this.onNodeKeyDown(node.id, event)}>
       <rect part="node" class=${`er-table${selected ? ' selected' : ''}`} x=${node.x} y=${node.y} width=${node.width} height=${node.height} rx="6"></rect>
@@ -3615,6 +3724,7 @@ export class WarDiagram extends WarElement {
         aria-label=${(node.labels?.length ? diagramLabelAccessibility(node).name : undefined) ?? (nodeLabel(node) || node.id)}
         aria-roledescription=${`${geometry.shape} node`}
         aria-description=${diagramLabelAccessibility(node).description ?? nothing}
+        aria-describedby=${this.tooltip?.nodeId === node.id && !this.tooltip.connectorId ? 'war-diagram-tooltip' : nothing}
         aria-selected=${selected ? 'true' : 'false'}
         aria-disabled=${node.disabled ? 'true' : nothing}
         @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
@@ -3963,6 +4073,7 @@ export class WarDiagram extends WarElement {
               `
             : ''
         }
+        ${this.tooltip ? html`<div class="tooltip" id="war-diagram-tooltip" role="tooltip" style=${`left:${this.tooltip.x}px;top:${this.tooltip.y}px`}>${this.tooltip.text}</div>` : nothing}
         <span class="sr-only" role="status" aria-live="polite"
           >${this.selectionAnnouncement}</span
         >

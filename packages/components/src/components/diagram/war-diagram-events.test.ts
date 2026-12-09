@@ -386,3 +386,112 @@ test('DIAG-A05-F03 an ER table shows a has-notes badge and moves it with the tab
   await element.updateComplete;
   expect(Number(badge().getAttribute('x')) - before).toBe(100);
 });
+
+// ---- DIAG-A19-F01 tooltips ----
+async function mountTips(): Promise<WarDiagram> {
+  const element = await mount();
+  element.model = createDiagramModel({
+    nodes: [
+      { id: 'a', type: 'task', x: 40, y: 40, width: 80, height: 40, data: { label: 'A', description: 'Router <b>1</b>' } },
+      { id: 'b', type: 'task', x: 240, y: 40, width: 80, height: 40, data: { label: 'B' } },
+    ],
+    connectors: [{ id: 'ab', source: { nodeId: 'a' }, target: { nodeId: 'b' }, data: { description: 'uplink' } }],
+  });
+  element.tooltipEnabled = true;
+  element.tooltipShowDelay = 0;
+  element.tooltipHideDelay = 0;
+  await element.updateComplete;
+  return element;
+}
+const tip = (e: WarDiagram) => e.shadowRoot!.querySelector('[role="tooltip"]');
+const over = (e: WarDiagram, sel: string) =>
+  pointer(e.shadowRoot!.querySelector(sel)!, 'pointerover');
+const out = (e: WarDiagram, sel: string) =>
+  pointer(e.shadowRoot!.querySelector(sel)!, 'pointerout', { relatedTarget: document.body } as PointerEventInit);
+
+test('DIAG-A19-F01 hovering a node shows the configured field as plain text with role tooltip and aria-describedby', async () => {
+  const element = await mountTips();
+  over(element, '.diagram-node[data-node-id="a"]');
+  await element.updateComplete;
+  expect(tip(element)!.textContent).toBe('Router <b>1</b>');
+  expect(tip(element)!.querySelector('b')).toBeNull();
+  expect(element.shadowRoot!.querySelector('[data-node-id="a"]')!.getAttribute('aria-describedby')).toBe(tip(element)!.id);
+});
+
+test('DIAG-A19-F01 targets=nodes shows nothing for links and targets=links nothing for nodes', async () => {
+  const element = await mountTips();
+  element.tooltipTargets = 'nodes';
+  over(element, '.diagram-connector');
+  await element.updateComplete;
+  expect(tip(element)).toBeNull();
+  element.tooltipTargets = 'links';
+  over(element, '.diagram-node[data-node-id="a"]');
+  await element.updateComplete;
+  expect(tip(element)).toBeNull();
+  over(element, '.diagram-connector');
+  await element.updateComplete;
+  expect(tip(element)!.textContent).toBe('uplink');
+});
+
+test('DIAG-A19-F01 no tooltip renders when the bound field is empty or undefined', async () => {
+  const element = await mountTips();
+  over(element, '.diagram-node[data-node-id="b"]');
+  await element.updateComplete;
+  expect(tip(element)).toBeNull();
+});
+
+test('DIAG-A19-F01 preventDefault in tooltip-showing stops rendering', async () => {
+  const element = await mountTips();
+  element.addEventListener('war-tooltip-showing', (e) => e.preventDefault());
+  over(element, '.diagram-node[data-node-id="a"]');
+  await element.updateComplete;
+  expect(tip(element)).toBeNull();
+});
+
+test('DIAG-A19-F01 the tooltip is removed within the hide delay after the pointer leaves and events fire in order', async () => {
+  vi.useFakeTimers();
+  try {
+    const element = await mountTips();
+    element.tooltipHideDelay = 150;
+    const names: string[] = [];
+    for (const n of ['showing', 'shown', 'hidden']) element.addEventListener(`war-tooltip-${n}`, () => names.push(n));
+    over(element, '.diagram-node[data-node-id="a"]');
+    await element.updateComplete;
+    out(element, '.diagram-node[data-node-id="a"]');
+    vi.advanceTimersByTime(100);
+    await element.updateComplete;
+    expect(tip(element)).not.toBeNull();
+    vi.advanceTimersByTime(100);
+    await element.updateComplete;
+    expect(tip(element)).toBeNull();
+    expect(names).toEqual(['showing', 'shown', 'hidden']);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('DIAG-A19-F01 the textField option changes content and a deleted item hides its tooltip', async () => {
+  const element = await mountTips();
+  element.tooltipTextField = 'id';
+  over(element, '.diagram-node[data-node-id="a"]');
+  await element.updateComplete;
+  expect(tip(element)!.textContent).toBe('a');
+  element.model.removeNode('a');
+  element.requestUpdate();
+  await element.updateComplete;
+  await element.updateComplete;
+  expect(tip(element)).toBeNull();
+});
+
+test('DIAG-A19-F01 disabled tooltips never appear and the tooltip never takes focus', async () => {
+  const element = await mountTips();
+  element.tooltipEnabled = false;
+  over(element, '.diagram-node[data-node-id="a"]');
+  await element.updateComplete;
+  expect(tip(element)).toBeNull();
+  element.tooltipEnabled = true;
+  over(element, '.diagram-node[data-node-id="b"]');
+  over(element, '.diagram-node[data-node-id="a"]');
+  await element.updateComplete;
+  expect(tip(element)!.hasAttribute('tabindex')).toBe(false);
+});
