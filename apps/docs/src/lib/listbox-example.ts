@@ -89,7 +89,9 @@ export function defineListboxExample<T extends HTMLElement>(config: {
             button.type = 'button';
             button.textContent = label;
             // Keep focus (and an open list) in the field while the button is used.
-            button.addEventListener('mousedown', (event) => event.preventDefault());
+            button.addEventListener('mousedown', (event) =>
+              event.preventDefault(),
+            );
             button.addEventListener('click', () => {
               const result = run(field);
               if (result !== undefined)
