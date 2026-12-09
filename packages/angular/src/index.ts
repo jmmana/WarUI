@@ -47,6 +47,7 @@ export { WarScrollArea } from './generated/WarScrollArea.js';
 export { WarTreemap } from './generated/WarTreemap.js';
 export { WarScatterChart } from './generated/WarScatterChart.js';
 export { WarTimeline } from './generated/WarTimeline.js';
+export { WarSunburst } from './generated/WarSunburst.js';
 export { WarSparkline } from './generated/WarSparkline.js';
 export { WarWindow } from './generated/WarWindow.js';
 export { WarWindowTaskbar } from './generated/WarWindowTaskbar.js';
