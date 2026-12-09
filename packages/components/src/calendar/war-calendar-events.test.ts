@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WarCalendar } from './war-calendar.js';
+import { WarCalendar, type WarCalendarOptions } from './war-calendar.js';
 import {
   DEFAULT_NORMALIZE,
+  type EventInput,
+  type NormalizeSettings,
   expandRecurrence,
   normalizeEvent,
   parseIcs,
@@ -11,7 +13,7 @@ import { contrastRatio, layoutDay, layoutRow, parseColor, resolveColors } from '
 
 let host: HTMLElement;
 let cal: WarCalendar | undefined;
-const norm = (raw: object, over = {}) =>
+const norm = (raw: EventInput, over: Partial<NormalizeSettings> = {}) =>
   normalizeEvent(raw, { ...DEFAULT_NORMALIZE, ...over }, 's').event;
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -27,7 +29,7 @@ afterEach(() => {
   host.remove();
   vi.useRealTimers();
 });
-const make = (o = {}) => {
+const make = (o: WarCalendarOptions = {}) => {
   cal = new WarCalendar(host, { initialWidth: 700, initialHeight: 500, ...o });
   cal.mount();
   return cal;
