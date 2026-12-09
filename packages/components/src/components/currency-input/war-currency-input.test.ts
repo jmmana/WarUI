@@ -3,6 +3,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { evaluateExpression } from './calculator.js';
 import { bindCurrencyForm } from './form-binding.js';
 import { warCurrencyTestUtils } from './currency-test-utils.js';
+import {
+  createReferenceFields,
+  referenceDirections,
+  referenceStates,
+  referenceThemes,
+} from './reference-states.js';
 import { historicalRules } from './historical.js';
 import { addMoney, allocateMoney, toMinor } from './money.js';
 import { WarCurrencyInput } from './war-currency-input.js';
@@ -249,5 +255,27 @@ describe('form library binding', () => {
     const count = seen.length;
     await warCurrencyTestUtils.typeAmount(element, '1');
     expect(seen).toHaveLength(count);
+  });
+});
+
+describe('reference states', () => {
+  it('render with unique names and cover sizes, statuses and tools', async () => {
+    const fields = createReferenceFields(document);
+    document.body.append(...fields);
+    await Promise.all(fields.map((f) => f.updateComplete));
+    const labels = referenceStates.map((s) => s.label);
+    expect(new Set(labels).size).toBe(labels.length);
+    expect(new Set(referenceStates.map((s) => s.id)).size).toBe(
+      referenceStates.length,
+    );
+    for (const f of fields) {
+      expect(f.shadowRoot?.querySelector('input')).not.toBeNull();
+      expect(f.label).not.toBe('');
+    }
+    const ids = referenceStates.map((s) => s.id);
+    for (const wanted of ['small', 'large', 'invalid', 'disabled', 'tools'])
+      expect(ids).toContain(wanted);
+    expect(referenceDirections).toEqual(['ltr', 'rtl']);
+    expect(referenceThemes).toEqual(['light', 'dark']);
   });
 });
