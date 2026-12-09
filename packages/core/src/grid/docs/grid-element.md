@@ -236,6 +236,14 @@ Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
 `war-changes-change`, `war-save-error`, `war-menu-open`, `war-menu-focus`,
 `war-tool-panel-change`, `war-tool-panel-resize`, `war-command-execute`,
 `war-export`, `war-chrome-state-change`, `war-error`.
+`war-before-cell-edit` (`rowId`, `columnId`, `oldValue`, `newValue`) fires
+before an inline edit or spreadsheet write; `preventDefault()` keeps the old
+value.
+
+`syncGroup` (attribute `sync-group`) links grids of the same document or shadow
+root: they mirror selection (by row id), sorting (by column id), filters and
+scroll. `syncOptions` (`selection`, `sort`, `filter`, `scroll`) switches any of
+them off.
 
 In Blazor, `Columns`, `RowData`, `Config` and `FilterModel` are `JsonElement`
 values (`JsonSerializer.SerializeToElement`); functions such as formatters need

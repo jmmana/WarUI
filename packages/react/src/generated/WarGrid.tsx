@@ -20,6 +20,7 @@ import type {
   WarGridFilterOptions,
   WarGridGroupChangeDetail,
   WarGridGroupExpandChangeDetail,
+  WarGridGroupSyncOptions,
   WarGridGroupingOptions,
   WarGridHeaderMenu,
   WarGridMenuOptions,
@@ -95,6 +96,8 @@ type NativeElement = HTMLElement & {
   description?: string | undefined;
   announce?: boolean;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
+  syncGroup?: string | undefined;
+  syncOptions?: WarGridGroupSyncOptions | undefined;
   columnGroups?: WarGridColumnGroups | undefined;
 };
 
@@ -141,9 +144,12 @@ export interface WarGridProps extends Omit<
   | 'description'
   | 'announce'
   | 'spreadsheet'
+  | 'syncGroup'
+  | 'syncOptions'
   | 'columnGroups'
   | 'onCellClick'
   | 'onSelectionChange'
+  | 'onBeforeCellEdit'
   | 'onSortChange'
   | 'onFilterChange'
   | 'onPageChange'
@@ -208,11 +214,14 @@ export interface WarGridProps extends Omit<
   description?: string | undefined;
   announce?: boolean;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
+  syncGroup?: string | undefined;
+  syncOptions?: WarGridGroupSyncOptions | undefined;
   columnGroups?: WarGridColumnGroups | undefined;
   onCellClick?: (event: CustomEvent<WarGridCellClickDetail>) => void;
   onSelectionChange?: (
     event: CustomEvent<WarGridSelectionChangeDetail>,
   ) => void;
+  onBeforeCellEdit?: (event: CustomEvent<unknown>) => void;
   onSortChange?: (event: CustomEvent<WarGridSortChangeDetail>) => void;
   onFilterChange?: (event: CustomEvent<WarGridFilterChangeDetail>) => void;
   onPageChange?: (event: CustomEvent<WarGridPageChangeDetail>) => void;
@@ -307,9 +316,12 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     description,
     announce,
     spreadsheet,
+    syncGroup,
+    syncOptions,
     columnGroups,
     onCellClick,
     onSelectionChange,
+    onBeforeCellEdit,
     onSortChange,
     onFilterChange,
     onPageChange,
@@ -384,6 +396,8 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (description !== undefined) node.description = description;
     if (announce !== undefined) node.announce = announce;
     if (spreadsheet !== undefined) node.spreadsheet = spreadsheet;
+    if (syncGroup !== undefined) node.syncGroup = syncGroup;
+    if (syncOptions !== undefined) node.syncOptions = syncOptions;
     if (columnGroups !== undefined) node.columnGroups = columnGroups;
     const handleonCellClick = (event: Event) => {
       onCellClick?.(event as CustomEvent<WarGridCellClickDetail>);
@@ -393,6 +407,10 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
       onSelectionChange?.(event as CustomEvent<WarGridSelectionChangeDetail>);
     };
     node.addEventListener('war-selection-change', handleonSelectionChange);
+    const handleonBeforeCellEdit = (event: Event) => {
+      onBeforeCellEdit?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-before-cell-edit', handleonBeforeCellEdit);
     const handleonSortChange = (event: Event) => {
       onSortChange?.(event as CustomEvent<WarGridSortChangeDetail>);
     };
@@ -509,6 +527,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     return () => {
       node.removeEventListener('war-cell-click', handleonCellClick);
       node.removeEventListener('war-selection-change', handleonSelectionChange);
+      node.removeEventListener('war-before-cell-edit', handleonBeforeCellEdit);
       node.removeEventListener('war-sort-change', handleonSortChange);
       node.removeEventListener('war-filter-change', handleonFilterChange);
       node.removeEventListener('war-page-change', handleonPageChange);

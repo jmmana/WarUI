@@ -28,6 +28,7 @@ import type {
   WarGridFilterOptions,
   WarGridGroupChangeDetail,
   WarGridGroupExpandChangeDetail,
+  WarGridGroupSyncOptions,
   WarGridGroupingOptions,
   WarGridHeaderMenu,
   WarGridMenuOptions,
@@ -95,6 +96,8 @@ type NativeElement = HTMLElement & {
   description?: string | undefined;
   announce?: boolean;
   spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
+  syncGroup?: string | undefined;
+  syncOptions?: WarGridGroupSyncOptions | undefined;
   columnGroups?: WarGridColumnGroups | undefined;
 };
 
@@ -108,6 +111,7 @@ type NativeElement = HTMLElement & {
       #control
       (war-cell-click)="handleonCellClick($event)"
       (war-selection-change)="handleonSelectionChange($event)"
+      (war-before-cell-edit)="handleonBeforeCellEdit($event)"
       (war-sort-change)="handleonSortChange($event)"
       (war-filter-change)="handleonFilterChange($event)"
       (war-page-change)="handleonPageChange($event)"
@@ -184,10 +188,13 @@ export class WarGrid {
   readonly spreadsheet = input<
     boolean | WarGridSpreadsheetOptions | undefined
   >();
+  readonly syncGroup = input<string | undefined>();
+  readonly syncOptions = input<WarGridGroupSyncOptions | undefined>();
   readonly columnGroups = input<WarGridColumnGroups | undefined>();
   readonly cellClick = output<CustomEvent<WarGridCellClickDetail>>();
   readonly selectionChange =
     output<CustomEvent<WarGridSelectionChangeDetail>>();
+  readonly beforeCellEdit = output<CustomEvent<unknown>>();
   readonly sortChange = output<CustomEvent<WarGridSortChangeDetail>>();
   readonly filterChange = output<CustomEvent<WarGridFilterChangeDetail>>();
   readonly pageChange = output<CustomEvent<WarGridPageChangeDetail>>();
@@ -317,6 +324,10 @@ export class WarGrid {
       if (announce !== undefined) control.announce = announce;
       const spreadsheet = this.spreadsheet();
       if (spreadsheet !== undefined) control.spreadsheet = spreadsheet;
+      const syncGroup = this.syncGroup();
+      if (syncGroup !== undefined) control.syncGroup = syncGroup;
+      const syncOptions = this.syncOptions();
+      if (syncOptions !== undefined) control.syncOptions = syncOptions;
       const columnGroups = this.columnGroups();
       if (columnGroups !== undefined) control.columnGroups = columnGroups;
     });
@@ -332,6 +343,12 @@ export class WarGrid {
     const customEvent = event as CustomEvent<WarGridSelectionChangeDetail>;
 
     this.selectionChange.emit(customEvent);
+  }
+
+  protected handleonBeforeCellEdit(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.beforeCellEdit.emit(customEvent);
   }
 
   protected handleonSortChange(event: Event): void {
