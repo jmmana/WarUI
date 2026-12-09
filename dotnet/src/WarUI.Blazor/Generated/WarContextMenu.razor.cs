@@ -199,6 +199,9 @@ public partial class WarContextMenu : IAsyncDisposable
     [Parameter] public bool? PseudoLocale { get; set; }
     [Parameter] public string? WritingMode { get; set; }
     [Parameter] public string? TestId { get; set; }
+    [Parameter] public JsonElement? Boundary { get; set; }
+    [Parameter] public bool? SafeArea { get; set; }
+    [Parameter] public double? SafeAreaPadding { get; set; }
     [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public EventCallback<WarContextMenuBeforeSelectDetail> OnBeforeSelect { get; set; }
     [Parameter] public EventCallback<WarContextMenuActionErrorDetail> OnActionError { get; set; }
@@ -359,6 +362,8 @@ public partial class WarContextMenu : IAsyncDisposable
         ["pseudo-locale"] = PseudoLocale,
         ["writing-mode"] = WritingMode,
         ["test-id"] = TestId,
+        ["safe-area"] = SafeArea,
+        ["safe-area-padding"] = SafeAreaPadding,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -566,6 +571,9 @@ public partial class WarContextMenu : IAsyncDisposable
             ["pseudoLocale"] = PseudoLocale,
             ["writingMode"] = WritingMode,
             ["testId"] = TestId,
+            ["boundary"] = Boundary,
+            ["safeArea"] = SafeArea,
+            ["safeAreaPadding"] = SafeAreaPadding,
             ["clock"] = Clock,
         });
     }

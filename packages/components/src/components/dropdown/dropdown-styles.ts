@@ -178,6 +178,10 @@ export const dropdownStyles = css`
     text-align: start;
     border: 0;
   }
+  [part='tree-children'] {
+    padding-inline-start: 1rem;
+  }
+
   [part='submenu'] {
     position: absolute;
     inset-block-start: 0;

@@ -174,7 +174,7 @@ type NativeElement = HTMLElement & {
   media?: string;
   mediaAlt?: string;
   size?: WarPopoverSize;
-  density?: 'compact' | 'comfortable' | 'spacious';
+  density?: 'compact' | 'comfortable' | 'spacious' | undefined;
   closable?: boolean;
   closeOnOutside?: boolean;
   closeOnEscape?: boolean;
@@ -221,6 +221,9 @@ type NativeElement = HTMLElement & {
   pseudoLocale?: boolean;
   writingMode?: 'horizontal' | 'vertical';
   testId?: string;
+  boundary?: string | Element | null;
+  safeArea?: boolean;
+  safeAreaPadding?: number;
   clock?: (() => number) | undefined;
 };
 
@@ -419,7 +422,9 @@ export class WarContextMenu implements ControlValueAccessor {
   readonly media = input<string>();
   readonly mediaAlt = input<string>();
   readonly size = input<WarPopoverSize>();
-  readonly density = input<'compact' | 'comfortable' | 'spacious'>();
+  readonly density = input<
+    'compact' | 'comfortable' | 'spacious' | undefined
+  >();
   readonly closable = input<boolean>();
   readonly closeOnOutside = input<boolean>();
   readonly closeOnEscape = input<boolean>();
@@ -467,6 +472,9 @@ export class WarContextMenu implements ControlValueAccessor {
   readonly pseudoLocale = input<boolean>();
   readonly writingMode = input<'horizontal' | 'vertical'>();
   readonly testId = input<string>();
+  readonly boundary = input<string | Element | null>();
+  readonly safeArea = input<boolean>();
+  readonly safeAreaPadding = input<number>();
   readonly clock = input<(() => number) | undefined>();
   readonly beforeSelect = output<CustomEvent<{ id: string }>>();
   readonly actionError = output<CustomEvent<{ id: string; error: string }>>();
@@ -845,6 +853,13 @@ export class WarContextMenu implements ControlValueAccessor {
       if (writingMode !== undefined) control.writingMode = writingMode;
       const testId = this.testId();
       if (testId !== undefined) control.testId = testId;
+      const boundary = this.boundary();
+      if (boundary !== undefined) control.boundary = boundary;
+      const safeArea = this.safeArea();
+      if (safeArea !== undefined) control.safeArea = safeArea;
+      const safeAreaPadding = this.safeAreaPadding();
+      if (safeAreaPadding !== undefined)
+        control.safeAreaPadding = safeAreaPadding;
       const clock = this.clock();
       if (clock !== undefined) control.clock = clock;
     });
