@@ -174,3 +174,12 @@ export {
   type DiagramReconcileMode,
   type DiagramReconcileResult,
 } from './binding.js';
+export {
+  layoutDiagram,
+  type DiagramLayoutAlignment,
+  type DiagramLayoutOptions,
+  type DiagramLayoutOrientation,
+  type DiagramLayoutType,
+  type DiagramRankAssignment,
+  type DiagramViewportAfter,
+} from './layout.js';

@@ -13,6 +13,8 @@ import {
   deserializeDiagram,
   exportErSql,
   layoutErTables,
+  layoutDiagram,
+  type DiagramLayoutOptions,
   bindDiagramData,
   reconcileDiagramData,
   serializeDiagram,
@@ -216,6 +218,7 @@ export class WarDiagram extends WarElement {
     nodeFields: { attribute: false },
     edgeFields: { attribute: false },
     reconcile: {},
+    layout: { attribute: false },
     preserveLayoutOnUpdate: { type: Boolean, attribute: 'preserve-layout' },
   };
 
@@ -847,6 +850,8 @@ export class WarDiagram extends WarElement {
   declare reconcile: DiagramReconcileMode;
   /** With `byKey`, nodes that already exist keep their position. */
   declare preserveLayoutOnUpdate: boolean;
+  /** Automatic layout settings; with `autoRun` the layout runs after `setData()`. */
+  declare layout: DiagramLayoutOptions;
   private boundWith: [DiagramNodeFields, DiagramEdgeFields] | undefined;
   private boundNodes: readonly Record<string, unknown>[] | undefined;
   private boundEdges: readonly Record<string, unknown>[] | undefined;
@@ -937,6 +942,7 @@ export class WarDiagram extends WarElement {
     this.nodeFields = {};
     this.edgeFields = {};
     this.reconcile = 'byKey';
+    this.layout = {};
     this.preserveLayoutOnUpdate = true;
   }
 
@@ -1224,6 +1230,13 @@ export class WarDiagram extends WarElement {
       edgeCount: this.model.connectors.length,
       warnings: bound.warnings,
     });
+    if (
+      this.layout.autoRun &&
+      (!had ||
+        this.reconcile === 'replace' ||
+        result.added.length === result.nodes.length)
+    )
+      this.runLayout();
     if (had)
       this.emit('data-reconciled', {
         mode: this.reconcile,
@@ -2935,6 +2948,67 @@ export class WarDiagram extends WarElement {
     this.requestUpdate();
     this.emit('selection-change', { ids: this.selectedIds });
     return this.selectedIds;
+  }
+
+  /** The layout settings in effect. */
+  getLayout(): DiagramLayoutOptions {
+    return { ...this.layout };
+  }
+
+  /**
+   * Arranges all nodes with the algorithm in `layout`, overridden by `overrides`.
+   * `viewportAfter` decides the view: fitAll (default), keepCurrent, keepFocused
+   * (the focused or selected node stays at the same screen position) or centerFocused.
+   * Fires `war-layout-end`.
+   */
+  runLayout(overrides: DiagramLayoutOptions = {}): void {
+    const options = { ...this.layout, ...overrides };
+    const focusId = this.focusedId ?? this.selectedIds[0];
+    const before = focusId ? this.model.getNode(focusId) : undefined;
+    const screenBefore = before
+      ? diagramModelToScreen(this.viewport, { x: before.x, y: before.y })
+      : undefined;
+    this.record();
+    const positions = layoutDiagram(
+      this.model.nodes,
+      this.model.connectors,
+      options,
+    );
+    for (const [id, at] of positions)
+      this.model.updateNode(id, { x: this.snap(at.x), y: this.snap(at.y) });
+    this.declaredNodes = this.model.nodes;
+    this.declaredConnectors = this.model.connectors;
+    this.requestUpdate();
+    const mode = options.viewportAfter ?? 'fitAll';
+    const after = focusId ? this.model.getNode(focusId) : undefined;
+    if (mode === 'keepFocused' && after && screenBefore) {
+      const now = diagramModelToScreen(this.viewport, { x: after.x, y: after.y });
+      this.setViewport({
+        ...this.viewport,
+        x: this.viewport.x + now.x - screenBefore.x,
+        y: this.viewport.y + now.y - screenBefore.y,
+      });
+    } else if (mode === 'centerFocused' && after) {
+      this.ensureVisible(after.id);
+      const z = this.viewport.zoom;
+      this.setViewport({
+        ...this.viewport,
+        x: after.x + after.width / 2 - this.viewport.width / (2 * z),
+        y: after.y + after.height / 2 - this.viewport.height / (2 * z),
+      });
+    } else if (mode === 'fitAll' || mode === 'keepFocused' || mode === 'centerFocused') {
+      const bounds = this.getContentBounds();
+      if (bounds)
+        this.setViewport(
+          fitDiagramViewportToRect(this.viewport, bounds, {
+            padding: options.fitPadding ?? 32,
+            minZoom: this.minZoom,
+            maxZoom: Math.min(this.maxZoom, options.maxZoomOnFit ?? this.maxZoom),
+          }),
+          { recordHistory: true, animate: true },
+        );
+    }
+    this.emit('layout-end', { type: options.type ?? 'hierarchical', count: positions.size });
   }
 
   /** Arranges the tables in left-to-right layers following the relationships. */

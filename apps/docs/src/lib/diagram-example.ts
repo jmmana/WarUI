@@ -67,6 +67,9 @@ export interface DiagramExampleElement extends HTMLElement {
   exportJson(): string;
   importJson(text: string): void;
   autoLayout(): void;
+  layout: Record<string, unknown>;
+  runLayout(overrides?: Record<string, unknown>): void;
+  getLayout(): Record<string, unknown>;
   exportSvg(padding?: number): string;
   exportPng(scale?: number): Promise<Blob>;
   addNode(node: DiagramNode): void;
