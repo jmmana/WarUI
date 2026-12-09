@@ -261,7 +261,7 @@ export class ToolbarController {
     else if (id === 'fullscreen') await host.toggleFullscreen();
     else if (id === 'export')
       await this.exportAs(
-        (detail.options.format ?? this.formats[0]!),
+        detail.options.format ?? this.formats[0]!,
         detail.options,
       );
     host.emit('toolbar-action', { id, source });
@@ -535,7 +535,7 @@ export class ToolbarController {
       const element = node as Element;
       if (element === this.host) break;
       const part = element.getAttribute?.('part') ?? '';
-      if (part === 'bar')
+      if (part.split(' ').includes('bar'))
         return (
           this.host.describeBar(element.getAttribute('data-id') ?? '') ?? {
             type: 'background',
