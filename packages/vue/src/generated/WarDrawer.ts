@@ -2,8 +2,11 @@
 import type {
   WarDrawerBackdrop,
   WarDrawerBackdropDetail,
+  WarDrawerContentBehavior,
   WarDrawerLifecycleDetail,
   WarDrawerMode,
+  WarDrawerModeDetail,
+  WarDrawerModeMap,
   WarDrawerOpenChangeDetail,
   WarDrawerPlacement,
   WarDrawerResizeDetail,
@@ -55,6 +58,14 @@ type NativeElement = HTMLElement & {
   snapPoints?: string;
   snapIndex?: number;
   scrollLock?: boolean;
+  contentBehavior?: WarDrawerContentBehavior;
+  contentTarget?: HTMLElement | undefined;
+  expandOnHover?: boolean;
+  modeMap?: WarDrawerModeMap | undefined;
+  collapseThreshold?: number;
+  restoreScroll?: boolean;
+  stagger?: boolean;
+  bodyScroll?: number;
 };
 
 export const WarDrawer = defineComponent({
@@ -97,6 +108,20 @@ export const WarDrawer = defineComponent({
     snapPoints: String,
     snapIndex: Number,
     scrollLock: { type: Boolean, default: undefined },
+    contentBehavior: {
+      type: null as unknown as PropType<WarDrawerContentBehavior>,
+    },
+    contentTarget: {
+      type: null as unknown as PropType<HTMLElement | undefined>,
+    },
+    expandOnHover: { type: Boolean, default: undefined },
+    modeMap: {
+      type: null as unknown as PropType<WarDrawerModeMap | undefined>,
+    },
+    collapseThreshold: Number,
+    restoreScroll: { type: Boolean, default: undefined },
+    stagger: { type: Boolean, default: undefined },
+    bodyScroll: Number,
   },
   emits: {
     'content-ready': (event: CustomEvent<WarDrawerLifecycleDetail>) =>
@@ -122,6 +147,8 @@ export const WarDrawer = defineComponent({
     resize: (event: CustomEvent<WarDrawerResizeDetail>) =>
       event instanceof CustomEvent,
     'snap-change': (event: CustomEvent<WarDrawerSnapDetail>) =>
+      event instanceof CustomEvent,
+    'mode-change': (event: CustomEvent<WarDrawerModeDetail>) =>
       event instanceof CustomEvent,
     'update:open': (value: boolean) => value !== undefined,
   },
@@ -176,6 +203,19 @@ export const WarDrawer = defineComponent({
         if (props.snapPoints !== undefined) node.snapPoints = props.snapPoints;
         if (props.snapIndex !== undefined) node.snapIndex = props.snapIndex;
         if (props.scrollLock !== undefined) node.scrollLock = props.scrollLock;
+        if (props.contentBehavior !== undefined)
+          node.contentBehavior = props.contentBehavior;
+        if (props.contentTarget !== undefined)
+          node.contentTarget = props.contentTarget;
+        if (props.expandOnHover !== undefined)
+          node.expandOnHover = props.expandOnHover;
+        if (props.modeMap !== undefined) node.modeMap = props.modeMap;
+        if (props.collapseThreshold !== undefined)
+          node.collapseThreshold = props.collapseThreshold;
+        if (props.restoreScroll !== undefined)
+          node.restoreScroll = props.restoreScroll;
+        if (props.stagger !== undefined) node.stagger = props.stagger;
+        if (props.bodyScroll !== undefined) node.bodyScroll = props.bodyScroll;
       },
       { flush: 'post' },
     );
@@ -244,6 +284,9 @@ export const WarDrawer = defineComponent({
           },
           'on:war-snap-change': (event: CustomEvent<WarDrawerSnapDetail>) => {
             emit('snap-change', event);
+          },
+          'on:war-mode-change': (event: CustomEvent<WarDrawerModeDetail>) => {
+            emit('mode-change', event);
           },
         },
         [

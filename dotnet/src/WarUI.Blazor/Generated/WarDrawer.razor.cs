@@ -51,6 +51,14 @@ public partial class WarDrawer : IAsyncDisposable
     [Parameter] public string? SnapPoints { get; set; }
     [Parameter] public double? SnapIndex { get; set; }
     [Parameter] public bool? ScrollLock { get; set; }
+    [Parameter] public JsonElement? ContentBehavior { get; set; }
+    [Parameter] public JsonElement? ContentTarget { get; set; }
+    [Parameter] public bool? ExpandOnHover { get; set; }
+    [Parameter] public JsonElement? ModeMap { get; set; }
+    [Parameter] public double? CollapseThreshold { get; set; }
+    [Parameter] public bool? RestoreScroll { get; set; }
+    [Parameter] public bool? Stagger { get; set; }
+    [Parameter] public double? BodyScroll { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentReady { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentDestroyed { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
@@ -63,6 +71,7 @@ public partial class WarDrawer : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnSizeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSnapChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnModeChange { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? HeaderActionsContent { get; set; }
@@ -101,6 +110,10 @@ public partial class WarDrawer : IAsyncDisposable
         ["snap-points"] = SnapPoints,
         ["snap-index"] = SnapIndex,
         ["scroll-lock"] = ScrollLock,
+        ["expand-on-hover"] = ExpandOnHover,
+        ["collapse-threshold"] = CollapseThreshold,
+        ["restore-scroll"] = RestoreScroll,
+        ["stagger"] = Stagger,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -123,6 +136,7 @@ public partial class WarDrawer : IAsyncDisposable
                 ["war-size-change"] = nameof(ReceiveOnSizeChange),
                 ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-snap-change"] = nameof(ReceiveOnSnapChange),
+                ["war-mode-change"] = nameof(ReceiveOnModeChange),
             }, new Dictionary<string, string> { ["war-open-change"] = nameof(ReceiveModelOpen) });
         }
 
@@ -163,6 +177,14 @@ public partial class WarDrawer : IAsyncDisposable
             ["snapPoints"] = SnapPoints,
             ["snapIndex"] = SnapIndex,
             ["scrollLock"] = ScrollLock,
+            ["contentBehavior"] = ContentBehavior,
+            ["contentTarget"] = ContentTarget,
+            ["expandOnHover"] = ExpandOnHover,
+            ["modeMap"] = ModeMap,
+            ["collapseThreshold"] = CollapseThreshold,
+            ["restoreScroll"] = RestoreScroll,
+            ["stagger"] = Stagger,
+            ["bodyScroll"] = BodyScroll,
         });
     }
 
@@ -236,6 +258,12 @@ public partial class WarDrawer : IAsyncDisposable
     public async Task ReceiveOnSnapChange(JsonElement detail)
     {
         await OnSnapChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnModeChange(JsonElement detail)
+    {
+        await OnModeChange.InvokeAsync(detail);
     }
 
     [JSInvokable]
