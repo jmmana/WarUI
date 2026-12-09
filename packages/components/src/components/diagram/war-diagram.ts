@@ -11,8 +11,11 @@ import {
   diagramShapes,
   ensureDiagramRectVisible,
   getDiagramContentBounds,
+  getDiagramDecorator,
+  getDiagramPointAlongRoute,
   getDiagramNodeGeometry,
   getDiagramShapeAnchors,
+  groupDiagramParallelConnectors,
   intersectDiagramShapeOutline,
   normalizeDiagramDashArray,
   normalizeDiagramGradient,
@@ -20,7 +23,9 @@ import {
   normalizeDiagramShadow,
   resolveDiagramNodeStyle,
   sanitizeDiagramPaint,
+  resolveDiagramDash,
   resolveDiagramNodeSize,
+  routeDiagramConnector,
   validateDiagramPath,
   getDiagramVisibleNodes,
   diagramModelToScreen,
@@ -32,6 +37,7 @@ import {
   resizeDiagramViewport,
   zoomDiagramViewportAt,
   type DiagramConnector,
+  type DiagramDecoratorGeometry,
   type DiagramLazyShapeSet,
   type DiagramModel,
   type DiagramNode,
@@ -40,6 +46,7 @@ import {
   type DiagramNodeStyle,
   type DiagramPatternRegistry,
   type DiagramResolvedStyle,
+  type DiagramRoute,
   type DiagramPoint,
   type DiagramRect,
   type DiagramShapeAnchor,
@@ -73,7 +80,11 @@ function nodeLabel(node: DiagramNode): string {
  * Accessible SVG diagram surface backed by the framework-free DiagramModel.
  * @tag war-diagram
  * @fires {CustomEvent<{previous: DiagramViewportState, viewport: DiagramViewportState}>} war-viewport-change - The viewport changed.
- * @fires {CustomEvent<{ids: string[]}>} war-selection-change - The selected node IDs changed.
+ * @fires {CustomEvent<{ids: string[], connectorIds: string[]}>} war-selection-change - The selected nodes or connectors changed.
+ * @fires {CustomEvent<{id: string}>} war-connector-click - A connector was clicked or activated with the keyboard.
+ * @fires {CustomEvent<{id: string | null}>} war-connector-hover - The pointer entered or left a connector.
+ * @fires {CustomEvent<{connector: DiagramConnector}>} war-connector-add - A connector was added with addConnector().
+ * @fires {CustomEvent<{id: string}>} war-connector-remove - A connector was removed with removeConnector().
  * @csspart surface - The interactive diagram surface.
  * @fires {CustomEvent<{id: string, node: DiagramNode}>} war-node-move - A node was dragged to a new position.
  * @fires {CustomEvent<{id: string, previous: {width: number, height: number}, size: {width: number, height: number}, clamped: boolean}>} war-node-resize - A node changed size.
@@ -87,6 +98,9 @@ function nodeLabel(node: DiagramNode): string {
  * @cssprop --war-diagram-selection - Outline colour of selected nodes.
  * @cssprop --war-diagram-highlight - Outline colour of highlighted nodes.
  * @cssprop --war-diagram-connector - Colour of connectors.
+ * @cssprop --war-diagram-connector-hover - Colour of the connector under the pointer.
+ * @csspart connector - The visible line of a connector.
+ * @csspart connector-label - A label of a connector.
  * @csspart anchor - A connection point shown by `show-anchors`.
  */
 export class WarDiagram extends WarElement {
@@ -132,6 +146,17 @@ export class WarDiagram extends WarElement {
     highlightedIds: { attribute: false },
     renderShadows: { type: Boolean, attribute: 'render-shadows' },
     highContrast: { attribute: 'high-contrast' },
+    connectorDefaults: { attribute: false },
+    selectedConnectorIds: { attribute: false },
+    connectorHitWidth: { type: Number, attribute: 'connector-hit-width' },
+    connectorsSelectable: { type: Boolean, attribute: 'connectors-selectable' },
+    parallelSpacing: { type: Number, attribute: 'parallel-spacing' },
+    decoratorScaleWithStroke: {
+      type: Boolean,
+      attribute: 'decorator-scale-with-stroke',
+    },
+    dashScaleWithStroke: { type: Boolean, attribute: 'dash-scale-with-stroke' },
+    hoveredConnectorId: { state: true },
     hoveredId: { state: true },
     focusedId: { state: true },
     animationEnabled: { state: true },
@@ -268,12 +293,61 @@ export class WarDiagram extends WarElement {
         stroke: var(--war-color-border-subtle);
         stroke-width: 1;
       }
+      .diagram-connector {
+        color: var(--war-diagram-connector, var(--war-color-on-surface-subtle));
+        outline: none;
+      }
+      .diagram-connector.selectable {
+        cursor: pointer;
+      }
+      .diagram-connector.hover {
+        color: var(--war-diagram-connector-hover, var(--war-color-primary));
+      }
+      .diagram-connector.selected {
+        color: var(--war-diagram-selection, var(--war-color-focus-ring));
+      }
       .connector {
-        stroke: var(
-          --war-diagram-connector,
-          var(--war-color-on-surface-subtle)
-        );
+        fill: none;
+        stroke: currentColor;
         stroke-width: 2;
+        pointer-events: none;
+      }
+      .connector-hit {
+        fill: none;
+        stroke: transparent;
+        pointer-events: stroke;
+      }
+      .diagram-connector:focus-visible .connector-hit {
+        stroke: var(--war-color-focus-ring);
+        stroke-opacity: 0.35;
+      }
+      .connector-decorator {
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linejoin: round;
+        pointer-events: none;
+      }
+      .connector-decorator.fill-stroke {
+        fill: currentColor;
+      }
+      .connector-decorator.fill-surface {
+        fill: var(--war-color-surface);
+      }
+      .connector-decorator.fill-none {
+        fill: none;
+      }
+      .connector-label {
+        fill: var(--war-color-on-surface);
+        font: 12px var(--war-font-family);
+        text-anchor: middle;
+        dominant-baseline: middle;
+        pointer-events: none;
+      }
+      .connector-label.halo {
+        paint-order: stroke;
+        stroke: var(--war-color-surface);
+        stroke-width: 4px;
+        stroke-linejoin: round;
       }
       .node,
       .node-stroke {
@@ -322,8 +396,7 @@ export class WarDiagram extends WarElement {
       @media (forced-colors: active) {
         .node,
         .node-stroke,
-        .node-decoration,
-        .connector {
+        .node-decoration {
           stroke: CanvasText !important;
           stroke-opacity: 1 !important;
           filter: none !important;
@@ -343,8 +416,22 @@ export class WarDiagram extends WarElement {
         .node-stroke.selected {
           stroke: Highlight !important;
         }
-        .node-label {
+        .node-label,
+        .connector-label {
           fill: CanvasText !important;
+        }
+        .diagram-connector {
+          color: CanvasText !important;
+        }
+        .diagram-connector.selected,
+        .diagram-connector.hover {
+          color: Highlight !important;
+        }
+        .connector-label.halo {
+          stroke: Canvas !important;
+        }
+        .connector-decorator.fill-surface {
+          fill: Canvas !important;
         }
         .diagram-node {
           opacity: 1 !important;
@@ -429,6 +516,21 @@ export class WarDiagram extends WarElement {
    * colour and gradients become patterns. `auto` follows the system setting.
    */
   declare highContrast: 'auto' | 'on' | 'off';
+  /** Values every connector starts from, for example a type or a decorator. */
+  declare connectorDefaults: Partial<
+    Omit<DiagramConnector, 'id' | 'source' | 'target'>
+  >;
+  declare selectedConnectorIds: string[];
+  /** Width of the invisible area around a connector that reacts to the pointer. */
+  declare connectorHitWidth: number;
+  declare connectorsSelectable: boolean;
+  /** Distance between connectors that join the same two nodes. */
+  declare parallelSpacing: number;
+  /** Grows end decorators with strokes wider than 2 units. */
+  declare decoratorScaleWithStroke: boolean;
+  /** Grows dash patterns with the stroke width. */
+  declare dashScaleWithStroke: boolean;
+  declare private hoveredConnectorId: string | undefined;
   declare private hoveredId: string | undefined;
   declare private focusedId: string | undefined;
   declare private animationEnabled: boolean;
@@ -466,6 +568,7 @@ export class WarDiagram extends WarElement {
     | { id: string; offset: DiagramPoint; start: DiagramPoint; moved: boolean }
     | undefined;
   private pointerSelectedAt = -Infinity;
+  private pressed: { connectorId?: string; x: number; y: number } | undefined;
   private minimapPointer = false;
   private animationTimer: ReturnType<typeof setTimeout> | undefined;
   private resizeObserver: ResizeObserver | undefined;
@@ -517,6 +620,13 @@ export class WarDiagram extends WarElement {
     this.highlightedIds = [];
     this.renderShadows = true;
     this.highContrast = 'auto';
+    this.connectorDefaults = {};
+    this.selectedConnectorIds = [];
+    this.connectorHitWidth = 12;
+    this.connectorsSelectable = true;
+    this.parallelSpacing = 24;
+    this.decoratorScaleWithStroke = true;
+    this.dashScaleWithStroke = true;
   }
 
   override connectedCallback(): void {
@@ -952,6 +1062,230 @@ export class WarDiagram extends WarElement {
     );
   }
 
+  getConnector(id: string): DiagramConnector | undefined {
+    return this.model.connectors.find((connector) => connector.id === id);
+  }
+
+  /** Adds a connector between two existing nodes and fires `war-connector-add`. */
+  addConnector(connector: DiagramConnector): void {
+    this.model.addConnector(connector);
+    this.requestUpdate();
+    this.emit('connector-add', { connector: this.getConnector(connector.id) });
+  }
+
+  /** Removes a connector and fires `war-connector-remove`. */
+  removeConnector(id: string): boolean {
+    if (!this.model.removeConnector(id)) return false;
+    if (this.selectedConnectorIds.includes(id))
+      this.selectedConnectorIds = this.selectedConnectorIds.filter(
+        (item) => item !== id,
+      );
+    this.requestUpdate();
+    this.emit('connector-remove', { id });
+    return true;
+  }
+
+  /**
+   * The drawn route of a connector: its points, path data and the position
+   * and direction of both ends.
+   */
+  getConnectorRoute(id: string): DiagramRoute | undefined {
+    const connectors = this.model.connectors;
+    const connector = connectors.find((item) => item.id === id);
+    if (!connector) return undefined;
+    const nodes = new Map(this.model.nodes.map((node) => [node.id, node]));
+    return this.layoutConnector(
+      connector,
+      nodes,
+      groupDiagramParallelConnectors(connectors),
+    )?.route;
+  }
+
+  /** Selects a connector; `add` keeps or toggles the current selection. */
+  selectConnector(id: string, options: { add?: boolean } = {}): void {
+    if (!this.getConnector(id)) return;
+    if (options.add) {
+      this.selectedConnectorIds = this.selectedConnectorIds.includes(id)
+        ? this.selectedConnectorIds.filter((item) => item !== id)
+        : [...this.selectedConnectorIds, id];
+    } else {
+      this.selectedConnectorIds = [id];
+      this.selectedIds = [];
+    }
+    this.emitSelection();
+  }
+
+  /** Deselects every node and connector. */
+  clearSelection(): void {
+    if (this.selectedIds.length + this.selectedConnectorIds.length === 0)
+      return;
+    this.selectedIds = [];
+    this.selectedConnectorIds = [];
+    this.emitSelection();
+  }
+
+  private emitSelection(): void {
+    this.emit('selection-change', {
+      ids: this.selectedIds,
+      connectorIds: this.selectedConnectorIds,
+    });
+  }
+
+  private layoutConnector(
+    connector: DiagramConnector,
+    nodes: Map<string, DiagramNode>,
+    parallel: Map<string, { index: number; count: number }>,
+  ) {
+    const source = nodes.get(connector.source.nodeId);
+    const target = nodes.get(connector.target.nodeId);
+    if (!source || !target) return undefined;
+    const merged: DiagramConnector = {
+      ...this.connectorDefaults,
+      ...connector,
+      style: { ...this.connectorDefaults.style, ...connector.style },
+    };
+    const width =
+      typeof merged.style?.strokeWidth === 'number' &&
+      Number.isFinite(merged.style.strokeWidth)
+        ? Math.max(0, Math.min(200, merged.style.strokeWidth))
+        : 2;
+    const sourceDecorator = getDiagramDecorator(
+      merged.sourceDecorator,
+      width,
+      this.decoratorScaleWithStroke,
+    );
+    const targetDecorator = getDiagramDecorator(
+      merged.targetDecorator,
+      width,
+      this.decoratorScaleWithStroke,
+    );
+    const position = parallel.get(connector.id);
+    const route = routeDiagramConnector(merged, source, target, {
+      registry: WarDiagram.shapes,
+      parallelIndex: position?.index,
+      parallelCount: position?.count,
+      parallelSpacing: this.parallelSpacing,
+      sourceInset: sourceDecorator?.inset,
+      targetInset: targetDecorator?.inset,
+    });
+    return {
+      merged,
+      width,
+      route,
+      sourceDecorator,
+      targetDecorator,
+      source,
+      target,
+    };
+  }
+
+  private renderConnector(
+    connector: DiagramConnector,
+    nodes: Map<string, DiagramNode>,
+    parallel: Map<string, { index: number; count: number }>,
+  ) {
+    const layout = this.layoutConnector(connector, nodes, parallel);
+    if (!layout) return nothing;
+    const { merged, width, route, source, target } = layout;
+    const style = merged.style ?? {};
+    const selected = this.selectedConnectorIds.includes(connector.id);
+    const hover = this.hoveredConnectorId === connector.id;
+    const line: Record<string, string> = {};
+    if (style.strokeWidth !== undefined) line['stroke-width'] = String(width);
+    const dash = resolveDiagramDash(
+      style.dash,
+      width,
+      this.dashScaleWithStroke,
+    );
+    if (dash) line['stroke-dasharray'] = dash;
+    if (['butt', 'round', 'square'].includes(style.lineCap as string))
+      line['stroke-linecap'] = style.lineCap as string;
+    const group: Record<string, string> = {};
+    // Hover and selection colours come from the theme and win over the authored colour.
+    const colour = sanitizeDiagramPaint(style.stroke);
+    if (colour && !selected && !hover && !this.highContrastActive)
+      group.color = colour;
+    if (typeof style.opacity === 'number' && Number.isFinite(style.opacity))
+      group.opacity = String(Math.max(0, Math.min(1, style.opacity)));
+    const decorator = (
+      geometry: DiagramDecoratorGeometry | undefined,
+      end: DiagramRoute['source'],
+      name: string,
+    ) => {
+      if (!geometry) return nothing;
+      const own: Record<string, string> = {};
+      if (style.strokeWidth !== undefined) own['stroke-width'] = String(width);
+      const fill = sanitizeDiagramPaint(geometry.fillColor);
+      const stroke = sanitizeDiagramPaint(geometry.strokeColor);
+      if (fill && geometry.fill !== 'none') own.fill = fill;
+      if (stroke) own.stroke = stroke;
+      return svg`<path class=${`connector-decorator fill-${geometry.fill}`} data-decorator=${name} data-shape=${geometry.shape} d=${geometry.path} transform=${`translate(${end.x} ${end.y}) rotate(${(end.angle * 180) / Math.PI})`} style=${styleMap(own)}></path>`;
+    };
+    const labels = (merged.labels ?? []).map((label) => {
+      if (typeof label?.text !== 'string') return nothing;
+      const at = getDiagramPointAlongRoute(route, label.position ?? 0.5);
+      const offset =
+        typeof label.offset === 'number' && Number.isFinite(label.offset)
+          ? label.offset
+          : 0;
+      const x = at.x - Math.sin(at.angle) * offset;
+      const y = at.y + Math.cos(at.angle) * offset;
+      let degrees = (at.angle * 180) / Math.PI;
+      // Rotated text is kept the right way up.
+      if (degrees > 90 || degrees < -90) degrees += 180;
+      return svg`<text part="connector-label" class=${`connector-label${label.background === false ? '' : ' halo'}`} x=${x} y=${y} transform=${label.rotate ? `rotate(${degrees} ${x} ${y})` : nothing}>${label.text}</text>`;
+    });
+    const name = `Connector from ${nodeLabel(source) || source.id} to ${nodeLabel(target) || target.id}`;
+    const selectable = this.connectorsSelectable;
+    return svg`
+      <g
+        class=${`diagram-connector${selected ? ' selected' : ''}${hover ? ' hover' : ''}${selectable ? ' selectable' : ''}`}
+        data-connector-id=${connector.id}
+        data-route=${route.type}
+        style=${styleMap(group)}
+        role=${selectable ? 'button' : 'img'}
+        tabindex=${selectable ? '0' : nothing}
+        aria-label=${name}
+        aria-roledescription="connector"
+        aria-pressed=${selectable ? (selected ? 'true' : 'false') : nothing}
+        @click=${(event: MouseEvent) => this.onConnectorClick(connector.id, event)}
+        @keydown=${(event: KeyboardEvent) => this.onConnectorKeyDown(connector.id, event)}
+        @pointerenter=${() => this.setHoveredConnector(connector.id)}
+        @pointerleave=${() => this.setHoveredConnector(undefined)}
+      >
+        <path class="connector-hit" d=${route.path} stroke-width=${Math.max(width, this.connectorHitWidth)}></path>
+        <path part="connector" class="connector" d=${route.path} style=${styleMap(line)}></path>
+        ${decorator(layout.sourceDecorator, route.source, 'source')}
+        ${decorator(layout.targetDecorator, route.target, 'target')}
+        ${labels}
+      </g>
+    `;
+  }
+
+  private setHoveredConnector(id: string | undefined): void {
+    if (this.hoveredConnectorId === id) return;
+    this.hoveredConnectorId = id;
+    this.emit('connector-hover', { id: id ?? null });
+  }
+
+  private activateConnector(id: string, add: boolean): void {
+    this.emit('connector-click', { id });
+    if (this.connectorsSelectable) this.selectConnector(id, { add });
+  }
+
+  /** Clicks without a pointer press, such as those of assistive technology. */
+  private onConnectorClick(id: string, event: MouseEvent): void {
+    if (Math.abs(event.timeStamp - this.pointerSelectedAt) < 500) return;
+    this.activateConnector(id, event.shiftKey);
+  }
+
+  private onConnectorKeyDown(id: string, event: KeyboardEvent): void {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.activateConnector(id, event.shiftKey);
+  }
+
   addNode(node: DiagramNodeInput): void {
     this.model.addNode(this.completeNode(node));
     this.requestUpdate();
@@ -1035,6 +1369,17 @@ export class WarDiagram extends WarElement {
       }
     }
     const nodeGroup = (event.target as Element).closest('.diagram-node');
+    this.pressed =
+      !nodeGroup && event.button === 0
+        ? {
+            connectorId:
+              (event.target as Element)
+                .closest('.diagram-connector')
+                ?.getAttribute('data-connector-id') ?? undefined,
+            x: event.clientX,
+            y: event.clientY,
+          }
+        : undefined;
     if (nodeGroup) {
       if (event.button !== 0) return;
       if (event.pointerType === 'touch' && this.touchOneFingerAction !== 'pan')
@@ -1208,6 +1553,20 @@ export class WarDiagram extends WarElement {
         : undefined;
       return;
     }
+    const pressed = this.pressed;
+    this.pressed = undefined;
+    if (
+      pressed &&
+      event.type === 'pointerup' &&
+      Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 4
+    ) {
+      // A press without movement on a connector selects it; on the empty
+      // surface it clears the selection.
+      this.pointerSelectedAt = event.timeStamp;
+      if (pressed.connectorId)
+        this.activateConnector(pressed.connectorId, event.shiftKey);
+      else this.clearSelection();
+    }
     if (this.pointer?.id !== event.pointerId) return;
     if (this.draggedNode && !this.draggedNode.moved) {
       // The surface captures the pointer, so browsers send the click to the
@@ -1352,7 +1711,8 @@ export class WarDiagram extends WarElement {
         : [...this.selectedIds, id]
       : [id];
     this.selectedIds = selected;
-    this.emit('selection-change', { ids: selected });
+    if (!event.shiftKey) this.selectedConnectorIds = [];
+    this.emitSelection();
   }
 
   private onNodeKeyDown(id: string, event: KeyboardEvent): void {
@@ -1595,6 +1955,8 @@ export class WarDiagram extends WarElement {
       ? getDiagramVisibleNodes(nodes, this.viewport, this.virtualizationBuffer)
       : nodes;
     const renderedIds = new Set(renderedNodes.map((node) => node.id));
+    const connectors = this.model.connectors;
+    const parallel = groupDiagramParallelConnectors(connectors);
     const defs = new Map<string, { id: string; template: TemplateResult }>();
     const drawnNodes = renderedNodes.map((node, index) =>
       this.renderNode(node, index, defs),
@@ -1737,29 +2099,7 @@ export class WarDiagram extends WarElement {
           `
                 : ''
             }
-            ${this.model.connectors.map((connector) => {
-              const source = nodeById.get(connector.source.nodeId);
-              const target = nodeById.get(connector.target.nodeId);
-              if (!source || !target) return '';
-              const centre = (node: DiagramNode) => ({
-                x: node.x + node.width / 2,
-                y: node.y + node.height / 2,
-              });
-              const points = connector.points ?? [];
-              const start = intersectDiagramShapeOutline(
-                source,
-                points[0] ?? centre(target),
-                WarDiagram.shapes,
-              );
-              const end = intersectDiagramShapeOutline(
-                target,
-                points.at(-1) ?? centre(source),
-                WarDiagram.shapes,
-              );
-              if (points.length > 0)
-                return svg`<polyline class="connector" fill="none" points=${[start, ...points, end].map((point) => `${point.x},${point.y}`).join(' ')}></polyline>`;
-              return svg`<line class="connector" x1=${start.x} y1=${start.y} x2=${end.x} y2=${end.y}></line>`;
-            })}
+            ${connectors.map((connector) => this.renderConnector(connector, nodeById, parallel))}
             <defs>${[...defs.values()].map((entry) => entry.template)}</defs>
             ${drawnNodes}
           </g>

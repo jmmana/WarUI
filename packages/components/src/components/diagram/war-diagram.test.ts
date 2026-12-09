@@ -718,10 +718,13 @@ test('DIAG-A02-F23 ends connectors on shape outlines and shows anchors on reques
   ];
   element.showAnchors = true;
   await element.updateComplete;
-  const line = element.shadowRoot!.querySelector('.connector')!;
   expect(
-    ['x1', 'y1', 'x2', 'y2'].map((name) => Number(line.getAttribute(name))),
-  ).toEqual([100, 50, 300, 50]);
+    element.shadowRoot!.querySelector('.connector')!.getAttribute('d'),
+  ).toBe('M100 50L300 50');
+  expect(element.getConnectorRoute('link')!.points).toEqual([
+    { x: 100, y: 50 },
+    { x: 300, y: 50 },
+  ]);
   expect(element.shadowRoot!.querySelectorAll('[part="anchor"]')).toHaveLength(
     8,
   );
@@ -1051,13 +1054,344 @@ test('DIAG-A02-F28 high contrast replaces gradients with a pattern and drops aut
   expect(root.querySelectorAll('defs linearGradient')).toHaveLength(1);
 });
 
+const connectorOf = (element: WarDiagram, id: string) =>
+  element.shadowRoot!.querySelector<SVGGElement>(
+    `[data-connector-id="${id}"]`,
+  )!;
+
+const twoNodes = [
+  { id: 'a', x: 0, y: 0, width: 100, height: 60, data: { label: 'Start' } },
+  { id: 'b', x: 300, y: 200, width: 100, height: 60, data: { label: 'End' } },
+];
+
+test('DIAG-A03-F01, F06, F07 and F08 draw straight, orthogonal, bezier and polyline connectors', async () => {
+  const element = await mount();
+  element.nodes = twoNodes;
+  element.connectors = [
+    { id: 'straight', source: { nodeId: 'a' }, target: { nodeId: 'b' } },
+    {
+      id: 'orthogonal',
+      type: 'orthogonal',
+      cornerRadius: 10,
+      source: { nodeId: 'a' },
+      target: { nodeId: 'b' },
+    },
+    {
+      id: 'bezier',
+      type: 'bezier',
+      source: { nodeId: 'a' },
+      target: { nodeId: 'b' },
+    },
+    {
+      id: 'polyline',
+      type: 'polyline',
+      points: [{ x: 50, y: 230 }],
+      source: { nodeId: 'a' },
+      target: { nodeId: 'b' },
+    },
+  ];
+  await element.updateComplete;
+  const drawn = (id: string) =>
+    connectorOf(element, id).querySelector('.connector')!.getAttribute('d')!;
+  expect(connectorOf(element, 'straight').getAttribute('data-route')).toBe(
+    'arc',
+  );
+  expect(drawn('orthogonal')).toBe(
+    'M100 30L190 30Q200 30 200 40L200 220Q200 230 210 230L300 230',
+  );
+  expect(drawn('bezier').startsWith('M100 30C')).toBe(true);
+  expect(drawn('polyline')).toBe('M50 60L50 230L300 230');
+  expect(connectorOf(element, 'polyline').getAttribute('aria-label')).toBe(
+    'Connector from Start to End',
+  );
+  expect(element.getConnectorRoute('orthogonal')).toMatchObject({
+    type: 'orthogonal',
+    target: { x: 300, y: 230, angle: 0 },
+  });
+  expect(element.getConnectorRoute('missing')).toBeUndefined();
+  // Defaults apply to connectors that do not set the value themselves.
+  element.connectors = [
+    { id: 'plain', source: { nodeId: 'a' }, target: { nodeId: 'b' } },
+  ];
+  element.connectorDefaults = {
+    type: 'orthogonal',
+    targetDecorator: 'arrow',
+    style: { dash: 'dashed' },
+  };
+  await element.updateComplete;
+  expect(connectorOf(element, 'plain').getAttribute('data-route')).toBe(
+    'orthogonal',
+  );
+  expect(
+    connectorOf(element, 'plain').querySelector('[data-decorator="target"]'),
+  ).not.toBeNull();
+  expect(
+    connectorOf(element, 'plain')
+      .querySelector<SVGPathElement>('.connector')!
+      .style.getPropertyValue('stroke-dasharray'),
+  ).toBe('6 4');
+});
+
+test('DIAG-A03-F03 and F04 draw oriented decorators and styled strokes', async () => {
+  const element = await mount();
+  element.nodes = [twoNodes[0]!, { ...twoNodes[1]!, y: 0 }];
+  element.connectors = [
+    {
+      id: 'link',
+      source: { nodeId: 'a' },
+      target: { nodeId: 'b' },
+      sourceDecorator: 'circle',
+      targetDecorator: { shape: 'arrow', size: 12, fill: 'Mark' },
+      style: {
+        stroke: 'var(--link)',
+        strokeWidth: 4,
+        opacity: 0.6,
+        dash: 'dotted',
+        lineCap: 'round',
+      },
+    },
+  ];
+  await element.updateComplete;
+  const group = connectorOf(element, 'link');
+  const line = group.querySelector<SVGPathElement>('.connector')!;
+  expect(group.style.color).toBe('var(--link)');
+  expect(group.style.opacity).toBe('0.6');
+  expect(line.style.getPropertyValue('stroke-width')).toBe('4');
+  expect(line.style.getPropertyValue('stroke-dasharray')).toBe('2 8');
+  expect(line.style.getPropertyValue('stroke-linecap')).toBe('round');
+  const target = group.querySelector<SVGPathElement>(
+    '[data-decorator="target"]',
+  )!;
+  // Size 12 doubles with the 4 unit stroke; the tip sits on the node outline.
+  expect(target.getAttribute('d')).toBe('M0 0L-24 -9.6L-24 9.6Z');
+  expect(target.getAttribute('transform')).toBe('translate(300 30) rotate(0)');
+  expect(target.classList.contains('fill-stroke')).toBe(true);
+  expect(target.style.fill).toBe('Mark');
+  const source = group.querySelector('[data-decorator="source"]')!;
+  expect(source.getAttribute('transform')).toBe(
+    'translate(100 30) rotate(180)',
+  );
+  expect(source.classList.contains('fill-surface')).toBe(true);
+  // The line is shortened behind both decorators.
+  expect(line.getAttribute('d')).toBe('M116 30L278.4 30');
+  element.decoratorScaleWithStroke = false;
+  element.dashScaleWithStroke = false;
+  await element.updateComplete;
+  expect(
+    group.querySelector('[data-decorator="target"]')!.getAttribute('d'),
+  ).toBe('M0 0L-12 -4.8L-12 4.8Z');
+  expect(line.style.getPropertyValue('stroke-dasharray')).toBe('1 4');
+});
+
+test('DIAG-A03-F05 selects connectors by pointer, keyboard and API with a wide hit area', async () => {
+  const element = await mount();
+  element.nodes = [
+    twoNodes[0]!,
+    { ...twoNodes[1]!, y: 0 },
+    { id: 'c', x: 0, y: 200 },
+  ];
+  element.connectors = [
+    { id: 'one', source: { nodeId: 'a' }, target: { nodeId: 'b' } },
+    { id: 'two', source: { nodeId: 'a' }, target: { nodeId: 'c' } },
+  ];
+  await element.updateComplete;
+  const events: [string, unknown][] = [];
+  for (const name of [
+    'war-selection-change',
+    'war-connector-click',
+    'war-connector-hover',
+  ])
+    element.addEventListener(name, (event) =>
+      events.push([name, (event as CustomEvent).detail]),
+    );
+  const surface = element.shadowRoot!.querySelector('svg[part="surface"]')!;
+  const hit = (id: string) =>
+    connectorOf(element, id).querySelector('.connector-hit')!;
+  expect(hit('one').getAttribute('stroke-width')).toBe('12');
+  const press = (target: Element, x: number, y: number, shiftKey = false) => {
+    target.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        bubbles: true,
+        composed: true,
+        pointerId: 1,
+        button: 0,
+        clientX: x,
+        clientY: y,
+      }),
+    );
+    surface.dispatchEvent(
+      new PointerEvent('pointerup', {
+        bubbles: true,
+        composed: true,
+        pointerId: 1,
+        button: 0,
+        clientX: x,
+        clientY: y,
+        shiftKey,
+      }),
+    );
+  };
+  element.selectedIds = ['a'];
+  press(hit('one'), 200, 30);
+  expect(element.selectedConnectorIds).toEqual(['one']);
+  expect(element.selectedIds).toEqual([]);
+  press(hit('two'), 50, 130, true);
+  expect(element.selectedConnectorIds).toEqual(['one', 'two']);
+  await element.updateComplete;
+  expect(connectorOf(element, 'one').classList.contains('selected')).toBe(true);
+  expect(connectorOf(element, 'one').getAttribute('aria-pressed')).toBe('true');
+  // A press on the empty surface clears the selection.
+  press(surface, 380, 380);
+  expect(element.selectedConnectorIds).toEqual([]);
+  connectorOf(element, 'two').dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+  );
+  expect(element.selectedConnectorIds).toEqual(['two']);
+  connectorOf(element, 'two').dispatchEvent(new PointerEvent('pointerenter'));
+  await element.updateComplete;
+  expect(connectorOf(element, 'two').classList.contains('hover')).toBe(true);
+  connectorOf(element, 'two').dispatchEvent(new PointerEvent('pointerleave'));
+  element.selectConnector('one');
+  element.clearSelection();
+  element.clearSelection();
+  expect(events).toEqual([
+    ['war-connector-click', { id: 'one' }],
+    ['war-selection-change', { ids: [], connectorIds: ['one'] }],
+    ['war-connector-click', { id: 'two' }],
+    ['war-selection-change', { ids: [], connectorIds: ['one', 'two'] }],
+    ['war-selection-change', { ids: [], connectorIds: [] }],
+    ['war-connector-click', { id: 'two' }],
+    ['war-selection-change', { ids: [], connectorIds: ['two'] }],
+    ['war-connector-hover', { id: 'two' }],
+    ['war-connector-hover', { id: null }],
+    ['war-selection-change', { ids: [], connectorIds: ['one'] }],
+    ['war-selection-change', { ids: [], connectorIds: [] }],
+  ]);
+  element.connectorsSelectable = false;
+  element.connectorHitWidth = 30;
+  await element.updateComplete;
+  expect(connectorOf(element, 'one').hasAttribute('tabindex')).toBe(false);
+  expect(connectorOf(element, 'one').getAttribute('role')).toBe('img');
+  expect(hit('one').getAttribute('stroke-width')).toBe('30');
+  press(hit('one'), 200, 30);
+  expect(element.selectedConnectorIds).toEqual([]);
+});
+
+test('DIAG-A03-F10 places labels along the route with offset, rotation and halo', async () => {
+  const element = await mount();
+  element.nodes = [twoNodes[0]!, { ...twoNodes[1]!, x: 0, y: 260 }];
+  element.connectors = [
+    {
+      id: 'down',
+      source: { nodeId: 'a' },
+      target: { nodeId: 'b' },
+      labels: [
+        { text: 'yes' },
+        {
+          text: 'start',
+          position: 0.25,
+          offset: 10,
+          rotate: true,
+          background: false,
+        },
+        { text: 'end', position: 1 },
+      ],
+    },
+  ];
+  await element.updateComplete;
+  const labels = [
+    ...connectorOf(element, 'down').querySelectorAll('.connector-label'),
+  ];
+  expect(labels.map((label) => label.textContent)).toEqual([
+    'yes',
+    'start',
+    'end',
+  ]);
+  // The route runs down from (50, 60) to (50, 260).
+  expect([labels[0]!.getAttribute('x'), labels[0]!.getAttribute('y')]).toEqual([
+    '50',
+    '160',
+  ]);
+  expect(labels[0]!.classList.contains('halo')).toBe(true);
+  expect(labels[0]!.hasAttribute('transform')).toBe(false);
+  expect([labels[1]!.getAttribute('x'), labels[1]!.getAttribute('y')]).toEqual([
+    '40',
+    '110',
+  ]);
+  expect(labels[1]!.getAttribute('transform')).toBe('rotate(90 40 110)');
+  expect(labels[1]!.classList.contains('halo')).toBe(false);
+  expect(labels[2]!.getAttribute('y')).toBe('260');
+});
+
+test('DIAG-A03-F21 spreads parallel connectors and draws self-loops', async () => {
+  const element = await mount();
+  element.nodes = [twoNodes[0]!, { ...twoNodes[1]!, y: 0 }];
+  element.connectors = [
+    { id: 'one', source: { nodeId: 'a' }, target: { nodeId: 'b' } },
+    { id: 'two', source: { nodeId: 'a' }, target: { nodeId: 'b' } },
+    { id: 'back', source: { nodeId: 'b' }, target: { nodeId: 'a' } },
+    {
+      id: 'self',
+      source: { nodeId: 'a' },
+      target: { nodeId: 'a' },
+      loopSide: 'bottom',
+    },
+  ];
+  await element.updateComplete;
+  expect(
+    ['one', 'two', 'back', 'self'].map((id) =>
+      connectorOf(element, id).getAttribute('data-route'),
+    ),
+  ).toEqual(['arc', 'straight', 'arc', 'loop']);
+  const paths = new Set(
+    ['one', 'two', 'back'].map((id) =>
+      connectorOf(element, id).querySelector('.connector')!.getAttribute('d'),
+    ),
+  );
+  expect(paths.size).toBe(3);
+  const loop = element.getConnectorRoute('self')!;
+  expect(loop.points[0]!.y).toBe(60);
+  expect(loop.points[1]!.y).toBeGreaterThan(90);
+  element.parallelSpacing = 60;
+  await element.updateComplete;
+  expect(element.getConnectorRoute('one')!.points[1]!.y).toBeLessThan(-50);
+});
+
+test('DIAG-A03-F01 adds and removes connectors with events', async () => {
+  const element = await mount();
+  element.nodes = twoNodes;
+  const events: string[] = [];
+  element.addEventListener('war-connector-add', () => events.push('add'));
+  element.addEventListener('war-connector-remove', () => events.push('remove'));
+  element.addConnector({
+    id: 'new',
+    source: { nodeId: 'a' },
+    target: { nodeId: 'b' },
+  });
+  await element.updateComplete;
+  expect(element.getConnector('new')).toMatchObject({ id: 'new' });
+  expect(connectorOf(element, 'new')).not.toBeNull();
+  element.selectConnector('new');
+  expect(element.removeConnector('new')).toBe(true);
+  expect(element.removeConnector('new')).toBe(false);
+  expect(element.selectedConnectorIds).toEqual([]);
+  expect(() =>
+    element.addConnector({
+      id: 'bad',
+      source: { nodeId: 'a' },
+      target: { nodeId: 'nope' },
+    }),
+  ).toThrow();
+  expect(events).toEqual(['add', 'remove']);
+});
+
 test('DIAG-A01 the zoom preset list shows the current preset or Custom', async () => {
   const element = await mount();
   const preset = () =>
     element.shadowRoot!.querySelector<HTMLSelectElement>(
       'select[aria-label="Zoom preset"]',
     )!;
-  const chosen = () => preset().selectedOptions[0]!.textContent!.trim();
+  const chosen = () => preset().selectedOptions[0]!.textContent.trim();
   expect(chosen()).toBe('100%');
   element.zoomAt(1.3);
   await element.updateComplete;
