@@ -50,7 +50,7 @@ export function matrixGrid(
       const value = toNumber(raw);
       if (value === null && raw !== null && raw !== undefined)
         warnings.push(
-          `row ${y + 1}, column ${x + 1}: "${String(raw)}" is not a number`,
+          `row ${y + 1}, column ${x + 1}: "${JSON.stringify(raw)}" is not a number`,
         );
       return value;
     });
