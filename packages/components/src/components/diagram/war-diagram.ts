@@ -4255,7 +4255,37 @@ export class WarDiagram extends WarElement {
     const permissions = node.data?.permissions;
     if (typeof permissions === 'object' && permissions !== null && !Array.isArray(permissions) && permissions[action] === false)
       return false;
-    return action === 'select' || !isDiagramNodeLocked(node, this.layerList);
+    if (action === 'select') return true;
+    // Granular flags: data.lockFlags = { move: true } locks only that action (A11-F14).
+    const flags = node.data?.lockFlags;
+    if (typeof flags === 'object' && flags !== null && !Array.isArray(flags) && flags[action] === true) return false;
+    if (isDiagramNodeLocked(node, this.layerList)) return false;
+    // A locked container locks its children (A07-F18).
+    const parent = typeof node.data?.parent === 'string' ? this.model.getNode(node.data.parent) : undefined;
+    return !(parent && !this.can(parent.id, action));
+  }
+
+  /** Locks single actions of nodes, e.g. `{ move: true }`; false clears them (A11-F14). */
+  setNodeLockFlags(ids: readonly string[], flags: Partial<Record<'move' | 'resize' | 'delete' | 'edit' | 'connect', boolean>>): void {
+    this.record();
+    for (const id of ids) {
+      const n = this.model.getNode(id);
+      if (n) this.model.updateNode(id, { data: { ...n.data, lockFlags: { ...(n.data?.lockFlags as object | undefined), ...flags } } });
+    }
+    this.requestUpdate();
+  }
+
+  /** Rewrites the node order so it matches the drawn order: layers first (A11-F27). Returns whether it changed. */
+  normalizeZOrder(): boolean {
+    const nodes = this.model.nodes;
+    const sorted = sortDiagramNodesByLayer(nodes, this.layerList);
+    if (sorted.every((n, i) => n.id === nodes[i]!.id)) return false;
+    this.record();
+    const layers = this.layerList;
+    const connectors = this.model.getSnapshot().connectors;
+    this.restore({ nodes: sorted.map((n) => ({ ...n })), connectors });
+    this.layerList = layers;
+    return true;
   }
 
   /** Selects what is not selected and deselects the rest (A07-F04). */

@@ -154,3 +154,21 @@ test('policy, solo, lock indicators, cancelable nudge', async () => {
   e.addEventListener('war-before-node-move', (ev) => ev.preventDefault());
   expect(e.nudge(5, 5, ['c'])).toBe(0);
 });
+
+test('lock flags, container inheritance and z-order normalization', async () => {
+  const e = await mount();
+  e.setNodeLockFlags(['a'], { move: true });
+  expect(e.can('a', 'move')).toBe(false);
+  expect(e.can('a', 'delete')).toBe(true);
+  e.model.updateNode('b', { data: { parent: 'c' } });
+  e.setNodeLocked(['c'], true);
+  expect(e.can('b', 'move')).toBe(false);
+  expect(e.can('b', 'select')).toBe(true);
+  e.addLayer('low');
+  e.layers = [{ id: 'low' }, { id: 'default' }];
+  e.moveToLayer(['d'], 'low');
+  expect(order(e)).toBe('abcd');
+  expect(e.normalizeZOrder()).toBe(true);
+  expect(order(e)).toBe('dabc');
+  expect(e.normalizeZOrder()).toBe(false);
+});

@@ -24,6 +24,8 @@ export type DiagramLayersElement = DiagramExampleElement & {
   editPolicy:
     ((request: { action: string; id: string }) => boolean) | undefined;
   can(id: string, action: string): boolean;
+  setNodeLockFlags(ids: readonly string[], flags: Record<string, boolean>): void;
+  normalizeZOrder(): boolean;
   dragAxis: 'both' | 'x' | 'y';
   selectableTypes: readonly string[] | undefined;
   addLayer(id: string, name?: string): boolean;
