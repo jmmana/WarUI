@@ -1250,12 +1250,22 @@ export class WarDateTimePicker extends WarElement {
   chooseOverlap(which: 'earlier' | 'later'): void {
     this.zones.choose(which);
   }
-  setZoneInstant(instant: number): void {
-    const current = this.value ?? this.model?.value;
-    this.value =
-      typeof current === 'string'
+  setZoneInstant(instant: number, overlap?: 'earlier' | 'later'): void {
+    const current = this.value ?? this.model?.getValue();
+    const raw =
+      this.valueType === 'iso' || typeof current === 'string'
         ? expressInstant(instant, { mode: 'utc' })
-        : new Date(instant);
+        : this.valueType === 'epoch' || typeof current === 'number'
+          ? instant
+          : new Date(instant);
+    if (this.value === undefined && this.model) {
+      if (overlap) this.model.update({ overlap });
+      this.model.setValue(raw);
+      if (overlap) this.model.update({ overlap: this.overlap ?? 'earlier' });
+      this.requestUpdate();
+      return;
+    }
+    this.value = raw;
   }
   announceZone(text: string): void {
     this.live = text;
@@ -3143,7 +3153,7 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private config(): DateTimeConfig {
-    this.zones.capture(this.value);
+    this.zones.capture(this.value ?? this.defaultValue);
     const plain = this.plainValues;
     const valueType: ValueType | 'auto' =
       plain && this.mode === 'date'
@@ -3628,6 +3638,11 @@ export class WarDateTimePicker extends WarElement {
   }
 
   protected override updated(changed: PropertyValues<this>): void {
+    if (
+      changed.has('displayTimeZone') &&
+      changed.get('displayTimeZone') !== undefined
+    )
+      this.zones.changed(changed.get('displayTimeZone') as string);
     this.asyncCheck.run(this.selectedDay(), this.asyncValidator);
     this.toggleAttribute('data-validating', this.asyncCheck.pending);
     this.loadPack();

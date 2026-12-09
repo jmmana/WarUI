@@ -57,7 +57,7 @@ export interface ZoneHost {
   announcementVerbosity: 'terse' | 'verbose' | undefined;
   zoneMessages: Partial<Record<ZoneMessageKey, string>> | undefined;
   /** Sets the committed value to an instant. */
-  setZoneInstant(instant: number): void;
+  setZoneInstant(instant: number, overlap?: 'earlier' | 'later'): void;
   announceZone(text: string): void;
   requestUpdate(): void;
 }
@@ -170,11 +170,15 @@ export class ZoneController {
       );
       if (moved.instant !== null) this.host.setZoneInstant(moved.instant);
     }
-    this.emit('display-time-zone-change', {
-      from,
-      to: resolveZone(zone),
-      announcement: announceAdjustment('zoneChanged', { zone }),
-    });
+  }
+
+  /** Reports a display zone change, from the picker's update cycle. */
+  changed(previous: string | undefined): void {
+    const from = resolveZoneId(previous, 'UTC').zone;
+    const to = this.displayZone();
+    if (from === to) return;
+    this.emit('display-time-zone-change', { from, to });
+    this.tell('zoneChanged', {});
   }
 
   /** Offset in minutes, through the provider when one is set. */
@@ -231,7 +235,11 @@ export class ZoneController {
       this.tell('rejected', { requested: clock(wall) });
       return result;
     }
-    if (result.instant !== null) this.host.setZoneInstant(result.instant);
+    if (result.instant !== null)
+      this.host.setZoneInstant(
+        result.instant,
+        result.action === 'later' ? 'later' : undefined,
+      );
     if (result.action !== 'none') {
       this.emit('dst-resolved', {
         status: result.status,
@@ -261,7 +269,7 @@ export class ZoneController {
     const wall = this.pending;
     this.pending = null;
     const instant = wallToInstant(wall, this.displayZone(), which);
-    this.host.setZoneInstant(instant);
+    this.host.setZoneInstant(instant, which);
     this.emit('dst-resolved', {
       status: 'overlap',
       action: which,
