@@ -26,13 +26,13 @@ const mount = (extra: Partial<WarGridServerData<Row>>) => {
     blockSize: 30,
     debounceMs: 0,
     flushMs: 0,
-    load: async (request) => {
+    load: (request) => {
       calls.push(request);
       const start = request.pageIndex * request.pageSize;
-      return {
+      return Promise.resolve({
         rows: all.slice(start, start + request.pageSize),
         totalCount: all.length,
-      };
+      });
     },
     ...extra,
   };

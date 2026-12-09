@@ -290,8 +290,9 @@ export function mountElementServerBlocks<TRow extends object>(
   return {
     query: {
       getState,
-      async refresh() {
+      refresh() {
         restart();
+        return Promise.resolve();
       },
       setPageSize: () => {},
       goToPage: () => {},

@@ -1334,7 +1334,9 @@ function createClass(): CustomElementConstructor {
         data,
         idOf: (row: Row) => {
           const id = this.extra?.getRowId?.(row, 0) ?? row['id'];
-          return id === undefined || id === null ? undefined : String(id);
+          return typeof id === 'string' || typeof id === 'number'
+            ? String(id)
+            : undefined;
         },
         height: () => this.heightPx ?? 400,
         pageIndex: this.pageAt,
