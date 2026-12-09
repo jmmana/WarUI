@@ -1371,8 +1371,14 @@ export class WarDiagram extends WarElement {
     index: number,
     defs: Map<string, { id: string; template: TemplateResult }>,
   ) {
-    const { style } = this.resolveStyle(node, this.statesOf(node));
+    const { style, sources } = this.resolveStyle(node, this.statesOf(node));
     const highContrast = this.highContrastActive;
+    // In high contrast only state colours, such as the selection, are kept:
+    // authored colours give way to the surface and text colours.
+    const authored = (name: 'stroke' | 'color') =>
+      highContrast && !sources[name]?.startsWith('state:')
+        ? undefined
+        : style[name];
     const define = (key: string, build: (id: string) => TemplateResult) => {
       let entry = defs.get(key);
       if (!entry) {
@@ -1391,7 +1397,7 @@ export class WarDiagram extends WarElement {
       fill = { type: 'pattern', pattern: 'hatch' };
     if (typeof fill === 'string') {
       const paint = sanitizeDiagramPaint(fill);
-      if (paint) shape.fill = paint;
+      if (paint && (!highContrast || paint === 'none')) shape.fill = paint;
       if (paint === 'none')
         shape['pointer-events'] =
           style.hitTestTransparentFill === false ? 'visibleStroke' : 'all';
@@ -1442,7 +1448,7 @@ export class WarDiagram extends WarElement {
       if (value !== undefined) target[name] = value;
     };
     set(shape, 'fill-opacity', number(style.fillOpacity, 0, 1));
-    set(stroke, 'stroke', sanitizeDiagramPaint(style.stroke));
+    set(stroke, 'stroke', sanitizeDiagramPaint(authored('stroke')));
     set(stroke, 'stroke-opacity', number(style.strokeOpacity, 0, 1));
     set(
       stroke,
@@ -1507,7 +1513,7 @@ export class WarDiagram extends WarElement {
       group,
       alignment,
       patterned,
-      label: sanitizeDiagramPaint(style.color),
+      label: sanitizeDiagramPaint(authored('color')),
     };
   }
 

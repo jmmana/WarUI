@@ -994,7 +994,7 @@ test('DIAG-A02-F17, F18 and F19 cascade shape defaults, classes, node and state 
   expect(element.getComputedNodeStyle('missing')).toBeUndefined();
 });
 
-test('DIAG-A02-F28 high contrast replaces gradients with a pattern and marks the frame', async () => {
+test('DIAG-A02-F28 high contrast replaces gradients with a pattern and drops authored colours', async () => {
   const element = await mount();
   element.nodes = [
     {
@@ -1009,7 +1009,19 @@ test('DIAG-A02-F28 high contrast replaces gradients with a pattern and marks the
         },
       },
     },
+    {
+      id: 'b',
+      x: 200,
+      style: {
+        fill: 'var(--amber)',
+        stroke: 'Highlight',
+        strokeWidth: 4,
+        color: 'GrayText',
+      },
+    },
+    { id: 'c', x: 400, style: { fill: 'none' } },
   ];
+  element.selectedIds = ['c'];
   element.highContrast = 'on';
   await element.updateComplete;
   const root = element.shadowRoot!;
@@ -1019,6 +1031,20 @@ test('DIAG-A02-F28 high contrast replaces gradients with a pattern and marks the
   expect(root.querySelectorAll('defs linearGradient')).toHaveLength(0);
   expect(root.querySelectorAll('defs pattern')).toHaveLength(1);
   expect(nodePath(element, 'a').classList.contains('patterned')).toBe(true);
+  // Inline colours would beat the high-contrast rules, so they are not written.
+  expect(nodePath(element, 'b').style.fill).toBe('');
+  expect(nodePath(element, 'b').style.stroke).toBe('');
+  expect(nodePath(element, 'b').style.getPropertyValue('stroke-width')).toBe(
+    '4',
+  );
+  expect(
+    shapeOf(element, 'b').querySelector<SVGTextElement>('.node-label')!.style
+      .fill,
+  ).toBe('');
+  expect(nodePath(element, 'c').style.fill).toBe('none');
+  expect(nodePath(element, 'c').style.stroke).toContain(
+    '--war-diagram-selection',
+  );
   element.highContrast = 'off';
   await element.updateComplete;
   expect(
@@ -1033,8 +1059,7 @@ test('DIAG-A01 the zoom preset list shows the current preset or Custom', async (
     element.shadowRoot!.querySelector<HTMLSelectElement>(
       'select[aria-label="Zoom preset"]',
     )!;
-  const chosen = () =>
-    [...preset().options].find((option) => option.selected)!.textContent.trim();
+  const chosen = () => preset().selectedOptions[0]!.textContent!.trim();
   expect(chosen()).toBe('100%');
   element.zoomAt(1.3);
   await element.updateComplete;

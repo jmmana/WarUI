@@ -112,7 +112,15 @@ test('WarDiagram draws at the viewport scale and responds to mouse and keyboard'
   await expect.poll(async () => (await state(page)).zoom).toBeGreaterThan(1);
 
   await surface.focus();
-  const panned = await state(page);
+  // Wheel events can still be arriving: wait for the viewport to settle.
+  let panned = await state(page);
+  await expect
+    .poll(async () => {
+      const previous = panned;
+      panned = await state(page);
+      return panned.zoom === previous.zoom && panned.x === previous.x;
+    })
+    .toBe(true);
   await page.keyboard.press('ArrowRight');
   expect((await state(page)).x).toBeCloseTo(panned.x - 48, 5);
   await page.keyboard.press('-');

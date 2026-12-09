@@ -92,17 +92,20 @@ test('WarDiagram fills, strokes and shadows are painted as authored', async ({
 
   await page.goto('/components/diagram/DIAG-A02-F06/');
   await expect(outline(page, 'inside')).toBeVisible();
-  // The same 12 unit stroke covers a different area on each side of the outline.
-  const painted = async (id: string) =>
-    (await diagram(page).locator(`[data-node-id="${id}"]`).boundingBox())!
-      .width;
-  const [inside, centre, outside] = [
-    await painted('inside'),
-    await painted('center'),
-    await painted('outside'),
-  ];
-  expect(centre - inside).toBeGreaterThan(8);
-  expect(outside - centre).toBeGreaterThan(8);
+  // A doubled stroke is cut to one side of the outline by a clip path or a mask.
+  const strokeOf = (id: string, property: string) =>
+    diagram(page)
+      .locator(`[data-node-id="${id}"] .node-stroke`)
+      .evaluate(
+        (element, name) => getComputedStyle(element).getPropertyValue(name),
+        property,
+      );
+  expect(await strokeOf('inside', 'clip-path')).toMatch(/^url\(/);
+  expect(await strokeOf('outside', 'mask-image')).toMatch(/^url\(/);
+  expect(await strokeOf('inside', 'stroke-width')).toBe('24px');
+  await expect(
+    diagram(page).locator('[data-node-id="center"] .node-stroke'),
+  ).toHaveCount(0);
   expect(await computed(page, 'styled', 'stroke')).toBe('rgb(220, 38, 38)');
   expect(await computed(page, 'styled', 'stroke-dasharray')).toBe('8px, 4px');
 
