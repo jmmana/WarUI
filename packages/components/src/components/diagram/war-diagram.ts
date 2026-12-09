@@ -25,7 +25,6 @@ import {
   refreshErTableNode,
   routeErRelationship,
   validateErRelationship,
-  type ErRouting,
   ensureDiagramRectVisible,
   getDiagramContentBounds,
   getDiagramVisibleNodes,
