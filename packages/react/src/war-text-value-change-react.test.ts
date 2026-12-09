@@ -31,9 +31,9 @@ test('onValueChange drives a controlled form in StrictMode', async () => {
       null,
       createElement(WarTextBox, {
         value: a,
-        onValueChange: (v: string) => {
-          seen.push(`box:${v}`);
-          setA(v);
+        onValueChange: (event: CustomEvent<{ value: string }>) => {
+          seen.push(`box:${event.detail.value}`);
+          setA(event.detail.value);
         },
       }),
       createElement(WarTextArea, {
@@ -47,21 +47,28 @@ test('onValueChange drives a controlled form in StrictMode', async () => {
   };
   const host = document.body.appendChild(document.createElement('div'));
   const root = createRoot(host);
-  await act(async () => root.render(createElement(Form)));
+  await act(() => {
+    root.render(createElement(Form));
+    return Promise.resolve();
+  });
   const textBox = host.querySelector('war-text-box') as HTMLElement & {
     value: string;
   };
   const textArea = host.querySelector('war-text-area') as HTMLElement & {
     value: string;
   };
-  await act(async () => {
+  await act(() => {
     textBox.dispatchEvent(
       new CustomEvent('war-value-change', { detail: { value: 'hi' } }),
     );
     textArea.dispatchEvent(
       new CustomEvent('war-change', { detail: { value: 'yo' } }),
     );
+    return Promise.resolve();
   });
   expect(seen).toEqual(['box:hi', 'area:yo']);
-  await act(async () => root.unmount());
+  await act(() => {
+    root.unmount();
+    return Promise.resolve();
+  });
 });

@@ -6,7 +6,6 @@ import {
 
 /** Elements whose React wrapper reports the text through onValueChange. */
 const VALUE_CHANGE_EVENTS: Readonly<Record<string, string>> = {
-  'war-text-box': 'war-value-change',
   'war-text-area': 'war-change',
 };
 
@@ -15,7 +14,9 @@ export function renderReact(source: ElementModel): string {
   const element: ElementModel = VALUE_CHANGE_EVENTS[source.tag]
     ? {
         ...source,
-        events: source.events.filter(({ callback }) => callback !== 'onValueChange'),
+        events: source.events.filter(
+          ({ callback }) => callback !== 'onValueChange',
+        ),
       }
     : source;
   const properties = element.properties.map(
@@ -80,7 +81,9 @@ export function renderReact(source: ElementModel): string {
     : '';
   const cleanup = [
     ...(valueEvent
-      ? [`        node.removeEventListener(${JSON.stringify(valueEvent)}, handleValueChange);`]
+      ? [
+          `        node.removeEventListener(${JSON.stringify(valueEvent)}, handleValueChange);`,
+        ]
       : []),
     ...element.events.map(
       ({ name, callback }) =>
