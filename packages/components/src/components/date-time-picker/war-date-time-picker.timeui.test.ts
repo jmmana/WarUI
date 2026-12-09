@@ -24,7 +24,7 @@ const all = (el: WarDateTimePicker, s: string) => [
 const one = (el: WarDateTimePicker, s: string) => all(el, s)[0]!;
 const labels = (el: WarDateTimePicker, name: string) =>
   all(el, `[aria-label="${name}"] [role=option]`).map((b) =>
-    b.textContent!.trim(),
+    b.textContent.trim(),
   );
 
 afterEach(() => {
