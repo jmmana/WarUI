@@ -90,6 +90,13 @@ for (const [host, url] of Object.entries(hosts)) {
       await expect(model(page, 'Speed dial')).toHaveText('closed');
     });
 
+    test('binds the sizes of the splitter', async ({ page }) => {
+      const splitter = section(page, 'Splitter');
+      await splitter.getByRole('separator').first().focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(model(page, 'Splitter')).toContainText('%');
+    });
+
     test('binds the section of the anchor', async ({ page }) => {
       await section(page, 'Anchor')
         .getByRole('link', { name: 'Usage' })

@@ -177,6 +177,13 @@ ${formMarkup}`;
         Value = JsonSerializer.SerializeToElement(detail.Value);${notifyForm}`;
       }
       if (model) changeLines = '';
+      if (tag === 'war-splitter' && name === 'war-resize')
+        changeLines = `
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("sizes", out var sizes))
+        {
+            Sizes = sizes.Clone();
+            await SizesChanged.InvokeAsync(Sizes);
+        }`;
       return `    [JSInvokable]
     public async Task Receive${callback}(${type} detail)
     {${changeLines}
@@ -222,7 +229,7 @@ public partial class ${name} : IAsyncDisposable
 ${properties.map(({ parameter, type }) => `    [Parameter] public ${type}? ${parameter} { get; set; }`).join('\n')}
 ${events.map(({ callback, type }) => `    [Parameter] public EventCallback<${type}> ${callback} { get; set; }`).join('\n')}
 ${slots.map(({ parameter }) => `    [Parameter] public RenderFragment? ${parameter} { get; set; }`).join('\n')}
-${model && !valueModel ? `    [Parameter] public EventCallback<bool?> ${bound}Changed { get; set; }\n` : ''}${
+${tag === 'war-splitter' ? `    [Parameter] public EventCallback<JsonElement?> SizesChanged { get; set; }\n` : ''}${model && !valueModel ? `    [Parameter] public EventCallback<bool?> ${bound}Changed { get; set; }\n` : ''}${
     hasForm
       ? `    [Parameter] public EventCallback<${valueType}> ValueChanged { get; set; }
     [Parameter] public Expression<Func<${valueType}>>? ValueExpression { get; set; }

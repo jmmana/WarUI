@@ -93,6 +93,7 @@ public partial class WarSplitter : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnReorder { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? EmptySlotContent { get; set; }
+    [Parameter] public EventCallback<JsonElement?> SizesChanged { get; set; }
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
     {
@@ -246,6 +247,11 @@ public partial class WarSplitter : IAsyncDisposable
     [JSInvokable]
     public async Task ReceiveOnResize(JsonElement detail)
     {
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("sizes", out var sizes))
+        {
+            Sizes = sizes.Clone();
+            await SizesChanged.InvokeAsync(Sizes);
+        }
         await OnResize.InvokeAsync(detail);
     }
 
