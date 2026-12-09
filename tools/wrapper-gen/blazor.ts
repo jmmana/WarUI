@@ -70,7 +70,17 @@ export function renderBlazor(element: ElementModel): {
     element.properties.some(
       (p) => p.name === 'value' && /\bnumber\b/.test(p.type),
     );
-  const valueType = numericModel ? 'double?' : 'string?';
+  // A form value that is not a single string (a list, a range) binds as JSON.
+  const jsonValue =
+    !model &&
+    element.properties.some(
+      (p) => p.name === 'value' && cs(p.type) === 'JsonElement',
+    );
+  const valueType = numericModel
+    ? 'double?'
+    : jsonValue
+      ? 'JsonElement?'
+      : 'string?';
   const properties = element.properties.map((property) => ({
     ...property,
     parameter: pascal(property.name),
@@ -140,16 +150,33 @@ ${formMarkup}`;
     .join('\n');
   const callbackBody = events
     .map(({ name, callback, type, fields }) => {
-      const field = fields.find(
-        ({ key, type }) => key === 'value' && type === 'string',
-      );
+      const field = fields.find(({ key }) => key === 'value');
       let changeLines = '';
-      if (formAssociated && name === 'war-change' && field)
-        changeLines = `
-        Value = detail.Value;
+      if (formAssociated && name === 'war-change') {
+        const notifyForm = `
         await ValueChanged.InvokeAsync(Value);
         if (EditContext is not null && ValueExpression is not null)
             EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));`;
+        if (field?.type === 'string' && !jsonValue)
+          changeLines = `
+        Value = detail.Value;${notifyForm}`;
+        else if (type === 'JsonElement') {
+          const read = jsonValue
+            ? 'next.Clone()'
+            : numericModel
+              ? 'next.ValueKind == JsonValueKind.Number ? next.GetDouble() : null'
+              : 'next.ToString()';
+          if (valueType !== 'string?' || !model)
+            changeLines = `
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("value", out var next))
+        {
+            Value = ${read};${notifyForm.replaceAll('\n', '\n    ')}
+        }`;
+        } else if (jsonValue && field)
+          changeLines = `
+        Value = JsonSerializer.SerializeToElement(detail.Value);${notifyForm}`;
+      }
+      if (model) changeLines = '';
       return `    [JSInvokable]
     public async Task Receive${callback}(${type} detail)
     {${changeLines}
@@ -195,7 +222,7 @@ public partial class ${name} : IAsyncDisposable
 ${properties.map(({ parameter, type }) => `    [Parameter] public ${type}? ${parameter} { get; set; }`).join('\n')}
 ${events.map(({ callback, type }) => `    [Parameter] public EventCallback<${type}> ${callback} { get; set; }`).join('\n')}
 ${slots.map(({ parameter }) => `    [Parameter] public RenderFragment? ${parameter} { get; set; }`).join('\n')}
-${model && !valueModel ? `    [Parameter] public EventCallback<bool> ${bound}Changed { get; set; }\n` : ''}${
+${model && !valueModel ? `    [Parameter] public EventCallback<bool?> ${bound}Changed { get; set; }\n` : ''}${
     hasForm
       ? `    [Parameter] public EventCallback<${valueType}> ValueChanged { get; set; }
     [Parameter] public Expression<Func<${valueType}>>? ValueExpression { get; set; }

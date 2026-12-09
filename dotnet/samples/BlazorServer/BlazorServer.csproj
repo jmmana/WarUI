@@ -5,5 +5,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/WarUI.Blazor/WarUI.Blazor.csproj" />
     <Content Include="../Shared/SampleForm.razor" Link="SampleForm.razor" />
+    <Content Include="../Shared/Integrations.razor" Link="Integrations.razor" />
   </ItemGroup>
 </Project>

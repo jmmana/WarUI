@@ -242,6 +242,7 @@ export interface WarTourProps extends Omit<
   | 'renderBudget'
   | 'testid'
   | 'clock'
+  | 'onOpenChange'
   | 'onBeforeStart'
   | 'onTourStart'
   | 'onBeforeStep'
@@ -365,6 +366,7 @@ export interface WarTourProps extends Omit<
   renderBudget?: number;
   testid?: string | null;
   clock?: (() => number) | null;
+  onOpenChange?: (event: CustomEvent<{ open: boolean }>) => void;
   onBeforeStart?: (event: CustomEvent<unknown>) => void;
   onTourStart?: (event: CustomEvent<unknown>) => void;
   onBeforeStep?: (event: CustomEvent<unknown>) => void;
@@ -491,6 +493,7 @@ export const WarTour = forwardRef<HTMLElement, WarTourProps>(function WarTour(
     renderBudget,
     testid,
     clock,
+    onOpenChange,
     onBeforeStart,
     onTourStart,
     onBeforeStep,
@@ -626,6 +629,10 @@ export const WarTour = forwardRef<HTMLElement, WarTourProps>(function WarTour(
     if (renderBudget !== undefined) node.renderBudget = renderBudget;
     if (testid !== undefined) node.testid = testid;
     if (clock !== undefined) node.clock = clock;
+    const handleonOpenChange = (event: Event) => {
+      onOpenChange?.(event as CustomEvent<{ open: boolean }>);
+    };
+    node.addEventListener('war-open-change', handleonOpenChange);
     const handleonBeforeStart = (event: Event) => {
       onBeforeStart?.(event as CustomEvent<unknown>);
     };
@@ -687,6 +694,7 @@ export const WarTour = forwardRef<HTMLElement, WarTourProps>(function WarTour(
     };
     node.addEventListener('war-error', handleonError);
     return () => {
+      node.removeEventListener('war-open-change', handleonOpenChange);
       node.removeEventListener('war-before-start', handleonBeforeStart);
       node.removeEventListener('war-tour-start', handleonTourStart);
       node.removeEventListener('war-before-step', handleonBeforeStep);

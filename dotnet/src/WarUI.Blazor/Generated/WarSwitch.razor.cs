@@ -449,6 +449,13 @@ public partial class WarSwitch : IAsyncDisposable
     [JSInvokable]
     public async Task ReceiveOnChange(JsonElement detail)
     {
+        if (detail.ValueKind == JsonValueKind.Object && detail.TryGetProperty("value", out var next))
+        {
+            Value = next.ToString();
+            await ValueChanged.InvokeAsync(Value);
+            if (EditContext is not null && ValueExpression is not null)
+                EditContext.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+        }
         await OnChange.InvokeAsync(detail);
     }
 
