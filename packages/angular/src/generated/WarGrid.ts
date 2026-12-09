@@ -36,6 +36,8 @@ import type {
   WarGridPersistenceOptions,
   WarGridRow,
   WarGridSelectionChangeDetail,
+  WarGridServerData,
+  WarGridServerState,
   WarGridSideBarOptions,
   WarGridSortChangeDetail,
   WarGridStatusBarOptions,
@@ -74,6 +76,8 @@ type NativeElement = HTMLElement & {
   commands?: readonly WarGridCommand[] | undefined;
   commandPalette?: boolean | WarGridCommandPaletteOptions | undefined;
   menuOptions?: WarGridMenuOptions | undefined;
+  serverData?: WarGridServerData<Record<string, unknown>> | undefined;
+  refreshServerData?: () => Promise<void>;
   persistence?: WarGridPersistenceOptions | undefined;
   toolbar?: WarGridToolbarOptions | undefined;
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
@@ -112,6 +116,7 @@ type NativeElement = HTMLElement & {
       (war-tool-panel-resize)="handleonToolPanelResize($event)"
       (war-command-execute)="handleonCommandExecute($event)"
       (war-export)="handleonExport($event)"
+      (war-server-state-change)="handleonServerStateChange($event)"
       (war-chrome-state-change)="handleonChromeStateChange($event)"
       (war-error)="handleonError($event)"
     >
@@ -146,6 +151,10 @@ export class WarGrid {
     boolean | WarGridCommandPaletteOptions | undefined
   >();
   readonly menuOptions = input<WarGridMenuOptions | undefined>();
+  readonly serverData = input<
+    WarGridServerData<Record<string, unknown>> | undefined
+  >();
+  readonly refreshServerData = input<() => Promise<void>>();
   readonly persistence = input<WarGridPersistenceOptions | undefined>();
   readonly toolbar = input<WarGridToolbarOptions | undefined>();
   readonly statusBar = input<boolean | WarGridStatusBarOptions | undefined>();
@@ -190,6 +199,7 @@ export class WarGrid {
     output<CustomEvent<{ id: string; args: unknown; source: string }>>();
   readonly export =
     output<CustomEvent<{ format: string; fileName: string; rows: number }>>();
+  readonly serverStateChange = output<CustomEvent<WarGridServerState>>();
   readonly chromeStateChange =
     output<CustomEvent<{ state: WarGridChromeState }>>();
   readonly error = output<CustomEvent<WarGridErrorDetail>>();
@@ -250,6 +260,11 @@ export class WarGrid {
       if (commandPalette !== undefined) control.commandPalette = commandPalette;
       const menuOptions = this.menuOptions();
       if (menuOptions !== undefined) control.menuOptions = menuOptions;
+      const serverData = this.serverData();
+      if (serverData !== undefined) control.serverData = serverData;
+      const refreshServerData = this.refreshServerData();
+      if (refreshServerData !== undefined)
+        control.refreshServerData = refreshServerData;
       const persistence = this.persistence();
       if (persistence !== undefined) control.persistence = persistence;
       const toolbar = this.toolbar();
@@ -404,6 +419,12 @@ export class WarGrid {
     }>;
 
     this.export.emit(customEvent);
+  }
+
+  protected handleonServerStateChange(event: Event): void {
+    const customEvent = event as CustomEvent<WarGridServerState>;
+
+    this.serverStateChange.emit(customEvent);
   }
 
   protected handleonChromeStateChange(event: Event): void {
