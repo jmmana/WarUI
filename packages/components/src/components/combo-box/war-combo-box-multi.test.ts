@@ -62,9 +62,9 @@ it('creates tags, refuses invalid ones and selects all', async () => {
   await type(box, 'wrong');
   await press(box, 'Enter');
   expect(box.selectedValues).toEqual([]);
-  await type(box, 'Peru');
+  await type(box, 'Chile');
   await press(box, 'Enter');
-  expect(box.selectedValues).toEqual(['Peru']);
+  expect(box.selectedValues).toEqual(['Chile']);
   box.show();
   await box.updateComplete;
   all(box, '[role=option]')[0]!.click();
