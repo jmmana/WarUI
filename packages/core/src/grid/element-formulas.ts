@@ -10,7 +10,10 @@ import type { RecalcInput } from './formula-graph.js';
 import type { ColumnDef } from './create-grid.js';
 
 export interface WarGridFormulaOptions {
-  /** Column ids that accept formulas. Every column with a `field` by default. */
+  /**
+   * Column ids that accept formulas, besides the columns with
+   * `allowFormulas`. No column is calculated unless it is named here or flagged.
+   */
   readonly columns?: readonly string[];
   /** Longest formula text, 2000 by default. */
   readonly maxFormulaLength?: number;
@@ -37,7 +40,9 @@ function input(value: unknown, calculates: boolean): RecalcInput {
   return numeric(value) ? Number(value) : value;
 }
 
-export function createElementFormulas<TColumn extends ColumnDef<Row>>(
+export function createElementFormulas<
+  TColumn extends ColumnDef<Row> & { readonly allowFormulas?: boolean },
+>(
   options: WarGridFormulaOptions,
   definitions: readonly TColumn[],
   rows: () => readonly Row[],
@@ -49,7 +54,8 @@ export function createElementFormulas<TColumn extends ColumnDef<Row>>(
           typeof column.field === 'string' &&
           !column.field.includes('.') &&
           !column.valueGetter &&
-          (options.columns?.includes(column.id) ?? true),
+          (column.allowFormulas ??
+            options.columns?.includes(column.id) === true),
       )
       .map((column) => column.id),
   );

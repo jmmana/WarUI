@@ -134,6 +134,11 @@ export type WarGridSelectionMode = 'none' | 'single' | 'multiple';
 
 /** A column of `<war-grid>`: a core column plus what the element draws for it. */
 export type WarGridColumn<TRow extends object = Row> = ColumnDef<TRow> & {
+  /**
+   * Lets `formulas` calculate this column. Off by default: text starting with
+   * `=` runs as a formula, so never turn it on for untrusted data.
+   */
+  readonly allowFormulas?: boolean;
   /** Opens an inline editor on double-click, Enter, F2 or typing. */
   readonly editable?: boolean;
   /** Shows numbers, money or dates in the language of `locale`. */
