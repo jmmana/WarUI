@@ -7,6 +7,8 @@ export {
   WarChatMessage,
   type WarChatEnter,
   type WarChatLayout,
+  type WarChatMarkdownMode,
+  type WarChatMarkdownOptions,
   type WarChatReveal,
   type WarChatWaiting,
 } from './war-chat-message.js';
@@ -33,3 +35,13 @@ export {
   type WarChatSendDetail,
   type WarChatSubmitKey,
 } from './war-chat-composer.js';
+export { WarChatMarkdown, type WarChatUrlKind } from './war-chat-markdown.js';
+export {
+  checkImage as checkChatImage,
+  parseInline as parseChatInline,
+  parseMarkdown as parseChatMarkdown,
+  safeLink as safeChatLink,
+  type Block as ChatMarkdownBlock,
+  type Inline as ChatMarkdownInline,
+  type MarkdownParseOptions as ChatMarkdownOptions,
+} from './markdown-core.js';

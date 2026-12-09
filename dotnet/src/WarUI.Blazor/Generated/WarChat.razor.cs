@@ -23,6 +23,8 @@ public partial class WarChat : IAsyncDisposable
     [Parameter] public JsonElement? Enter { get; set; }
     [Parameter] public JsonElement? Reveal { get; set; }
     [Parameter] public JsonElement? Waiting { get; set; }
+    [Parameter] public JsonElement? Markdown { get; set; }
+    [Parameter] public JsonElement? MarkdownOptions { get; set; }
     [Parameter] public JsonElement? Labels { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public string? Heading { get; set; }
@@ -64,6 +66,8 @@ public partial class WarChat : IAsyncDisposable
             ["enter"] = Enter,
             ["reveal"] = Reveal,
             ["waiting"] = Waiting,
+            ["markdown"] = Markdown,
+            ["markdownOptions"] = MarkdownOptions,
             ["labels"] = Labels,
             ["locale"] = Locale,
             ["heading"] = Heading,

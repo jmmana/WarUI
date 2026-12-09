@@ -2,6 +2,8 @@
 import type {
   WarChatEnter,
   WarChatLayout,
+  WarChatMarkdownMode,
+  WarChatMarkdownOptions,
   WarChatMessages,
   WarChatMotion,
   WarChatReveal,
@@ -22,6 +24,8 @@ type NativeElement = HTMLElement & {
   enter?: WarChatEnter;
   reveal?: WarChatReveal;
   waiting?: WarChatWaiting;
+  markdown?: WarChatMarkdownMode;
+  markdownOptions?: WarChatMarkdownOptions;
   labels?: Partial<WarChatMessages>;
   locale?: string;
   heading?: string;
@@ -37,6 +41,10 @@ export const WarChat = defineComponent({
     enter: { type: null as unknown as PropType<WarChatEnter> },
     reveal: { type: null as unknown as PropType<WarChatReveal> },
     waiting: { type: null as unknown as PropType<WarChatWaiting> },
+    markdown: { type: null as unknown as PropType<WarChatMarkdownMode> },
+    markdownOptions: {
+      type: null as unknown as PropType<WarChatMarkdownOptions>,
+    },
     labels: { type: null as unknown as PropType<Partial<WarChatMessages>> },
     locale: String,
     heading: String,
@@ -63,6 +71,9 @@ export const WarChat = defineComponent({
         if (props.enter !== undefined) node.enter = props.enter;
         if (props.reveal !== undefined) node.reveal = props.reveal;
         if (props.waiting !== undefined) node.waiting = props.waiting;
+        if (props.markdown !== undefined) node.markdown = props.markdown;
+        if (props.markdownOptions !== undefined)
+          node.markdownOptions = props.markdownOptions;
         if (props.labels !== undefined) node.labels = props.labels;
         if (props.locale !== undefined) node.locale = props.locale;
         if (props.heading !== undefined) node.heading = props.heading;

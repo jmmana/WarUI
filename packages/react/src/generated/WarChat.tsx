@@ -3,6 +3,8 @@ import '@warlockcode/warui/components/chat/war-chat';
 import type {
   WarChatEnter,
   WarChatLayout,
+  WarChatMarkdownMode,
+  WarChatMarkdownOptions,
   WarChatMessages,
   WarChatMotion,
   WarChatReveal,
@@ -24,6 +26,8 @@ type NativeElement = HTMLElement & {
   enter?: WarChatEnter;
   reveal?: WarChatReveal;
   waiting?: WarChatWaiting;
+  markdown?: WarChatMarkdownMode;
+  markdownOptions?: WarChatMarkdownOptions;
   labels?: Partial<WarChatMessages>;
   locale?: string;
   heading?: string;
@@ -37,6 +41,8 @@ export interface WarChatProps extends Omit<
   | 'enter'
   | 'reveal'
   | 'waiting'
+  | 'markdown'
+  | 'markdownOptions'
   | 'labels'
   | 'locale'
   | 'heading'
@@ -52,6 +58,8 @@ export interface WarChatProps extends Omit<
   enter?: WarChatEnter;
   reveal?: WarChatReveal;
   waiting?: WarChatWaiting;
+  markdown?: WarChatMarkdownMode;
+  markdownOptions?: WarChatMarkdownOptions;
   labels?: Partial<WarChatMessages>;
   locale?: string;
   heading?: string;
@@ -70,6 +78,8 @@ export const WarChat = forwardRef<HTMLElement, WarChatProps>(function WarChat(
     enter,
     reveal,
     waiting,
+    markdown,
+    markdownOptions,
     labels,
     locale,
     heading,
@@ -94,6 +104,8 @@ export const WarChat = forwardRef<HTMLElement, WarChatProps>(function WarChat(
     if (enter !== undefined) node.enter = enter;
     if (reveal !== undefined) node.reveal = reveal;
     if (waiting !== undefined) node.waiting = waiting;
+    if (markdown !== undefined) node.markdown = markdown;
+    if (markdownOptions !== undefined) node.markdownOptions = markdownOptions;
     if (labels !== undefined) node.labels = labels;
     if (locale !== undefined) node.locale = locale;
     if (heading !== undefined) node.heading = heading;

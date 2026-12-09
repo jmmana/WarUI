@@ -9,12 +9,29 @@ import {
   resolveChatMotion,
   type WarChatMotion,
 } from './war-chat-typing-indicator.js';
+import './war-chat-markdown.js';
 import './war-chat-typing-indicator.js';
+import type { WarChatMarkdown } from './war-chat-markdown.js';
 
 export type WarChatLayout = 'bubble' | 'flat' | 'mixed';
 export type WarChatEnter = 'fade' | 'slide' | 'scale' | 'none';
 export type WarChatReveal = 'none' | 'fade' | 'blur' | 'typewriter';
 export type WarChatWaiting = 'dots' | 'thinking';
+export type WarChatMarkdownMode = 'assistant' | 'all' | 'none';
+export type WarChatMarkdownOptions = Partial<
+  Pick<
+    WarChatMarkdown,
+    | 'linkBase'
+    | 'linkTarget'
+    | 'allowedProtocols'
+    | 'allowedImageOrigins'
+    | 'allowDataImages'
+    | 'urlTransform'
+    | 'renderMarkdown'
+    | 'incompleteLinkMode'
+    | 'headingOffset'
+  >
+>;
 
 interface Chunk {
   key: number;
@@ -47,6 +64,8 @@ export class WarChatMessage extends WarElement {
     reveal: { reflect: true },
     enter: { reflect: true },
     waiting: { reflect: true },
+    markdown: { reflect: true },
+    markdownOptions: { attribute: false },
     entering: { type: Boolean, reflect: true },
     labels: { attribute: false },
     locale: { type: String },
@@ -59,6 +78,8 @@ export class WarChatMessage extends WarElement {
   declare reveal: WarChatReveal;
   declare enter: WarChatEnter;
   declare waiting: WarChatWaiting;
+  declare markdown: WarChatMarkdownMode;
+  declare markdownOptions: WarChatMarkdownOptions;
   declare entering: boolean;
   declare labels: Partial<WarChatMessages>;
   declare locale: string;
@@ -79,6 +100,8 @@ export class WarChatMessage extends WarElement {
     this.reveal = 'fade';
     this.enter = 'fade';
     this.waiting = 'dots';
+    this.markdown = 'assistant';
+    this.markdownOptions = {};
     this.entering = false;
     this.labels = {};
     this.locale = '';
@@ -196,6 +219,21 @@ export class WarChatMessage extends WarElement {
     return m.parts.map((part, index) => {
       switch (part.type) {
         case 'text': {
+          if (this.#useMarkdown(m))
+            return html`<war-chat-markdown
+              part="content"
+              .source=${part.text}
+              .streaming=${m.status === 'streaming'}
+              .linkBase=${this.markdownOptions.linkBase ?? ''}
+              .linkTarget=${this.markdownOptions.linkTarget ?? '_blank'}
+              .allowedProtocols=${this.markdownOptions.allowedProtocols}
+              .allowedImageOrigins=${this.markdownOptions.allowedImageOrigins ?? []}
+              .allowDataImages=${this.markdownOptions.allowDataImages ?? false}
+              .urlTransform=${this.markdownOptions.urlTransform}
+              .renderMarkdown=${this.markdownOptions.renderMarkdown}
+              .incompleteLinkMode=${this.markdownOptions.incompleteLinkMode ?? 'text'}
+              .headingOffset=${this.markdownOptions.headingOffset ?? 2}
+            ></war-chat-markdown>`;
           const shown = Math.min(part.text.length, remaining);
           remaining -= shown;
           return html`<div part="content">
@@ -214,6 +252,13 @@ export class WarChatMessage extends WarElement {
           return html`<slot name=${`part-${part.kind}`}></slot>`;
       }
     });
+  }
+
+  #useMarkdown(m: ChatMessage): boolean {
+    return (
+      this.markdown === 'all' ||
+      (this.markdown === 'assistant' && m.role === 'assistant')
+    );
   }
 
   #retry = () => {

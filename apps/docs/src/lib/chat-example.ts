@@ -190,3 +190,44 @@ export function composerExample(
 ): Example {
   return { ...chatExample(demo, source), element: 'war-chat-composer' };
 }
+
+export type MarkdownEl = HTMLElement & Record<string, unknown>;
+
+export function makeMarkdown(
+  target: HTMLElement,
+  props: Record<string, unknown> = {},
+): MarkdownEl {
+  const el = target.ownerDocument.createElement(
+    'war-chat-markdown',
+  ) as MarkdownEl;
+  Object.assign(el, props);
+  target.append(el);
+  return el;
+}
+
+export function markdownSource(
+  frame: Framework,
+  attributes: readonly Attribute[] = [],
+): string {
+  const tag = {
+    html: 'war-chat-markdown',
+    react: 'WarChatMarkdown',
+    angular: 'war-chat-markdown-angular',
+    vue: 'WarChatMarkdown',
+    blazor: 'WarChatMarkdown',
+  }[frame];
+  const props = attributes
+    .map(([n, v]) => (v === true ? ` ${n}` : ` ${n}="${v}"`))
+    .join('');
+  return `<${tag}${props}></${tag}>`;
+}
+
+export function markdownExample(
+  demo: Omit<Example, 'element' | 'status' | 'sources'>,
+  source: (frame: Framework) => string,
+): Example {
+  return { ...chatExample(demo, source), element: 'war-chat-markdown' };
+}
+
+export const markdownSample =
+  '# Heading\n\nSome **bold**, *italic*, ~~gone~~ and `inline code`.\n\n- [x] done\n- [ ] todo\n\n> A quote\n\n| Name | Value |\n|:-----|------:|\n| a | 1 |\n\n```ts\nconst answer = 42;\n```';

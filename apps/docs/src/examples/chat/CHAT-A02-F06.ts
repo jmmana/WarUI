@@ -36,6 +36,7 @@ export default chatExample(
     render(target, values) {
       const chat = makeChat(target, {
         reveal: String(values.reveal),
+        markdown: 'none',
         motion: String(values.motion),
       });
       button(target, 'Stream', () => void chat.streamFrom(fakeStream()));

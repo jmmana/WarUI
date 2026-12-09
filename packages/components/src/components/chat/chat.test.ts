@@ -141,7 +141,11 @@ describe('CHAT-A02 waiting and arrival', () => {
     expect(newRow!.hasAttribute('entering')).toBe(true);
   });
   test('F06 streamed text is split into revealed chunks, history is not', async () => {
-    const chat = await mount({ reveal: 'fade', motion: 'full' });
+    const chat = await mount({
+      reveal: 'fade',
+      motion: 'full',
+      markdown: 'none',
+    });
     const id = chat.beginMessage();
     chat.appendDelta(id, 'Hello');
     chat.flush();

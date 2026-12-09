@@ -20,6 +20,8 @@ import './war-chat-message.js';
 import type {
   WarChatEnter,
   WarChatLayout,
+  WarChatMarkdownMode,
+  WarChatMarkdownOptions,
   WarChatReveal,
   WarChatWaiting,
 } from './war-chat-message.js';
@@ -50,6 +52,7 @@ let counter = 0;
  * @attr enter - Arrival preset for messages added after the first render.
  * @attr reveal - Token reveal for streamed text.
  * @attr waiting - Pending indicator: `dots | thinking`.
+ * @attr markdown - `assistant | all | none`: which roles render markdown (default assistant). Token reveal applies to plain text only.
  * @fires war-chat-stream-start - First delta of a message, detail `{ id }`.
  * @fires war-chat-stream-end - Message reached a final status, detail `{ id, status }`.
  * @fires war-chat-message-status-change - Detail `{ id, status, previous }`.
@@ -68,6 +71,8 @@ export class WarChat extends WarElement {
     enter: { reflect: true },
     reveal: { reflect: true },
     waiting: { reflect: true },
+    markdown: { reflect: true },
+    markdownOptions: { attribute: false },
     labels: { attribute: false },
     locale: { type: String },
     heading: { type: String },
@@ -78,6 +83,8 @@ export class WarChat extends WarElement {
   declare enter: WarChatEnter;
   declare reveal: WarChatReveal;
   declare waiting: WarChatWaiting;
+  declare markdown: WarChatMarkdownMode;
+  declare markdownOptions: WarChatMarkdownOptions;
   declare labels: Partial<WarChatMessages>;
   declare locale: string;
   declare heading: string;
@@ -99,6 +106,8 @@ export class WarChat extends WarElement {
     this.enter = 'fade';
     this.reveal = 'fade';
     this.waiting = 'dots';
+    this.markdown = 'assistant';
+    this.markdownOptions = {};
     this.labels = {};
     this.locale = '';
     this.heading = '';
@@ -303,6 +312,8 @@ export class WarChat extends WarElement {
             .enter=${this.enter}
             .reveal=${this.reveal}
             .waiting=${this.waiting}
+            .markdown=${this.markdown}
+            .markdownOptions=${this.markdownOptions}
             .labels=${this.labels}
             .locale=${this.locale}
             ?entering=${this.#entering.has(m.id)}

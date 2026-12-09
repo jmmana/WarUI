@@ -11,6 +11,8 @@ import {
 import type {
   WarChatEnter,
   WarChatLayout,
+  WarChatMarkdownMode,
+  WarChatMarkdownOptions,
   WarChatMessages,
   WarChatMotion,
   WarChatReveal,
@@ -24,6 +26,8 @@ type NativeElement = HTMLElement & {
   enter?: WarChatEnter;
   reveal?: WarChatReveal;
   waiting?: WarChatWaiting;
+  markdown?: WarChatMarkdownMode;
+  markdownOptions?: WarChatMarkdownOptions;
   labels?: Partial<WarChatMessages>;
   locale?: string;
   heading?: string;
@@ -53,6 +57,8 @@ export class WarChat {
   readonly enter = input<WarChatEnter>();
   readonly reveal = input<WarChatReveal>();
   readonly waiting = input<WarChatWaiting>();
+  readonly markdown = input<WarChatMarkdownMode>();
+  readonly markdownOptions = input<WarChatMarkdownOptions>();
   readonly labels = input<Partial<WarChatMessages>>();
   readonly locale = input<string>();
   readonly heading = input<string>();
@@ -80,6 +86,11 @@ export class WarChat {
       if (reveal !== undefined) control.reveal = reveal;
       const waiting = this.waiting();
       if (waiting !== undefined) control.waiting = waiting;
+      const markdown = this.markdown();
+      if (markdown !== undefined) control.markdown = markdown;
+      const markdownOptions = this.markdownOptions();
+      if (markdownOptions !== undefined)
+        control.markdownOptions = markdownOptions;
       const labels = this.labels();
       if (labels !== undefined) control.labels = labels;
       const locale = this.locale();

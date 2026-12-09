@@ -17,6 +17,8 @@ type NativeElement = HTMLElement & {
   reveal?: WarChatReveal;
   enter?: WarChatEnter;
   waiting?: WarChatWaiting;
+  markdown?: WarChatMarkdownMode;
+  markdownOptions?: WarChatMarkdownOptions;
   entering?: boolean;
   labels?: Partial<WarChatMessages>;
   locale?: string;
@@ -32,6 +34,8 @@ export interface WarChatMessageProps extends Omit<
   | 'reveal'
   | 'enter'
   | 'waiting'
+  | 'markdown'
+  | 'markdownOptions'
   | 'entering'
   | 'labels'
   | 'locale'
@@ -45,6 +49,8 @@ export interface WarChatMessageProps extends Omit<
   reveal?: WarChatReveal;
   enter?: WarChatEnter;
   waiting?: WarChatWaiting;
+  markdown?: WarChatMarkdownMode;
+  markdownOptions?: WarChatMarkdownOptions;
   entering?: boolean;
   labels?: Partial<WarChatMessages>;
   locale?: string;
@@ -62,6 +68,8 @@ export const WarChatMessage = forwardRef<HTMLElement, WarChatMessageProps>(
       reveal,
       enter,
       waiting,
+      markdown,
+      markdownOptions,
       entering,
       labels,
       locale,
@@ -84,6 +92,8 @@ export const WarChatMessage = forwardRef<HTMLElement, WarChatMessageProps>(
       if (reveal !== undefined) node.reveal = reveal;
       if (enter !== undefined) node.enter = enter;
       if (waiting !== undefined) node.waiting = waiting;
+      if (markdown !== undefined) node.markdown = markdown;
+      if (markdownOptions !== undefined) node.markdownOptions = markdownOptions;
       if (entering !== undefined) node.entering = entering;
       if (labels !== undefined) node.labels = labels;
       if (locale !== undefined) node.locale = locale;
