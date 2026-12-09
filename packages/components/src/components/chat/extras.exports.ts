@@ -17,3 +17,5 @@ export {
 } from './extras/i18n.js';
 export * from './extras/message-tools.js';
 export * from './extras/input-tools.js';
+export * from './extras/media.js';
+export * from './extras/history.js';
