@@ -34,6 +34,20 @@ export const gridViewCss = /* css */ `
 }
 [data-war-density='compact'] .wg-frame { --wg-row-h: var(--war-grid-row-height, 28px); }
 [data-war-density='comfortable'] .wg-frame { --wg-row-h: var(--war-grid-row-height, 42px); }
+[data-war-grid-host][data-war-density='compact'] .wg-frame { --wg-row-h: var(--war-grid-row-height, 28px); }
+[data-war-grid-host][data-war-density='standard'] .wg-frame { --wg-row-h: var(--war-grid-row-height, 34px); }
+[data-war-grid-host][data-war-density='comfortable'] .wg-frame { --wg-row-h: var(--war-grid-row-height, 42px); }
+/* System color fallbacks follow the theme even without a token stylesheet. */
+[data-war-theme='light'] .wg-frame { color-scheme: light; }
+[data-war-theme='dark'] .wg-frame { color-scheme: dark; }
+[data-war-theme='auto'] .wg-frame { color-scheme: light dark; }
+[data-war-theme='high-contrast'] .wg-frame {
+  --wg-line: var(--war-grid-line, var(--wg-fg));
+  --wg-strong-line: var(--war-grid-border, var(--wg-fg));
+  --wg-zebra: var(--war-grid-row-alt-bg, var(--wg-bg));
+  --wg-muted: var(--wg-fg);
+  --war-grid-focus-width: 3px;
+}
 .wg-frame [hidden] { display: none !important; }
 .wg-grid { position: relative; overflow: auto; block-size: var(--wg-height, 360px); background: var(--wg-bg); overscroll-behavior: contain; scrollbar-color: var(--wg-strong-line) transparent; }
 .wg-head { position: sticky; inset-block-start: 0; z-index: 2; display: flex; min-inline-size: 100%; inline-size: max-content; background: var(--wg-head-bg); color: var(--wg-head-fg); border-block-end: 1px solid var(--wg-strong-line); }

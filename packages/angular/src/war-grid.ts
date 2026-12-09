@@ -69,6 +69,7 @@ export class WarGridComponent {
   readonly rowHeight = input<number>();
   readonly height = input<number>();
   readonly theme = input<string>();
+  readonly density = input<'compact' | 'standard' | 'comfortable'>();
   readonly label = input<string>();
   readonly selectionMode = input<'none' | 'single' | 'multiple'>();
   readonly pageSize = input<number>();
@@ -163,6 +164,7 @@ export class WarGridComponent {
     this.forward(this.rowData, (e, value) => (e.rowData = value));
     this.forward(this.viewOptions, (e, value) => (e.viewOptions = value));
     this.forward(this.height, (e, value) => (e.height = value));
+    this.forward(this.density, (e, value) => (e.density = value));
     this.forward(this.label, (e, value) => (e.label = value));
     this.forward(this.pageSize, (e, value) => (e.pageSize = value));
     this.forward(this.pageIndex, (e, value) => (e.pageIndex = value));

@@ -87,6 +87,7 @@ type NativeElement = HTMLElement & {
   localeText?: Partial<WarGridTexts> | undefined;
   label?: string | undefined;
   theme?: string | undefined;
+  density?: 'compact' | 'standard' | 'comfortable' | undefined;
 };
 
 export interface WarGridProps extends Omit<
@@ -127,6 +128,7 @@ export interface WarGridProps extends Omit<
   | 'localeText'
   | 'label'
   | 'theme'
+  | 'density'
   | 'onCellClick'
   | 'onSelectionChange'
   | 'onSortChange'
@@ -186,6 +188,7 @@ export interface WarGridProps extends Omit<
   localeText?: Partial<WarGridTexts> | undefined;
   label?: string | undefined;
   theme?: string | undefined;
+  density?: 'compact' | 'standard' | 'comfortable' | undefined;
   onCellClick?: (event: CustomEvent<WarGridCellClickDetail>) => void;
   onSelectionChange?: (
     event: CustomEvent<WarGridSelectionChangeDetail>,
@@ -275,6 +278,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     localeText,
     label,
     theme,
+    density,
     onCellClick,
     onSelectionChange,
     onSortChange,
@@ -344,6 +348,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (localeText !== undefined) node.localeText = localeText;
     if (label !== undefined) node.label = label;
     if (theme !== undefined) node.theme = theme;
+    if (density !== undefined) node.density = density;
     const handleonCellClick = (event: Event) => {
       onCellClick?.(event as CustomEvent<WarGridCellClickDetail>);
     };

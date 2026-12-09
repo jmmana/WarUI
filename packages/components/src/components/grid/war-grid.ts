@@ -119,7 +119,8 @@ const WarGridBase = getWarGridClass();
  * @attr {string} quick-filter - Keeps the rows where any cell contains this text.
  * @attr {string} label - Accessible name of the grid.
  * @attr {string} locale - Language of the built-in texts (`en`, `es`); defaults to the closest `lang`.
- * @attr {string} theme - `light`, `dark` or `high-contrast`; omit it to follow the page.
+ * @attr {string} theme - `light`, `dark`, `high-contrast` or `auto`; omit it to follow the page.
+ * @attr {string} density - `compact`, `standard` or `comfortable` rows; omit it to follow the page.
  * @fires {CustomEvent<WarGridCellClickDetail>} war-cell-click - A cell was clicked.
  * @fires {CustomEvent<WarGridSelectionChangeDetail>} war-selection-change - The selected rows changed.
  * @fires {CustomEvent<WarGridSortChangeDetail>} war-sort-change - The sort order changed.
@@ -240,8 +241,10 @@ export class WarGrid extends WarGridBase {
   declare localeText: Partial<WarGridTexts> | undefined;
   /** Accessible name of the grid. */
   declare label: string | undefined;
-  /** `light`, `dark` or `high-contrast`; `undefined` follows the page. */
+  /** `light`, `dark`, `high-contrast` or `auto`; `undefined` follows the page. */
   declare theme: string | undefined;
+  /** `compact`, `standard` or `comfortable`; `undefined` follows the page. */
+  declare density: 'compact' | 'standard' | 'comfortable' | undefined;
   /** The headless grid behind the element, while connected. */
   declare readonly api: WarGridApi | undefined;
   /** The renderer, while connected. */
