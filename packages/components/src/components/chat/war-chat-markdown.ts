@@ -3,6 +3,11 @@ import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import '../copy-button/war-copy-button.js';
 import {
+  runRenderer,
+  type WarChatBlockRenderer,
+  type WarChatRenderers,
+} from './chat-renderers.js';
+import {
   chatMessages,
   formatChat,
   type WarChatMessages,
@@ -198,6 +203,7 @@ const markdownStyles = css`
  * @fires war-chat-content-blocked - Detail `{ kind, url, reason }`.
  * @fires war-chat-code-copy - Detail `{ text, language }`.
  * @csspart content
+ * @csspart block - Wrapper of a block drawn by `blockRenderers`.
  * @csspart code-block
  * @csspart code-header
  * @csspart blocked-image
@@ -222,8 +228,11 @@ export class WarChatMarkdown extends WarElement {
     citationMap: { attribute: false },
     citationStyle: { attribute: 'citation-style' },
     tableTools: { type: Boolean, attribute: 'table-tools' },
+    blockRenderers: { attribute: false },
   };
   declare tableTools: boolean;
+  /** Render functions for fenced blocks by language (CHAT-A04-F11). */
+  declare blockRenderers: WarChatRenderers<WarChatBlockRenderer> | undefined;
   declare source: string;
   declare streaming: boolean;
   declare incompleteLinkMode: 'text' | 'disabled-link';
@@ -266,6 +275,7 @@ export class WarChatMarkdown extends WarElement {
   constructor() {
     super();
     this.tableTools = false;
+    this.blockRenderers = undefined;
     this.source = '';
     this.streaming = false;
     this.incompleteLinkMode = 'text';
@@ -572,7 +582,16 @@ export class WarChatMarkdown extends WarElement {
               </tbody>
             </table>
           </div>`;
-      case 'code':
+      case 'code': {
+        const custom = b.lang
+          ? runRenderer(this.blockRenderers, b.lang, {
+              lang: b.lang,
+              code: b.text,
+              streaming: this.streaming,
+            })
+          : null;
+        if (custom)
+          return html`<div part="block" data-lang=${b.lang}>${custom}</div>`;
         return html`<div part="code-block">
           <div part="code-header">
             <span>${b.lang || this.#t.codeLabel}</span>
@@ -585,6 +604,7 @@ export class WarChatMarkdown extends WarElement {
           </div>
           <pre><code>${b.text}</code></pre>
         </div>`;
+      }
     }
   }
 
