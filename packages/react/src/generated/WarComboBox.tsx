@@ -2,6 +2,7 @@
 import '@warlockcode/warui/components/combo-box/war-combo-box';
 import type {
   WarComboBoxFilterMode,
+  WarComboBoxMessages,
   WarComboBoxPredicate,
 } from '@warlockcode/warui';
 import {
@@ -21,6 +22,50 @@ type NativeElement = HTMLElement & {
   maxResults?: number;
   openOnFocus?: boolean;
   toggleLabel?: string;
+  multiple?: boolean;
+  values?: readonly unknown[] | undefined;
+  defaultValues?: readonly unknown[] | undefined;
+  textAccessor?: Accessor | undefined;
+  valueAccessor?: Accessor | undefined;
+  disabledAccessor?: ((item: unknown) => boolean) | undefined;
+  descriptionAccessor?: Accessor | undefined;
+  compareWith?: ((a: unknown, b: unknown) => boolean) | undefined;
+  inputText?: string | undefined;
+  blurBehavior?: BlurBehavior;
+  escapeBehavior?: EscapeBehavior;
+  creatable?: boolean;
+  createLabel?: string;
+  createValue?: ((text: string) => unknown) | undefined;
+  validateTag?: ((text: string) => string | null | undefined) | undefined;
+  delimiters?: string;
+  maxSelected?: number;
+  minSelected?: number;
+  lockedValues?: readonly unknown[] | undefined;
+  chipLayout?: 'wrap' | 'single-line' | 'summary';
+  maxChips?: number;
+  collapseOnBlur?: boolean;
+  summaryText?: string;
+  chipTemplate?: ((value: unknown, label: string) => unknown) | undefined;
+  chipColor?: ((value: unknown) => string | undefined) | undefined;
+  reorderable?: boolean;
+  backspace?: 'remove' | 'highlight' | 'none';
+  checkboxes?: boolean;
+  selectAll?: boolean;
+  closeOnSelect?: string | undefined;
+  commitOnTab?: boolean;
+  noWrap?: boolean;
+  selectOnly?: boolean;
+  inlineComplete?: boolean;
+  showLabel?: boolean;
+  helperText?: string;
+  errorMessage?: string;
+  validateOn?: 'change' | 'blur' | 'submit';
+  validator?:
+    ((value: unknown) => string | null | Promise<string | null>) | undefined;
+  messages?: Partial<WarComboBoxMessages> | undefined;
+  serializeMode?: 'multiple' | 'delimited' | 'json';
+  strict?: boolean;
+  loading?: boolean;
   options?: readonly unknown[];
   value?: string;
   placeholder?: string;
@@ -62,6 +107,49 @@ export interface WarComboBoxProps extends Omit<
   | 'maxResults'
   | 'openOnFocus'
   | 'toggleLabel'
+  | 'multiple'
+  | 'values'
+  | 'defaultValues'
+  | 'textAccessor'
+  | 'valueAccessor'
+  | 'disabledAccessor'
+  | 'descriptionAccessor'
+  | 'compareWith'
+  | 'inputText'
+  | 'blurBehavior'
+  | 'escapeBehavior'
+  | 'creatable'
+  | 'createLabel'
+  | 'createValue'
+  | 'validateTag'
+  | 'delimiters'
+  | 'maxSelected'
+  | 'minSelected'
+  | 'lockedValues'
+  | 'chipLayout'
+  | 'maxChips'
+  | 'collapseOnBlur'
+  | 'summaryText'
+  | 'chipTemplate'
+  | 'chipColor'
+  | 'reorderable'
+  | 'backspace'
+  | 'checkboxes'
+  | 'selectAll'
+  | 'closeOnSelect'
+  | 'commitOnTab'
+  | 'noWrap'
+  | 'selectOnly'
+  | 'inlineComplete'
+  | 'showLabel'
+  | 'helperText'
+  | 'errorMessage'
+  | 'validateOn'
+  | 'validator'
+  | 'messages'
+  | 'serializeMode'
+  | 'strict'
+  | 'loading'
   | 'options'
   | 'value'
   | 'placeholder'
@@ -96,6 +184,9 @@ export interface WarComboBoxProps extends Omit<
   | 'onFilterChange'
   | 'onOpen'
   | 'onClose'
+  | 'onLimit'
+  | 'onReject'
+  | 'onStateChange'
   | 'onVirtualRange'
 > {
   defaultValue?: string;
@@ -105,6 +196,50 @@ export interface WarComboBoxProps extends Omit<
   maxResults?: number;
   openOnFocus?: boolean;
   toggleLabel?: string;
+  multiple?: boolean;
+  values?: readonly unknown[] | undefined;
+  defaultValues?: readonly unknown[] | undefined;
+  textAccessor?: Accessor | undefined;
+  valueAccessor?: Accessor | undefined;
+  disabledAccessor?: ((item: unknown) => boolean) | undefined;
+  descriptionAccessor?: Accessor | undefined;
+  compareWith?: ((a: unknown, b: unknown) => boolean) | undefined;
+  inputText?: string | undefined;
+  blurBehavior?: BlurBehavior;
+  escapeBehavior?: EscapeBehavior;
+  creatable?: boolean;
+  createLabel?: string;
+  createValue?: ((text: string) => unknown) | undefined;
+  validateTag?: ((text: string) => string | null | undefined) | undefined;
+  delimiters?: string;
+  maxSelected?: number;
+  minSelected?: number;
+  lockedValues?: readonly unknown[] | undefined;
+  chipLayout?: 'wrap' | 'single-line' | 'summary';
+  maxChips?: number;
+  collapseOnBlur?: boolean;
+  summaryText?: string;
+  chipTemplate?: ((value: unknown, label: string) => unknown) | undefined;
+  chipColor?: ((value: unknown) => string | undefined) | undefined;
+  reorderable?: boolean;
+  backspace?: 'remove' | 'highlight' | 'none';
+  checkboxes?: boolean;
+  selectAll?: boolean;
+  closeOnSelect?: string | undefined;
+  commitOnTab?: boolean;
+  noWrap?: boolean;
+  selectOnly?: boolean;
+  inlineComplete?: boolean;
+  showLabel?: boolean;
+  helperText?: string;
+  errorMessage?: string;
+  validateOn?: 'change' | 'blur' | 'submit';
+  validator?:
+    ((value: unknown) => string | null | Promise<string | null>) | undefined;
+  messages?: Partial<WarComboBoxMessages> | undefined;
+  serializeMode?: 'multiple' | 'delimited' | 'json';
+  strict?: boolean;
+  loading?: boolean;
   options?: readonly unknown[];
   value?: string;
   placeholder?: string;
@@ -142,6 +277,11 @@ export interface WarComboBoxProps extends Omit<
   ) => void;
   onOpen?: (event: CustomEvent<void>) => void;
   onClose?: (event: CustomEvent<void>) => void;
+  onLimit?: (event: CustomEvent<{ kind: string; limit: number }>) => void;
+  onReject?: (event: CustomEvent<{ text: string; message: string }>) => void;
+  onStateChange?: (
+    event: CustomEvent<{ dirty: boolean; touched: boolean }>,
+  ) => void;
   onVirtualRange?: (
     event: CustomEvent<{ startIndex: number; endIndex: number }>,
   ) => void;
@@ -157,6 +297,49 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       maxResults,
       openOnFocus,
       toggleLabel,
+      multiple,
+      values,
+      defaultValues,
+      textAccessor,
+      valueAccessor,
+      disabledAccessor,
+      descriptionAccessor,
+      compareWith,
+      inputText,
+      blurBehavior,
+      escapeBehavior,
+      creatable,
+      createLabel,
+      createValue,
+      validateTag,
+      delimiters,
+      maxSelected,
+      minSelected,
+      lockedValues,
+      chipLayout,
+      maxChips,
+      collapseOnBlur,
+      summaryText,
+      chipTemplate,
+      chipColor,
+      reorderable,
+      backspace,
+      checkboxes,
+      selectAll,
+      closeOnSelect,
+      commitOnTab,
+      noWrap,
+      selectOnly,
+      inlineComplete,
+      showLabel,
+      helperText,
+      errorMessage,
+      validateOn,
+      validator,
+      messages,
+      serializeMode,
+      strict,
+      loading,
       options,
       value,
       placeholder,
@@ -191,6 +374,9 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       onFilterChange,
       onOpen,
       onClose,
+      onLimit,
+      onReject,
+      onStateChange,
       onVirtualRange,
       ...attributes
     },
@@ -209,6 +395,51 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       if (maxResults !== undefined) node.maxResults = maxResults;
       if (openOnFocus !== undefined) node.openOnFocus = openOnFocus;
       if (toggleLabel !== undefined) node.toggleLabel = toggleLabel;
+      if (multiple !== undefined) node.multiple = multiple;
+      if (values !== undefined) node.values = values;
+      if (defaultValues !== undefined) node.defaultValues = defaultValues;
+      if (textAccessor !== undefined) node.textAccessor = textAccessor;
+      if (valueAccessor !== undefined) node.valueAccessor = valueAccessor;
+      if (disabledAccessor !== undefined)
+        node.disabledAccessor = disabledAccessor;
+      if (descriptionAccessor !== undefined)
+        node.descriptionAccessor = descriptionAccessor;
+      if (compareWith !== undefined) node.compareWith = compareWith;
+      if (inputText !== undefined) node.inputText = inputText;
+      if (blurBehavior !== undefined) node.blurBehavior = blurBehavior;
+      if (escapeBehavior !== undefined) node.escapeBehavior = escapeBehavior;
+      if (creatable !== undefined) node.creatable = creatable;
+      if (createLabel !== undefined) node.createLabel = createLabel;
+      if (createValue !== undefined) node.createValue = createValue;
+      if (validateTag !== undefined) node.validateTag = validateTag;
+      if (delimiters !== undefined) node.delimiters = delimiters;
+      if (maxSelected !== undefined) node.maxSelected = maxSelected;
+      if (minSelected !== undefined) node.minSelected = minSelected;
+      if (lockedValues !== undefined) node.lockedValues = lockedValues;
+      if (chipLayout !== undefined) node.chipLayout = chipLayout;
+      if (maxChips !== undefined) node.maxChips = maxChips;
+      if (collapseOnBlur !== undefined) node.collapseOnBlur = collapseOnBlur;
+      if (summaryText !== undefined) node.summaryText = summaryText;
+      if (chipTemplate !== undefined) node.chipTemplate = chipTemplate;
+      if (chipColor !== undefined) node.chipColor = chipColor;
+      if (reorderable !== undefined) node.reorderable = reorderable;
+      if (backspace !== undefined) node.backspace = backspace;
+      if (checkboxes !== undefined) node.checkboxes = checkboxes;
+      if (selectAll !== undefined) node.selectAll = selectAll;
+      if (closeOnSelect !== undefined) node.closeOnSelect = closeOnSelect;
+      if (commitOnTab !== undefined) node.commitOnTab = commitOnTab;
+      if (noWrap !== undefined) node.noWrap = noWrap;
+      if (selectOnly !== undefined) node.selectOnly = selectOnly;
+      if (inlineComplete !== undefined) node.inlineComplete = inlineComplete;
+      if (showLabel !== undefined) node.showLabel = showLabel;
+      if (helperText !== undefined) node.helperText = helperText;
+      if (errorMessage !== undefined) node.errorMessage = errorMessage;
+      if (validateOn !== undefined) node.validateOn = validateOn;
+      if (validator !== undefined) node.validator = validator;
+      if (messages !== undefined) node.messages = messages;
+      if (serializeMode !== undefined) node.serializeMode = serializeMode;
+      if (strict !== undefined) node.strict = strict;
+      if (loading !== undefined) node.loading = loading;
       if (options !== undefined) node.options = options;
       if (value !== undefined) node.value = value;
       if (placeholder !== undefined) node.placeholder = placeholder;
@@ -263,6 +494,20 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
         onClose?.(event as CustomEvent<void>);
       };
       node.addEventListener('war-close', handleonClose);
+      const handleonLimit = (event: Event) => {
+        onLimit?.(event as CustomEvent<{ kind: string; limit: number }>);
+      };
+      node.addEventListener('war-limit', handleonLimit);
+      const handleonReject = (event: Event) => {
+        onReject?.(event as CustomEvent<{ text: string; message: string }>);
+      };
+      node.addEventListener('war-reject', handleonReject);
+      const handleonStateChange = (event: Event) => {
+        onStateChange?.(
+          event as CustomEvent<{ dirty: boolean; touched: boolean }>,
+        );
+      };
+      node.addEventListener('war-state-change', handleonStateChange);
       const handleonVirtualRange = (event: Event) => {
         onVirtualRange?.(
           event as CustomEvent<{ startIndex: number; endIndex: number }>,
@@ -275,6 +520,9 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
         node.removeEventListener('war-filter-change', handleonFilterChange);
         node.removeEventListener('war-open', handleonOpen);
         node.removeEventListener('war-close', handleonClose);
+        node.removeEventListener('war-limit', handleonLimit);
+        node.removeEventListener('war-reject', handleonReject);
+        node.removeEventListener('war-state-change', handleonStateChange);
         node.removeEventListener('war-virtual-range', handleonVirtualRange);
       };
     });
