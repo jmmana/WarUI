@@ -1,0 +1,35 @@
+import { warStepperExample } from '../../lib/stepper-example.js';
+
+export default warStepperExample(
+  'STEP-A08-F08',
+  'Home and End key navigation',
+  'Home and End jump to the first and last header.',
+  {
+    setup: ({ s, log, button }) => {
+      const press = async (key: string) => {
+        const header =
+          s.shadowRoot!.activeElement ??
+          s.shadowRoot!.querySelector('[data-header][tabindex="0"]')!;
+        header.dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true, composed: true }),
+        );
+        await s.updateComplete;
+        log(
+          `${key}: focus ${(s.shadowRoot!.activeElement as HTMLElement | null)?.dataset.header}, active ${s.getState().id}`,
+        );
+      };
+      const focusFirst = () =>
+        s
+          .shadowRoot!.querySelector<HTMLElement>(
+            '[data-header][tabindex="0"]',
+          )!
+          .focus();
+      button('Focus the headers', () => {
+        focusFirst();
+        log('focused');
+      });
+      for (const key of ['End', 'Home']) button(key, () => press(key));
+    },
+    code: "const press = async (key: string) => { const header = s.shadowRoot!.activeElement ?? s.shadowRoot!.querySelector('[data-header][tabindex=\"0\"]')!; header.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true })); await s.updateComplete; log(`${key}: focus ${(s.shadowRoot!.activeElement as HTMLElement | null)?.dataset.header}, active ${s.getState().id}`); };\nconst focusFirst = () => s.shadowRoot!.querySelector<HTMLElement>('[data-header][tabindex=\"0\"]')!.focus();\nbutton('Focus the headers', () => { focusFirst(); log('focused'); });\nfor (const key of [\"End\",\"Home\"]) button(key, () => press(key));",
+  },
+);

@@ -246,3 +246,34 @@ await timeline.setData(events);
 await timeline.next();`,
   },
 });
+
+export const f06 = timeline({
+  id: 'TIMEL-A10-F06',
+  title: 'Forms and state integration',
+  expected:
+    'Selecting an event fills a form field; Reset and store updates move the selection back.',
+  setup(c) {
+    const out = c.panel('Form');
+    const doc = out.ownerDocument;
+    const form = doc.createElement('form');
+    const field = doc.createElement('input');
+    field.name = 'milestone';
+    field.readOnly = true;
+    field.setAttribute('aria-label', 'Selected milestone');
+    const reset = doc.createElement('button');
+    reset.type = 'reset';
+    reset.textContent = 'Reset';
+    form.append(field, reset);
+    out.replaceChildren(form);
+    c.element.addEventListener('war-value-change', (event) => {
+      field.value = (event as CustomEvent<string>).detail;
+    });
+    form.addEventListener('reset', () => {
+      c.element.value = '';
+    });
+    c.button('Set from the store', () => {
+      c.element.value = c.element.items[0]?.id ?? '';
+      field.value = c.element.value;
+    });
+  },
+});
