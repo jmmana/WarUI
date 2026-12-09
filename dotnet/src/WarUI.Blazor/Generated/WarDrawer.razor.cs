@@ -58,6 +58,15 @@ public partial class WarDrawer : IAsyncDisposable
     [Parameter] public double? CollapseThreshold { get; set; }
     [Parameter] public bool? RestoreScroll { get; set; }
     [Parameter] public bool? Stagger { get; set; }
+    [Parameter] public bool? SwipeToClose { get; set; }
+    [Parameter] public bool? EdgeSwipe { get; set; }
+    [Parameter] public double? EdgeSize { get; set; }
+    [Parameter] public double? SwipeThreshold { get; set; }
+    [Parameter] public double? VelocityThreshold { get; set; }
+    [Parameter] public JsonElement? DragRegion { get; set; }
+    [Parameter] public string? InitialFocus { get; set; }
+    [Parameter] public string? Hotkey { get; set; }
+    [Parameter] public bool? Announce { get; set; }
     [Parameter] public double? BodyScroll { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentReady { get; set; }
     [Parameter] public EventCallback<JsonElement> OnContentDestroyed { get; set; }
@@ -72,6 +81,10 @@ public partial class WarDrawer : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSnapChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnModeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSwipeStart { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSwipeMove { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSwipeEnd { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSwipeCancel { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? HeaderContent { get; set; }
     [Parameter] public RenderFragment? HeaderActionsContent { get; set; }
@@ -114,6 +127,14 @@ public partial class WarDrawer : IAsyncDisposable
         ["collapse-threshold"] = CollapseThreshold,
         ["restore-scroll"] = RestoreScroll,
         ["stagger"] = Stagger,
+        ["swipe-to-close"] = SwipeToClose,
+        ["edge-swipe"] = EdgeSwipe,
+        ["edge-size"] = EdgeSize,
+        ["swipe-threshold"] = SwipeThreshold,
+        ["velocity-threshold"] = VelocityThreshold,
+        ["initial-focus"] = InitialFocus,
+        ["hotkey"] = Hotkey,
+        ["announce"] = Announce,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -137,6 +158,10 @@ public partial class WarDrawer : IAsyncDisposable
                 ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-snap-change"] = nameof(ReceiveOnSnapChange),
                 ["war-mode-change"] = nameof(ReceiveOnModeChange),
+                ["war-swipe-start"] = nameof(ReceiveOnSwipeStart),
+                ["war-swipe-move"] = nameof(ReceiveOnSwipeMove),
+                ["war-swipe-end"] = nameof(ReceiveOnSwipeEnd),
+                ["war-swipe-cancel"] = nameof(ReceiveOnSwipeCancel),
             }, new Dictionary<string, string> { ["war-open-change"] = nameof(ReceiveModelOpen) });
         }
 
@@ -184,6 +209,15 @@ public partial class WarDrawer : IAsyncDisposable
             ["collapseThreshold"] = CollapseThreshold,
             ["restoreScroll"] = RestoreScroll,
             ["stagger"] = Stagger,
+            ["swipeToClose"] = SwipeToClose,
+            ["edgeSwipe"] = EdgeSwipe,
+            ["edgeSize"] = EdgeSize,
+            ["swipeThreshold"] = SwipeThreshold,
+            ["velocityThreshold"] = VelocityThreshold,
+            ["dragRegion"] = DragRegion,
+            ["initialFocus"] = InitialFocus,
+            ["hotkey"] = Hotkey,
+            ["announce"] = Announce,
             ["bodyScroll"] = BodyScroll,
         });
     }
@@ -264,6 +298,30 @@ public partial class WarDrawer : IAsyncDisposable
     public async Task ReceiveOnModeChange(JsonElement detail)
     {
         await OnModeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSwipeStart(JsonElement detail)
+    {
+        await OnSwipeStart.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSwipeMove(JsonElement detail)
+    {
+        await OnSwipeMove.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSwipeEnd(JsonElement detail)
+    {
+        await OnSwipeEnd.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSwipeCancel(JsonElement detail)
+    {
+        await OnSwipeCancel.InvokeAsync(detail);
     }
 
     [JSInvokable]

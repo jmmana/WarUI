@@ -4,6 +4,7 @@ import type {
   WarDrawerBackdrop,
   WarDrawerBackdropDetail,
   WarDrawerContentBehavior,
+  WarDrawerDragRegion,
   WarDrawerLifecycleDetail,
   WarDrawerMode,
   WarDrawerModeDetail,
@@ -15,6 +16,7 @@ import type {
   WarDrawerSizeMap,
   WarDrawerSnapDetail,
   WarDrawerStateDetail,
+  WarDrawerSwipeDetail,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -67,6 +69,15 @@ type NativeElement = HTMLElement & {
   collapseThreshold?: number;
   restoreScroll?: boolean;
   stagger?: boolean;
+  swipeToClose?: boolean;
+  edgeSwipe?: boolean;
+  edgeSize?: number;
+  swipeThreshold?: number;
+  velocityThreshold?: number;
+  dragRegion?: WarDrawerDragRegion;
+  initialFocus?: string;
+  hotkey?: string;
+  announce?: boolean;
   bodyScroll?: number;
 };
 
@@ -113,6 +124,15 @@ export interface WarDrawerProps extends Omit<
   | 'collapseThreshold'
   | 'restoreScroll'
   | 'stagger'
+  | 'swipeToClose'
+  | 'edgeSwipe'
+  | 'edgeSize'
+  | 'swipeThreshold'
+  | 'velocityThreshold'
+  | 'dragRegion'
+  | 'initialFocus'
+  | 'hotkey'
+  | 'announce'
   | 'bodyScroll'
   | 'onContentReady'
   | 'onContentDestroyed'
@@ -127,6 +147,10 @@ export interface WarDrawerProps extends Omit<
   | 'onResize'
   | 'onSnapChange'
   | 'onModeChange'
+  | 'onSwipeStart'
+  | 'onSwipeMove'
+  | 'onSwipeEnd'
+  | 'onSwipeCancel'
 > {
   open?: boolean;
   defaultOpen?: boolean;
@@ -169,6 +193,15 @@ export interface WarDrawerProps extends Omit<
   collapseThreshold?: number;
   restoreScroll?: boolean;
   stagger?: boolean;
+  swipeToClose?: boolean;
+  edgeSwipe?: boolean;
+  edgeSize?: number;
+  swipeThreshold?: number;
+  velocityThreshold?: number;
+  dragRegion?: WarDrawerDragRegion;
+  initialFocus?: string;
+  hotkey?: string;
+  announce?: boolean;
   bodyScroll?: number;
   onContentReady?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
   onContentDestroyed?: (event: CustomEvent<WarDrawerLifecycleDetail>) => void;
@@ -183,6 +216,10 @@ export interface WarDrawerProps extends Omit<
   onResize?: (event: CustomEvent<WarDrawerResizeDetail>) => void;
   onSnapChange?: (event: CustomEvent<WarDrawerSnapDetail>) => void;
   onModeChange?: (event: CustomEvent<WarDrawerModeDetail>) => void;
+  onSwipeStart?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
+  onSwipeMove?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
+  onSwipeEnd?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
+  onSwipeCancel?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
 }
 
 export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
@@ -229,6 +266,15 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       collapseThreshold,
       restoreScroll,
       stagger,
+      swipeToClose,
+      edgeSwipe,
+      edgeSize,
+      swipeThreshold,
+      velocityThreshold,
+      dragRegion,
+      initialFocus,
+      hotkey,
+      announce,
       bodyScroll,
       onContentReady,
       onContentDestroyed,
@@ -243,6 +289,10 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       onResize,
       onSnapChange,
       onModeChange,
+      onSwipeStart,
+      onSwipeMove,
+      onSwipeEnd,
+      onSwipeCancel,
       ...attributes
     },
     ref,
@@ -295,6 +345,16 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
         node.collapseThreshold = collapseThreshold;
       if (restoreScroll !== undefined) node.restoreScroll = restoreScroll;
       if (stagger !== undefined) node.stagger = stagger;
+      if (swipeToClose !== undefined) node.swipeToClose = swipeToClose;
+      if (edgeSwipe !== undefined) node.edgeSwipe = edgeSwipe;
+      if (edgeSize !== undefined) node.edgeSize = edgeSize;
+      if (swipeThreshold !== undefined) node.swipeThreshold = swipeThreshold;
+      if (velocityThreshold !== undefined)
+        node.velocityThreshold = velocityThreshold;
+      if (dragRegion !== undefined) node.dragRegion = dragRegion;
+      if (initialFocus !== undefined) node.initialFocus = initialFocus;
+      if (hotkey !== undefined) node.hotkey = hotkey;
+      if (announce !== undefined) node.announce = announce;
       if (bodyScroll !== undefined) node.bodyScroll = bodyScroll;
       const handleonContentReady = (event: Event) => {
         onContentReady?.(event as CustomEvent<WarDrawerLifecycleDetail>);
@@ -348,6 +408,22 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
         onModeChange?.(event as CustomEvent<WarDrawerModeDetail>);
       };
       node.addEventListener('war-mode-change', handleonModeChange);
+      const handleonSwipeStart = (event: Event) => {
+        onSwipeStart?.(event as CustomEvent<WarDrawerSwipeDetail>);
+      };
+      node.addEventListener('war-swipe-start', handleonSwipeStart);
+      const handleonSwipeMove = (event: Event) => {
+        onSwipeMove?.(event as CustomEvent<WarDrawerSwipeDetail>);
+      };
+      node.addEventListener('war-swipe-move', handleonSwipeMove);
+      const handleonSwipeEnd = (event: Event) => {
+        onSwipeEnd?.(event as CustomEvent<WarDrawerSwipeDetail>);
+      };
+      node.addEventListener('war-swipe-end', handleonSwipeEnd);
+      const handleonSwipeCancel = (event: Event) => {
+        onSwipeCancel?.(event as CustomEvent<WarDrawerSwipeDetail>);
+      };
+      node.addEventListener('war-swipe-cancel', handleonSwipeCancel);
       return () => {
         node.removeEventListener('war-content-ready', handleonContentReady);
         node.removeEventListener(
@@ -365,6 +441,10 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
         node.removeEventListener('war-resize', handleonResize);
         node.removeEventListener('war-snap-change', handleonSnapChange);
         node.removeEventListener('war-mode-change', handleonModeChange);
+        node.removeEventListener('war-swipe-start', handleonSwipeStart);
+        node.removeEventListener('war-swipe-move', handleonSwipeMove);
+        node.removeEventListener('war-swipe-end', handleonSwipeEnd);
+        node.removeEventListener('war-swipe-cancel', handleonSwipeCancel);
       };
     });
 
