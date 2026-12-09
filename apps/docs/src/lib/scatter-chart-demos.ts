@@ -123,6 +123,11 @@ const demos: Record<string, ChartDemo> = {
     markup:
       '<strong slot="header">Custom header</strong><small slot="footer">Source: school records</small>',
   },
+  'A10-F02': {
+    expected:
+      'The React wrapper takes data as a prop and exposes the element through ref; the same chart renders here.',
+    props: { table: 'visible' },
+  },
   'A10-F09': {
     expected:
       'Field paths map any record shape without copying it into another.',

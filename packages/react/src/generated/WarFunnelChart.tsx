@@ -20,6 +20,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -190,6 +191,8 @@ export interface WarFunnelChartProps extends Omit<
   | 'onLoad'
   | 'onFrameChange'
   | 'onThemeChange'
+  | 'headerContent'
+  | 'footerContent'
 > {
   idField?: string;
   targetField?: string;
@@ -278,6 +281,8 @@ export interface WarFunnelChartProps extends Omit<
   onLoad?: (event: CustomEvent) => void;
   onFrameChange?: (event: CustomEvent) => void;
   onThemeChange?: (event: CustomEvent) => void;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarFunnelChart = forwardRef<HTMLElement, WarFunnelChartProps>(
@@ -370,6 +375,9 @@ export const WarFunnelChart = forwardRef<HTMLElement, WarFunnelChartProps>(
       onLoad,
       onFrameChange,
       onThemeChange,
+      headerContent,
+      footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -519,6 +527,24 @@ export const WarFunnelChart = forwardRef<HTMLElement, WarFunnelChartProps>(
       };
     });
 
-    return createElement('war-funnel-chart', { ...attributes, ref: element });
+    return createElement(
+      'war-funnel-chart',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+    );
   },
 );

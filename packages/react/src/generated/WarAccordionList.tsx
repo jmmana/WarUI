@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -49,6 +50,7 @@ export interface WarAccordionListProps extends Omit<
   | 'onItemExpand'
   | 'onItemCollapse'
   | 'onItemsChange'
+  | 'emptyContent'
 > {
   expandMode?: 'single' | 'multiple';
   collapsible?: boolean;
@@ -71,6 +73,7 @@ export interface WarAccordionListProps extends Omit<
   onItemExpand?: (event: CustomEvent<unknown>) => void;
   onItemCollapse?: (event: CustomEvent<unknown>) => void;
   onItemsChange?: (event: CustomEvent<unknown>) => void;
+  emptyContent?: ReactNode;
 }
 
 export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
@@ -96,6 +99,8 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       onItemExpand,
       onItemCollapse,
       onItemsChange,
+      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -155,6 +160,17 @@ export const WarAccordionList = forwardRef<HTMLElement, WarAccordionListProps>(
       };
     });
 
-    return createElement('war-accordion-list', { ...attributes, ref: element });
+    return createElement(
+      'war-accordion-list',
+      { ...attributes, ref: element },
+      children,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+    );
   },
 );

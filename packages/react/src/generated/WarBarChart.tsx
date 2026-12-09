@@ -61,6 +61,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -407,6 +408,8 @@ export interface WarBarChartProps extends Omit<
   | 'onDrillUp'
   | 'onDrillError'
   | 'onDrillThrough'
+  | 'toolbarStartContent'
+  | 'toolbarEndContent'
 > {
   performance?: WarBarChartPerformance | undefined;
   pipeline?: WarBarChartDataPipeline | undefined;
@@ -615,6 +618,8 @@ export interface WarBarChartProps extends Omit<
   onDrillUp?: (event: CustomEvent<unknown>) => void;
   onDrillError?: (event: CustomEvent<unknown>) => void;
   onDrillThrough?: (event: CustomEvent<unknown>) => void;
+  toolbarStartContent?: ReactNode;
+  toolbarEndContent?: ReactNode;
 }
 
 export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
@@ -793,6 +798,9 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       onDrillUp,
       onDrillError,
       onDrillThrough,
+      toolbarStartContent,
+      toolbarEndContent,
+      children,
       ...attributes
     },
     ref,
@@ -1182,6 +1190,24 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       };
     });
 
-    return createElement('war-bar-chart', { ...attributes, ref: element });
+    return createElement(
+      'war-bar-chart',
+      { ...attributes, ref: element },
+      children,
+      toolbarStartContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'toolbar-start', style: { display: 'contents' } },
+            toolbarStartContent,
+          )
+        : null,
+      toolbarEndContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'toolbar-end', style: { display: 'contents' } },
+            toolbarEndContent,
+          )
+        : null,
+    );
   },
 );

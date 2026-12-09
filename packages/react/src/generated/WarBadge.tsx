@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -263,6 +264,9 @@ export interface WarBadgeProps extends Omit<
   | 'onInteraction'
   | 'onAnnounce'
   | 'onKeyAction'
+  | 'iconContent'
+  | 'tooltipContent'
+  | 'emptyContent'
 > {
   variant?: 'primary' | 'neutral' | 'success' | 'warning' | 'danger' | 'info';
   size?: string | number;
@@ -434,6 +438,9 @@ export interface WarBadgeProps extends Omit<
   ) => void;
   onAnnounce?: (event: CustomEvent<unknown>) => void;
   onKeyAction?: (event: CustomEvent<unknown>) => void;
+  iconContent?: ReactNode;
+  tooltipContent?: ReactNode;
+  emptyContent?: ReactNode;
 }
 
 export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
@@ -553,6 +560,10 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
       onInteraction,
       onAnnounce,
       onKeyAction,
+      iconContent,
+      tooltipContent,
+      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -740,6 +751,31 @@ export const WarBadge = forwardRef<HTMLElement, WarBadgeProps>(
       };
     });
 
-    return createElement('war-badge', { ...attributes, ref: element });
+    return createElement(
+      'war-badge',
+      { ...attributes, ref: element },
+      children,
+      iconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'icon', style: { display: 'contents' } },
+            iconContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+    );
   },
 );

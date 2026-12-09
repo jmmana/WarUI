@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -916,6 +917,14 @@ export interface WarTextAreaProps extends Omit<
   | 'onTextAreaError'
   | 'onTextAreaRetry'
   | 'onTextAreaContainerResize'
+  | 'labelContent'
+  | 'tooltipContent'
+  | 'emptyContent'
+  | 'prefixContent'
+  | 'suffixContent'
+  | 'headerContent'
+  | 'footerContent'
+  | 'actionsContent'
 > {
   value?: string;
   defaultValue?: string;
@@ -1610,6 +1619,14 @@ export interface WarTextAreaProps extends Omit<
   onTextAreaError?: (event: CustomEvent<unknown>) => void;
   onTextAreaRetry?: (event: CustomEvent<unknown>) => void;
   onTextAreaContainerResize?: (event: CustomEvent<unknown>) => void;
+  labelContent?: ReactNode;
+  tooltipContent?: ReactNode;
+  emptyContent?: ReactNode;
+  prefixContent?: ReactNode;
+  suffixContent?: ReactNode;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
+  actionsContent?: ReactNode;
 }
 
 export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
@@ -1894,6 +1911,15 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       onTextAreaError,
       onTextAreaRetry,
       onTextAreaContainerResize,
+      labelContent,
+      tooltipContent,
+      emptyContent,
+      prefixContent,
+      suffixContent,
+      headerContent,
+      footerContent,
+      actionsContent,
+      children,
       ...attributes
     },
     ref,
@@ -2722,6 +2748,66 @@ export const WarTextArea = forwardRef<HTMLElement, WarTextAreaProps>(
       };
     });
 
-    return createElement('war-text-area', { ...attributes, ref: element });
+    return createElement(
+      'war-text-area',
+      { ...attributes, ref: element },
+      children,
+      labelContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'label', style: { display: 'contents' } },
+            labelContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+      prefixContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'prefix', style: { display: 'contents' } },
+            prefixContent,
+          )
+        : null,
+      suffixContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'suffix', style: { display: 'contents' } },
+            suffixContent,
+          )
+        : null,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+      actionsContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'actions', style: { display: 'contents' } },
+            actionsContent,
+          )
+        : null,
+    );
   },
 );

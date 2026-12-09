@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -96,6 +97,7 @@ export interface WarSkeletonProps extends Omit<
   | 'i18n'
   | 'labelCount'
   | 'onLoadingChange'
+  | 'placeholderContent'
 > {
   loading?: boolean;
   minDuration?: number;
@@ -142,6 +144,7 @@ export interface WarSkeletonProps extends Omit<
   onLoadingChange?: (
     event: CustomEvent<{ loading: boolean; previousLoading: boolean }>,
   ) => void;
+  placeholderContent?: ReactNode;
 }
 
 export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
@@ -187,6 +190,8 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       i18n,
       labelCount,
       onLoadingChange,
+      placeholderContent,
+      children,
       ...attributes
     },
     ref,
@@ -249,6 +254,17 @@ export const WarSkeleton = forwardRef<HTMLElement, WarSkeletonProps>(
       };
     });
 
-    return createElement('war-skeleton', { ...attributes, ref: element });
+    return createElement(
+      'war-skeleton',
+      { ...attributes, ref: element },
+      children,
+      placeholderContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'placeholder', style: { display: 'contents' } },
+            placeholderContent,
+          )
+        : null,
+    );
   },
 );

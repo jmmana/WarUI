@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -281,6 +282,10 @@ export interface WarBackToTopProps extends Omit<
   | 'onSectionChange'
   | 'onBadgeActivate'
   | 'onAnnounce'
+  | 'contentContent'
+  | 'labelContent'
+  | 'tooltipContent'
+  | 'emptyContent'
 > {
   position?:
     | 'bottom-end'
@@ -519,6 +524,10 @@ export interface WarBackToTopProps extends Omit<
     event: CustomEvent<{ count: number; target: Element }>,
   ) => void;
   onAnnounce?: (event: CustomEvent<{ message: string }>) => void;
+  contentContent?: ReactNode;
+  labelContent?: ReactNode;
+  tooltipContent?: ReactNode;
+  emptyContent?: ReactNode;
 }
 
 export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
@@ -640,6 +649,11 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       onSectionChange,
       onBadgeActivate,
       onAnnounce,
+      contentContent,
+      labelContent,
+      tooltipContent,
+      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -902,6 +916,38 @@ export const WarBackToTop = forwardRef<HTMLElement, WarBackToTopProps>(
       };
     });
 
-    return createElement('war-back-to-top', { ...attributes, ref: element });
+    return createElement(
+      'war-back-to-top',
+      { ...attributes, ref: element },
+      children,
+      contentContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'content', style: { display: 'contents' } },
+            contentContent,
+          )
+        : null,
+      labelContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'label', style: { display: 'contents' } },
+            labelContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+    );
   },
 );

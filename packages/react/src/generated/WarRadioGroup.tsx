@@ -13,6 +13,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -227,6 +228,9 @@ export interface WarRadioGroupProps extends Omit<
   | 'onInteraction'
   | 'onError'
   | 'onLocaleChange'
+  | 'hintContent'
+  | 'emptyContent'
+  | 'footerContent'
 > {
   options?: readonly WarRadioGroupOption[] | undefined;
   label?: string;
@@ -343,6 +347,9 @@ export interface WarRadioGroupProps extends Omit<
   onInteraction?: (event: CustomEvent<unknown>) => void;
   onError?: (event: CustomEvent<unknown>) => void;
   onLocaleChange?: (event: CustomEvent<unknown>) => void;
+  hintContent?: ReactNode;
+  emptyContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarRadioGroup = forwardRef<HTMLElement, WarRadioGroupProps>(
@@ -446,6 +453,10 @@ export const WarRadioGroup = forwardRef<HTMLElement, WarRadioGroupProps>(
       onInteraction,
       onError,
       onLocaleChange,
+      hintContent,
+      emptyContent,
+      footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -585,6 +596,31 @@ export const WarRadioGroup = forwardRef<HTMLElement, WarRadioGroupProps>(
       };
     });
 
-    return createElement('war-radio-group', { ...attributes, ref: element });
+    return createElement(
+      'war-radio-group',
+      { ...attributes, ref: element },
+      children,
+      hintContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'hint', style: { display: 'contents' } },
+            hintContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+    );
   },
 );
