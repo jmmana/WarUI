@@ -11,6 +11,7 @@
   "dependencies": {
     "@angular/compiler": "22.3.0",
     "@angular/core": "22.3.0",
+    "@angular/forms": "22.3.0",
     "@angular/platform-browser": "22.3.0",
     "@lit-labs/ssr": "^4.1.0",
     "@lit-labs/ssr-client": "^1.1.8",
