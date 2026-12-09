@@ -211,3 +211,29 @@ export const dense: readonly LayoutItem[] = [
   { id: 'E', x: 6, y: 2, w: 3, h: 2 },
   { id: 'F', x: 9, y: 2, w: 3, h: 1 },
 ];
+
+export function pre(doc: Document, label: string, text: string): HTMLElement {
+  const el = doc.createElement('pre');
+  el.setAttribute('aria-label', label);
+  el.textContent = text;
+  return el;
+}
+
+export const docPanels = [
+  { id: 'revenue', x: 0, y: 0, w: 6, h: 2 },
+  { id: 'orders', x: 6, y: 0, w: 3, h: 1 },
+  { id: 'traffic', x: 9, y: 0, w: 3, h: 2 },
+  { id: 'alerts', x: 6, y: 1, w: 3, h: 1 },
+  { id: 'log', x: 0, y: 2, w: 12, h: 2 },
+];
+
+export const docItems = docPanels as readonly LayoutItem[];
+
+/** Layout moved around from docPanels, used as "current" in many demos. */
+export const editedPanels = [
+  { id: 'revenue', x: 0, y: 0, w: 8, h: 2 },
+  { id: 'orders', x: 8, y: 0, w: 4, h: 1 },
+  { id: 'traffic', x: 9, y: 1, w: 3, h: 2 },
+  { id: 'log', x: 0, y: 2, w: 9, h: 2 },
+  { id: 'notes', x: 0, y: 4, w: 4, h: 2 },
+];
