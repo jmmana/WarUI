@@ -509,3 +509,79 @@ describe('war-autocomplete escape, blur and reset hooks', () => {
     expect(input(el).value).toBe('Brazil');
   });
 });
+
+describe('WarAutocomplete matching options', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('startsWith only matches the beginning', async () => {
+    const el = await create((e) => {
+      e.matchMode = 'startsWith';
+    });
+    await type(el, 'ra');
+    expect(optionTexts(el)).toEqual([]);
+    await type(el, 'br');
+    expect(optionTexts(el)).toEqual(['Brazil']);
+  });
+
+  it('caseSensitive distinguishes case', async () => {
+    const el = await create((e) => {
+      e.caseSensitive = true;
+    });
+    await type(el, 'bel');
+    expect(optionTexts(el)).toEqual([]);
+    await type(el, 'Bel');
+    expect(optionTexts(el)).toEqual(['Belgium']);
+  });
+
+  it('maxResults cuts the list and keeps totalMatches', async () => {
+    const el = await create((e) => {
+      e.maxResults = 2;
+    });
+    await type(el, 'a');
+    expect(optionTexts(el).length).toBe(2);
+    expect(el.totalMatches).toBeGreaterThan(2);
+  });
+
+  it('filterFn replaces the matching', async () => {
+    const el = await create((e) => {
+      e.filterFn = (o) => o.label.endsWith('a');
+    });
+    await type(el, 'x');
+    expect(optionTexts(el)).toEqual(['Austria', 'Canada']);
+  });
+
+  it('searchFields searches descriptions', async () => {
+    const el = await create((e) => {
+      e.options = [
+        { id: 'a', name: 'Ada', role: 'Logician' },
+        { id: 'b', name: 'Bob', role: 'Painter' },
+      ];
+      e.textField = 'name';
+      e.valueField = 'id';
+      e.descriptionField = 'role';
+      e.searchFields = ['label', 'description'];
+    });
+    await type(el, 'paint');
+    expect(optionTexts(el)).toEqual(['Bob']);
+  });
+
+  it('normalizer runs on query and options', async () => {
+    const el = await create((e) => {
+      e.options = ['Ørsted'];
+      e.normalizer = (t: string) => t.replace(/ø/g, 'o');
+    });
+    await type(el, 'orsted');
+    expect(optionTexts(el)).toEqual(['Ørsted']);
+  });
+
+  it('locale tr folds the dotted capital I', async () => {
+    const el = await create((e) => {
+      e.options = ['İstanbul'];
+      e.locale = 'tr';
+    });
+    await type(el, 'istanbul');
+    expect(optionTexts(el)).toEqual(['İstanbul']);
+  });
+});
