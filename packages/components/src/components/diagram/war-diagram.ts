@@ -2,6 +2,10 @@ import { css, html, nothing, svg, unsafeCSS, type TemplateResult } from 'lit';
 import { guard } from 'lit/directives/guard.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import {
+  diagramLabelAccessibility,
+  diagramNodeLabels,
+  estimateDiagramLabelWidth,
+  placeDiagramLabel,
   assertDiagramViewport,
   calculateDiagramEdgePan,
   constrainDiagramViewport,
@@ -14,7 +18,16 @@ import {
   deserializeDiagram,
   exportErSql,
   layoutErTables,
+  layoutDiagram,
+  type DiagramLayoutOptions,
+  bindDiagramData,
+  reconcileDiagramData,
   serializeDiagram,
+  validateDiagramDocument,
+  type DiagramValidationIssue,
+  type DiagramEdgeFields,
+  type DiagramNodeFields,
+  type DiagramReconcileMode,
   ER_CARDINALITIES,
   ER_SQL_TYPES,
   createErTableNode,
@@ -111,6 +124,13 @@ function badgeWidth(text: string): number {
   return 10 + text.length * 6;
 }
 
+type SelectionSource = 'user' | 'api' | 'keyboard';
+
+import {
+  resolveDiagramPointerTarget,
+  type DiagramPointerTarget,
+} from './pointer-target.js';
+
 function badgeOffset(tags: readonly string[], index: number): number {
   return tags.slice(0, index).reduce((sum, t) => sum + badgeWidth(t) + 3, 0);
 }
@@ -146,11 +166,16 @@ function nodeLabel(node: DiagramNode): string {
  * Accessible SVG diagram surface backed by the framework-free DiagramModel.
  * @tag war-diagram
  * @fires {CustomEvent<{previous: DiagramViewportState, viewport: DiagramViewportState}>} war-viewport-change - The viewport changed.
- * @fires {CustomEvent<{ids: string[], connectorIds: string[]}>} war-selection-change - The selected nodes or connectors changed.
+ * @fires {CustomEvent<{ids: string[], connectorIds: string[], added: string[], removed: string[], current: string[], source: 'user' | 'api' | 'keyboard'}>} war-selection-change - The selection changed. Fires once per change with the ids added and removed; never when nothing changed.
  * @fires {CustomEvent<{id: string}>} war-connector-click - A connector was clicked or activated with the keyboard.
  * @fires {CustomEvent<{id: string | null}>} war-connector-hover - The pointer entered or left a connector.
  * @fires {CustomEvent<{connector: DiagramConnector}>} war-connector-add - A connector was added with addConnector().
  * @fires {CustomEvent<{id: string}>} war-connector-remove - A connector was removed with removeConnector().
+ * @fires {CustomEvent<{targetType: string, nodeId?: string, connectorId?: string, text: string}>} war-tooltip-showing - A tooltip is about to show; cancel it with preventDefault().
+ * @fires {CustomEvent<{targetType: string, nodeId?: string, connectorId?: string, text: string}>} war-tooltip-shown - A tooltip is visible.
+ * @fires {CustomEvent<{targetType: string, nodeId?: string, connectorId?: string}>} war-tooltip-hidden - A tooltip was removed.
+ * @cssprop --war-diagram-tooltip-max-width - Widest a tooltip grows before its text wraps.
+ * @fires {CustomEvent<{readOnly: boolean}>} war-read-only-change - Read-only mode was switched on or off.
  * @csspart surface - The interactive diagram surface.
  * @fires {CustomEvent<{id: string, node: DiagramNode}>} war-node-move - A node was dragged to a new position.
  * @fires {CustomEvent<{id: string, previous: {width: number, height: number}, size: {width: number, height: number}, clamped: boolean}>} war-node-resize - A node changed size.
@@ -174,6 +199,19 @@ export class WarDiagram extends WarElement {
     model: { attribute: false },
     viewport: { attribute: false, state: true },
     selectedIds: { attribute: false, state: true },
+    selectionMode: { attribute: 'selection-mode' },
+    clearOnBackgroundClick: { type: Boolean, attribute: 'clear-on-background-click' },
+    selectionAnnouncement: { state: true },
+    pointerBubbling: { type: Boolean, attribute: 'pointer-bubbling' },
+    readOnly: { type: Boolean, attribute: 'read-only', reflect: true },
+    readOnlyExceptions: { attribute: false },
+    strictLock: { type: Boolean, attribute: 'strict-lock' },
+    tooltipEnabled: { type: Boolean, attribute: 'tooltip-enabled' },
+    tooltipTargets: { attribute: 'tooltip-targets' },
+    tooltipTextField: { attribute: 'tooltip-text-field' },
+    tooltipShowDelay: { type: Number, attribute: 'tooltip-show-delay' },
+    tooltipHideDelay: { type: Number, attribute: 'tooltip-hide-delay' },
+    tooltip: { state: true },
     minZoom: { type: Number, attribute: 'min-zoom' },
     maxZoom: { type: Number, attribute: 'max-zoom' },
     label: {},
@@ -279,6 +317,12 @@ export class WarDiagram extends WarElement {
     a11yGetItemDescription: { attribute: false },
     rovingId: { state: true },
     a11yAnnouncement: { state: true },
+    nodeFields: { attribute: false },
+    edgeFields: { attribute: false },
+    reconcile: {},
+    layout: { attribute: false },
+    showTypes: { converter: { fromAttribute: (v: string | null) => v !== 'false' && v !== 'off' }, attribute: 'show-types' },
+    preserveLayoutOnUpdate: { type: Boolean, attribute: 'preserve-layout' },
   };
 
   static override styles = [
@@ -806,6 +850,30 @@ export class WarDiagram extends WarElement {
         dominant-baseline: middle;
         pointer-events: none;
       }
+      .tooltip {
+        position: fixed;
+        z-index: 10;
+        max-inline-size: var(--war-diagram-tooltip-max-width);
+        padding: 0.375rem 0.625rem;
+        border-radius: 0.375rem;
+        background: var(--war-diagram-tooltip-bg);
+        color: var(--war-diagram-tooltip-text);
+        font: 0.8125rem/1.3 var(--war-diagram-font-family);
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+        pointer-events: none;
+      }
+      .read-only-badge {
+        position: absolute;
+        inset-block-start: 0.5rem;
+        inset-inline-end: 0.5rem;
+        padding: 0.125rem 0.5rem;
+        border-radius: 999px;
+        background: var(--war-diagram-badge-bg);
+        color: var(--war-diagram-badge-text);
+        font: 0.75rem var(--war-diagram-font-family);
+        pointer-events: none;
+      }
       .sr-only {
         position: absolute;
         inline-size: 1px;
@@ -823,6 +891,32 @@ export class WarDiagram extends WarElement {
   declare model: DiagramModel;
   declare viewport: DiagramViewportState;
   declare selectedIds: string[];
+  /** Which clicks may select: nothing, one element, or several (Shift toggles). API calls ignore it. */
+  declare selectionMode: 'none' | 'single' | 'multiple';
+  /** Clicking empty canvas clears the selection. */
+  declare clearOnBackgroundClick: boolean;
+  declare selectionAnnouncement: string;
+  /** When true a port or column event is also reported for its table. */
+  declare pointerBubbling: boolean;
+  /** View-only: gestures, shortcuts and toolbar commands that change the model are blocked. */
+  declare readOnly: boolean;
+  /** Layers (`node.data.layer`) that stay editable and actions that stay usable in read-only mode. */
+  declare readOnlyExceptions: { actions?: string[]; layers?: string[] };
+  /** Also blocks programmatic mutations while read-only. */
+  declare strictLock: boolean;
+  /** Shows a tooltip when the pointer rests on an item. */
+  declare tooltipEnabled: boolean;
+  /** Which items show tooltips. */
+  declare tooltipTargets: 'nodes' | 'links' | 'both';
+  /** Field of the item data that supplies the text; `id` and `label` are always available. */
+  declare tooltipTextField: string;
+  /** Milliseconds the pointer rests before the tooltip shows. */
+  declare tooltipShowDelay: number;
+  /** Milliseconds after the pointer leaves before the tooltip is removed. */
+  declare tooltipHideDelay: number;
+  declare tooltip:
+    | { text: string; x: number; y: number; targetType: string; nodeId?: string; connectorId?: string }
+    | undefined;
   declare minZoom: number;
   declare maxZoom: number;
   declare label: string;
@@ -985,6 +1079,21 @@ export class WarDiagram extends WarElement {
     return validateDiagramPath(data);
   }
 
+  /** Property names that feed node fields when data is bound with `setData()`. */
+  declare nodeFields: DiagramNodeFields;
+  /** Property names that feed edge fields when data is bound with `setData()`. */
+  declare edgeFields: DiagramEdgeFields;
+  /** `byKey` keeps existing nodes in place on `setData()`; `replace` starts over. */
+  declare reconcile: DiagramReconcileMode;
+  /** With `byKey`, nodes that already exist keep their position. */
+  declare preserveLayoutOnUpdate: boolean;
+  /** Automatic layout settings; with `autoRun` the layout runs after `setData()`. */
+  declare layout: DiagramLayoutOptions;
+  /** Show column data types in ER tables. */
+  declare showTypes: boolean;
+  private boundWith: [DiagramNodeFields, DiagramEdgeFields] | undefined;
+  private boundNodes: readonly Record<string, unknown>[] | undefined;
+  private boundEdges: readonly Record<string, unknown>[] | undefined;
   private declaredNodes: readonly DiagramNodeInput[] | undefined;
   private declaredConnectors: readonly DiagramConnector[] | undefined;
   private readonly requestedShapeSets = new Set<DiagramLazyShapeSet>();
@@ -1018,6 +1127,18 @@ export class WarDiagram extends WarElement {
     this.model = createDiagramModel();
     this.viewport = createDiagramViewport(800, 480);
     this.selectedIds = [];
+    this.selectionMode = 'multiple';
+    this.clearOnBackgroundClick = true;
+    this.selectionAnnouncement = '';
+    this.pointerBubbling = false;
+    this.readOnly = false;
+    this.readOnlyExceptions = {};
+    this.strictLock = false;
+    this.tooltipEnabled = false;
+    this.tooltipTargets = 'both';
+    this.tooltipTextField = 'description';
+    this.tooltipShowDelay = 400;
+    this.tooltipHideDelay = 100;
     this.minZoom = 0.1;
     this.maxZoom = 4;
     this.label = 'Diagram';
@@ -1095,6 +1216,12 @@ export class WarDiagram extends WarElement {
     this.parallelSpacing = 24;
     this.decoratorScaleWithStroke = true;
     this.dashScaleWithStroke = true;
+    this.nodeFields = {};
+    this.edgeFields = {};
+    this.reconcile = 'byKey';
+    this.layout = {};
+    this.showTypes = true;
+    this.preserveLayoutOnUpdate = true;
   }
 
   override connectedCallback(): void {
@@ -1136,6 +1263,19 @@ export class WarDiagram extends WarElement {
     this.resizeObserver.observe(surface);
   }
 
+  /** Whether read-only mode blocks edits of this node (or of the canvas with no id). */
+  isLocked(nodeId?: string): boolean {
+    if (!this.readOnly) return false;
+    const layer = nodeId ? this.model.getNode(nodeId)?.data?.layer : undefined;
+    return !(
+      typeof layer === 'string' && this.readOnlyExceptions.layers?.includes(layer)
+    );
+  }
+
+  private strictBlocked(): boolean {
+    return this.readOnly && this.strictLock;
+  }
+
   protected override updated(changed: Map<PropertyKey, unknown>): void {
     // The host is not a tab stop of its own once the roving items are.
     // A negative tabindex on the host would hide the whole shadow tree from
@@ -1148,6 +1288,30 @@ export class WarDiagram extends WarElement {
     if (this.a11yEnabled) this.syncToolbarStops();
     else if (changed.has('a11yEnabled'))
       this.toolbarControls().forEach((c) => c.removeAttribute('tabindex'));
+    if (
+      changed.has('readOnly') &&
+      (changed.get('readOnly') !== undefined || this.readOnly)
+    )
+      this.emit('read-only-change', { readOnly: this.readOnly });
+    // An item removed while hovered reports leave before it is gone.
+    const tip = this.tooltip;
+    if (
+      tip &&
+      ((tip.nodeId && !this.model.getNode(tip.nodeId)) ||
+        (tip.connectorId && !this.getConnector(tip.connectorId)))
+    )
+      this.hideTooltip();
+    const hovered = this.hoverTarget;
+    if (
+      hovered &&
+      ((hovered.nodeId && !this.model.getNode(hovered.nodeId)) ||
+        (hovered.connectorId && !this.getConnector(hovered.connectorId)))
+    ) {
+      this.hoverTarget = undefined;
+      this.emitPointerEvent('item-pointer-leave', new Event('removed'), {
+        target: hovered,
+      });
+    }
     // Options are rendered after the select's own bindings, so its value is
     // applied once they exist.
     const preset = this.shadowRoot?.querySelector<HTMLSelectElement>(
@@ -1822,6 +1986,80 @@ export class WarDiagram extends WarElement {
     this.rebuildModel();
   }
 
+  /**
+   * Draws the diagram from plain records. `nodeFields` and `edgeFields` name the
+   * properties to read. Existing nodes are reconciled by key (see `reconcile`).
+   * Fires `war-data-bound` once and, when the diagram already had nodes,
+   * `war-data-reconciled`.
+   */
+  setData(
+    nodes: readonly Record<string, unknown>[],
+    edges: readonly Record<string, unknown>[] = [],
+  ): void {
+    this.boundNodes = nodes ?? [];
+    this.boundEdges = edges ?? [];
+    this.applyBoundData();
+  }
+
+  /** Reads the last data given to `setData()` again, for example after `nodeFields` changed. */
+  rebindData(): void {
+    if (this.boundNodes) this.applyBoundData();
+  }
+
+  private applyBoundData(): void {
+    this.boundWith = [this.nodeFields, this.edgeFields];
+    const bound = bindDiagramData({
+      nodes: this.boundNodes ?? [],
+      edges: this.boundEdges ?? [],
+      nodeFields: this.nodeFields,
+      edgeFields: this.edgeFields,
+    });
+    const had = this.model.nodes.length > 0;
+    const result = reconcileDiagramData(this.model.getSnapshot(), bound, {
+      mode: this.reconcile,
+      preserveLayout: this.preserveLayoutOnUpdate,
+    });
+    this.declaredNodes = result.nodes;
+    this.declaredConnectors = result.connectors;
+    this.rebuildModel();
+    this.selectedIds = this.selectedIds.filter((id) => this.model.getNode(id));
+    this.selectedConnectorIds = this.selectedConnectorIds.filter((id) =>
+      this.model.connectors.some((c) => c.id === id),
+    );
+    this.requestUpdate();
+    for (const warning of bound.warnings) console.warn(`WarDiagram: ${warning}`);
+    this.emit('data-bound', {
+      nodeCount: this.model.nodes.length,
+      edgeCount: this.model.connectors.length,
+      warnings: bound.warnings,
+    });
+    if (
+      this.layout.autoRun &&
+      (!had ||
+        this.reconcile === 'replace' ||
+        result.added.length === result.nodes.length)
+    )
+      this.runLayout();
+    if (had)
+      this.emit('data-reconciled', {
+        mode: this.reconcile,
+        added: result.added,
+        removed: result.removed,
+        updated: result.updated,
+      });
+  }
+
+  protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    super.willUpdate(changed);
+    if (
+      this.boundNodes &&
+      this.hasUpdated &&
+      (this.nodeFields !== this.boundWith?.[0] ||
+        this.edgeFields !== this.boundWith[1])
+    )
+      this.applyBoundData();
+  }
+
   private rebuildModel(): void {
     const nodes = (this.declaredNodes ?? this.model.nodes).map((node) =>
       this.completeNode(node),
@@ -2058,33 +2296,88 @@ export class WarDiagram extends WarElement {
   }
 
   /** Selects a connector; `add` keeps or toggles the current selection. */
-  selectConnector(id: string, options: { add?: boolean } = {}): void {
+  selectConnector(
+    id: string,
+    options: { add?: boolean; source?: SelectionSource } = {},
+  ): void {
     if (!this.getConnector(id)) return;
+    const source = options.source ?? 'api';
     if (options.add) {
-      this.selectedConnectorIds = this.selectedConnectorIds.includes(id)
-        ? this.selectedConnectorIds.filter((item) => item !== id)
-        : [...this.selectedConnectorIds, id];
-    } else {
-      this.selectedConnectorIds = [id];
-      this.selectedIds = [];
-    }
-    this.emitSelection();
+      this.commitSelection(
+        this.selectedIds,
+        this.selectedConnectorIds.includes(id)
+          ? this.selectedConnectorIds.filter((item) => item !== id)
+          : [...this.selectedConnectorIds, id],
+        source,
+      );
+    } else this.commitSelection([], [id], source);
   }
 
   /** Deselects every node and connector. */
-  clearSelection(): void {
-    if (this.selectedIds.length + this.selectedConnectorIds.length === 0)
-      return;
-    this.selectedIds = [];
-    this.selectedConnectorIds = [];
-    this.emitSelection();
+  clearSelection(source: SelectionSource = 'api'): void {
+    this.commitSelection([], [], source);
   }
 
-  private emitSelection(): void {
+  /** Every selected node and connector id. */
+  getSelection(): string[] {
+    return [...this.selectedIds, ...this.selectedConnectorIds];
+  }
+
+  /** Replaces the selection. Unknown ids are ignored; works in every selectionMode. */
+  select(ids: readonly string[], source: SelectionSource = 'api'): void {
+    const nodes = ids.filter((id) => this.model.getNode(id));
+    const connectors = ids.filter((id) => this.getConnector(id));
+    this.commitSelection(nodes, connectors, source);
+  }
+
+  /** Removes ids from the selection. */
+  deselect(ids: readonly string[], source: SelectionSource = 'api'): void {
+    const drop = new Set(ids);
+    this.commitSelection(
+      this.selectedIds.filter((id) => !drop.has(id)),
+      this.selectedConnectorIds.filter((id) => !drop.has(id)),
+      source,
+    );
+  }
+
+  /**
+   * Single place where the selection changes: computes what was added and
+   * removed, skips the event when nothing changed and announces the count.
+   */
+  private commitSelection(
+    nodeIds: readonly string[],
+    connectorIds: readonly string[],
+    source: SelectionSource,
+  ): boolean {
+    const before = new Set(this.getSelection());
+    const nodes = [...new Set(nodeIds)];
+    const connectors = [...new Set(connectorIds)];
+    const after = new Set([...nodes, ...connectors]);
+    const added = [...after].filter((id) => !before.has(id));
+    const removed = [...before].filter((id) => !after.has(id));
+    if (!added.length && !removed.length) return false;
+    this.selectedIds = nodes;
+    this.selectedConnectorIds = connectors;
+    this.selectionAnnouncement = after.size
+      ? `${after.size} selected`
+      : 'Selection cleared';
     this.emit('selection-change', {
-      ids: this.selectedIds,
-      connectorIds: this.selectedConnectorIds,
+      ids: nodes,
+      connectorIds: connectors,
+      added,
+      removed,
+      current: [...after],
+      source,
     });
+    return true;
+  }
+
+  /** Whether a click or tap may change the selection. */
+  private userMaySelect(id?: string): boolean {
+    if (this.selectionMode === 'none') return false;
+    if (!id) return true;
+    const node = this.model.getNode(id);
+    return node?.data?.selectable !== false;
   }
 
   private layoutConnector(
@@ -2203,6 +2496,7 @@ export class WarDiagram extends WarElement {
         tabindex=${selectable ? this.tabStop(connector.id) : nothing}
         aria-label=${this.a11yEnabled ? this.itemName('edge', connector.id, connector).name : name}
         aria-roledescription=${this.a11yEdgeRoleDescription || 'connector'}
+        aria-describedby=${this.tooltip?.connectorId === connector.id ? 'war-diagram-tooltip' : nothing}
         aria-pressed=${selectable ? (selected ? 'true' : 'false') : nothing}
         @click=${(event: MouseEvent) => this.onConnectorClick(connector.id, event)}
         @keydown=${(event: KeyboardEvent) => this.onConnectorKeyDown(connector.id, event)}
@@ -2226,7 +2520,11 @@ export class WarDiagram extends WarElement {
 
   private activateConnector(id: string, add: boolean): void {
     this.emit('connector-click', { id });
-    if (this.connectorsSelectable) this.selectConnector(id, { add });
+    if (this.connectorsSelectable && this.userMaySelect())
+      this.selectConnector(id, {
+        add: add && this.selectionMode === 'multiple',
+        source: 'user',
+      });
     if (this.getConnector(id)?.data?.er === true && !add) {
       const at = this.lastPointerModel ?? { x: 0, y: 0 };
       this.openEditor({ kind: 'edge', id, x: at.x, y: at.y });
@@ -2289,7 +2587,253 @@ export class WarDiagram extends WarElement {
     return { x: 0, y: 0, width: columns * width, height: rows * height };
   }
 
+  private down: { target: DiagramPointerTarget; x: number; y: number } | undefined;
+  private hoverTarget: (DiagramPointerTarget & { key: string }) | undefined;
+  private longPress: ReturnType<typeof setTimeout> | undefined;
+
+  private targetItem(t: DiagramPointerTarget): unknown {
+    if (t.connectorId) return this.getConnector(t.connectorId);
+    const node = t.nodeId ? this.model.getNode(t.nodeId) : undefined;
+    if (t.portId) return node?.ports?.find((p) => p.id === t.portId);
+    return node;
+  }
+
+  /**
+   * Emits one pointer event for the most specific target. With
+   * `pointerBubbling` a port or column event is repeated for its table.
+   */
+  private emitPointerEvent(
+    name: string,
+    event: Event,
+    options: {
+      target?: DiagramPointerTarget;
+      source?: 'pointer' | 'keyboard' | 'touch';
+      cancelable?: boolean;
+      client?: { x: number; y: number };
+    } = {},
+  ): boolean {
+    const target =
+      options.target ?? resolveDiagramPointerTarget(event.target as Element);
+    const mouse = event as MouseEvent;
+    const clientPoint = options.client ?? {
+      x: mouse.clientX ?? 0,
+      y: mouse.clientY ?? 0,
+    };
+    const diagramPoint = this.clientToModel(clientPoint) ?? clientPoint;
+    const base = {
+      diagramPoint,
+      clientPoint,
+      originalEvent: event,
+      source: options.source ?? 'pointer',
+    };
+    let proceed = this.emit(
+      name,
+      { ...target, ...base, item: this.targetItem(target) },
+      { cancelable: options.cancelable },
+    );
+    if (
+      this.pointerBubbling &&
+      (target.targetType === 'port' || target.targetType === 'column')
+    ) {
+      const owner: DiagramPointerTarget = {
+        targetType: 'node',
+        nodeId: target.nodeId,
+      };
+      proceed =
+        this.emit(
+          name,
+          { ...owner, ...base, item: this.targetItem(owner) },
+          { cancelable: options.cancelable },
+        ) && proceed;
+    }
+    return proceed;
+  }
+
+  private onSurfaceClick = (event: MouseEvent): void => {
+    // The surface captures the pointer, so the click may name the surface:
+    // fall back to what the press landed on. A drag is not a click.
+    const down = this.down;
+    if (down && Math.hypot(event.clientX - down.x, event.clientY - down.y) >= 4)
+      return;
+    const direct = resolveDiagramPointerTarget(event.target as Element);
+    const target =
+      direct.targetType === 'canvas' && down && event.detail > 0
+        ? down.target
+        : direct;
+    this.emitPointerEvent(
+      target.targetType === 'canvas' ? 'canvas-click' : 'item-click',
+      event,
+      { target },
+    );
+  };
+
+  private onSurfaceContextMenu = (event: MouseEvent): void => {
+    const target = resolveDiagramPointerTarget(event.target as Element);
+    const ok = this.emitPointerEvent(
+      target.targetType === 'canvas' ? 'canvas-context-menu' : 'item-context-menu',
+      event,
+      { target, cancelable: true },
+    );
+    if (!ok) event.preventDefault();
+  };
+
+  private onSurfaceOver = (event: PointerEvent): void =>
+    this.setHoverTarget(event.target as Element, event, 'pointer');
+
+  private onSurfaceOut = (event: PointerEvent): void => {
+    const next = event.relatedTarget as Element | null;
+    if (next && this.shadowRoot?.contains(next)) return;
+    this.setHoverTarget(null, event, 'pointer');
+  };
+
+  /** Emits balanced leave/enter events when the hovered or focused item changes. */
+  private setHoverTarget(
+    element: Element | null,
+    event: Event,
+    source: 'pointer' | 'keyboard',
+  ): void {
+    const next = element ? resolveDiagramPointerTarget(element) : undefined;
+    const resolved =
+      next && next.targetType !== 'canvas'
+        ? {
+            ...next,
+            key: `${next.targetType}:${next.nodeId ?? ''}:${next.portId ?? next.columnId ?? ''}:${next.connectorId ?? ''}`,
+          }
+        : undefined;
+    if (resolved?.key === this.hoverTarget?.key) return;
+    const previous = this.hoverTarget;
+    this.hoverTarget = resolved;
+    this.syncTooltip(resolved, event);
+    if (previous)
+      this.emitPointerEvent('item-pointer-leave', event, {
+        target: previous,
+        source,
+      });
+    if (resolved)
+      this.emitPointerEvent('item-pointer-enter', event, {
+        target: resolved,
+        source,
+      });
+  }
+
+  private tooltipTimer: ReturnType<typeof setTimeout> | undefined;
+  private tooltipSeq = 0;
+
+  private tooltipText(target: DiagramPointerTarget): string {
+    const field = this.tooltipTextField;
+    const data = target.connectorId
+      ? this.getConnector(target.connectorId)?.data
+      : target.nodeId
+        ? this.model.getNode(target.nodeId)?.data
+        : undefined;
+    const id = target.connectorId ?? target.nodeId ?? '';
+    const value = field === 'id' ? id : (data?.[field] ?? (field === 'label' ? id : undefined));
+    return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+  }
+
+  /** Schedules, or removes, the tooltip for the item under the pointer or focus. */
+  private syncTooltip(target: DiagramPointerTarget | undefined, event: Event): void {
+    if (this.tooltipTimer) clearTimeout(this.tooltipTimer);
+    this.tooltipTimer = undefined;
+    const seq = (this.tooltipSeq += 1);
+    const wanted =
+      this.tooltipEnabled &&
+      target &&
+      (target.connectorId
+        ? this.tooltipTargets !== 'nodes'
+        : this.tooltipTargets !== 'links');
+    if (!wanted || !target) {
+      if (this.tooltip) {
+        if (this.tooltipHideDelay <= 0) this.hideTooltip();
+        else this.tooltipTimer = setTimeout(() => this.hideTooltip(), this.tooltipHideDelay);
+      }
+      return;
+    }
+    const m = event as MouseEvent;
+    const at = { x: (m.clientX ?? 0) + 12, y: (m.clientY ?? 0) + 16 };
+    const show = () => {
+      if (seq !== this.tooltipSeq) return;
+      const text = this.tooltipText(target);
+      if (!text) {
+        this.hideTooltip();
+        return;
+      }
+      const detail = { targetType: target.targetType, nodeId: target.nodeId, connectorId: target.connectorId, text };
+      if (!this.emit('tooltip-showing', detail, { cancelable: true })) return;
+      this.tooltip = { ...detail, ...at };
+      this.emit('tooltip-shown', detail);
+    };
+    if (this.tooltipShowDelay <= 0) show();
+    else this.tooltipTimer = setTimeout(show, this.tooltipShowDelay);
+  }
+
+  private hideTooltip(): void {
+    const old = this.tooltip;
+    if (!old) return;
+    this.tooltip = undefined;
+    this.emit('tooltip-hidden', { targetType: old.targetType, nodeId: old.nodeId, connectorId: old.connectorId });
+  }
+
+  private readonly keyHandled = new WeakSet<Event>();
+
+  private keyboardPointerEvents(event: KeyboardEvent): void {
+    if (this.keyHandled.has(event)) return;
+    this.keyHandled.add(event);
+    const origin = event.target as Element;
+    const target = resolveDiagramPointerTarget(origin);
+    if (target.targetType === 'canvas') return;
+    const rect = origin.getBoundingClientRect?.();
+    const client = rect
+      ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+      : undefined;
+    if (event.key === 'Enter')
+      this.emitPointerEvent('item-click', event, {
+        target,
+        source: 'keyboard',
+        client,
+      });
+    else if (
+      event.key === 'ContextMenu' ||
+      (event.key === 'F10' && event.shiftKey)
+    ) {
+      if (
+        !this.emitPointerEvent('item-context-menu', event, {
+          target,
+          source: 'keyboard',
+          client,
+          cancelable: true,
+        })
+      )
+        event.preventDefault();
+    }
+  }
+
+  private startLongPress(event: PointerEvent): void {
+    this.cancelLongPress();
+    if (event.pointerType !== 'touch') return;
+    const target = resolveDiagramPointerTarget(event.target as Element);
+    this.longPress = setTimeout(() => {
+      this.longPress = undefined;
+      this.emitPointerEvent(
+        target.targetType === 'canvas' ? 'canvas-context-menu' : 'item-context-menu',
+        event,
+        { target, source: 'touch', cancelable: true },
+      );
+    }, 500);
+  }
+
+  private cancelLongPress(): void {
+    if (this.longPress) clearTimeout(this.longPress);
+    this.longPress = undefined;
+  }
+
   private onPointerDown = (event: PointerEvent): void => {
+    this.startLongPress(event);
+    this.down = {
+      target: resolveDiagramPointerTarget(event.target as Element),
+      x: event.clientX,
+      y: event.clientY,
+    };
     const view = this.ownerDocument.defaultView;
     if (this.inertiaFrame !== undefined)
       view?.cancelAnimationFrame(this.inertiaFrame);
@@ -2344,8 +2888,11 @@ export class WarDiagram extends WarElement {
     const target = event.target as Element;
     this.lastPointerModel =
       this.clientToModel({ x: event.clientX, y: event.clientY }) ?? undefined;
+    const lockedNode = this.isLocked(
+      target.closest('.diagram-node')?.getAttribute('data-node-id') ?? undefined,
+    );
     const portEl = target.closest('.er-port');
-    if (portEl && event.button === 0) {
+    if (portEl && event.button === 0 && !lockedNode) {
       const nodeId = portEl
         .closest('.diagram-node')
         ?.getAttribute('data-node-id');
@@ -2369,7 +2916,7 @@ export class WarDiagram extends WarElement {
         return;
       }
     }
-    const handle = target.closest('.er-handle');
+    const handle = this.readOnly ? null : target.closest('.er-handle');
     if (handle && event.button === 0 && this.selectedEdgeId) {
       const connector = this.model.connectors.find(
         (c) => c.id === this.selectedEdgeId,
@@ -2404,6 +2951,7 @@ export class WarDiagram extends WarElement {
     if (
       event.button === 0 &&
       !target.closest('.er-editor') &&
+      !lockedNode &&
       this.handleDoubleTap(event, target)
     )
       return;
@@ -2419,7 +2967,7 @@ export class WarDiagram extends WarElement {
       const id = resizeEl
         .closest('.diagram-node')
         ?.getAttribute('data-node-id');
-      const node = id ? this.model.getNode(id) : undefined;
+      const node = id && !this.isLocked(id) ? this.model.getNode(id) : undefined;
       if (node) {
         this.record();
         this.resizing = {
@@ -2497,6 +3045,9 @@ export class WarDiagram extends WarElement {
   };
 
   private onPointerMove = (event: PointerEvent): void => {
+    if (this.longPress && this.pressed === undefined) this.cancelLongPress();
+    else if (this.longPress && Math.hypot(event.clientX - (this.pressed?.x ?? event.clientX), event.clientY - (this.pressed?.y ?? event.clientY)) > 4)
+      this.cancelLongPress();
     if (this.connecting && this.connecting.pointerId === event.pointerId) {
       const point = this.clientToModel({ x: event.clientX, y: event.clientY });
       const source = this.model.getNode(this.connecting.nodeId);
@@ -2561,6 +3112,7 @@ export class WarDiagram extends WarElement {
       }
     }
     if (!this.pointer || this.pointer.id !== event.pointerId) return;
+    if (this.draggedNode && this.isLocked(this.draggedNode.id)) return;
     if (this.draggedNode) {
       // A press that barely moves is a click, not a drag.
       if (
@@ -2623,6 +3175,7 @@ export class WarDiagram extends WarElement {
   };
 
   private onPointerUp = (event: PointerEvent): void => {
+    this.cancelLongPress();
     if (this.resizing?.pointerId === event.pointerId) {
       this.emit('node-resize', {
         id: this.resizing.id,
@@ -2669,7 +3222,8 @@ export class WarDiagram extends WarElement {
       this.pointerSelectedAt = event.timeStamp;
       if (pressed.connectorId)
         this.activateConnector(pressed.connectorId, event.shiftKey);
-      else this.clearSelection();
+      else if (this.clearOnBackgroundClick && this.userMaySelect())
+        this.clearSelection('user');
     }
     if (this.pointer?.id !== event.pointerId) return;
     if (this.draggedNode && !this.draggedNode.moved) {
@@ -2742,8 +3296,10 @@ export class WarDiagram extends WarElement {
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    this.keyboardPointerEvents(event);
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
       event.preventDefault();
+      if (this.readOnly) return;
       if (event.shiftKey) this.redo();
       else this.undo();
       return;
@@ -2766,11 +3322,12 @@ export class WarDiagram extends WarElement {
       }
       if (key === 'v') {
         event.preventDefault();
-        this.paste();
+        if (!this.readOnly) this.paste();
         return;
       }
     }
     if (event.key === 'Delete' || event.key === 'Backspace') {
+      if (this.readOnly) return;
       if (this.selectedEdgeId || this.selectedIds.length) {
         event.preventDefault();
         this.removeSelection();
@@ -2862,9 +3419,12 @@ export class WarDiagram extends WarElement {
     for (const node of snapshot.nodes) this.model.addNode(node);
     for (const connector of snapshot.connectors)
       this.model.addConnector(connector);
-    this.selectedConnectorIds = [];
     this.editor = undefined;
-    this.selectedIds = this.selectedIds.filter((id) => this.model.getNode(id));
+    this.commitSelection(
+      this.selectedIds.filter((id) => this.model.getNode(id)),
+      [],
+      'api',
+    );
     this.requestUpdate();
   }
 
@@ -2996,7 +3556,7 @@ export class WarDiagram extends WarElement {
         columns: [{ id: 'id', name: 'id', type: 'INTEGER', pk: true }],
       }),
     );
-    this.selectedIds = [id];
+    this.commitSelection([id], [], 'api');
     this.requestUpdate();
     this.emit('table-add', { id });
     return id;
@@ -3104,6 +3664,7 @@ export class WarDiagram extends WarElement {
   }
 
   removeSelection(): void {
+    if (this.strictBlocked()) return;
     if (this.selectedEdgeId) {
       this.removeRelationship(this.selectedEdgeId);
       return;
@@ -3111,10 +3672,9 @@ export class WarDiagram extends WarElement {
     if (!this.selectedIds.length) return;
     this.record();
     for (const id of this.selectedIds) this.model.removeNode(id);
-    this.selectedIds = [];
     this.editor = undefined;
+    this.commitSelection([], this.selectedConnectorIds, 'api');
     this.requestUpdate();
-    this.emit('selection-change', { ids: [] });
   }
 
   /** Two quick presses at the same spot open an editor (or add a table on the empty canvas). */
@@ -3160,6 +3720,7 @@ export class WarDiagram extends WarElement {
   }
 
   private openEditor(editor: ErEditor): void {
+    if (this.isLocked('nodeId' in editor ? editor.nodeId : undefined)) return;
     this.draggedNode = undefined;
     this.pointer = undefined;
     this.editor = editor;
@@ -3275,7 +3836,7 @@ export class WarDiagram extends WarElement {
         <button
           type="button"
           @click=${() => {
-            this.selectedIds = [node.id];
+            this.commitSelection([node.id], [], 'user');
             this.removeSelection();
           }}
         >
@@ -3454,9 +4015,11 @@ export class WarDiagram extends WarElement {
 
   /** Selects every table. */
   selectAll(): void {
-    this.selectedIds = this.model.nodes.map((n) => n.id);
-    this.selectedConnectorIds = [];
-    this.emit('selection-change', { ids: this.selectedIds });
+    this.commitSelection(
+      this.model.nodes.map((n) => n.id),
+      [],
+      'api',
+    );
   }
 
   /** Copies the selected tables and the relationships between them. */
@@ -3510,14 +4073,75 @@ export class WarDiagram extends WarElement {
       })),
       connectors: clip.connectors,
     };
-    this.selectedIds = [...map.values()];
+    this.commitSelection([...map.values()], [], 'api');
     this.requestUpdate();
-    this.emit('selection-change', { ids: this.selectedIds });
     return this.selectedIds;
+  }
+
+  /** The layout settings in effect. */
+  getLayout(): DiagramLayoutOptions {
+    return { ...this.layout };
+  }
+
+  /**
+   * Arranges all nodes with the algorithm in `layout`, overridden by `overrides`.
+   * `viewportAfter` decides the view: fitAll (default), keepCurrent, keepFocused
+   * (the focused or selected node stays at the same screen position) or centerFocused.
+   * Fires `war-layout-end`.
+   */
+  runLayout(overrides: DiagramLayoutOptions = {}): void {
+    const options = { ...this.layout, ...overrides };
+    const focusId = this.focusedId ?? this.selectedIds[0];
+    const before = focusId ? this.model.getNode(focusId) : undefined;
+    const screenBefore = before
+      ? diagramModelToScreen(this.viewport, { x: before.x, y: before.y })
+      : undefined;
+    this.record();
+    const positions = layoutDiagram(
+      this.model.nodes,
+      this.model.connectors,
+      options,
+    );
+    for (const [id, at] of positions)
+      this.model.updateNode(id, { x: this.snap(at.x), y: this.snap(at.y) });
+    this.declaredNodes = this.model.nodes;
+    this.declaredConnectors = this.model.connectors;
+    this.requestUpdate();
+    const mode = options.viewportAfter ?? 'fitAll';
+    const after = focusId ? this.model.getNode(focusId) : undefined;
+    if (mode === 'keepFocused' && after && screenBefore) {
+      const now = diagramModelToScreen(this.viewport, { x: after.x, y: after.y });
+      this.setViewport({
+        ...this.viewport,
+        x: this.viewport.x + now.x - screenBefore.x,
+        y: this.viewport.y + now.y - screenBefore.y,
+      });
+    } else if (mode === 'centerFocused' && after) {
+      this.ensureVisible(after.id);
+      const z = this.viewport.zoom;
+      this.setViewport({
+        ...this.viewport,
+        x: after.x + after.width / 2 - this.viewport.width / (2 * z),
+        y: after.y + after.height / 2 - this.viewport.height / (2 * z),
+      });
+    } else if (mode === 'fitAll' || mode === 'keepFocused' || mode === 'centerFocused') {
+      const bounds = this.getContentBounds();
+      if (bounds)
+        this.setViewport(
+          fitDiagramViewportToRect(this.viewport, bounds, {
+            padding: options.fitPadding ?? 32,
+            minZoom: this.minZoom,
+            maxZoom: Math.min(this.maxZoom, options.maxZoomOnFit ?? this.maxZoom),
+          }),
+          { recordHistory: true, animate: true },
+        );
+    }
+    this.emit('layout-end', { type: options.type ?? 'hierarchical', count: positions.size });
   }
 
   /** Arranges the tables in left-to-right layers following the relationships. */
   autoLayout(): void {
+    if (this.strictBlocked()) return;
     this.record();
     const positions = layoutErTables(this.model.nodes, this.model.connectors);
     for (const [id, at] of positions)
@@ -3539,6 +4163,73 @@ export class WarDiagram extends WarElement {
     this.record();
     this.restore(doc.model);
     this.fitToContent();
+  }
+
+  /**
+   * JSON text of the diagram. Fires `war-serialize` with the text.
+   * @param options.includeViewport Include pan and zoom (default true).
+   * @param options.pretty Indent with two spaces (default false).
+   */
+  saveToJSON(options: { includeViewport?: boolean; pretty?: boolean } = {}): string {
+    const text = serializeDiagram(
+      this.model,
+      options.includeViewport === false ? undefined : this.viewport,
+    );
+    const json = options.pretty
+      ? JSON.stringify(JSON.parse(text), null, 2)
+      : text;
+    this.emit('serialize', { json });
+    return json;
+  }
+
+  /**
+   * Validates and loads a document (text or parsed object). On errors nothing
+   * changes, `war-load-error` fires and the list of errors, each with its JSON
+   * path, is returned. `merge` adds the nodes and connectors whose ids are
+   * not used yet; `replace` (default) swaps the whole diagram.
+   */
+  loadFromJSON(
+    doc: string | object,
+    options: { mode?: 'replace' | 'merge'; strict?: boolean } = {},
+  ): { ok: boolean; errors: DiagramValidationIssue[] } {
+    let parsed: unknown = doc;
+    if (typeof doc === 'string') {
+      try {
+        parsed = JSON.parse(doc);
+      } catch {
+        const errors = [{ path: '$', message: 'Diagram JSON is malformed.' }];
+        this.emit('load-error', { errors });
+        return { ok: false, errors };
+      }
+    }
+    const errors = validateDiagramDocument(parsed, { strict: options.strict });
+    if (errors.length) {
+      this.emit('load-error', { errors });
+      return { ok: false, errors };
+    }
+    const text = typeof doc === 'string' ? doc : JSON.stringify(doc);
+    const loaded = deserializeDiagram(text);
+    this.record();
+    if (options.mode === 'merge') {
+      const have = new Set(this.model.nodes.map((n) => n.id));
+      const haveC = new Set(this.model.connectors.map((c) => c.id));
+      for (const node of loaded.model.nodes)
+        if (!have.has(node.id)) this.model.addNode(node);
+      for (const c of loaded.model.connectors)
+        if (!haveC.has(c.id) && this.model.getNode(c.source.nodeId) && this.model.getNode(c.target.nodeId))
+          this.model.addConnector(c);
+      this.requestUpdate();
+    } else {
+      this.restore(loaded.model);
+      if (loaded.viewport) this.setViewport(loaded.viewport);
+    }
+    if (!loaded.viewport || options.mode === 'merge') this.fitToContent();
+    this.emit('load', {
+      mode: options.mode ?? 'replace',
+      nodeCount: this.model.nodes.length,
+      connectorCount: this.model.connectors.length,
+    });
+    return { ok: true, errors: [] };
   }
 
   exportSql(): string {
@@ -3690,6 +4381,28 @@ export class WarDiagram extends WarElement {
     return svg`<circle class="er-handle" data-end="source" cx=${a.x} cy=${a.y} r="7"></circle><circle class="er-handle" data-end="target" cx=${b.x} cy=${b.y} r="7"></circle>`;
   }
 
+  /** Extra labels of a node, such as a "has notes" badge; positions follow the node bounds. */
+  private renderNodeLabels(node: DiagramNode, relative: boolean) {
+    const labels = node.labels?.length
+      ? diagramNodeLabels(node).filter((l) => l.visible !== false)
+      : [];
+    if (!labels.length) return nothing;
+    return svg`<g class="node-labels" aria-hidden="true" transform=${relative ? `translate(${-node.x} ${-node.y})` : nothing}>
+      ${labels.map((label) => {
+        const at = placeDiagramLabel(node, label);
+        const size = label.style?.fontSize ?? 11;
+        const width = estimateDiagramLabelWidth(label);
+        const left =
+          at.textAnchor === 'start' ? at.x - 5 : at.textAnchor === 'end' ? at.x + 5 - width : at.x - width / 2;
+        const top = at.baseline === 'hanging' ? at.y - 3 : at.baseline === 'middle' ? at.y - size / 2 - 3 : at.y - size - 3;
+        return svg`<g class="node-label-extra" data-label-id=${label.id}>
+          ${label.style?.background ? svg`<rect x=${left} y=${top} width=${width} height=${size + 6} rx="4" fill=${label.style.background}></rect>` : nothing}
+          <text x=${at.textAnchor === 'start' ? at.x : at.textAnchor === 'end' ? at.x : at.x} y=${label.style?.background ? top + (size + 6) / 2 : at.y} text-anchor=${at.textAnchor} dominant-baseline=${label.style?.background ? 'middle' : at.baseline} font-size=${size} font-weight=${label.style?.fontWeight ?? nothing} fill=${label.style?.color ?? 'currentColor'}>${label.text}</text>
+        </g>`;
+      })}
+    </g>`;
+  }
+
   private renderErTable(node: DiagramNode) {
     const columns = erColumnsOfNode(node);
     const selected = this.selectedIds.includes(node.id);
@@ -3708,13 +4421,14 @@ export class WarDiagram extends WarElement {
       this.findClass(node.id), this.tabStop(node.id), this.a11yEnabled,
       this.a11yConnectionCounts, this.a11yNodeRoleDescription, counts?.in, counts?.out,
       this.a11yEnabled ? this.itemName('node', node.id, node).name : '',
-      JSON.stringify(node.data), JSON.stringify(node.ports),
+      JSON.stringify(node.data), JSON.stringify(node.ports), JSON.stringify(node.labels), this.tooltip?.nodeId === node.id && !this.tooltip.connectorId,
     ].join('|');
     return guard([key], () => svg`<g class=${`diagram-node er-node${this.connecting ? ' connecting' : ''}${this.findClass(node.id)}`} data-node-id=${node.id}
-        role="button" tabindex=${this.tabStop(node.id)}
-        aria-label=${this.a11yEnabled ? this.itemName('node', node.id, node).name : `Table ${nodeLabel(node)}, ${columns.length} columns`}
-        aria-description=${this.a11yEnabled ? `${columns.length} columns${this.a11yConnectionCounts ? `. ${(this.connectionCounts.get(node.id)?.in ?? 0)} incoming, ${(this.connectionCounts.get(node.id)?.out ?? 0)} outgoing connections` : ''}` : nothing}
+        role="option" tabindex=${this.tabStop(node.id)} aria-selected=${selected ? 'true' : 'false'}
+        aria-label=${this.a11yEnabled ? this.itemName('node', node.id, node).name : `Table ${diagramLabelAccessibility(node).name ?? nodeLabel(node)}, ${columns.length} columns`}
+        aria-description=${this.a11yEnabled ? `${columns.length} columns${this.a11yConnectionCounts ? `. ${(this.connectionCounts.get(node.id)?.in ?? 0)} incoming, ${(this.connectionCounts.get(node.id)?.out ?? 0)} outgoing connections` : ''}` : (diagramLabelAccessibility(node).description ?? nothing)}
         aria-roledescription=${this.a11yNodeRoleDescription || 'table'}
+        aria-describedby=${this.tooltip?.nodeId === node.id && !this.tooltip.connectorId ? 'war-diagram-tooltip' : nothing}
         @focus=${() => this.setNodeState('focusedId', node.id)}
         @blur=${() => this.setNodeState('focusedId', undefined)}
         @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
@@ -3731,10 +4445,11 @@ export class WarDiagram extends WarElement {
           ${i > 0 ? svg`<line class="er-row-line" x1=${node.x} x2=${node.x + node.width} y1=${y} y2=${y}></line>` : ''}
           ${tags.map((t, k) => svg`<rect class="er-badge" x=${node.x + 8 + badgeOffset(tags, k)} y=${y + 6} width=${badgeWidth(t)} height="14" rx="3"></rect><text class="er-badge-text" x=${node.x + 8 + badgeOffset(tags, k) + badgeWidth(t) / 2} y=${y + 13.5}>${t}</text>`)}
           <text class="er-cell" x=${node.x + 12 + badgeOffset(tags, tags.length)} y=${y + ER_ROW_HEIGHT / 2}>${c.name}</text>
-          <text class="er-type" x=${node.x + node.width - 12} y=${y + ER_ROW_HEIGHT / 2}>${c.type}</text>
+          ${this.showTypes ? svg`<text class="er-type" x=${node.x + node.width - 12} y=${y + ER_ROW_HEIGHT / 2}>${c.type}</text>` : nothing}
         </g>`;
       })}
       <rect class="er-resize" x=${node.x + node.width - 4} y=${node.y + ER_HEADER_HEIGHT} width="8" height=${Math.max(0, node.height - ER_HEADER_HEIGHT)}></rect>
+      ${this.renderNodeLabels(node, false)}
       ${(node.ports ?? []).map((p) => svg`<circle class="er-port" data-port-id=${p.id} cx=${node.x + p.x} cy=${node.y + p.y} r="5" role="presentation"></circle>`)}
     </g>`);
   }
@@ -3745,18 +4460,23 @@ export class WarDiagram extends WarElement {
   }
 
   private selectNode(id: string, event: MouseEvent | KeyboardEvent): void {
-    const selected = event.shiftKey
-      ? this.selectedIds.includes(id)
-        ? this.selectedIds.filter((selectedId) => selectedId !== id)
-        : [...this.selectedIds, id]
-      : [id];
-    this.selectedIds = selected;
-    if (!event.shiftKey) this.selectedConnectorIds = [];
-    this.emitSelection();
+    if (!this.userMaySelect(id)) return;
+    const source = event.type === 'keydown' ? 'keyboard' : 'user';
+    if (event.shiftKey && this.selectionMode === 'multiple') {
+      this.commitSelection(
+        this.selectedIds.includes(id)
+          ? this.selectedIds.filter((selectedId) => selectedId !== id)
+          : [...this.selectedIds, id],
+        this.selectedConnectorIds,
+        source,
+      );
+    } else this.commitSelection([id], [], source);
   }
 
   private onNodeKeyDown(id: string, event: KeyboardEvent): void {
     if (this.onItemArrow(id, event)) return;
+    this.keyboardPointerEvents(event);
+    if (this.isLocked(id) && event.key !== 'Enter' && event.key !== ' ') return;
     const node = this.model.getNode(id);
     if (node?.type === ER_NODE_TYPE) {
       const step = event.shiftKey ? 40 : 10;
@@ -3976,12 +4696,13 @@ export class WarDiagram extends WarElement {
         data-shape=${geometry.shape}
         transform=${`translate(${node.x} ${node.y})`}
         style=${styleMap(paint.group)}
-        role="button"
+        role="option"
         tabindex=${this.tabStop(node.id)}
-        aria-label=${this.a11yEnabled ? this.itemName('node', node.id, node).name : nodeLabel(node) || node.id}
-        aria-description=${this.a11yEnabled ? (() => { const n = this.itemName('node', node.id, node); return this.itemDescription('node', node.id, n.full, n.name) ?? nothing; })() : nothing}
+        aria-label=${this.a11yEnabled ? this.itemName('node', node.id, node).name : (node.labels?.length ? diagramLabelAccessibility(node).name : undefined) ?? (nodeLabel(node) || node.id)}
+        aria-description=${this.a11yEnabled ? (() => { const n = this.itemName('node', node.id, node); return this.itemDescription('node', node.id, n.full, n.name) ?? nothing; })() : diagramLabelAccessibility(node).description ?? nothing}
         aria-roledescription=${this.a11yNodeRoleDescription || `${geometry.shape} node`}
-        aria-pressed=${selected ? 'true' : 'false'}
+        aria-describedby=${this.tooltip?.nodeId === node.id && !this.tooltip.connectorId ? 'war-diagram-tooltip' : nothing}
+        aria-selected=${selected ? 'true' : 'false'}
         aria-disabled=${node.disabled ? 'true' : nothing}
         @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
         @keydown=${(event: KeyboardEvent) => this.onNodeKeyDown(node.id, event)}
@@ -3994,6 +4715,7 @@ export class WarDiagram extends WarElement {
         ${split ? svg`<path class=${`node-stroke${classes}`} d=${geometry.path} style=${styleMap(paint.stroke)}></path>` : nothing}
         ${geometry.decoration ? svg`<path class="node-decoration" d=${geometry.decoration} style=${styleMap(Object.fromEntries(Object.entries(paint.stroke).filter(([name]) => name !== 'clip-path' && name !== 'mask' && name !== 'stroke-width')))}></path>` : nothing}
         <text class="node-label" x=${region.x + region.width / 2} y=${region.y + region.height / 2} style=${styleMap(paint.label ? { fill: paint.label } : {})}>${nodeLabel(node)}</text>
+        ${this.renderNodeLabels(node, true)}
         ${
           this.showAnchors
             ? geometry.anchors.map(
@@ -4152,6 +4874,8 @@ export class WarDiagram extends WarElement {
           <button
             type="button"
             aria-label="Add table"
+            ?disabled=${this.readOnly}
+            aria-disabled=${this.readOnly ? 'true' : nothing}
             @click=${() => this.addTable()}
           >
             + Table
@@ -4159,6 +4883,8 @@ export class WarDiagram extends WarElement {
           <button
             type="button"
             aria-label="Auto layout"
+            ?disabled=${this.readOnly}
+            aria-disabled=${this.readOnly ? 'true' : nothing}
             @click=${() => this.autoLayout()}
           >
             Layout
@@ -4196,12 +4922,13 @@ export class WarDiagram extends WarElement {
               type="file"
               accept="application/json,.json"
               aria-label="Import JSON"
+              ?disabled=${this.readOnly}
               @change=${(e: Event) => this.onImportFile(e)}
           /></label>
           <button
             type="button"
             aria-label="Undo"
-            ?disabled=${!this.canUndo}
+            ?disabled=${!this.canUndo || this.readOnly}
             @click=${() => this.undo()}
           >
             Undo
@@ -4209,7 +4936,7 @@ export class WarDiagram extends WarElement {
           <button
             type="button"
             aria-label="Redo"
-            ?disabled=${!this.canRedo}
+            ?disabled=${!this.canRedo || this.readOnly}
             @click=${() => this.redo()}
           >
             Redo
@@ -4236,7 +4963,15 @@ export class WarDiagram extends WarElement {
           role=${this.a11yContainerRole}
           tabindex=${this.a11yEnabled && nodes.length > 0 ? '-1' : '0'}
           aria-label=${this.containerName(nodes.length)}
+          aria-readonly=${this.readOnly ? 'true' : nothing}
           viewBox=${`0 0 ${this.viewport.width} ${this.viewport.height}`}
+          @click=${this.onSurfaceClick}
+          @dblclick=${(e: MouseEvent) => this.emitPointerEvent('item-double-click', e)}
+          @contextmenu=${this.onSurfaceContextMenu}
+          @pointerover=${this.onSurfaceOver}
+          @pointerout=${this.onSurfaceOut}
+          @focusin=${(e: FocusEvent) => this.setHoverTarget(e.target as Element, e, 'keyboard')}
+          @focusout=${(e: FocusEvent) => this.setHoverTarget(null, e, 'keyboard')}
           @pointerdown=${this.onPointerDown}
           @pointermove=${this.onPointerMove}
           @pointerup=${this.onPointerUp}
@@ -4272,7 +5007,7 @@ export class WarDiagram extends WarElement {
             }
             ${connectors.map((connector) => this.renderConnector(connector, nodeById, parallel))}
             <defs>${[...defs.values()].map((entry) => entry.template)}</defs>
-            ${drawnNodes} ${this.findOverlay(nodeById)} ${this.renderEdgeHandles(nodeById)}
+            <g role="listbox" aria-label="Nodes" aria-multiselectable=${this.selectionMode === 'multiple' ? 'true' : 'false'}>${drawnNodes}</g> ${this.findOverlay(nodeById)} ${this.renderEdgeHandles(nodeById)}
             ${this.renderEffect()}
             ${this.connectPreview ? svg`<path class=${`er-preview${this.connectPreview.valid ? '' : ' invalid'}`} d=${`M${this.connectPreview.from.x} ${this.connectPreview.from.y}L${this.connectPreview.to.x} ${this.connectPreview.to.y}`}></path>` : ''}
           </g>
@@ -4353,6 +5088,11 @@ export class WarDiagram extends WarElement {
         }
         <span class="sr-only" aria-live="polite">${this.findAnnouncement}</span>
         <span class="sr-only" aria-live="polite">${this.a11yAnnouncement}</span>
+        ${this.tooltip ? html`<div class="tooltip" id="war-diagram-tooltip" role="tooltip" style=${`left:${this.tooltip.x}px;top:${this.tooltip.y}px`}>${this.tooltip.text}</div>` : nothing}
+        ${this.readOnly ? html`<span class="read-only-badge" part="read-only">View only</span>` : nothing}
+        <span class="sr-only" role="status" aria-live="polite"
+          >${this.selectionAnnouncement}</span
+        >
         <span class="sr-only" aria-live="polite"
           >Visible area ${Math.round(visible.x)}, ${Math.round(visible.y)}</span
         >
