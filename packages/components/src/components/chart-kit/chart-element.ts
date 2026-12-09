@@ -1158,6 +1158,7 @@ export abstract class WarChartElement extends WarElement {
           : nothing
       }
       <slot name="header"></slot>
+      <slot name="toolbar"></slot>
       ${
         this.drillPath.length
           ? html`<nav class="crumbs" part="breadcrumb">

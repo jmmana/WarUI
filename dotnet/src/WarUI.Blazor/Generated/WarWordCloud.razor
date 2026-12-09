@@ -7,6 +7,10 @@
     {
         <span slot="header">@HeaderContent</span>
     }
+    @if (ToolbarContent is not null)
+    {
+        <span slot="toolbar">@ToolbarContent</span>
+    }
     @if (FooterContent is not null)
     {
         <span slot="footer">@FooterContent</span>
