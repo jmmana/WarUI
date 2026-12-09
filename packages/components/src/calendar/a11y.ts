@@ -22,6 +22,12 @@ export function annotateGrid(root: HTMLElement, locale: string | undefined): voi
       if (td.getAttribute('aria-current') === 'date') parts.push('today');
       if (td.dataset.disabled !== undefined) parts.push('unavailable');
       td.setAttribute('aria-label', parts.join(', '));
+      // State hooks for styling (CALE-A19-F12).
+      const weekday = dateFromIso(iso).getDay();
+      td.toggleAttribute('data-today', td.getAttribute('aria-current') === 'date');
+      td.toggleAttribute('data-weekend', weekday === 0 || weekday === 6);
+      td.toggleAttribute('data-outside', td.classList.contains('war-calendar__day--outside'));
+      td.toggleAttribute('data-has-events', count > 0);
     });
   }
   root.querySelectorAll<HTMLElement>('.war-calendar__slot[data-date]').forEach((slot) => {

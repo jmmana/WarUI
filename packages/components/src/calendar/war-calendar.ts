@@ -238,6 +238,7 @@ export class WarCalendar {
   private lastSize: { width: number; height: number } | undefined;
   private geometry: SlotGeometry;
   private readonly interactions: Interactions;
+  private appliedTokens: string[] = [];
   private readonly editor: Editor;
   private pendingScroll: (() => void) | undefined;
   private queuedScroll: (() => void) | undefined;
@@ -1422,6 +1423,7 @@ export class WarCalendar {
     for (const change of changes) this.emit('regionvisibilitychange', change);
     if (this.viewKey !== undefined && this.viewKey !== key) {
       this.emit('viewchange', { view: view, date: new Date(this.viewDate) });
+      if (this.live) this.live.textContent = this.title();
     }
     this.viewKey = key;
     if (bodyRebuilt) {
@@ -1626,6 +1628,11 @@ export class WarCalendar {
       if (o.themeClass) root.classList.add(o.themeClass);
       this.themeClass = o.themeClass;
     }
+    root.dataset.theme = o.theme;
+    root.style.setProperty('color-scheme', o.theme === 'dark' ? 'dark' : o.theme === 'light' ? 'light' : 'light dark');
+    for (const name of this.appliedTokens) if (!(name in o.tokens)) root.style.removeProperty(`--war-cal-${name}`);
+    for (const [name, value] of Object.entries(o.tokens)) root.style.setProperty(`--war-cal-${name}`, value);
+    this.appliedTokens = Object.keys(o.tokens);
     root.style.setProperty('background', 'var(--war-cal-body-bg, Canvas)');
     root.style.setProperty('color', 'var(--war-cal-fg, CanvasText)');
     root.style.setProperty('border-radius', 'var(--war-cal-radius, 0)');

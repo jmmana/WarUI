@@ -427,9 +427,9 @@ export class Editor {
         input = i;
       }
       input.name = f.name;
-      const current = (event?.extendedProps as Record<string, unknown> | undefined)?.[f.name];
+      const current = event?.extendedProps[f.name];
       if (type === 'checkbox') (input as HTMLInputElement).checked = current === true;
-      else if (current !== undefined) input.value = String(current);
+      else if (typeof current === 'string' || typeof current === 'number') input.value = String(current);
       customs.push({ name: f.name, input, required: f.required === true, type });
       form.append(field(f.label, input));
     }

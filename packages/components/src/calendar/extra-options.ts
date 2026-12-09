@@ -140,18 +140,10 @@ export interface ExtraOptions {
   dragGhost: boolean;
   /** Keeps a keyboard-focusable cursor on the day or slot cells. */
   keyboardNavigation: boolean;
-  /** Week numbers column on the month view. */
-  weekNumbers: boolean;
-  /** Shows an accessible shortcut list when `?` is pressed. */
-  shortcutHelp: boolean;
-  /** Extra CSS classes added to the root per view (`{ month: 'x' }`). */
-  viewClassNames: Record<string, string>;
   /** Per-event style hook. */
   eventClassNames: ((event: import('./events.js').EventApi) => string | string[] | null | undefined) | null;
   eventStyle: ((event: import('./events.js').EventApi) => Record<string, string> | null | undefined) | null;
-  /** Skips the built-in styling, leaving only structure and `data-` hooks. */
-  unstyled: boolean;
-  theme: 'auto' | 'light' | 'dark' | 'high-contrast';
+  theme: 'auto' | 'light' | 'dark';
   /** Tokens set as `--war-cal-*` custom properties on the root. */
   tokens: Record<string, string>;
 }
@@ -205,12 +197,8 @@ export const EXTRA_DEFAULTS: ExtraOptions = {
   eventCommit: null,
   confirmDiscard: true,
   keyboardNavigation: true,
-  weekNumbers: false,
-  shortcutHelp: false,
-  viewClassNames: {},
   eventClassNames: null,
   eventStyle: null,
-  unstyled: false,
   theme: 'auto',
   tokens: {},
 };
@@ -299,20 +287,16 @@ export const EXTRA_CHECKS: Readonly<Record<string, Check>> = {
   eventCommit: fnOrNull,
   confirmDiscard: bool,
   keyboardNavigation: bool,
-  weekNumbers: bool,
-  shortcutHelp: bool,
-  viewClassNames: (v) => (typeof v === 'object' && v !== null ? ok({ ...v }) : 'must be an object'),
   eventClassNames: fnOrNull,
   eventStyle: fnOrNull,
-  unstyled: bool,
-  theme: oneOf('auto', 'light', 'dark', 'high-contrast'),
+  theme: oneOf('auto', 'light', 'dark'),
   tokens: (v) => (typeof v === 'object' && v !== null ? ok({ ...v }) : 'must be an object'),
 };
 
 /** Values that force a body rebuild when they change. */
 export function extraInputs(o: ExtraOptions): unknown[] {
   return (Object.keys(EXTRA_DEFAULTS) as (keyof ExtraOptions)[])
-    .filter((key) => key !== 'tokens' && key !== 'theme' && key !== 'unstyled')
+    .filter((key) => key !== 'tokens' && key !== 'theme')
     .map((key) => {
       const value = o[key];
       return typeof value === 'object' && value !== null ? JSON.stringify(value) : value;
