@@ -8,10 +8,10 @@ export default warCarouselExample(
     setup: ({ log, button }) => {
       button('Import only the carousel', async () => {
         const module =
-          await import('@warlockcode/warui/components/carousel/war-carousel.js');
+          await import('@warlockcode/warui/components/carousel/war-carousel');
         log(`exports: ${Object.keys(module).join(', ')}`);
       });
     },
-    code: "button('Import only the carousel', async () => { const module = await import('@warlockcode/warui/components/carousel/war-carousel.js'); log(`exports: ${Object.keys(module).join(', ')}`); });",
+    code: "button('Import only the carousel', async () => { const module = await import('@warlockcode/warui/components/carousel/war-carousel'); log(`exports: ${Object.keys(module).join(', ')}`); });",
   },
 );

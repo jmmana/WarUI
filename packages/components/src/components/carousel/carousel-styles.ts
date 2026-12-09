@@ -6,18 +6,20 @@ import { css, unsafeCSS } from 'lit';
  */
 export function carouselMediaCss(
   slide: string,
-  root: (attribute: string) => string,
+  scoped: (attribute: string) => string,
 ): string {
   return `
   ${slide} img, ${slide} video { display: block; inline-size: 100%; block-size: auto; object-fit: var(--war-carousel-fit, cover); }
-  ${root('data-war-ratio')} ${slide} img, ${root('data-war-ratio')} ${slide} video { block-size: 100%; }
+  ${scoped('data-war-ratio')} img, ${scoped('data-war-ratio')} video { block-size: 100%; }
   ${slide} { position: relative; margin: 0; }
+  ${scoped('data-war-ratio')} { min-block-size: 0; overflow: hidden; display: flex; flex-direction: column; }
+  ${scoped('data-war-ratio')} > img { flex: 1 1 0; min-block-size: 0; }
   ${slide}[data-war-lqip] { background: var(--war-lqip) center / cover no-repeat; }
   ${slide} img[data-placeholder], ${slide} img[data-src] { opacity: 0; transition: opacity 0.4s; }
   ${slide} img[data-war-loaded] { opacity: 1; }
-  ${root("data-war-captions='overlay'")} ${slide} figcaption { position: absolute; inset-inline: 0; inset-block-end: 0; padding: 0.5rem 0.75rem; color: var(--war-carousel-caption-text, white); background: var(--war-carousel-scrim, rgb(0 0 0 / 0.55)); }
-  ${root("data-war-captions='below'")} ${slide} figcaption { padding-block: 0.5rem; }
-  ${root('data-war-kenburns')} ${slide}[data-war-active] img { animation: war-carousel-kenburns var(--war-carousel-kenburns-duration, 8s) ease-out both; }
+  ${scoped("data-war-captions='overlay'")} figcaption { position: absolute; inset-inline: 0; inset-block-end: 0; padding: 0.5rem 0.75rem; color: var(--war-carousel-caption-text, white); background: var(--war-carousel-scrim, rgb(0 0 0 / 0.55)); }
+  ${scoped("data-war-captions='below'")} figcaption { padding-block: 0.5rem; }
+  ${scoped('data-war-kenburns')}[data-war-active] img { animation: war-carousel-kenburns var(--war-carousel-kenburns-duration, 8s) ease-out both; }
   ${slide} [data-war-parallax] { translate: calc(var(--war-d, 0) * var(--war-pf, 0.5) * -40px) 0; }
   ${slide}[data-war-zoomable] { overflow: hidden; touch-action: pan-y pinch-zoom; }
   ${slide}[data-war-zoomable] img { transform: scale(var(--war-zoom, 1)); transform-origin: var(--war-zoom-x, 50%) var(--war-zoom-y, 50%); transition: transform 0.2s; cursor: zoom-in; }
@@ -92,6 +94,7 @@ export const carouselStyles = css`
     overflow-x: auto;
     overflow-y: hidden;
     padding-inline: var(--_pad-s, 0px) var(--_pad-e, 0px);
+    scroll-padding-inline: var(--_pad-s, 0px) var(--_pad-e, 0px);
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     overscroll-behavior: contain;
@@ -99,6 +102,9 @@ export const carouselStyles = css`
   }
   .track::-webkit-scrollbar {
     display: none;
+  }
+  .track[data-auto] {
+    align-items: flex-start;
   }
   .track[data-vertical] {
     flex-direction: column;
@@ -108,6 +114,8 @@ export const carouselStyles = css`
     block-size: var(--war-carousel-height, 20rem);
     padding-inline: 0;
     padding-block: var(--_pad-s, 0px) var(--_pad-e, 0px);
+    scroll-padding-block: var(--_pad-s, 0px) var(--_pad-e, 0px);
+    scroll-padding-inline: 0;
   }
   .track[data-rows] {
     display: grid;
@@ -583,7 +591,7 @@ export const carouselStyles = css`
     outline: 3px solid var(--_ring);
     outline-offset: 2px;
   }
-  ${unsafeCSS(carouselMediaCss('.slide', (attribute) => `:host([${attribute}])`))}
+  ${unsafeCSS(carouselMediaCss('.slide', (attribute) => `:host([${attribute}]) .slide`))}
   ${unsafeCSS(`@media print { ${printRules(':host')} }`)}
   ${unsafeCSS(printRules(':host([data-print-preview])'))}
 `;

@@ -5,18 +5,17 @@ export default warCarouselExample(
   'Localized slide date/event metadata formatting (Intl.DateTimeFormat & regional calendars)',
   'format() renders dates for the locale and calendar of the carousel, inside renderItem.',
   {
-    setup: async ({ s, log, button, show }) => {
-      const { html } = await import('lit');
+    setup: ({ s, log, button, el }) => {
       s.replaceChildren();
       s.renderItem = (item) =>
-        html`<div style="padding:2rem;border:1px solid">
-          ${item.name}: ${s.format(item.date)}
-        </div>`;
+        el('div', `${item.name}: ${s.format(item.date)}`, {
+          style: 'padding:2rem;border:1px solid',
+        });
       s.items = [
         { id: 'a', name: 'Fair', date: new Date(2027, 2, 14) },
         { id: 'b', name: 'Concert', date: new Date(2027, 5, 2) },
       ];
-      const show = (locale: string, calendar: string) =>
+      const offer = (locale: string, calendar: string) =>
         button(`${locale} ${calendar}`, async () => {
           s.locale = locale;
           s.calendar = calendar;
@@ -24,11 +23,11 @@ export default warCarouselExample(
           await new Promise((done) => setTimeout(done, 100));
           log(s.shadowRoot!.querySelector('.slide')!.textContent!.trim());
         });
-      show('en', 'gregory');
-      show('es', 'gregory');
-      show('th', 'buddhist');
-      show('ar-SA', 'islamic-umalqura');
+      offer('en', 'gregory');
+      offer('es', 'gregory');
+      offer('th', 'buddhist');
+      offer('ar-SA', 'islamic-umalqura');
     },
-    code: "const { html } = await import('lit');\ns.replaceChildren();\ns.renderItem = (item) => html`<div style=\"padding:2rem;border:1px solid\">${item.name}: ${s.format(item.date)}</div>`;\ns.items = [{ id: 'a', name: 'Fair', date: new Date(2027, 2, 14) }, { id: 'b', name: 'Concert', date: new Date(2027, 5, 2) }];\nconst show = (locale: string, calendar: string) => button(`${locale} ${calendar}`, async () => { s.locale = locale; s.calendar = calendar; s.requestUpdate(); await new Promise((done) => setTimeout(done, 100)); log(s.shadowRoot!.querySelector('.slide')!.textContent!.trim()); });\nshow('en', 'gregory');\nshow('es', 'gregory');\nshow('th', 'buddhist');\nshow('ar-SA', 'islamic-umalqura');",
+    code: "s.replaceChildren();\ns.renderItem = (item) => el('div', `${item.name}: ${s.format(item.date)}`, { style: 'padding:2rem;border:1px solid' });\ns.items = [{ id: 'a', name: 'Fair', date: new Date(2027, 2, 14) }, { id: 'b', name: 'Concert', date: new Date(2027, 5, 2) }];\nconst offer = (locale: string, calendar: string) => button(`${locale} ${calendar}`, async () => { s.locale = locale; s.calendar = calendar; s.requestUpdate(); await new Promise((done) => setTimeout(done, 100)); log(s.shadowRoot!.querySelector('.slide')!.textContent!.trim()); });\noffer('en', 'gregory');\noffer('es', 'gregory');\noffer('th', 'buddhist');\noffer('ar-SA', 'islamic-umalqura');",
   },
 );

@@ -13,7 +13,7 @@ export default warCarouselExample(
       for (const i of [0, 2, 4])
         button(`Show ${i + 1}`, async () => {
           s.goTo(i);
-          await new Promise((done) => setTimeout(done, 500));
+          await new Promise((done) => setTimeout(done, 900));
           const slide = s.slides[i]!.getBoundingClientRect();
           const view = s
             .shadowRoot!.querySelector('.viewport')!
@@ -23,6 +23,6 @@ export default warCarouselExample(
           );
         });
     },
-    code: "s.centerMode = true;\ns.slidesPerView = 1.6;\ns.gap = 12;\nfor (const i of [0, 2, 4]) button(`Show ${i + 1}`, async () => {\n  s.goTo(i);\n  await new Promise((done) => setTimeout(done, 500));\n  const slide = s.slides[i]!.getBoundingClientRect();\n  const view = s.shadowRoot!.querySelector('.viewport')!.getBoundingClientRect();\n  log(`slide ${i + 1} is ${Math.abs(slide.left + slide.width / 2 - (view.left + view.width / 2)).toFixed(1)}px from the centre`);\n});",
+    code: "s.centerMode = true;\ns.slidesPerView = 1.6;\ns.gap = 12;\nfor (const i of [0, 2, 4]) button(`Show ${i + 1}`, async () => {\n  s.goTo(i);\n  await new Promise((done) => setTimeout(done, 900));\n  const slide = s.slides[i]!.getBoundingClientRect();\n  const view = s.shadowRoot!.querySelector('.viewport')!.getBoundingClientRect();\n  log(`slide ${i + 1} is ${Math.abs(slide.left + slide.width / 2 - (view.left + view.width / 2)).toFixed(1)}px from the centre`);\n});",
   },
 );

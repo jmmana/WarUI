@@ -10,6 +10,8 @@ import { repeat } from 'lit/directives/repeat.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
+import { WarUIConfig } from '../../base/war-ui-config.js';
+import type { MessageValues } from '@warlockcode/warui-core';
 import { defaultTrueConverter } from '../slider/slider-model.js';
 import { carouselMediaCss, carouselStyles } from './carousel-styles.js';
 import {
@@ -74,14 +76,14 @@ export interface WarCarouselIssue {
 export type WarCarouselRenderer = (
   item: WarCarouselItem,
   index: number,
-) => TemplateResult | string;
+) => TemplateResult | string | Node;
 
 const INTERACTIVE = 'input,select,textarea,[contenteditable],video,audio';
 const lightSheets = new WeakMap<Node, CSSStyleSheet>();
 
 const lightCss = carouselMediaCss(
   '[data-war-carousel] > [data-war-slide]',
-  (attribute) => `[data-war-carousel][${attribute}]`,
+  (attribute) => `[data-war-carousel][${attribute}] > [data-war-slide]`,
 );
 
 const chevron = svg`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>`;
@@ -523,11 +525,33 @@ export class WarCarousel extends WarKitElement {
 
   // -------------------------------------------------------------- lifecycle
 
+  /** The own locale, else the global default, else the inherited one. */
+  override get language(): string {
+    return this.locale || WarUIConfig.get().locale || super.language;
+  }
+
+  override text(key: string, values: MessageValues = {}): string {
+    const global = WarUIConfig.get().i18n?.[key];
+    if (this.messages?.[key] !== undefined || global === undefined)
+      return super.text(key, values);
+    return Object.entries(values).reduce(
+      (text, [name, value]) => text.split(`{${name}}`).join(String(value)),
+      global,
+    );
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     this.setAttribute('data-war-carousel', '');
     this.viewSince = this.now();
     this.shareLightStyles();
+    const configured = () => {
+      const { locale } = WarUIConfig.get();
+      if (locale) this.loadMessages(locale);
+      this.requestUpdate();
+    };
+    this.disposables.add(WarUIConfig.subscribe(configured));
+    configured();
     const doc = this.ownerDocument;
     const view = doc.defaultView;
     const visibility = () => {
@@ -600,8 +624,12 @@ export class WarCarousel extends WarKitElement {
     if (!this.slideTotal) return false;
     const target = this.clampIndex(index);
     const changed = target !== this.activeIndex;
-    this.scrollToIndex(target, cause === 'drag' ? 'smooth' : 'smooth');
     if (changed) this.commit(target, cause);
+    if (!this.virtualize) this.scrollToIndex(target, 'smooth');
+    else
+      void this.updateComplete.then(() =>
+        this.scrollToIndex(target - this.virtualFrom, 'instant'),
+      );
     return changed;
   }
 
@@ -795,6 +823,7 @@ export class WarCarousel extends WarKitElement {
     const left = this.vertical ? 0 : this.rtl ? -logical : logical;
     const top = this.vertical ? logical : 0;
     const smooth = behavior === 'smooth' && !this.reducedMotion;
+    this.aim = smooth ? logical : null;
     const ease = easingFunction(this.easing, this.springConfig);
     if (smooth && ease) {
       this.animateScroll(track, logical, ease);
@@ -874,7 +903,19 @@ export class WarCarousel extends WarKitElement {
     this.updateOffscreen();
   }
 
+  private aim: number | null = null;
+
+  /** `scrollend` also fires between the frames of an interrupted move. */
+  private onScrollEnd(): void {
+    const track = this.track;
+    if (!track) return;
+    if (this.aim !== null && Math.abs(this.scrollPos(track) - this.aim) > 2)
+      return;
+    this.settle();
+  }
+
   private settle(): void {
+    this.aim = null;
     const track = this.track;
     if (!track) return;
     this.moving = false;
@@ -890,9 +931,13 @@ export class WarCarousel extends WarKitElement {
     const slides = this.slides;
     if (!slides.length) return;
     const pos = this.scrollPos(track);
+    const keep = this.virtualize ? this.virtualFrom : 0;
+    // Several slides can share the last position; keep the chosen one.
+    const current = slides[this.activeIndex - keep];
+    if (current && Math.abs(this.targetFor(track, current) - pos) < 1.5) return;
     let best = 0;
     let distance = Infinity;
-    const keep = this.virtualize ? this.virtualFrom : 0;
+
     slides.forEach((slide, i) => {
       const d = Math.abs(this.targetFor(track, slide) - pos);
       if (d < distance - 0.5) {
@@ -1201,6 +1246,7 @@ export class WarCarousel extends WarKitElement {
     const track = this.track;
     if (!track || !this.owns(event)) return;
     this.suppressClick = false;
+    this.aim = null;
     if (this.zoomable) this.trackPinch(event);
     if (!this.draggable || event.button !== 0) return;
     if (event.pointerType === 'touch' && !this.layered) return;
@@ -1580,7 +1626,7 @@ export class WarCarousel extends WarKitElement {
   private slideBody(
     item: WarCarouselItem,
     index: number,
-  ): TemplateResult | string {
+  ): TemplateResult | string | Node {
     if (this.renderItem) return this.renderItem(item, index);
     const caption = localized(item.caption, this.language);
     if (item.src) {
@@ -1723,8 +1769,9 @@ export class WarCarousel extends WarKitElement {
                         part="track"
                         tabindex="0"
                         @scroll=${this.onScroll}
-                        @scrollend=${() => this.settle()}
+                        @scrollend=${() => this.onScrollEnd()}
                         ?data-vertical=${vertical}
+                        ?data-auto=${this.autoHeight}
                         ?data-layered=${this.layered}
                         ?data-rows=${layout.rows > 1}
                         ?data-drag=${this.draggable && !this.layered}
@@ -1921,24 +1968,20 @@ export class WarCarousel extends WarKitElement {
       if (!this.items.length) {
         slide.setAttribute('role', slide.getAttribute('role') ?? 'group');
         slide.setAttribute('aria-roledescription', this.text('carouselSlide'));
+        // A label written by the author is kept.
         if (
-          !slide.hasAttribute('data-war-labelled') &&
-          !slide.hasAttribute('aria-labelledby')
+          !slide.hasAttribute('aria-labelledby') &&
+          (slide.hasAttribute('data-war-labelled') ||
+            !slide.hasAttribute('aria-label'))
         ) {
-          const own = slide.getAttribute('data-war-own-label');
-          if (own === null && slide.hasAttribute('aria-label'))
-            slide.setAttribute(
-              'data-war-own-label',
-              slide.getAttribute('aria-label')!,
-            );
-          if (slide.getAttribute('data-war-own-label') === null)
-            slide.setAttribute(
-              'aria-label',
-              this.text('carouselSlideOf', {
-                index: this.format(index + 1),
-                count: this.format(total),
-              }),
-            );
+          slide.setAttribute('data-war-labelled', '');
+          slide.setAttribute(
+            'aria-label',
+            this.text('carouselSlideOf', {
+              index: this.format(index + 1),
+              count: this.format(total),
+            }),
+          );
         }
       }
       slide.toggleAttribute('data-war-active', index === this.activeIndex);

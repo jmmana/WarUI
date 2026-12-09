@@ -12,8 +12,8 @@ export default warCarouselExample(
         const track = s.shadowRoot!.querySelector('.track')!;
         log(`track display: ${getComputedStyle(track).display}`);
       });
-      button('Print', () => window.print());
+      button('Print', () => window.print?.());
     },
-    code: "button('Preview print layout', async () => { s.toggleAttribute('data-print-preview'); await s.updateComplete; const track = s.shadowRoot!.querySelector('.track')!; log(`track display: ${getComputedStyle(track).display}`); });\nbutton('Print', () => window.print());",
+    code: "button('Preview print layout', async () => { s.toggleAttribute('data-print-preview'); await s.updateComplete; const track = s.shadowRoot!.querySelector('.track')!; log(`track display: ${getComputedStyle(track).display}`); });\nbutton('Print', () => window.print?.());",
   },
 );

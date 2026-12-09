@@ -3,7 +3,7 @@ import { warCarouselExample } from '../../lib/carousel-example.js';
 export default warCarouselExample(
   'CARO-A10-F12',
   'Global WarUIConfig defaults provider (arrows, pagination, autoplay, locale, i18n)',
-  'WarUIConfig sets the language for every carousel without a locale of its own. It does not set arrows, pagination or autoplay.',
+  'WarUIConfig sets the language and texts for every carousel without its own. It does not set arrows, pagination or autoplay.',
   {
     setup: async ({ s, log, button }) => {
       const { WarUIConfig } = await import('@warlockcode/warui');
