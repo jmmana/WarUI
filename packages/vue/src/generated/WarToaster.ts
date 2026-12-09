@@ -3,14 +3,20 @@ import type {
   WarToasterActionDismiss,
   WarToasterActionDuration,
   WarToasterActionLayout,
+  WarToasterClassNames,
   WarToasterCloseButton,
+  WarToasterDensity,
   WarToasterDurationByType,
+  WarToasterMotion,
   WarToasterPauseScope,
+  WarToasterPoliteness,
   WarToasterPosition,
   WarToasterProgress,
   WarToasterQueueOverflow,
+  WarToasterSize,
   WarToasterStackOrder,
   WarToasterTimerStart,
+  WarToasterTransition,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -53,6 +59,22 @@ type NativeElement = HTMLElement & {
   durationScale?: number | undefined;
   timerStart?: WarToasterTimerStart | undefined;
   bypassPriority?: number | undefined;
+  maxQueued?: number | undefined;
+  transition?: WarToasterTransition;
+  exitTransition?: WarToasterTransition | undefined;
+  enterDuration?: number | undefined;
+  exitDuration?: number | undefined;
+  motion?: WarToasterMotion;
+  swipe?: boolean;
+  swipeDirections?: string | undefined;
+  swipeThreshold?: number;
+  swipeVelocity?: number;
+  size?: WarToasterSize;
+  density?: WarToasterDensity;
+  unstyled?: boolean;
+  severityLabel?: boolean;
+  politenessMap?: WarToasterPoliteness | undefined;
+  classNames?: WarToasterClassNames | undefined;
 };
 
 export const WarToaster = defineComponent({
@@ -101,12 +123,42 @@ export const WarToaster = defineComponent({
       type: null as unknown as PropType<WarToasterTimerStart | undefined>,
     },
     bypassPriority: { type: null as unknown as PropType<number | undefined> },
+    maxQueued: { type: null as unknown as PropType<number | undefined> },
+    transition: { type: null as unknown as PropType<WarToasterTransition> },
+    exitTransition: {
+      type: null as unknown as PropType<WarToasterTransition | undefined>,
+    },
+    enterDuration: { type: null as unknown as PropType<number | undefined> },
+    exitDuration: { type: null as unknown as PropType<number | undefined> },
+    motion: { type: null as unknown as PropType<WarToasterMotion> },
+    swipe: { type: Boolean, default: undefined },
+    swipeDirections: { type: null as unknown as PropType<string | undefined> },
+    swipeThreshold: Number,
+    swipeVelocity: Number,
+    size: { type: null as unknown as PropType<WarToasterSize> },
+    density: { type: null as unknown as PropType<WarToasterDensity> },
+    unstyled: { type: Boolean, default: undefined },
+    severityLabel: { type: Boolean, default: undefined },
+    politenessMap: {
+      type: null as unknown as PropType<WarToasterPoliteness | undefined>,
+    },
+    classNames: {
+      type: null as unknown as PropType<WarToasterClassNames | undefined>,
+    },
   },
   emits: {
     'toast-removed': (event: CustomEvent<{ id: string; reason: string }>) =>
       event instanceof CustomEvent,
     'toast-action': (
       event: CustomEvent<{ id: string; action: string; data: unknown }>,
+    ) => event instanceof CustomEvent,
+    'toast-swipe': (
+      event: CustomEvent<{
+        id: string;
+        phase: string;
+        direction: string;
+        distance: number;
+      }>,
     ) => event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -167,6 +219,30 @@ export const WarToaster = defineComponent({
         if (props.timerStart !== undefined) node.timerStart = props.timerStart;
         if (props.bypassPriority !== undefined)
           node.bypassPriority = props.bypassPriority;
+        if (props.maxQueued !== undefined) node.maxQueued = props.maxQueued;
+        if (props.transition !== undefined) node.transition = props.transition;
+        if (props.exitTransition !== undefined)
+          node.exitTransition = props.exitTransition;
+        if (props.enterDuration !== undefined)
+          node.enterDuration = props.enterDuration;
+        if (props.exitDuration !== undefined)
+          node.exitDuration = props.exitDuration;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.swipe !== undefined) node.swipe = props.swipe;
+        if (props.swipeDirections !== undefined)
+          node.swipeDirections = props.swipeDirections;
+        if (props.swipeThreshold !== undefined)
+          node.swipeThreshold = props.swipeThreshold;
+        if (props.swipeVelocity !== undefined)
+          node.swipeVelocity = props.swipeVelocity;
+        if (props.size !== undefined) node.size = props.size;
+        if (props.density !== undefined) node.density = props.density;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.severityLabel !== undefined)
+          node.severityLabel = props.severityLabel;
+        if (props.politenessMap !== undefined)
+          node.politenessMap = props.politenessMap;
+        if (props.classNames !== undefined) node.classNames = props.classNames;
       },
       { flush: 'post' },
     );
@@ -186,6 +262,16 @@ export const WarToaster = defineComponent({
             event: CustomEvent<{ id: string; action: string; data: unknown }>,
           ) => {
             emit('toast-action', event);
+          },
+          'on:war-toast-swipe': (
+            event: CustomEvent<{
+              id: string;
+              phase: string;
+              direction: string;
+              distance: number;
+            }>,
+          ) => {
+            emit('toast-swipe', event);
           },
         },
         [...(slots.default?.() ?? [])],

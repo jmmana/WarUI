@@ -13,7 +13,7 @@ const modules = import.meta.glob<{ default: Example }>(
 describe('AlertDialog examples', () => {
   it('renders every example with its dialog', async () => {
     const all = Object.values(modules);
-    expect(all).toHaveLength(105);
+    expect(all).toHaveLength(106);
     for (const { default: demo } of all) {
       const target = document.body.appendChild(document.createElement('div'));
       await demo.render(target, {});

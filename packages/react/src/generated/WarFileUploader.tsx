@@ -281,6 +281,7 @@ export interface WarFileUploaderProps extends Omit<
   | 'onFileRemove'
   | 'onFileRetry'
   | 'onFilesClear'
+  | 'onChange'
 > {
   accept?: string;
   multiple?: boolean;
@@ -424,6 +425,7 @@ export interface WarFileUploaderProps extends Omit<
   onFileRemove?: (event: CustomEvent<{ id: string }>) => void;
   onFileRetry?: (event: CustomEvent<{ id: string }>) => void;
   onFilesClear?: (event: CustomEvent<void>) => void;
+  onChange?: (event: CustomEvent<{ value: string[] }>) => void;
 }
 
 export const WarFileUploader = forwardRef<HTMLElement, WarFileUploaderProps>(
@@ -548,6 +550,7 @@ export const WarFileUploader = forwardRef<HTMLElement, WarFileUploaderProps>(
       onFileRemove,
       onFileRetry,
       onFilesClear,
+      onChange,
       ...attributes
     },
     ref,
@@ -694,12 +697,18 @@ export const WarFileUploader = forwardRef<HTMLElement, WarFileUploaderProps>(
         onFilesClear?.(event as CustomEvent<void>);
       };
       node.addEventListener('war-files-clear', handleonFilesClear);
+      const handleonChange = (event: Event) => {
+        onChange?.(event as CustomEvent<{ value: string[] }>);
+        if (value !== undefined) node.value = value;
+      };
+      node.addEventListener('war-change', handleonChange);
       return () => {
         node.removeEventListener('war-files-add', handleonFilesAdd);
         node.removeEventListener('war-files-reject', handleonFilesReject);
         node.removeEventListener('war-file-remove', handleonFileRemove);
         node.removeEventListener('war-file-retry', handleonFileRetry);
         node.removeEventListener('war-files-clear', handleonFilesClear);
+        node.removeEventListener('war-change', handleonChange);
       };
     });
 

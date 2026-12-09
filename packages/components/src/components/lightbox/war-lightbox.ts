@@ -116,6 +116,7 @@ const DEFAULT_TOOLBAR: readonly WarLightboxToolbarItem[] = [
  * A viewer for images, video, audio, documents and other media, on the native
  * `<dialog>` element.
  *
+ * @fires {CustomEvent<{open: boolean, reason: string}>} war-open-change - The viewer opened or closed.
  * @fires war-before-open - Cancelable.
  * @fires war-open - The viewer opened.
  * @fires war-before-close - Cancelable.
@@ -824,6 +825,7 @@ export class WarLightbox extends WarElement {
     this.opened = true;
     this.count('open');
     this.send('open', { index: this.index, cause });
+    this.send('open-change', { open: true, reason: cause });
     this.speak(
       this.text('lightboxShown', {
         name: this.name(),
@@ -841,6 +843,7 @@ export class WarLightbox extends WarElement {
     this.opened = false;
     this.count('close');
     this.send('close', { index: this.index, cause });
+    this.send('open-change', { open: false, reason: cause });
     return true;
   }
 
