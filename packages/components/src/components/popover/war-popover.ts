@@ -11,6 +11,7 @@ import {
   type VirtualElement,
 } from '@floating-ui/dom';
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import { cssomStyle } from '../../base/cssom-style.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { LocalizeController } from '../../controllers/localize-controller.js';
@@ -22,6 +23,7 @@ import {
   sanitizeHtml,
   type WarPopoverFormatters,
 } from './popover-format.js';
+import { WarUIConfig } from '../../base/war-ui-config.js';
 import { popoverStyles } from './popover-styles.js';
 
 export type WarPopoverPlacement = Placement;
@@ -265,6 +267,9 @@ export class WarPopover extends WarElement {
     pseudoLocale: { type: Boolean, attribute: 'pseudo-locale' },
     writingMode: { attribute: 'writing-mode' },
     testId: { attribute: 'test-id' },
+    boundary: {},
+    safeArea: { type: Boolean, attribute: 'safe-area' },
+    safeAreaPadding: { type: Number, attribute: 'safe-area-padding' },
     clock: { attribute: false },
     busyContent: { state: true },
     present: { state: true },
@@ -333,7 +338,7 @@ export class WarPopover extends WarElement {
   declare media: string;
   declare mediaAlt: string;
   declare size: WarPopoverSize;
-  declare density: 'compact' | 'comfortable' | 'spacious';
+  declare density: 'compact' | 'comfortable' | 'spacious' | undefined;
   declare closable: boolean;
   declare closeOnOutside: boolean;
   declare closeOnEscape: boolean;
@@ -384,6 +389,12 @@ export class WarPopover extends WarElement {
   declare pseudoLocale: boolean;
   declare writingMode: 'horizontal' | 'vertical';
   declare testId: string;
+  /** CSS selector, or element, that limits collision detection instead of the viewport. */
+  declare boundary: string | Element | null;
+  /** Keep the panel clear of notches and home indicators (`env(safe-area-inset-*)`). */
+  declare safeArea: boolean;
+  /** Extra pixels added to every safe-area inset. */
+  declare safeAreaPadding: number;
   /** Time source used by statistics and persistence. */
   declare clock: (() => number) | undefined;
 
@@ -399,6 +410,9 @@ export class WarPopover extends WarElement {
   private anchorElement: Element | null = null;
   private anchorCleanup: (() => void)[] = [];
   private openCleanup: (() => void)[] = [];
+  private unsubscribeConfig?: () => void;
+  private frame = 0;
+  private frames = 0;
   private openTimer?: ReturnType<typeof setTimeout>;
   private closeTimer?: ReturnType<typeof setTimeout>;
   private phaseTimer?: ReturnType<typeof setTimeout>;
@@ -474,7 +488,6 @@ export class WarPopover extends WarElement {
       media: '',
       mediaAlt: '',
       size: 'md',
-      density: 'comfortable',
       closable: false,
       closeOnOutside: true,
       closeOnEscape: true,
@@ -516,6 +529,9 @@ export class WarPopover extends WarElement {
       pseudoLocale: false,
       writingMode: 'horizontal',
       testId: '',
+      boundary: null,
+      safeArea: false,
+      safeAreaPadding: 0,
       present: false,
       phase: 'closed',
     } satisfies Partial<Record<string, unknown>>);
@@ -546,7 +562,7 @@ export class WarPopover extends WarElement {
     key: string,
     values?: Record<string, string | number>,
   ): string {
-    let text = this.messages?.[key];
+    let text = this.messages?.[key] ?? WarUIConfig.get().i18n?.[key];
     if (text === undefined) text = this.localize.message(key, values);
     for (const [name, value] of Object.entries(values ?? {}))
       text = text.split(`{${name}}`).join(String(value));
@@ -578,6 +594,7 @@ export class WarPopover extends WarElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.unsubscribeConfig = WarUIConfig.subscribe(() => this.requestUpdate());
     instances++;
     if (this.name) registry.set(this.name, this);
     void this.updateComplete.then(() => {
@@ -595,6 +612,8 @@ export class WarPopover extends WarElement {
   }
 
   override disconnectedCallback(): void {
+    this.unsubscribeConfig?.();
+    this.unsubscribeConfig = undefined;
     instances--;
     if (registry.get(this.name) === this) registry.delete(this.name);
     this.clearTimers();
@@ -926,6 +945,48 @@ export class WarPopover extends WarElement {
   }
 
   /** Recomputes the position of the open panel. */
+  /** The instance value, else the `WarUIConfig` default, else comfortable. */
+  protected effectiveDensity(): 'compact' | 'comfortable' | 'spacious' {
+    const value = this.density ?? WarUIConfig.get().density;
+    return value === 'compact' || value === 'spacious' ? value : 'comfortable';
+  }
+
+  /** The element that limits collision detection, or `undefined` for the viewport. */
+  boundaryElement(): Element | undefined {
+    if (!this.boundary) return undefined;
+    if (typeof this.boundary !== 'string') return this.boundary;
+    return (
+      (this.getRootNode() as Document | ShadowRoot).querySelector(
+        this.boundary,
+      ) ?? undefined
+    );
+  }
+
+  /** Safe-area insets in pixels. `--war-safe-area-*` custom properties simulate a notch. */
+  safeInsets(): { top: number; right: number; bottom: number; left: number } {
+    const doc = this.ownerDocument;
+    const probe = doc.createElement('div');
+    const sides = ['top', 'right', 'bottom', 'left'] as const;
+    probe.style.setProperty('position', 'fixed');
+    probe.style.setProperty('visibility', 'hidden');
+    probe.style.setProperty('pointer-events', 'none');
+    for (const side of sides)
+      probe.style.setProperty(
+        `padding-${side}`,
+        `max(env(safe-area-inset-${side}, 0px), var(--war-safe-area-${side}, 0px))`,
+      );
+    this.renderRoot.append(probe);
+    const style = getComputedStyle(probe);
+    const out = { top: 0, right: 0, bottom: 0, left: 0 };
+    for (const side of sides)
+      out[side] =
+        (Number.parseFloat(style.getPropertyValue(`padding-${side}`)) || 0) +
+        this.safeAreaPadding +
+        this.collisionPadding;
+    probe.remove();
+    return out;
+  }
+
   async reposition(): Promise<void> {
     const panel = this.panel;
     const reference = this.reference();
@@ -951,33 +1012,51 @@ export class WarPopover extends WarElement {
     }
     const tip = this.renderRoot.querySelector<HTMLElement>('[part="arrow"]');
     const padding = this.collisionPadding;
+    const edge = this.safeArea ? this.safeInsets() : undefined;
+    const collide = {
+      padding: edge ?? padding,
+      ...(this.boundaryElement() ? { boundary: this.boundaryElement() } : {}),
+    };
     const started = performance.now();
-    const result = await computePosition(reference, panel, {
-      strategy: 'fixed',
-      placement: this.placement,
-      middleware: [
-        offset({
-          mainAxis: this.offset + (tip ? this.arrowSize / 2 : 0),
-          alignmentAxis: this.alignOffset || null,
-          crossAxis: this.alignOffset,
-        }),
-        ...(this.flip ? [flip({ padding })] : []),
-        ...(this.shift ? [shift({ padding })] : []),
-        size({
-          padding,
-          apply: ({ availableHeight }) => {
-            const limit = this.maxHeight || Math.max(80, availableHeight);
-            panel.style.maxBlockSize = `${limit}px`;
-          },
-        }),
-        ...(tip ? [arrow({ element: tip, padding: 6 })] : []),
-        ...(this.hideWhenDetached ? [hide()] : []),
-      ],
-    });
+    let result: Awaited<ReturnType<typeof computePosition>>;
+    try {
+      result = await computePosition(reference, panel, {
+        strategy: 'fixed',
+        placement: this.placement,
+        middleware: [
+          offset({
+            mainAxis: this.offset + (tip ? this.arrowSize / 2 : 0),
+            alignmentAxis: this.alignOffset || null,
+            crossAxis: this.alignOffset,
+          }),
+          ...(this.flip ? [flip(collide)] : []),
+          ...(this.shift ? [shift(collide)] : []),
+          size({
+            ...collide,
+            apply: ({ availableHeight }) => {
+              const limit = this.maxHeight || Math.max(80, availableHeight);
+              panel.style.maxBlockSize = `${limit}px`;
+            },
+          }),
+          ...(tip ? [arrow({ element: tip, padding: 6 })] : []),
+          ...(this.hideWhenDetached ? [hide()] : []),
+        ],
+      });
+    } catch {
+      // Minimal or mocked layout: fall back to the anchor point, never throw.
+      const point = this.anchorPoint ?? { x: 0, y: 0 };
+      result = {
+        x: point.x,
+        y: point.y,
+        placement: this.placement,
+        strategy: 'fixed',
+        middlewareData: {},
+      };
+    }
     this.positionMs = performance.now() - started;
     if (!this.present) return;
-    panel.style.left = `${result.x}px`;
-    panel.style.top = `${result.y}px`;
+    panel.style.left = `${Math.max(0, Number.isFinite(result.x) ? result.x : 0)}px`;
+    panel.style.top = `${Math.max(0, Number.isFinite(result.y) ? result.y : 0)}px`;
     panel.style.visibility = result.middlewareData.hide?.referenceHidden
       ? 'hidden'
       : '';
@@ -1080,12 +1159,12 @@ export class WarPopover extends WarElement {
     if (reference) {
       if (this.followScroll && !this.inline)
         store.push(
-          autoUpdate(reference, panel, () => void this.reposition(), {
+          autoUpdate(reference, panel, () => this.queueReposition(), {
             animationFrame: false,
           }),
         );
       else void this.reposition();
-      this.listen(store, view, 'resize', () => void this.reposition());
+      this.listen(store, view, 'resize', () => this.queueReposition());
     }
     if (this.lockScroll || this.modal) store.push(lockScroll(doc));
     if (this.phase === 'opening')
@@ -1117,7 +1196,26 @@ export class WarPopover extends WarElement {
       );
   }
 
+  /** Coalesces resize and scroll updates into one position calculation per frame. */
+  private queueReposition(): void {
+    if (this.frame) return;
+    const view = this.ownerDocument.defaultView;
+    if (!view?.requestAnimationFrame) {
+      void this.reposition();
+      return;
+    }
+    this.frame = view.requestAnimationFrame(() => {
+      this.frame = 0;
+      this.frames++;
+      void this.reposition();
+    });
+  }
+
   private teardownOpen(): void {
+    if (this.frame) {
+      this.ownerDocument.defaultView?.cancelAnimationFrame(this.frame);
+      this.frame = 0;
+    }
     for (const dispose of this.openCleanup.splice(0)) dispose();
     clearTimeout(this.autoTimer);
   }
@@ -1311,12 +1409,14 @@ export class WarPopover extends WarElement {
   diagnostics(): {
     renders: number;
     positionMs: number;
+    frames: number;
     instances: number;
     listeners: number;
   } {
     return {
       renders: this.renders,
       positionMs: this.positionMs,
+      frames: this.frames,
       instances,
       listeners: this.anchorCleanup.length + this.openCleanup.length,
     };
@@ -1793,7 +1893,7 @@ export class WarPopover extends WarElement {
         data-transition=${this.transition}
         data-variant=${this.variant}
         data-size=${this.size}
-        data-density=${this.density}
+        data-density=${this.effectiveDensity()}
         data-elevation=${this.elevation}
         data-severity=${this.severity === 'none' ? nothing : this.severity}
         data-tone=${this.tone}
@@ -1801,13 +1901,17 @@ export class WarPopover extends WarElement {
         data-arrow-style=${this.arrowStyle}
         data-writing=${this.writingMode}
         ?data-fade=${this.fadeEdges}
-        style=${[
-          `--_duration:${this.effectiveDuration()}ms`,
-          `--_arrow:${this.arrowSize}px`,
-          this.zIndex ? `--war-popover-z-index:${this.zIndex}` : '',
-          this.maxWidth ? `--war-popover-max-width:${this.maxWidth}px` : '',
-          this.maxHeight ? `--war-popover-max-height:${this.maxHeight}px` : '',
-        ].join(';')}
+        style=${cssomStyle({
+          '--_duration': `${this.effectiveDuration()}ms`,
+          '--_arrow': `${this.arrowSize}px`,
+          ...(this.zIndex ? { '--war-popover-z-index': `${this.zIndex}` } : {}),
+          ...(this.maxWidth
+            ? { '--war-popover-max-width': `${this.maxWidth}px` }
+            : {}),
+          ...(this.maxHeight
+            ? { '--war-popover-max-height': `${this.maxHeight}px` }
+            : {}),
+        })}
         @pointerenter=${() => {
           if (this.hoverBridge) clearTimeout(this.closeTimer);
           clearTimeout(this.autoTimer);
