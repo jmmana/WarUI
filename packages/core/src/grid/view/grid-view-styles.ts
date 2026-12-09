@@ -34,9 +34,24 @@ export const gridViewCss = /* css */ `
 }
 [data-war-density='compact'] .wg-frame { --wg-row-h: var(--war-grid-row-height, 28px); }
 [data-war-density='comfortable'] .wg-frame { --wg-row-h: var(--war-grid-row-height, 42px); }
+[data-war-grid-host][data-war-density='compact'] .wg-frame { --wg-row-h: var(--war-grid-row-height, 28px); }
+[data-war-grid-host][data-war-density='standard'] .wg-frame { --wg-row-h: var(--war-grid-row-height, 34px); }
+[data-war-grid-host][data-war-density='comfortable'] .wg-frame { --wg-row-h: var(--war-grid-row-height, 42px); }
+/* System color fallbacks follow the theme even without a token stylesheet. */
+[data-war-theme='light'] .wg-frame { color-scheme: light; }
+[data-war-theme='dark'] .wg-frame { color-scheme: dark; }
+[data-war-theme='auto'] .wg-frame { color-scheme: light dark; }
+[data-war-theme='high-contrast'] .wg-frame {
+  --wg-line: var(--war-grid-line, var(--wg-fg));
+  --wg-strong-line: var(--war-grid-border, var(--wg-fg));
+  --wg-zebra: var(--war-grid-row-alt-bg, var(--wg-bg));
+  --wg-muted: var(--wg-fg);
+  --war-grid-focus-width: 3px;
+}
 .wg-frame [hidden] { display: none !important; }
 .wg-grid { position: relative; overflow: auto; block-size: var(--wg-height, 360px); background: var(--wg-bg); overscroll-behavior: contain; scrollbar-color: var(--wg-strong-line) transparent; }
 .wg-head { position: sticky; inset-block-start: 0; z-index: 2; display: flex; min-inline-size: 100%; inline-size: max-content; background: var(--wg-head-bg); color: var(--wg-head-fg); border-block-end: 1px solid var(--wg-strong-line); }
+[data-war-grid-host][empty-rows] .wg-grid { background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--wg-row-h) - 1px), var(--wg-line) calc(var(--wg-row-h) - 1px) var(--wg-row-h)); background-position: 0 calc(var(--wg-row-h) + 7px); background-attachment: local; }
 .wg-body { position: relative; min-inline-size: 100%; }
 .wg-pinned-rows { position: sticky; z-index: 1; min-inline-size: 100%; background: var(--wg-bg); }
 .wg-pinned-top { border-block-end: 2px solid var(--wg-strong-line); }
@@ -103,11 +118,22 @@ export const gridViewCss = /* css */ `
 .wg-editor.wg-editor-popup { position: absolute; inset-block-start: 3px; z-index: 5; inline-size: 280px; block-size: 110px; padding: 6px; white-space: pre-wrap; overflow: auto; box-shadow: 0 0 0 2px var(--wg-accent), 0 8px 24px color-mix(in srgb, var(--wg-fg) 30%, transparent); }
 .wg-editor.wg-editor-check { all: revert; inline-size: 18px; block-size: 18px; margin: auto; accent-color: var(--wg-accent); }
 select.wg-editor { cursor: pointer; }
-.wg-head .wg-hcell.wg-grouped { block-size: calc(var(--wg-row-h) + 32px); padding-block-start: 26px; overflow: visible; }
+.wg-head .wg-hcell.wg-grouped { block-size: calc(var(--wg-row-h) + 8px + var(--wg-levels, 1) * 24px); padding-block-start: calc(var(--wg-levels, 1) * 24px + 2px); overflow: visible; }
+.wg-caption { padding: 8px var(--war-grid-cell-padding-inline, 12px); font-weight: 650; border-block-end: 1px solid var(--wg-line); }
 .wg-hgroup { position: absolute; inset-block-start: 0; inset-inline-end: 0; z-index: 1; box-sizing: border-box; block-size: 24px; line-height: 24px; padding-inline: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center; font-weight: 600; background: var(--wg-head-bg); border-block-end: 1px solid var(--wg-line); border-inline-end: 1px solid var(--wg-strong-line); }
+.wg-frame .wg-hgroup-toggle { margin-inline-start: 6px; padding: 0; inline-size: 18px; block-size: 18px; min-block-size: 0; display: inline-grid; place-items: center; line-height: 1; vertical-align: middle; font: inherit; color: inherit; background: var(--wg-bg); border: 1px solid var(--wg-strong-line); border-radius: 4px; cursor: pointer; }
 .wg-cell[aria-invalid='true'] .wg-editor { box-shadow: inset 0 0 0 2px var(--wg-danger); }
 .wg-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: color-mix(in srgb, var(--wg-bg) 82%, transparent); color: var(--wg-fg); font-weight: 600; z-index: 3; }
 .wg-server-overlay { align-content: center; gap: 8px; }
+.wg-pending .wg-cell::after { content: ''; display: block; inline-size: 60%; block-size: 8px; margin-block: auto; border-radius: 4px; background: var(--wg-line); }
+.wg-block-status { position: absolute; inset-block-end: 40px; inset-inline: 0; margin-inline: auto; inline-size: max-content; display: flex; gap: 8px; align-items: center; padding: 4px 12px; border: 1px solid var(--wg-line); border-radius: 999px; background: var(--wg-bg); color: var(--wg-fg); font-size: 12.5px; z-index: 4; }
+.wg-block-status[hidden] { display: none; }
+.wg-cell.wg-range { background-image: linear-gradient(color-mix(in srgb, var(--wg-accent) 18%, transparent), color-mix(in srgb, var(--wg-accent) 18%, transparent)); }
+.wg-cell.wg-fill-corner:not(.pinned) { position: relative; }
+.wg-fill-handle { position: absolute; inset-block-end: 0; inset-inline-end: 0; inline-size: var(--war-grid-fill-handle-size, 8px); block-size: var(--war-grid-fill-handle-size, 8px); background: var(--wg-accent); cursor: crosshair; touch-action: none; z-index: 1; }
+.wg-cell.wg-fill-preview { box-shadow: inset 0 0 0 1px var(--wg-accent); }
+.wg-range-summary { padding: 4px 12px; border-block-start: 1px solid var(--wg-line); background: var(--wg-head-bg); font-size: 12.5px; text-align: end; font-variant-numeric: tabular-nums; }
+.wg-range-summary[hidden] { display: none; }
 .wg-server-overlay[hidden] { display: none; }
 .wg-server-overlay[role='status'] { pointer-events: none; background: color-mix(in srgb, var(--wg-bg) 55%, transparent); }
 .wg-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; padding: 6px 12px; border-block-start: 1px solid var(--wg-line); background: var(--wg-head-bg); color: var(--wg-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -193,7 +219,9 @@ select.wg-editor { cursor: pointer; }
 .wg-pager button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 .wg-pager button:focus-visible, .wg-extras :focus-visible { outline: var(--war-grid-focus-width, 2px) solid var(--wg-focus); outline-offset: 1px; }
 .wg-pager [role='status'] { margin-inline-start: auto; color: var(--wg-muted); }
-@media (prefers-reduced-motion: no-preference) { .wg-row { transition: background-color 80ms linear; } }
+@media (prefers-reduced-motion: no-preference) { .wg-row { transition: background-color var(--war-motion-duration-fast, 80ms) var(--war-motion-easing-standard, linear); } }
+[data-war-motion='full'] .wg-row { transition: background-color var(--war-motion-duration-fast, 80ms) var(--war-motion-easing-standard, linear); }
+[data-war-motion='reduced'] .wg-row { transition: none; }
 @media (forced-colors: active) {
   .wg-row[aria-selected='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .wg-cell:focus-visible, .wg-hcell:focus-visible { outline-color: CanvasText; }

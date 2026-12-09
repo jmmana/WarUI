@@ -45,6 +45,10 @@ const EVENTS = [
   'war-content-destroyed',
   'war-resize',
   'war-snap-change',
+  'war-mode-change',
+  'war-swipe-start',
+  'war-swipe-end',
+  'war-swipe-cancel',
 ];
 
 export function drawerDemo(demo: DrawerDemo): Example {

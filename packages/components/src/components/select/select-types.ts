@@ -4,7 +4,8 @@ export interface WarSelectChangeDetail {
   previousValue: unknown;
   option: unknown;
   previousOption: unknown;
-  reason: 'select' | 'reset' | 'clear' | 'deselect' | 'api' | 'reorder';
+  reason:
+    'select' | 'reset' | 'clear' | 'deselect' | 'api' | 'reorder' | 'orphaned';
   source: 'pointer' | 'keyboard' | 'programmatic';
   /** The bulk action that made the change, or `option`. */
   action?: 'option' | 'selectAll' | 'clearAll' | 'apply';

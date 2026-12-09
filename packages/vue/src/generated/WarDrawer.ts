@@ -2,8 +2,13 @@
 import type {
   WarDrawerBackdrop,
   WarDrawerBackdropDetail,
+  WarDrawerContentBehavior,
+  WarDrawerDragRegion,
   WarDrawerLifecycleDetail,
   WarDrawerMode,
+  WarDrawerModeBasis,
+  WarDrawerModeDetail,
+  WarDrawerModeMap,
   WarDrawerOpenChangeDetail,
   WarDrawerPlacement,
   WarDrawerResizeDetail,
@@ -11,6 +16,7 @@ import type {
   WarDrawerSizeMap,
   WarDrawerSnapDetail,
   WarDrawerStateDetail,
+  WarDrawerSwipeDetail,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -55,6 +61,30 @@ type NativeElement = HTMLElement & {
   snapPoints?: string;
   snapIndex?: number;
   scrollLock?: boolean;
+  contentBehavior?: WarDrawerContentBehavior;
+  contentTarget?: HTMLElement | undefined;
+  expandOnHover?: boolean;
+  modeMap?: WarDrawerModeMap | undefined;
+  collapseThreshold?: number;
+  restoreScroll?: boolean;
+  stagger?: boolean;
+  swipeToClose?: boolean;
+  edgeSwipe?: boolean;
+  edgeSize?: number;
+  swipeThreshold?: number;
+  velocityThreshold?: number;
+  dragRegion?: WarDrawerDragRegion;
+  initialFocus?: string;
+  hotkey?: string;
+  announce?: boolean;
+  modeBasis?: WarDrawerModeBasis;
+  closeOnModeChange?: boolean;
+  closeOnNavigate?: boolean;
+  publishOffsets?: boolean;
+  unstyled?: boolean;
+  hash?: string;
+  testId?: string;
+  bodyScroll?: number;
 };
 
 export const WarDrawer = defineComponent({
@@ -97,6 +127,36 @@ export const WarDrawer = defineComponent({
     snapPoints: String,
     snapIndex: Number,
     scrollLock: { type: Boolean, default: undefined },
+    contentBehavior: {
+      type: null as unknown as PropType<WarDrawerContentBehavior>,
+    },
+    contentTarget: {
+      type: null as unknown as PropType<HTMLElement | undefined>,
+    },
+    expandOnHover: { type: Boolean, default: undefined },
+    modeMap: {
+      type: null as unknown as PropType<WarDrawerModeMap | undefined>,
+    },
+    collapseThreshold: Number,
+    restoreScroll: { type: Boolean, default: undefined },
+    stagger: { type: Boolean, default: undefined },
+    swipeToClose: { type: Boolean, default: undefined },
+    edgeSwipe: { type: Boolean, default: undefined },
+    edgeSize: Number,
+    swipeThreshold: Number,
+    velocityThreshold: Number,
+    dragRegion: { type: null as unknown as PropType<WarDrawerDragRegion> },
+    initialFocus: String,
+    hotkey: String,
+    announce: { type: Boolean, default: undefined },
+    modeBasis: { type: null as unknown as PropType<WarDrawerModeBasis> },
+    closeOnModeChange: { type: Boolean, default: undefined },
+    closeOnNavigate: { type: Boolean, default: undefined },
+    publishOffsets: { type: Boolean, default: undefined },
+    unstyled: { type: Boolean, default: undefined },
+    hash: String,
+    testId: String,
+    bodyScroll: Number,
   },
   emits: {
     'content-ready': (event: CustomEvent<WarDrawerLifecycleDetail>) =>
@@ -122,6 +182,16 @@ export const WarDrawer = defineComponent({
     resize: (event: CustomEvent<WarDrawerResizeDetail>) =>
       event instanceof CustomEvent,
     'snap-change': (event: CustomEvent<WarDrawerSnapDetail>) =>
+      event instanceof CustomEvent,
+    'mode-change': (event: CustomEvent<WarDrawerModeDetail>) =>
+      event instanceof CustomEvent,
+    'swipe-start': (event: CustomEvent<WarDrawerSwipeDetail>) =>
+      event instanceof CustomEvent,
+    'swipe-move': (event: CustomEvent<WarDrawerSwipeDetail>) =>
+      event instanceof CustomEvent,
+    'swipe-end': (event: CustomEvent<WarDrawerSwipeDetail>) =>
+      event instanceof CustomEvent,
+    'swipe-cancel': (event: CustomEvent<WarDrawerSwipeDetail>) =>
       event instanceof CustomEvent,
     'update:open': (value: boolean) => value !== undefined,
   },
@@ -176,6 +246,42 @@ export const WarDrawer = defineComponent({
         if (props.snapPoints !== undefined) node.snapPoints = props.snapPoints;
         if (props.snapIndex !== undefined) node.snapIndex = props.snapIndex;
         if (props.scrollLock !== undefined) node.scrollLock = props.scrollLock;
+        if (props.contentBehavior !== undefined)
+          node.contentBehavior = props.contentBehavior;
+        if (props.contentTarget !== undefined)
+          node.contentTarget = props.contentTarget;
+        if (props.expandOnHover !== undefined)
+          node.expandOnHover = props.expandOnHover;
+        if (props.modeMap !== undefined) node.modeMap = props.modeMap;
+        if (props.collapseThreshold !== undefined)
+          node.collapseThreshold = props.collapseThreshold;
+        if (props.restoreScroll !== undefined)
+          node.restoreScroll = props.restoreScroll;
+        if (props.stagger !== undefined) node.stagger = props.stagger;
+        if (props.swipeToClose !== undefined)
+          node.swipeToClose = props.swipeToClose;
+        if (props.edgeSwipe !== undefined) node.edgeSwipe = props.edgeSwipe;
+        if (props.edgeSize !== undefined) node.edgeSize = props.edgeSize;
+        if (props.swipeThreshold !== undefined)
+          node.swipeThreshold = props.swipeThreshold;
+        if (props.velocityThreshold !== undefined)
+          node.velocityThreshold = props.velocityThreshold;
+        if (props.dragRegion !== undefined) node.dragRegion = props.dragRegion;
+        if (props.initialFocus !== undefined)
+          node.initialFocus = props.initialFocus;
+        if (props.hotkey !== undefined) node.hotkey = props.hotkey;
+        if (props.announce !== undefined) node.announce = props.announce;
+        if (props.modeBasis !== undefined) node.modeBasis = props.modeBasis;
+        if (props.closeOnModeChange !== undefined)
+          node.closeOnModeChange = props.closeOnModeChange;
+        if (props.closeOnNavigate !== undefined)
+          node.closeOnNavigate = props.closeOnNavigate;
+        if (props.publishOffsets !== undefined)
+          node.publishOffsets = props.publishOffsets;
+        if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.hash !== undefined) node.hash = props.hash;
+        if (props.testId !== undefined) node.testId = props.testId;
+        if (props.bodyScroll !== undefined) node.bodyScroll = props.bodyScroll;
       },
       { flush: 'post' },
     );
@@ -244,6 +350,21 @@ export const WarDrawer = defineComponent({
           },
           'on:war-snap-change': (event: CustomEvent<WarDrawerSnapDetail>) => {
             emit('snap-change', event);
+          },
+          'on:war-mode-change': (event: CustomEvent<WarDrawerModeDetail>) => {
+            emit('mode-change', event);
+          },
+          'on:war-swipe-start': (event: CustomEvent<WarDrawerSwipeDetail>) => {
+            emit('swipe-start', event);
+          },
+          'on:war-swipe-move': (event: CustomEvent<WarDrawerSwipeDetail>) => {
+            emit('swipe-move', event);
+          },
+          'on:war-swipe-end': (event: CustomEvent<WarDrawerSwipeDetail>) => {
+            emit('swipe-end', event);
+          },
+          'on:war-swipe-cancel': (event: CustomEvent<WarDrawerSwipeDetail>) => {
+            emit('swipe-cancel', event);
           },
         },
         [

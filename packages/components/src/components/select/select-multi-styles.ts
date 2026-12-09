@@ -30,6 +30,24 @@ export const selectMultiStyles = css`
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .more-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+  [part='overflow-popover'] {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: var(--war-space-xs);
+    padding: var(--war-space-xs);
+    border: var(--war-border-width) solid var(--war-color-border);
+    border-radius: var(--war-radius-md);
+    background: var(--war-color-surface);
+    box-shadow: var(--war-elevation-md);
+  }
   [part='tag-remove'],
   [part='more'] {
     border: 0;
