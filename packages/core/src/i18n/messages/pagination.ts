@@ -27,6 +27,13 @@ export const en = {
   paginationJumpRange: 'Enter a page from {min} to {max}',
   paginationLoadError: 'Could not load this page',
   paginationRetry: 'Retry',
+  paginationLoadMore: 'Load more',
+  paginationOmitted: 'Pages {from} to {to}',
+  paginationDot: 'Page {page} of {count}',
+  paginationFirstShort: 'First',
+  paginationPreviousShort: 'Previous',
+  paginationNextShort: 'Next',
+  paginationLastShort: 'Last',
 };
 
 export const es: typeof en = {
@@ -58,4 +65,11 @@ export const es: typeof en = {
   paginationJumpRange: 'Escribe una página de {min} a {max}',
   paginationLoadError: 'No se pudo cargar esta página',
   paginationRetry: 'Reintentar',
+  paginationLoadMore: 'Cargar más',
+  paginationOmitted: 'Páginas {from} a {to}',
+  paginationDot: 'Página {page} de {count}',
+  paginationFirstShort: 'Primera',
+  paginationPreviousShort: 'Anterior',
+  paginationNextShort: 'Siguiente',
+  paginationLastShort: 'Última',
 };

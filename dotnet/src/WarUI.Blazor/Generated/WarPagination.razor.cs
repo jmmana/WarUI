@@ -107,6 +107,26 @@ public partial class WarPagination : IAsyncDisposable
     [Parameter] public string? PageSizeParam { get; set; }
     [Parameter] public string? UrlHistory { get; set; }
     [Parameter] public string? PersistKey { get; set; }
+    [Parameter] public JsonElement? Variant { get; set; }
+    [Parameter] public string? Size { get; set; }
+    [Parameter] public string? Shape { get; set; }
+    [Parameter] public string? Appearance { get; set; }
+    [Parameter] public string? Align { get; set; }
+    [Parameter] public string? Orientation { get; set; }
+    [Parameter] public string? SizeSelectorStyle { get; set; }
+    [Parameter] public string? EdgeContent { get; set; }
+    [Parameter] public string? ControlsPosition { get; set; }
+    [Parameter] public bool? HideDisabledEdges { get; set; }
+    [Parameter] public string? EllipsisAction { get; set; }
+    [Parameter] public double? JumpStep { get; set; }
+    [Parameter] public JsonElement? FormatPage { get; set; }
+    [Parameter] public JsonElement? GetItemLabel { get; set; }
+    [Parameter] public JsonElement? GetPageHref { get; set; }
+    [Parameter] public JsonElement? RenderItemContent { get; set; }
+    [Parameter] public JsonElement? Breakpoints { get; set; }
+    [Parameter] public string? BreakpointTarget { get; set; }
+    [Parameter] public string? FocusStrategy { get; set; }
+    [Parameter] public bool? KeyboardShortcuts { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageChange { get; set; }
     [Parameter] public EventCallback<WarPaginationPageSizeChangeDetail> OnPageSizeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
@@ -129,6 +149,12 @@ public partial class WarPagination : IAsyncDisposable
     [Parameter] public EventCallback<WarPaginationPageCorrectedDetail> OnPageCorrected { get; set; }
     [Parameter] public EventCallback<WarPaginationConfigWarningDetail> OnConfigWarning { get; set; }
     [Parameter] public RenderFragment? InfoContent { get; set; }
+    [Parameter] public RenderFragment? FirstIconContent { get; set; }
+    [Parameter] public RenderFragment? PreviousIconContent { get; set; }
+    [Parameter] public RenderFragment? NextIconContent { get; set; }
+    [Parameter] public RenderFragment? LastIconContent { get; set; }
+    [Parameter] public RenderFragment? StartEllipsisContent { get; set; }
+    [Parameter] public RenderFragment? EndEllipsisContent { get; set; }
     [Parameter] public RenderFragment? SizeSelectorContent { get; set; }
     [Parameter] public RenderFragment? JumperContent { get; set; }
 
@@ -192,6 +218,20 @@ public partial class WarPagination : IAsyncDisposable
         ["page-size-param"] = PageSizeParam,
         ["url-history"] = UrlHistory,
         ["persist-key"] = PersistKey,
+        ["size"] = Size,
+        ["shape"] = Shape,
+        ["appearance"] = Appearance,
+        ["align"] = Align,
+        ["orientation"] = Orientation,
+        ["size-selector-style"] = SizeSelectorStyle,
+        ["edge-content"] = EdgeContent,
+        ["controls-position"] = ControlsPosition,
+        ["hide-disabled-edges"] = HideDisabledEdges,
+        ["ellipsis-action"] = EllipsisAction,
+        ["jump-step"] = JumpStep,
+        ["breakpoint-target"] = BreakpointTarget,
+        ["focus-strategy"] = FocusStrategy,
+        ["keyboard-shortcuts"] = KeyboardShortcuts,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -304,6 +344,26 @@ public partial class WarPagination : IAsyncDisposable
             ["pageSizeParam"] = PageSizeParam,
             ["urlHistory"] = UrlHistory,
             ["persistKey"] = PersistKey,
+            ["variant"] = Variant,
+            ["size"] = Size,
+            ["shape"] = Shape,
+            ["appearance"] = Appearance,
+            ["align"] = Align,
+            ["orientation"] = Orientation,
+            ["sizeSelectorStyle"] = SizeSelectorStyle,
+            ["edgeContent"] = EdgeContent,
+            ["controlsPosition"] = ControlsPosition,
+            ["hideDisabledEdges"] = HideDisabledEdges,
+            ["ellipsisAction"] = EllipsisAction,
+            ["jumpStep"] = JumpStep,
+            ["formatPage"] = FormatPage,
+            ["getItemLabel"] = GetItemLabel,
+            ["getPageHref"] = GetPageHref,
+            ["renderItemContent"] = RenderItemContent,
+            ["breakpoints"] = Breakpoints,
+            ["breakpointTarget"] = BreakpointTarget,
+            ["focusStrategy"] = FocusStrategy,
+            ["keyboardShortcuts"] = KeyboardShortcuts,
         });
     }
 

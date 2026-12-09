@@ -7,6 +7,8 @@ export {
   type WarPaginationState,
   type WarPaginationRangeInfo,
   type WarPaginationBeforeChange,
+  type WarPaginationVariant,
+  type WarPaginationBreakpoint,
 } from './war-pagination.js';
 export { paginationRange, type WarPaginationItem } from './pagination-items.js';
 export {

@@ -7,6 +7,30 @@
     {
         <span slot="info">@InfoContent</span>
     }
+    @if (FirstIconContent is not null)
+    {
+        <span slot="first-icon">@FirstIconContent</span>
+    }
+    @if (PreviousIconContent is not null)
+    {
+        <span slot="previous-icon">@PreviousIconContent</span>
+    }
+    @if (NextIconContent is not null)
+    {
+        <span slot="next-icon">@NextIconContent</span>
+    }
+    @if (LastIconContent is not null)
+    {
+        <span slot="last-icon">@LastIconContent</span>
+    }
+    @if (StartEllipsisContent is not null)
+    {
+        <span slot="start-ellipsis">@StartEllipsisContent</span>
+    }
+    @if (EndEllipsisContent is not null)
+    {
+        <span slot="end-ellipsis">@EndEllipsisContent</span>
+    }
     @if (SizeSelectorContent is not null)
     {
         <span slot="size-selector">@SizeSelectorContent</span>
