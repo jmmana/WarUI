@@ -1,43 +1,28 @@
-import { createSortAnnouncer } from '@warlockcode/warui-core';
-import { createPeopleGrid, mountGridDemo } from './_demo/index.js';
 import type { Example } from '../../lib/examples.js';
-
-const source = `header.setAttribute('aria-sort', api.getAriaSort('name'));
-createSortAnnouncer(api, element);`;
-const react = `header.setAttribute('aria-sort', api.getAriaSort('name'));
-createSortAnnouncer(api, element);`;
+import { moduleSources } from '../../lib/grid-snippet.js';
+import { mount } from './_element/a23-f08.js';
+import code from './_element/a23-f08.ts?raw';
 
 export default {
   featureId: 'GRID-A23-F08',
   title: 'Sortable headers with aria-sort and sort announcements',
   description:
-    'Sorted headers carry aria-sort and changes are announced politely.',
+    'Headers carry aria-sort and the grid speaks sort and filter changes.',
   expectedBehavior:
-    'Sorting Name sets aria-sort="ascending" and announces Sorted by Name, ascending.',
+    'Sorting by name announces Sorted by Name, ascending. Filtering announces the rows shown.',
   controls: [],
   api: [
     {
-      kind: 'Method',
-      name: 'getAriaSort',
-      description: 'Value for the header aria-sort.',
+      kind: 'Property',
+      name: 'announce',
+      description: 'Polite live region for sort order and row count.',
     },
     {
-      kind: 'Function',
-      name: 'createSortAnnouncer',
-      description: 'Adds the live region.',
+      kind: 'Property',
+      name: 'localeText',
+      description: 'Overrides the announced texts.',
     },
   ],
-  sources: {
-    html: source,
-    react,
-    angular: source,
-    vue: source,
-    blazor: '// JavaScript interop module\n' + source,
-  },
-  render(target) {
-    const grid = createPeopleGrid(500);
-    const demo = mountGridDemo(target, { grid });
-    createSortAnnouncer(grid, demo.box('Announcements'));
-    demo.button('Sort by name', () => grid.toggleSort('name'));
-  },
+  sources: moduleSources(code),
+  render: mount,
 } satisfies Example;
