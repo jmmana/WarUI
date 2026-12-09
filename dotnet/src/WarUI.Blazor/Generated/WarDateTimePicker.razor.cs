@@ -129,6 +129,22 @@ public partial class WarDateTimePicker : IAsyncDisposable
     [Parameter] public JsonElement? QuarterLabelFormatter { get; set; }
     [Parameter] public JsonElement? DecadeLabelFormatter { get; set; }
     [Parameter] public double? SecondStep { get; set; }
+    [Parameter] public double? HourStep { get; set; }
+    [Parameter] public JsonElement? ShowMilliseconds { get; set; }
+    [Parameter] public double? MillisecondStep { get; set; }
+    [Parameter] public JsonElement? StepRounding { get; set; }
+    [Parameter] public JsonElement? ShowNowButton { get; set; }
+    [Parameter] public string? NowLabel { get; set; }
+    [Parameter] public string? NowRounding { get; set; }
+    [Parameter] public string? TimeView { get; set; }
+    [Parameter] public double? ListInterval { get; set; }
+    [Parameter] public string? ListStart { get; set; }
+    [Parameter] public string? ListEnd { get; set; }
+    [Parameter] public string? DurationFrom { get; set; }
+    [Parameter] public string? TimePanelPosition { get; set; }
+    [Parameter] public JsonElement? ShowChips { get; set; }
+    [Parameter] public JsonElement? ChipLimit { get; set; }
+    [Parameter] public JsonElement? ChipText { get; set; }
     [Parameter] public bool? AutoAdvanceToTime { get; set; }
     [Parameter] public bool? ShowInput { get; set; }
     [Parameter] public string? MobilePresentation { get; set; }
@@ -400,6 +416,16 @@ public partial class WarDateTimePicker : IAsyncDisposable
         ["fiscal-year-start-month"] = FiscalYearStartMonth,
         ["years-per-page"] = YearsPerPage,
         ["second-step"] = SecondStep,
+        ["hour-step"] = HourStep,
+        ["millisecond-step"] = MillisecondStep,
+        ["now-label"] = NowLabel,
+        ["now-rounding"] = NowRounding,
+        ["time-view"] = TimeView,
+        ["list-interval"] = ListInterval,
+        ["list-start"] = ListStart,
+        ["list-end"] = ListEnd,
+        ["duration-from"] = DurationFrom,
+        ["time-panel-position"] = TimePanelPosition,
         ["auto-advance-to-time"] = AutoAdvanceToTime,
         ["show-input"] = ShowInput,
         ["mobile-presentation"] = MobilePresentation,
@@ -607,6 +633,22 @@ public partial class WarDateTimePicker : IAsyncDisposable
             ["quarterLabelFormatter"] = QuarterLabelFormatter,
             ["decadeLabelFormatter"] = DecadeLabelFormatter,
             ["secondStep"] = SecondStep,
+            ["hourStep"] = HourStep,
+            ["showMilliseconds"] = ShowMilliseconds,
+            ["millisecondStep"] = MillisecondStep,
+            ["stepRounding"] = StepRounding,
+            ["showNowButton"] = ShowNowButton,
+            ["nowLabel"] = NowLabel,
+            ["nowRounding"] = NowRounding,
+            ["timeView"] = TimeView,
+            ["listInterval"] = ListInterval,
+            ["listStart"] = ListStart,
+            ["listEnd"] = ListEnd,
+            ["durationFrom"] = DurationFrom,
+            ["timePanelPosition"] = TimePanelPosition,
+            ["showChips"] = ShowChips,
+            ["chipLimit"] = ChipLimit,
+            ["chipText"] = ChipText,
             ["autoAdvanceToTime"] = AutoAdvanceToTime,
             ["showInput"] = ShowInput,
             ["mobilePresentation"] = MobilePresentation,
