@@ -11,6 +11,7 @@ import type {
   WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
   WarBarChartColorRule,
+  WarBarChartContextMenu,
   WarBarChartDataLabels,
   WarBarChartDataPipeline,
   WarBarChartDrilldown,
@@ -34,7 +35,10 @@ import type {
   WarBarChartStackLabels,
   WarBarChartStatBand,
   WarBarChartStatLine,
+  WarBarChartStateOptions,
   WarBarChartStreaming,
+  WarBarChartToolState,
+  WarBarChartToolbar,
   WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
@@ -194,6 +198,12 @@ type NativeElement = HTMLElement & {
   valueFormatter?:
     ((value: number, context: { locale: string }) => string) | undefined;
   exportOptions?: WarBarChartExport | undefined;
+  toolbar?: boolean | WarBarChartToolbar | undefined;
+  contextMenu?: boolean | WarBarChartContextMenu | undefined;
+  toolState?: Record<string, WarBarChartToolState>;
+  interactionMode?: 'zoomSelect' | 'pan' | undefined;
+  stateOptions?: WarBarChartStateOptions | undefined;
+  featuresReady?: Promise<void>;
   zoom?: WarBarChartZoom | undefined;
   viewport?: WarBarChartViewport | undefined;
   drilldown?: WarBarChartDrilldown | undefined;
@@ -498,6 +508,26 @@ export const WarBarChart = defineComponent({
     exportOptions: {
       type: null as unknown as PropType<WarBarChartExport | undefined>,
     },
+    toolbar: {
+      type: null as unknown as PropType<
+        boolean | WarBarChartToolbar | undefined
+      >,
+    },
+    contextMenu: {
+      type: null as unknown as PropType<
+        boolean | WarBarChartContextMenu | undefined
+      >,
+    },
+    toolState: {
+      type: null as unknown as PropType<Record<string, WarBarChartToolState>>,
+    },
+    interactionMode: {
+      type: null as unknown as PropType<'zoomSelect' | 'pan' | undefined>,
+    },
+    stateOptions: {
+      type: null as unknown as PropType<WarBarChartStateOptions | undefined>,
+    },
+    featuresReady: { type: null as unknown as PropType<Promise<void>> },
     zoom: { type: null as unknown as PropType<WarBarChartZoom | undefined> },
     viewport: {
       type: null as unknown as PropType<WarBarChartViewport | undefined>,
@@ -544,6 +574,12 @@ export const WarBarChart = defineComponent({
     'legend-click': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'cross-filter': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'state-change': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'toolbar-action': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'before-toolbar-action': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     resize: (event: CustomEvent<unknown>) => event instanceof CustomEvent,
     'data-warning': (event: CustomEvent<unknown>) =>
@@ -740,6 +776,16 @@ export const WarBarChart = defineComponent({
           node.valueFormatter = props.valueFormatter;
         if (props.exportOptions !== undefined)
           node.exportOptions = props.exportOptions;
+        if (props.toolbar !== undefined) node.toolbar = props.toolbar;
+        if (props.contextMenu !== undefined)
+          node.contextMenu = props.contextMenu;
+        if (props.toolState !== undefined) node.toolState = props.toolState;
+        if (props.interactionMode !== undefined)
+          node.interactionMode = props.interactionMode;
+        if (props.stateOptions !== undefined)
+          node.stateOptions = props.stateOptions;
+        if (props.featuresReady !== undefined)
+          node.featuresReady = props.featuresReady;
         if (props.zoom !== undefined) node.zoom = props.zoom;
         if (props.viewport !== undefined) node.viewport = props.viewport;
         if (props.drilldown !== undefined) node.drilldown = props.drilldown;
@@ -811,6 +857,15 @@ export const WarBarChart = defineComponent({
           'on:war-cross-filter': (event: CustomEvent<unknown>) => {
             emit('cross-filter', event);
           },
+          'on:war-state-change': (event: CustomEvent<unknown>) => {
+            emit('state-change', event);
+          },
+          'on:war-toolbar-action': (event: CustomEvent<unknown>) => {
+            emit('toolbar-action', event);
+          },
+          'on:war-before-toolbar-action': (event: CustomEvent<unknown>) => {
+            emit('before-toolbar-action', event);
+          },
           'on:war-resize': (event: CustomEvent<unknown>) => {
             emit('resize', event);
           },
@@ -854,7 +909,23 @@ export const WarBarChart = defineComponent({
             emit('drill-through', event);
           },
         },
-        [...(slots.default?.() ?? [])],
+        [
+          ...(slots.default?.() ?? []),
+          slots['toolbar-start']
+            ? h(
+                'span',
+                { slot: 'toolbar-start', style: 'display: contents' },
+                slots['toolbar-start']?.(),
+              )
+            : null,
+          slots['toolbar-end']
+            ? h(
+                'span',
+                { slot: 'toolbar-end', style: 'display: contents' },
+                slots['toolbar-end']?.(),
+              )
+            : null,
+        ],
       );
   },
 });

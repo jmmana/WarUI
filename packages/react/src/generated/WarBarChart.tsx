@@ -12,6 +12,7 @@ import type {
   WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
   WarBarChartColorRule,
+  WarBarChartContextMenu,
   WarBarChartDataLabels,
   WarBarChartDataPipeline,
   WarBarChartDrilldown,
@@ -35,7 +36,10 @@ import type {
   WarBarChartStackLabels,
   WarBarChartStatBand,
   WarBarChartStatLine,
+  WarBarChartStateOptions,
   WarBarChartStreaming,
+  WarBarChartToolState,
+  WarBarChartToolbar,
   WarBarChartTooltip,
   WarBarChartTopN,
   WarBarChartValueAxis,
@@ -196,6 +200,12 @@ type NativeElement = HTMLElement & {
   valueFormatter?:
     ((value: number, context: { locale: string }) => string) | undefined;
   exportOptions?: WarBarChartExport | undefined;
+  toolbar?: boolean | WarBarChartToolbar | undefined;
+  contextMenu?: boolean | WarBarChartContextMenu | undefined;
+  toolState?: Record<string, WarBarChartToolState>;
+  interactionMode?: 'zoomSelect' | 'pan' | undefined;
+  stateOptions?: WarBarChartStateOptions | undefined;
+  featuresReady?: Promise<void>;
   zoom?: WarBarChartZoom | undefined;
   viewport?: WarBarChartViewport | undefined;
   drilldown?: WarBarChartDrilldown | undefined;
@@ -313,6 +323,12 @@ export interface WarBarChartProps extends Omit<
   | 'localeSort'
   | 'valueFormatter'
   | 'exportOptions'
+  | 'toolbar'
+  | 'contextMenu'
+  | 'toolState'
+  | 'interactionMode'
+  | 'stateOptions'
+  | 'featuresReady'
   | 'zoom'
   | 'viewport'
   | 'drilldown'
@@ -336,6 +352,9 @@ export interface WarBarChartProps extends Omit<
   | 'onHighlightChange'
   | 'onLegendClick'
   | 'onCrossFilter'
+  | 'onStateChange'
+  | 'onToolbarAction'
+  | 'onBeforeToolbarAction'
   | 'onResize'
   | 'onDataWarning'
   | 'onAnimationStart'
@@ -494,6 +513,12 @@ export interface WarBarChartProps extends Omit<
   valueFormatter?:
     ((value: number, context: { locale: string }) => string) | undefined;
   exportOptions?: WarBarChartExport | undefined;
+  toolbar?: boolean | WarBarChartToolbar | undefined;
+  contextMenu?: boolean | WarBarChartContextMenu | undefined;
+  toolState?: Record<string, WarBarChartToolState>;
+  interactionMode?: 'zoomSelect' | 'pan' | undefined;
+  stateOptions?: WarBarChartStateOptions | undefined;
+  featuresReady?: Promise<void>;
   zoom?: WarBarChartZoom | undefined;
   viewport?: WarBarChartViewport | undefined;
   drilldown?: WarBarChartDrilldown | undefined;
@@ -517,6 +542,9 @@ export interface WarBarChartProps extends Omit<
   onHighlightChange?: (event: CustomEvent<unknown>) => void;
   onLegendClick?: (event: CustomEvent<unknown>) => void;
   onCrossFilter?: (event: CustomEvent<unknown>) => void;
+  onStateChange?: (event: CustomEvent<unknown>) => void;
+  onToolbarAction?: (event: CustomEvent<unknown>) => void;
+  onBeforeToolbarAction?: (event: CustomEvent<unknown>) => void;
   onResize?: (event: CustomEvent<unknown>) => void;
   onDataWarning?: (event: CustomEvent<unknown>) => void;
   onAnimationStart?: (event: CustomEvent<unknown>) => void;
@@ -645,6 +673,12 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       localeSort,
       valueFormatter,
       exportOptions,
+      toolbar,
+      contextMenu,
+      toolState,
+      interactionMode,
+      stateOptions,
+      featuresReady,
       zoom,
       viewport,
       drilldown,
@@ -668,6 +702,9 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       onHighlightChange,
       onLegendClick,
       onCrossFilter,
+      onStateChange,
+      onToolbarAction,
+      onBeforeToolbarAction,
       onResize,
       onDataWarning,
       onAnimationStart,
@@ -814,6 +851,12 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (localeSort !== undefined) node.localeSort = localeSort;
       if (valueFormatter !== undefined) node.valueFormatter = valueFormatter;
       if (exportOptions !== undefined) node.exportOptions = exportOptions;
+      if (toolbar !== undefined) node.toolbar = toolbar;
+      if (contextMenu !== undefined) node.contextMenu = contextMenu;
+      if (toolState !== undefined) node.toolState = toolState;
+      if (interactionMode !== undefined) node.interactionMode = interactionMode;
+      if (stateOptions !== undefined) node.stateOptions = stateOptions;
+      if (featuresReady !== undefined) node.featuresReady = featuresReady;
       if (zoom !== undefined) node.zoom = zoom;
       if (viewport !== undefined) node.viewport = viewport;
       if (drilldown !== undefined) node.drilldown = drilldown;
@@ -894,6 +937,21 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
         onCrossFilter?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-cross-filter', handleonCrossFilter);
+      const handleonStateChange = (event: Event) => {
+        onStateChange?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-state-change', handleonStateChange);
+      const handleonToolbarAction = (event: Event) => {
+        onToolbarAction?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-toolbar-action', handleonToolbarAction);
+      const handleonBeforeToolbarAction = (event: Event) => {
+        onBeforeToolbarAction?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener(
+        'war-before-toolbar-action',
+        handleonBeforeToolbarAction,
+      );
       const handleonResize = (event: Event) => {
         onResize?.(event as CustomEvent<unknown>);
       };
@@ -979,6 +1037,12 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
         );
         node.removeEventListener('war-legend-click', handleonLegendClick);
         node.removeEventListener('war-cross-filter', handleonCrossFilter);
+        node.removeEventListener('war-state-change', handleonStateChange);
+        node.removeEventListener('war-toolbar-action', handleonToolbarAction);
+        node.removeEventListener(
+          'war-before-toolbar-action',
+          handleonBeforeToolbarAction,
+        );
         node.removeEventListener('war-resize', handleonResize);
         node.removeEventListener('war-data-warning', handleonDataWarning);
         node.removeEventListener('war-animation-start', handleonAnimationStart);
