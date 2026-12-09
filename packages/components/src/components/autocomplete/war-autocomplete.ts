@@ -59,6 +59,23 @@ let nextId = 0;
  * @attr {number} debounce - Milliseconds to wait after typing before calling `dataSource`.
  * @attr {string} loading-text - Text shown while `dataSource` is loading.
  * @attr {string} error-text - Text shown when `dataSource` fails.
+ * @attr {number} loading-delay - Milliseconds a request must take before the loading row shows (avoids flicker).
+ * @attr {string} input-rate-mode - How typing is rate limited: debounce (default) or throttle.
+ * @attr {string} throttle-edges - Throttle only: both, leading or trailing.
+ * @attr {string} retry-text - Label of the retry button shown after a failed request.
+ * @attr {number} retry-attempts - Automatic retries after a failed request, with exponential backoff.
+ * @attr {number} retry-base-ms - Delay before the first automatic retry.
+ * @attr {number} timeout-ms - Fail a request that takes longer than this (0 = no timeout).
+ * @attr {boolean} cancel-on-close - Abort the pending request when the list closes.
+ * @attr {number} page-size - Items per page; passed to `dataSource` as `pageSize`. Enables paging.
+ * @attr {string} load-mode - How more pages load: scroll (near the end of the list) or button.
+ * @attr {number} load-threshold - Pixels from the end of the list at which the next page loads.
+ * @attr {string} load-more-text - Label of the load-more button.
+ * @attr {string} loading-more-text - Text of the row shown while a next page loads.
+ * @attr {string} end-text - Text shown after the last page (empty = hidden).
+ * @attr {boolean} show-total - Show "Showing N of T" when the source reports a total.
+ * @fires {CustomEvent<{loading: boolean}>} war-loading-change - A request started or settled.
+ * @fires {CustomEvent<{phase: string, query: string, ok?: boolean}>} war-request - A request started, ended or failed.
  * @fires {CustomEvent<{value: unknown, reason: string}>} war-change - The committed value changed.
  * @fires {CustomEvent<{text: string, reason: string}>} war-input - The text changed.
  * @fires {CustomEvent<void>} war-open - The list opened.
@@ -114,6 +131,23 @@ export class WarAutocomplete extends WarElement {
     errorText: { attribute: 'error-text' },
     open: { state: true },
     tick: { state: true },
+    loadingDelay: { type: Number, attribute: 'loading-delay' },
+    inputRateMode: { attribute: 'input-rate-mode' },
+    throttleEdges: { attribute: 'throttle-edges' },
+    retryText: { attribute: 'retry-text' },
+    retryAttempts: { type: Number, attribute: 'retry-attempts' },
+    retryBaseMs: { type: Number, attribute: 'retry-base-ms' },
+    timeoutMs: { type: Number, attribute: 'timeout-ms' },
+    cancelOnClose: { type: Boolean, attribute: 'cancel-on-close' },
+    adaptiveDebounce: { attribute: false },
+    pageSize: { type: Number, attribute: 'page-size' },
+    loadMode: { attribute: 'load-mode' },
+    loadThreshold: { type: Number, attribute: 'load-threshold' },
+    loadMoreText: { attribute: 'load-more-text' },
+    loadingMoreText: { attribute: 'loading-more-text' },
+    endText: { attribute: 'end-text' },
+    showTotal: { type: Boolean, attribute: 'show-total' },
+    dedupeKey: { attribute: false },
   };
 
   static override styles: CSSResultGroup = [
@@ -260,6 +294,26 @@ export class WarAutocomplete extends WarElement {
   declare errorText: string;
   declare protected open: boolean;
   declare private tick: number;
+  declare loadingDelay: number;
+  declare inputRateMode: 'debounce' | 'throttle';
+  declare throttleEdges: 'both' | 'leading' | 'trailing';
+  declare retryText: string;
+  declare retryAttempts: number;
+  declare retryBaseMs: number;
+  declare timeoutMs: number;
+  declare cancelOnClose: boolean;
+  /** Adapt the debounce to the observed latency of `dataSource`. */
+  declare adaptiveDebounce:
+    { minMs: number; maxMs: number; factor?: number } | undefined;
+  declare pageSize: number;
+  declare loadMode: 'scroll' | 'button';
+  declare loadThreshold: number;
+  declare loadMoreText: string;
+  declare loadingMoreText: string;
+  declare endText: string;
+  declare showTotal: boolean;
+  /** Identity of an item; a page never repeats an item with the same key. */
+  declare dedupeKey: ((item: unknown) => unknown) | undefined;
 
   private readonly internals =
     typeof this.attachInternals === 'function'
@@ -316,6 +370,23 @@ export class WarAutocomplete extends WarElement {
     this.errorText = 'Could not load results';
     this.open = false;
     this.tick = 0;
+    this.loadingDelay = 0;
+    this.inputRateMode = 'debounce';
+    this.throttleEdges = 'both';
+    this.retryText = 'Retry';
+    this.retryAttempts = 0;
+    this.retryBaseMs = 200;
+    this.timeoutMs = 0;
+    this.cancelOnClose = false;
+    this.adaptiveDebounce = undefined;
+    this.pageSize = 0;
+    this.loadMode = 'scroll';
+    this.loadThreshold = 48;
+    this.loadMoreText = 'Load more';
+    this.loadingMoreText = 'Loading more…';
+    this.endText = '';
+    this.showTotal = false;
+    this.dedupeKey = undefined;
     this.model = new ValueModel<unknown>({
       ...this.modelProps(),
       onValueChange: (value, detail) => this.handleValueChange(value, detail),
@@ -327,6 +398,36 @@ export class WarAutocomplete extends WarElement {
       this.tick++;
       this.syncForm();
     });
+  }
+
+  /** A request is pending. */
+  get requestPending(): boolean {
+    return this.source?.loading ?? false;
+  }
+
+  /** The source has more pages to load. */
+  get hasMore(): boolean {
+    return this.source?.hasMore ?? false;
+  }
+
+  /** The total reported by the source, when known. */
+  get total(): number | undefined {
+    return this.source?.total;
+  }
+
+  /** Loads the next page (paged `dataSource`). */
+  loadMore(): void {
+    this.source?.loadMore();
+  }
+
+  /** Repeats the last request. */
+  retry(): void {
+    this.source?.retry();
+  }
+
+  /** Aborts the pending request. */
+  cancelPending(): void {
+    this.source?.cancel();
   }
 
   /** The committed value, or `null` when empty. */
@@ -442,10 +543,46 @@ export class WarAutocomplete extends WarElement {
       dataSource: this.dataSource,
       debounceMs: this.debounce,
       minLength: this.minLength,
+      ...this.asyncOptions(),
       ...this.sourceOptionsOverride(),
     });
     this.source = source;
     this.unsubscribeSource = source.subscribe(() => this.requestUpdate());
+  }
+
+  /** Async source options set through attributes of this element. */
+  private asyncOptions(): Partial<
+    import('@warlockcode/warui-core').AsyncSourceOptions<unknown>
+  > {
+    const edges = this.throttleEdges;
+    return {
+      loadingDelayMs: this.loadingDelay,
+      inputRateMode:
+        this.inputRateMode === 'throttle' ? 'throttle' : 'debounce',
+      throttleLeading: edges !== 'trailing',
+      throttleTrailing: edges !== 'leading',
+      ...(this.timeoutMs > 0 ? { timeoutMs: this.timeoutMs } : {}),
+      ...(this.retryAttempts > 0
+        ? { retry: { attempts: this.retryAttempts, baseMs: this.retryBaseMs } }
+        : {}),
+      ...(this.pageSize > 0 ? { pageSize: this.pageSize } : {}),
+      ...(this.adaptiveDebounce
+        ? { adaptiveDebounce: this.adaptiveDebounce }
+        : {}),
+      ...(this.dedupeKey ? { dedupeKey: this.dedupeKey } : {}),
+      onLoadingChange: (loading) => {
+        this.emit('loading-change', { loading });
+      },
+      onRequestStart: ({ query }) => {
+        this.emit('request', { phase: 'start', query });
+      },
+      onRequestEnd: ({ query, ok }) => {
+        this.emit('request', { phase: 'end', query, ok });
+      },
+      onRequestError: ({ query }) => {
+        this.emit('request', { phase: 'error', query, ok: false });
+      },
+    };
   }
 
   private teardownSource(): void {
@@ -491,7 +628,16 @@ export class WarAutocomplete extends WarElement {
     if (
       changed.has('dataSource') ||
       changed.has('debounce') ||
-      changed.has('minLength')
+      changed.has('minLength') ||
+      changed.has('loadingDelay') ||
+      changed.has('inputRateMode') ||
+      changed.has('throttleEdges') ||
+      changed.has('timeoutMs') ||
+      changed.has('retryAttempts') ||
+      changed.has('retryBaseMs') ||
+      changed.has('pageSize') ||
+      changed.has('adaptiveDebounce') ||
+      changed.has('dedupeKey')
     ) {
       if (this.dataSource) this.setupSource();
       else this.teardownSource();
@@ -562,11 +708,13 @@ export class WarAutocomplete extends WarElement {
     this.announcement = this.open
       ? asyncState === 'loading'
         ? this.loadingText
-        : asyncState === 'error'
-          ? this.errorText
-          : this.results.length === 0
-            ? this.noResultsText
-            : `${this.results.length} ${this.results.length === 1 ? 'result' : 'results'} available`
+        : this.source?.loadingMoreItems
+          ? this.loadingMoreText
+          : asyncState === 'error'
+            ? this.errorText
+            : this.results.length === 0
+              ? this.noResultsText
+              : `${this.results.length} ${this.results.length === 1 ? 'result' : 'results'} available`
       : '';
   }
 
@@ -721,6 +869,7 @@ export class WarAutocomplete extends WarElement {
       this.emit('open', undefined);
     } else {
       this.tracker.setActiveIndex(-1);
+      if (this.cancelOnClose && this.source?.loading) this.source.cancel();
       this.emit('close', undefined);
     }
   }
@@ -729,7 +878,7 @@ export class WarAutocomplete extends WarElement {
     const text = (event.target as HTMLInputElement).value;
     this.typed = true;
     this.model.input(text);
-    this.source?.input(text);
+    this.source?.input(text, this.model.isComposing);
     this.results = this.computeResults();
     this.tracker.update(this.results);
     this.tracker.setActiveIndex(
@@ -773,6 +922,14 @@ export class WarAutocomplete extends WarElement {
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
+        if (
+          this.open &&
+          this.source?.hasMore &&
+          this.tracker.index === this.results.length - 1
+        ) {
+          this.source.loadMore();
+          break;
+        }
         if (!this.open) {
           this.setOpen(true);
           if (!event.altKey) this.move(1);
@@ -842,9 +999,71 @@ export class WarAutocomplete extends WarElement {
   }
 
   private readonly onScroll = (event: Event): void => {
+    const list = event.target as HTMLElement;
+    this.loadNearEnd(list);
     if (!this.virtualActive) return;
-    this.listScroll = (event.target as HTMLElement).scrollTop;
+    this.listScroll = list.scrollTop;
   };
+
+  /** Loads the next page when the list is scrolled within `loadThreshold` of its end. */
+  private loadNearEnd(list: HTMLElement): void {
+    if (this.loadMode !== 'scroll' || !this.source?.hasMore) return;
+    const left = list.scrollHeight - list.scrollTop - list.clientHeight;
+    if (left <= this.loadThreshold) this.source.loadMore();
+  }
+
+  /** Rows for paging state after the options. */
+  private renderPaging(count: number): unknown {
+    const source = this.source;
+    if (!source || count === 0) return nothing;
+    const rows: unknown[] = [];
+    if (source.loadingMoreItems)
+      rows.push(
+        html`<div part="empty loading-more" role="presentation">
+          ${this.loadingMoreText}
+        </div>`,
+      );
+    else if (source.pageError !== undefined)
+      rows.push(
+        html`<div part="empty page-error" role="presentation">
+          ${this.errorText}
+          <button
+            part="retry"
+            type="button"
+            tabindex="-1"
+            @mousedown=${(e: Event) => e.preventDefault()}
+            @click=${() => source.loadMore()}
+          >
+            ${this.retryText}
+          </button>
+        </div>`,
+      );
+    else if (source.hasMore && this.loadMode === 'button')
+      rows.push(
+        html`<div part="footer" role="presentation">
+          <button
+            part="load-more"
+            type="button"
+            tabindex="-1"
+            @mousedown=${(e: Event) => e.preventDefault()}
+            @click=${() => source.loadMore()}
+          >
+            ${this.loadMoreText}
+          </button>
+        </div>`,
+      );
+    else if (!source.hasMore && this.endText !== '')
+      rows.push(
+        html`<div part="empty end" role="presentation">${this.endText}</div>`,
+      );
+    if (this.showTotal && source.total !== undefined)
+      rows.push(
+        html`<div part="empty total" role="presentation">
+          Showing ${count} of ${source.total}
+        </div>`,
+      );
+    return rows;
+  }
 
   protected revealActive(): void {
     if (!this.virtualActive || this.tracker.index < 0) return;
@@ -991,6 +1210,7 @@ export class WarAutocomplete extends WarElement {
           aria-autocomplete=${this.ariaAutocomplete}
           aria-haspopup="listbox"
           aria-expanded=${String(this.open)}
+          aria-busy=${ifDefined(this.requestPending ? 'true' : undefined)}
           aria-controls=${listId}
           aria-activedescendant=${ifDefined(this.open && active ? `${this.uid}-opt-${active.id}` : undefined)}
           aria-label=${ifDefined(this.label || undefined)}
@@ -1004,7 +1224,11 @@ export class WarAutocomplete extends WarElement {
           @input=${this.onInput}
           @keydown=${this.onKeydown}
           @compositionstart=${() => this.model.compositionStart()}
-          @compositionend=${(e: CompositionEvent) => this.model.compositionEnd((e.target as HTMLInputElement).value)}
+          @compositionend=${(e: CompositionEvent) => {
+            const text = (e.target as HTMLInputElement).value;
+            this.model.compositionEnd(text);
+            this.source?.input(text);
+          }}
           @click=${() => this.setOpen(true)}
         />
         ${
@@ -1042,12 +1266,23 @@ export class WarAutocomplete extends WarElement {
           ${
             results.length === 0
               ? this.source?.state === 'loading'
-                ? html`<div part="empty loading" role="presentation">
-                    ${this.loadingText}
-                  </div>`
+                ? this.source.showLoading
+                  ? html`<div part="empty loading" role="presentation">
+                      ${this.loadingText}
+                    </div>`
+                  : nothing
                 : this.source?.state === 'error'
                   ? html`<div part="empty error" role="presentation">
                       ${this.errorText}
+                      <button
+                        part="retry"
+                        type="button"
+                        tabindex="-1"
+                        @mousedown=${(e: Event) => e.preventDefault()}
+                        @click=${() => this.source?.retry()}
+                      >
+                        ${this.retryText}
+                      </button>
                     </div>`
                   : this.source && this.source.state !== 'empty'
                     ? nothing
@@ -1062,7 +1297,7 @@ export class WarAutocomplete extends WarElement {
                       this.renderOption(option, results, active),
                     )
           }
-          ${this.renderListEnd()}
+          ${this.renderListEnd()} ${this.renderPaging(results.length)}
         </div>
         <span part="status" role="status" aria-live="polite"
           >${this.announcement}</span
