@@ -37,6 +37,11 @@ import {
   type WarGridOptions,
   type WarGridSelectionMode,
   type WarGridViewOptions,
+  type WarGridColumnGroups,
+  type WarGridSpreadsheetOptions,
+  type WarGridGroupSyncOptions,
+  type WarGridFormulaOptions,
+  type WarGridPivotOptions,
 } from '@warlockcode/warui-core';
 
 export type {
@@ -88,6 +93,13 @@ export type {
   WarGridSelectionMode,
   WarGridSortChangeDetail,
   WarGridViewOptions,
+  WarGridColumnGroup,
+  WarGridColumnGroups,
+  WarGridRangeDetail,
+  WarGridSpreadsheetOptions,
+  WarGridGroupSyncOptions,
+  WarGridFormulaOptions,
+  WarGridPivotOptions,
 } from '@warlockcode/warui-core';
 
 /** A row of `<war-grid>` when the application does not narrow it. */
@@ -119,9 +131,17 @@ const WarGridBase = getWarGridClass();
  * @attr {string} quick-filter - Keeps the rows where any cell contains this text.
  * @attr {string} label - Accessible name of the grid.
  * @attr {string} locale - Language of the built-in texts (`en`, `es`); defaults to the closest `lang`.
- * @attr {string} theme - `light`, `dark` or `high-contrast`; omit it to follow the page.
+ * @attr {string} theme - `light`, `dark`, `high-contrast` or `auto`; omit it to follow the page.
+ * @attr {boolean} empty-rows - Rules empty rows down to the bottom of a short grid.
+ * @attr {string} sync-group - Grids with the same name mirror selection, sorting, filters and scroll.
+ * @attr {string} density - `compact`, `standard` or `comfortable` rows; omit it to follow the page.
+ * @attr {boolean} column-virtualization - Draws only the columns in view.
+ * @attr {string} caption - Visible title above the grid.
+ * @attr {string} description - Hidden text read with the grid name.
+ * @attr {boolean} announce - Speaks sort and filter changes.
  * @fires {CustomEvent<WarGridCellClickDetail>} war-cell-click - A cell was clicked.
  * @fires {CustomEvent<WarGridSelectionChangeDetail>} war-selection-change - The selected rows changed.
+ * @fires war-before-cell-edit - An edit is about to be written; `preventDefault()` cancels it.
  * @fires {CustomEvent<WarGridSortChangeDetail>} war-sort-change - The sort order changed.
  * @fires {CustomEvent<WarGridFilterChangeDetail>} war-filter-change - A column filter or the quick filter changed.
  * @fires {CustomEvent<WarGridPageChangeDetail>} war-page-change - Another page is shown.
@@ -141,6 +161,8 @@ const WarGridBase = getWarGridClass();
  * @fires {CustomEvent<{ format: string; fileName: string; rows: number }>} war-export - The rows were exported.
  * @fires {CustomEvent<WarGridServerState>} war-server-state-change - A server request started, ended or failed.
  * @fires {CustomEvent<{ state: WarGridChromeState }>} war-chrome-state-change - Density, sidebar or recent commands changed.
+ * @fires {CustomEvent<{ key: string; collapsed: boolean }>} war-column-group-change - A column group opened or closed.
+ * @fires {CustomEvent<WarGridRangeDetail | undefined>} war-range-change - The selected cell range changed or was cleared.
  * @fires {CustomEvent<WarGridErrorDetail>} war-error - The grid could not be built.
  * @cssprop --war-grid-bg - Background of the grid.
  * @cssprop --war-grid-fg - Text color.
@@ -222,8 +244,6 @@ export class WarGrid extends WarGridBase {
   declare serverData: WarGridServerData<Record<string, unknown>> | undefined;
   /** Loading, error and total of the server rows. */
   declare readonly serverState: WarGridServerState | undefined;
-  /** Asks the server for the current page again. */
-  declare refreshServerData: () => Promise<void>;
   /** Keeps density, sidebar and recent commands in a storage. */
   declare persistence: WarGridPersistenceOptions | undefined;
   /** Toolbar above the grid: search, density, column chooser, export, your buttons. */
@@ -240,8 +260,32 @@ export class WarGrid extends WarGridBase {
   declare localeText: Partial<WarGridTexts> | undefined;
   /** Accessible name of the grid. */
   declare label: string | undefined;
-  /** `light`, `dark` or `high-contrast`; `undefined` follows the page. */
+  /** `light`, `dark`, `high-contrast` or `auto`; `undefined` follows the page. */
   declare theme: string | undefined;
+  /** `compact`, `standard` or `comfortable`; `undefined` follows the page. */
+  declare density: 'compact' | 'standard' | 'comfortable' | undefined;
+  /** Draws only the columns in view. */
+  declare columnVirtualization: boolean | { overscan?: number };
+  /** Visible title above the grid; names it when there is no `label`. */
+  declare caption: string | undefined;
+  /** Hidden text read with the grid name. */
+  declare description: string | undefined;
+  /** Speaks sort and filter changes in a polite live region. */
+  declare announce: boolean;
+  /** Cells starting with `=` are calculated; the engine loads on demand. */
+  declare formulas: boolean | WarGridFormulaOptions | undefined;
+  /** Summarizes the rows over row and column fields; loads on demand. */
+  declare pivot: WarGridPivotOptions | undefined;
+  /** Cell ranges, clipboard, fill and range totals. */
+  declare spreadsheet: boolean | WarGridSpreadsheetOptions | undefined;
+  /** Grids with the same name mirror each other. */
+  declare syncGroup: string | undefined;
+  /** What `syncGroup` mirrors. */
+  declare syncOptions: WarGridGroupSyncOptions | undefined;
+  /** Collapsible column groups, keyed by group path. */
+  declare columnGroups: WarGridColumnGroups | undefined;
+  /** Rules empty rows down to the bottom of a short grid. */
+  declare emptyRows: boolean;
   /** The headless grid behind the element, while connected. */
   declare readonly api: WarGridApi | undefined;
   /** The renderer, while connected. */
@@ -251,6 +295,10 @@ export class WarGrid extends WarGridBase {
 // Methods are declared by merging, so the wrappers do not turn them into properties.
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- see the class
 export interface WarGrid {
+  /** Asks the server for the current page again. */
+  refreshServerData(): Promise<void>;
+  /** Opens or closes a collapsible column group. */
+  toggleColumnGroup(key: string, collapsed?: boolean): void;
   /** Re-reads the grid and redraws. State changes redraw on their own. */
   refresh(): void;
   /** Opens the editor of a cell. Returns false when it cannot be edited. */

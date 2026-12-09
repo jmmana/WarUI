@@ -2419,7 +2419,50 @@ export class WarDateTimePicker extends WarElement {
   }
 
   private get multiple(): boolean {
-    return this.selection === 'multiple' && this.mode === 'date';
+    return (
+      this.selection === 'multiple' &&
+      ['date', 'week', 'month', 'quarter', 'year'].includes(this.mode)
+    );
+  }
+
+  /** Several weeks, months, quarters or years; each is stored by its first day. */
+  private get multiplePeriods(): boolean {
+    return this.multiple && this.mode !== 'date';
+  }
+
+  private periodKey(wall: number): string {
+    return isoDay(periodBounds(this.mode, wall, this.periodOptions).start);
+  }
+
+  private periodSpan(from: string, to: string): string[] {
+    const [first, last] = [from, to].sort() as [string, string];
+    const keys: string[] = [];
+    let key = first;
+    while (key <= last) {
+      keys.push(key);
+      const end = periodBounds(
+        this.mode,
+        dayWall(key) ?? 0,
+        this.periodOptions,
+      ).end;
+      key = this.periodKey(startOfDay(end) + DAY_MS);
+    }
+    return keys;
+  }
+
+  /** `2024-W10`, `2024-03`, `2024-Q1` or `2024`. */
+  private periodText(key: string): string {
+    const wall = dayWall(key) ?? 0;
+    const p = wallParts(wall);
+    if (this.mode === 'year') return String(p.year);
+    if (this.mode === 'month') return key.slice(0, 7);
+    if (this.mode === 'week') {
+      const n = weekNumber(wall, this.system());
+      return `${n.weekYear}-W${String(n.week).padStart(2, '0')}`;
+    }
+    const offset = (p.month - this.fiscalYearStartMonth + 12) % 12;
+    const year = p.month >= this.fiscalYearStartMonth ? p.year : p.year - 1;
+    return `${year}-Q${Math.floor(offset / 3) + 1}`;
   }
 
   /** The chosen days, sorted unless `selectionOrder` is `pick-order`. */
@@ -2430,6 +2473,8 @@ export class WarDateTimePicker extends WarElement {
 
   /** The chosen days in the configured value type (ISO strings by default). */
   getSelectedValues(): (string | number | Date)[] {
+    if (this.multiplePeriods)
+      return this.getSelectedDates().map((key) => this.periodText(key));
     return this.getSelectedDates().map((day) => {
       const wall = dayWall(day) ?? 0;
       return this.valueType === 'date'
@@ -2495,6 +2540,10 @@ export class WarDateTimePicker extends WarElement {
 
   private dayAllowed(day: string): boolean {
     const wall = dayWall(day);
+    if (wall !== undefined && this.multiplePeriods) {
+      const bounds = periodBounds(this.mode, wall, this.periodOptions);
+      return !this.blocked(bounds.start, bounds.end);
+    }
     return (
       wall !== undefined &&
       !this.blocked(wall, wall + DAY_MS - 1) &&
@@ -2550,6 +2599,7 @@ export class WarDateTimePicker extends WarElement {
     const modifiers = this.modifierSelection && event;
     const shift = !!modifiers && event.shiftKey;
     const extra = !!modifiers && this.additive(event);
+    if (this.multiplePeriods) return false;
     if (this.multiple) {
       if (shift && this.anchorDay)
         this.pickDates(daySpan(this.anchorDay, day), source, false);
@@ -2590,7 +2640,12 @@ export class WarDateTimePicker extends WarElement {
     command: string | undefined,
     event: KeyboardEvent,
   ): boolean {
-    if (!this.modifierSelection || !this.multiple || this.view !== 'day')
+    if (
+      !this.modifierSelection ||
+      !this.multiple ||
+      this.mode !== 'date' ||
+      this.view !== 'day'
+    )
       return false;
     const arrows: Record<string, number> = {
       ArrowLeft: -this.rtlSign(),
@@ -2841,7 +2896,9 @@ export class WarDateTimePicker extends WarElement {
     this.goToToday();
     if (this.locked || this.blocked(today, today + DAY_MS - 1)) return;
     if (dayProblem(today, this.rules())) return;
-    if (this.multiple) this.pickDates([isoDay(today)], 'keyboard', false);
+    if (this.multiplePeriods)
+      this.pickDates([this.periodKey(today)], 'keyboard', false);
+    else if (this.multiple) this.pickDates([isoDay(today)], 'keyboard', false);
     else if (this.selection === 'range') this.pickRangeDay(today);
     else this.pickCell('day', today);
   }
@@ -3902,7 +3959,10 @@ export class WarDateTimePicker extends WarElement {
       );
     else if (empty) internals.setFormValue('');
     else if (days) {
-      const sent = this.sortOnSubmit === false ? days : [...days].sort();
+      const chosen = this.sortOnSubmit === false ? days : [...days].sort();
+      const sent = this.multiplePeriods
+        ? chosen.map((key) => this.periodText(key))
+        : chosen;
       if (this.multiSerialization === 'joined')
         internals.setFormValue(sent.join(this.multiSeparator ?? ','));
       else {
@@ -4989,6 +5049,11 @@ export class WarDateTimePicker extends WarElement {
       const { start, end } = this.rangeValue ?? EMPTY_RANGE;
       return isoDay(wall) === start || isoDay(wall) === end;
     }
+    if (
+      this.multiplePeriods &&
+      view === (this.mode === 'week' ? 'day' : this.mode)
+    )
+      return !!this.selectedDates?.includes(this.periodKey(wall));
     if (view === 'day' && this.multiple)
       return !!this.selectedDates?.includes(isoDay(wall));
     const sel = this.draft ?? this.selectedWall();
@@ -5035,6 +5100,16 @@ export class WarDateTimePicker extends WarElement {
     if (view === 'day' && dayProblem(wall, this.rules())) return;
     if (view === 'day' && this.pickGesture(wall, event)) return;
     const source = event && event.detail > 0 ? 'pointer' : 'keyboard';
+    if (this.multiplePeriods) {
+      const key = this.periodKey(wall);
+      if (this.modifierSelection && event?.shiftKey && this.anchorDay)
+        this.pickDates(this.periodSpan(this.anchorDay, key), source, false);
+      else {
+        this.pickDates([key], source, true);
+        this.anchorDay = key;
+      }
+      return;
+    }
     if (view === 'day' && this.selection === 'range') {
       this.pickRangeDay(wall, source);
       return;
@@ -5702,6 +5777,7 @@ export class WarDateTimePicker extends WarElement {
     return html`<div
       role="grid"
       aria-label=${this.periodTitle()}
+      aria-multiselectable=${ifDefined(this.multiplePeriods ? 'true' : undefined)}
       class="cells"
       @keydown=${this.onGridKey}
     >
@@ -6309,7 +6385,9 @@ export class WarDateTimePicker extends WarElement {
       this.editing ??
       (this.multiple
         ? this.getSelectedDates()
-            .map((d) => this.formatDay(d))
+            .map((d) =>
+              this.multiplePeriods ? this.periodText(d) : this.formatDay(d),
+            )
             .join(', ')
         : ranged
           ? this.rangeText()

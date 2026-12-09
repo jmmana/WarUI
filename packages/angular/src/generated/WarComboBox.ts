@@ -11,8 +11,13 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarComboBoxCatalog,
+  WarComboBoxColumn,
   WarComboBoxFilterMode,
+  WarComboBoxMessages,
   WarComboBoxPredicate,
+  WarComboBoxRow,
+  WarComboBoxSourceOptions,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
@@ -24,6 +29,109 @@ type NativeElement = HTMLElement & {
   maxResults?: number;
   openOnFocus?: boolean;
   toggleLabel?: string;
+  multiple?: boolean;
+  values?: readonly unknown[] | undefined;
+  defaultValues?: readonly unknown[] | undefined;
+  textAccessor?: ((item: unknown) => unknown) | undefined;
+  valueAccessor?: ((item: unknown) => unknown) | undefined;
+  disabledAccessor?: ((item: unknown) => boolean) | undefined;
+  descriptionAccessor?: ((item: unknown) => unknown) | undefined;
+  compareWith?: ((a: unknown, b: unknown) => boolean) | undefined;
+  inputText?: string | undefined;
+  blurBehavior?: 'revert' | 'keep' | 'commit' | 'clear';
+  escapeBehavior?: 'close-only' | 'revert' | 'clear';
+  creatable?: boolean;
+  createLabel?: string;
+  createValue?: ((text: string) => unknown) | undefined;
+  validateTag?: ((text: string) => string | null | undefined) | undefined;
+  delimiters?: string;
+  maxSelected?: number;
+  minSelected?: number;
+  lockedValues?: readonly unknown[] | undefined;
+  chipLayout?: 'wrap' | 'single-line' | 'summary';
+  maxChips?: number;
+  collapseOnBlur?: boolean;
+  summaryText?: string;
+  chipTemplate?: ((value: unknown, label: string) => unknown) | undefined;
+  chipColor?: ((value: unknown) => string | undefined) | undefined;
+  reorderable?: boolean;
+  backspace?: 'remove' | 'highlight' | 'none';
+  checkboxes?: boolean;
+  selectAll?: boolean;
+  closeOnSelect?: string | undefined;
+  commitOnTab?: boolean;
+  noWrap?: boolean;
+  selectOnly?: boolean;
+  inlineComplete?: boolean;
+  showLabel?: boolean;
+  helperText?: string;
+  errorMessage?: string;
+  validateOn?: 'change' | 'blur' | 'submit';
+  validator?:
+    ((value: unknown) => string | null | Promise<string | null>) | undefined;
+  messages?: Partial<WarComboBoxMessages> | undefined;
+  serializeMode?: 'multiple' | 'delimited' | 'json';
+  strict?: boolean;
+  loading?: boolean;
+  popupOpen?: boolean | undefined;
+  placement?: 'bottom' | 'top';
+  align?: 'start' | 'end';
+  offset?: number;
+  noFlip?: boolean;
+  noShift?: boolean;
+  boundary?: Element | undefined;
+  closeWhenHidden?: boolean;
+  popupWidth?: string;
+  popupMaxHeight?: number;
+  strategy?: 'inline' | 'fixed' | 'top-layer';
+  animated?: boolean;
+  mobileMode?: 'popup' | 'fullscreen' | 'sheet';
+  mobileBreakpoint?: number;
+  itemTemplate?: ((item: unknown, row: WarComboBoxRow) => unknown) | undefined;
+  groupTemplate?: ((group: string, count: number) => unknown) | undefined;
+  headerTemplate?: ((count: number) => unknown) | undefined;
+  footerTemplate?: ((count: number) => unknown) | undefined;
+  emptyTemplate?: ((query: string) => unknown) | undefined;
+  valueTemplate?: ((item: unknown) => unknown) | undefined;
+  columns?: readonly WarComboBoxColumn[] | undefined;
+  iconField?: string | undefined;
+  avatarField?: string | undefined;
+  badgeField?: string | undefined;
+  separatorField?: string | undefined;
+  readonlyField?: string | undefined;
+  stickyGroups?: boolean;
+  collapsibleGroups?: boolean;
+  selectableGroups?: boolean;
+  sourceOptions?: WarComboBoxSourceOptions | undefined;
+  sourceParams?: unknown;
+  prepareRequest?: ((context: { query: string }) => object) | undefined;
+  infiniteScroll?: boolean;
+  loadMoreText?: string;
+  resolveLabels?:
+    ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined;
+  keyBindings?:
+    Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined;
+  locale?: string;
+  catalog?: WarComboBoxCatalog | undefined;
+  pseudo?: boolean;
+  sort?: '' | 'asc' | 'desc' | 'relevance';
+  size?: 'sm' | 'md' | 'lg';
+  variant?: 'outlined' | 'filled' | 'underlined' | 'borderless';
+  density?: 'compact' | 'default' | 'comfortable';
+  status?: '' | 'success' | 'warning' | 'danger';
+  statusMessage?: string;
+  floatingLabel?: boolean;
+  unstyled?: boolean;
+  clearIcon?: string;
+  toggleIcon?: string;
+  checkIcons?: string;
+  lazy?: boolean;
+  restoreScroll?: boolean;
+  keepFilter?: boolean;
+  testId?: string;
+  testMode?: boolean;
+  devWarnings?: boolean;
+  suppressWarnings?: string;
   options?: readonly unknown[];
   value?: string;
   placeholder?: string;
@@ -75,9 +183,27 @@ type NativeElement = HTMLElement & {
       (war-filter-change)="handleonFilterChange($event)"
       (war-open)="handleonOpen($event)"
       (war-close)="handleonClose($event)"
+      (war-limit)="handleonLimit($event)"
+      (war-reject)="handleonReject($event)"
+      (war-state-change)="handleonStateChange($event)"
+      (war-before-open)="handleonBeforeOpen($event)"
+      (war-before-close)="handleonBeforeClose($event)"
+      (war-open-request)="handleonOpenRequest($event)"
+      (war-filtering)="handleonFiltering($event)"
+      (war-selecting)="handleonSelecting($event)"
+      (war-created)="handleonCreated($event)"
+      (war-removed)="handleonRemoved($event)"
+      (war-warning)="handleonWarning($event)"
       (war-virtual-range)="handleonVirtualRange($event)"
       (focusout)="onTouched()"
     >
+      <ng-content select="[slot='toggle-icon']"></ng-content>
+      <ng-content select="[slot='loading']"></ng-content>
+      <ng-content select="[slot='header']"></ng-content>
+      <ng-content select="[slot='footer']"></ng-content>
+      <ng-content select="[slot='empty']"></ng-content>
+      <ng-content select="[slot='prefix']"></ng-content>
+      <ng-content select="[slot='suffix']"></ng-content>
     </war-combo-box>
   `,
 })
@@ -89,6 +215,130 @@ export class WarComboBox implements ControlValueAccessor {
   readonly maxResults = input<number>();
   readonly openOnFocus = input<boolean>();
   readonly toggleLabel = input<string>();
+  readonly multiple = input<boolean>();
+  readonly values = input<readonly unknown[] | undefined>();
+  readonly defaultValues = input<readonly unknown[] | undefined>();
+  readonly textAccessor = input<((item: unknown) => unknown) | undefined>();
+  readonly valueAccessor = input<((item: unknown) => unknown) | undefined>();
+  readonly disabledAccessor = input<((item: unknown) => boolean) | undefined>();
+  readonly descriptionAccessor = input<
+    ((item: unknown) => unknown) | undefined
+  >();
+  readonly compareWith = input<
+    ((a: unknown, b: unknown) => boolean) | undefined
+  >();
+  readonly inputText = input<string | undefined>();
+  readonly blurBehavior = input<'revert' | 'keep' | 'commit' | 'clear'>();
+  readonly escapeBehavior = input<'close-only' | 'revert' | 'clear'>();
+  readonly creatable = input<boolean>();
+  readonly createLabel = input<string>();
+  readonly createValue = input<((text: string) => unknown) | undefined>();
+  readonly validateTag = input<
+    ((text: string) => string | null | undefined) | undefined
+  >();
+  readonly delimiters = input<string>();
+  readonly maxSelected = input<number>();
+  readonly minSelected = input<number>();
+  readonly lockedValues = input<readonly unknown[] | undefined>();
+  readonly chipLayout = input<'wrap' | 'single-line' | 'summary'>();
+  readonly maxChips = input<number>();
+  readonly collapseOnBlur = input<boolean>();
+  readonly summaryText = input<string>();
+  readonly chipTemplate = input<
+    ((value: unknown, label: string) => unknown) | undefined
+  >();
+  readonly chipColor = input<
+    ((value: unknown) => string | undefined) | undefined
+  >();
+  readonly reorderable = input<boolean>();
+  readonly backspace = input<'remove' | 'highlight' | 'none'>();
+  readonly checkboxes = input<boolean>();
+  readonly selectAll = input<boolean>();
+  readonly closeOnSelect = input<string | undefined>();
+  readonly commitOnTab = input<boolean>();
+  readonly noWrap = input<boolean>();
+  readonly selectOnly = input<boolean>();
+  readonly inlineComplete = input<boolean>();
+  readonly showLabel = input<boolean>();
+  readonly helperText = input<string>();
+  readonly errorMessage = input<string>();
+  readonly validateOn = input<'change' | 'blur' | 'submit'>();
+  readonly validator = input<
+    ((value: unknown) => string | null | Promise<string | null>) | undefined
+  >();
+  readonly messages = input<Partial<WarComboBoxMessages> | undefined>();
+  readonly serializeMode = input<'multiple' | 'delimited' | 'json'>();
+  readonly strict = input<boolean>();
+  readonly loading = input<boolean>();
+  readonly popupOpen = input<boolean | undefined>();
+  readonly placement = input<'bottom' | 'top'>();
+  readonly align = input<'start' | 'end'>();
+  readonly offset = input<number>();
+  readonly noFlip = input<boolean>();
+  readonly noShift = input<boolean>();
+  readonly boundary = input<Element | undefined>();
+  readonly closeWhenHidden = input<boolean>();
+  readonly popupWidth = input<string>();
+  readonly popupMaxHeight = input<number>();
+  readonly strategy = input<'inline' | 'fixed' | 'top-layer'>();
+  readonly animated = input<boolean>();
+  readonly mobileMode = input<'popup' | 'fullscreen' | 'sheet'>();
+  readonly mobileBreakpoint = input<number>();
+  readonly itemTemplate = input<
+    ((item: unknown, row: WarComboBoxRow) => unknown) | undefined
+  >();
+  readonly groupTemplate = input<
+    ((group: string, count: number) => unknown) | undefined
+  >();
+  readonly headerTemplate = input<((count: number) => unknown) | undefined>();
+  readonly footerTemplate = input<((count: number) => unknown) | undefined>();
+  readonly emptyTemplate = input<((query: string) => unknown) | undefined>();
+  readonly valueTemplate = input<((item: unknown) => unknown) | undefined>();
+  readonly columns = input<readonly WarComboBoxColumn[] | undefined>();
+  readonly iconField = input<string | undefined>();
+  readonly avatarField = input<string | undefined>();
+  readonly badgeField = input<string | undefined>();
+  readonly separatorField = input<string | undefined>();
+  readonly readonlyField = input<string | undefined>();
+  readonly stickyGroups = input<boolean>();
+  readonly collapsibleGroups = input<boolean>();
+  readonly selectableGroups = input<boolean>();
+  readonly sourceOptions = input<WarComboBoxSourceOptions | undefined>();
+  readonly sourceParams = input<unknown>();
+  readonly prepareRequest = input<
+    ((context: { query: string }) => object) | undefined
+  >();
+  readonly infiniteScroll = input<boolean>();
+  readonly loadMoreText = input<string>();
+  readonly resolveLabels = input<
+    ((values: readonly unknown[]) => Promise<readonly unknown[]>) | undefined
+  >();
+  readonly keyBindings = input<
+    Record<string, 'open' | 'close' | 'clear' | (() => void)> | undefined
+  >();
+  readonly locale = input<string>();
+  readonly catalog = input<WarComboBoxCatalog | undefined>();
+  readonly pseudo = input<boolean>();
+  readonly sort = input<'' | 'asc' | 'desc' | 'relevance'>();
+  readonly size = input<'sm' | 'md' | 'lg'>();
+  readonly variant = input<
+    'outlined' | 'filled' | 'underlined' | 'borderless'
+  >();
+  readonly density = input<'compact' | 'default' | 'comfortable'>();
+  readonly status = input<'' | 'success' | 'warning' | 'danger'>();
+  readonly statusMessage = input<string>();
+  readonly floatingLabel = input<boolean>();
+  readonly unstyled = input<boolean>();
+  readonly clearIcon = input<string>();
+  readonly toggleIcon = input<string>();
+  readonly checkIcons = input<string>();
+  readonly lazy = input<boolean>();
+  readonly restoreScroll = input<boolean>();
+  readonly keepFilter = input<boolean>();
+  readonly testId = input<string>();
+  readonly testMode = input<boolean>();
+  readonly devWarnings = input<boolean>();
+  readonly suppressWarnings = input<string>();
   readonly options = input<readonly unknown[]>();
   readonly value = input<string>();
   readonly placeholder = input<string>();
@@ -128,6 +378,18 @@ export class WarComboBox implements ControlValueAccessor {
     output<CustomEvent<{ query: string; count: number }>>();
   readonly open = output<CustomEvent<void>>();
   readonly close = output<CustomEvent<void>>();
+  readonly limit = output<CustomEvent<{ kind: string; limit: number }>>();
+  readonly reject = output<CustomEvent<{ text: string; message: string }>>();
+  readonly stateChange =
+    output<CustomEvent<{ dirty: boolean; touched: boolean }>>();
+  readonly beforeOpen = output<CustomEvent<void>>();
+  readonly beforeClose = output<CustomEvent<void>>();
+  readonly openRequest = output<CustomEvent<{ open: boolean }>>();
+  readonly filtering = output<CustomEvent<{ query: string }>>();
+  readonly selecting = output<CustomEvent<{ value: unknown }>>();
+  readonly created = output<CustomEvent<{ value: unknown }>>();
+  readonly removed = output<CustomEvent<{ value: unknown }>>();
+  readonly warning = output<CustomEvent<{ code: string; message: string }>>();
   readonly virtualRange =
     output<CustomEvent<{ startIndex: number; endIndex: number }>>();
 
@@ -152,6 +414,213 @@ export class WarComboBox implements ControlValueAccessor {
       if (openOnFocus !== undefined) control.openOnFocus = openOnFocus;
       const toggleLabel = this.toggleLabel();
       if (toggleLabel !== undefined) control.toggleLabel = toggleLabel;
+      const multiple = this.multiple();
+      if (multiple !== undefined) control.multiple = multiple;
+      const values = this.values();
+      if (values !== undefined) control.values = values;
+      const defaultValues = this.defaultValues();
+      if (defaultValues !== undefined) control.defaultValues = defaultValues;
+      const textAccessor = this.textAccessor();
+      if (textAccessor !== undefined) control.textAccessor = textAccessor;
+      const valueAccessor = this.valueAccessor();
+      if (valueAccessor !== undefined) control.valueAccessor = valueAccessor;
+      const disabledAccessor = this.disabledAccessor();
+      if (disabledAccessor !== undefined)
+        control.disabledAccessor = disabledAccessor;
+      const descriptionAccessor = this.descriptionAccessor();
+      if (descriptionAccessor !== undefined)
+        control.descriptionAccessor = descriptionAccessor;
+      const compareWith = this.compareWith();
+      if (compareWith !== undefined) control.compareWith = compareWith;
+      const inputText = this.inputText();
+      if (inputText !== undefined) control.inputText = inputText;
+      const blurBehavior = this.blurBehavior();
+      if (blurBehavior !== undefined) control.blurBehavior = blurBehavior;
+      const escapeBehavior = this.escapeBehavior();
+      if (escapeBehavior !== undefined) control.escapeBehavior = escapeBehavior;
+      const creatable = this.creatable();
+      if (creatable !== undefined) control.creatable = creatable;
+      const createLabel = this.createLabel();
+      if (createLabel !== undefined) control.createLabel = createLabel;
+      const createValue = this.createValue();
+      if (createValue !== undefined) control.createValue = createValue;
+      const validateTag = this.validateTag();
+      if (validateTag !== undefined) control.validateTag = validateTag;
+      const delimiters = this.delimiters();
+      if (delimiters !== undefined) control.delimiters = delimiters;
+      const maxSelected = this.maxSelected();
+      if (maxSelected !== undefined) control.maxSelected = maxSelected;
+      const minSelected = this.minSelected();
+      if (minSelected !== undefined) control.minSelected = minSelected;
+      const lockedValues = this.lockedValues();
+      if (lockedValues !== undefined) control.lockedValues = lockedValues;
+      const chipLayout = this.chipLayout();
+      if (chipLayout !== undefined) control.chipLayout = chipLayout;
+      const maxChips = this.maxChips();
+      if (maxChips !== undefined) control.maxChips = maxChips;
+      const collapseOnBlur = this.collapseOnBlur();
+      if (collapseOnBlur !== undefined) control.collapseOnBlur = collapseOnBlur;
+      const summaryText = this.summaryText();
+      if (summaryText !== undefined) control.summaryText = summaryText;
+      const chipTemplate = this.chipTemplate();
+      if (chipTemplate !== undefined) control.chipTemplate = chipTemplate;
+      const chipColor = this.chipColor();
+      if (chipColor !== undefined) control.chipColor = chipColor;
+      const reorderable = this.reorderable();
+      if (reorderable !== undefined) control.reorderable = reorderable;
+      const backspace = this.backspace();
+      if (backspace !== undefined) control.backspace = backspace;
+      const checkboxes = this.checkboxes();
+      if (checkboxes !== undefined) control.checkboxes = checkboxes;
+      const selectAll = this.selectAll();
+      if (selectAll !== undefined) control.selectAll = selectAll;
+      const closeOnSelect = this.closeOnSelect();
+      if (closeOnSelect !== undefined) control.closeOnSelect = closeOnSelect;
+      const commitOnTab = this.commitOnTab();
+      if (commitOnTab !== undefined) control.commitOnTab = commitOnTab;
+      const noWrap = this.noWrap();
+      if (noWrap !== undefined) control.noWrap = noWrap;
+      const selectOnly = this.selectOnly();
+      if (selectOnly !== undefined) control.selectOnly = selectOnly;
+      const inlineComplete = this.inlineComplete();
+      if (inlineComplete !== undefined) control.inlineComplete = inlineComplete;
+      const showLabel = this.showLabel();
+      if (showLabel !== undefined) control.showLabel = showLabel;
+      const helperText = this.helperText();
+      if (helperText !== undefined) control.helperText = helperText;
+      const errorMessage = this.errorMessage();
+      if (errorMessage !== undefined) control.errorMessage = errorMessage;
+      const validateOn = this.validateOn();
+      if (validateOn !== undefined) control.validateOn = validateOn;
+      const validator = this.validator();
+      if (validator !== undefined) control.validator = validator;
+      const messages = this.messages();
+      if (messages !== undefined) control.messages = messages;
+      const serializeMode = this.serializeMode();
+      if (serializeMode !== undefined) control.serializeMode = serializeMode;
+      const strict = this.strict();
+      if (strict !== undefined) control.strict = strict;
+      const loading = this.loading();
+      if (loading !== undefined) control.loading = loading;
+      const popupOpen = this.popupOpen();
+      if (popupOpen !== undefined) control.popupOpen = popupOpen;
+      const placement = this.placement();
+      if (placement !== undefined) control.placement = placement;
+      const align = this.align();
+      if (align !== undefined) control.align = align;
+      const offset = this.offset();
+      if (offset !== undefined) control.offset = offset;
+      const noFlip = this.noFlip();
+      if (noFlip !== undefined) control.noFlip = noFlip;
+      const noShift = this.noShift();
+      if (noShift !== undefined) control.noShift = noShift;
+      const boundary = this.boundary();
+      if (boundary !== undefined) control.boundary = boundary;
+      const closeWhenHidden = this.closeWhenHidden();
+      if (closeWhenHidden !== undefined)
+        control.closeWhenHidden = closeWhenHidden;
+      const popupWidth = this.popupWidth();
+      if (popupWidth !== undefined) control.popupWidth = popupWidth;
+      const popupMaxHeight = this.popupMaxHeight();
+      if (popupMaxHeight !== undefined) control.popupMaxHeight = popupMaxHeight;
+      const strategy = this.strategy();
+      if (strategy !== undefined) control.strategy = strategy;
+      const animated = this.animated();
+      if (animated !== undefined) control.animated = animated;
+      const mobileMode = this.mobileMode();
+      if (mobileMode !== undefined) control.mobileMode = mobileMode;
+      const mobileBreakpoint = this.mobileBreakpoint();
+      if (mobileBreakpoint !== undefined)
+        control.mobileBreakpoint = mobileBreakpoint;
+      const itemTemplate = this.itemTemplate();
+      if (itemTemplate !== undefined) control.itemTemplate = itemTemplate;
+      const groupTemplate = this.groupTemplate();
+      if (groupTemplate !== undefined) control.groupTemplate = groupTemplate;
+      const headerTemplate = this.headerTemplate();
+      if (headerTemplate !== undefined) control.headerTemplate = headerTemplate;
+      const footerTemplate = this.footerTemplate();
+      if (footerTemplate !== undefined) control.footerTemplate = footerTemplate;
+      const emptyTemplate = this.emptyTemplate();
+      if (emptyTemplate !== undefined) control.emptyTemplate = emptyTemplate;
+      const valueTemplate = this.valueTemplate();
+      if (valueTemplate !== undefined) control.valueTemplate = valueTemplate;
+      const columns = this.columns();
+      if (columns !== undefined) control.columns = columns;
+      const iconField = this.iconField();
+      if (iconField !== undefined) control.iconField = iconField;
+      const avatarField = this.avatarField();
+      if (avatarField !== undefined) control.avatarField = avatarField;
+      const badgeField = this.badgeField();
+      if (badgeField !== undefined) control.badgeField = badgeField;
+      const separatorField = this.separatorField();
+      if (separatorField !== undefined) control.separatorField = separatorField;
+      const readonlyField = this.readonlyField();
+      if (readonlyField !== undefined) control.readonlyField = readonlyField;
+      const stickyGroups = this.stickyGroups();
+      if (stickyGroups !== undefined) control.stickyGroups = stickyGroups;
+      const collapsibleGroups = this.collapsibleGroups();
+      if (collapsibleGroups !== undefined)
+        control.collapsibleGroups = collapsibleGroups;
+      const selectableGroups = this.selectableGroups();
+      if (selectableGroups !== undefined)
+        control.selectableGroups = selectableGroups;
+      const sourceOptions = this.sourceOptions();
+      if (sourceOptions !== undefined) control.sourceOptions = sourceOptions;
+      const sourceParams = this.sourceParams();
+      if (sourceParams !== undefined) control.sourceParams = sourceParams;
+      const prepareRequest = this.prepareRequest();
+      if (prepareRequest !== undefined) control.prepareRequest = prepareRequest;
+      const infiniteScroll = this.infiniteScroll();
+      if (infiniteScroll !== undefined) control.infiniteScroll = infiniteScroll;
+      const loadMoreText = this.loadMoreText();
+      if (loadMoreText !== undefined) control.loadMoreText = loadMoreText;
+      const resolveLabels = this.resolveLabels();
+      if (resolveLabels !== undefined) control.resolveLabels = resolveLabels;
+      const keyBindings = this.keyBindings();
+      if (keyBindings !== undefined) control.keyBindings = keyBindings;
+      const locale = this.locale();
+      if (locale !== undefined) control.locale = locale;
+      const catalog = this.catalog();
+      if (catalog !== undefined) control.catalog = catalog;
+      const pseudo = this.pseudo();
+      if (pseudo !== undefined) control.pseudo = pseudo;
+      const sort = this.sort();
+      if (sort !== undefined) control.sort = sort;
+      const size = this.size();
+      if (size !== undefined) control.size = size;
+      const variant = this.variant();
+      if (variant !== undefined) control.variant = variant;
+      const density = this.density();
+      if (density !== undefined) control.density = density;
+      const status = this.status();
+      if (status !== undefined) control.status = status;
+      const statusMessage = this.statusMessage();
+      if (statusMessage !== undefined) control.statusMessage = statusMessage;
+      const floatingLabel = this.floatingLabel();
+      if (floatingLabel !== undefined) control.floatingLabel = floatingLabel;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
+      const clearIcon = this.clearIcon();
+      if (clearIcon !== undefined) control.clearIcon = clearIcon;
+      const toggleIcon = this.toggleIcon();
+      if (toggleIcon !== undefined) control.toggleIcon = toggleIcon;
+      const checkIcons = this.checkIcons();
+      if (checkIcons !== undefined) control.checkIcons = checkIcons;
+      const lazy = this.lazy();
+      if (lazy !== undefined) control.lazy = lazy;
+      const restoreScroll = this.restoreScroll();
+      if (restoreScroll !== undefined) control.restoreScroll = restoreScroll;
+      const keepFilter = this.keepFilter();
+      if (keepFilter !== undefined) control.keepFilter = keepFilter;
+      const testId = this.testId();
+      if (testId !== undefined) control.testId = testId;
+      const testMode = this.testMode();
+      if (testMode !== undefined) control.testMode = testMode;
+      const devWarnings = this.devWarnings();
+      if (devWarnings !== undefined) control.devWarnings = devWarnings;
+      const suppressWarnings = this.suppressWarnings();
+      if (suppressWarnings !== undefined)
+        control.suppressWarnings = suppressWarnings;
       const options = this.options();
       if (options !== undefined) control.options = options;
       const value = this.value() ?? this.formValue();
@@ -267,6 +736,75 @@ export class WarComboBox implements ControlValueAccessor {
     const customEvent = event as CustomEvent<void>;
 
     this.close.emit(customEvent);
+  }
+
+  protected handleonLimit(event: Event): void {
+    const customEvent = event as CustomEvent<{ kind: string; limit: number }>;
+
+    this.limit.emit(customEvent);
+  }
+
+  protected handleonReject(event: Event): void {
+    const customEvent = event as CustomEvent<{ text: string; message: string }>;
+
+    this.reject.emit(customEvent);
+  }
+
+  protected handleonStateChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      dirty: boolean;
+      touched: boolean;
+    }>;
+
+    this.stateChange.emit(customEvent);
+  }
+
+  protected handleonBeforeOpen(event: Event): void {
+    const customEvent = event as CustomEvent<void>;
+
+    this.beforeOpen.emit(customEvent);
+  }
+
+  protected handleonBeforeClose(event: Event): void {
+    const customEvent = event as CustomEvent<void>;
+
+    this.beforeClose.emit(customEvent);
+  }
+
+  protected handleonOpenRequest(event: Event): void {
+    const customEvent = event as CustomEvent<{ open: boolean }>;
+
+    this.openRequest.emit(customEvent);
+  }
+
+  protected handleonFiltering(event: Event): void {
+    const customEvent = event as CustomEvent<{ query: string }>;
+
+    this.filtering.emit(customEvent);
+  }
+
+  protected handleonSelecting(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown }>;
+
+    this.selecting.emit(customEvent);
+  }
+
+  protected handleonCreated(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown }>;
+
+    this.created.emit(customEvent);
+  }
+
+  protected handleonRemoved(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown }>;
+
+    this.removed.emit(customEvent);
+  }
+
+  protected handleonWarning(event: Event): void {
+    const customEvent = event as CustomEvent<{ code: string; message: string }>;
+
+    this.warning.emit(customEvent);
   }
 
   protected handleonVirtualRange(event: Event): void {
