@@ -5,6 +5,7 @@
 import { aggregateGroup, type GridAggregator } from './aggregation.js';
 import { createGrid, type ColumnDef } from './create-grid.js';
 import { formatCellText } from './local-data.js';
+import type { GridSort } from './state.js';
 import { createPivotColumns } from './pivot-columns.js';
 import { createPivotRows } from './pivot-rows.js';
 
@@ -123,14 +124,59 @@ export function createElementPivot<TColumn extends Source>(
     return found;
   };
 
+  // Sorting keeps the row groups together: the rows under one parent change
+  // places, the parents stay where the hierarchy puts them.
+  let sorting: GridSort | undefined;
+  const sortKey = (row: PivotDisplayRow) =>
+    sorting?.columnId === pivotLabelColumn
+      ? row.label
+      : row.values[sorting?.columnId ?? ''];
+  const compare = (a: PivotDisplayRow, b: PivotDisplayRow): number => {
+    const left = sortKey(a);
+    const right = sortKey(b);
+    const empty = (value: unknown) => value === null || value === undefined;
+    if (empty(left) || empty(right))
+      return empty(left) === empty(right) ? 0 : empty(left) ? 1 : -1;
+    const order =
+      typeof left === 'number' && typeof right === 'number'
+        ? left - right
+        : String(left).localeCompare(String(right), undefined, {
+            numeric: true,
+          });
+    return sorting?.direction === 'desc' ? -order : order;
+  };
+  interface Branch {
+    readonly row: PivotDisplayRow;
+    readonly kids: Branch[];
+  }
+  const sortedRows = (nodes: PivotDisplayRow[]): PivotDisplayRow[] => {
+    if (!sorting) return nodes;
+    const roots: Branch[] = [];
+    const path: Branch[] = [];
+    for (const row of nodes) {
+      const branch: Branch = { row, kids: [] };
+      while (path.length && path[path.length - 1]!.row.level >= row.level)
+        path.pop();
+      (path.length ? path[path.length - 1]!.kids : roots).push(branch);
+      path.push(branch);
+    }
+    const flat = (list: Branch[]): PivotDisplayRow[] =>
+      [...list]
+        .sort((a, b) => compare(a.row, b.row))
+        .flatMap((branch) => [branch.row, ...flat(branch.kids)]);
+    return flat(roots);
+  };
+
   const rows = (): PivotDisplayRow[] => {
-    const shown: PivotDisplayRow[] = tree.getPivotRowNodes().map((node) => ({
-      id: node.key,
-      label: node.label,
-      level: node.level,
-      expanded: node.hasChildren ? node.expanded : undefined,
-      values: summarize(node.key, members.get(node.key) ?? []),
-    }));
+    const shown: PivotDisplayRow[] = sortedRows(
+      tree.getPivotRowNodes().map((node) => ({
+        id: node.key,
+        label: node.label,
+        level: node.level,
+        expanded: node.hasChildren ? node.expanded : undefined,
+        values: summarize(node.key, members.get(node.key) ?? []),
+      })),
+    );
     if (options.grandTotal && data.length)
       shown.push({
         id: 'total',
@@ -149,7 +195,7 @@ export function createElementPivot<TColumn extends Source>(
       header: options.rows.map((id) => byId.get(id)?.header ?? id).join(' / '),
       width: 220,
       pinned: 'left' as const,
-      sortable: false,
+      sortable: true,
     },
     ...results.map((column) => {
       const own = byId.get(column.valueField);
@@ -161,7 +207,7 @@ export function createElementPivot<TColumn extends Source>(
         header: leaf ? column.keyPath.at(-1)! : column.valueLabel,
         ...(group.length > 0 && { group }),
         width: own?.width ?? 140,
-        sortable: false,
+        sortable: true,
         valueGetter: (row: Row) => (row as PivotDisplayRow).values[column.id],
         ...(plain && own?.format !== undefined && { format: own.format }),
         ...(plain &&
@@ -182,6 +228,10 @@ export function createElementPivot<TColumn extends Source>(
       if (next) tree.expandPivotRow(id);
       else tree.collapsePivotRow(id);
       return true;
+    },
+    /** Orders the rows of every level by a column; undefined restores the tree order. */
+    setSort(sort: GridSort | undefined): void {
+      sorting = sort;
     },
     expandAll: () => tree.expandAllPivotRows(),
     collapseAll: () => tree.collapseAllPivotRows(),
