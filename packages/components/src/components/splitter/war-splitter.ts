@@ -134,6 +134,12 @@ export class WarSplitter extends WarKitElement {
     collapseBelow: { type: Number, attribute: 'collapse-below' },
     drawerBelow: { type: Number, attribute: 'drawer-below' },
     safeAreas: { type: Boolean, attribute: 'safe-areas', reflect: true },
+    keyboardAvoidance: {
+      type: Boolean,
+      attribute: 'keyboard-avoidance',
+      reflect: true,
+    },
+    safeAreaOffset: { type: Number, attribute: 'safe-area-offset' },
     showSize: { type: Boolean, attribute: 'show-size' },
   };
 
@@ -162,6 +168,10 @@ export class WarSplitter extends WarKitElement {
   declare collapseBelow: number;
   declare drawerBelow: number;
   declare safeAreas: boolean;
+  /** Keeps panes above the on-screen keyboard, from `visualViewport`. */
+  declare keyboardAvoidance: boolean;
+  /** Extra space in pixels kept free at the top and bottom, on top of the safe areas. */
+  declare safeAreaOffset: number;
   declare showSize: boolean;
 
   private items: Info[] = [];
@@ -217,6 +227,8 @@ export class WarSplitter extends WarKitElement {
     this.collapseBelow = 0;
     this.drawerBelow = 0;
     this.safeAreas = false;
+    this.keyboardAvoidance = false;
+    this.safeAreaOffset = 0;
     this.showSize = false;
   }
 
@@ -919,6 +931,16 @@ export class WarSplitter extends WarKitElement {
       observer.observe(this);
       this.disposables.add(() => observer.disconnect());
     }
+    const viewport = view?.visualViewport;
+    if (viewport) {
+      const follow = () => this.followKeyboard();
+      viewport.addEventListener('resize', follow);
+      viewport.addEventListener('scroll', follow);
+      this.disposables.add(() => {
+        viewport.removeEventListener('resize', follow);
+        viewport.removeEventListener('scroll', follow);
+      });
+    }
     this.mutations = new MutationObserver((records) => {
       if (
         records.some(
@@ -969,6 +991,22 @@ export class WarSplitter extends WarKitElement {
     requestAnimationFrame(() => (this.syncing = false));
   }
 
+  /** Space the on-screen keyboard takes from the bottom of the layout viewport. */
+  keyboardInset(): number {
+    const view = this.ownerDocument.defaultView;
+    const viewport = view?.visualViewport;
+    if (!this.keyboardAvoidance || !view || !viewport) return 0;
+    return Math.max(
+      0,
+      Math.round(view.innerHeight - viewport.height - viewport.offsetTop),
+    );
+  }
+
+  private followKeyboard(): void {
+    this.style?.setProperty('--_keyboard', `${this.keyboardInset()}px`);
+    this.measure();
+  }
+
   /** Reads the size of the element and adapts the layout to it. */
   measure(): void {
     const box = this.renderRoot?.querySelector<HTMLElement>('.panes');
@@ -995,6 +1033,7 @@ export class WarSplitter extends WarKitElement {
 
   protected override willUpdate(changed: PropertyValues = new Map()): void {
     super.willUpdate();
+    this.style?.setProperty('--_offset', `${this.safeAreaOffset}px`);
     this.collect();
     if (!this.ready && this.items.length) {
       this.ready = true;
@@ -1015,6 +1054,7 @@ export class WarSplitter extends WarKitElement {
 
   protected override updated(changed: PropertyValues): void {
     super.updated(changed);
+    if (changed.has('keyboardAvoidance')) this.followKeyboard();
     this.measure();
     this.stampLazy();
     this.reportSizes();
@@ -1124,6 +1164,21 @@ export class WarSplitter extends WarKitElement {
     </div>`;
   }
 
+  /**
+   * Before the container is measured (server HTML, first client frame) a pane
+   * takes a share of the container, so the layout is right without any browser
+   * measurement and does not jump when the real pixel sizes arrive.
+   */
+  private basis(size: number): string {
+    const axis =
+      this.currentOrientation === 'vertical'
+        ? this.extent.height
+        : this.extent.width;
+    if (axis) return `${size}px`;
+    const total = this.total;
+    return total ? `${Math.round((size / total) * 10000) / 100}%` : '0px';
+  }
+
   private pane(item: Info, index: number, drawer = false): TemplateResult {
     const size = this.pixels[index] ?? 0;
     const collapsed = this.collapsed.has(item.key) || this.auto.has(item.key);
@@ -1144,7 +1199,7 @@ export class WarSplitter extends WarKitElement {
       ?data-drawer=${drawer}
       ?data-open=${drawer && this.drawerOpen}
       style=${styleMap({
-        flexBasis: drawer ? 'auto' : `${size}px`,
+        flexBasis: drawer ? 'auto' : this.basis(size),
         '--_pane-colour': colour ?? '',
       })}
       @keydown=${(event: KeyboardEvent) => {

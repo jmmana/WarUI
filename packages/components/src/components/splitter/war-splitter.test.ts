@@ -62,3 +62,45 @@ describe('war-splitter', () => {
     expect(splitter.nudge(0, 10)).toBe(false);
   });
 });
+
+describe('safe areas and keyboard avoidance', () => {
+  function fakeViewport(height: number, offsetTop = 0) {
+    const target = new EventTarget() as EventTarget & {
+      height: number;
+      offsetTop: number;
+    };
+    target.height = height;
+    target.offsetTop = offsetTop;
+    Object.defineProperty(window, 'visualViewport', {
+      configurable: true,
+      value: target,
+    });
+    return target;
+  }
+
+  it('follows the on-screen keyboard and lets go when it closes', async () => {
+    const viewport = fakeViewport(window.innerHeight);
+    const splitter = await mount();
+    splitter.keyboardAvoidance = true;
+    await splitter.updateComplete;
+    expect(splitter.keyboardInset()).toBe(0);
+    viewport.height = window.innerHeight - 300;
+    viewport.dispatchEvent(new Event('resize'));
+    expect(splitter.keyboardInset()).toBe(300);
+    expect(splitter.style.getPropertyValue('--_keyboard')).toBe('300px');
+    viewport.height = window.innerHeight;
+    viewport.dispatchEvent(new Event('resize'));
+    expect(splitter.style.getPropertyValue('--_keyboard')).toBe('0px');
+  });
+
+  it('does nothing without the attribute and takes the offset as pixels', async () => {
+    const viewport = fakeViewport(window.innerHeight - 200);
+    const splitter = await mount();
+    expect(splitter.keyboardInset()).toBe(0);
+    splitter.safeAreaOffset = 12;
+    splitter.safeAreas = true;
+    await splitter.updateComplete;
+    expect(splitter.style.getPropertyValue('--_offset')).toBe('12px');
+    expect(viewport.height).toBe(window.innerHeight - 200);
+  });
+});

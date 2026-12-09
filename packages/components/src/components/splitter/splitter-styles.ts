@@ -232,8 +232,20 @@ export const splitterStyles = css`
     visibility: visible;
   }
   :host([safe-areas]) .panes {
-    padding: env(safe-area-inset-top) env(safe-area-inset-right)
-      env(safe-area-inset-bottom) env(safe-area-inset-left);
+    padding: calc(env(safe-area-inset-top) + var(--_offset, 0px))
+      env(safe-area-inset-right)
+      calc(env(safe-area-inset-bottom) + var(--_offset, 0px))
+      env(safe-area-inset-left);
+  }
+  :host([keyboard-avoidance]) .panes {
+    padding-block-end: calc(
+      var(--_keyboard, 0px) + var(--_offset, 0px) + var(--_safe-bottom, 0px)
+    );
+  }
+  :host([keyboard-avoidance][safe-areas]) .panes {
+    padding-block-end: calc(
+      env(safe-area-inset-bottom) + var(--_keyboard, 0px) + var(--_offset, 0px)
+    );
   }
   .kit[data-forced='active'] .divider {
     background: ButtonText;
