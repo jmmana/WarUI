@@ -388,7 +388,7 @@ export class WarPopover extends WarElement {
   declare clock: (() => number) | undefined;
 
   declare private busyContent: unknown;
-  declare private present: boolean;
+  declare protected present: boolean;
   declare private phase: 'closed' | 'opening' | 'open' | 'closing';
 
   /** Recent events, newest last (at most 50). */
