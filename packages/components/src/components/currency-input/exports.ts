@@ -29,3 +29,4 @@ export {
   type WarCurrencyInputPeriod,
   type WarCurrencyInputHistoricalRules,
 } from './historical.js';
+export { warCurrencyTestUtils } from './currency-test-utils.js';

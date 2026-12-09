@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest';
 import { evaluateExpression } from './calculator.js';
+import { warCurrencyTestUtils } from './currency-test-utils.js';
 import { historicalRules } from './historical.js';
 import { addMoney, allocateMoney, toMinor } from './money.js';
 import { WarCurrencyInput } from './war-currency-input.js';
@@ -193,5 +194,29 @@ describe('historical currencies', () => {
     });
     expect(element.display(500)).toContain('F.CFA');
     expect(element.historicalFallback).toBe(false);
+  });
+});
+
+describe('test utilities', () => {
+  it('types, chooses a currency and reads text without internal selectors', async () => {
+    const element = await field({
+      currencySelector: true,
+      allowedCurrencies: 'USD EUR',
+    });
+    await warCurrencyTestUtils.typeAmount(element, '1234.5');
+    expect(warCurrencyTestUtils.amount(element)).toBe('1234.50');
+    expect(warCurrencyTestUtils.text(element)).toContain('1,234.50');
+    await warCurrencyTestUtils.chooseCurrency(element, 'EUR');
+    expect(element.currency).toBe('EUR');
+    await warCurrencyTestUtils.setAmount(element, 5, 'USD');
+    expect(warCurrencyTestUtils.amount(element)).toBe('5.00');
+    expect(warCurrencyTestUtils.error(element)).toBe('');
+    await expect(
+      warCurrencyTestUtils.calculate(element, '5 + 1'),
+    ).rejects.toThrow(/not enabled/);
+    element.calculator = true;
+    await element.updateComplete;
+    await warCurrencyTestUtils.calculate(element, '5 + 1.25');
+    expect(warCurrencyTestUtils.amount(element)).toBe('6.25');
   });
 });
