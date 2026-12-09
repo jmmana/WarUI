@@ -111,3 +111,16 @@ describe('server rendering and hydration (CAND-A10-F09)', () => {
     expect(chart.shadowRoot!.querySelectorAll('.mark').length).toBe(5);
   });
 });
+
+describe('test kit (CAND-A10-F12)', () => {
+  it('lists and clicks candles', async () => {
+    const { warCandlestickTestKit: kit } =
+      await import('./framework-test-kit.js');
+    const chart = await mount({ visibleCount: 10 });
+    await kit.waitForRender(chart);
+    const keys = kit.candleKeys(chart);
+    expect(keys).toHaveLength(10);
+    expect((await kit.clickCandle(chart, keys[3]!))?.key).toBe(keys[3]);
+    await expect(kit.clickCandle(chart, 'nope')).rejects.toThrow('No candle');
+  });
+});

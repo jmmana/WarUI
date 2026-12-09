@@ -1,5 +1,5 @@
 /** Price series transforms of the candlestick chart. */
-import { field, toNumber } from '../chart-kit/chart-element.js';
+import { field, toNumber } from '../chart-kit/chart-fields.js';
 
 export interface WarCandlestickChartCandle {
   /** Start of the candle, in milliseconds. */

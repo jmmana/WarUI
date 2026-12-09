@@ -68,3 +68,4 @@ export {
   renderCandlestickSvg,
   type WarCandlestickChartStaticOptions,
 } from './candle-static.js';
+export { warCandlestickTestKit } from './framework-test-kit.js';

@@ -1165,6 +1165,28 @@ const demos: Record<string, ChartDemo> = {
       });
     },
   },
+  'A10-F12': {
+    expected:
+      'Import only what you need: the data helpers and indicators do not pull the element in. warCandlestickTestKit lists and clicks candles in tests.',
+    code: "import { resample } from '@warlockcode/warui/components/candlestick-chart/candle-data';",
+    async setup({ element, button, panel }) {
+      const { warCandlestickTestKit: kit } =
+        await import('@warlockcode/warui/components/candlestick-chart/framework-test-kit');
+      const out = panel('Test kit');
+      button('candleKeys()', () => {
+        out.textContent = kit
+          .candleKeys(element as never)
+          .slice(0, 5)
+          .join('\n');
+      });
+      button('clickCandle(first)', () => {
+        const first = kit.candleKeys(element as never)[0]!;
+        void kit.clickCandle(element as never, first).then((detail) => {
+          out.textContent = `item-click: ${detail?.key}`;
+        });
+      });
+    },
+  },
   'A10-F08': {
     expected: 'Methods add indicators, drawings and move the range.',
     setup({ element, button, panel }) {
