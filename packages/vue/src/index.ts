@@ -12,6 +12,7 @@ export { WarAccordionItem } from './generated/WarAccordionItem.js';
 export { WarAccordionList } from './generated/WarAccordionList.js';
 export { WarModal } from './generated/WarModal.js';
 export { WarStepper } from './generated/WarStepper.js';
+export { WarSplitter } from './generated/WarSplitter.js';
 export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './war-spinner.js';
 export {

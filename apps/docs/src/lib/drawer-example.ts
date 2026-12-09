@@ -43,6 +43,8 @@ const EVENTS = [
   'war-size-change',
   'war-content-ready',
   'war-content-destroyed',
+  'war-resize',
+  'war-snap-change',
 ];
 
 export function drawerDemo(demo: DrawerDemo): Example {
@@ -97,7 +99,7 @@ export function drawerDemo(demo: DrawerDemo): Example {
         const field = doc.createElement('input');
         field.setAttribute('aria-label', 'Note');
         drawer.append(
-          heading,
+          ...(drawer.hasAttribute('heading') ? [] : [heading]),
           text,
           field,
           ...(demo.inside ?? []).map(([label, run]) => button(label, run)),

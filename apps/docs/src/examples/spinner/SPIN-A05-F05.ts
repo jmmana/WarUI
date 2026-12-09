@@ -40,7 +40,12 @@ export default spinnerExample(
       const box = panel(
         doc,
         paragraph(doc, 'Quarterly financial records'),
-        paragraph(doc, highContrast ? 'High-contrast system colours active.' : 'Default theme tokens active.'),
+        paragraph(
+          doc,
+          highContrast
+            ? 'High-contrast system colours active.'
+            : 'Default theme tokens active.',
+        ),
         el,
       );
       if (highContrast) {

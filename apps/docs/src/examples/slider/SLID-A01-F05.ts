@@ -25,11 +25,25 @@ export default sliderExample(
         ['show-value', true],
       ];
       if (type === 'date') {
-        attrs.push(['min', '2025-01-01'], ['max', '2025-12-31'], ['value', '2025-06-15']);
+        attrs.push(
+          ['min', '2025-01-01'],
+          ['max', '2025-12-31'],
+          ['value', '2025-06-15'],
+        );
       } else if (type === 'time') {
-        attrs.push(['min', '08:00'], ['max', '18:00'], ['step', '900'], ['value', '12:30']);
+        attrs.push(
+          ['min', '08:00'],
+          ['max', '18:00'],
+          ['step', '900'],
+          ['value', '12:30'],
+        );
       } else if (type === 'duration') {
-        attrs.push(['min', '0'], ['max', '7200'], ['step', '300'], ['value', '2700']);
+        attrs.push(
+          ['min', '0'],
+          ['max', '7200'],
+          ['step', '300'],
+          ['value', '2700'],
+        );
       } else {
         attrs.push(['min', '0'], ['max', '100'], ['value', '50']);
       }

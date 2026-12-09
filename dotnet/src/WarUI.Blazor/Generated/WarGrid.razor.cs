@@ -46,6 +46,8 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public JsonElement? Commands { get; set; }
     [Parameter] public JsonElement? CommandPalette { get; set; }
     [Parameter] public JsonElement? MenuOptions { get; set; }
+    [Parameter] public JsonElement? ServerData { get; set; }
+    [Parameter] public JsonElement? RefreshServerData { get; set; }
     [Parameter] public JsonElement? Persistence { get; set; }
     [Parameter] public JsonElement? Toolbar { get; set; }
     [Parameter] public JsonElement? StatusBar { get; set; }
@@ -74,6 +76,7 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public EventCallback<WarGridToolPanelResizeDetail> OnToolPanelResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCommandExecute { get; set; }
     [Parameter] public EventCallback<WarGridExportDetail> OnExport { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnServerStateChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChromeStateChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnError { get; set; }
 
@@ -114,6 +117,7 @@ public partial class WarGrid : IAsyncDisposable
                 ["war-tool-panel-resize"] = nameof(ReceiveOnToolPanelResize),
                 ["war-command-execute"] = nameof(ReceiveOnCommandExecute),
                 ["war-export"] = nameof(ReceiveOnExport),
+                ["war-server-state-change"] = nameof(ReceiveOnServerStateChange),
                 ["war-chrome-state-change"] = nameof(ReceiveOnChromeStateChange),
                 ["war-error"] = nameof(ReceiveOnError),
             });
@@ -147,6 +151,8 @@ public partial class WarGrid : IAsyncDisposable
             ["commands"] = Commands,
             ["commandPalette"] = CommandPalette,
             ["menuOptions"] = MenuOptions,
+            ["serverData"] = ServerData,
+            ["refreshServerData"] = RefreshServerData,
             ["persistence"] = Persistence,
             ["toolbar"] = Toolbar,
             ["statusBar"] = StatusBar,
@@ -271,6 +277,12 @@ public partial class WarGrid : IAsyncDisposable
     public async Task ReceiveOnExport(WarGridExportDetail detail)
     {
         await OnExport.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnServerStateChange(JsonElement detail)
+    {
+        await OnServerStateChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

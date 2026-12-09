@@ -43,6 +43,12 @@ import {
 } from './element-validation.js';
 import { warGridTexts, type WarGridTexts } from './element-texts.js';
 import {
+  mountElementServer,
+  type ElementServer,
+  type WarGridServerData,
+  type WarGridServerState,
+} from './element-server.js';
+import {
   createElementChanges,
   type ElementChanges,
   type WarGridChanges,
@@ -60,7 +66,7 @@ import {
   type WarGridSideBarOptions,
 } from './element-workspace.js';
 import { formatCellText } from './local-data.js';
-import { mountGridPager } from './pager-view.js';
+import { mountGridPager, type GridPagerSource } from './pager-view.js';
 import {
   createFilterStore,
   type FilterStore,
@@ -79,6 +85,7 @@ import {
   type GridView,
   type GridViewEdit,
   type GridViewOptions,
+  type GridViewEditor,
 } from './view/grid-view.js';
 
 type Row = Record<string, unknown>;
@@ -106,6 +113,12 @@ export type WarGridColumn<TRow extends object = Row> = ColumnDef<TRow> & {
   readonly editable?: boolean;
   /** Keeps the column visible while the grid scrolls sideways. */
   readonly pinned?: 'left' | 'right';
+  /** Header shown over adjacent columns with the same name. */
+  readonly group?: string;
+  /** Editor of an `editable` column: `text` (default), `number`, `date`, `select`, `checkbox` or `textarea`. */
+  readonly editor?: GridViewEditor['type'];
+  /** Choices of a `select` editor. */
+  readonly editorOptions?: GridViewEditor['options'];
   /** Aggregate shown on group rows when `grouping` is set: `sum`, `avg`, `min`, `max`, `count`, `first`, `last`... */
   readonly aggregate?: AggregateSpec;
   /** Set false to keep the column out of grouping (no menu entry). */
@@ -204,6 +217,16 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   config: Partial<GridConfig<TRow>> | undefined;
   /** Extra options for the grid the element creates (plugins, history, default column options). */
   gridOptions: WarGridOptions<TRow> | undefined;
+  /**
+   * Rows come from a server that sorts, filters and pages them (GRID-A04).
+   * `rowData` is ignored meanwhile; ignored with an external `grid`, grouping
+   * or tree data.
+   */
+  serverData: WarGridServerData<TRow> | undefined;
+  /** Loading, error and total of the server rows. */
+  readonly serverState: WarGridServerState | undefined;
+  /** Asks the server for the current page again. */
+  refreshServerData(): Promise<void>;
   /** Shows an existing headless grid instead of creating one. The element never disposes it. */
   grid: GridApi<TRow> | undefined;
   /** Renderer hooks: custom cells, classes, pinned rows, spans, texts. */
@@ -347,6 +370,8 @@ function createClass(): CustomElementConstructor {
     private filtering = false;
     private pagePx: number | undefined;
     private pageAt = 0;
+    private remoteData: WarGridServerData<Row> | undefined;
+    private server: ElementServer | undefined;
     private pager: Pagination | undefined;
     private pageOpts: WarGridPaginationOptions | undefined;
     private filterOpts: WarGridFilterOptions<Row> | undefined;
@@ -703,9 +728,25 @@ function createClass(): CustomElementConstructor {
     get rowData(): readonly Row[] | undefined {
       return this.data;
     }
+    get serverData(): WarGridServerData<Row> | undefined {
+      return this.remoteData;
+    }
+    set serverData(value: WarGridServerData<Row> | undefined | null) {
+      if (sameShallow(this.remoteData, value ?? undefined)) return;
+      this.remoteData = value ?? undefined;
+      this.pageAt = 0;
+      this.rebuild();
+    }
+    get serverState(): WarGridServerState | undefined {
+      return this.server?.query.getState();
+    }
+    refreshServerData(): Promise<void> {
+      return this.server?.query.refresh() ?? Promise.resolve();
+    }
     set rowData(value: readonly Row[] | undefined | null) {
       if (this.data === (value ?? undefined)) return;
       this.data = value ?? undefined;
+      if (this.server) return;
       // New rows keep the grid, and with it sorting, widths and history.
       if (this.current && this.owned && !this.current.isDisposed()) {
         try {
@@ -798,11 +839,16 @@ function createClass(): CustomElementConstructor {
       this.remount();
     }
     get pageIndex(): number {
-      return this.pager?.getPageIndex() ?? this.pageAt;
+      return (
+        this.server?.query.getPageIndex() ??
+        this.pager?.getPageIndex() ??
+        this.pageAt
+      );
     }
     set pageIndex(value: number) {
       this.pageAt = Math.max(0, Math.trunc(Number(value)) || 0);
       this.pager?.goToPage(this.pageAt);
+      this.server?.query.goToPage(this.pageAt);
     }
     get pagination(): WarGridPaginationOptions | undefined {
       return this.pageOpts;
@@ -961,6 +1007,7 @@ function createClass(): CustomElementConstructor {
         'config',
         'columns',
         'gridOptions',
+        'serverData',
         'rowData',
         'grid',
         'viewOptions',
@@ -1116,6 +1163,11 @@ function createClass(): CustomElementConstructor {
     private applyFilter(notify = false): void {
       const grid = this.current;
       if (!grid || grid.isDisposed()) return;
+      if (this.server) {
+        this.server.filtersChanged();
+        if (notify) this.emitFilter(grid);
+        return;
+      }
       const columns = grid.getColumns();
       const byColumn = Object.entries(this.model)
         .map(([id, text]) => ({
@@ -1216,6 +1268,10 @@ function createClass(): CustomElementConstructor {
     }
 
     private mountPager(grid: GridApi<Row>, view: GridView<Row>): void {
+      if (this.remoteData && !this.external && !this.grouped && !this.treed) {
+        this.mountServer(grid, view);
+        return;
+      }
       const own = this.pageOpts;
       const size = this.pagePx ?? own?.paginationPageSize;
       if ((size === undefined && !own) || grid.isDisposed()) return;
@@ -1232,23 +1288,7 @@ function createClass(): CustomElementConstructor {
         },
       });
       this.pager = pager;
-      const host = this.ownerDocument.createElement('div');
-      host.className = 'wg-pager';
-      view.element.append(host);
-      // The pager reports the row range; the footer keeps only its hints.
-      view.element.classList.add('wg-paged');
-      const texts = this.viewTexts();
-      const drawn = mountGridPager(host, pager, {
-        label: texts.pagerLabel,
-        texts: {
-          first: texts.pagerFirst,
-          previous: texts.pagerPrevious,
-          next: texts.pagerNext,
-          last: texts.pagerLast,
-          button: texts.pagerButton,
-          status: texts.pagerStatus,
-        },
-      });
+      const { host, drawn } = this.drawPager(view, pager);
       const off = grid.subscribe(
         (state) => state.version,
         () => drawn.refresh(),
@@ -1260,6 +1300,66 @@ function createClass(): CustomElementConstructor {
         this.pager = undefined;
         if (!grid.isDisposed()) pager.setPagination(false);
         pager.dispose();
+      });
+    }
+
+    private drawPager(view: GridView<Row>, source: GridPagerSource) {
+      const host = this.ownerDocument.createElement('div');
+      host.className = 'wg-pager';
+      view.element.append(host);
+      // The pager reports the row range; the footer keeps only its hints.
+      view.element.classList.add('wg-paged');
+      const texts = this.viewTexts();
+      const drawn = mountGridPager(host, source, {
+        label: texts.pagerLabel,
+        texts: {
+          first: texts.pagerFirst,
+          previous: texts.pagerPrevious,
+          next: texts.pagerNext,
+          last: texts.pagerLast,
+          button: texts.pagerButton,
+          status: texts.pagerStatus,
+        },
+      });
+      return { host, drawn };
+    }
+
+    private mountServer(grid: GridApi<Row>, view: GridView<Row>): void {
+      let failure: unknown;
+      let shown = this.pageAt;
+      const server = mountElementServer<Row>(grid, view.element, {
+        data: this.remoteData!,
+        pageIndex: this.pageAt,
+        pageSize: this.pagePx,
+        filters: () => ({
+          filterModel: { ...this.model },
+          quickFilter: this.quick,
+        }),
+        texts: () => this.texts(),
+        changed: (state) => {
+          this.pageAt = state.pageIndex;
+          if (state.error !== undefined && state.error !== failure)
+            this.fail(state.error);
+          failure = state.error;
+          this.emit('war-server-state-change', { ...state });
+          if (!state.loading && state.pageIndex !== shown) {
+            shown = state.pageIndex;
+            const detail: WarGridPageChangeDetail = {
+              pageIndex: state.pageIndex,
+              pageSize: state.pageSize,
+              pageCount: server.query.getPageCount(),
+            };
+            this.emit('war-page-change', detail);
+          }
+        },
+      });
+      this.server = server;
+      const { host, drawn } = this.drawPager(view, server.query);
+      this.releases.push(() => {
+        server.destroy();
+        drawn.destroy();
+        host.remove();
+        this.server = undefined;
       });
     }
 
@@ -1361,7 +1461,8 @@ function createClass(): CustomElementConstructor {
         defaultColDef: { sortable: true },
         ...(getRowId && { getRowId }),
         ...this.extra,
-        rows: this.rows(),
+        ...(this.remoteData && { manualSorting: true }),
+        rows: this.remoteData ? [] : this.rows(),
         columns: definitions.map(coreColumn),
       } as GridOptions<Row>);
     }
@@ -1472,8 +1573,18 @@ function createClass(): CustomElementConstructor {
       const tracking = this.tracking;
       const idOf = (row: Row) =>
         this.idOf(row, grid.getState().rows.indexOf(row));
+      const byId = new Map(definitions.map((column) => [column.id, column]));
       const view = mountGridView<Row>(this, grid, {
         ...(editable.length > 0 && { editable }),
+        ...(definitions.some((column) => column.group) && {
+          headerGroup: (id: string) => byId.get(id)?.group,
+        }),
+        editorFor: (id: string) => {
+          const column = byId.get(id);
+          return column?.editor
+            ? { type: column.editor, options: column.editorOptions }
+            : undefined;
+        },
         ...(hasPinned && { pinned: () => pinned }),
         ...merged,
         texts,
@@ -1726,6 +1837,9 @@ function coreColumn(column: WarGridColumn<Row>): ColumnDef<Row> {
   delete copy['groupable'];
   delete copy['editable'];
   delete copy['pinned'];
+  delete copy['group'];
+  delete copy['editor'];
+  delete copy['editorOptions'];
   return copy as unknown as ColumnDef<Row>;
 }
 

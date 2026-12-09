@@ -28,6 +28,8 @@ import type {
   WarGridPersistenceOptions,
   WarGridRow,
   WarGridSelectionChangeDetail,
+  WarGridServerData,
+  WarGridServerState,
   WarGridSideBarOptions,
   WarGridSortChangeDetail,
   WarGridStatusBarOptions,
@@ -74,6 +76,8 @@ type NativeElement = HTMLElement & {
   commands?: readonly WarGridCommand[] | undefined;
   commandPalette?: boolean | WarGridCommandPaletteOptions | undefined;
   menuOptions?: WarGridMenuOptions | undefined;
+  serverData?: WarGridServerData<Record<string, unknown>> | undefined;
+  refreshServerData?: () => Promise<void>;
   persistence?: WarGridPersistenceOptions | undefined;
   toolbar?: WarGridToolbarOptions | undefined;
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
@@ -112,6 +116,8 @@ export interface WarGridProps extends Omit<
   | 'commands'
   | 'commandPalette'
   | 'menuOptions'
+  | 'serverData'
+  | 'refreshServerData'
   | 'persistence'
   | 'toolbar'
   | 'statusBar'
@@ -140,6 +146,7 @@ export interface WarGridProps extends Omit<
   | 'onToolPanelResize'
   | 'onCommandExecute'
   | 'onExport'
+  | 'onServerStateChange'
   | 'onChromeStateChange'
   | 'onError'
 > {
@@ -168,6 +175,8 @@ export interface WarGridProps extends Omit<
   commands?: readonly WarGridCommand[] | undefined;
   commandPalette?: boolean | WarGridCommandPaletteOptions | undefined;
   menuOptions?: WarGridMenuOptions | undefined;
+  serverData?: WarGridServerData<Record<string, unknown>> | undefined;
+  refreshServerData?: () => Promise<void>;
   persistence?: WarGridPersistenceOptions | undefined;
   toolbar?: WarGridToolbarOptions | undefined;
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
@@ -221,6 +230,7 @@ export interface WarGridProps extends Omit<
   onExport?: (
     event: CustomEvent<{ format: string; fileName: string; rows: number }>,
   ) => void;
+  onServerStateChange?: (event: CustomEvent<WarGridServerState>) => void;
   onChromeStateChange?: (
     event: CustomEvent<{ state: WarGridChromeState }>,
   ) => void;
@@ -254,6 +264,8 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     commands,
     commandPalette,
     menuOptions,
+    serverData,
+    refreshServerData,
     persistence,
     toolbar,
     statusBar,
@@ -282,6 +294,7 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     onToolPanelResize,
     onCommandExecute,
     onExport,
+    onServerStateChange,
     onChromeStateChange,
     onError,
     ...attributes
@@ -319,6 +332,9 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (commands !== undefined) node.commands = commands;
     if (commandPalette !== undefined) node.commandPalette = commandPalette;
     if (menuOptions !== undefined) node.menuOptions = menuOptions;
+    if (serverData !== undefined) node.serverData = serverData;
+    if (refreshServerData !== undefined)
+      node.refreshServerData = refreshServerData;
     if (persistence !== undefined) node.persistence = persistence;
     if (toolbar !== undefined) node.toolbar = toolbar;
     if (statusBar !== undefined) node.statusBar = statusBar;
@@ -425,6 +441,10 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
       );
     };
     node.addEventListener('war-export', handleonExport);
+    const handleonServerStateChange = (event: Event) => {
+      onServerStateChange?.(event as CustomEvent<WarGridServerState>);
+    };
+    node.addEventListener('war-server-state-change', handleonServerStateChange);
     const handleonChromeStateChange = (event: Event) => {
       onChromeStateChange?.(
         event as CustomEvent<{ state: WarGridChromeState }>,
@@ -473,6 +493,10 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
       );
       node.removeEventListener('war-command-execute', handleonCommandExecute);
       node.removeEventListener('war-export', handleonExport);
+      node.removeEventListener(
+        'war-server-state-change',
+        handleonServerStateChange,
+      );
       node.removeEventListener(
         'war-chrome-state-change',
         handleonChromeStateChange,

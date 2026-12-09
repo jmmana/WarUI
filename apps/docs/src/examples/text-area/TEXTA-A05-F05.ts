@@ -21,7 +21,10 @@ export default textAreaExample(
       const el = textArea(doc, '', [
         ['label', 'Reviewed proposal'],
         ['annotatable', true],
-        ['value', 'The rollout begins Monday with staged regional verification.'],
+        [
+          'value',
+          'The rollout begins Monday with staged regional verification.',
+        ],
       ]) as HTMLElement & {
         annotations: unknown[];
         addAnnotation?: (input: {
@@ -42,7 +45,10 @@ export default textAreaExample(
           replies: [{ id: 'r1', author: 'Alex', body: '09:00 UTC works.' }],
         },
       ];
-      const status = readout(doc, 'Select a marker below the field to view its thread.');
+      const status = readout(
+        doc,
+        'Select a marker below the field to view its thread.',
+      );
       const bar = actions(doc, [
         {
           label: 'Annotate selection',

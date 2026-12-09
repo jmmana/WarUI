@@ -87,16 +87,23 @@ test('a scroll made before hydration is kept', async ({ page }) => {
   await page.locator('war-scroll-area').hover();
   await page.mouse.wheel(0, 120);
   await expect.poll(top).toBeGreaterThan(0);
-  // The wheel scroll may still be animating: wait until it stops moving.
+  // The wheel scroll may still be animating (WebKit pauses between steps):
+  // wait until the position has not changed for half a second.
   let before = await top();
+  let since = Date.now();
   await expect
-    .poll(async () => {
-      const now = await top();
-      const still = now === before;
-      before = now;
-      return still;
-    })
-    .toBe(true);
+    .poll(
+      async () => {
+        const now = await top();
+        if (now !== before) {
+          before = now;
+          since = Date.now();
+        }
+        return Date.now() - since;
+      },
+      { intervals: [50], timeout: 10_000 },
+    )
+    .toBeGreaterThanOrEqual(500);
   await page.evaluate(hydrate);
   expect(await top()).toBe(before);
 });
