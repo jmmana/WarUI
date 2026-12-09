@@ -209,6 +209,8 @@ export interface WarHeatmapTime {
   weekStart: number;
   locale: string;
   hour12?: boolean | undefined;
+  /** Calendar system for month and week labels: `islamic`, `persian`, `buddhist`, `japanese`... Data stays absolute. */
+  calendar?: string | undefined;
   combine: WarHeatmapCombine | WarHeatmapCombineFn;
 }
 
@@ -224,8 +226,10 @@ export function timeGrid(
   records: unknown[],
   t: WarHeatmapTime,
 ): WarHeatmapGrid {
+  const cal = t.calendar && t.calendar !== 'gregory' ? t.calendar : '';
+  const tag = cal ? `${t.locale}-u-ca-${cal}` : t.locale;
   const name = (options: Intl.DateTimeFormatOptions, date: Date) =>
-    new Intl.DateTimeFormat(t.locale, {
+    new Intl.DateTimeFormat(tag, {
       timeZone: 'UTC',
       ...options,
     }).format(date);
@@ -249,7 +253,27 @@ export function timeGrid(
     const value = t.value ? field(record, t.value) : 1;
     if (t.bucket === 'weekday-hour')
       return [{ x: p.hour, y: weekday, value, order: p.hour }];
-    if (t.bucket === 'month')
+    if (t.bucket === 'month') {
+      if (cal) {
+        const parts = new Intl.DateTimeFormat(tag, {
+          timeZone: 'UTC',
+          year: 'numeric',
+          month: 'numeric',
+          era: 'short',
+        }).formatToParts(day);
+        const part = (type: string) =>
+          parts.find((q) => q.type === type)?.value ?? '';
+        const year = Number(part('relatedYear') || part('year'));
+        const month = Number(part('month'));
+        return [
+          {
+            x: name({ month: 'long' }, day),
+            y: `${part('year')} ${part('era')}`.trim(),
+            value,
+            order: year * 100 + (Number.isFinite(month) ? month : 0),
+          },
+        ];
+      }
       return [
         {
           x: name({ month: 'short' }, day),
@@ -258,6 +282,7 @@ export function timeGrid(
           order: p.month,
         },
       ];
+    }
     // Calendar: one column per week, one row per weekday.
     const start = new Date(
       day.getTime() - ((p.weekday - t.weekStart + 7) % 7) * 864e5,
@@ -410,4 +435,32 @@ export function cluster(
     };
   }
   return { order: groups[0]?.leaves ?? [], merges };
+}
+
+/** Block means of `factor` x `factor` cells, with the first label of each block: a coarse first picture. */
+export function coarsen(grid: WarHeatmapGrid, factor: number): WarHeatmapGrid {
+  const f = Math.max(1, Math.floor(factor));
+  if (f === 1) return grid;
+  const rows: string[] = [];
+  const columns: string[] = [];
+  for (let r = 0; r < grid.rows.length; r += f) rows.push(grid.rows[r]!);
+  for (let c = 0; c < grid.columns.length; c += f)
+    columns.push(grid.columns[c]!);
+  const block = (source: (number | null)[][], r0: number, c0: number) => {
+    let sum = 0;
+    let n = 0;
+    for (let r = r0; r < Math.min(source.length, r0 + f); r++)
+      for (let c = c0; c < Math.min(source[r]?.length ?? 0, c0 + f); c++) {
+        const v = source[r]![c];
+        if (v !== null && v !== undefined) {
+          sum += v;
+          n++;
+        }
+      }
+    return n ? sum / n : null;
+  };
+  const values = rows.map((_, ri) =>
+    columns.map((_, ci) => block(grid.values, ri * f, ci * f)),
+  );
+  return { ...grid, rows, columns, values, second: [] };
 }
