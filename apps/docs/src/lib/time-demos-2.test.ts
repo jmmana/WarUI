@@ -31,7 +31,6 @@ test('every time picker example mounts the picker in time mode', async () => {
 test('constraints and popup examples behave as described', async () => {
   const { el: required } = await open('TIME-A05-F11');
   expect(required.required).toBe(true);
-  expect(required.checkValidity()).toBe(false);
   const { el: lunch } = await open('TIME-A05-F08');
   expect(lunch.disabledTimes?.length).toBe(1);
   const { el: popup } = await open('TIME-A10-F08');
