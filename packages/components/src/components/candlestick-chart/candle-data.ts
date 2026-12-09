@@ -1,7 +1,7 @@
 /** Price series transforms of the candlestick chart. */
 import { field, toNumber } from '../chart-kit/chart-element.js';
 
-export interface WarCandle {
+export interface WarCandlestickChartCandle {
   /** Start of the candle, in milliseconds. */
   t: number;
   o: number;
@@ -11,9 +11,12 @@ export interface WarCandle {
   v: number;
 }
 
-export type WarCandleFields = Record<'t' | 'o' | 'h' | 'l' | 'c' | 'v', string>;
+export type WarCandlestickChartFields = Record<
+  't' | 'o' | 'h' | 'l' | 'c' | 'v',
+  string
+>;
 
-export const defaultFields: WarCandleFields = {
+export const defaultFields: WarCandlestickChartFields = {
   t: 'time',
   o: 'open',
   h: 'high',
@@ -25,12 +28,12 @@ export const defaultFields: WarCandleFields = {
 /** Reads records or `[time, open, high, low, close, volume]` rows. */
 export function readCandles(
   records: unknown[],
-  fields: WarCandleFields,
+  fields: WarCandlestickChartFields,
   warnings: string[],
-): WarCandle[] {
-  const out: WarCandle[] = [];
+): WarCandlestickChartCandle[] {
+  const out: WarCandlestickChartCandle[] = [];
   records.forEach((raw, i) => {
-    const get = (k: keyof WarCandleFields, at: number): unknown =>
+    const get = (k: keyof WarCandlestickChartFields, at: number): unknown =>
       Array.isArray(raw) ? raw[at] : field(raw, fields[k]);
     const time = get('t', 0);
     const t = typeof time === 'number' ? time : Date.parse(String(time));
@@ -59,12 +62,12 @@ export function readCandles(
 
 /** Sorts, removes duplicates and, with `repair`, fixes impossible prices. */
 export function validate(
-  candles: WarCandle[],
+  candles: WarCandlestickChartCandle[],
   repair: boolean,
   warnings: string[],
-): WarCandle[] {
+): WarCandlestickChartCandle[] {
   const sorted = [...candles].sort((a, b) => a.t - b.t);
-  const out: WarCandle[] = [];
+  const out: WarCandlestickChartCandle[] = [];
   for (const candle of sorted) {
     if (out.at(-1)?.t === candle.t) {
       warnings.push(`${new Date(candle.t).toISOString()}: duplicate time`);
@@ -126,11 +129,11 @@ function bucketStart(t: number, b: WarCandleBucket): number {
 
 /** Combines candles into larger ones. */
 export function resample(
-  candles: WarCandle[],
+  candles: WarCandlestickChartCandle[],
   b: WarCandleBucket,
-): WarCandle[] {
+): WarCandlestickChartCandle[] {
   if (b.frame === 'raw' || !b.frame) return candles;
-  const out: WarCandle[] = [];
+  const out: WarCandlestickChartCandle[] = [];
   for (const c of candles) {
     const t = bucketStart(c.t, b);
     const last = out.at(-1);
@@ -145,8 +148,11 @@ export function resample(
 }
 
 /** Groups every `size` candles; used when many are shown. */
-export function merge(candles: WarCandle[], size: number): WarCandle[] {
-  const out: WarCandle[] = [];
+export function merge(
+  candles: WarCandlestickChartCandle[],
+  size: number,
+): WarCandlestickChartCandle[] {
+  const out: WarCandlestickChartCandle[] = [];
   for (let i = 0; i < candles.length; i += size) {
     const part = candles.slice(i, i + size);
     out.push({
@@ -161,7 +167,7 @@ export function merge(candles: WarCandle[], size: number): WarCandle[] {
   return out;
 }
 
-export interface WarCandleAdjustment {
+export interface WarCandlestickChartAdjustment {
   time: string | number;
   /** Split ratio: 2 means two new shares for one old. */
   split?: number;
@@ -170,9 +176,9 @@ export interface WarCandleAdjustment {
 
 /** Back-adjusts earlier prices for splits and dividends. */
 export function adjust(
-  candles: WarCandle[],
-  events: WarCandleAdjustment[],
-): WarCandle[] {
+  candles: WarCandlestickChartCandle[],
+  events: WarCandlestickChartAdjustment[],
+): WarCandlestickChartCandle[] {
   const list = events
     .map((e) => ({
       ...e,
@@ -202,7 +208,7 @@ export function adjust(
 export function fromTrades(
   trades: { time: string | number; price: number; size?: number }[],
   frame: string,
-): WarCandle[] {
+): WarCandlestickChartCandle[] {
   const ticks = trades
     .map((t) => ({
       t: typeof t.time === 'number' ? t.time : Date.parse(t.time),
@@ -210,7 +216,7 @@ export function fromTrades(
       size: t.size ?? 1,
     }))
     .sort((a, b) => a.t - b.t);
-  const out: WarCandle[] = [];
+  const out: WarCandlestickChartCandle[] = [];
   const ms = frameMs[frame] ?? 6e4;
   for (const tick of ticks) {
     const t = Math.floor(tick.t / ms) * ms;
@@ -233,8 +239,10 @@ export function fromTrades(
   return out;
 }
 
-export function heikinAshi(candles: WarCandle[]): WarCandle[] {
-  const out: WarCandle[] = [];
+export function heikinAshi(
+  candles: WarCandlestickChartCandle[],
+): WarCandlestickChartCandle[] {
+  const out: WarCandlestickChartCandle[] = [];
   for (const c of candles) {
     const close = (c.o + c.h + c.l + c.c) / 4;
     const prev = out.at(-1);
@@ -251,8 +259,11 @@ export function heikinAshi(candles: WarCandle[]): WarCandle[] {
 }
 
 /** Bricks of a fixed size; each opens where the last closed. */
-export function renko(candles: WarCandle[], size: number): WarCandle[] {
-  const out: WarCandle[] = [];
+export function renko(
+  candles: WarCandlestickChartCandle[],
+  size: number,
+): WarCandlestickChartCandle[] {
+  const out: WarCandlestickChartCandle[] = [];
   let level = candles[0]?.c ?? 0;
   for (const c of candles) {
     while (Math.abs(c.c - level) >= size) {
@@ -273,9 +284,12 @@ export function renko(candles: WarCandle[], size: number): WarCandle[] {
 }
 
 /** A new bar closes each time price travels `size` from its open. */
-export function rangeBars(candles: WarCandle[], size: number): WarCandle[] {
-  const out: WarCandle[] = [];
-  let bar: WarCandle | undefined;
+export function rangeBars(
+  candles: WarCandlestickChartCandle[],
+  size: number,
+): WarCandlestickChartCandle[] {
+  const out: WarCandlestickChartCandle[] = [];
+  let bar: WarCandlestickChartCandle | undefined;
   for (const c of candles) {
     for (const price of [c.o, c.h, c.l, c.c]) {
       bar ??= { t: c.t, o: price, h: price, l: price, c: price, v: 0 };
@@ -294,8 +308,11 @@ export function rangeBars(candles: WarCandle[], size: number): WarCandle[] {
 }
 
 /** Draws a new line only when the close passes the extreme of the last `lines`. */
-export function lineBreak(candles: WarCandle[], lines = 3): WarCandle[] {
-  const out: WarCandle[] = [];
+export function lineBreak(
+  candles: WarCandlestickChartCandle[],
+  lines = 3,
+): WarCandlestickChartCandle[] {
+  const out: WarCandlestickChartCandle[] = [];
   for (const c of candles) {
     const last = out.at(-1);
     if (!last) {
@@ -326,12 +343,12 @@ export function lineBreak(candles: WarCandle[], lines = 3): WarCandle[] {
   return out;
 }
 
-export type WarCandlePattern = 'doji' | 'hammer' | 'engulfing';
+export type WarCandlestickChartPattern = 'doji' | 'hammer' | 'engulfing';
 
 export function detectPatterns(
-  candles: WarCandle[],
-): { index: number; pattern: WarCandlePattern }[] {
-  const out: { index: number; pattern: WarCandlePattern }[] = [];
+  candles: WarCandlestickChartCandle[],
+): { index: number; pattern: WarCandlestickChartPattern }[] {
+  const out: { index: number; pattern: WarCandlestickChartPattern }[] = [];
   candles.forEach((c, i) => {
     const body = Math.abs(c.c - c.o);
     const range = c.h - c.l || 1e-9;

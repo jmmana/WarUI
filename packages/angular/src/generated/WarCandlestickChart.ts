@@ -9,8 +9,12 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarCandlestickChartAdjustment,
   WarCandlestickChartAlert,
+  WarCandlestickChartCandle,
   WarCandlestickChartDrawing,
+  WarCandlestickChartFields,
+  WarCandlestickChartIndicator,
   WarCandlestickChartMarker,
   WarCandlestickChartOrder,
   WarCandlestickChartScale,
@@ -30,12 +34,12 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  fields?: Partial<WarCandleFields>;
+  fields?: Partial<WarCandlestickChartFields>;
   adapter?: ((raw: unknown) => unknown) | undefined;
   trades?:
     { time: string | number; price: number; size?: number }[] | undefined;
   tradeFrame?: string;
-  adjustments?: WarCandleAdjustment[] | undefined;
+  adjustments?: WarCandlestickChartAdjustment[] | undefined;
   repair?: boolean;
   chartType?: WarCandlestickChartType;
   timeframe?: string;
@@ -55,7 +59,8 @@ type NativeElement = HTMLElement & {
   brandColor?: string;
   seriesColors?: string[] | undefined;
   candleColor?:
-    ((candle: WarCandle, index: number) => string | undefined) | undefined;
+    | ((candle: WarCandlestickChartCandle, index: number) => string | undefined)
+    | undefined;
   colorBy?: 'direction' | 'previous' | 'pressure';
   directionCues?: boolean;
   bodyWidth?: number;
@@ -73,7 +78,7 @@ type NativeElement = HTMLElement & {
   sessionLines?: boolean;
   watermark?: string;
   compare?: WarCandlestickChartSeries[] | undefined;
-  indicators?: WarIndicator[];
+  indicators?: WarCandlestickChartIndicator[];
   alerts?: WarCandlestickChartAlert[] | undefined;
   drawings?: WarCandlestickChartDrawing[];
   tool?: WarCandlestickChartTool;
@@ -176,13 +181,13 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarCandlestickChart {
-  readonly fields = input<Partial<WarCandleFields>>();
+  readonly fields = input<Partial<WarCandlestickChartFields>>();
   readonly adapter = input<((raw: unknown) => unknown) | undefined>();
   readonly trades = input<
     { time: string | number; price: number; size?: number }[] | undefined
   >();
   readonly tradeFrame = input<string>();
-  readonly adjustments = input<WarCandleAdjustment[] | undefined>();
+  readonly adjustments = input<WarCandlestickChartAdjustment[] | undefined>();
   readonly repair = input<boolean>();
   readonly chartType = input<WarCandlestickChartType>();
   readonly timeframe = input<string>();
@@ -202,7 +207,8 @@ export class WarCandlestickChart {
   readonly brandColor = input<string>();
   readonly seriesColors = input<string[] | undefined>();
   readonly candleColor = input<
-    ((candle: WarCandle, index: number) => string | undefined) | undefined
+    | ((candle: WarCandlestickChartCandle, index: number) => string | undefined)
+    | undefined
   >();
   readonly colorBy = input<'direction' | 'previous' | 'pressure'>();
   readonly directionCues = input<boolean>();
@@ -221,7 +227,7 @@ export class WarCandlestickChart {
   readonly sessionLines = input<boolean>();
   readonly watermark = input<string>();
   readonly compare = input<WarCandlestickChartSeries[] | undefined>();
-  readonly indicators = input<WarIndicator[]>();
+  readonly indicators = input<WarCandlestickChartIndicator[]>();
   readonly alerts = input<WarCandlestickChartAlert[] | undefined>();
   readonly drawings = input<WarCandlestickChartDrawing[]>();
   readonly tool = input<WarCandlestickChartTool>();

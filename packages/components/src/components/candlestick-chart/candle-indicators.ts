@@ -1,6 +1,6 @@
-import type { WarCandle } from './candle-data.js';
+import type { WarCandlestickChartCandle } from './candle-data.js';
 
-export type WarIndicatorType =
+export type WarCandlestickChartIndicatorType =
   | 'sma'
   | 'ema'
   | 'bollinger'
@@ -13,33 +13,33 @@ export type WarIndicatorType =
   | 'profile'
   | 'custom';
 
-export interface WarIndicator {
+export interface WarCandlestickChartIndicator {
   id?: string;
-  type: WarIndicatorType;
+  type: WarCandlestickChartIndicatorType;
   period?: number;
   /** Standard deviations of bollinger bands. */
   deviations?: number;
   /** Frame of the candles it is computed on, such as `1d`. */
   frame?: string;
   /** For `custom`: one value per candle. */
-  compute?: (candles: WarCandle[]) => (number | null)[];
+  compute?: (candles: WarCandlestickChartCandle[]) => (number | null)[];
   label?: string;
   color?: string;
 }
 
-export interface WarIndicatorLine {
+export interface WarCandlestickChartIndicatorLine {
   name: string;
   values: (number | null)[];
   style?: 'line' | 'bars' | 'band';
   color?: number;
 }
 
-export interface WarIndicatorResult {
+export interface WarCandlestickChartIndicatorResult {
   /** `price` shares the main pane; otherwise the indicator has its own. */
   pane: 'price' | 'own';
   range?: [number, number];
   guides?: number[];
-  lines: WarIndicatorLine[];
+  lines: WarCandlestickChartIndicatorLine[];
   /** Volume at price: price level and volume. */
   profile?: { price: number; volume: number }[];
   cloud?: { a: (number | null)[]; b: (number | null)[] };
@@ -78,7 +78,7 @@ const highest = (v: number[], i: number, p: number) =>
 const lowest = (v: number[], i: number, p: number) =>
   Math.min(...v.slice(Math.max(0, i - p + 1), i + 1));
 
-function trueRange(c: WarCandle[]): number[] {
+function trueRange(c: WarCandlestickChartCandle[]): number[] {
   return c.map((x, i) =>
     i
       ? Math.max(
@@ -91,9 +91,9 @@ function trueRange(c: WarCandle[]): number[] {
 }
 
 export function computeIndicator(
-  i: WarIndicator,
-  c: WarCandle[],
-): WarIndicatorResult {
+  i: WarCandlestickChartIndicator,
+  c: WarCandlestickChartCandle[],
+): WarCandlestickChartIndicatorResult {
   const close = c.map((x) => x.c);
   const p = i.period;
   if (i.type === 'sma')

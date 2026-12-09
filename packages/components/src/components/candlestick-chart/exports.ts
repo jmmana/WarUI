@@ -23,19 +23,19 @@ export {
   renko,
   resample,
   validate,
-  type WarCandle,
-  type WarCandleAdjustment,
-  type WarCandleFields,
-  type WarCandlePattern,
+  type WarCandlestickChartCandle,
+  type WarCandlestickChartAdjustment,
+  type WarCandlestickChartFields,
+  type WarCandlestickChartPattern,
 } from './candle-data.js';
 export {
   computeIndicator,
   ema,
   sma,
-  type WarIndicator,
-  type WarIndicatorLine,
-  type WarIndicatorResult,
-  type WarIndicatorType,
+  type WarCandlestickChartIndicator,
+  type WarCandlestickChartIndicatorLine,
+  type WarCandlestickChartIndicatorResult,
+  type WarCandlestickChartIndicatorType,
 } from './candle-indicators.js';
 export {
   registerChartLocale,

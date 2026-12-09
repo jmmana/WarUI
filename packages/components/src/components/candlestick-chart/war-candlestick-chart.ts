@@ -30,15 +30,15 @@ import {
   renko,
   resample,
   validate,
-  type WarCandle,
-  type WarCandleAdjustment,
-  type WarCandleFields,
-  type WarCandlePattern,
+  type WarCandlestickChartCandle,
+  type WarCandlestickChartAdjustment,
+  type WarCandlestickChartFields,
+  type WarCandlestickChartPattern,
 } from './candle-data.js';
 import {
   computeIndicator,
-  type WarIndicator,
-  type WarIndicatorResult,
+  type WarCandlestickChartIndicator,
+  type WarCandlestickChartIndicatorResult,
 } from './candle-indicators.js';
 
 export type WarCandlestickChartType =
@@ -216,13 +216,13 @@ export class WarCandlestickChart extends WarChartElement {
     syncTime: { state: true },
   };
 
-  declare fields: Partial<WarCandleFields>;
+  declare fields: Partial<WarCandlestickChartFields>;
   /** Turns one raw feed record into `{time, open, high, low, close, volume}`. */
   declare adapter: ((raw: unknown) => unknown) | undefined;
   declare trades:
     { time: string | number; price: number; size?: number }[] | undefined;
   declare tradeFrame: string;
-  declare adjustments: WarCandleAdjustment[] | undefined;
+  declare adjustments: WarCandlestickChartAdjustment[] | undefined;
   declare repair: boolean;
   declare chartType: WarCandlestickChartType;
   /** `raw`, `1m`, `5m`, `15m`, `1h`, `4h`, `1d`, `week`, `month` or `quarter`. */
@@ -246,7 +246,8 @@ export class WarCandlestickChart extends WarChartElement {
   declare brandColor: string;
   declare seriesColors: string[] | undefined;
   declare candleColor:
-    ((candle: WarCandle, index: number) => string | undefined) | undefined;
+    | ((candle: WarCandlestickChartCandle, index: number) => string | undefined)
+    | undefined;
   declare colorBy: 'direction' | 'previous' | 'pressure';
   declare directionCues: boolean;
   declare bodyWidth: number;
@@ -264,7 +265,7 @@ export class WarCandlestickChart extends WarChartElement {
   declare sessionLines: boolean;
   declare watermark: string;
   declare compare: WarCandlestickChartSeries[] | undefined;
-  declare indicators: WarIndicator[];
+  declare indicators: WarCandlestickChartIndicator[];
   declare alerts: WarCandlestickChartAlert[] | undefined;
   declare drawings: WarCandlestickChartDrawing[];
   declare tool: WarCandlestickChartTool;
@@ -297,13 +298,16 @@ export class WarCandlestickChart extends WarChartElement {
   declare private picked: string;
   declare private syncTime: number | null;
 
-  private raw: WarCandle[] = [];
-  private series: WarCandle[] = [];
-  private window: WarCandle[] = [];
+  private raw: WarCandlestickChartCandle[] = [];
+  private series: WarCandlestickChartCandle[] = [];
+  private window: WarCandlestickChartCandle[] = [];
   private start = 0;
   private warnings: string[] = [];
   private reported = '';
-  private results = new Map<WarIndicator, WarIndicatorResult>();
+  private results = new Map<
+    WarCandlestickChartIndicator,
+    WarCandlestickChartIndicatorResult
+  >();
   private lod = 1;
   private cost = 0;
   private renders = 0;
@@ -538,7 +542,7 @@ export class WarCandlestickChart extends WarChartElement {
     return marks;
   }
 
-  private shape(c: WarCandle[]): WarCandle[] {
+  private shape(c: WarCandlestickChartCandle[]): WarCandlestickChartCandle[] {
     const size = this.brick || Math.max(1e-6, (c.at(-1)?.c ?? 100) * 0.01);
     switch (this.chartType) {
       case 'heikin':
@@ -554,7 +558,7 @@ export class WarCandlestickChart extends WarChartElement {
     }
   }
 
-  private colorOf(c: WarCandle, i: number): string {
+  private colorOf(c: WarCandlestickChartCandle, i: number): string {
     const custom = this.candleColor?.(c, this.start + i);
     if (custom) return custom;
     const before = this.window[i - 1] ?? this.series[this.start + i - 1];
@@ -563,12 +567,12 @@ export class WarCandlestickChart extends WarChartElement {
     return rising ? this.up : this.down;
   }
 
-  private watch(shown: WarCandle[]): void {
+  private watch(shown: WarCandlestickChartCandle[]): void {
     const last = shown.at(-1);
     if (!last) return;
     for (const alert of this.alerts ?? []) {
       const level = alert.level;
-      const value = (c: WarCandle[]) => {
+      const value = (c: WarCandlestickChartCandle[]) => {
         if (alert.source === 'price') return c.at(-1)?.c;
         const ind = this.indicators.find((i) => i.id === alert.source);
         return ind
@@ -622,12 +626,12 @@ export class WarCandlestickChart extends WarChartElement {
     return [...this.warnings];
   }
 
-  getCandles(): WarCandle[] {
+  getCandles(): WarCandlestickChartCandle[] {
     return this.raw.map((c) => ({ ...c }));
   }
 
   /** One candle by index, or the one that covers a time. */
-  getCandleAt(at: number | string): WarCandle | undefined {
+  getCandleAt(at: number | string): WarCandlestickChartCandle | undefined {
     const c =
       typeof at === 'number'
         ? this.series[at]
@@ -669,7 +673,7 @@ export class WarCandlestickChart extends WarChartElement {
     this.data = [];
   }
 
-  private record(c: WarCandle) {
+  private record(c: WarCandlestickChartCandle) {
     return {
       time: new Date(c.t).toISOString(),
       open: c.o,
@@ -874,7 +878,7 @@ export class WarCandlestickChart extends WarChartElement {
 
   // ---- indicators and drawings ----------------------------------------
 
-  addIndicator(indicator: WarIndicator): string {
+  addIndicator(indicator: WarCandlestickChartIndicator): string {
     const id = indicator.id ?? `${indicator.type}-${++this.ids}`;
     this.indicators = [...this.indicators, { ...indicator, id }];
     return id;
@@ -910,7 +914,9 @@ export class WarCandlestickChart extends WarChartElement {
     );
   }
 
-  private indicator(i: WarIndicator): WarIndicatorResult {
+  private indicator(
+    i: WarCandlestickChartIndicator,
+  ): WarCandlestickChartIndicatorResult {
     let result = this.results.get(i);
     if (result) return result;
     const base = i.frame
@@ -942,7 +948,7 @@ export class WarCandlestickChart extends WarChartElement {
     return result;
   }
 
-  getIndicator(id: string): WarIndicatorResult | undefined {
+  getIndicator(id: string): WarCandlestickChartIndicatorResult | undefined {
     const i = this.indicators.find((x) => x.id === id);
     return i && this.indicator(i);
   }
@@ -1018,7 +1024,7 @@ export class WarCandlestickChart extends WarChartElement {
   }
 
   /** Candle patterns found in the shown candles. */
-  getPatterns(): { time: string; pattern: WarCandlePattern }[] {
+  getPatterns(): { time: string; pattern: WarCandlestickChartPattern }[] {
     return detectPatterns(this.window).map((p) => ({
       time: new Date(this.window[p.index]!.t).toISOString(),
       pattern: p.pattern,
