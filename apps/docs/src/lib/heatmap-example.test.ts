@@ -27,5 +27,7 @@ describe('heatmap live examples', () => {
       button.click();
     expect(error).not.toHaveBeenCalled();
     error.mockRestore();
-  });
+    // HEAT-A11-F02 draws ten thousand cells: about 10 s on a fast machine and
+    // more than the default 30 s on a busy CI host.
+  }, 120_000);
 });
