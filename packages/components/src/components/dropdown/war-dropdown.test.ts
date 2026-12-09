@@ -142,4 +142,35 @@ describe('war-dropdown', () => {
     expect(shortcutLabel('mod+k', false)).toBe('Ctrl+K');
     expect(shortcutLabel('mod+k', true)).toBe('⌘ K');
   });
+
+  it('acts as a menu bar: hover switch, arrow keys, disabled and one close', async () => {
+    const a = await make({ menuBar: 'bar' });
+    const b = await make({ menuBar: 'bar' });
+    const c = await make({ menuBar: 'bar', disabled: true });
+    const d = await make({ menuBar: 'bar' });
+    await a.open();
+    expect(a.drop.open).toBe(true);
+    b.drop.dispatchEvent(new Event('pointerenter'));
+    await tick();
+    await tick();
+    expect(a.drop.open).toBe(false);
+    expect(b.drop.open).toBe(true);
+    const key = (el: HTMLElement, k: string) =>
+      el.dispatchEvent(
+        new KeyboardEvent('keydown', { key: k, bubbles: true, composed: true }),
+      );
+    key(b.$('[part~="trigger"]'), 'ArrowRight');
+    await tick();
+    await tick();
+    expect(b.drop.open).toBe(false);
+    expect(d.drop.open).toBe(true);
+    expect(c.drop.open).toBe(false);
+    await d.drop.hide();
+    expect([a, b, c, d].some((x) => x.drop.open)).toBe(false);
+    b.drop.hoverSwitch = false;
+    await a.open();
+    b.drop.dispatchEvent(new Event('pointerenter'));
+    await tick();
+    expect(b.drop.open).toBe(false);
+  });
 });

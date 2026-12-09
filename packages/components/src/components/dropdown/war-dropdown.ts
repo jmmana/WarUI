@@ -9,6 +9,7 @@ import {
   valueOf,
 } from './dropdown-model.js';
 import { dropdownStyles } from './dropdown-styles.js';
+import { moveAcross, switchOnHover, type BarMember } from './dropdown-bar.js';
 
 export interface WarDropdownItem {
   id: string;
@@ -108,6 +109,8 @@ export class WarDropdown extends WarPopover {
     values: { attribute: false },
     defaultValue: { attribute: 'default-value' },
     closeOnSelect: { converter: asBoolean, attribute: 'close-on-select' },
+    menuBar: { attribute: 'menu-bar' },
+    hoverSwitch: { converter: asBoolean, attribute: 'hover-switch' },
     minSelected: { type: Number, attribute: 'min-selected' },
     maxSelected: { type: Number, attribute: 'max-selected' },
     limitMessage: { attribute: 'limit-message' },
@@ -178,6 +181,10 @@ export class WarDropdown extends WarPopover {
   declare values: string[];
   declare defaultValue: string;
   declare closeOnSelect: boolean;
+  /** Name of a menu bar group: dropdowns sharing it behave like desktop menus. */
+  declare menuBar: string;
+  /** In a menu bar, hovering a neighbour opens it while another is open. */
+  declare hoverSwitch: boolean;
   declare minSelected: number;
   declare maxSelected: number;
   declare limitMessage: string;
@@ -285,6 +292,8 @@ export class WarDropdown extends WarPopover {
       selectAll: false,
       splitButton: false,
       defaultAction: '',
+      menuBar: '',
+      hoverSwitch: true,
       rememberLast: false,
       triggerBadge: '',
       disabledReason: '',
@@ -359,6 +368,28 @@ export class WarDropdown extends WarPopover {
         });
       walk(this.source);
     };
+    const asMember = this as unknown as BarMember;
+    const onEnter = () => void switchOnHover(asMember);
+    const onBarKey = (event: KeyboardEvent) => {
+      const trigger = this.triggerElement();
+      if (!trigger || !event.composedPath().includes(trigger)) return;
+      void moveAcross(
+        asMember,
+        event.key,
+        getComputedStyle(this).direction === 'rtl',
+      ).then((moved) => moved && event.preventDefault());
+      if (
+        this.menuBar &&
+        (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+      )
+        event.preventDefault();
+    };
+    this.addEventListener('pointerenter', onEnter);
+    this.addEventListener('keydown', onBarKey);
+    this.disposables.add(() => {
+      this.removeEventListener('pointerenter', onEnter);
+      this.removeEventListener('keydown', onBarKey);
+    });
     this.ownerDocument.addEventListener('keydown', onShortcut);
     this.disposables.add(() =>
       this.ownerDocument.removeEventListener('keydown', onShortcut),
@@ -1258,6 +1289,11 @@ export class WarDropdown extends WarPopover {
       super.resolveAnchor() ??
       this.renderRoot.querySelector('[part~="trigger"]')
     );
+  }
+
+  /** The element that opens the panel, for menu bar movement. */
+  triggerElement(): HTMLElement | null {
+    return this.resolveAnchor() as HTMLElement | null;
   }
 
   /** The plain trigger slot, without the built-in button. */
