@@ -25,6 +25,7 @@ export { WarSplitter } from './generated/WarSplitter.js';
 export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './generated/WarSpinner.js';
 export { WarSpinnerComponent } from './war-spinner.js';
+export { WarImageViewer } from './generated/WarImageViewer.js';
 export { WarLoadingOverlayDirective } from './war-loading-overlay.directive.js';
 export {
   WAR_UI_CONFIG,
