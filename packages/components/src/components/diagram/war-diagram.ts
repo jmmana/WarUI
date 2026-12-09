@@ -7,6 +7,10 @@ import {
   createDiagramModel,
   createDiagramViewport,
   ER_NODE_TYPE,
+  deserializeDiagram,
+  exportErSql,
+  layoutErTables,
+  serializeDiagram,
   ER_CARDINALITIES,
   ER_SQL_TYPES,
   createErTableNode,
@@ -114,6 +118,7 @@ export class WarDiagram extends WarElement {
     relationshipRouting: { attribute: 'relationship-routing' },
     allowSelfReference: { type: Boolean, attribute: 'allow-self-reference' },
     connectPreview: { state: true },
+    snapToGrid: { type: Number, attribute: 'snap-to-grid' },
     motion: {
       converter: {
         fromAttribute: (value: string | null) =>
@@ -167,6 +172,29 @@ export class WarDiagram extends WarElement {
       }
       .toolbar button:hover {
         background: var(--war-color-primary-container);
+      }
+      .tool-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font: 13px var(--war-font-family);
+        color: var(--war-color-on-surface);
+      }
+      .tool-check.import {
+        position: relative;
+        cursor: pointer;
+        padding: 0.25rem 0.5rem;
+        border: 1px solid var(--war-color-border-subtle);
+        border-radius: var(--war-radius-small);
+      }
+      .tool-check.import input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .toolbar {
+        flex-wrap: wrap;
       }
       .zoom-readout {
         min-inline-size: 3.5rem;
@@ -537,6 +565,8 @@ export class WarDiagram extends WarElement {
   declare motionPolicy: 'system' | 'always' | 'never';
   declare motionDuration: number;
   declare motionEasing: string;
+  declare snapToGrid: number;
+  private clipboard: DiagramModelSnapshot | undefined;
   declare motion: boolean;
   declare animatedEdges: boolean;
   declare private effect:
@@ -627,6 +657,7 @@ export class WarDiagram extends WarElement {
     this.motionPolicy = 'system';
     this.motionDuration = 250;
     this.motionEasing = 'ease-out';
+    this.snapToGrid = 0;
     this.motion = true;
     this.animatedEdges = false;
     this.relationshipRouting = 'orthogonal';
@@ -1178,8 +1209,8 @@ export class WarDiagram extends WarElement {
       const node = this.model.getNode(this.draggedNode.id);
       if (!node) return;
       this.model.updateNode(node.id, {
-        x: point.x - this.draggedNode.offset.x,
-        y: point.y - this.draggedNode.offset.y,
+        x: this.snap(point.x - this.draggedNode.offset.x),
+        y: this.snap(point.y - this.draggedNode.offset.y),
       });
       this.requestUpdate();
       this.pointer = {
@@ -1325,6 +1356,23 @@ export class WarDiagram extends WarElement {
       event.preventDefault();
       this.redo();
       return;
+    }
+    if (event.ctrlKey || event.metaKey) {
+      const key = event.key.toLowerCase();
+      if (key === 'a') {
+        event.preventDefault();
+        this.selectAll();
+        return;
+      }
+      if (key === 'c' && this.copySelection()) {
+        event.preventDefault();
+        return;
+      }
+      if (key === 'v') {
+        event.preventDefault();
+        this.paste();
+        return;
+      }
     }
     if (event.key === 'Delete' || event.key === 'Backspace') {
       if (this.selectedEdgeId || this.selectedIds.length) {
@@ -2043,6 +2091,238 @@ export class WarDiagram extends WarElement {
     </g>`;
   }
 
+  private snap(value: number): number {
+    return this.snapToGrid > 0
+      ? Math.round(value / this.snapToGrid) * this.snapToGrid
+      : value;
+  }
+
+  /** Selects every table. */
+  selectAll(): void {
+    this.selectedIds = this.model.nodes.map((n) => n.id);
+    this.selectedEdgeId = undefined;
+    this.emit('selection-change', { ids: this.selectedIds });
+  }
+
+  /** Copies the selected tables and the relationships between them. */
+  copySelection(): boolean {
+    const ids = new Set(this.selectedIds);
+    if (!ids.size) return false;
+    this.clipboard = {
+      nodes: this.model.nodes.filter((n) => ids.has(n.id)),
+      connectors: this.model.connectors.filter(
+        (c) => ids.has(c.source.nodeId) && ids.has(c.target.nodeId),
+      ),
+    };
+    return true;
+  }
+
+  /** Pastes the copied tables, offset so they do not cover the originals; returns the new ids. */
+  paste(offset = 32): string[] {
+    const clip = this.clipboard;
+    if (!clip) return [];
+    this.record();
+    const map = new Map<string, string>();
+    for (const node of clip.nodes) {
+      let id: string;
+      do id = `${node.id}_copy${(this.tableCounter += 1)}`;
+      while (this.model.getNode(id));
+      map.set(node.id, id);
+      this.model.addNode({
+        ...node,
+        id,
+        x: node.x + offset,
+        y: node.y + offset,
+        data: node.data && {
+          ...node.data,
+          label: `${typeof node.data.label === 'string' ? node.data.label : node.id}_copy`,
+        },
+      });
+    }
+    for (const c of clip.connectors) {
+      this.model.addConnector({
+        ...c,
+        id: `rel-${(this.relationshipCounter += 1)}-${map.get(c.source.nodeId)}`,
+        source: { ...c.source, nodeId: map.get(c.source.nodeId)! },
+        target: { ...c.target, nodeId: map.get(c.target.nodeId)! },
+      });
+    }
+    this.clipboard = {
+      nodes: clip.nodes.map((n) => ({
+        ...n,
+        x: n.x + offset,
+        y: n.y + offset,
+      })),
+      connectors: clip.connectors,
+    };
+    this.selectedIds = [...map.values()];
+    this.requestUpdate();
+    this.emit('selection-change', { ids: this.selectedIds });
+    return this.selectedIds;
+  }
+
+  /** Arranges the tables in left-to-right layers following the relationships. */
+  autoLayout(): void {
+    this.record();
+    const positions = layoutErTables(this.model.nodes, this.model.connectors);
+    for (const [id, at] of positions)
+      this.model.updateNode(id, { x: this.snap(at.x), y: this.snap(at.y) });
+    this.requestUpdate();
+    this.updateComplete.then(
+      () => this.fitToContent(),
+      () => undefined,
+    );
+  }
+
+  exportJson(): string {
+    return serializeDiagram(this.model, this.viewport);
+  }
+
+  /** Replaces the diagram with a JSON document made by exportJson(); throws on invalid input. */
+  importJson(text: string): void {
+    const doc = deserializeDiagram(text);
+    this.record();
+    this.restore(doc.model);
+    this.fitToContent();
+  }
+
+  exportSql(): string {
+    return exportErSql(this.model.nodes, this.model.connectors);
+  }
+
+  /** Standalone SVG of the content, with theme colours resolved so it renders anywhere. */
+  exportSvg(padding = 24): string {
+    const surface = this.shadowRoot?.querySelector('svg');
+    const group = surface?.querySelector('.viewport-group');
+    const bounds = this.getContentBounds();
+    if (!surface || !group || !bounds) return '';
+    const view = this.ownerDocument.defaultView;
+    const clone = group.cloneNode(true) as SVGGElement;
+    clone.removeAttribute('style');
+    const props = [
+      'fill',
+      'stroke',
+      'stroke-width',
+      'stroke-dasharray',
+      'opacity',
+      'font-family',
+      'font-size',
+      'font-weight',
+      'text-anchor',
+      'dominant-baseline',
+      'paint-order',
+    ];
+    const live = [...group.querySelectorAll('*')];
+    const copies = [...clone.querySelectorAll('*')];
+    live.forEach((el, i) => {
+      const target = copies[i];
+      if (!target || !view) return;
+      const cs = view.getComputedStyle(el);
+      target.setAttribute(
+        'style',
+        props.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';'),
+      );
+    });
+    const helpers =
+      '.er-port, .er-handle, .er-resize, .er-effect, .er-preview, .er-edge-hit, .er-row-hit, .er-title-hit, .page';
+    clone.querySelectorAll(helpers).forEach((e) => e.remove());
+    const x = bounds.x - padding;
+    const y = bounds.y - padding;
+    const w = bounds.width + padding * 2;
+    const h = bounds.height + padding * 2;
+    const bg =
+      view?.getComputedStyle(surface).getPropertyValue('background-color') ||
+      'none';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${bg}"/>${new XMLSerializer().serializeToString(clone)}</svg>`;
+  }
+
+  /** PNG of the content at the given pixel ratio. */
+  async exportPng(scale = 2): Promise<Blob> {
+    const svgText = this.exportSvg();
+    const match = /viewBox="[^"]*" width="([\d.]+)" height="([\d.]+)"/.exec(
+      svgText,
+    );
+    if (!match) throw new Error('Nothing to export.');
+    const image = new Image();
+    const url = URL.createObjectURL(
+      new Blob([svgText], { type: 'image/svg+xml' }),
+    );
+    try {
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () =>
+          reject(new Error('Could not render the diagram.'));
+        image.src = url;
+      });
+      const canvas = this.ownerDocument.createElement('canvas');
+      canvas.width = Math.ceil(Number(match[1]) * scale);
+      canvas.height = Math.ceil(Number(match[2]) * scale);
+      canvas
+        .getContext('2d')
+        ?.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return await new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob(
+          (b) => (b ? resolve(b) : reject(new Error('PNG failed.'))),
+          'image/png',
+        ),
+      );
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  private download(name: string, blob: Blob): void {
+    const url = URL.createObjectURL(blob);
+    const a = this.ownerDocument.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    this.emit('export', { name, size: blob.size });
+  }
+
+  private onExport(kind: 'json' | 'svg' | 'png' | 'sql'): void {
+    if (kind === 'png') {
+      this.exportPng().then(
+        (b) => this.download('diagram.png', b),
+        () => undefined,
+      );
+      return;
+    }
+    const text =
+      kind === 'json'
+        ? this.exportJson()
+        : kind === 'svg'
+          ? this.exportSvg()
+          : this.exportSql();
+    const type =
+      kind === 'json'
+        ? 'application/json'
+        : kind === 'svg'
+          ? 'image/svg+xml'
+          : 'text/plain';
+    this.download(`diagram.${kind}`, new Blob([text], { type }));
+  }
+
+  private onImportFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    file.text().then(
+      (text) => {
+        try {
+          this.importJson(text);
+        } catch (error) {
+          this.emit('import-error', {
+            message: error instanceof Error ? error.message : 'Invalid file.',
+          });
+        }
+        input.value = '';
+      },
+      () => undefined,
+    );
+  }
+
   private renderEdgeHandles(nodeById: Map<string, DiagramNode>) {
     const connector = this.model.connectors.find(
       (c) => c.id === this.selectedEdgeId,
@@ -2121,8 +2401,8 @@ export class WarDiagram extends WarElement {
         event.stopPropagation();
         this.record();
         this.model.updateNode(id, {
-          x: node.x + delta[0],
-          y: node.y + delta[1],
+          x: this.snap(node.x + delta[0]),
+          y: this.snap(node.y + delta[1]),
         });
         this.requestUpdate();
         this.emit('node-move', { id, node: this.model.getNode(id) });
@@ -2255,6 +2535,48 @@ export class WarDiagram extends WarElement {
           >
             + Table
           </button>
+          <button
+            type="button"
+            aria-label="Auto layout"
+            @click=${() => this.autoLayout()}
+          >
+            Layout
+          </button>
+          <label class="tool-check"
+            ><input
+              type="checkbox"
+              aria-label="Snap to grid"
+              .checked=${this.snapToGrid > 0}
+              @change=${(e: Event) => {
+                this.snapToGrid = (e.target as HTMLInputElement).checked
+                  ? 20
+                  : 0;
+              }}
+            />
+            Snap</label
+          >
+          <select
+            aria-label="Export"
+            @change=${(e: Event) => {
+              const el = e.target as HTMLSelectElement;
+              if (el.value)
+                this.onExport(el.value as 'json' | 'svg' | 'png' | 'sql');
+              el.value = '';
+            }}
+          >
+            <option value="">Export</option>
+            <option value="json">JSON</option>
+            <option value="svg">SVG</option>
+            <option value="png">PNG</option>
+            <option value="sql">SQL (CREATE TABLE)</option>
+          </select>
+          <label class="tool-check import"
+            >Import<input
+              type="file"
+              accept="application/json,.json"
+              aria-label="Import JSON"
+              @change=${(e: Event) => this.onImportFile(e)}
+          /></label>
           <button
             type="button"
             aria-label="Undo"

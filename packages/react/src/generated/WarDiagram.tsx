@@ -51,6 +51,7 @@ type NativeElement = HTMLElement & {
   motionPolicy?: 'system' | 'always' | 'never';
   motionDuration?: number;
   motionEasing?: string;
+  snapToGrid?: number;
   motion?: boolean;
   animatedEdges?: boolean;
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
@@ -94,6 +95,7 @@ export interface WarDiagramProps extends Omit<
   | 'motionPolicy'
   | 'motionDuration'
   | 'motionEasing'
+  | 'snapToGrid'
   | 'motion'
   | 'animatedEdges'
   | 'relationshipRouting'
@@ -138,6 +140,7 @@ export interface WarDiagramProps extends Omit<
   motionPolicy?: 'system' | 'always' | 'never';
   motionDuration?: number;
   motionEasing?: string;
+  snapToGrid?: number;
   motion?: boolean;
   animatedEdges?: boolean;
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
@@ -189,6 +192,7 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       motionPolicy,
       motionDuration,
       motionEasing,
+      snapToGrid,
       motion,
       animatedEdges,
       relationshipRouting,
@@ -246,6 +250,7 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       if (motionPolicy !== undefined) node.motionPolicy = motionPolicy;
       if (motionDuration !== undefined) node.motionDuration = motionDuration;
       if (motionEasing !== undefined) node.motionEasing = motionEasing;
+      if (snapToGrid !== undefined) node.snapToGrid = snapToGrid;
       if (motion !== undefined) node.motion = motion;
       if (animatedEdges !== undefined) node.animatedEdges = animatedEdges;
       if (relationshipRouting !== undefined)

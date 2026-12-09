@@ -49,6 +49,7 @@ type NativeElement = HTMLElement & {
   motionPolicy?: 'system' | 'always' | 'never';
   motionDuration?: number;
   motionEasing?: string;
+  snapToGrid?: number;
   motion?: boolean;
   animatedEdges?: boolean;
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
@@ -104,6 +105,7 @@ export const WarDiagram = defineComponent({
     },
     motionDuration: Number,
     motionEasing: String,
+    snapToGrid: Number,
     motion: { type: Boolean, default: undefined },
     animatedEdges: { type: Boolean, default: undefined },
     relationshipRouting: {
@@ -186,6 +188,7 @@ export const WarDiagram = defineComponent({
           node.motionDuration = props.motionDuration;
         if (props.motionEasing !== undefined)
           node.motionEasing = props.motionEasing;
+        if (props.snapToGrid !== undefined) node.snapToGrid = props.snapToGrid;
         if (props.motion !== undefined) node.motion = props.motion;
         if (props.animatedEdges !== undefined)
           node.animatedEdges = props.animatedEdges;

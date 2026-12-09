@@ -710,3 +710,31 @@ test('ER connection effect plays only when motion is allowed', async () => {
   await quiet.updateComplete;
   expect(quiet.shadowRoot?.querySelectorAll('.er-ripple')).toHaveLength(0);
 });
+
+test('ER tools: copy and paste, snap, layout, JSON round trip and SQL export', async () => {
+  const element = await mount();
+  const a = element.addTable({ x: 0, y: 0 }, 'users');
+  const b = element.addTable({ x: 400, y: 200 }, 'orders');
+  element.connectPorts(
+    { nodeId: a, portId: 'id:r' },
+    { nodeId: b, portId: 'id:l' },
+  );
+  element.selectAll();
+  expect(element.copySelection()).toBe(true);
+  expect(element.paste()).toHaveLength(2);
+  expect(element.model.nodes).toHaveLength(4);
+  expect(element.model.connectors).toHaveLength(2);
+  element.undo();
+  expect(element.model.nodes).toHaveLength(2);
+  element.snapToGrid = 20;
+  element.autoLayout();
+  expect(element.model.getNode(b)!.x).toBeGreaterThan(
+    element.model.getNode(a)!.x,
+  );
+  expect(element.exportSql()).toContain('CREATE TABLE users');
+  const json = element.exportJson();
+  element.removeSelection();
+  element.importJson(json);
+  expect(element.model.nodes).toHaveLength(2);
+  expect(() => element.importJson('{bad')).toThrow();
+});

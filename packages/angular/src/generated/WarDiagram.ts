@@ -51,6 +51,7 @@ type NativeElement = HTMLElement & {
   motionPolicy?: 'system' | 'always' | 'never';
   motionDuration?: number;
   motionEasing?: string;
+  snapToGrid?: number;
   motion?: boolean;
   animatedEdges?: boolean;
   relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
@@ -110,6 +111,7 @@ export class WarDiagram {
   readonly motionPolicy = input<'system' | 'always' | 'never'>();
   readonly motionDuration = input<number>();
   readonly motionEasing = input<string>();
+  readonly snapToGrid = input<number>();
   readonly motion = input<boolean>();
   readonly animatedEdges = input<boolean>();
   readonly relationshipRouting = input<'orthogonal' | 'curved' | 'straight'>();
@@ -207,6 +209,8 @@ export class WarDiagram {
       if (motionDuration !== undefined) control.motionDuration = motionDuration;
       const motionEasing = this.motionEasing();
       if (motionEasing !== undefined) control.motionEasing = motionEasing;
+      const snapToGrid = this.snapToGrid();
+      if (snapToGrid !== undefined) control.snapToGrid = snapToGrid;
       const motion = this.motion();
       if (motion !== undefined) control.motion = motion;
       const animatedEdges = this.animatedEdges();

@@ -52,6 +52,7 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public string? MotionPolicy { get; set; }
     [Parameter] public double? MotionDuration { get; set; }
     [Parameter] public string? MotionEasing { get; set; }
+    [Parameter] public double? SnapToGrid { get; set; }
     [Parameter] public bool? Motion { get; set; }
     [Parameter] public bool? AnimatedEdges { get; set; }
     [Parameter] public string? RelationshipRouting { get; set; }
@@ -92,6 +93,7 @@ public partial class WarDiagram : IAsyncDisposable
         ["motion-policy"] = MotionPolicy,
         ["motion-duration"] = MotionDuration,
         ["motion-easing"] = MotionEasing,
+        ["snap-to-grid"] = SnapToGrid,
         ["motion"] = Motion,
         ["animated-edges"] = AnimatedEdges,
         ["relationship-routing"] = RelationshipRouting,
@@ -149,6 +151,7 @@ public partial class WarDiagram : IAsyncDisposable
             ["motionPolicy"] = MotionPolicy,
             ["motionDuration"] = MotionDuration,
             ["motionEasing"] = MotionEasing,
+            ["snapToGrid"] = SnapToGrid,
             ["motion"] = Motion,
             ["animatedEdges"] = AnimatedEdges,
             ["relationshipRouting"] = RelationshipRouting,
