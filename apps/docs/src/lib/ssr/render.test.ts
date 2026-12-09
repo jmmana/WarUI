@@ -29,5 +29,9 @@ describe('server rendering without a DOM', () => {
     expect(await html('sidebar')).toContain('aria-current="page"');
     expect(await html('timeline')).toContain('Design approved');
     expect(await html('masked-input')).toContain('1234-5678');
+    const splitter = await html('splitter');
+    expect(splitter).toContain('role="separator"');
+    expect(splitter).toContain('Files');
+    expect(splitter).toContain('Build succeeded');
   });
 });
