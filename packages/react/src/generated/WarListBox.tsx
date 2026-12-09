@@ -25,6 +25,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -316,6 +317,7 @@ export interface WarListBoxProps extends Omit<
   | 'onInvalid'
   | 'onAnnounce'
   | 'onError'
+  | 'tooltipContent'
 > {
   items?: readonly WarListBoxInput[];
   valueField?: string;
@@ -467,6 +469,7 @@ export interface WarListBoxProps extends Omit<
   onInvalid?: (event: CustomEvent<unknown>) => void;
   onAnnounce?: (event: CustomEvent<unknown>) => void;
   onError?: (event: CustomEvent<unknown>) => void;
+  tooltipContent?: ReactNode;
 }
 
 export const WarListBox = forwardRef<HTMLElement, WarListBoxProps>(
@@ -622,6 +625,8 @@ export const WarListBox = forwardRef<HTMLElement, WarListBoxProps>(
       onInvalid,
       onAnnounce,
       onError,
+      tooltipContent,
+      children,
       ...attributes
     },
     ref,
@@ -855,6 +860,17 @@ export const WarListBox = forwardRef<HTMLElement, WarListBoxProps>(
       };
     });
 
-    return createElement('war-list-box', { ...attributes, ref: element });
+    return createElement(
+      'war-list-box',
+      { ...attributes, ref: element },
+      children,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+    );
   },
 );

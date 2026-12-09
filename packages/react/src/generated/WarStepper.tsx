@@ -18,6 +18,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -228,6 +229,9 @@ export interface WarStepperProps extends Omit<
   | 'onSave'
   | 'onTransitionStart'
   | 'onTransitionEnd'
+  | 'actionsContent'
+  | 'completedContent'
+  | 'summaryContent'
 > {
   steps?: WarStepperStep[];
   activeStep?: number;
@@ -335,6 +339,9 @@ export interface WarStepperProps extends Omit<
   onSave?: (event: CustomEvent<unknown>) => void;
   onTransitionStart?: (event: CustomEvent<unknown>) => void;
   onTransitionEnd?: (event: CustomEvent<unknown>) => void;
+  actionsContent?: ReactNode;
+  completedContent?: ReactNode;
+  summaryContent?: ReactNode;
 }
 
 export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
@@ -446,6 +453,10 @@ export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
       onSave,
       onTransitionStart,
       onTransitionEnd,
+      actionsContent,
+      completedContent,
+      summaryContent,
+      children,
       ...attributes
     },
     ref,
@@ -611,6 +622,31 @@ export const WarStepper = forwardRef<HTMLElement, WarStepperProps>(
       };
     });
 
-    return createElement('war-stepper', { ...attributes, ref: element });
+    return createElement(
+      'war-stepper',
+      { ...attributes, ref: element },
+      children,
+      actionsContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'actions', style: { display: 'contents' } },
+            actionsContent,
+          )
+        : null,
+      completedContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'completed', style: { display: 'contents' } },
+            completedContent,
+          )
+        : null,
+      summaryContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'summary', style: { display: 'contents' } },
+            summaryContent,
+          )
+        : null,
+    );
   },
 );

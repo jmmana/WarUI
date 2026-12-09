@@ -27,6 +27,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -237,6 +238,14 @@ export interface WarBottomSheetProps extends Omit<
   | 'onExpire'
   | 'onPanelChange'
   | 'onConfigError'
+  | 'headerContent'
+  | 'descriptionContent'
+  | 'toolsContent'
+  | 'handleContent'
+  | 'footerContent'
+  | 'peekContent'
+  | 'asideContent'
+  | 'surfaceContent'
 > {
   open?: boolean;
   defaultOpen?: boolean;
@@ -352,6 +361,14 @@ export interface WarBottomSheetProps extends Omit<
   onExpire?: (event: CustomEvent<WarBottomSheetLifecycleDetail>) => void;
   onPanelChange?: (event: CustomEvent<WarBottomSheetPanelDetail>) => void;
   onConfigError?: (event: CustomEvent<WarBottomSheetErrorDetail>) => void;
+  headerContent?: ReactNode;
+  descriptionContent?: ReactNode;
+  toolsContent?: ReactNode;
+  handleContent?: ReactNode;
+  footerContent?: ReactNode;
+  peekContent?: ReactNode;
+  asideContent?: ReactNode;
+  surfaceContent?: ReactNode;
 }
 
 export const WarBottomSheet = forwardRef<HTMLElement, WarBottomSheetProps>(
@@ -468,6 +485,15 @@ export const WarBottomSheet = forwardRef<HTMLElement, WarBottomSheetProps>(
       onExpire,
       onPanelChange,
       onConfigError,
+      headerContent,
+      descriptionContent,
+      toolsContent,
+      handleContent,
+      footerContent,
+      peekContent,
+      asideContent,
+      surfaceContent,
+      children,
       ...attributes
     },
     ref,
@@ -681,6 +707,66 @@ export const WarBottomSheet = forwardRef<HTMLElement, WarBottomSheetProps>(
       };
     });
 
-    return createElement('war-bottom-sheet', { ...attributes, ref: element });
+    return createElement(
+      'war-bottom-sheet',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      descriptionContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'description', style: { display: 'contents' } },
+            descriptionContent,
+          )
+        : null,
+      toolsContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tools', style: { display: 'contents' } },
+            toolsContent,
+          )
+        : null,
+      handleContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'handle', style: { display: 'contents' } },
+            handleContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+      peekContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'peek', style: { display: 'contents' } },
+            peekContent,
+          )
+        : null,
+      asideContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'aside', style: { display: 'contents' } },
+            asideContent,
+          )
+        : null,
+      surfaceContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'surface', style: { display: 'contents' } },
+            surfaceContent,
+          )
+        : null,
+    );
   },
 );

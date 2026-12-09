@@ -21,6 +21,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -262,6 +263,15 @@ export interface WarPaginationProps extends Omit<
   | 'onLocaleError'
   | 'onPageCorrected'
   | 'onConfigWarning'
+  | 'infoContent'
+  | 'firstIconContent'
+  | 'previousIconContent'
+  | 'nextIconContent'
+  | 'lastIconContent'
+  | 'startEllipsisContent'
+  | 'endEllipsisContent'
+  | 'sizeSelectorContent'
+  | 'jumperContent'
 > {
   page?: number;
   pageSize?: number;
@@ -416,6 +426,15 @@ export interface WarPaginationProps extends Omit<
     event: CustomEvent<{ requested: number; applied: number }>,
   ) => void;
   onConfigWarning?: (event: CustomEvent<{ message: string }>) => void;
+  infoContent?: ReactNode;
+  firstIconContent?: ReactNode;
+  previousIconContent?: ReactNode;
+  nextIconContent?: ReactNode;
+  lastIconContent?: ReactNode;
+  startEllipsisContent?: ReactNode;
+  endEllipsisContent?: ReactNode;
+  sizeSelectorContent?: ReactNode;
+  jumperContent?: ReactNode;
 }
 
 export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
@@ -549,6 +568,16 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
       onLocaleError,
       onPageCorrected,
       onConfigWarning,
+      infoContent,
+      firstIconContent,
+      previousIconContent,
+      nextIconContent,
+      lastIconContent,
+      startEllipsisContent,
+      endEllipsisContent,
+      sizeSelectorContent,
+      jumperContent,
+      children,
       ...attributes
     },
     ref,
@@ -839,6 +868,73 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
       };
     });
 
-    return createElement('war-pagination', { ...attributes, ref: element });
+    return createElement(
+      'war-pagination',
+      { ...attributes, ref: element },
+      children,
+      infoContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'info', style: { display: 'contents' } },
+            infoContent,
+          )
+        : null,
+      firstIconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'first-icon', style: { display: 'contents' } },
+            firstIconContent,
+          )
+        : null,
+      previousIconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'previous-icon', style: { display: 'contents' } },
+            previousIconContent,
+          )
+        : null,
+      nextIconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'next-icon', style: { display: 'contents' } },
+            nextIconContent,
+          )
+        : null,
+      lastIconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'last-icon', style: { display: 'contents' } },
+            lastIconContent,
+          )
+        : null,
+      startEllipsisContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'start-ellipsis', style: { display: 'contents' } },
+            startEllipsisContent,
+          )
+        : null,
+      endEllipsisContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'end-ellipsis', style: { display: 'contents' } },
+            endEllipsisContent,
+          )
+        : null,
+      sizeSelectorContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'size-selector', style: { display: 'contents' } },
+            sizeSelectorContent,
+          )
+        : null,
+      jumperContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'jumper', style: { display: 'contents' } },
+            jumperContent,
+          )
+        : null,
+    );
   },
 );

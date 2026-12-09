@@ -34,6 +34,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -407,6 +408,10 @@ export interface WarContextMenuProps extends Omit<
   | 'onStep'
   | 'onError'
   | 'onAnnounce'
+  | 'triggerContent'
+  | 'headerContent'
+  | 'footerContent'
+  | 'emptyContent'
 > {
   items?: readonly WarPopoverItem[] | undefined;
   targets?: string;
@@ -610,6 +615,10 @@ export interface WarContextMenuProps extends Omit<
   onStep?: (event: CustomEvent<{ step: number }>) => void;
   onError?: (event: CustomEvent<{ error: string }>) => void;
   onAnnounce?: (event: CustomEvent<{ message: string }>) => void;
+  triggerContent?: ReactNode;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
+  emptyContent?: ReactNode;
 }
 
 export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
@@ -803,6 +812,11 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
       onStep,
       onError,
       onAnnounce,
+      triggerContent,
+      headerContent,
+      footerContent,
+      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -1103,6 +1117,38 @@ export const WarContextMenu = forwardRef<HTMLElement, WarContextMenuProps>(
       };
     });
 
-    return createElement('war-context-menu', { ...attributes, ref: element });
+    return createElement(
+      'war-context-menu',
+      { ...attributes, ref: element },
+      children,
+      triggerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'trigger', style: { display: 'contents' } },
+            triggerContent,
+          )
+        : null,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+    );
   },
 );

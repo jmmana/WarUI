@@ -24,6 +24,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -266,6 +267,9 @@ export interface WarTimelineProps extends Omit<
   | 'onRetry'
   | 'onLocaleChange'
   | 'onOverBudget'
+  | 'emptyContent'
+  | 'loadingContent'
+  | 'tooltipContent'
 > {
   events?: WarTimelineEvent[] | undefined;
   dateField?: string;
@@ -393,6 +397,9 @@ export interface WarTimelineProps extends Omit<
   onRetry?: (event: CustomEvent<null>) => void;
   onLocaleChange?: (event: CustomEvent<{ locale: string }>) => void;
   onOverBudget?: (event: CustomEvent<{ ms: number }>) => void;
+  emptyContent?: ReactNode;
+  loadingContent?: ReactNode;
+  tooltipContent?: ReactNode;
 }
 
 export const WarTimeline = forwardRef<HTMLElement, WarTimelineProps>(
@@ -522,6 +529,10 @@ export const WarTimeline = forwardRef<HTMLElement, WarTimelineProps>(
       onRetry,
       onLocaleChange,
       onOverBudget,
+      emptyContent,
+      loadingContent,
+      tooltipContent,
+      children,
       ...attributes
     },
     ref,
@@ -720,6 +731,31 @@ export const WarTimeline = forwardRef<HTMLElement, WarTimelineProps>(
       };
     });
 
-    return createElement('war-timeline', { ...attributes, ref: element });
+    return createElement(
+      'war-timeline',
+      { ...attributes, ref: element },
+      children,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+      loadingContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'loading', style: { display: 'contents' } },
+            loadingContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+    );
   },
 );
