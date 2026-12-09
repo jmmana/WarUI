@@ -35,12 +35,16 @@ type NativeElement = HTMLElement & {
   gripText?: string;
   presets?: WarSplitterPreset[];
   rearrange?: boolean;
+  dockable?: boolean;
+  floatable?: boolean;
   link?: string;
   breakpoints?: Record<string, WarSplitterBreakpoint> | null;
   stackBelow?: number;
   collapseBelow?: number;
   drawerBelow?: number;
   safeAreas?: boolean;
+  keyboardAvoidance?: boolean;
+  safeAreaOffset?: number;
   showSize?: boolean;
   label?: string;
   locale?: string;
@@ -100,6 +104,8 @@ type NativeElement = HTMLElement & {
       (war-collapse)="handleonCollapse($event)"
       (war-close)="handleonClose($event)"
       (war-reorder)="handleonReorder($event)"
+      (war-dock)="handleonDock($event)"
+      (war-float)="handleonFloat($event)"
     >
       <ng-content></ng-content>
       <ng-content select="[slot='empty']"></ng-content>
@@ -126,12 +132,16 @@ export class WarSplitter {
   readonly gripText = input<string>();
   readonly presets = input<WarSplitterPreset[]>();
   readonly rearrange = input<boolean>();
+  readonly dockable = input<boolean>();
+  readonly floatable = input<boolean>();
   readonly link = input<string>();
   readonly breakpoints = input<Record<string, WarSplitterBreakpoint> | null>();
   readonly stackBelow = input<number>();
   readonly collapseBelow = input<number>();
   readonly drawerBelow = input<number>();
   readonly safeAreas = input<boolean>();
+  readonly keyboardAvoidance = input<boolean>();
+  readonly safeAreaOffset = input<number>();
   readonly showSize = input<boolean>();
   readonly label = input<string>();
   readonly locale = input<string>();
@@ -183,6 +193,8 @@ export class WarSplitter {
   readonly collapse = output<CustomEvent<unknown>>();
   readonly close = output<CustomEvent<unknown>>();
   readonly reorder = output<CustomEvent<unknown>>();
+  readonly dock = output<CustomEvent<unknown>>();
+  readonly float = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -230,6 +242,10 @@ export class WarSplitter {
       if (presets !== undefined) control.presets = presets;
       const rearrange = this.rearrange();
       if (rearrange !== undefined) control.rearrange = rearrange;
+      const dockable = this.dockable();
+      if (dockable !== undefined) control.dockable = dockable;
+      const floatable = this.floatable();
+      if (floatable !== undefined) control.floatable = floatable;
       const link = this.link();
       if (link !== undefined) control.link = link;
       const breakpoints = this.breakpoints();
@@ -242,6 +258,11 @@ export class WarSplitter {
       if (drawerBelow !== undefined) control.drawerBelow = drawerBelow;
       const safeAreas = this.safeAreas();
       if (safeAreas !== undefined) control.safeAreas = safeAreas;
+      const keyboardAvoidance = this.keyboardAvoidance();
+      if (keyboardAvoidance !== undefined)
+        control.keyboardAvoidance = keyboardAvoidance;
+      const safeAreaOffset = this.safeAreaOffset();
+      if (safeAreaOffset !== undefined) control.safeAreaOffset = safeAreaOffset;
       const showSize = this.showSize();
       if (showSize !== undefined) control.showSize = showSize;
       const label = this.label();
@@ -375,5 +396,17 @@ export class WarSplitter {
     const customEvent = event as CustomEvent<unknown>;
 
     this.reorder.emit(customEvent);
+  }
+
+  protected handleonDock(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.dock.emit(customEvent);
+  }
+
+  protected handleonFloat(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.float.emit(customEvent);
   }
 }
