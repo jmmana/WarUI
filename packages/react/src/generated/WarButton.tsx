@@ -20,6 +20,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -487,6 +488,8 @@ export interface WarButtonProps extends Omit<
   | 'onButtonOverflowChange'
   | 'onButtonContrastWarning'
   | 'onButtonDevWarning'
+  | 'startContent'
+  | 'endContent'
 > {
   variant?:
     | 'solid'
@@ -773,6 +776,8 @@ export interface WarButtonProps extends Omit<
       suggestion: string;
     }>,
   ) => void;
+  startContent?: ReactNode;
+  endContent?: ReactNode;
 }
 
 export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
@@ -975,6 +980,9 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       onButtonOverflowChange,
       onButtonContrastWarning,
       onButtonDevWarning,
+      startContent,
+      endContent,
+      children,
       ...attributes
     },
     ref,
@@ -1264,6 +1272,24 @@ export const WarButton = forwardRef<HTMLElement, WarButtonProps>(
       };
     });
 
-    return createElement('war-button', { ...attributes, ref: element });
+    return createElement(
+      'war-button',
+      { ...attributes, ref: element },
+      children,
+      startContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'start', style: { display: 'contents' } },
+            startContent,
+          )
+        : null,
+      endContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'end', style: { display: 'contents' } },
+            endContent,
+          )
+        : null,
+    );
   },
 );

@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -103,6 +104,7 @@ export interface WarCardGroupProps extends Omit<
   | 'onGroupStagger'
   | 'onGroupMove'
   | 'onGroupPersist'
+  | 'emptyContent'
 > {
   label?: string;
   gap?: string;
@@ -199,6 +201,7 @@ export interface WarCardGroupProps extends Omit<
       key: string;
     }>,
   ) => void;
+  emptyContent?: ReactNode;
 }
 
 export const WarCardGroup = forwardRef<HTMLElement, WarCardGroupProps>(
@@ -249,6 +252,8 @@ export const WarCardGroup = forwardRef<HTMLElement, WarCardGroupProps>(
       onGroupStagger,
       onGroupMove,
       onGroupPersist,
+      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -405,6 +410,17 @@ export const WarCardGroup = forwardRef<HTMLElement, WarCardGroupProps>(
       };
     });
 
-    return createElement('war-card-group', { ...attributes, ref: element });
+    return createElement(
+      'war-card-group',
+      { ...attributes, ref: element },
+      children,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+    );
   },
 );

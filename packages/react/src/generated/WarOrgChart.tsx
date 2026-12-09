@@ -26,6 +26,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -245,6 +246,8 @@ export interface WarOrgChartProps extends Omit<
   | 'onLoad'
   | 'onFrameChange'
   | 'onThemeChange'
+  | 'headerContent'
+  | 'footerContent'
 > {
   idField?: string;
   parentField?: string;
@@ -358,6 +361,8 @@ export interface WarOrgChartProps extends Omit<
   onLoad?: (event: CustomEvent) => void;
   onFrameChange?: (event: CustomEvent) => void;
   onThemeChange?: (event: CustomEvent) => void;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
@@ -475,6 +480,9 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       onLoad,
       onFrameChange,
       onThemeChange,
+      headerContent,
+      footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -653,6 +661,24 @@ export const WarOrgChart = forwardRef<HTMLElement, WarOrgChartProps>(
       };
     });
 
-    return createElement('war-org-chart', { ...attributes, ref: element });
+    return createElement(
+      'war-org-chart',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+    );
   },
 );

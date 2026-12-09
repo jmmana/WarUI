@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -197,6 +198,8 @@ export interface WarProgressBarProps extends Omit<
   | 'onRangeChange'
   | 'onAction'
   | 'onLoop'
+  | 'labelContent'
+  | 'iconContent'
 > {
   value?: number;
   min?: number;
@@ -302,6 +305,8 @@ export interface WarProgressBarProps extends Omit<
   onRangeChange?: (event: CustomEvent<unknown>) => void;
   onAction?: (event: CustomEvent<unknown>) => void;
   onLoop?: (event: CustomEvent<unknown>) => void;
+  labelContent?: ReactNode;
+  iconContent?: ReactNode;
 }
 
 export const WarProgressBar = forwardRef<HTMLElement, WarProgressBarProps>(
@@ -393,6 +398,9 @@ export const WarProgressBar = forwardRef<HTMLElement, WarProgressBarProps>(
       onRangeChange,
       onAction,
       onLoop,
+      labelContent,
+      iconContent,
+      children,
       ...attributes
     },
     ref,
@@ -523,6 +531,24 @@ export const WarProgressBar = forwardRef<HTMLElement, WarProgressBarProps>(
       };
     });
 
-    return createElement('war-progress-bar', { ...attributes, ref: element });
+    return createElement(
+      'war-progress-bar',
+      { ...attributes, ref: element },
+      children,
+      labelContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'label', style: { display: 'contents' } },
+            labelContent,
+          )
+        : null,
+      iconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'icon', style: { display: 'contents' } },
+            iconContent,
+          )
+        : null,
+    );
   },
 );

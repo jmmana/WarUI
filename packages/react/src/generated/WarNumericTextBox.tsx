@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -307,6 +308,10 @@ export interface WarNumericTextBoxProps extends Omit<
   | 'model'
   | 'valueAsNumber'
   | 'onChange'
+  | 'startContent'
+  | 'endContent'
+  | 'captionContent'
+  | 'tooltipContent'
 > {
   name?: string;
   value?: number | null;
@@ -458,6 +463,10 @@ export interface WarNumericTextBoxProps extends Omit<
   model?: unknown;
   valueAsNumber?: number;
   onChange?: (event: CustomEvent<unknown>) => void;
+  startContent?: ReactNode;
+  endContent?: ReactNode;
+  captionContent?: ReactNode;
+  tooltipContent?: ReactNode;
 }
 
 export const WarNumericTextBox = forwardRef<
@@ -609,6 +618,11 @@ export const WarNumericTextBox = forwardRef<
     model,
     valueAsNumber,
     onChange,
+    startContent,
+    endContent,
+    captionContent,
+    tooltipContent,
+    children,
     ...attributes
   },
   ref,
@@ -776,5 +790,37 @@ export const WarNumericTextBox = forwardRef<
     };
   });
 
-  return createElement('war-numeric-text-box', { ...attributes, ref: element });
+  return createElement(
+    'war-numeric-text-box',
+    { ...attributes, ref: element },
+    children,
+    startContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'start', style: { display: 'contents' } },
+          startContent,
+        )
+      : null,
+    endContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'end', style: { display: 'contents' } },
+          endContent,
+        )
+      : null,
+    captionContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'caption', style: { display: 'contents' } },
+          captionContent,
+        )
+      : null,
+    tooltipContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'tooltip', style: { display: 'contents' } },
+          tooltipContent,
+        )
+      : null,
+  );
 });

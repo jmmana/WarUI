@@ -25,6 +25,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -97,6 +98,9 @@ export interface WarResultPageProps extends Omit<
   | 'onDetailsToggle'
   | 'onCodeCopy'
   | 'onA11yWarning'
+  | 'iconContent'
+  | 'extraContent'
+  | 'actionsContent'
 > {
   status?: WarResultPageStatus | '';
   preset?: WarResultPagePreset | '';
@@ -133,6 +137,9 @@ export interface WarResultPageProps extends Omit<
   onDetailsToggle?: (event: CustomEvent<WarResultPageDetailsDetail>) => void;
   onCodeCopy?: (event: CustomEvent<WarResultPageCopyDetail>) => void;
   onA11yWarning?: (event: CustomEvent<WarResultPageWarningDetail>) => void;
+  iconContent?: ReactNode;
+  extraContent?: ReactNode;
+  actionsContent?: ReactNode;
 }
 
 export const WarResultPage = forwardRef<HTMLElement, WarResultPageProps>(
@@ -173,6 +180,10 @@ export const WarResultPage = forwardRef<HTMLElement, WarResultPageProps>(
       onDetailsToggle,
       onCodeCopy,
       onA11yWarning,
+      iconContent,
+      extraContent,
+      actionsContent,
+      children,
       ...attributes
     },
     ref,
@@ -242,6 +253,31 @@ export const WarResultPage = forwardRef<HTMLElement, WarResultPageProps>(
       };
     });
 
-    return createElement('war-result-page', { ...attributes, ref: element });
+    return createElement(
+      'war-result-page',
+      { ...attributes, ref: element },
+      children,
+      iconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'icon', style: { display: 'contents' } },
+            iconContent,
+          )
+        : null,
+      extraContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'extra', style: { display: 'contents' } },
+            extraContent,
+          )
+        : null,
+      actionsContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'actions', style: { display: 'contents' } },
+            actionsContent,
+          )
+        : null,
+    );
   },
 );

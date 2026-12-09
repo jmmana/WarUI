@@ -29,6 +29,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -254,6 +255,10 @@ export interface WarPopoverProps extends Omit<
   | 'onStep'
   | 'onError'
   | 'onAnnounce'
+  | 'triggerContent'
+  | 'headerContent'
+  | 'footerContent'
+  | 'emptyContent'
 > {
   open?: boolean;
   defaultOpen?: boolean;
@@ -373,6 +378,10 @@ export interface WarPopoverProps extends Omit<
   onStep?: (event: CustomEvent<{ step: number }>) => void;
   onError?: (event: CustomEvent<{ error: string }>) => void;
   onAnnounce?: (event: CustomEvent<{ message: string }>) => void;
+  triggerContent?: ReactNode;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
+  emptyContent?: ReactNode;
 }
 
 export const WarPopover = forwardRef<HTMLElement, WarPopoverProps>(
@@ -492,6 +501,11 @@ export const WarPopover = forwardRef<HTMLElement, WarPopoverProps>(
       onStep,
       onError,
       onAnnounce,
+      triggerContent,
+      headerContent,
+      footerContent,
+      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -679,6 +693,38 @@ export const WarPopover = forwardRef<HTMLElement, WarPopoverProps>(
       };
     });
 
-    return createElement('war-popover', { ...attributes, ref: element });
+    return createElement(
+      'war-popover',
+      { ...attributes, ref: element },
+      children,
+      triggerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'trigger', style: { display: 'contents' } },
+            triggerContent,
+          )
+        : null,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+    );
   },
 );
