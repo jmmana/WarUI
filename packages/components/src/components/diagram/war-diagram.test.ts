@@ -1636,3 +1636,31 @@ test('DIAG-A14 setData binds records, keeps positions by key and emits events', 
   element.setData([{ empNo: 1, name: 'Ana', x: 999, y: 999 }]);
   expect(element.nodes[0]).toMatchObject({ x: 999 });
 });
+
+test('consumer flow: 30 related tables from JSON, hierarchical layout, save and reload keeps every position', async () => {
+  const { createErDiagram } = await import('@warlockcode/warui-core');
+  const entities = Array.from({ length: 30 }, (_, i) => ({
+    id: `t${i}`,
+    attributes: [{ name: 'id', key: 'pk' as const }, { name: 'parent_id', key: 'fk' as const }],
+  }));
+  const relationships = entities.slice(1).map((e, i) => ({
+    from: { entity: `t${Math.floor(i / 2)}`, attribute: 'id' },
+    to: { entity: e.id, attribute: 'parent_id' },
+  }));
+  const er = createErDiagram({ entities, relationships });
+  const first = await mount();
+  first.nodes = er.nodes;
+  first.connectors = er.connectors;
+  first.layout = { type: 'hierarchical', orientation: 'LR' };
+  first.runLayout();
+  const positions = first.nodes.map((n) => `${n.id}:${n.x},${n.y}`);
+  const json = first.saveToJSON({ pretty: true });
+  const second = await mount();
+  const result = second.loadFromJSON(json);
+  expect(result.ok).toBe(true);
+  expect(second.nodes.map((n) => `${n.id}:${n.x},${n.y}`)).toEqual(positions);
+  expect(second.connectors).toHaveLength(29);
+  second.loadFromJSON(second.saveToJSON());
+  expect(second.nodes.map((n) => `${n.id}:${n.x},${n.y}`)).toEqual(positions);
+  expect(new Set(positions).size).toBe(30);
+});

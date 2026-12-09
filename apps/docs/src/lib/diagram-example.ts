@@ -67,6 +67,7 @@ export interface DiagramExampleElement extends HTMLElement {
   exportJson(): string;
   importJson(text: string): void;
   autoLayout(): void;
+  showTypes: boolean;
   layout: Record<string, unknown>;
   runLayout(overrides?: Record<string, unknown>): void;
   getLayout(): Record<string, unknown>;

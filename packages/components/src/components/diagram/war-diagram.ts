@@ -219,6 +219,7 @@ export class WarDiagram extends WarElement {
     edgeFields: { attribute: false },
     reconcile: {},
     layout: { attribute: false },
+    showTypes: { converter: { fromAttribute: (v: string | null) => v !== 'false' && v !== 'off' }, attribute: 'show-types' },
     preserveLayoutOnUpdate: { type: Boolean, attribute: 'preserve-layout' },
   };
 
@@ -852,6 +853,8 @@ export class WarDiagram extends WarElement {
   declare preserveLayoutOnUpdate: boolean;
   /** Automatic layout settings; with `autoRun` the layout runs after `setData()`. */
   declare layout: DiagramLayoutOptions;
+  /** Show column data types in ER tables. */
+  declare showTypes: boolean;
   private boundWith: [DiagramNodeFields, DiagramEdgeFields] | undefined;
   private boundNodes: readonly Record<string, unknown>[] | undefined;
   private boundEdges: readonly Record<string, unknown>[] | undefined;
@@ -943,6 +946,7 @@ export class WarDiagram extends WarElement {
     this.edgeFields = {};
     this.reconcile = 'byKey';
     this.layout = {};
+    this.showTypes = true;
     this.preserveLayoutOnUpdate = true;
   }
 
@@ -3279,7 +3283,7 @@ export class WarDiagram extends WarElement {
           ${i > 0 ? svg`<line class="er-row-line" x1=${node.x} x2=${node.x + node.width} y1=${y} y2=${y}></line>` : ''}
           ${tags.map((t, k) => svg`<rect class="er-badge" x=${node.x + 8 + badgeOffset(tags, k)} y=${y + 6} width=${badgeWidth(t)} height="14" rx="3"></rect><text class="er-badge-text" x=${node.x + 8 + badgeOffset(tags, k) + badgeWidth(t) / 2} y=${y + 13.5}>${t}</text>`)}
           <text class="er-cell" x=${node.x + 12 + badgeOffset(tags, tags.length)} y=${y + ER_ROW_HEIGHT / 2}>${c.name}</text>
-          <text class="er-type" x=${node.x + node.width - 12} y=${y + ER_ROW_HEIGHT / 2}>${c.type}</text>
+          ${this.showTypes ? svg`<text class="er-type" x=${node.x + node.width - 12} y=${y + ER_ROW_HEIGHT / 2}>${c.type}</text>` : nothing}
         </g>`;
       })}
       <rect class="er-resize" x=${node.x + node.width - 4} y=${node.y + ER_HEADER_HEIGHT} width="8" height=${Math.max(0, node.height - ER_HEADER_HEIGHT)}></rect>
