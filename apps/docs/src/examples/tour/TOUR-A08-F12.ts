@@ -3,15 +3,21 @@ import { warTourExample } from '../../lib/tour-example.js';
 export default warTourExample(
   'TOUR-A08-F12',
   'Token export and strict style policies',
-  'exportTokens() lists the tokens as CSS text; no style attribute is rendered.',
+  'exportTokens() returns every token as CSS text, a nonce can be set, and the styles are constructed stylesheets rather than inline style tags.',
   {
-    setup: ({ s, stage, el, button }) => {
-      const out = el('pre');
-      stage.append(out);
+    setup: ({ s, log, button, show }) => {
+      s.nonce = 'abc123';
+      show();
       button('Export tokens', () => {
-        out.textContent = s.exportTokens();
+        const css = s.exportTokens();
+        log(`${css.split('\n').length} lines: ${css.slice(0, 100)}`);
       });
+      button('Style policy', () =>
+        log(
+          `${s.shadowRoot!.querySelectorAll('style').length} style tags, ${s.shadowRoot!.adoptedStyleSheets.length} adopted sheets, nonce ${s.nonce}`,
+        ),
+      );
     },
-    code: 'const css = tour.exportTokens();',
+    code: "s.nonce = 'abc123';\nbutton('Export tokens', () => { const css = s.exportTokens(); log(`${css.split('\\n').length} lines: ${css.slice(0, 100)}`); });\nbutton('Style policy', () => log(`${s.shadowRoot!.querySelectorAll('style').length} style tags, ${s.shadowRoot!.adoptedStyleSheets.length} adopted sheets, nonce ${s.nonce}`));",
   },
 );

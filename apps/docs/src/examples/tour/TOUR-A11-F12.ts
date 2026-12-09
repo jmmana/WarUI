@@ -2,31 +2,23 @@ import { warTourExample } from '../../lib/tour-example.js';
 
 export default warTourExample(
   'TOUR-A11-F12',
-  'Reference states and diagnostics',
-  'A gallery renders every step inline for screenshots; diagnostics() stays local.',
+  'Visual regression and diagnostics',
+  'Reduced motion and a fixed locale give the same picture every run; getDiagnostics() and getStats() describe it locally and send nothing anywhere.',
   {
-    setup: ({ s, stage, el, button }) => {
-      const gallery = el('div');
-      const out = el('pre');
-      stage.append(gallery, out);
-      button('Show gallery', () => {
-        gallery.replaceChildren(
-          ...['light', 'dark'].flatMap((theme) =>
-            s.steps.map((step) => {
-              const card = s.ownerDocument.createElement('war-tour');
-              card.setAttribute('data-war-theme', theme);
-              card.mode = 'inline';
-              card.steps = [step];
-              card.opened = true;
-              return card;
-            }),
-          ),
-        );
+    setup: ({ s, log, button, show }) => {
+      s.locale = 'en-US';
+      s.timeZone = 'UTC';
+      show();
+      button('Next step', async () => {
+        if (!s.next()) await s.start();
+        await s.updateComplete;
       });
-      button('Diagnostics', () => {
-        out.textContent = JSON.stringify(s.diagnostics(), null, 1);
-      });
+      button('Diagnostics', () =>
+        log(
+          `${JSON.stringify(s.getDiagnostics())} stats ${JSON.stringify(s.getStats())}`,
+        ),
+      );
     },
-    code: "for (const step of tour.steps) {\n  const card = document.createElement('war-tour');\n  card.mode = 'inline';\n  card.steps = [step];\n  card.opened = true;\n  gallery.append(card);\n}\nconsole.log(tour.diagnostics());",
+    code: "s.locale = 'en-US';\ns.timeZone = 'UTC';\nshow();\nbutton('Next step', async () => { if (!s.next()) await s.start(); await s.updateComplete; });\nbutton('Diagnostics', () => log(`${JSON.stringify(s.getDiagnostics())} stats ${JSON.stringify(s.getStats())}`));",
   },
 );
