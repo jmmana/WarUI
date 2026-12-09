@@ -158,3 +158,16 @@ export {
   type ErColumn,
   type ErTable,
 } from './er.js';
+export {
+  DEFAULT_EDGE_FIELDS,
+  DEFAULT_NODE_FIELDS,
+  bindDiagramData,
+  readDiagramPath,
+  reconcileDiagramData,
+  type DiagramBindingInput,
+  type DiagramBindingResult,
+  type DiagramEdgeFields,
+  type DiagramNodeFields,
+  type DiagramReconcileMode,
+  type DiagramReconcileResult,
+} from './binding.js';

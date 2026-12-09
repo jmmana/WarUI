@@ -13,7 +13,12 @@ import {
   deserializeDiagram,
   exportErSql,
   layoutErTables,
+  bindDiagramData,
+  reconcileDiagramData,
   serializeDiagram,
+  type DiagramEdgeFields,
+  type DiagramNodeFields,
+  type DiagramReconcileMode,
   ER_CARDINALITIES,
   ER_SQL_TYPES,
   createErTableNode,
@@ -206,6 +211,10 @@ export class WarDiagram extends WarElement {
     effect: { state: true },
     editor: { state: true },
     animationEnabled: { state: true },
+    nodeFields: { attribute: false },
+    edgeFields: { attribute: false },
+    reconcile: {},
+    preserveLayoutOnUpdate: { type: Boolean, attribute: 'preserve-layout' },
   };
 
   static override styles = [
@@ -828,6 +837,16 @@ export class WarDiagram extends WarElement {
     return validateDiagramPath(data);
   }
 
+  /** Property names that feed node fields when data is bound with `setData()`. */
+  declare nodeFields: DiagramNodeFields;
+  /** Property names that feed edge fields when data is bound with `setData()`. */
+  declare edgeFields: DiagramEdgeFields;
+  /** `byKey` keeps existing nodes in place on `setData()`; `replace` starts over. */
+  declare reconcile: DiagramReconcileMode;
+  /** With `byKey`, nodes that already exist keep their position. */
+  declare preserveLayoutOnUpdate: boolean;
+  private boundNodes: readonly Record<string, unknown>[] | undefined;
+  private boundEdges: readonly Record<string, unknown>[] | undefined;
   private declaredNodes: readonly DiagramNodeInput[] | undefined;
   private declaredConnectors: readonly DiagramConnector[] | undefined;
   private readonly requestedShapeSets = new Set<DiagramLazyShapeSet>();
@@ -912,6 +931,10 @@ export class WarDiagram extends WarElement {
     this.parallelSpacing = 24;
     this.decoratorScaleWithStroke = true;
     this.dashScaleWithStroke = true;
+    this.nodeFields = {};
+    this.edgeFields = {};
+    this.reconcile = 'byKey';
+    this.preserveLayoutOnUpdate = true;
   }
 
   override connectedCallback(): void {
@@ -1149,6 +1172,71 @@ export class WarDiagram extends WarElement {
   set connectors(value: readonly DiagramConnector[]) {
     this.declaredConnectors = value ?? [];
     this.rebuildModel();
+  }
+
+  /**
+   * Draws the diagram from plain records. `nodeFields` and `edgeFields` name the
+   * properties to read. Existing nodes are reconciled by key (see `reconcile`).
+   * Fires `war-data-bound` once and, when the diagram already had nodes,
+   * `war-data-reconciled`.
+   */
+  setData(
+    nodes: readonly Record<string, unknown>[],
+    edges: readonly Record<string, unknown>[] = [],
+  ): void {
+    this.boundNodes = nodes ?? [];
+    this.boundEdges = edges ?? [];
+    this.applyBoundData();
+  }
+
+  /** Reads the last data given to `setData()` again, for example after `nodeFields` changed. */
+  rebindData(): void {
+    if (this.boundNodes) this.applyBoundData();
+  }
+
+  private applyBoundData(): void {
+    const bound = bindDiagramData({
+      nodes: this.boundNodes ?? [],
+      edges: this.boundEdges ?? [],
+      nodeFields: this.nodeFields,
+      edgeFields: this.edgeFields,
+    });
+    const had = this.model.nodes.length > 0;
+    const result = reconcileDiagramData(this.model.getSnapshot(), bound, {
+      mode: this.reconcile,
+      preserveLayout: this.preserveLayoutOnUpdate,
+    });
+    this.declaredNodes = result.nodes;
+    this.declaredConnectors = result.connectors;
+    this.rebuildModel();
+    this.selectedIds = this.selectedIds.filter((id) => this.model.getNode(id));
+    this.selectedConnectorIds = this.selectedConnectorIds.filter((id) =>
+      this.model.connectors.some((c) => c.id === id),
+    );
+    this.requestUpdate();
+    for (const warning of bound.warnings) console.warn(`WarDiagram: ${warning}`);
+    this.emit('data-bound', {
+      nodeCount: this.model.nodes.length,
+      edgeCount: this.model.connectors.length,
+      warnings: bound.warnings,
+    });
+    if (had)
+      this.emit('data-reconciled', {
+        mode: this.reconcile,
+        added: result.added,
+        removed: result.removed,
+        updated: result.updated,
+      });
+  }
+
+  protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    super.willUpdate(changed);
+    if (
+      this.boundNodes &&
+      this.hasUpdated &&
+      (changed.has('nodeFields') || changed.has('edgeFields'))
+    )
+      this.applyBoundData();
   }
 
   private rebuildModel(): void {
