@@ -132,6 +132,10 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public string? InteractionMode { get; set; }
     [Parameter] public JsonElement? StateOptions { get; set; }
     [Parameter] public JsonElement? FeaturesReady { get; set; }
+    [Parameter] public JsonElement? Appearance { get; set; }
+    [Parameter] public JsonElement? Accessibility { get; set; }
+    [Parameter] public JsonElement? Responsive { get; set; }
+    [Parameter] public bool? Unstyled { get; set; }
     [Parameter] public JsonElement? Zoom { get; set; }
     [Parameter] public JsonElement? Viewport { get; set; }
     [Parameter] public JsonElement? Drilldown { get; set; }
@@ -158,6 +162,9 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public EventCallback<JsonElement> OnStateChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnToolbarAction { get; set; }
     [Parameter] public EventCallback<JsonElement> OnBeforeToolbarAction { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnThemeChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBreakpointChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLayoutChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnResize { get; set; }
     [Parameter] public EventCallback<JsonElement> OnDataWarning { get; set; }
     [Parameter] public EventCallback<JsonElement> OnAnimationStart { get; set; }
@@ -214,6 +221,7 @@ public partial class WarBarChart : IAsyncDisposable
         ["text-direction"] = TextDirection,
         ["pseudo-locale"] = PseudoLocale,
         ["locale-sort"] = LocaleSort,
+        ["unstyled"] = Unstyled,
         ["notice"] = Notice,
     };
 
@@ -247,6 +255,9 @@ public partial class WarBarChart : IAsyncDisposable
                 ["war-state-change"] = nameof(ReceiveOnStateChange),
                 ["war-toolbar-action"] = nameof(ReceiveOnToolbarAction),
                 ["war-before-toolbar-action"] = nameof(ReceiveOnBeforeToolbarAction),
+                ["war-theme-change"] = nameof(ReceiveOnThemeChange),
+                ["war-breakpoint-change"] = nameof(ReceiveOnBreakpointChange),
+                ["war-layout-change"] = nameof(ReceiveOnLayoutChange),
                 ["war-resize"] = nameof(ReceiveOnResize),
                 ["war-data-warning"] = nameof(ReceiveOnDataWarning),
                 ["war-animation-start"] = nameof(ReceiveOnAnimationStart),
@@ -382,6 +393,10 @@ public partial class WarBarChart : IAsyncDisposable
             ["interactionMode"] = InteractionMode,
             ["stateOptions"] = StateOptions,
             ["featuresReady"] = FeaturesReady,
+            ["appearance"] = Appearance,
+            ["accessibility"] = Accessibility,
+            ["responsive"] = Responsive,
+            ["unstyled"] = Unstyled,
             ["zoom"] = Zoom,
             ["viewport"] = Viewport,
             ["drilldown"] = Drilldown,
@@ -519,6 +534,24 @@ public partial class WarBarChart : IAsyncDisposable
     public async Task ReceiveOnBeforeToolbarAction(JsonElement detail)
     {
         await OnBeforeToolbarAction.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnThemeChange(JsonElement detail)
+    {
+        await OnThemeChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBreakpointChange(JsonElement detail)
+    {
+        await OnBreakpointChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLayoutChange(JsonElement detail)
+    {
+        await OnLayoutChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

@@ -9,11 +9,13 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarBarChartAccessibility,
   WarBarChartAccessor,
   WarBarChartAnimation,
   WarBarChartAnnotation,
   WarBarChartAnnotationMode,
   WarBarChartAnnotationOptions,
+  WarBarChartAppearance,
   WarBarChartBand,
   WarBarChartBarEvent,
   WarBarChartBaselineLine,
@@ -40,6 +42,7 @@ import type {
   WarBarChartPlayback,
   WarBarChartRace,
   WarBarChartReferenceLine,
+  WarBarChartResponsive,
   WarBarChartSort,
   WarBarChartStackLabels,
   WarBarChartStatBand,
@@ -206,6 +209,10 @@ type NativeElement = HTMLElement & {
   interactionMode?: 'zoomSelect' | 'pan' | undefined;
   stateOptions?: WarBarChartStateOptions | undefined;
   featuresReady?: Promise<void>;
+  appearance?: WarBarChartAppearance | undefined;
+  accessibility?: WarBarChartAccessibility | undefined;
+  responsive?: WarBarChartResponsive | undefined;
+  unstyled?: boolean;
   zoom?: WarBarChartZoom | undefined;
   viewport?: WarBarChartViewport | undefined;
   drilldown?: WarBarChartDrilldown | undefined;
@@ -242,6 +249,9 @@ type NativeElement = HTMLElement & {
       (war-state-change)="handleonStateChange($event)"
       (war-toolbar-action)="handleonToolbarAction($event)"
       (war-before-toolbar-action)="handleonBeforeToolbarAction($event)"
+      (war-theme-change)="handleonThemeChange($event)"
+      (war-breakpoint-change)="handleonBreakpointChange($event)"
+      (war-layout-change)="handleonLayoutChange($event)"
       (war-resize)="handleonResize($event)"
       (war-data-warning)="handleonDataWarning($event)"
       (war-animation-start)="handleonAnimationStart($event)"
@@ -437,6 +447,10 @@ export class WarBarChart {
   readonly interactionMode = input<'zoomSelect' | 'pan' | undefined>();
   readonly stateOptions = input<WarBarChartStateOptions | undefined>();
   readonly featuresReady = input<Promise<void>>();
+  readonly appearance = input<WarBarChartAppearance | undefined>();
+  readonly accessibility = input<WarBarChartAccessibility | undefined>();
+  readonly responsive = input<WarBarChartResponsive | undefined>();
+  readonly unstyled = input<boolean>();
   readonly zoom = input<WarBarChartZoom | undefined>();
   readonly viewport = input<WarBarChartViewport | undefined>();
   readonly drilldown = input<WarBarChartDrilldown | undefined>();
@@ -463,6 +477,9 @@ export class WarBarChart {
   readonly stateChange = output<CustomEvent<unknown>>();
   readonly toolbarAction = output<CustomEvent<unknown>>();
   readonly beforeToolbarAction = output<CustomEvent<unknown>>();
+  readonly themeChange = output<CustomEvent<unknown>>();
+  readonly breakpointChange = output<CustomEvent<unknown>>();
+  readonly layoutChange = output<CustomEvent<unknown>>();
   readonly resize = output<CustomEvent<unknown>>();
   readonly dataWarning = output<CustomEvent<unknown>>();
   readonly animationStart = output<CustomEvent<unknown>>();
@@ -731,6 +748,14 @@ export class WarBarChart {
       if (stateOptions !== undefined) control.stateOptions = stateOptions;
       const featuresReady = this.featuresReady();
       if (featuresReady !== undefined) control.featuresReady = featuresReady;
+      const appearance = this.appearance();
+      if (appearance !== undefined) control.appearance = appearance;
+      const accessibility = this.accessibility();
+      if (accessibility !== undefined) control.accessibility = accessibility;
+      const responsive = this.responsive();
+      if (responsive !== undefined) control.responsive = responsive;
+      const unstyled = this.unstyled();
+      if (unstyled !== undefined) control.unstyled = unstyled;
       const zoom = this.zoom();
       if (zoom !== undefined) control.zoom = zoom;
       const viewport = this.viewport();
@@ -872,6 +897,24 @@ export class WarBarChart {
     const customEvent = event as CustomEvent<unknown>;
 
     this.beforeToolbarAction.emit(customEvent);
+  }
+
+  protected handleonThemeChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.themeChange.emit(customEvent);
+  }
+
+  protected handleonBreakpointChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.breakpointChange.emit(customEvent);
+  }
+
+  protected handleonLayoutChange(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.layoutChange.emit(customEvent);
   }
 
   protected handleonResize(event: Event): void {

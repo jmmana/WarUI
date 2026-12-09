@@ -20,3 +20,26 @@ export {
   validateState,
 } from './bar-chart-state.js';
 export type * from './bar-chart-toolbar-types.js';
+export {
+  createBarChartModel,
+  defineTheme,
+  getThemeTokens,
+  registerPalette,
+  registerTheme,
+} from './bar-chart-theme.js';
+export type {
+  WarBarChartModelBar,
+  WarBarChartPalette,
+  WarBarChartTheme,
+} from './bar-chart-theme.js';
+export type { WarBarChartAppearance } from './bar-chart-look.js';
+export type {
+  WarBarChartAccessibility,
+  WarBarChartAuditResult,
+  WarBarChartSonifyPoint,
+} from './bar-chart-access.js';
+export type {
+  WarBarChartChrome,
+  WarBarChartLayoutState,
+  WarBarChartResponsive,
+} from './bar-chart-adapt.js';

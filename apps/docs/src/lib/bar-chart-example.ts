@@ -205,6 +205,9 @@ export function barChartExample(demo: {
     stateOptions?: WarBarChart['stateOptions'];
     toolbar?: WarBarChart['toolbar'];
     contextMenu?: WarBarChart['contextMenu'];
+    appearance?: WarBarChart['appearance'];
+    accessibility?: WarBarChart['accessibility'];
+    responsive?: WarBarChart['responsive'];
   };
 }): Example {
   const { code, props, ...meta } = demo;
@@ -305,4 +308,10 @@ export {
   serializeState,
   stateToUrlParams,
   urlParamsToState,
+} from '@warlockcode/warui';
+export {
+  createBarChartModel,
+  getThemeTokens,
+  registerPalette,
+  registerTheme,
 } from '@warlockcode/warui';
