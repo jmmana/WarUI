@@ -65,7 +65,7 @@ describe('label placement (RADA-A04-F10)', () => {
     ];
     expect(texts.length + hidden.length).toBe(16);
     expect(
-      texts.some((t) => t.textContent!.includes('Capability number 3')),
+      texts.some((t) => t.textContent.includes('Capability number 3')),
     ).toBe(true);
   });
 });
