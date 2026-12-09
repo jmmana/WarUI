@@ -264,9 +264,9 @@ export interface WarTextBoxProps extends Omit<
   | 'onReject'
   | 'onLengthChange'
   | 'onInput'
-  | 'onValueChange'
   | 'onChange'
   | 'onValidationChange'
+  | 'onValueChange'
   | 'prefixContent'
   | 'suffixContent'
   | 'beforeContent'
@@ -399,9 +399,10 @@ export interface WarTextBoxProps extends Omit<
   onReject?: (event: CustomEvent<unknown>) => void;
   onLengthChange?: (event: CustomEvent<unknown>) => void;
   onInput?: (event: CustomEvent<unknown>) => void;
-  onValueChange?: (event: CustomEvent<unknown>) => void;
   onChange?: (event: CustomEvent<unknown>) => void;
   onValidationChange?: (event: CustomEvent<unknown>) => void;
+  /** Called with the new text on every edit, for controlled forms. */
+  onValueChange?: (value: string) => void;
   prefixContent?: ReactNode;
   suffixContent?: ReactNode;
   beforeContent?: ReactNode;
@@ -536,9 +537,9 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
       onReject,
       onLengthChange,
       onInput,
-      onValueChange,
       onChange,
       onValidationChange,
+      onValueChange,
       prefixContent,
       suffixContent,
       beforeContent,
@@ -733,10 +734,6 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
         onInput?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-input', handleonInput);
-      const handleonValueChange = (event: Event) => {
-        onValueChange?.(event as CustomEvent<unknown>);
-      };
-      node.addEventListener('war-value-change', handleonValueChange);
       const handleonChange = (event: Event) => {
         onChange?.(event as CustomEvent<unknown>);
         if (value !== undefined) node.value = value;
@@ -746,7 +743,13 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
         onValidationChange?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-validation-change', handleonValidationChange);
+      const handleValueChange = (event: Event) => {
+        const detail = (event as CustomEvent<{ value?: string }>).detail;
+        onValueChange?.(detail?.value ?? node.value ?? '');
+      };
+      node.addEventListener('war-value-change', handleValueChange);
       return () => {
+        node.removeEventListener('war-value-change', handleValueChange);
         node.removeEventListener('war-submit', handleonSubmit);
         node.removeEventListener(
           'war-line-count-change',
@@ -768,7 +771,6 @@ export const WarTextBox = forwardRef<HTMLElement, WarTextBoxProps>(
         node.removeEventListener('war-reject', handleonReject);
         node.removeEventListener('war-length-change', handleonLengthChange);
         node.removeEventListener('war-input', handleonInput);
-        node.removeEventListener('war-value-change', handleonValueChange);
         node.removeEventListener('war-change', handleonChange);
         node.removeEventListener(
           'war-validation-change',
