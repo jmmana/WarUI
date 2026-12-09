@@ -1,5 +1,6 @@
 import { css, html, nothing, svg, type PropertyValues } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
+import { isDevMode } from '../../base/dev-warn.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarKitElement } from '../../base/war-kit-element.js';
 import {
@@ -12,6 +13,17 @@ import {
   type WarSignaturePadStroke,
   type WarSignaturePadTool,
 } from './signature-model.js';
+import {
+  defaultStylusButtons,
+  isDoubleTap,
+  signaturePadReferenceStates,
+  stylusSlot,
+  type WarSignaturePadAssistedNote,
+  type WarSignaturePadHandoff,
+  type WarSignaturePadHandoffState,
+  type WarSignaturePadStylusAction,
+  type WarSignaturePadStylusButtons,
+} from './signature-extras.js';
 
 export interface WarSignaturePadExport {
   /** Cuts the empty space around the ink. */
@@ -23,6 +35,9 @@ export interface WarSignaturePadExport {
   stamp?: boolean;
   scale?: number;
 }
+
+const actionKey = (action: WarSignaturePadStylusAction): string =>
+  `signatureAction${action[0]!.toUpperCase()}${action.slice(1)}`;
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -99,6 +114,16 @@ export class WarSignaturePad extends WarKitElement {
     hand: { reflect: true },
     lowVision: { type: Boolean, attribute: 'low-vision', reflect: true },
     onboarding: { type: Boolean },
+    stylusButtons: { attribute: false },
+    noStylusButtons: { type: Boolean, attribute: 'no-stylus-buttons' },
+    stylusHint: { type: Boolean, attribute: 'stylus-hint' },
+    assisted: { type: Boolean },
+    handoff: { attribute: false },
+    handoffTimeout: { type: Number, attribute: 'handoff-timeout' },
+    handoffState: { state: true },
+    handoffCode: { state: true },
+    assistedNote: { state: true },
+    diagnosticsPanel: { type: Boolean, attribute: 'diagnostics-panel' },
     labelText: { attribute: 'annotation' },
     empty: { type: Boolean, reflect: true },
     dirty: { type: Boolean, reflect: true },
@@ -276,6 +301,22 @@ export class WarSignaturePad extends WarKitElement {
   declare hand: '' | 'left' | 'right';
   declare lowVision: boolean;
   declare onboarding: boolean;
+  /** What the pen buttons and a double tap do; the default erases with both buttons. */
+  declare stylusButtons: Partial<WarSignaturePadStylusButtons> | undefined;
+  /** Turns the pen button mapping off, so every button draws. */
+  declare noStylusButtons: boolean;
+  /** Shows what the pen buttons do. */
+  declare stylusHint: boolean;
+  /** Offers a typed or spoken name, with a statement and an audit note. */
+  declare assisted: boolean;
+  /** Hands signing to another device; see `startHandoff()`. */
+  declare handoff: WarSignaturePadHandoff | undefined;
+  declare handoffTimeout: number;
+  declare handoffState: WarSignaturePadHandoffState;
+  declare private handoffCode: string;
+  declare assistedNote: WarSignaturePadAssistedNote | null;
+  /** Shows the local diagnostics panel; only in development mode. */
+  declare diagnosticsPanel: boolean;
   /** Words placed by the text tool. */
   declare labelText: string;
   declare empty: boolean;
@@ -293,6 +334,8 @@ export class WarSignaturePad extends WarKitElement {
   private undone: WarSignaturePadStroke[][] = [];
   private done: WarSignaturePadStroke[][] = [];
   private pointer: number | null = null;
+  private lastPenTap: { x: number; y: number; at: number } | null = null;
+  private handoffAbort: AbortController | undefined;
   private started = 0;
   private replaying: number | null = null;
   private loaded = '';
@@ -354,6 +397,16 @@ export class WarSignaturePad extends WarKitElement {
     this.hand = '';
     this.lowVision = false;
     this.onboarding = false;
+    this.stylusButtons = undefined;
+    this.noStylusButtons = false;
+    this.stylusHint = false;
+    this.assisted = false;
+    this.handoff = undefined;
+    this.handoffTimeout = 120_000;
+    this.handoffState = 'idle';
+    this.handoffCode = '';
+    this.assistedNote = null;
+    this.diagnosticsPanel = false;
     this.labelText = '';
     this.empty = true;
     this.dirty = false;
@@ -364,6 +417,21 @@ export class WarSignaturePad extends WarKitElement {
     this.cursor = null;
     this.confirming = false;
     this.hintDismissed = false;
+  }
+
+  /** Attribute sets that cover the visual states, for screenshot tests. */
+  static readonly referenceStates = signaturePadReferenceStates;
+
+  override disconnectedCallback(): void {
+    this.handoffAbort?.abort();
+    super.disconnectedCallback();
+  }
+
+  protected override firstUpdated(changed: PropertyValues): void {
+    super.firstUpdated(changed);
+    // The picture a server put inside the element gives way to the live ink.
+    for (const node of this.querySelectorAll(':scope > [slot="static"]'))
+      node.remove();
   }
 
   override connectedCallback(): void {
@@ -770,11 +838,198 @@ export class WarSignaturePad extends WarKitElement {
     this.speak(this.text('signatureAdded'), 'verbose');
   }
 
+  private stylusAct(
+    action: Exclude<WarSignaturePadStylusAction, 'none'>,
+    [x, y]: WarSignaturePadPoint,
+  ): void {
+    if (this.locked) return;
+    if (action === 'erase') this.erase(x, y);
+    else if (action === 'undo') this.undo();
+    else if (action === 'redo') this.redo();
+    else this.requestClear();
+    this.send('stylus', { action });
+    this.speak(this.text(actionKey(action)), 'verbose');
+  }
+
+  /** Types or speaks a name as the signature, with a statement and an audit note. */
+  assist(name: string, method: 'typed' | 'voice' = 'typed'): void {
+    if (this.locked) return;
+    this.mode = 'type';
+    this.type_(name);
+    const statement = this.text('signatureAssistedStatement');
+    this.assistedNote = {
+      method,
+      name,
+      at: new Date(this.clock ? this.clock() : Date.now()).toISOString(),
+      statement,
+    };
+    this.speak(statement, 'minimal');
+    this.send('assist', this.assistedNote);
+  }
+
+  /** Whether this browser can recognise speech. */
+  get canListen(): boolean {
+    const scope = globalThis as Record<string, unknown>;
+    return Boolean(
+      scope['SpeechRecognition'] ?? scope['webkitSpeechRecognition'],
+    );
+  }
+
+  /** Listens for a spoken name with the browser's own speech recognition. */
+  listen(): Promise<string> {
+    const scope = globalThis as Record<string, unknown>;
+    const Recognition = (scope['SpeechRecognition'] ??
+      scope['webkitSpeechRecognition']) as
+      | (new () => {
+          lang: string;
+          onresult:
+            | ((e: {
+                results: ArrayLike<ArrayLike<{ transcript: string }>>;
+              }) => void)
+            | null;
+          onerror: ((e: { error: string }) => void) | null;
+          start(): void;
+        })
+      | undefined;
+    if (!Recognition) {
+      const error = new Error(this.text('signatureSpeakUnsupported'));
+      this.fail(error);
+      return Promise.reject(error);
+    }
+    return new Promise((resolve, reject) => {
+      const recognition = new Recognition();
+      recognition.lang =
+        this.locale || this.ownerDocument.documentElement.lang || 'en';
+      recognition.onresult = (event) => {
+        const name = event.results[0]?.[0]?.transcript.trim() ?? '';
+        this.assist(name, 'voice');
+        resolve(name);
+      };
+      recognition.onerror = (event) => {
+        const error = new Error(event.error);
+        this.fail(error);
+        reject(error);
+      };
+      recognition.start();
+    });
+  }
+
+  /**
+   * Starts signing on another device through the `handoff` hook and waits for
+   * the result. Resolves true when a signature came back.
+   */
+  async startHandoff(): Promise<boolean> {
+    if (!this.handoff || this.handoffState === 'waiting' || this.locked)
+      return false;
+    const abort = new AbortController();
+    this.handoffAbort = abort;
+    let timedOut = false;
+    this.handoffState = 'waiting';
+    this.handoffCode = '';
+    const timer = setTimeout(() => {
+      timedOut = true;
+      abort.abort();
+    }, this.handoffTimeout);
+    this.speak(this.text('signatureHandoffWaiting', { code: '' }), 'minimal');
+    try {
+      const outcome = await Promise.race([
+        this.handoff({
+          id: globalThis.crypto?.randomUUID?.() ?? String(Math.random()),
+          signal: abort.signal,
+          offer: (code) => {
+            this.handoffCode = code;
+            this.speak(
+              this.text('signatureHandoffWaiting', { code }),
+              'minimal',
+            );
+          },
+        }),
+        new Promise<never>((_, reject) =>
+          abort.signal.addEventListener('abort', () =>
+            reject(new DOMException('Stopped', 'AbortError')),
+          ),
+        ),
+      ]);
+      this.setStrokes(parseStrokes(outcome));
+      this.handoffState = 'done';
+    } catch (error) {
+      this.handoffState = timedOut
+        ? 'timeout'
+        : abort.signal.aborted
+          ? 'cancelled'
+          : 'error';
+      if (this.handoffState === 'error') this.fail(error);
+    } finally {
+      clearTimeout(timer);
+      this.handoffAbort = undefined;
+    }
+    this.send('handoff', { state: this.handoffState });
+    this.speak(
+      this.text(
+        `signatureHandoff${this.handoffState[0]!.toUpperCase()}${this.handoffState.slice(1)}`,
+      ),
+      'minimal',
+    );
+    return this.handoffState === 'done';
+  }
+
+  /** Stops waiting for the other device. */
+  cancelHandoff(): void {
+    this.handoffAbort?.abort();
+  }
+
+  /** Render timing, ink size, warnings and the seed that restores this ink. */
+  diagnostics(): ReturnType<WarKitElement['getDiagnostics']> & {
+    strokes: number;
+    points: number;
+    warnings: string[];
+    seed: string;
+  } {
+    const points = this.strokes.reduce((n, s) => n + s.points.length, 0);
+    const warnings: string[] = [];
+    if (!this.label) warnings.push('no accessible label');
+    if (this.padWidth * this.padHeight > 4_000_000)
+      warnings.push('very large pad');
+    if (points > 20_000) warnings.push('more than 20000 points');
+    return {
+      ...this.getDiagnostics(),
+      strokes: this.strokes.length,
+      points,
+      warnings,
+      seed: this.strokes.length ? JSON.stringify(this.strokes) : '',
+    };
+  }
+
+  /** Restores the ink of a failing run from a `diagnostics().seed`. */
+  applySeed(seed: string): void {
+    this.setStrokes(seed ? parseStrokes(seed) : []);
+  }
+
   private readonly down = (event: PointerEvent): void => {
     if (this.locked || this.pointer !== null) return;
     if (this.penOnly && event.pointerType === 'touch') return;
-    // The side button or the eraser end of a stylus erases.
-    const rubber = event.button === 5 || event.button === 2;
+    const map = { ...defaultStylusButtons, ...this.stylusButtons };
+    const slot = this.noStylusButtons ? null : stylusSlot(event.button);
+    const now = {
+      x: event.clientX,
+      y: event.clientY,
+      at: performance.now(),
+    };
+    let action: WarSignaturePadStylusAction | null = slot ? map[slot] : null;
+    if (!action && event.pointerType === 'pen' && map.double !== 'none') {
+      if (isDoubleTap(this.lastPenTap, now)) {
+        this.lastPenTap = null;
+        // The first tap left a dot; the double tap is not a signature mark.
+        const last = this.strokes.at(-1);
+        if (last && strokeLength(last) === 0) this.undo();
+        action = map.double;
+      } else this.lastPenTap = now;
+    }
+    if (action) {
+      event.preventDefault();
+      if (action !== 'none') this.stylusAct(action, this.at(event));
+      return;
+    }
     if (!this.send('begin', { pointerType: event.pointerType }, true)) return;
     event.preventDefault();
     (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
@@ -782,11 +1037,6 @@ export class WarSignaturePad extends WarKitElement {
     this.pointerType = event.pointerType;
     this.started = performance.now();
     this.drawing = true;
-    if (rubber) {
-      const [x, y] = this.at(event);
-      this.erase(x, y);
-      return;
-    }
     this.begin(this.at(event));
     this.requestUpdate();
   };
@@ -973,6 +1223,131 @@ export class WarSignaturePad extends WarKitElement {
       : nothing;
   }
 
+  private renderStylusHint() {
+    if (!this.stylusHint || this.readonly) return nothing;
+    if (this.noStylusButtons)
+      return html`<p part="stylus-hint" role="note">
+        ${this.text('signatureStylusOff')}
+      </p>`;
+    const map = { ...defaultStylusButtons, ...this.stylusButtons };
+    const name = (action: WarSignaturePadStylusAction) =>
+      this.text(actionKey(action));
+    return html`<p part="stylus-hint" role="note">
+      ${this.text('signatureStylusHint', {
+        barrel: name(map.barrel),
+        eraser: name(map.eraser),
+        double: name(map.double),
+      })}
+    </p>`;
+  }
+
+  private renderAssisted() {
+    if (!this.assisted) return nothing;
+    const note = this.assistedNote;
+    return html`<div part="assisted">
+      <p part="statement" role="note">
+        ${this.text('signatureAssistedStatement')}
+      </p>
+      <div class="toolbar">
+        <button
+          type="button"
+          data-action="type"
+          ?disabled=${this.locked}
+          @click=${() => (this.mode = 'type')}
+        >
+          ${this.text('signatureTyped')}
+        </button>
+        ${
+          this.canListen
+            ? html`<button
+                type="button"
+                data-action="speak"
+                ?disabled=${this.locked}
+                @click=${() => void this.listen().catch(() => undefined)}
+              >
+                ${this.text('signatureSpeak')}
+              </button>`
+            : nothing
+        }
+      </div>
+      ${
+        note
+          ? html`<p part="audit" role="status">
+              ${this.text('signatureAuditNote', {
+                method: this.text(
+                  `signatureMethod${note.method === 'voice' ? 'Voice' : 'Typed'}`,
+                ),
+                time: note.at,
+              })}
+            </p>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private renderHandoff() {
+    if (!this.handoff) return nothing;
+    const state = this.handoffState;
+    return html`<div part="handoff" class="toolbar">
+      ${
+        state === 'waiting'
+          ? html`<p role="status">
+                ${this.text('signatureHandoffWaiting', { code: this.handoffCode })}
+              </p>
+              <button
+                type="button"
+                data-action="handoff-cancel"
+                @click=${() => this.cancelHandoff()}
+              >
+                ${this.text('signatureHandoffCancel')}
+              </button>`
+          : html`<button
+                type="button"
+                data-action="handoff"
+                ?disabled=${this.locked}
+                @click=${() => void this.startHandoff()}
+              >
+                ${this.text('signatureHandoffStart')}
+              </button>
+              ${
+                state === 'idle'
+                  ? nothing
+                  : html`<p role="status">
+                      ${this.text(`signatureHandoff${state[0]!.toUpperCase()}${state.slice(1)}`)}
+                    </p>`
+              }`
+      }
+    </div>`;
+  }
+
+  private renderDiagnostics() {
+    // Off by default, and off in production, where development mode is off.
+    if (!this.diagnosticsPanel || !isDevMode()) return nothing;
+    const info = this.diagnostics();
+    return html`<details part="diagnostics" open>
+      <summary>${this.text('signatureDiagnostics')}</summary>
+      <dl>
+        <dt>renders</dt>
+        <dd>${info.renders}</dd>
+        <dt>last render</dt>
+        <dd>${info.lastRenderMs} ms</dd>
+        <dt>strokes</dt>
+        <dd>${info.strokes}</dd>
+        <dt>points</dt>
+        <dd>${info.points}</dd>
+        <dt>warnings</dt>
+        <dd>${info.warnings.join(', ') || '–'}</dd>
+      </dl>
+      <button
+        type="button"
+        data-action="replay-seed"
+        @click=${() => this.applySeed(info.seed)}
+      >
+        ${this.text('signatureReplaySeed')}
+      </button>
+    </details>`;
+  }
+
   private renderToolbar() {
     if (this.toolbar === 'none' || this.readonly) return nothing;
     return html`<div
@@ -1034,7 +1409,11 @@ export class WarSignaturePad extends WarKitElement {
           placeholder=${this.text('signatureTyped')}
           .value=${this.typedName}
           ?disabled=${this.locked}
-          @input=${(e: Event) => this.type_((e.target as HTMLInputElement).value)}
+          @input=${(e: Event) => {
+            const name = (e.target as HTMLInputElement).value;
+            if (this.assisted) this.assist(name, 'typed');
+            else this.type_(name);
+          }}
         />
         <span class="script" part="typed" style="font-family:${this.font}"
           >${this.typedName}</span
@@ -1163,10 +1542,13 @@ export class WarSignaturePad extends WarKitElement {
             >`
           : nothing
       }
+      ${this.renderAssisted()}
       ${this.expanded ? html`<p class="rotate">${this.text('signatureRotate')}</p>` : nothing}
       ${this.toolbar === 'top' ? this.renderToolbar() : nothing}
       ${this.renderSurface()}
       ${this.toolbar === 'bottom' ? this.renderToolbar() : nothing}
+      ${this.renderStylusHint()} ${this.renderHandoff()}
+      ${this.renderDiagnostics()}
       ${
         this.review && !this.isEmpty() && !this.accepted
           ? html`<div class="toolbar" part="review">
