@@ -52,6 +52,7 @@ import type {
   WarBarChartValueAxis,
   WarBarChartValueAxisRef,
   WarBarChartViewport,
+  WarBarChartWaterfall,
   WarBarChartZoom,
 } from '@warlockcode/warui';
 import {
@@ -91,6 +92,8 @@ type NativeElement = HTMLElement & {
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** Side of the centre of a `stackOffset='centered'` stack. */
+    divergeSide?: 'negative' | 'neutral' | 'positive';
     /** Texture that tells the series apart without color. */
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
@@ -122,7 +125,11 @@ type NativeElement = HTMLElement & {
   topN?: WarBarChartTopN | undefined;
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
   showDataTable?: boolean;
-  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped';
+  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall';
+  fillMissing?: 'gap' | 'zero' | 'collapse';
+  stackOffset?: 'none' | 'centered';
+  neutralSplit?: boolean;
+  waterfall?: WarBarChartWaterfall | undefined;
   aspectRatio?: number | undefined;
   minHeight?: number | undefined;
   maxHeight?: number | undefined;
@@ -270,6 +277,10 @@ export interface WarBarChartProps extends Omit<
   | 'normalizeTo'
   | 'showDataTable'
   | 'layout'
+  | 'fillMissing'
+  | 'stackOffset'
+  | 'neutralSplit'
+  | 'waterfall'
   | 'aspectRatio'
   | 'minHeight'
   | 'maxHeight'
@@ -437,6 +448,8 @@ export interface WarBarChartProps extends Omit<
     stack?: string;
     /** Field of the start value, which makes floating range bars. */
     lowKey?: WarBarChartAccessor;
+    /** Side of the centre of a `stackOffset='centered'` stack. */
+    divergeSide?: 'negative' | 'neutral' | 'positive';
     /** Texture that tells the series apart without color. */
     pattern?: 'diagonal' | 'dots' | 'horizontal';
     /** False starts the series hidden. */
@@ -468,7 +481,11 @@ export interface WarBarChartProps extends Omit<
   topN?: WarBarChartTopN | undefined;
   normalizeTo?: 'none' | 'percentOfTotal' | 'percentOfCategory';
   showDataTable?: boolean;
-  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped';
+  layout?: 'grouped' | 'stacked' | 'percent' | 'overlapped' | 'waterfall';
+  fillMissing?: 'gap' | 'zero' | 'collapse';
+  stackOffset?: 'none' | 'centered';
+  neutralSplit?: boolean;
+  waterfall?: WarBarChartWaterfall | undefined;
   aspectRatio?: number | undefined;
   minHeight?: number | undefined;
   maxHeight?: number | undefined;
@@ -660,6 +677,10 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       normalizeTo,
       showDataTable,
       layout,
+      fillMissing,
+      stackOffset,
+      neutralSplit,
+      waterfall,
       aspectRatio,
       minHeight,
       maxHeight,
@@ -848,6 +869,10 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (normalizeTo !== undefined) node.normalizeTo = normalizeTo;
       if (showDataTable !== undefined) node.showDataTable = showDataTable;
       if (layout !== undefined) node.layout = layout;
+      if (fillMissing !== undefined) node.fillMissing = fillMissing;
+      if (stackOffset !== undefined) node.stackOffset = stackOffset;
+      if (neutralSplit !== undefined) node.neutralSplit = neutralSplit;
+      if (waterfall !== undefined) node.waterfall = waterfall;
       if (aspectRatio !== undefined) node.aspectRatio = aspectRatio;
       if (minHeight !== undefined) node.minHeight = minHeight;
       if (maxHeight !== undefined) node.maxHeight = maxHeight;

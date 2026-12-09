@@ -51,7 +51,11 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? TopN { get; set; }
     [Parameter] public string? NormalizeTo { get; set; }
     [Parameter] public bool? ShowDataTable { get; set; }
-    [Parameter] public string? Layout { get; set; }
+    [Parameter] public JsonElement? Layout { get; set; }
+    [Parameter] public string? FillMissing { get; set; }
+    [Parameter] public string? StackOffset { get; set; }
+    [Parameter] public bool? NeutralSplit { get; set; }
+    [Parameter] public JsonElement? Waterfall { get; set; }
     [Parameter] public JsonElement? AspectRatio { get; set; }
     [Parameter] public JsonElement? MinHeight { get; set; }
     [Parameter] public JsonElement? MaxHeight { get; set; }
@@ -201,7 +205,9 @@ public partial class WarBarChart : IAsyncDisposable
         ["invalid-value-mode"] = InvalidValueMode,
         ["normalize"] = NormalizeTo,
         ["show-data-table"] = ShowDataTable,
-        ["layout"] = Layout,
+        ["fill-missing"] = FillMissing,
+        ["stack-offset"] = StackOffset,
+        ["neutral-split"] = NeutralSplit,
         ["corner-radius"] = CornerRadius,
         ["corner-radius-mode"] = CornerRadiusMode,
         ["zero-value-display"] = ZeroValueDisplay,
@@ -330,6 +336,10 @@ public partial class WarBarChart : IAsyncDisposable
             ["normalizeTo"] = NormalizeTo,
             ["showDataTable"] = ShowDataTable,
             ["layout"] = Layout,
+            ["fillMissing"] = FillMissing,
+            ["stackOffset"] = StackOffset,
+            ["neutralSplit"] = NeutralSplit,
+            ["waterfall"] = Waterfall,
             ["aspectRatio"] = AspectRatio,
             ["minHeight"] = MinHeight,
             ["maxHeight"] = MaxHeight,
