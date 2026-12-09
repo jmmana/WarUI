@@ -59,6 +59,11 @@ export interface DiagramExampleElement extends HTMLElement {
     nodes: readonly Record<string, unknown>[],
     edges?: readonly Record<string, unknown>[],
   ): void;
+  saveToJSON(options?: { includeViewport?: boolean; pretty?: boolean }): string;
+  loadFromJSON(
+    doc: string | object,
+    options?: { mode?: 'replace' | 'merge'; strict?: boolean },
+  ): { ok: boolean; errors: { path: string; message: string }[] };
   exportJson(): string;
   importJson(text: string): void;
   autoLayout(): void;

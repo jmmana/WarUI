@@ -16,6 +16,8 @@ import {
   bindDiagramData,
   reconcileDiagramData,
   serializeDiagram,
+  validateDiagramDocument,
+  type DiagramValidationIssue,
   type DiagramEdgeFields,
   type DiagramNodeFields,
   type DiagramReconcileMode,
@@ -2958,6 +2960,73 @@ export class WarDiagram extends WarElement {
     this.record();
     this.restore(doc.model);
     this.fitToContent();
+  }
+
+  /**
+   * JSON text of the diagram. Fires `war-serialize` with the text.
+   * @param options.includeViewport Include pan and zoom (default true).
+   * @param options.pretty Indent with two spaces (default false).
+   */
+  saveToJSON(options: { includeViewport?: boolean; pretty?: boolean } = {}): string {
+    const text = serializeDiagram(
+      this.model,
+      options.includeViewport === false ? undefined : this.viewport,
+    );
+    const json = options.pretty
+      ? JSON.stringify(JSON.parse(text), null, 2)
+      : text;
+    this.emit('serialize', { json });
+    return json;
+  }
+
+  /**
+   * Validates and loads a document (text or parsed object). On errors nothing
+   * changes, `war-load-error` fires and the list of errors, each with its JSON
+   * path, is returned. `merge` adds the nodes and connectors whose ids are
+   * not used yet; `replace` (default) swaps the whole diagram.
+   */
+  loadFromJSON(
+    doc: string | object,
+    options: { mode?: 'replace' | 'merge'; strict?: boolean } = {},
+  ): { ok: boolean; errors: DiagramValidationIssue[] } {
+    let parsed: unknown = doc;
+    if (typeof doc === 'string') {
+      try {
+        parsed = JSON.parse(doc);
+      } catch {
+        const errors = [{ path: '$', message: 'Diagram JSON is malformed.' }];
+        this.emit('load-error', { errors });
+        return { ok: false, errors };
+      }
+    }
+    const errors = validateDiagramDocument(parsed, { strict: options.strict });
+    if (errors.length) {
+      this.emit('load-error', { errors });
+      return { ok: false, errors };
+    }
+    const text = typeof doc === 'string' ? doc : JSON.stringify(doc);
+    const loaded = deserializeDiagram(text);
+    this.record();
+    if (options.mode === 'merge') {
+      const have = new Set(this.model.nodes.map((n) => n.id));
+      const haveC = new Set(this.model.connectors.map((c) => c.id));
+      for (const node of loaded.model.nodes)
+        if (!have.has(node.id)) this.model.addNode(node);
+      for (const c of loaded.model.connectors)
+        if (!haveC.has(c.id) && this.model.getNode(c.source.nodeId) && this.model.getNode(c.target.nodeId))
+          this.model.addConnector(c);
+      this.requestUpdate();
+    } else {
+      this.restore(loaded.model);
+      if (loaded.viewport) this.setViewport(loaded.viewport);
+    }
+    if (!loaded.viewport || options.mode === 'merge') this.fitToContent();
+    this.emit('load', {
+      mode: options.mode ?? 'replace',
+      nodeCount: this.model.nodes.length,
+      connectorCount: this.model.connectors.length,
+    });
+    return { ok: true, errors: [] };
   }
 
   exportSql(): string {

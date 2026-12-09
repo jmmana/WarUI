@@ -54,6 +54,9 @@ export {
   DIAGRAM_SERIALIZATION_VERSION,
   DiagramSerializationError,
   serializeDiagram,
+  validateDiagramDocument,
+  type DiagramValidationIssue,
+  type DiagramValidationOptions,
   type DiagramDocument,
   type DiagramDocumentV1,
 } from './serialization.js';
