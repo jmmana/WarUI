@@ -120,3 +120,4 @@ export {
   type SizeConstraints,
 } from './dashboard/layout-normalize.js';
 export * from './dashboard/layout-document.js';
+export * from './dashboard/breakpoints.js';
