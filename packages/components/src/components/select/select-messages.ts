@@ -63,6 +63,9 @@ export interface WarSelectMessages {
   endOfList: string;
   loadedCount: string;
   loadedOf: string;
+  treeExpanded: string;
+  treeCollapsed: string;
+  treeLeaf: string;
   undo: string;
   recentSearches: string;
   clearSearches: string;
@@ -142,6 +145,9 @@ export const defaultMessages: WarSelectMessages = {
   endOfList: 'End of list',
   loadedCount: 'Showing {count}',
   loadedOf: 'Showing {count} of {total}',
+  treeExpanded: 'level {count}, expanded',
+  treeCollapsed: 'level {count}, collapsed',
+  treeLeaf: 'level {count}',
   undo: 'Undo',
   recentSearches: 'Recent searches',
   clearSearches: 'Clear recent searches',

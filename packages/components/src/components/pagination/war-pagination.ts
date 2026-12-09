@@ -1,4 +1,5 @@
 import { html, nothing, type CSSResultGroup, type PropertyValues } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
 import { defineWarElement } from '../../base/registration.js';
 import { WarElement } from '../../base/war-element.js';
 import { devWarn } from '../../base/dev-warn.js';
@@ -127,6 +128,7 @@ const NAMES = {
  * @slot end-ellipsis - Content of the trailing truncation mark.
  * @csspart summary - The "Page X of Y" text of the compact variant.
  * @csspart more - The load-more button.
+ * @fires {CustomEvent<{ page: number; attempt: number; delay: number }>} war-retry - A failed load is retried.
  * @fires {CustomEvent<{ locale: string }>} war-locale-load - Lazy messages arrived.
  * @fires {CustomEvent<{ locale: string; error: unknown }>} war-locale-error - Lazy messages failed to load.
  * @slot size-selector - Replaces the page size selector.
@@ -251,6 +253,9 @@ export class WarPagination extends WarElement {
     partStyles: { attribute: false },
     density: { reflect: true },
     unstyled: { type: Boolean, reflect: true },
+    testId: { attribute: 'test-id' },
+    retries: { type: Number },
+    retryDelay: { type: Number, attribute: 'retry-delay' },
     error: { state: true },
     width: { state: true },
     jumpValue: { state: true },
@@ -396,6 +401,11 @@ export class WarPagination extends WarElement {
   declare density: 'compact' | 'comfortable' | 'spacious';
   /** Removes the built-in look of the controls. */
   declare unstyled: boolean;
+  /** Prefix of the `data-testid` set on each control. */
+  declare testId: string | undefined;
+  /** Automatic retries of a failed load, doubling `retryDelay` each time. */
+  declare retries: number;
+  declare retryDelay: number;
   declare protected width: number;
   declare protected error: unknown;
   declare protected jumpValue: string;
@@ -494,6 +504,8 @@ export class WarPagination extends WarElement {
     this.urlHistory = 'replace';
     this.density = 'comfortable';
     this.unstyled = false;
+    this.retries = 0;
+    this.retryDelay = 500;
     this.variant = 'numeric';
     this.size = 'md';
     this.shape = 'rounded';
@@ -910,7 +922,19 @@ export class WarPagination extends WarElement {
     this.loading = true;
     this.emit('load', { page, pageSize: this.rowsPerPage });
     try {
-      const response = await this.fetchPage(page, abort.signal);
+      let response: WarPaginationResponse;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          response = await this.fetchPage(page, abort.signal);
+          break;
+        } catch (error) {
+          if (attempt >= this.retries || id !== this.requestId) throw error;
+          const delay = this.retryDelay * 2 ** attempt;
+          this.emit('retry', { page, attempt: attempt + 1, delay });
+          await new Promise((done) => setTimeout(done, delay));
+          if (id !== this.requestId) return;
+        }
+      }
       if (id !== this.requestId) {
         this.emit('stale-response', { page });
         return;
@@ -1236,6 +1260,8 @@ export class WarPagination extends WarElement {
       return html`<li>
         <a
           part="item"
+          data-part=${`item-${item.type}`}
+          data-testid=${this.testId ? `${this.testId}-${name}` : nothing}
           data-type=${item.type}
           data-key=${name}
           class=${this.slotClass(item, current)}
@@ -1259,6 +1285,8 @@ export class WarPagination extends WarElement {
       <button
         type="button"
         part="item"
+        data-part=${`item-${item.type}`}
+        data-testid=${this.testId ? `${this.testId}-${name}` : nothing}
         data-type=${item.type}
         data-key=${name}
         class=${this.slotClass(item, current)}
@@ -1654,15 +1682,18 @@ export class WarPagination extends WarElement {
     const list = more
       ? this.renderMore(variant)
       : html`<ul @keydown=${(event: KeyboardEvent) => this.onKeydown(event)}>
-          ${items.map((item) =>
-            item.type === 'summary'
-              ? html`<li part="summary">
-                  ${this.text('paginationPageOf', {
-                    page: this.pageText(this.clampPage(this.page)),
-                    count: this.pageText(this.pageCount),
-                  })}
-                </li>`
-              : this.renderItem(item),
+          ${repeat(
+            items,
+            (item) => `${item.type}-${item.page ?? ''}`,
+            (item) =>
+              item.type === 'summary'
+                ? html`<li part="summary">
+                    ${this.text('paginationPageOf', {
+                      page: this.pageText(this.clampPage(this.page)),
+                      count: this.pageText(this.pageCount),
+                    })}
+                  </li>`
+                : this.renderItem(item),
           )}
         </ul>`;
     const busy = this.loading || this.pending ? 'true' : nothing;

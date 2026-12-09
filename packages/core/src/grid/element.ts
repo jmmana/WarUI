@@ -14,6 +14,7 @@ import {
   type WarGridGroupExpandChangeDetail,
   type WarGridGrouping,
   type WarGridGroupingOptions,
+  defaultGroupingTexts,
 } from './element-grouping.js';
 import {
   attachTreeKeys,
@@ -52,6 +53,16 @@ import {
   mountElementSpreadsheet,
   type WarGridSpreadsheetOptions,
 } from './element-spreadsheet.js';
+import {
+  joinElementSync,
+  type WarGridGroupSyncOptions,
+} from './element-sync.js';
+export type { WarGridGroupSyncOptions };
+import type {
+  ElementFormulas,
+  WarGridFormulaOptions,
+} from './element-formulas.js';
+import type { ElementPivot, WarGridPivotOptions } from './element-pivot.js';
 import { mountElementA11y } from './element-a11y.js';
 import { localeFormatter, type WarGridColumnFormat } from './element-format.js';
 import {
@@ -123,6 +134,11 @@ export type WarGridSelectionMode = 'none' | 'single' | 'multiple';
 
 /** A column of `<war-grid>`: a core column plus what the element draws for it. */
 export type WarGridColumn<TRow extends object = Row> = ColumnDef<TRow> & {
+  /**
+   * Lets `formulas` calculate this column. Off by default: text starting with
+   * `=` runs as a formula, so never turn it on for untrusted data.
+   */
+  readonly allowFormulas?: boolean;
   /** Opens an inline editor on double-click, Enter, F2 or typing. */
   readonly editable?: boolean;
   /** Shows numbers, money or dates in the language of `locale`. */
@@ -138,8 +154,15 @@ export type WarGridColumn<TRow extends object = Row> = ColumnDef<TRow> & {
   readonly groupShow?: 'open' | 'closed';
   /** Editor of an `editable` column: `text` (default), `number`, `date`, `select`, `checkbox` or `textarea`. */
   readonly editor?: GridViewEditor['type'];
-  /** Choices of a `select` editor. */
-  readonly editorOptions?: GridViewEditor['options'];
+  /** Choices of a `select` editor. A function reads them from the row. */
+  readonly editorOptions?:
+    GridViewEditor['options'] | ((row: TRow) => GridViewEditor['options']);
+  /**
+   * Class names of the header cell. A function is a rule over the shown rows,
+   * read again every time the header is drawn.
+   */
+  readonly headerClass?:
+    string | ((rows: readonly TRow[]) => string | undefined);
   /** Aggregate shown on group rows when `grouping` is set: `sum`, `avg`, `min`, `max`, `count`, `first`, `last`... */
   readonly aggregate?: AggregateSpec;
   /** Set false to keep the column out of grouping (no menu entry). */
@@ -302,6 +325,8 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   theme: string | undefined;
   /** Row density: `compact`, `standard` or `comfortable`; omit it to follow the page. Attribute: `density`. */
   density: WarGridDensity | undefined;
+  /** Rules empty rows down to the bottom of a short grid. Attribute: `empty-rows`. */
+  emptyRows: boolean;
   /** Groups the rows: group by, display mode, subtotals, aggregates, group rows. */
   grouping: WarGridGroupingOptions<TRow> | undefined;
   /** Shows the rows as a tree: parent ids or paths, lazy children, filtering, selection, aggregates. */
@@ -338,6 +363,23 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   announce: boolean;
   /** Cell ranges, clipboard, fill and range totals (GRID-A12). */
   spreadsheet: boolean | WarGridSpreadsheetOptions | undefined;
+  /**
+   * Cells starting with `=` are calculated (GRID-A13). The engine is loaded on
+   * demand and never runs cell text as code.
+   */
+  formulas: boolean | WarGridFormulaOptions | undefined;
+  /**
+   * Summarizes the rows over row and column fields (GRID-A18). The code is
+   * loaded on demand.
+   */
+  pivot: WarGridPivotOptions | undefined;
+  /**
+   * Grids with the same name mirror selection, sorting, filters and scrolling.
+   * Attribute: `sync-group`.
+   */
+  syncGroup: string | undefined;
+  /** What `syncGroup` mirrors; everything by default. */
+  syncOptions: WarGridGroupSyncOptions | undefined;
   /** Collapsible column groups, keyed by group path (`'2027/Q1'`). */
   columnGroups: WarGridColumnGroups | undefined;
   toggleColumnGroup(key: string, collapsed?: boolean): void;
@@ -376,6 +418,7 @@ function createClass(): CustomElementConstructor {
       'row-height',
       'theme',
       'density',
+      'empty-rows',
       'selection-mode',
       'height',
       'label',
@@ -403,6 +446,11 @@ function createClass(): CustomElementConstructor {
     private external: GridApi<Row> | undefined;
     private hooks: WarGridViewOptions<Row> | undefined;
     private groupSettings: WarGridColumnGroups | undefined;
+    private syncWhat: WarGridGroupSyncOptions | undefined;
+    private formulaOpts: boolean | WarGridFormulaOptions | undefined;
+    private calc: ElementFormulas | undefined;
+    private pivotOpts: WarGridPivotOptions | undefined;
+    private pivoted: ElementPivot | undefined;
     private sheet: boolean | WarGridSpreadsheetOptions | undefined;
     private captionText: string | undefined;
     private descriptionText: string | undefined;
@@ -507,6 +555,36 @@ function createClass(): CustomElementConstructor {
     }
     set menuOptions(value: WarGridMenuOptions | undefined | null) {
       this.menus = value ?? undefined;
+    }
+    get syncGroup(): string | undefined {
+      return this.getAttribute('sync-group') ?? undefined;
+    }
+    set syncGroup(value: string | undefined | null) {
+      this.reflect('sync-group', value || undefined);
+    }
+    get syncOptions(): WarGridGroupSyncOptions | undefined {
+      return this.syncWhat;
+    }
+    set syncOptions(value: WarGridGroupSyncOptions | undefined | null) {
+      this.syncWhat = value ?? undefined;
+    }
+    get formulas(): boolean | WarGridFormulaOptions | undefined {
+      return this.formulaOpts;
+    }
+    set formulas(value: boolean | WarGridFormulaOptions | undefined | null) {
+      const next = value || undefined;
+      if (JSON.stringify(next) === JSON.stringify(this.formulaOpts)) return;
+      this.formulaOpts = next;
+      this.rebuild();
+    }
+    get pivot(): WarGridPivotOptions | undefined {
+      return this.pivotOpts;
+    }
+    set pivot(value: WarGridPivotOptions | undefined | null) {
+      const next = value ?? undefined;
+      if (JSON.stringify(next) === JSON.stringify(this.pivotOpts)) return;
+      this.pivotOpts = next;
+      this.rebuild();
     }
     get spreadsheet(): boolean | WarGridSpreadsheetOptions | undefined {
       return this.sheet;
@@ -838,6 +916,7 @@ function createClass(): CustomElementConstructor {
     private idOf(row: Row, index: number): string | undefined {
       const api = this.current;
       if (!api) return undefined;
+      if (this.pivoted) return String(row['id']);
       const own = this.extra?.getRowId ?? this.cfg?.getRowId;
       if (typeof own === 'function') return String(own(row, index));
       const id = row['id'];
@@ -896,6 +975,11 @@ function createClass(): CustomElementConstructor {
       if (this.data === (value ?? undefined)) return;
       this.data = value ?? undefined;
       if (this.server) return;
+      // New values may add or remove pivot columns.
+      if (this.pivotOpts) {
+        this.rebuild();
+        return;
+      }
       // New rows keep the grid, and with it sorting, widths and history.
       if (this.current && this.owned && !this.current.isDisposed()) {
         try {
@@ -960,6 +1044,12 @@ function createClass(): CustomElementConstructor {
       this.heightPx = positive(value);
       this.reflect('height', this.heightPx?.toString());
       this.look();
+    }
+    get emptyRows(): boolean {
+      return this.hasAttribute('empty-rows');
+    }
+    set emptyRows(value: boolean | undefined | null) {
+      this.reflect('empty-rows', value ? '' : undefined);
     }
     get density(): WarGridDensity | undefined {
       return this.densityName;
@@ -1188,6 +1278,7 @@ function createClass(): CustomElementConstructor {
     }
 
     connectedCallback(): void {
+      joinElementSync(this);
       // Lazy property pattern: values set before the element was upgraded win.
       for (const name of [
         'config',
@@ -1202,6 +1293,7 @@ function createClass(): CustomElementConstructor {
         'label',
         'theme',
         'density',
+        'emptyRows',
         'selectionMode',
         'pageSize',
         'pageIndex',
@@ -1227,7 +1319,11 @@ function createClass(): CustomElementConstructor {
         'menuOptions',
         'persistence',
         'columnGroups',
+        'formulas',
+        'pivot',
         'spreadsheet',
+        'syncGroup',
+        'syncOptions',
         'columnVirtualization',
         'caption',
         'description',
@@ -1598,7 +1694,9 @@ function createClass(): CustomElementConstructor {
 
     /** Columns with their `format` turned into a formatter. */
     private definitions(): readonly WarGridColumn<Row>[] {
-      const found = this.rawDefinitions();
+      const found =
+        (this.pivoted?.columns as readonly WarGridColumn<Row>[] | undefined) ??
+        this.rawDefinitions();
       if (!found.some((column) => column.format)) return found;
       return found.map((column) =>
         column.format && !column.valueFormatter
@@ -1633,7 +1731,10 @@ function createClass(): CustomElementConstructor {
     }
 
     private create(): GridApi<Row> {
-      const definitions = this.definitions();
+      this.pivoted?.dispose();
+      this.pivoted = undefined;
+      let definitions = this.definitions();
+      this.calc = undefined;
       this.grouped = undefined;
       this.treed = undefined;
       if (this.groupOpts && (this.treeOpts || this.detailOpts))
@@ -1645,6 +1746,28 @@ function createClass(): CustomElementConstructor {
         throw new Error(
           'changes cannot be combined with grouping, treeData or detail',
         );
+      if (
+        this.formulaOpts &&
+        (this.groupOpts || this.treeOpts || this.detailOpts || this.remoteData)
+      )
+        throw new Error(
+          'formulas cannot be combined with grouping, treeData, detail or serverData',
+        );
+      if (this.pivotOpts) {
+        if (
+          this.groupOpts ||
+          this.treeOpts ||
+          this.detailOpts ||
+          this.remoteData ||
+          this.trackOpts ||
+          this.formulaOpts
+        )
+          throw new Error(
+            'pivot cannot be combined with grouping, treeData, detail, serverData, changes or formulas',
+          );
+        if (pivotModule) return this.createPivot(this.pivotOpts);
+        this.loadPivot();
+      }
       if (this.treeOpts || this.detailOpts) {
         this.treed = createTreeBinding<Row>({
           rows: this.rows(),
@@ -1678,7 +1801,21 @@ function createClass(): CustomElementConstructor {
         if (first) throw new Error(`${first.code}: ${first.message}`);
       }
       const getRowId = this.cfg?.getRowId;
-      return createGrid<Row>({
+      // Getters run inside createGrid, before there is a grid to ask.
+      // eslint-disable-next-line prefer-const
+      let made: GridApi<Row> | undefined;
+      if (this.formulaOpts) {
+        if (formulaModule) {
+          const initial = this.rows();
+          this.calc = formulaModule.createElementFormulas(
+            this.formulaOpts === true ? {} : this.formulaOpts,
+            definitions,
+            () => made?.getState().rows ?? initial,
+          );
+          definitions = this.calc.columns;
+        } else this.loadFormulas();
+      }
+      made = createGrid<Row>({
         batching: 'sync',
         defaultColDef: { sortable: true },
         ...(getRowId && { getRowId }),
@@ -1687,6 +1824,51 @@ function createClass(): CustomElementConstructor {
         rows: this.remoteData ? [] : this.rows(),
         columns: definitions.map(coreColumn),
       } as GridOptions<Row>);
+      return made;
+    }
+
+    private createPivot(options: WarGridPivotOptions): GridApi<Row> {
+      this.pivoted = pivotModule!.createElementPivot(
+        options,
+        this.rawDefinitions(),
+        this.rows(),
+      );
+      return createGrid<Row>({
+        batching: 'sync',
+        ...this.extra,
+        getRowId: (row) => row['id'] as string,
+        rows: this.pivoted.rows(),
+        columns: this.definitions().map(coreColumn),
+      } as GridOptions<Row>);
+    }
+
+    /** The flat rows show until the pivot code has arrived. */
+    private loadPivot(): void {
+      void import('./element-pivot.js').then(
+        (loaded) => {
+          pivotModule = loaded;
+          if (this.pivotOpts && !this.pivoted) this.rebuild();
+        },
+        (error: unknown) => this.fail(error),
+      );
+    }
+
+    /** Opens or closes a pivot row group and redraws the rows. */
+    private togglePivot(id: string, open?: boolean): void {
+      if (!this.pivoted?.toggle(id, open)) return;
+      this.current?.setRows(this.pivoted.rows());
+      this.current?.flush();
+    }
+
+    /** Cells show their text until the formula engine has arrived. */
+    private loadFormulas(): void {
+      void import('./element-formulas.js').then(
+        (loaded) => {
+          formulaModule = loaded;
+          if (this.formulaOpts && !this.calc) this.rebuild();
+        },
+        (error: unknown) => this.fail(error),
+      );
     }
 
     /** Replaces the grid (unless it is external) and the view. */
@@ -1750,6 +1932,23 @@ function createClass(): CustomElementConstructor {
       );
     }
 
+    /** `war-before-cell-edit` may be cancelled with `preventDefault()`. */
+    private mayEdit(detail: {
+      rowId: string;
+      columnId: string;
+      oldValue: unknown;
+      newValue: unknown;
+    }): boolean {
+      return this.dispatchEvent(
+        new CustomEvent('war-before-cell-edit', {
+          detail,
+          cancelable: true,
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    }
+
     private emit(name: string, detail: unknown): void {
       this.dispatchEvent(
         new CustomEvent(name, { detail, bubbles: true, composed: true }),
@@ -1773,23 +1972,30 @@ function createClass(): CustomElementConstructor {
       const group = this.grouped;
       const tree = this.treed;
       const merged = (
-        tree
-          ? treeHooks(
+        this.pivoted
+          ? pivotModule!.pivotHooks(
               this.ownerDocument,
-              tree,
-              this.treeOpts,
-              definitions as ColumnDef<Row>[],
-              hooks as never,
-              this.treeOpts !== undefined,
+              hooks,
+              (id) => this.togglePivot(id),
+              defaultGroupingTexts,
             )
-          : group && this.groupOpts
-            ? groupingHooks(
+          : tree
+            ? treeHooks(
                 this.ownerDocument,
-                group.kit,
-                this.groupOpts,
+                tree,
+                this.treeOpts,
+                definitions as ColumnDef<Row>[],
                 hooks as never,
+                this.treeOpts !== undefined,
               )
-            : hooks
+            : group && this.groupOpts
+              ? groupingHooks(
+                  this.ownerDocument,
+                  group.kit,
+                  this.groupOpts,
+                  hooks as never,
+                )
+              : hooks
       ) as WarGridViewOptions<Row>;
       const checking = this.checking;
       const tracking = this.tracking;
@@ -1803,27 +2009,45 @@ function createClass(): CustomElementConstructor {
         ...(definitions.some((column) => column.group) && {
           headerGroup: (id: string) => groups.header(id),
         }),
-        editorFor: (id: string) => {
+        editorFor: (id: string, row?: Row) => {
           const column = byId.get(id);
-          return column?.editor
-            ? { type: column.editor, options: column.editorOptions }
-            : undefined;
+          if (!column?.editor) return undefined;
+          // A number input could not take "=".
+          if (column.editor === 'number' && this.calc?.accepts(id))
+            return undefined;
+          const choices = column.editorOptions;
+          return {
+            type: column.editor,
+            options:
+              typeof choices === 'function' ? row && choices(row) : choices,
+          };
         },
+        ...(definitions.some((column) => column.headerClass) && {
+          headerClass: (id: string) => {
+            const rule = byId.get(id)?.headerClass;
+            return typeof rule === 'function'
+              ? rule(this.current?.getVisibleRows() ?? [])
+              : rule;
+          },
+        }),
         ...(hasPinned && { pinned: () => pinned }),
         ...(this.virtualColumns && {
           columnVirtualization: this.virtualColumns,
         }),
         ...merged,
         texts,
-        ...(checking?.blocks && {
-          interceptEdit: (change, apply) =>
+        ...(this.calc && { editSource: this.calc.editing }),
+        interceptEdit: (change, apply) => {
+          if (!this.mayEdit(change)) return;
+          if (checking?.blocks)
             checking.gate(
               change.rowId,
               change.columnId,
               change.newValue,
               apply,
-            ),
-        }),
+            );
+          else apply();
+        },
         ...((checking || tracking) && {
           cellClass: (row: Row, columnId: string, value: unknown) => {
             const own = merged.cellClass?.(row, columnId, value);
@@ -1900,6 +2124,14 @@ function createClass(): CustomElementConstructor {
       });
       this.currentView = view;
       if (group) this.bindGroups(group, view);
+      if (this.pivoted)
+        this.releases.push(
+          pivotModule!.attachPivotKeys(
+            view.gridElement,
+            () => view.getActiveCell(),
+            (id, open) => this.togglePivot(id, open),
+          ),
+        );
       if (tree) this.bindTree(tree, view);
       const onClick = (event: Event) => this.onClick(event);
       view.gridElement.addEventListener('click', onClick);
@@ -1925,7 +2157,7 @@ function createClass(): CustomElementConstructor {
             named: !!(this.name ?? this.getAttribute('aria-label')),
           }),
         );
-      if (this.sheet && !group && !tree) this.mountSheet(view);
+      if (this.sheet && !group && !tree && !this.pivoted) this.mountSheet(view);
     }
 
     private mountSheet(view: GridView<Row>): void {
@@ -2007,11 +2239,13 @@ function createClass(): CustomElementConstructor {
       const field = found.field;
       const old = row[field];
       let value: unknown = text;
+      const parsed = this.calc?.editing.parse(columnId, text, old);
       // An emptied cell still belongs to a number column.
       const sample =
         old ??
         grid.getState().rows.find((item) => item[field] != null)?.[field];
-      if (typeof sample === 'number' || found.editor === 'number') {
+      if (parsed !== undefined) value = parsed;
+      else if (typeof sample === 'number' || found.editor === 'number') {
         value = text.trim() ? Number(text) : null;
         if (value !== null && !Number.isFinite(value)) return;
       } else if (typeof sample === 'boolean') {
@@ -2040,6 +2274,8 @@ function createClass(): CustomElementConstructor {
         });
         void this.checking?.edited(rowId, columnId, value);
       };
+      if (!this.mayEdit({ rowId, columnId, oldValue: old, newValue: value }))
+        return;
       if (this.checking?.blocks)
         this.checking.gate(rowId, columnId, value, apply);
       else apply();
@@ -2216,6 +2452,7 @@ function coreColumn(column: WarGridColumn<Row>): ColumnDef<Row> {
   delete copy['groupShow'];
   delete copy['editor'];
   delete copy['editorOptions'];
+  delete copy['headerClass'];
   return copy as unknown as ColumnDef<Row>;
 }
 
@@ -2234,6 +2471,9 @@ function positive(value: number | undefined | null): number | undefined {
  * Registers the `<war-grid>` custom element. Registering twice is safe and
  * returns the tag name. Returns the tag without registering when no registry exists.
  */
+let pivotModule: typeof import('./element-pivot.js') | undefined;
+let formulaModule: typeof import('./element-formulas.js') | undefined;
+
 export function defineWarGrid(options: DefineWarGridOptions = {}): string {
   const tag = options.tagName ?? 'war-grid';
   const registry = options.registry ?? globalThis.customElements;

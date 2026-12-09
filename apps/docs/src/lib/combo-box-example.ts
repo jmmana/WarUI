@@ -34,6 +34,8 @@ export const countries = [
 export interface ComboBoxExtras {
   options?: readonly unknown[];
   setup?: (box: WarComboBox) => void;
+  /** Buttons under the field; the returned value is logged. */
+  actions?: readonly (readonly [string, (box: WarComboBox) => unknown])[];
   /** Wrap the field in a form with submit and reset buttons. */
   form?: boolean;
 }
@@ -66,12 +68,29 @@ export function warComboBoxExample(
         log.setAttribute('data-log', '');
         log.style.display = 'block';
         log.style.minBlockSize = '16rem';
-        for (const type of ['war-change', 'war-filter-change'])
+        const bar = doc.createElement('div');
+        for (const [label, run] of extras.actions ?? []) {
+          const button = doc.createElement('button');
+          button.type = 'button';
+          button.textContent = label;
+          button.addEventListener('click', () => {
+            const result = run(box);
+            if (result !== undefined) log.textContent = JSON.stringify(result);
+          });
+          bar.append(button, ' ');
+        }
+        for (const type of [
+          'war-change',
+          'war-filter-change',
+          'war-limit',
+          'war-reject',
+          'war-state-change',
+        ])
           box.addEventListener(type, (event) => {
             log.textContent = `${type}: ${JSON.stringify((event as CustomEvent<unknown>).detail)}`;
           });
         if (!extras.form) {
-          target.replaceChildren(box, log);
+          target.replaceChildren(box, bar, log);
           return;
         }
         const form = doc.createElement('form');
@@ -82,7 +101,7 @@ export function warComboBoxExample(
           event.preventDefault();
           log.textContent = `submitted: ${JSON.stringify([...new FormData(form)])}`;
         });
-        target.replaceChildren(form, log);
+        target.replaceChildren(form, bar, log);
       },
     },
     (frame) => source(frame, '', all),
