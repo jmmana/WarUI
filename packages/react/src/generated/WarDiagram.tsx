@@ -51,7 +51,6 @@ type NativeElement = HTMLElement & {
   motionPolicy?: 'system' | 'always' | 'never';
   motionDuration?: number;
   motionEasing?: string;
-  tabIndex?: number;
 };
 
 export interface WarDiagramProps extends Omit<
@@ -91,7 +90,6 @@ export interface WarDiagramProps extends Omit<
   | 'motionPolicy'
   | 'motionDuration'
   | 'motionEasing'
-  | 'tabIndex'
   | 'onViewportChange'
   | 'onSelectionChange'
 > {
@@ -132,7 +130,6 @@ export interface WarDiagramProps extends Omit<
   motionPolicy?: 'system' | 'always' | 'never';
   motionDuration?: number;
   motionEasing?: string;
-  tabIndex?: number;
   onViewportChange?: (
     event: CustomEvent<{
       previous: DiagramViewportState;
@@ -180,7 +177,6 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       motionPolicy,
       motionDuration,
       motionEasing,
-      tabIndex,
       onViewportChange,
       onSelectionChange,
       ...attributes
@@ -234,7 +230,6 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       if (motionPolicy !== undefined) node.motionPolicy = motionPolicy;
       if (motionDuration !== undefined) node.motionDuration = motionDuration;
       if (motionEasing !== undefined) node.motionEasing = motionEasing;
-      if (tabIndex !== undefined) node.tabIndex = tabIndex;
       const handleonViewportChange = (event: Event) => {
         onViewportChange?.(
           event as CustomEvent<{

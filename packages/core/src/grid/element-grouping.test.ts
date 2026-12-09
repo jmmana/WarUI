@@ -1,5 +1,4 @@
 import { afterEach, expect, it } from 'vitest';
-import type { WarGridGroupChangeDetail } from './element-grouping.js';
 import { defineWarGrid, type WarGridElement } from './element.js';
 
 const tag = defineWarGrid();
@@ -55,9 +54,7 @@ it('regroups and reports war-group-change', async () => {
   const el = make();
   const seen: string[][] = [];
   el.addEventListener('war-group-change', (event) =>
-    seen.push([
-      ...(event as CustomEvent<WarGridGroupChangeDetail>).detail.groupBy,
-    ]),
+    seen.push([...event.detail.groupBy]),
   );
   el.groupingApi!.setGroupBy(['rep']);
   await Promise.resolve();
