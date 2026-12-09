@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'vitest';
 import type { Example } from './examples.js';
 
 const modules = import.meta.glob<{ default: Example }>(
-  ['../examples/diagram/DIAG-A11-F{01,02,03,04,05,06,07,08,09,10,11,12,13,18,20,21,22}.ts', '../examples/diagram/DIAG-A07-F{02,03,04,09,10,17,19,21}.ts'],
+  ['../examples/diagram/DIAG-A11-F{01,02,03,04,05,06,07,08,09,10,11,12,13,15,18,19,20,21,22,23,24,25}.ts', '../examples/diagram/DIAG-A07-F{02,03,04,07,08,09,10,17,19,20,21,23,25,27,28}.ts'],
   { eager: true },
 );
 
@@ -10,7 +10,7 @@ afterEach(() => document.body.replaceChildren());
 
 test('layer, z-order and selection examples render and run every action', async () => {
   const examples = Object.values(modules).map((m) => m.default);
-  expect(examples).toHaveLength(25);
+  expect(examples).toHaveLength(37);
   for (const example of examples) {
     const target = document.createElement('div');
     document.body.append(target);

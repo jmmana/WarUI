@@ -134,3 +134,23 @@ test('selection tools: invert, filters, permissions, nudge', async () => {
   e.shadowRoot!.querySelector('svg')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   expect(e.getSelection()).toEqual([]);
 });
+
+test('policy, solo, lock indicators, cancelable nudge', async () => {
+  const e = await mount();
+  e.editPolicy = ({ id, action }) => !(id === 'a' && action === 'move');
+  expect(e.can('a', 'move')).toBe(false);
+  expect(e.can('b', 'move')).toBe(true);
+  e.editPolicy = undefined;
+  e.addLayer('x');
+  e.moveToLayer(['a'], 'x');
+  e.soloLayer = 'x';
+  await e.updateComplete;
+  expect(drawn(e)).toBe('a');
+  e.soloLayer = undefined;
+  e.lockIndicators = true;
+  e.setNodeLocked(['b'], true);
+  await e.updateComplete;
+  expect(e.shadowRoot!.querySelectorAll('.lock-indicator').length).toBe(1);
+  e.addEventListener('war-before-node-move', (ev) => ev.preventDefault());
+  expect(e.nudge(5, 5, ['c'])).toBe(0);
+});

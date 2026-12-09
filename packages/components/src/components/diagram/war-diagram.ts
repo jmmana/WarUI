@@ -228,6 +228,9 @@ export class WarDiagram extends WarElement {
     readOnlyExceptions: { attribute: false },
     activeLayer: { attribute: 'active-layer' },
     nudgeStep: { type: Number, attribute: 'nudge-step' },
+    soloLayer: { attribute: 'solo-layer' },
+    lockIndicators: { type: Boolean, attribute: 'lock-indicators' },
+    editPolicy: { attribute: false },
     dragAxis: { attribute: 'drag-axis' },
     selectableTypes: { attribute: false },
     connectorLayer: { attribute: 'connector-layer' },
@@ -569,6 +572,8 @@ export class WarDiagram extends WarElement {
         stroke: transparent;
         pointer-events: stroke;
       }
+      .lock-indicator rect { fill: var(--war-diagram-node-label); }
+      .lock-indicator path { fill: none; stroke: var(--war-diagram-node-label); stroke-width: 1.5; }
       .diagram-connector:focus-visible .connector-hit {
         stroke: var(--war-diagram-color-focus-ring);
         stroke-opacity: 0.35;
@@ -932,6 +937,15 @@ export class WarDiagram extends WarElement {
   /** Whether connectors draw below or above the nodes (A11-F18). */
   /** Distance of one Alt+Arrow nudge of the selection, 0 turns nudging off; Shift multiplies by 10 (A07-F10). */
   declare nudgeStep: number;
+  /** Shows only this layer while set (A11-F25). */
+  declare soloLayer: string | undefined;
+  /** Draws a padlock on locked nodes (A11-F15). */
+  declare lockIndicators: boolean;
+  /**
+   * Called before a user action on a node; returning false denies it (A11-F24).
+   * Use it for role-based rules.
+   */
+  declare editPolicy: ((request: { action: string; id: string }) => boolean) | undefined;
   /** Restricts node drags to one axis (A07-F09). */
   declare dragAxis: 'both' | 'x' | 'y';
   /** Node types the user may select; undefined allows all (A07-F19). */
@@ -1210,6 +1224,9 @@ export class WarDiagram extends WarElement {
     this.readOnlyExceptions = {};
     this.activeLayer = DEFAULT_DIAGRAM_LAYER;
     this.nudgeStep = 0;
+    this.soloLayer = undefined;
+    this.lockIndicators = false;
+    this.editPolicy = undefined;
     this.dragAxis = 'both';
     this.selectableTypes = undefined;
     this.connectorLayer = 'below';
@@ -3323,10 +3340,16 @@ export class WarDiagram extends WarElement {
       if (!point) return;
       const node = this.model.getNode(this.draggedNode.id);
       if (!node) return;
-      this.model.updateNode(node.id, {
-        x: this.dragAxis === 'y' ? node.x : this.snap(point.x - this.draggedNode.offset.x),
-        y: this.dragAxis === 'x' ? node.y : this.snap(point.y - this.draggedNode.offset.y),
-      });
+      const nextX = this.dragAxis === 'y' ? node.x : this.snap(point.x - this.draggedNode.offset.x);
+      const nextY = this.dragAxis === 'x' ? node.y : this.snap(point.y - this.draggedNode.offset.y);
+      // The rest of a multi-selection follows the dragged node (A07-F08).
+      if (this.selectedIds.includes(node.id))
+        for (const other of this.selectedIds)
+          if (other !== node.id && this.can(other, 'move')) {
+            const o = this.model.getNode(other)!;
+            this.model.updateNode(other, { x: o.x + nextX - node.x, y: o.y + nextY - node.y });
+          }
+      this.model.updateNode(node.id, { x: nextX, y: nextY });
       this.requestUpdate();
       this.pointer = {
         id: event.pointerId,
@@ -4228,6 +4251,7 @@ export class WarDiagram extends WarElement {
   can(id: string, action: 'select' | 'move' | 'resize' | 'delete' | 'edit' | 'connect'): boolean {
     const node = this.model.getNode(id);
     if (!node) return false;
+    if (this.editPolicy?.({ action, id }) === false) return false;
     const permissions = node.data?.permissions;
     if (typeof permissions === 'object' && permissions !== null && !Array.isArray(permissions) && permissions[action] === false)
       return false;
@@ -4248,6 +4272,7 @@ export class WarDiagram extends WarElement {
   nudge(dx: number, dy: number, ids: readonly string[] = this.selectedIds): number {
     const movable = ids.filter((id) => this.can(id, 'move'));
     if (!movable.length || (!dx && !dy)) return 0;
+    if (!this.emit('before-node-move', { ids: movable, dx, dy }, { cancelable: true })) return 0;
     this.record();
     for (const id of movable) {
       const n = this.model.getNode(id)!;
@@ -5181,7 +5206,9 @@ export class WarDiagram extends WarElement {
     );
     const allConnectors = this.model.connectors;
     let renderedNodes = sortDiagramNodesByLayer(nodes, this.layerList).filter(
-      (n) => isDiagramNodeVisible(n, this.layerList),
+      (n) =>
+        isDiagramNodeVisible(n, this.layerList) &&
+        (!this.soloLayer || diagramNodeLayer(n, this.layerList) === this.soloLayer),
     );
     const shown = new Set(renderedNodes.map((n) => n.id));
     let connectors = allConnectors.filter(
@@ -5203,7 +5230,13 @@ export class WarDiagram extends WarElement {
     const drawnNodes = renderedNodes.map((node, index) => {
       const drawn = this.renderNode(node, index, defs);
       const opacity = diagramNodeOpacity(node, this.layerList);
-      return opacity < 1 ? svg`<g opacity=${opacity}>${drawn}</g>` : drawn;
+      const lock =
+        this.lockIndicators && isDiagramNodeLocked(node, this.layerList)
+          ? svg`<g class="lock-indicator" aria-hidden="true"><rect x=${node.x + node.width - 16} y=${node.y + 8} width="10" height="8" rx="1.5"></rect><path d=${`M${node.x + node.width - 14} ${node.y + 8}v-2.5a3 3 0 0 1 6 0v2.5`}></path></g>`
+          : nothing;
+      return opacity < 1 || lock !== nothing
+        ? svg`<g opacity=${opacity < 1 ? opacity : nothing}>${drawn}${lock}</g>`
+        : drawn;
     });
     const offscreenNodes = nodes.filter((node) => !renderedIds.has(node.id) && shown.has(node.id));
     const scrollMinX = Math.min(

@@ -19,6 +19,11 @@ export type DiagramLayersElement = DiagramExampleElement & {
   activeLayer: string;
   connectorLayer: 'below' | 'above';
   nudgeStep: number;
+  soloLayer: string | undefined;
+  lockIndicators: boolean;
+  editPolicy:
+    ((request: { action: string; id: string }) => boolean) | undefined;
+  can(id: string, action: string): boolean;
   dragAxis: 'both' | 'x' | 'y';
   selectableTypes: readonly string[] | undefined;
   addLayer(id: string, name?: string): boolean;
