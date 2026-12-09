@@ -938,9 +938,9 @@ export class WarCandlestickChart extends WarChartElement {
         this.workerFactory?.() ??
         (typeof Worker === 'undefined'
           ? undefined
-          : (new Worker(new URL('./candle-worker.js', import.meta.url), {
+          : new Worker(new URL('./candle-worker.js', import.meta.url), {
               type: 'module',
-            }) as CandleWorkerLike));
+            }));
     } catch {
       this.channel = undefined;
     }
@@ -975,10 +975,9 @@ export class WarCandlestickChart extends WarChartElement {
       this.jobDone = 0;
     }
     this.jobTotal++;
-    const { compute: _unused, ...plain } = i;
     channel.postMessage({
       id,
-      indicator: plain,
+      indicator: i,
       candles,
     } satisfies CandleWorkerRequest);
     return true;

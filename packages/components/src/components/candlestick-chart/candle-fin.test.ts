@@ -410,7 +410,8 @@ describe('renderer choice (CAND-A11-F03)', () => {
   it('paints bodies, wicks and ticks', async () => {
     const { paintCandles } = await import('./candle-canvas.js');
     const calls: string[] = [];
-    const ctx = new Proxy({} as Record<string, unknown>, {
+    const target: Record<string, unknown> = {};
+    const ctx = new Proxy(target, {
       get: (t, k: string) =>
         k in t ? t[k] : (...a: unknown[]) => calls.push(`${k}(${a.join(',')})`),
       set: (t, k: string, v) => ((t[k] = v), true),
