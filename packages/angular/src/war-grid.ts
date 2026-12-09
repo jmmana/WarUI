@@ -88,6 +88,8 @@ export class WarGridComponent {
   readonly treeData = input<NativeGrid['treeData']>();
   readonly detail = input<NativeGrid['detail']>();
   readonly spreadsheet = input<NativeGrid['spreadsheet']>();
+  readonly syncGroup = input<string>();
+  readonly syncOptions = input<NativeGrid['syncOptions']>();
   readonly columnGroups = input<NativeGrid['columnGroups']>();
   readonly columnVirtualization = input<NativeGrid['columnVirtualization']>();
   readonly caption = input<NativeGrid['caption']>();
@@ -117,6 +119,7 @@ export class WarGridComponent {
   readonly columnGroupChange =
     output<CustomEvent<{ key: string; collapsed: boolean }>>();
   readonly rangeChange = output<CustomEvent<WarGridRangeDetail | undefined>>();
+  readonly beforeCellEdit = output<CustomEvent>();
   readonly cellClick = output<CustomEvent<WarGridCellClickDetail>>();
   readonly selectionChange =
     output<CustomEvent<WarGridSelectionChangeDetail>>();
@@ -203,6 +206,8 @@ export class WarGridComponent {
     this.forward(this.treeData, (e, value) => (e.treeData = value));
     this.forward(this.detail, (e, value) => (e.detail = value));
     this.forward(this.spreadsheet, (e, value) => (e.spreadsheet = value));
+    this.forward(this.syncGroup, (e, value) => (e.syncGroup = value));
+    this.forward(this.syncOptions, (e, value) => (e.syncOptions = value));
     this.forward(this.columnGroups, (e, value) => (e.columnGroups = value));
     this.forward(
       this.columnVirtualization,
@@ -232,6 +237,7 @@ export class WarGridComponent {
     this.listen('war-menu-focus', this.menuFocus);
     this.listen('war-column-group-change', this.columnGroupChange);
     this.listen('war-range-change', this.rangeChange);
+    this.listen('war-before-cell-edit', this.beforeCellEdit);
     this.listen('war-cell-click', this.cellClick);
     this.listen('war-selection-change', this.selectionChange);
     this.listen('war-sort-change', this.sortChange);

@@ -52,6 +52,11 @@ import {
   mountElementSpreadsheet,
   type WarGridSpreadsheetOptions,
 } from './element-spreadsheet.js';
+import {
+  joinElementSync,
+  type WarGridGroupSyncOptions,
+} from './element-sync.js';
+export type { WarGridGroupSyncOptions };
 import { mountElementA11y } from './element-a11y.js';
 import { localeFormatter, type WarGridColumnFormat } from './element-format.js';
 import {
@@ -347,6 +352,13 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   announce: boolean;
   /** Cell ranges, clipboard, fill and range totals (GRID-A12). */
   spreadsheet: boolean | WarGridSpreadsheetOptions | undefined;
+  /**
+   * Grids with the same name mirror selection, sorting, filters and scrolling.
+   * Attribute: `sync-group`.
+   */
+  syncGroup: string | undefined;
+  /** What `syncGroup` mirrors; everything by default. */
+  syncOptions: WarGridGroupSyncOptions | undefined;
   /** Collapsible column groups, keyed by group path (`'2027/Q1'`). */
   columnGroups: WarGridColumnGroups | undefined;
   toggleColumnGroup(key: string, collapsed?: boolean): void;
@@ -413,6 +425,7 @@ function createClass(): CustomElementConstructor {
     private external: GridApi<Row> | undefined;
     private hooks: WarGridViewOptions<Row> | undefined;
     private groupSettings: WarGridColumnGroups | undefined;
+    private syncWhat: WarGridGroupSyncOptions | undefined;
     private sheet: boolean | WarGridSpreadsheetOptions | undefined;
     private captionText: string | undefined;
     private descriptionText: string | undefined;
@@ -517,6 +530,18 @@ function createClass(): CustomElementConstructor {
     }
     set menuOptions(value: WarGridMenuOptions | undefined | null) {
       this.menus = value ?? undefined;
+    }
+    get syncGroup(): string | undefined {
+      return this.getAttribute('sync-group') ?? undefined;
+    }
+    set syncGroup(value: string | undefined | null) {
+      this.reflect('sync-group', value || undefined);
+    }
+    get syncOptions(): WarGridGroupSyncOptions | undefined {
+      return this.syncWhat;
+    }
+    set syncOptions(value: WarGridGroupSyncOptions | undefined | null) {
+      this.syncWhat = value ?? undefined;
     }
     get spreadsheet(): boolean | WarGridSpreadsheetOptions | undefined {
       return this.sheet;
@@ -1204,6 +1229,7 @@ function createClass(): CustomElementConstructor {
     }
 
     connectedCallback(): void {
+      joinElementSync(this);
       // Lazy property pattern: values set before the element was upgraded win.
       for (const name of [
         'config',
@@ -1245,6 +1271,8 @@ function createClass(): CustomElementConstructor {
         'persistence',
         'columnGroups',
         'spreadsheet',
+        'syncGroup',
+        'syncOptions',
         'columnVirtualization',
         'caption',
         'description',
@@ -1767,6 +1795,23 @@ function createClass(): CustomElementConstructor {
       );
     }
 
+    /** `war-before-cell-edit` may be cancelled with `preventDefault()`. */
+    private mayEdit(detail: {
+      rowId: string;
+      columnId: string;
+      oldValue: unknown;
+      newValue: unknown;
+    }): boolean {
+      return this.dispatchEvent(
+        new CustomEvent('war-before-cell-edit', {
+          detail,
+          cancelable: true,
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    }
+
     private emit(name: string, detail: unknown): void {
       this.dispatchEvent(
         new CustomEvent(name, { detail, bubbles: true, composed: true }),
@@ -1844,15 +1889,17 @@ function createClass(): CustomElementConstructor {
         }),
         ...merged,
         texts,
-        ...(checking?.blocks && {
-          interceptEdit: (change, apply) =>
+        interceptEdit: (change, apply) => {
+          if (!this.mayEdit(change)) return;
+          if (checking?.blocks)
             checking.gate(
               change.rowId,
               change.columnId,
               change.newValue,
               apply,
-            ),
-        }),
+            );
+          else apply();
+        },
         ...((checking || tracking) && {
           cellClass: (row: Row, columnId: string, value: unknown) => {
             const own = merged.cellClass?.(row, columnId, value);
@@ -2069,6 +2116,8 @@ function createClass(): CustomElementConstructor {
         });
         void this.checking?.edited(rowId, columnId, value);
       };
+      if (!this.mayEdit({ rowId, columnId, oldValue: old, newValue: value }))
+        return;
       if (this.checking?.blocks)
         this.checking.gate(rowId, columnId, value, apply);
       else apply();
