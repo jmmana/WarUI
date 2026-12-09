@@ -8,6 +8,10 @@
     {
         <span slot="header">@HeaderContent</span>
     }
+    @if (HeaderActionsContent is not null)
+    {
+        <span slot="header-actions">@HeaderActionsContent</span>
+    }
     @if (FooterContent is not null)
     {
         <span slot="footer">@FooterContent</span>

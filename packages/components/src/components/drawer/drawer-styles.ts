@@ -44,6 +44,7 @@ export const drawerStyles = css`
       color-mix(in srgb, var(--war-color-on-surface) 45%, transparent)
     );
     opacity: 0;
+    backdrop-filter: blur(var(--war-drawer-backdrop-blur, 0));
     transition: opacity var(--war-drawer-duration, 220ms) ease;
   }
   .scrim.transparent {
@@ -110,7 +111,7 @@ export const drawerStyles = css`
     overflow: visible;
   }
   .root.permanent .panel {
-    position: static;
+    position: relative;
     transform: none;
     box-shadow: none;
     transition: none;
@@ -133,8 +134,93 @@ export const drawerStyles = css`
   header ::slotted(*) {
     margin: 0;
   }
-  .close {
+  .titles {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .titles h2,
+  .titles p {
+    margin: 0;
+  }
+  .titles h2 {
+    font-size: var(--war-font-size-lg, 1.125rem);
+  }
+  .titles p {
+    font-size: var(--war-font-size-sm, 0.875rem);
+  }
+  .actions {
     margin-inline-start: auto;
+    display: flex;
+    gap: var(--war-space-2, 0.5rem);
+  }
+  .loading {
+    position: absolute;
+    inset: 3.5rem 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--war-space-2, 0.5rem);
+    background: var(--war-drawer-background, var(--war-color-surface));
+  }
+  .spinner {
+    inline-size: 1rem;
+    block-size: 1rem;
+    border: 2px solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+  .handle {
+    position: absolute;
+    touch-action: none;
+    background: color-mix(
+      in srgb,
+      var(--war-color-on-surface) 20%,
+      transparent
+    );
+  }
+  .handle:hover,
+  .handle:focus-visible {
+    background: var(--war-color-focus, var(--war-color-on-surface));
+  }
+  .left .handle,
+  .right .handle {
+    top: 0;
+    bottom: 0;
+    width: 8px;
+    cursor: ew-resize;
+  }
+  .top .handle,
+  .bottom .handle {
+    left: 0;
+    right: 0;
+    height: 8px;
+    cursor: ns-resize;
+  }
+  .left .handle {
+    right: 0;
+  }
+  .right .handle {
+    left: 0;
+  }
+  .top .handle {
+    bottom: 0;
+  }
+  .bottom .handle {
+    top: 0;
+  }
+  :host([collapsed]) .body,
+  :host([collapsed]) header {
+    padding-inline: var(--war-space-2, 0.5rem);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .close {
     min-inline-size: 2rem;
     min-block-size: 2rem;
     border: 0;
@@ -154,6 +240,9 @@ export const drawerStyles = css`
     display: none;
   }
   @media (prefers-reduced-motion: reduce) {
+    .spinner {
+      animation: none;
+    }
     .panel,
     .scrim {
       transition: none;
