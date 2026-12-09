@@ -8,7 +8,11 @@ export const gridSystemStyles = css`
     --war-grid-system-cell-border: var(--_border);
     --war-grid-system-cell-radius: var(--_radius);
     --war-grid-system-cell-padding: 0.75rem;
-    --war-grid-system-overlay: rgb(220 38 38 / 0.12);
+    --war-grid-system-overlay: color-mix(
+      in srgb,
+      var(--_accent) 15%,
+      transparent
+    );
     --war-grid-system-focus: var(--_accent);
   }
   .kit {

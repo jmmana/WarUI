@@ -289,7 +289,7 @@ export class WarGridSystem extends WarKitElement {
   private read(element: HTMLElement, name: string): string | undefined {
     const data = this.payload.get(element);
     if (data) {
-      const map: Record<string, unknown> = {
+      const map: Record<string, string | number | undefined> = {
         span: data.span,
         rowSpan: data.rowSpan,
         start: data.start,
