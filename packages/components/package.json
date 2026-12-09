@@ -55,5 +55,8 @@
     "@warlockcode/warui-themes": "workspace:*",
     "lit": "3.3.3"
   },
-  "customElements": "dist/custom-elements.json"
+  "customElements": "dist/custom-elements.json",
+  "devDependencies": {
+    "@lit-labs/ssr": "^4.1.0"
+  }
 }
