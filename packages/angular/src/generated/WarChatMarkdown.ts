@@ -8,6 +8,12 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import type {
+  WarChatCitationStyle,
+  WarChatMessages,
+  WarChatSourceItem,
+  WarChatUrlKind,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   source?: string;
@@ -22,15 +28,12 @@ type NativeElement = HTMLElement & {
   urlTransform?:
     | ((url: string, kind: WarChatUrlKind) => string | null | undefined)
     | undefined;
-  renderMarkdown?:
-    ((source: string) => TemplateResult | Node | string) | undefined;
+  renderMarkdown?: ((source: string) => unknown) | undefined;
   strings?: Partial<WarChatMessages>;
   locale?: string;
-  sources?: ChatSource[];
+  sources?: WarChatSourceItem[];
   citationMap?: Record<number, number> | undefined;
   citationStyle?: WarChatCitationStyle;
-  openCard?: string;
-  loaded?: Set<string>;
 };
 
 @Component({
@@ -62,16 +65,12 @@ export class WarChatMarkdown {
     | ((url: string, kind: WarChatUrlKind) => string | null | undefined)
     | undefined
   >();
-  readonly renderMarkdown = input<
-    ((source: string) => TemplateResult | Node | string) | undefined
-  >();
+  readonly renderMarkdown = input<((source: string) => unknown) | undefined>();
   readonly strings = input<Partial<WarChatMessages>>();
   readonly locale = input<string>();
-  readonly sources = input<ChatSource[]>();
+  readonly sources = input<WarChatSourceItem[]>();
   readonly citationMap = input<Record<number, number> | undefined>();
   readonly citationStyle = input<WarChatCitationStyle>();
-  readonly openCard = input<string>();
-  readonly loaded = input<Set<string>>();
   readonly chatLinkClick = output<CustomEvent<unknown>>();
   readonly chatContentBlocked = output<CustomEvent<unknown>>();
   readonly chatCodeCopy = output<CustomEvent<unknown>>();
@@ -118,10 +117,6 @@ export class WarChatMarkdown {
       if (citationMap !== undefined) control.citationMap = citationMap;
       const citationStyle = this.citationStyle();
       if (citationStyle !== undefined) control.citationStyle = citationStyle;
-      const openCard = this.openCard();
-      if (openCard !== undefined) control.openCard = openCard;
-      const loaded = this.loaded();
-      if (loaded !== undefined) control.loaded = loaded;
     });
   }
 

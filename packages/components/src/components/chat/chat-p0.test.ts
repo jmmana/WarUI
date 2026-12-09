@@ -797,3 +797,51 @@ describe('core helpers', () => {
     expect(formatJson('plain').text).toBe('plain');
   });
 });
+
+describe('CHAT-A13 integration', () => {
+  test('F01 the framework-free logic has no DOM dependency', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    for (const file of ['chat-core.ts', 'markdown-core.ts']) {
+      const source = fs.readFileSync(
+        path.resolve(import.meta.dirname, file),
+        'utf8',
+      );
+      const code = source
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/.*$/gm, '');
+      expect(code, file).not.toMatch(
+        /\b(document|window|HTMLElement|customElements|navigator|localStorage|fetch)\b/,
+      );
+      expect(code, file).not.toMatch(/from 'lit/);
+    }
+  });
+  test('F02 finished messages are not re-rendered when only the streaming message changes', async () => {
+    const chat = await mount({
+      messages: [
+        msg('a'),
+        msg('b'),
+        msg('c', { status: 'streaming', parts: [{ type: 'text', text: 'x' }] }),
+      ],
+    });
+    const counts = new Map<string, number>();
+    for (const row of rows(chat)) {
+      const id = row.message!.id;
+      const target = row as unknown as { willUpdate: () => void };
+      const original = target.willUpdate.bind(row);
+      target.willUpdate = () => {
+        counts.set(id, (counts.get(id) ?? 0) + 1);
+        original();
+      };
+    }
+    chat.messages = chat.messages.map((m) =>
+      m.id === 'c'
+        ? { ...m, parts: [{ type: 'text' as const, text: 'xy' }] }
+        : m,
+    );
+    await settle(chat);
+    expect(counts.get('c')).toBeGreaterThan(0);
+    expect(counts.get('a') ?? 0).toBe(0);
+    expect(counts.get('b') ?? 0).toBe(0);
+  });
+});

@@ -9,6 +9,11 @@ export {
 } from './war-grid.js';
 export { useWarGrid, type UseWarGridResult } from './use-war-grid.js';
 export {
+  useWarChatStream,
+  type UseWarChatStreamResult,
+  type WarChatStreamHost,
+} from './use-war-chat-stream.js';
+export {
   WarDiagram,
   type WarDiagramHandle,
   type WarDiagramProps,

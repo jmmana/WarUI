@@ -10,11 +10,12 @@ import {
   lastSentenceEnd,
   messageText,
   normalizeMessage,
+  normalizeMessageCached,
   readSource,
   simplifyForSpeech,
   toChunk,
-  type ChatChunk,
-  type ChatMessage,
+  type WarChatChunkItem,
+  type WarChatItem,
   type ChatStatus,
 } from './chat-core.js';
 import { chatIcons } from './chat-icons.js';
@@ -117,6 +118,14 @@ let counter = 0;
  * @fires war-chat-stop - Cancelable; `stop()` was called while generating.
  * @fires war-chat-scroll-state - Detail `{ atBottom, distance, newCount }`.
  * @fires war-chat-suggestion-select - Cancelable, detail `{ text, source: 'starter' }`.
+ * @fires war-chat-send - A starter was chosen in `send` behavior; cancelable, detail `{ text, attachments }`.
+ * @fires war-chat-retry - A failed message asked for a retry, detail `{ id }`.
+ * @fires war-chat-copy - Cancelable; detail `{ id, format, text, html }`, the host may change `text`.
+ * @fires war-chat-regenerate - Detail `{ id, userMessageId }`.
+ * @fires war-chat-reasoning-toggle - Detail `{ id, index, open }`.
+ * @fires war-chat-link-click - Cancelable, detail `{ href, text }`.
+ * @fires war-chat-content-blocked - Detail `{ kind, url, reason }`.
+ * @fires war-chat-code-copy - Detail `{ text, language }`.
  * @csspart log
  * @csspart welcome
  * @csspart starter
@@ -171,13 +180,8 @@ export class WarChat extends WarElement {
     announcements: { attribute: false },
     stillWorkingMs: { type: Number, attribute: 'still-working-ms' },
     autofocus: { type: Boolean },
-    distance: { state: true },
-    newCount: { state: true },
-    growing: { state: true },
-    polite: { state: true },
-    assertive: { state: true },
   };
-  declare messages: ChatMessage[];
+  declare messages: WarChatItem[];
   declare layout: WarChatLayout;
   declare motion: WarChatMotion;
   declare enter: WarChatEnter;
@@ -208,7 +212,7 @@ export class WarChat extends WarElement {
   declare sourceFavicon: ((url: string) => string | undefined) | undefined;
   declare citationStyle: 'number' | 'domain';
   declare messageLabel:
-    ((m: ChatMessage, t: WarChatMessages) => string) | undefined;
+    ((m: WarChatItem, t: WarChatMessages) => string) | undefined;
   declare messageDir: 'auto' | 'inherit';
   declare welcomeTitle: string;
   declare welcomeDescription: string;
@@ -220,11 +224,6 @@ export class WarChat extends WarElement {
   declare announcements: Partial<Record<WarChatAnnouncementKey, boolean>>;
   declare stillWorkingMs: number;
   declare autofocus: boolean;
-  declare distance: number;
-  declare newCount: number;
-  declare growing: boolean;
-  declare polite: string;
-  declare assertive: string;
 
   #seen = new Set<string>();
   #initial = true;
@@ -245,6 +244,54 @@ export class WarChat extends WarElement {
   #batcher = createFrameBatcher((id, text) =>
     this.#apply(id, { type: 'text-delta', text }),
   );
+
+  #state = {
+    distance: 0,
+    newCount: 0,
+    growing: false,
+    polite: '',
+    assertive: '',
+  };
+  protected get distance(): number {
+    return this.#state.distance;
+  }
+  protected set distance(value: number) {
+    if (this.#state.distance === value) return;
+    this.#state.distance = value;
+    this.requestUpdate();
+  }
+  protected get newCount(): number {
+    return this.#state.newCount;
+  }
+  protected set newCount(value: number) {
+    if (this.#state.newCount === value) return;
+    this.#state.newCount = value;
+    this.requestUpdate();
+  }
+  protected get growing(): boolean {
+    return this.#state.growing;
+  }
+  protected set growing(value: boolean) {
+    if (this.#state.growing === value) return;
+    this.#state.growing = value;
+    this.requestUpdate();
+  }
+  protected get polite(): string {
+    return this.#state.polite;
+  }
+  protected set polite(value: string) {
+    if (this.#state.polite === value) return;
+    this.#state.polite = value;
+    this.requestUpdate();
+  }
+  protected get assertive(): string {
+    return this.#state.assertive;
+  }
+  protected set assertive(value: string) {
+    if (this.#state.assertive === value) return;
+    this.#state.assertive = value;
+    this.requestUpdate();
+  }
 
   constructor() {
     super();
@@ -289,11 +336,6 @@ export class WarChat extends WarElement {
     this.announcements = {};
     this.stillWorkingMs = 15_000;
     this.autofocus = false;
-    this.distance = 0;
-    this.newCount = 0;
-    this.growing = false;
-    this.polite = '';
-    this.assertive = '';
     this.addEventListener('war-chat-regenerate', (event) => {
       if (event.target !== this && this.regenerateMode === 'replace')
         this.#replaceId = (event as CustomEvent<{ id: string }>).detail.id;
@@ -311,11 +353,11 @@ export class WarChat extends WarElement {
     return this.messages.some((m) => !isFinalStatus(m.status));
   }
 
-  #find(id: string): ChatMessage | undefined {
+  #find(id: string): WarChatItem | undefined {
     return this.messages.find((m) => m.id === id);
   }
 
-  #replace(id: string, next: ChatMessage) {
+  #replace(id: string, next: WarChatItem) {
     const previous = this.#find(id);
     this.messages = this.messages.map((m) => (m.id === id ? next : m));
     if (previous && previous.status !== next.status) {
@@ -335,7 +377,7 @@ export class WarChat extends WarElement {
     }
   }
 
-  #apply(id: string, chunk: ChatChunk) {
+  #apply(id: string, chunk: WarChatChunkItem) {
     const message = this.#find(id);
     if (!message || isFinalStatus(message.status)) {
       devWarn(
@@ -348,7 +390,7 @@ export class WarChat extends WarElement {
   }
 
   /** Creates a pending assistant message and returns its id (CHAT-A03-F01). */
-  beginMessage(init: Partial<ChatMessage> = {}): string {
+  beginMessage(init: Partial<WarChatItem> = {}): string {
     const id = init.id ?? `chat-${Date.now().toString(36)}-${++counter}`;
     const message = normalizeMessage({
       role: 'assistant',
@@ -386,7 +428,7 @@ export class WarChat extends WarElement {
   }
 
   /** Applies any typed chunk (CHAT-A03-F03). Text deltas are batched like `appendDelta`. */
-  appendChunk(id: string, chunk: ChatChunk): void {
+  appendChunk(id: string, chunk: WarChatChunkItem): void {
     if (chunk.type === 'text-delta') return this.appendDelta(id, chunk.text);
     this.#batcher.flush();
     this.#apply(id, chunk);
@@ -427,7 +469,7 @@ export class WarChat extends WarElement {
   async streamFrom(
     source: AsyncIterable<unknown> | ReadableStream<unknown>,
     options: WarChatStreamOptions = {},
-  ): Promise<ChatMessage> {
+  ): Promise<WarChatItem> {
     const id = options.messageId ?? this.beginMessage();
     const controller = new AbortController();
     this.#controllers.set(id, controller);
@@ -818,8 +860,8 @@ export class WarChat extends WarElement {
   protected override render() {
     const t = this.#t;
     const messages = this.messages
-      .map(normalizeMessage)
-      .filter((m): m is ChatMessage => !!m);
+      .map(normalizeMessageCached)
+      .filter((m): m is WarChatItem => !!m);
     const lastAssistant = [...messages]
       .reverse()
       .find((m) => m.role === 'assistant');

@@ -33,8 +33,6 @@ public partial class WarChatMarkdown : IAsyncDisposable
     [Parameter] public JsonElement? Sources { get; set; }
     [Parameter] public JsonElement? CitationMap { get; set; }
     [Parameter] public JsonElement? CitationStyle { get; set; }
-    [Parameter] public string? OpenCard { get; set; }
-    [Parameter] public JsonElement? Loaded { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatLinkClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatContentBlocked { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatCodeCopy { get; set; }
@@ -50,7 +48,6 @@ public partial class WarChatMarkdown : IAsyncDisposable
         ["heading-offset"] = HeadingOffset,
         ["allow-data-images"] = AllowDataImages,
         ["locale"] = Locale,
-        ["openCard"] = OpenCard,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -86,8 +83,6 @@ public partial class WarChatMarkdown : IAsyncDisposable
             ["sources"] = Sources,
             ["citationMap"] = CitationMap,
             ["citationStyle"] = CitationStyle,
-            ["openCard"] = OpenCard,
-            ["loaded"] = Loaded,
         });
     }
 

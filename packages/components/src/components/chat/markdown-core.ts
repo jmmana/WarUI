@@ -61,12 +61,16 @@ function splitRow(line: string): string[] {
   return cells;
 }
 
+const LONG_LINE = 4096;
+
+/** Lines this long are never block syntax; skipping the regexes keeps huge inputs linear. */
 const isBlockStart = (line: string) =>
-  FENCE.test(line) ||
-  HEADING.test(line) ||
-  HR.test(line) ||
-  /^ {0,3}>/.test(line) ||
-  ITEM.test(line);
+  line.length <= LONG_LINE &&
+  (FENCE.test(line) ||
+    HEADING.test(line) ||
+    HR.test(line) ||
+    /^ {0,3}>/.test(line) ||
+    ITEM.test(line));
 
 /** Parses markdown into blocks. Never throws, for any input. */
 export function parseMarkdown(
@@ -82,6 +86,14 @@ export function parseMarkdown(
   while (i < lines.length) {
     const line = lines[i]!;
     if (!line.trim()) {
+      i++;
+      continue;
+    }
+    if (line.length > LONG_LINE) {
+      blocks.push({
+        t: 'paragraph',
+        children: parseInline(line.trim(), options),
+      });
       i++;
       continue;
     }

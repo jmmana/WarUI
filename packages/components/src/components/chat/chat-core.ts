@@ -392,3 +392,19 @@ export function formatJson(
     ? { text: text.slice(0, max), truncated: true }
     : { text, truncated: false };
 }
+
+/** Public aliases with the `War` prefix so generated framework wrappers can import them. */
+export type WarChatItem = ChatMessage;
+export type WarChatChunkItem = ChatChunk;
+export type WarChatSourceItem = ChatSource;
+
+const normalized = new WeakMap<object, ChatMessage | null>();
+
+/** `normalizeMessage` with a per-object cache, so unchanged messages keep their identity and skip re-rendering. */
+export function normalizeMessageCached(raw: unknown): ChatMessage | null {
+  if (!raw || typeof raw !== 'object') return null;
+  if (normalized.has(raw)) return normalized.get(raw) ?? null;
+  const value = normalizeMessage(raw);
+  normalized.set(raw, value);
+  return value;
+}

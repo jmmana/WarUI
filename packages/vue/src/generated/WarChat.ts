@@ -6,6 +6,7 @@ import type {
   WarChatCopyFormat,
   WarChatCopyOptions,
   WarChatEnter,
+  WarChatItem,
   WarChatLayout,
   WarChatMarkdownMode,
   WarChatMarkdownOptions,
@@ -28,7 +29,7 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
-  messages?: ChatMessage[];
+  messages?: WarChatItem[];
   layout?: WarChatLayout;
   motion?: WarChatMotion;
   enter?: WarChatEnter;
@@ -57,7 +58,7 @@ type NativeElement = HTMLElement & {
   sourcesLayout?: WarChatSourcesLayout;
   sourceFavicon?: ((url: string) => string | undefined) | undefined;
   citationStyle?: 'number' | 'domain';
-  messageLabel?: ((m: ChatMessage, t: WarChatMessages) => string) | undefined;
+  messageLabel?: ((m: WarChatItem, t: WarChatMessages) => string) | undefined;
   messageDir?: 'auto' | 'inherit';
   welcomeTitle?: string;
   welcomeDescription?: string;
@@ -69,18 +70,13 @@ type NativeElement = HTMLElement & {
   announcements?: Partial<Record<WarChatAnnouncementKey, boolean>>;
   stillWorkingMs?: number;
   autofocus?: boolean;
-  distance?: number;
-  newCount?: number;
-  growing?: boolean;
-  polite?: string;
-  assertive?: string;
 };
 
 export const WarChat = defineComponent({
   name: 'WarChat',
   inheritAttrs: false,
   props: {
-    messages: { type: null as unknown as PropType<ChatMessage[]> },
+    messages: { type: null as unknown as PropType<WarChatItem[]> },
     layout: { type: null as unknown as PropType<WarChatLayout> },
     motion: { type: null as unknown as PropType<WarChatMotion> },
     enter: { type: null as unknown as PropType<WarChatEnter> },
@@ -123,7 +119,7 @@ export const WarChat = defineComponent({
     citationStyle: { type: null as unknown as PropType<'number' | 'domain'> },
     messageLabel: {
       type: null as unknown as PropType<
-        ((m: ChatMessage, t: WarChatMessages) => string) | undefined
+        ((m: WarChatItem, t: WarChatMessages) => string) | undefined
       >,
     },
     messageDir: { type: null as unknown as PropType<'auto' | 'inherit'> },
@@ -141,11 +137,6 @@ export const WarChat = defineComponent({
     },
     stillWorkingMs: Number,
     autofocus: { type: Boolean, default: undefined },
-    distance: Number,
-    newCount: Number,
-    growing: { type: Boolean, default: undefined },
-    polite: String,
-    assertive: String,
   },
   emits: {
     'chat-stream-start': (event: CustomEvent<unknown>) =>
@@ -158,6 +149,19 @@ export const WarChat = defineComponent({
     'chat-scroll-state': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
     'chat-suggestion-select': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'chat-send': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'chat-retry': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'chat-copy': (event: CustomEvent<unknown>) => event instanceof CustomEvent,
+    'chat-regenerate': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'chat-reasoning-toggle': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'chat-link-click': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'chat-content-blocked': (event: CustomEvent<unknown>) =>
+      event instanceof CustomEvent,
+    'chat-code-copy': (event: CustomEvent<unknown>) =>
       event instanceof CustomEvent,
   },
   setup(props, { attrs, slots, emit }) {
@@ -226,11 +230,6 @@ export const WarChat = defineComponent({
         if (props.stillWorkingMs !== undefined)
           node.stillWorkingMs = props.stillWorkingMs;
         if (props.autofocus !== undefined) node.autofocus = props.autofocus;
-        if (props.distance !== undefined) node.distance = props.distance;
-        if (props.newCount !== undefined) node.newCount = props.newCount;
-        if (props.growing !== undefined) node.growing = props.growing;
-        if (props.polite !== undefined) node.polite = props.polite;
-        if (props.assertive !== undefined) node.assertive = props.assertive;
       },
       { flush: 'post' },
     );
@@ -260,6 +259,30 @@ export const WarChat = defineComponent({
           },
           'on:war-chat-suggestion-select': (event: CustomEvent<unknown>) => {
             emit('chat-suggestion-select', event);
+          },
+          'on:war-chat-send': (event: CustomEvent<unknown>) => {
+            emit('chat-send', event);
+          },
+          'on:war-chat-retry': (event: CustomEvent<unknown>) => {
+            emit('chat-retry', event);
+          },
+          'on:war-chat-copy': (event: CustomEvent<unknown>) => {
+            emit('chat-copy', event);
+          },
+          'on:war-chat-regenerate': (event: CustomEvent<unknown>) => {
+            emit('chat-regenerate', event);
+          },
+          'on:war-chat-reasoning-toggle': (event: CustomEvent<unknown>) => {
+            emit('chat-reasoning-toggle', event);
+          },
+          'on:war-chat-link-click': (event: CustomEvent<unknown>) => {
+            emit('chat-link-click', event);
+          },
+          'on:war-chat-content-blocked': (event: CustomEvent<unknown>) => {
+            emit('chat-content-blocked', event);
+          },
+          'on:war-chat-code-copy': (event: CustomEvent<unknown>) => {
+            emit('chat-code-copy', event);
           },
         },
         [

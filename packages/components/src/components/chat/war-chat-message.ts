@@ -7,7 +7,7 @@ import {
   detectDirection,
   formatJson,
   messageText,
-  type ChatMessage,
+  type WarChatItem,
   type ChatPart,
 } from './chat-core.js';
 import { chatIcons } from './chat-icons.js';
@@ -121,13 +121,9 @@ export class WarChatMessage extends WarElement {
     citationStyle: { attribute: 'citation-style' },
     messageLabel: { attribute: false },
     messageDir: { attribute: 'message-dir' },
-    copied: { state: true },
-    manual: { state: true },
-    expanded: { state: true },
     roleKind: { attribute: 'role-kind', reflect: true },
-    elapsed: { state: true },
   };
-  declare message: ChatMessage | undefined;
+  declare message: WarChatItem | undefined;
   declare layout: WarChatLayout;
   declare motion: WarChatMotion;
   declare reveal: WarChatReveal;
@@ -150,14 +146,10 @@ export class WarChatMessage extends WarElement {
   declare sourceFavicon: ((url: string) => string | undefined) | undefined;
   declare citationStyle: 'number' | 'domain';
   declare messageLabel:
-    ((m: ChatMessage, t: WarChatMessages) => string) | undefined;
+    ((m: WarChatItem, t: WarChatMessages) => string) | undefined;
   declare messageDir: 'auto' | 'inherit';
-  declare copied: boolean;
-  declare manual: Record<number, boolean>;
-  declare expanded: Set<string>;
   declare locale: string;
   declare roleKind: string;
-  declare elapsed: number;
 
   #chunks = new Map<number, Chunk[]>();
   #nextKey = 0;
@@ -165,6 +157,45 @@ export class WarChatMessage extends WarElement {
   #mountedAt = Date.now();
   #budget = 0;
   #frame = 0;
+
+  #state = {
+    elapsed: 0,
+    copied: false,
+    manual: {},
+    expanded: new Set<string>(),
+  };
+  protected get elapsed(): number {
+    return this.#state.elapsed;
+  }
+  protected set elapsed(value: number) {
+    if (this.#state.elapsed === value) return;
+    this.#state.elapsed = value;
+    this.requestUpdate();
+  }
+  protected get copied(): boolean {
+    return this.#state.copied;
+  }
+  protected set copied(value: boolean) {
+    if (this.#state.copied === value) return;
+    this.#state.copied = value;
+    this.requestUpdate();
+  }
+  protected get manual(): Record<number, boolean> {
+    return this.#state.manual;
+  }
+  protected set manual(value: Record<number, boolean>) {
+    if (this.#state.manual === value) return;
+    this.#state.manual = value;
+    this.requestUpdate();
+  }
+  protected get expanded(): Set<string> {
+    return this.#state.expanded;
+  }
+  protected set expanded(value: Set<string>) {
+    if (this.#state.expanded === value) return;
+    this.#state.expanded = value;
+    this.requestUpdate();
+  }
 
   constructor() {
     super();
@@ -190,12 +221,8 @@ export class WarChatMessage extends WarElement {
     this.citationStyle = 'number';
     this.messageLabel = undefined;
     this.messageDir = 'auto';
-    this.copied = false;
-    this.manual = {};
-    this.expanded = new Set();
     this.locale = '';
     this.roleKind = '';
-    this.elapsed = 0;
   }
 
   override disconnectedCallback(): void {
@@ -297,7 +324,7 @@ export class WarChatMessage extends WarElement {
     )}`;
   }
 
-  #renderParts(m: ChatMessage): TemplateResult[] {
+  #renderParts(m: WarChatItem): TemplateResult[] {
     const typewriter =
       this.reveal === 'typewriter' &&
       m.status === 'streaming' &&
@@ -354,7 +381,7 @@ export class WarChatMessage extends WarElement {
   #copyTimer: ReturnType<typeof setTimeout> | undefined;
 
   #reasoning(
-    m: ChatMessage,
+    m: WarChatItem,
     part: Extract<ChatPart, { type: 'reasoning' }>,
     index: number,
   ) {
@@ -490,7 +517,7 @@ export class WarChatMessage extends WarElement {
     </section>`;
   }
 
-  #copyText(m: ChatMessage): { text: string; html: string } {
+  #copyText(m: WarChatItem): { text: string; html: string } {
     const o = this.copyOptions;
     const sections: string[] = [];
     for (const part of m.parts) {
@@ -514,7 +541,7 @@ export class WarChatMessage extends WarElement {
         };
   }
 
-  async #copy(m: ChatMessage) {
+  async #copy(m: WarChatItem) {
     const { text, html: markup } = this.#copyText(m);
     const detail: WarChatCopyDetail = {
       id: m.id,
@@ -546,7 +573,7 @@ export class WarChatMessage extends WarElement {
     }
   }
 
-  #actionBar(m: ChatMessage) {
+  #actionBar(m: WarChatItem) {
     if (m.status === 'pending' || m.status === 'streaming') return nothing;
     const t = this.#strings();
     const allowed =
@@ -577,7 +604,7 @@ export class WarChatMessage extends WarElement {
     </div>`;
   }
 
-  #useMarkdown(m: ChatMessage): boolean {
+  #useMarkdown(m: WarChatItem): boolean {
     return (
       this.markdown === 'all' ||
       (this.markdown === 'assistant' && m.role === 'assistant')

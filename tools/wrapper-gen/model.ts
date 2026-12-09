@@ -73,6 +73,10 @@ const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
   WarSpeedDial: ['WarFab'],
   WarSplitButton: ['WarDropdown', 'WarPopover'],
   WarDropdownButton: ['WarSplitButton', 'WarDropdown', 'WarPopover'],
+  WarChatMessage: ['WarChat'],
+  WarChatComposer: ['WarChat'],
+  WarChatMarkdown: ['WarChat'],
+  WarChatTypingIndicator: ['WarChat'],
 };
 
 /** Imports public component event/property types in generated wrappers. */

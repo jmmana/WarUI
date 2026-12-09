@@ -7,6 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import type { WarChatMotion } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   motion?: WarChatMotion;

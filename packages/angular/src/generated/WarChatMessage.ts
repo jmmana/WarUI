@@ -8,10 +8,26 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import type { WarChatMessages } from '@warlockcode/warui';
+import type {
+  WarChatAction,
+  WarChatCopyFormat,
+  WarChatCopyOptions,
+  WarChatEnter,
+  WarChatItem,
+  WarChatLayout,
+  WarChatMarkdownMode,
+  WarChatMarkdownOptions,
+  WarChatMessages,
+  WarChatMotion,
+  WarChatReasoningDefault,
+  WarChatReveal,
+  WarChatSourcesLayout,
+  WarChatToolLabel,
+  WarChatWaiting,
+} from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  message?: ChatMessage | undefined;
+  message?: WarChatItem | undefined;
   layout?: WarChatLayout;
   motion?: WarChatMotion;
   reveal?: WarChatReveal;
@@ -32,14 +48,10 @@ type NativeElement = HTMLElement & {
   sourcesLayout?: WarChatSourcesLayout;
   sourceFavicon?: ((url: string) => string | undefined) | undefined;
   citationStyle?: 'number' | 'domain';
-  messageLabel?: ((m: ChatMessage, t: WarChatMessages) => string) | undefined;
+  messageLabel?: ((m: WarChatItem, t: WarChatMessages) => string) | undefined;
   messageDir?: 'auto' | 'inherit';
-  copied?: boolean;
-  manual?: Record<number, boolean>;
-  expanded?: Set<string>;
   locale?: string;
   roleKind?: string;
-  elapsed?: number;
 };
 
 @Component({
@@ -53,7 +65,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarChatMessage {
-  readonly message = input<ChatMessage | undefined>();
+  readonly message = input<WarChatItem | undefined>();
   readonly layout = input<WarChatLayout>();
   readonly motion = input<WarChatMotion>();
   readonly reveal = input<WarChatReveal>();
@@ -77,15 +89,11 @@ export class WarChatMessage {
   >();
   readonly citationStyle = input<'number' | 'domain'>();
   readonly messageLabel = input<
-    ((m: ChatMessage, t: WarChatMessages) => string) | undefined
+    ((m: WarChatItem, t: WarChatMessages) => string) | undefined
   >();
   readonly messageDir = input<'auto' | 'inherit'>();
-  readonly copied = input<boolean>();
-  readonly manual = input<Record<number, boolean>>();
-  readonly expanded = input<Set<string>>();
   readonly locale = input<string>();
   readonly roleKind = input<string>();
-  readonly elapsed = input<number>();
   readonly chatRetry = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
@@ -143,18 +151,10 @@ export class WarChatMessage {
       if (messageLabel !== undefined) control.messageLabel = messageLabel;
       const messageDir = this.messageDir();
       if (messageDir !== undefined) control.messageDir = messageDir;
-      const copied = this.copied();
-      if (copied !== undefined) control.copied = copied;
-      const manual = this.manual();
-      if (manual !== undefined) control.manual = manual;
-      const expanded = this.expanded();
-      if (expanded !== undefined) control.expanded = expanded;
       const locale = this.locale();
       if (locale !== undefined) control.locale = locale;
       const roleKind = this.roleKind();
       if (roleKind !== undefined) control.roleKind = roleKind;
-      const elapsed = this.elapsed();
-      if (elapsed !== undefined) control.elapsed = elapsed;
     });
   }
 

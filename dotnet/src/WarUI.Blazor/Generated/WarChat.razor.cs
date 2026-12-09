@@ -58,17 +58,20 @@ public partial class WarChat : IAsyncDisposable
     [Parameter] public JsonElement? Announcements { get; set; }
     [Parameter] public double? StillWorkingMs { get; set; }
     [Parameter] public bool? Autofocus { get; set; }
-    [Parameter] public double? Distance { get; set; }
-    [Parameter] public double? NewCount { get; set; }
-    [Parameter] public bool? Growing { get; set; }
-    [Parameter] public string? Polite { get; set; }
-    [Parameter] public string? Assertive { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatStreamStart { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatStreamEnd { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatMessageStatusChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatStop { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatScrollState { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatSuggestionSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChatSend { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChatRetry { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChatCopy { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChatRegenerate { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChatReasoningToggle { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChatLinkClick { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChatContentBlocked { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChatCodeCopy { get; set; }
     [Parameter] public RenderFragment? EmptyContent { get; set; }
     [Parameter] public RenderFragment? ComposerContent { get; set; }
     [Parameter] public RenderFragment? ScrollButtonContent { get; set; }
@@ -95,11 +98,6 @@ public partial class WarChat : IAsyncDisposable
         ["announce-max-length"] = AnnounceMaxLength,
         ["still-working-ms"] = StillWorkingMs,
         ["autofocus"] = Autofocus,
-        ["distance"] = Distance,
-        ["newCount"] = NewCount,
-        ["growing"] = Growing,
-        ["polite"] = Polite,
-        ["assertive"] = Assertive,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -116,6 +114,14 @@ public partial class WarChat : IAsyncDisposable
                 ["war-chat-stop"] = nameof(ReceiveOnChatStop),
                 ["war-chat-scroll-state"] = nameof(ReceiveOnChatScrollState),
                 ["war-chat-suggestion-select"] = nameof(ReceiveOnChatSuggestionSelect),
+                ["war-chat-send"] = nameof(ReceiveOnChatSend),
+                ["war-chat-retry"] = nameof(ReceiveOnChatRetry),
+                ["war-chat-copy"] = nameof(ReceiveOnChatCopy),
+                ["war-chat-regenerate"] = nameof(ReceiveOnChatRegenerate),
+                ["war-chat-reasoning-toggle"] = nameof(ReceiveOnChatReasoningToggle),
+                ["war-chat-link-click"] = nameof(ReceiveOnChatLinkClick),
+                ["war-chat-content-blocked"] = nameof(ReceiveOnChatContentBlocked),
+                ["war-chat-code-copy"] = nameof(ReceiveOnChatCodeCopy),
             });
         }
 
@@ -163,11 +169,6 @@ public partial class WarChat : IAsyncDisposable
             ["announcements"] = Announcements,
             ["stillWorkingMs"] = StillWorkingMs,
             ["autofocus"] = Autofocus,
-            ["distance"] = Distance,
-            ["newCount"] = NewCount,
-            ["growing"] = Growing,
-            ["polite"] = Polite,
-            ["assertive"] = Assertive,
         });
     }
 
@@ -205,6 +206,54 @@ public partial class WarChat : IAsyncDisposable
     public async Task ReceiveOnChatSuggestionSelect(JsonElement detail)
     {
         await OnChatSuggestionSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChatSend(JsonElement detail)
+    {
+        await OnChatSend.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChatRetry(JsonElement detail)
+    {
+        await OnChatRetry.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChatCopy(JsonElement detail)
+    {
+        await OnChatCopy.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChatRegenerate(JsonElement detail)
+    {
+        await OnChatRegenerate.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChatReasoningToggle(JsonElement detail)
+    {
+        await OnChatReasoningToggle.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChatLinkClick(JsonElement detail)
+    {
+        await OnChatLinkClick.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChatContentBlocked(JsonElement detail)
+    {
+        await OnChatContentBlocked.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChatCodeCopy(JsonElement detail)
+    {
+        await OnChatCodeCopy.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()

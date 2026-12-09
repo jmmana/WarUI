@@ -15,6 +15,7 @@ import type {
   WarChatCopyFormat,
   WarChatCopyOptions,
   WarChatEnter,
+  WarChatItem,
   WarChatLayout,
   WarChatMarkdownMode,
   WarChatMarkdownOptions,
@@ -30,7 +31,7 @@ import type {
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
-  messages?: ChatMessage[];
+  messages?: WarChatItem[];
   layout?: WarChatLayout;
   motion?: WarChatMotion;
   enter?: WarChatEnter;
@@ -59,7 +60,7 @@ type NativeElement = HTMLElement & {
   sourcesLayout?: WarChatSourcesLayout;
   sourceFavicon?: ((url: string) => string | undefined) | undefined;
   citationStyle?: 'number' | 'domain';
-  messageLabel?: ((m: ChatMessage, t: WarChatMessages) => string) | undefined;
+  messageLabel?: ((m: WarChatItem, t: WarChatMessages) => string) | undefined;
   messageDir?: 'auto' | 'inherit';
   welcomeTitle?: string;
   welcomeDescription?: string;
@@ -71,11 +72,6 @@ type NativeElement = HTMLElement & {
   announcements?: Partial<Record<WarChatAnnouncementKey, boolean>>;
   stillWorkingMs?: number;
   autofocus?: boolean;
-  distance?: number;
-  newCount?: number;
-  growing?: boolean;
-  polite?: string;
-  assertive?: string;
 };
 
 @Component({
@@ -92,6 +88,14 @@ type NativeElement = HTMLElement & {
       (war-chat-stop)="handleonChatStop($event)"
       (war-chat-scroll-state)="handleonChatScrollState($event)"
       (war-chat-suggestion-select)="handleonChatSuggestionSelect($event)"
+      (war-chat-send)="handleonChatSend($event)"
+      (war-chat-retry)="handleonChatRetry($event)"
+      (war-chat-copy)="handleonChatCopy($event)"
+      (war-chat-regenerate)="handleonChatRegenerate($event)"
+      (war-chat-reasoning-toggle)="handleonChatReasoningToggle($event)"
+      (war-chat-link-click)="handleonChatLinkClick($event)"
+      (war-chat-content-blocked)="handleonChatContentBlocked($event)"
+      (war-chat-code-copy)="handleonChatCodeCopy($event)"
     >
       <ng-content select="[slot='empty']"></ng-content>
       <ng-content select="[slot='composer']"></ng-content>
@@ -100,7 +104,7 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarChat {
-  readonly messages = input<ChatMessage[]>();
+  readonly messages = input<WarChatItem[]>();
   readonly layout = input<WarChatLayout>();
   readonly motion = input<WarChatMotion>();
   readonly enter = input<WarChatEnter>();
@@ -132,7 +136,7 @@ export class WarChat {
   >();
   readonly citationStyle = input<'number' | 'domain'>();
   readonly messageLabel = input<
-    ((m: ChatMessage, t: WarChatMessages) => string) | undefined
+    ((m: WarChatItem, t: WarChatMessages) => string) | undefined
   >();
   readonly messageDir = input<'auto' | 'inherit'>();
   readonly welcomeTitle = input<string>();
@@ -146,17 +150,20 @@ export class WarChat {
     input<Partial<Record<WarChatAnnouncementKey, boolean>>>();
   readonly stillWorkingMs = input<number>();
   readonly autofocus = input<boolean>();
-  readonly distance = input<number>();
-  readonly newCount = input<number>();
-  readonly growing = input<boolean>();
-  readonly polite = input<string>();
-  readonly assertive = input<string>();
   readonly chatStreamStart = output<CustomEvent<unknown>>();
   readonly chatStreamEnd = output<CustomEvent<unknown>>();
   readonly chatMessageStatusChange = output<CustomEvent<unknown>>();
   readonly chatStop = output<CustomEvent<unknown>>();
   readonly chatScrollState = output<CustomEvent<unknown>>();
   readonly chatSuggestionSelect = output<CustomEvent<unknown>>();
+  readonly chatSend = output<CustomEvent<unknown>>();
+  readonly chatRetry = output<CustomEvent<unknown>>();
+  readonly chatCopy = output<CustomEvent<unknown>>();
+  readonly chatRegenerate = output<CustomEvent<unknown>>();
+  readonly chatReasoningToggle = output<CustomEvent<unknown>>();
+  readonly chatLinkClick = output<CustomEvent<unknown>>();
+  readonly chatContentBlocked = output<CustomEvent<unknown>>();
+  readonly chatCodeCopy = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -254,16 +261,6 @@ export class WarChat {
       if (stillWorkingMs !== undefined) control.stillWorkingMs = stillWorkingMs;
       const autofocus = this.autofocus();
       if (autofocus !== undefined) control.autofocus = autofocus;
-      const distance = this.distance();
-      if (distance !== undefined) control.distance = distance;
-      const newCount = this.newCount();
-      if (newCount !== undefined) control.newCount = newCount;
-      const growing = this.growing();
-      if (growing !== undefined) control.growing = growing;
-      const polite = this.polite();
-      if (polite !== undefined) control.polite = polite;
-      const assertive = this.assertive();
-      if (assertive !== undefined) control.assertive = assertive;
     });
   }
 
@@ -301,5 +298,53 @@ export class WarChat {
     const customEvent = event as CustomEvent<unknown>;
 
     this.chatSuggestionSelect.emit(customEvent);
+  }
+
+  protected handleonChatSend(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.chatSend.emit(customEvent);
+  }
+
+  protected handleonChatRetry(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.chatRetry.emit(customEvent);
+  }
+
+  protected handleonChatCopy(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.chatCopy.emit(customEvent);
+  }
+
+  protected handleonChatRegenerate(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.chatRegenerate.emit(customEvent);
+  }
+
+  protected handleonChatReasoningToggle(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.chatReasoningToggle.emit(customEvent);
+  }
+
+  protected handleonChatLinkClick(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.chatLinkClick.emit(customEvent);
+  }
+
+  protected handleonChatContentBlocked(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.chatContentBlocked.emit(customEvent);
+  }
+
+  protected handleonChatCodeCopy(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.chatCodeCopy.emit(customEvent);
   }
 }

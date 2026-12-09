@@ -1,3 +1,25 @@
+export type {
+  WarChatAction,
+  WarChatCopyDetail,
+  WarChatCopyFormat,
+  WarChatCopyOptions,
+  WarChatReasoningDefault,
+  WarChatSourcesLayout,
+  WarChatToolLabel,
+} from './war-chat-message.js';
+export type {
+  WarChatAnnounce,
+  WarChatAnnouncementKey,
+  WarChatStarter,
+  WarChatTheme,
+} from './war-chat.js';
+export type { WarChatCitationStyle } from './war-chat-markdown.js';
+export {
+  registerChatTranslation,
+  chatMessages as resolveChatMessages,
+  formatChat,
+} from './chat-messages.js';
+export { chatIcons as warChatIcons } from './chat-icons.js';
 export {
   WarChat,
   type WarChatStatusDetail,
@@ -24,6 +46,9 @@ export {
   messageText as chatMessageText,
   normalizeMessage as normalizeChatMessage,
   type ChatChunk,
+  type WarChatChunkItem,
+  type WarChatItem,
+  type WarChatSourceItem,
   type ChatMessage,
   type ChatPart,
   type ChatRole,
@@ -45,3 +70,4 @@ export {
   type Inline as ChatMarkdownInline,
   type MarkdownParseOptions as ChatMarkdownOptions,
 } from './markdown-core.js';
+export { warChatBundleBudgets } from './bundle-budgets.js';

@@ -7,7 +7,7 @@ import {
   formatChat,
   type WarChatMessages,
 } from './chat-messages.js';
-import type { ChatSource } from './chat-core.js';
+import type { ChatSource, WarChatSourceItem } from './chat-core.js';
 import {
   checkImage,
   parseMarkdown,
@@ -201,8 +201,6 @@ export class WarChatMarkdown extends WarElement {
     sources: { attribute: false },
     citationMap: { attribute: false },
     citationStyle: { attribute: 'citation-style' },
-    openCard: { state: true },
-    loaded: { state: true },
   };
   declare source: string;
   declare streaming: boolean;
@@ -217,16 +215,31 @@ export class WarChatMarkdown extends WarElement {
     | ((url: string, kind: WarChatUrlKind) => string | null | undefined)
     | undefined;
   /** Replaces the built-in renderer; receives the source and returns a template or node. */
-  declare renderMarkdown:
-    ((source: string) => TemplateResult | Node | string) | undefined;
+  declare renderMarkdown: ((source: string) => unknown) | undefined;
   declare strings: Partial<WarChatMessages>;
   declare locale: string;
-  declare sources: ChatSource[];
+  declare sources: WarChatSourceItem[];
   /** Maps a marker number of the original source list to the displayed number. */
   declare citationMap: Record<number, number> | undefined;
   declare citationStyle: WarChatCitationStyle;
-  declare openCard: string;
-  declare loaded: Set<string>;
+
+  #state = { loaded: new Set<string>(), openCard: '' };
+  protected get loaded(): Set<string> {
+    return this.#state.loaded;
+  }
+  protected set loaded(value: Set<string>) {
+    if (this.#state.loaded === value) return;
+    this.#state.loaded = value;
+    this.requestUpdate();
+  }
+  protected get openCard(): string {
+    return this.#state.openCard;
+  }
+  protected set openCard(value: string) {
+    if (this.#state.openCard === value) return;
+    this.#state.openCard = value;
+    this.requestUpdate();
+  }
 
   constructor() {
     super();
@@ -246,8 +259,6 @@ export class WarChatMarkdown extends WarElement {
     this.sources = [];
     this.citationMap = undefined;
     this.citationStyle = 'number';
-    this.openCard = '';
-    this.loaded = new Set();
   }
 
   get #t(): WarChatMessages {

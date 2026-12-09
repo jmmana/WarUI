@@ -7,6 +7,7 @@ import type {
   WarChatCopyFormat,
   WarChatCopyOptions,
   WarChatEnter,
+  WarChatItem,
   WarChatLayout,
   WarChatMarkdownMode,
   WarChatMarkdownOptions,
@@ -31,7 +32,7 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
-  messages?: ChatMessage[];
+  messages?: WarChatItem[];
   layout?: WarChatLayout;
   motion?: WarChatMotion;
   enter?: WarChatEnter;
@@ -60,7 +61,7 @@ type NativeElement = HTMLElement & {
   sourcesLayout?: WarChatSourcesLayout;
   sourceFavicon?: ((url: string) => string | undefined) | undefined;
   citationStyle?: 'number' | 'domain';
-  messageLabel?: ((m: ChatMessage, t: WarChatMessages) => string) | undefined;
+  messageLabel?: ((m: WarChatItem, t: WarChatMessages) => string) | undefined;
   messageDir?: 'auto' | 'inherit';
   welcomeTitle?: string;
   welcomeDescription?: string;
@@ -72,11 +73,6 @@ type NativeElement = HTMLElement & {
   announcements?: Partial<Record<WarChatAnnouncementKey, boolean>>;
   stillWorkingMs?: number;
   autofocus?: boolean;
-  distance?: number;
-  newCount?: number;
-  growing?: boolean;
-  polite?: string;
-  assertive?: string;
 };
 
 export interface WarChatProps extends Omit<
@@ -122,22 +118,25 @@ export interface WarChatProps extends Omit<
   | 'announcements'
   | 'stillWorkingMs'
   | 'autofocus'
-  | 'distance'
-  | 'newCount'
-  | 'growing'
-  | 'polite'
-  | 'assertive'
   | 'onChatStreamStart'
   | 'onChatStreamEnd'
   | 'onChatMessageStatusChange'
   | 'onChatStop'
   | 'onChatScrollState'
   | 'onChatSuggestionSelect'
+  | 'onChatSend'
+  | 'onChatRetry'
+  | 'onChatCopy'
+  | 'onChatRegenerate'
+  | 'onChatReasoningToggle'
+  | 'onChatLinkClick'
+  | 'onChatContentBlocked'
+  | 'onChatCodeCopy'
   | 'emptyContent'
   | 'composerContent'
   | 'scrollButtonContent'
 > {
-  messages?: ChatMessage[];
+  messages?: WarChatItem[];
   layout?: WarChatLayout;
   motion?: WarChatMotion;
   enter?: WarChatEnter;
@@ -166,7 +165,7 @@ export interface WarChatProps extends Omit<
   sourcesLayout?: WarChatSourcesLayout;
   sourceFavicon?: ((url: string) => string | undefined) | undefined;
   citationStyle?: 'number' | 'domain';
-  messageLabel?: ((m: ChatMessage, t: WarChatMessages) => string) | undefined;
+  messageLabel?: ((m: WarChatItem, t: WarChatMessages) => string) | undefined;
   messageDir?: 'auto' | 'inherit';
   welcomeTitle?: string;
   welcomeDescription?: string;
@@ -178,17 +177,20 @@ export interface WarChatProps extends Omit<
   announcements?: Partial<Record<WarChatAnnouncementKey, boolean>>;
   stillWorkingMs?: number;
   autofocus?: boolean;
-  distance?: number;
-  newCount?: number;
-  growing?: boolean;
-  polite?: string;
-  assertive?: string;
   onChatStreamStart?: (event: CustomEvent<unknown>) => void;
   onChatStreamEnd?: (event: CustomEvent<unknown>) => void;
   onChatMessageStatusChange?: (event: CustomEvent<unknown>) => void;
   onChatStop?: (event: CustomEvent<unknown>) => void;
   onChatScrollState?: (event: CustomEvent<unknown>) => void;
   onChatSuggestionSelect?: (event: CustomEvent<unknown>) => void;
+  onChatSend?: (event: CustomEvent<unknown>) => void;
+  onChatRetry?: (event: CustomEvent<unknown>) => void;
+  onChatCopy?: (event: CustomEvent<unknown>) => void;
+  onChatRegenerate?: (event: CustomEvent<unknown>) => void;
+  onChatReasoningToggle?: (event: CustomEvent<unknown>) => void;
+  onChatLinkClick?: (event: CustomEvent<unknown>) => void;
+  onChatContentBlocked?: (event: CustomEvent<unknown>) => void;
+  onChatCodeCopy?: (event: CustomEvent<unknown>) => void;
   emptyContent?: ReactNode;
   composerContent?: ReactNode;
   scrollButtonContent?: ReactNode;
@@ -237,17 +239,20 @@ export const WarChat = forwardRef<HTMLElement, WarChatProps>(function WarChat(
     announcements,
     stillWorkingMs,
     autofocus,
-    distance,
-    newCount,
-    growing,
-    polite,
-    assertive,
     onChatStreamStart,
     onChatStreamEnd,
     onChatMessageStatusChange,
     onChatStop,
     onChatScrollState,
     onChatSuggestionSelect,
+    onChatSend,
+    onChatRetry,
+    onChatCopy,
+    onChatRegenerate,
+    onChatReasoningToggle,
+    onChatLinkClick,
+    onChatContentBlocked,
+    onChatCodeCopy,
     emptyContent,
     composerContent,
     scrollButtonContent,
@@ -308,11 +313,6 @@ export const WarChat = forwardRef<HTMLElement, WarChatProps>(function WarChat(
     if (announcements !== undefined) node.announcements = announcements;
     if (stillWorkingMs !== undefined) node.stillWorkingMs = stillWorkingMs;
     if (autofocus !== undefined) node.autofocus = autofocus;
-    if (distance !== undefined) node.distance = distance;
-    if (newCount !== undefined) node.newCount = newCount;
-    if (growing !== undefined) node.growing = growing;
-    if (polite !== undefined) node.polite = polite;
-    if (assertive !== undefined) node.assertive = assertive;
     const handleonChatStreamStart = (event: Event) => {
       onChatStreamStart?.(event as CustomEvent<unknown>);
     };
@@ -343,6 +343,44 @@ export const WarChat = forwardRef<HTMLElement, WarChatProps>(function WarChat(
       'war-chat-suggestion-select',
       handleonChatSuggestionSelect,
     );
+    const handleonChatSend = (event: Event) => {
+      onChatSend?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-chat-send', handleonChatSend);
+    const handleonChatRetry = (event: Event) => {
+      onChatRetry?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-chat-retry', handleonChatRetry);
+    const handleonChatCopy = (event: Event) => {
+      onChatCopy?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-chat-copy', handleonChatCopy);
+    const handleonChatRegenerate = (event: Event) => {
+      onChatRegenerate?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-chat-regenerate', handleonChatRegenerate);
+    const handleonChatReasoningToggle = (event: Event) => {
+      onChatReasoningToggle?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener(
+      'war-chat-reasoning-toggle',
+      handleonChatReasoningToggle,
+    );
+    const handleonChatLinkClick = (event: Event) => {
+      onChatLinkClick?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-chat-link-click', handleonChatLinkClick);
+    const handleonChatContentBlocked = (event: Event) => {
+      onChatContentBlocked?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener(
+      'war-chat-content-blocked',
+      handleonChatContentBlocked,
+    );
+    const handleonChatCodeCopy = (event: Event) => {
+      onChatCodeCopy?.(event as CustomEvent<unknown>);
+    };
+    node.addEventListener('war-chat-code-copy', handleonChatCodeCopy);
     return () => {
       node.removeEventListener(
         'war-chat-stream-start',
@@ -362,6 +400,20 @@ export const WarChat = forwardRef<HTMLElement, WarChatProps>(function WarChat(
         'war-chat-suggestion-select',
         handleonChatSuggestionSelect,
       );
+      node.removeEventListener('war-chat-send', handleonChatSend);
+      node.removeEventListener('war-chat-retry', handleonChatRetry);
+      node.removeEventListener('war-chat-copy', handleonChatCopy);
+      node.removeEventListener('war-chat-regenerate', handleonChatRegenerate);
+      node.removeEventListener(
+        'war-chat-reasoning-toggle',
+        handleonChatReasoningToggle,
+      );
+      node.removeEventListener('war-chat-link-click', handleonChatLinkClick);
+      node.removeEventListener(
+        'war-chat-content-blocked',
+        handleonChatContentBlocked,
+      );
+      node.removeEventListener('war-chat-code-copy', handleonChatCodeCopy);
     };
   });
 

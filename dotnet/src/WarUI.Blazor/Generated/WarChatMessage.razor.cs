@@ -40,12 +40,8 @@ public partial class WarChatMessage : IAsyncDisposable
     [Parameter] public string? CitationStyle { get; set; }
     [Parameter] public JsonElement? MessageLabel { get; set; }
     [Parameter] public string? MessageDir { get; set; }
-    [Parameter] public bool? Copied { get; set; }
-    [Parameter] public JsonElement? Manual { get; set; }
-    [Parameter] public JsonElement? Expanded { get; set; }
     [Parameter] public string? Locale { get; set; }
     [Parameter] public string? RoleKind { get; set; }
-    [Parameter] public double? Elapsed { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatRetry { get; set; }
 
 
@@ -56,10 +52,8 @@ public partial class WarChatMessage : IAsyncDisposable
         ["can-regenerate"] = CanRegenerate,
         ["citation-style"] = CitationStyle,
         ["message-dir"] = MessageDir,
-        ["copied"] = Copied,
         ["locale"] = Locale,
         ["role-kind"] = RoleKind,
-        ["elapsed"] = Elapsed,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -100,12 +94,8 @@ public partial class WarChatMessage : IAsyncDisposable
             ["citationStyle"] = CitationStyle,
             ["messageLabel"] = MessageLabel,
             ["messageDir"] = MessageDir,
-            ["copied"] = Copied,
-            ["manual"] = Manual,
-            ["expanded"] = Expanded,
             ["locale"] = Locale,
             ["roleKind"] = RoleKind,
-            ["elapsed"] = Elapsed,
         });
     }
 
