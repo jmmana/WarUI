@@ -27,6 +27,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -187,6 +188,8 @@ export interface WarAnchorProps extends Omit<
   | 'onReady'
   | 'onError'
   | 'onInteraction'
+  | 'headerContent'
+  | 'footerContent'
 > {
   items?: readonly WarAnchorItem[] | undefined;
   value?: string;
@@ -268,6 +271,8 @@ export interface WarAnchorProps extends Omit<
   onReady?: (event: CustomEvent<{ count: number }>) => void;
   onError?: (event: CustomEvent<{ id: string; error: string }>) => void;
   onInteraction?: (event: CustomEvent<{ type: string; id: string }>) => void;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarAnchor = forwardRef<HTMLElement, WarAnchorProps>(
@@ -353,6 +358,9 @@ export const WarAnchor = forwardRef<HTMLElement, WarAnchorProps>(
       onReady,
       onError,
       onInteraction,
+      headerContent,
+      footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -476,6 +484,24 @@ export const WarAnchor = forwardRef<HTMLElement, WarAnchorProps>(
       };
     });
 
-    return createElement('war-anchor', { ...attributes, ref: element });
+    return createElement(
+      'war-anchor',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+    );
   },
 );

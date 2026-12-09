@@ -54,6 +54,21 @@ jobs:
           DOCS_SITE: https://warui.warlockcode.com
       - name: Keep the deployment under the Cloudflare file limit
         run: node apps/docs/scripts/compact-dist.mjs
+      - name: Package the production build for WarlockServer
+        if: (github.event_name == 'push' && github.ref_name == 'main') || github.event_name == 'schedule'
+        run: |
+          tar -czf docs.tar.gz -C apps/docs/dist .
+          sha256sum docs.tar.gz > docs.sha256
+      - name: Keep the production build for the publish job
+        if: (github.event_name == 'push' && github.ref_name == 'main') || github.event_name == 'schedule'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-build
+          path: |
+            docs.tar.gz
+            docs.sha256
+          retention-days: 3
+          if-no-files-found: error
       - name: Deploy to Cloudflare Pages
         id: deploy
         if: env.CLOUDFLARE_API_TOKEN != ''
@@ -75,3 +90,28 @@ jobs:
         run: |
           gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --edit-last --create-if-none \
             --body "Docs preview for this PR: $URL (staging: https://develop.warui-docs.pages.dev, production: https://warui.warlockcode.com)"
+
+  # WarlockServer serves https://warui.warlockcode.com from the release `docs-latest`: a timer on the
+  # server downloads docs.tar.gz when docs.sha256 changes (no secrets, no inbound access needed).
+  selfhost:
+    name: publish for WarlockServer
+    needs: docs
+    if: (github.event_name == 'push' && github.ref_name == 'main') || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: docs-build
+      - name: Publish the build as the docs-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view docs-latest >/dev/null 2>&1 || gh release create docs-latest --prerelease --target "$GITHUB_SHA" \
+            --title "Docs build for WarlockServer" --notes "Automatic build of the documentation site. Not a package release."
+          # The archive first, its checksum last: the server reads the checksum to decide when to download.
+          gh release upload docs-latest docs.tar.gz --clobber
+          gh release upload docs-latest docs.sha256 --clobber

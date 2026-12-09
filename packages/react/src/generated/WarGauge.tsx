@@ -29,6 +29,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -339,6 +340,10 @@ export interface WarGaugeProps extends Omit<
   | 'onActivate'
   | 'onOutOfRange'
   | 'onLocaleChange'
+  | 'centerContent'
+  | 'valueContent'
+  | 'defsContent'
+  | 'tooltipContent'
 > {
   value?: number | null;
   defaultValue?: number | null;
@@ -496,6 +501,10 @@ export interface WarGaugeProps extends Omit<
   onActivate?: (event: CustomEvent<WarGaugeValueDetail>) => void;
   onOutOfRange?: (event: CustomEvent<WarGaugeOverflowDetail>) => void;
   onLocaleChange?: (event: CustomEvent<WarGaugeLocaleDetail>) => void;
+  centerContent?: ReactNode;
+  valueContent?: ReactNode;
+  defsContent?: ReactNode;
+  tooltipContent?: ReactNode;
 }
 
 export const WarGauge = forwardRef<HTMLElement, WarGaugeProps>(
@@ -656,6 +665,11 @@ export const WarGauge = forwardRef<HTMLElement, WarGaugeProps>(
       onActivate,
       onOutOfRange,
       onLocaleChange,
+      centerContent,
+      valueContent,
+      defsContent,
+      tooltipContent,
+      children,
       ...attributes
     },
     ref,
@@ -878,6 +892,38 @@ export const WarGauge = forwardRef<HTMLElement, WarGaugeProps>(
       };
     });
 
-    return createElement('war-gauge', { ...attributes, ref: element });
+    return createElement(
+      'war-gauge',
+      { ...attributes, ref: element },
+      children,
+      centerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'center', style: { display: 'contents' } },
+            centerContent,
+          )
+        : null,
+      valueContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'value', style: { display: 'contents' } },
+            valueContent,
+          )
+        : null,
+      defsContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'defs', style: { display: 'contents' } },
+            defsContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+    );
   },
 );

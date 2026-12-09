@@ -21,6 +21,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -189,6 +190,8 @@ export interface WarRadarChartProps extends Omit<
   | 'onLoad'
   | 'onFrameChange'
   | 'onThemeChange'
+  | 'headerContent'
+  | 'footerContent'
 > {
   indicators?: WarRadarChartIndicator[] | undefined;
   series?: WarRadarChartSeries[] | undefined;
@@ -276,6 +279,8 @@ export interface WarRadarChartProps extends Omit<
   onLoad?: (event: CustomEvent) => void;
   onFrameChange?: (event: CustomEvent) => void;
   onThemeChange?: (event: CustomEvent) => void;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
@@ -367,6 +372,9 @@ export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
       onLoad,
       onFrameChange,
       onThemeChange,
+      headerContent,
+      footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -515,6 +523,24 @@ export const WarRadarChart = forwardRef<HTMLElement, WarRadarChartProps>(
       };
     });
 
-    return createElement('war-radar-chart', { ...attributes, ref: element });
+    return createElement(
+      'war-radar-chart',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+    );
   },
 );

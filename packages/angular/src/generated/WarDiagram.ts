@@ -9,7 +9,11 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  DiagramConnector,
   DiagramModel,
+  DiagramNode,
+  DiagramNodeState,
+  DiagramNodeStyle,
   DiagramViewportState,
 } from '@warlockcode/warui-core';
 
@@ -51,6 +55,28 @@ type NativeElement = HTMLElement & {
   motionPolicy?: 'system' | 'always' | 'never';
   motionDuration?: number;
   motionEasing?: string;
+  showAnchors?: boolean;
+  styleClasses?: Record<string, DiagramNodeStyle>;
+  shapeDefaults?: Record<string, DiagramNodeStyle>;
+  highlightedIds?: string[];
+  renderShadows?: boolean;
+  highContrast?: 'auto' | 'on' | 'off';
+  connectorDefaults?: Partial<
+    Omit<DiagramConnector, 'id' | 'source' | 'target'>
+  >;
+  selectedConnectorIds?: string[];
+  connectorHitWidth?: number;
+  connectorsSelectable?: boolean;
+  parallelSpacing?: number;
+  decoratorScaleWithStroke?: boolean;
+  dashScaleWithStroke?: boolean;
+  snapToGrid?: number;
+  motion?: boolean;
+  animatedEdges?: boolean;
+  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
+  allowSelfReference?: boolean;
+  nodes?: DiagramNode[];
+  connectors?: DiagramConnector[];
 };
 
 @Component({
@@ -63,6 +89,14 @@ type NativeElement = HTMLElement & {
       #control
       (war-viewport-change)="handleonViewportChange($event)"
       (war-selection-change)="handleonSelectionChange($event)"
+      (war-connector-click)="handleonConnectorClick($event)"
+      (war-connector-hover)="handleonConnectorHover($event)"
+      (war-connector-add)="handleonConnectorAdd($event)"
+      (war-connector-remove)="handleonConnectorRemove($event)"
+      (war-node-move)="handleonNodeMove($event)"
+      (war-node-resize)="handleonNodeResize($event)"
+      (war-shape-change)="handleonShapeChange($event)"
+      (war-node-state-change)="handleonNodeStateChange($event)"
     >
     </war-diagram>
   `,
@@ -106,13 +140,55 @@ export class WarDiagram {
   readonly motionPolicy = input<'system' | 'always' | 'never'>();
   readonly motionDuration = input<number>();
   readonly motionEasing = input<string>();
+  readonly showAnchors = input<boolean>();
+  readonly styleClasses = input<Record<string, DiagramNodeStyle>>();
+  readonly shapeDefaults = input<Record<string, DiagramNodeStyle>>();
+  readonly highlightedIds = input<string[]>();
+  readonly renderShadows = input<boolean>();
+  readonly highContrast = input<'auto' | 'on' | 'off'>();
+  readonly connectorDefaults =
+    input<Partial<Omit<DiagramConnector, 'id' | 'source' | 'target'>>>();
+  readonly selectedConnectorIds = input<string[]>();
+  readonly connectorHitWidth = input<number>();
+  readonly connectorsSelectable = input<boolean>();
+  readonly parallelSpacing = input<number>();
+  readonly decoratorScaleWithStroke = input<boolean>();
+  readonly dashScaleWithStroke = input<boolean>();
+  readonly snapToGrid = input<number>();
+  readonly motion = input<boolean>();
+  readonly animatedEdges = input<boolean>();
+  readonly relationshipRouting = input<'orthogonal' | 'curved' | 'straight'>();
+  readonly allowSelfReference = input<boolean>();
+  readonly nodes = input<DiagramNode[]>();
+  readonly connectors = input<DiagramConnector[]>();
   readonly viewportChange = output<
     CustomEvent<{
       previous: DiagramViewportState;
       viewport: DiagramViewportState;
     }>
   >();
-  readonly selectionChange = output<CustomEvent<{ ids: string[] }>>();
+  readonly selectionChange =
+    output<CustomEvent<{ ids: string[]; connectorIds: string[] }>>();
+  readonly connectorClick = output<CustomEvent<{ id: string }>>();
+  readonly connectorHover = output<CustomEvent<{ id: string | null }>>();
+  readonly connectorAdd =
+    output<CustomEvent<{ connector: DiagramConnector }>>();
+  readonly connectorRemove = output<CustomEvent<{ id: string }>>();
+  readonly nodeMove = output<CustomEvent<{ id: string; node: DiagramNode }>>();
+  readonly nodeResize = output<
+    CustomEvent<{
+      id: string;
+      previous: { width: number; height: number };
+      size: { width: number; height: number };
+      clamped: boolean;
+    }>
+  >();
+  readonly shapeChange =
+    output<
+      CustomEvent<{ id: string; previous: string | null; shape: string | null }>
+    >();
+  readonly nodeStateChange =
+    output<CustomEvent<{ id: string; states: DiagramNodeState[] }>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -199,6 +275,55 @@ export class WarDiagram {
       if (motionDuration !== undefined) control.motionDuration = motionDuration;
       const motionEasing = this.motionEasing();
       if (motionEasing !== undefined) control.motionEasing = motionEasing;
+      const showAnchors = this.showAnchors();
+      if (showAnchors !== undefined) control.showAnchors = showAnchors;
+      const styleClasses = this.styleClasses();
+      if (styleClasses !== undefined) control.styleClasses = styleClasses;
+      const shapeDefaults = this.shapeDefaults();
+      if (shapeDefaults !== undefined) control.shapeDefaults = shapeDefaults;
+      const highlightedIds = this.highlightedIds();
+      if (highlightedIds !== undefined) control.highlightedIds = highlightedIds;
+      const renderShadows = this.renderShadows();
+      if (renderShadows !== undefined) control.renderShadows = renderShadows;
+      const highContrast = this.highContrast();
+      if (highContrast !== undefined) control.highContrast = highContrast;
+      const connectorDefaults = this.connectorDefaults();
+      if (connectorDefaults !== undefined)
+        control.connectorDefaults = connectorDefaults;
+      const selectedConnectorIds = this.selectedConnectorIds();
+      if (selectedConnectorIds !== undefined)
+        control.selectedConnectorIds = selectedConnectorIds;
+      const connectorHitWidth = this.connectorHitWidth();
+      if (connectorHitWidth !== undefined)
+        control.connectorHitWidth = connectorHitWidth;
+      const connectorsSelectable = this.connectorsSelectable();
+      if (connectorsSelectable !== undefined)
+        control.connectorsSelectable = connectorsSelectable;
+      const parallelSpacing = this.parallelSpacing();
+      if (parallelSpacing !== undefined)
+        control.parallelSpacing = parallelSpacing;
+      const decoratorScaleWithStroke = this.decoratorScaleWithStroke();
+      if (decoratorScaleWithStroke !== undefined)
+        control.decoratorScaleWithStroke = decoratorScaleWithStroke;
+      const dashScaleWithStroke = this.dashScaleWithStroke();
+      if (dashScaleWithStroke !== undefined)
+        control.dashScaleWithStroke = dashScaleWithStroke;
+      const snapToGrid = this.snapToGrid();
+      if (snapToGrid !== undefined) control.snapToGrid = snapToGrid;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const animatedEdges = this.animatedEdges();
+      if (animatedEdges !== undefined) control.animatedEdges = animatedEdges;
+      const relationshipRouting = this.relationshipRouting();
+      if (relationshipRouting !== undefined)
+        control.relationshipRouting = relationshipRouting;
+      const allowSelfReference = this.allowSelfReference();
+      if (allowSelfReference !== undefined)
+        control.allowSelfReference = allowSelfReference;
+      const nodes = this.nodes();
+      if (nodes !== undefined) control.nodes = nodes;
+      const connectors = this.connectors();
+      if (connectors !== undefined) control.connectors = connectors;
     });
   }
 
@@ -212,8 +337,71 @@ export class WarDiagram {
   }
 
   protected handleonSelectionChange(event: Event): void {
-    const customEvent = event as CustomEvent<{ ids: string[] }>;
+    const customEvent = event as CustomEvent<{
+      ids: string[];
+      connectorIds: string[];
+    }>;
 
     this.selectionChange.emit(customEvent);
+  }
+
+  protected handleonConnectorClick(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string }>;
+
+    this.connectorClick.emit(customEvent);
+  }
+
+  protected handleonConnectorHover(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string | null }>;
+
+    this.connectorHover.emit(customEvent);
+  }
+
+  protected handleonConnectorAdd(event: Event): void {
+    const customEvent = event as CustomEvent<{ connector: DiagramConnector }>;
+
+    this.connectorAdd.emit(customEvent);
+  }
+
+  protected handleonConnectorRemove(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string }>;
+
+    this.connectorRemove.emit(customEvent);
+  }
+
+  protected handleonNodeMove(event: Event): void {
+    const customEvent = event as CustomEvent<{ id: string; node: DiagramNode }>;
+
+    this.nodeMove.emit(customEvent);
+  }
+
+  protected handleonNodeResize(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      previous: { width: number; height: number };
+      size: { width: number; height: number };
+      clamped: boolean;
+    }>;
+
+    this.nodeResize.emit(customEvent);
+  }
+
+  protected handleonShapeChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      previous: string | null;
+      shape: string | null;
+    }>;
+
+    this.shapeChange.emit(customEvent);
+  }
+
+  protected handleonNodeStateChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      id: string;
+      states: DiagramNodeState[];
+    }>;
+
+    this.nodeStateChange.emit(customEvent);
   }
 }

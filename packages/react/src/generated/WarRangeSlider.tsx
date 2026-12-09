@@ -28,6 +28,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -330,6 +331,7 @@ export interface WarRangeSliderProps extends Omit<
   | 'onSubmit'
   | 'onBounds'
   | 'onError'
+  | 'tooltipContent'
 > {
   value?: readonly (number | string | Date | null)[] | null;
   defaultValue?: WarRangeSliderValue | null;
@@ -484,6 +486,7 @@ export interface WarRangeSliderProps extends Omit<
   onSubmit?: (event: CustomEvent<unknown>) => void;
   onBounds?: (event: CustomEvent<unknown>) => void;
   onError?: (event: CustomEvent<unknown>) => void;
+  tooltipContent?: ReactNode;
 }
 
 export const WarRangeSlider = forwardRef<HTMLElement, WarRangeSliderProps>(
@@ -642,6 +645,8 @@ export const WarRangeSlider = forwardRef<HTMLElement, WarRangeSliderProps>(
       onSubmit,
       onBounds,
       onError,
+      tooltipContent,
+      children,
       ...attributes
     },
     ref,
@@ -855,6 +860,17 @@ export const WarRangeSlider = forwardRef<HTMLElement, WarRangeSliderProps>(
       };
     });
 
-    return createElement('war-range-slider', { ...attributes, ref: element });
+    return createElement(
+      'war-range-slider',
+      { ...attributes, ref: element },
+      children,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+    );
   },
 );

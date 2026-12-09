@@ -14,6 +14,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -205,6 +206,12 @@ export interface WarSidebarProps extends Omit<
   | 'onResize'
   | 'onError'
   | 'onRetry'
+  | 'headerContent'
+  | 'footerContent'
+  | 'promoContent'
+  | 'emptyContent'
+  | 'errorContent'
+  | 'loadingContent'
 > {
   items?: readonly WarSidebarItem[] | undefined;
   label?: string;
@@ -307,6 +314,12 @@ export interface WarSidebarProps extends Omit<
   onResize?: (event: CustomEvent<WarSidebarChangeDetail>) => void;
   onError?: (event: CustomEvent<WarSidebarChangeDetail>) => void;
   onRetry?: (event: CustomEvent<WarSidebarChangeDetail>) => void;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
+  promoContent?: ReactNode;
+  emptyContent?: ReactNode;
+  errorContent?: ReactNode;
+  loadingContent?: ReactNode;
 }
 
 export const WarSidebar = forwardRef<HTMLElement, WarSidebarProps>(
@@ -404,6 +417,13 @@ export const WarSidebar = forwardRef<HTMLElement, WarSidebarProps>(
       onResize,
       onError,
       onRetry,
+      headerContent,
+      footerContent,
+      promoContent,
+      emptyContent,
+      errorContent,
+      loadingContent,
+      children,
       ...attributes
     },
     ref,
@@ -549,6 +569,52 @@ export const WarSidebar = forwardRef<HTMLElement, WarSidebarProps>(
       };
     });
 
-    return createElement('war-sidebar', { ...attributes, ref: element });
+    return createElement(
+      'war-sidebar',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+      promoContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'promo', style: { display: 'contents' } },
+            promoContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+      errorContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'error', style: { display: 'contents' } },
+            errorContent,
+          )
+        : null,
+      loadingContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'loading', style: { display: 'contents' } },
+            loadingContent,
+          )
+        : null,
+    );
   },
 );

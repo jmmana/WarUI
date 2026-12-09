@@ -81,6 +81,12 @@ export default defineConfig({
             '@warlockcode/warui-vue': fileURLToPath(
               new URL('./packages/vue/src/index.ts', import.meta.url),
             ),
+            '@warlockcode/warui/custom-elements.json': fileURLToPath(
+              new URL(
+                './packages/components/dist/custom-elements.json',
+                import.meta.url,
+              ),
+            ),
             '@warlockcode/warui/components': fileURLToPath(
               new URL('./packages/components/src/components', import.meta.url),
             ),

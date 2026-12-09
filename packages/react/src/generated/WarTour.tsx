@@ -21,6 +21,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -258,6 +259,10 @@ export interface WarTourProps extends Omit<
   | 'onInteraction'
   | 'onAnnounce'
   | 'onError'
+  | 'bodyContent'
+  | 'headerContent'
+  | 'footerContent'
+  | 'tooltipContent'
 > {
   steps?: readonly WarTourStep[];
   tours?: Record<string, WarTourDefinition> | null;
@@ -382,6 +387,10 @@ export interface WarTourProps extends Omit<
   onInteraction?: (event: CustomEvent<unknown>) => void;
   onAnnounce?: (event: CustomEvent<unknown>) => void;
   onError?: (event: CustomEvent<unknown>) => void;
+  bodyContent?: ReactNode;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
+  tooltipContent?: ReactNode;
 }
 
 export const WarTour = forwardRef<HTMLElement, WarTourProps>(function WarTour(
@@ -509,6 +518,11 @@ export const WarTour = forwardRef<HTMLElement, WarTourProps>(function WarTour(
     onInteraction,
     onAnnounce,
     onError,
+    bodyContent,
+    headerContent,
+    footerContent,
+    tooltipContent,
+    children,
     ...attributes
   },
   ref,
@@ -713,5 +727,37 @@ export const WarTour = forwardRef<HTMLElement, WarTourProps>(function WarTour(
     };
   });
 
-  return createElement('war-tour', { ...attributes, ref: element });
+  return createElement(
+    'war-tour',
+    { ...attributes, ref: element },
+    children,
+    bodyContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'body', style: { display: 'contents' } },
+          bodyContent,
+        )
+      : null,
+    headerContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'header', style: { display: 'contents' } },
+          headerContent,
+        )
+      : null,
+    footerContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'footer', style: { display: 'contents' } },
+          footerContent,
+        )
+      : null,
+    tooltipContent !== undefined
+      ? createElement(
+          'span',
+          { slot: 'tooltip', style: { display: 'contents' } },
+          tooltipContent,
+        )
+      : null,
+  );
 });

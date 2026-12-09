@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -94,6 +95,8 @@ export interface WarMenuBarProps extends Omit<
   | 'onBeforeMenuOpen'
   | 'onNavigate'
   | 'onShortcutChange'
+  | 'startContent'
+  | 'endContent'
 > {
   items?: readonly WarMenuBarItem[] | undefined;
   label?: string;
@@ -139,6 +142,8 @@ export interface WarMenuBarProps extends Omit<
   onShortcutChange?: (
     event: CustomEvent<{ id: string; shortcut: string }>,
   ) => void;
+  startContent?: ReactNode;
+  endContent?: ReactNode;
 }
 
 export const WarMenuBar = forwardRef<HTMLElement, WarMenuBarProps>(
@@ -186,6 +191,9 @@ export const WarMenuBar = forwardRef<HTMLElement, WarMenuBarProps>(
       onBeforeMenuOpen,
       onNavigate,
       onShortcutChange,
+      startContent,
+      endContent,
+      children,
       ...attributes
     },
     ref,
@@ -269,6 +277,24 @@ export const WarMenuBar = forwardRef<HTMLElement, WarMenuBarProps>(
       };
     });
 
-    return createElement('war-menu-bar', { ...attributes, ref: element });
+    return createElement(
+      'war-menu-bar',
+      { ...attributes, ref: element },
+      children,
+      startContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'start', style: { display: 'contents' } },
+            startContent,
+          )
+        : null,
+      endContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'end', style: { display: 'contents' } },
+            endContent,
+          )
+        : null,
+    );
   },
 );
