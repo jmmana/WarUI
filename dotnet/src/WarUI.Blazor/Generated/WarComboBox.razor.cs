@@ -30,7 +30,7 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? FilterMode { get; set; }
     [Parameter] public bool? CaseSensitive { get; set; }
     [Parameter] public JsonElement? FilterPredicate { get; set; }
-    [Parameter] public double? MaxResults { get; set; }
+    [Parameter] public JsonElement? MaxResults { get; set; }
     [Parameter] public bool? OpenOnFocus { get; set; }
     [Parameter] public string? ToggleLabel { get; set; }
     [Parameter] public bool? Multiple { get; set; }
@@ -155,6 +155,20 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public JsonElement? DataSource { get; set; }
     [Parameter] public double? Debounce { get; set; }
     [Parameter] public bool? Highlight { get; set; }
+    [Parameter] public string? MatchMode { get; set; }
+    [Parameter] public bool? IgnoreWidth { get; set; }
+    [Parameter] public bool? CollapseWhitespace { get; set; }
+    [Parameter] public bool? NoTrimQuery { get; set; }
+    [Parameter] public JsonElement? FuzzyThreshold { get; set; }
+    [Parameter] public JsonElement? FuzzyMaxDistance { get; set; }
+    [Parameter] public JsonElement? SearchFields { get; set; }
+    [Parameter] public JsonElement? FieldWeights { get; set; }
+    [Parameter] public bool? SortByScore { get; set; }
+    [Parameter] public JsonElement? SortComparer { get; set; }
+    [Parameter] public JsonElement? FilterFn { get; set; }
+    [Parameter] public JsonElement? Normalizer { get; set; }
+    [Parameter] public string? NormalizerPosition { get; set; }
+    [Parameter] public double? TotalMatches { get; set; }
     [Parameter] public bool? VirtualScroll { get; set; }
     [Parameter] public double? ItemHeight { get; set; }
     [Parameter] public double? ListHeight { get; set; }
@@ -194,7 +208,6 @@ public partial class WarComboBox : IAsyncDisposable
     {
         ["default-value"] = DefaultValue,
         ["case-sensitive"] = CaseSensitive,
-        ["max-results"] = MaxResults,
         ["open-on-focus"] = OpenOnFocus,
         ["toggle-label"] = ToggleLabel,
         ["multiple"] = Multiple,
@@ -284,6 +297,11 @@ public partial class WarComboBox : IAsyncDisposable
         ["no-results-text"] = NoResultsText,
         ["debounce"] = Debounce,
         ["highlight"] = Highlight,
+        ["match-mode"] = MatchMode,
+        ["ignore-width"] = IgnoreWidth,
+        ["collapse-whitespace"] = CollapseWhitespace,
+        ["no-trim-query"] = NoTrimQuery,
+        ["normalizer-position"] = NormalizerPosition,
         ["virtual-scroll"] = VirtualScroll,
         ["item-height"] = ItemHeight,
         ["list-height"] = ListHeight,
@@ -452,6 +470,20 @@ public partial class WarComboBox : IAsyncDisposable
             ["dataSource"] = DataSource,
             ["debounce"] = Debounce,
             ["highlight"] = Highlight,
+            ["matchMode"] = MatchMode,
+            ["ignoreWidth"] = IgnoreWidth,
+            ["collapseWhitespace"] = CollapseWhitespace,
+            ["noTrimQuery"] = NoTrimQuery,
+            ["fuzzyThreshold"] = FuzzyThreshold,
+            ["fuzzyMaxDistance"] = FuzzyMaxDistance,
+            ["searchFields"] = SearchFields,
+            ["fieldWeights"] = FieldWeights,
+            ["sortByScore"] = SortByScore,
+            ["sortComparer"] = SortComparer,
+            ["filterFn"] = FilterFn,
+            ["normalizer"] = Normalizer,
+            ["normalizerPosition"] = NormalizerPosition,
+            ["totalMatches"] = TotalMatches,
             ["virtualScroll"] = VirtualScroll,
             ["itemHeight"] = ItemHeight,
             ["listHeight"] = ListHeight,
