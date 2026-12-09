@@ -196,7 +196,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarRadioGroup | Selection & Pickers | [#66](https://github.com/jmmana/warui/issues/66) | 132 | 132 | ██████████ 100.0% |
 | WarSwitch | Selection & Pickers | [#65](https://github.com/jmmana/warui/issues/65) | 132 | 132 | ██████████ 100.0% |
 | WarSelect | Selection & Pickers | [#313](https://github.com/jmmana/warui/issues/313) | 770 | 474 | ██████░░░░ 61.6% |
-| WarComboBox | Selection & Pickers | [#12](https://github.com/jmmana/warui/issues/12) | 290 | 30 | █░░░░░░░░░ 10.3% |
+| WarComboBox | Selection & Pickers | [#12](https://github.com/jmmana/warui/issues/12) | 290 | 49 | ██░░░░░░░░ 16.9% |
 | WarMultiSelect | Selection & Pickers | [#59](https://github.com/jmmana/warui/issues/59) | 672 | 0 | ░░░░░░░░░░ 0.0% |
 | WarAutoComplete | Selection & Pickers | [#60](https://github.com/jmmana/warui/issues/60) | 671 | 0 | ░░░░░░░░░░ 0.0% |
 | WarCascadingSelect | Selection & Pickers | [#1910](https://github.com/jmmana/warui/issues/1910) | 132 | 0 | ░░░░░░░░░░ 0.0% |
@@ -218,7 +218,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarBreadcrumb | Navigation | [#1886](https://github.com/jmmana/warui/issues/1886) | 132 | 132 | ██████████ 100.0% |
 | WarTabs | Navigation | [#89](https://github.com/jmmana/warui/issues/89) | 132 | 131 | ██████████ 99.2% |
 | WarStepper | Navigation | [#1127](https://github.com/jmmana/warui/issues/1127) | 291 | 0 | ░░░░░░░░░░ 0.0% |
-| WarPagination | Navigation | [#1124](https://github.com/jmmana/warui/issues/1124) | 272 | 185 | ███████░░░ 68.0% |
+| WarPagination | Navigation | [#1124](https://github.com/jmmana/warui/issues/1124) | 272 | 221 | ████████░░ 81.3% |
 | WarTreeView | Navigation | [#323](https://github.com/jmmana/warui/issues/323) | 737 | 0 | ░░░░░░░░░░ 0.0% |
 | WarAnchor | Navigation | [#2374](https://github.com/jmmana/warui/issues/2374) | 108 | 107 | ██████████ 99.1% |
 | WarCommandPalette | Navigation | [#251](https://github.com/jmmana/warui/issues/251) | 747 | 0 | ░░░░░░░░░░ 0.0% |

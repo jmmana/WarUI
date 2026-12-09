@@ -127,6 +127,9 @@ type NativeElement = HTMLElement & {
   partStyles?: Record<string, string> | undefined;
   density?: 'compact' | 'comfortable' | 'spacious';
   unstyled?: boolean;
+  testId?: string | undefined;
+  retries?: number;
+  retryDelay?: number;
 };
 
 export interface WarPaginationProps extends Omit<
@@ -232,6 +235,9 @@ export interface WarPaginationProps extends Omit<
   | 'partStyles'
   | 'density'
   | 'unstyled'
+  | 'testId'
+  | 'retries'
+  | 'retryDelay'
   | 'onPageChange'
   | 'onPageSizeChange'
   | 'onChange'
@@ -251,6 +257,7 @@ export interface WarPaginationProps extends Omit<
   | 'onPrefetch'
   | 'onRefresh'
   | 'onRestored'
+  | 'onRetry'
   | 'onLocaleLoad'
   | 'onLocaleError'
   | 'onPageCorrected'
@@ -359,6 +366,9 @@ export interface WarPaginationProps extends Omit<
   partStyles?: Record<string, string> | undefined;
   density?: 'compact' | 'comfortable' | 'spacious';
   unstyled?: boolean;
+  testId?: string | undefined;
+  retries?: number;
+  retryDelay?: number;
   onPageChange?: (
     event: CustomEvent<{
       page: number;
@@ -395,6 +405,9 @@ export interface WarPaginationProps extends Omit<
   onPrefetch?: (event: CustomEvent<{ page: number }>) => void;
   onRefresh?: (event: CustomEvent<WarPaginationState>) => void;
   onRestored?: (event: CustomEvent<{ page: number; pageSize: number }>) => void;
+  onRetry?: (
+    event: CustomEvent<{ page: number; attempt: number; delay: number }>,
+  ) => void;
   onLocaleLoad?: (event: CustomEvent<{ locale: string }>) => void;
   onLocaleError?: (
     event: CustomEvent<{ locale: string; error: unknown }>,
@@ -509,6 +522,9 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
       partStyles,
       density,
       unstyled,
+      testId,
+      retries,
+      retryDelay,
       onPageChange,
       onPageSizeChange,
       onChange,
@@ -528,6 +544,7 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
       onPrefetch,
       onRefresh,
       onRestored,
+      onRetry,
       onLocaleLoad,
       onLocaleError,
       onPageCorrected,
@@ -664,6 +681,9 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
       if (partStyles !== undefined) node.partStyles = partStyles;
       if (density !== undefined) node.density = density;
       if (unstyled !== undefined) node.unstyled = unstyled;
+      if (testId !== undefined) node.testId = testId;
+      if (retries !== undefined) node.retries = retries;
+      if (retryDelay !== undefined) node.retryDelay = retryDelay;
       const handleonPageChange = (event: Event) => {
         onPageChange?.(
           event as CustomEvent<{
@@ -755,6 +775,16 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
         onRestored?.(event as CustomEvent<{ page: number; pageSize: number }>);
       };
       node.addEventListener('war-restored', handleonRestored);
+      const handleonRetry = (event: Event) => {
+        onRetry?.(
+          event as CustomEvent<{
+            page: number;
+            attempt: number;
+            delay: number;
+          }>,
+        );
+      };
+      node.addEventListener('war-retry', handleonRetry);
       const handleonLocaleLoad = (event: Event) => {
         onLocaleLoad?.(event as CustomEvent<{ locale: string }>);
       };
@@ -801,6 +831,7 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
         node.removeEventListener('war-prefetch', handleonPrefetch);
         node.removeEventListener('war-refresh', handleonRefresh);
         node.removeEventListener('war-restored', handleonRestored);
+        node.removeEventListener('war-retry', handleonRetry);
         node.removeEventListener('war-locale-load', handleonLocaleLoad);
         node.removeEventListener('war-locale-error', handleonLocaleError);
         node.removeEventListener('war-page-corrected', handleonPageCorrected);

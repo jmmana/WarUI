@@ -21,6 +21,7 @@ public sealed record WarPaginationStaleResponseDetail([property: JsonPropertyNam
 public sealed record WarPaginationCacheHitDetail([property: JsonPropertyName("page")] double Page);
 public sealed record WarPaginationPrefetchDetail([property: JsonPropertyName("page")] double Page);
 public sealed record WarPaginationRestoredDetail([property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("pageSize")] double PageSize);
+public sealed record WarPaginationRetryDetail([property: JsonPropertyName("page")] double Page, [property: JsonPropertyName("attempt")] double Attempt, [property: JsonPropertyName("delay")] double Delay);
 public sealed record WarPaginationLocaleLoadDetail([property: JsonPropertyName("locale")] string Locale);
 public sealed record WarPaginationPageCorrectedDetail([property: JsonPropertyName("requested")] double Requested, [property: JsonPropertyName("applied")] double Applied);
 public sealed record WarPaginationConfigWarningDetail([property: JsonPropertyName("message")] string Message);
@@ -134,6 +135,9 @@ public partial class WarPagination : IAsyncDisposable
     [Parameter] public JsonElement? PartStyles { get; set; }
     [Parameter] public string? Density { get; set; }
     [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public string? TestId { get; set; }
+    [Parameter] public double? Retries { get; set; }
+    [Parameter] public double? RetryDelay { get; set; }
     [Parameter] public EventCallback<JsonElement> OnPageChange { get; set; }
     [Parameter] public EventCallback<WarPaginationPageSizeChangeDetail> OnPageSizeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChange { get; set; }
@@ -153,6 +157,7 @@ public partial class WarPagination : IAsyncDisposable
     [Parameter] public EventCallback<WarPaginationPrefetchDetail> OnPrefetch { get; set; }
     [Parameter] public EventCallback<JsonElement> OnRefresh { get; set; }
     [Parameter] public EventCallback<WarPaginationRestoredDetail> OnRestored { get; set; }
+    [Parameter] public EventCallback<WarPaginationRetryDetail> OnRetry { get; set; }
     [Parameter] public EventCallback<WarPaginationLocaleLoadDetail> OnLocaleLoad { get; set; }
     [Parameter] public EventCallback<JsonElement> OnLocaleError { get; set; }
     [Parameter] public EventCallback<WarPaginationPageCorrectedDetail> OnPageCorrected { get; set; }
@@ -244,6 +249,9 @@ public partial class WarPagination : IAsyncDisposable
         ["numbering-system"] = NumberingSystem,
         ["density"] = Density,
         ["unstyled"] = Unstyled,
+        ["test-id"] = TestId,
+        ["retries"] = Retries,
+        ["retry-delay"] = RetryDelay,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -273,6 +281,7 @@ public partial class WarPagination : IAsyncDisposable
                 ["war-prefetch"] = nameof(ReceiveOnPrefetch),
                 ["war-refresh"] = nameof(ReceiveOnRefresh),
                 ["war-restored"] = nameof(ReceiveOnRestored),
+                ["war-retry"] = nameof(ReceiveOnRetry),
                 ["war-locale-load"] = nameof(ReceiveOnLocaleLoad),
                 ["war-locale-error"] = nameof(ReceiveOnLocaleError),
                 ["war-page-corrected"] = nameof(ReceiveOnPageCorrected),
@@ -384,6 +393,9 @@ public partial class WarPagination : IAsyncDisposable
             ["partStyles"] = PartStyles,
             ["density"] = Density,
             ["unstyled"] = Unstyled,
+            ["testId"] = TestId,
+            ["retries"] = Retries,
+            ["retryDelay"] = RetryDelay,
         });
     }
 
@@ -499,6 +511,12 @@ public partial class WarPagination : IAsyncDisposable
     public async Task ReceiveOnRestored(WarPaginationRestoredDetail detail)
     {
         await OnRestored.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRetry(WarPaginationRetryDetail detail)
+    {
+        await OnRetry.InvokeAsync(detail);
     }
 
     [JSInvokable]

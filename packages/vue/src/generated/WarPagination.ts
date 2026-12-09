@@ -125,6 +125,9 @@ type NativeElement = HTMLElement & {
   partStyles?: Record<string, string> | undefined;
   density?: 'compact' | 'comfortable' | 'spacious';
   unstyled?: boolean;
+  testId?: string | undefined;
+  retries?: number;
+  retryDelay?: number;
 };
 
 export const WarPagination = defineComponent({
@@ -324,6 +327,9 @@ export const WarPagination = defineComponent({
       type: null as unknown as PropType<'compact' | 'comfortable' | 'spacious'>,
     },
     unstyled: { type: Boolean, default: undefined },
+    testId: { type: null as unknown as PropType<string | undefined> },
+    retries: Number,
+    retryDelay: Number,
   },
   emits: {
     'page-change': (
@@ -375,6 +381,9 @@ export const WarPagination = defineComponent({
       event instanceof CustomEvent,
     restored: (event: CustomEvent<{ page: number; pageSize: number }>) =>
       event instanceof CustomEvent,
+    retry: (
+      event: CustomEvent<{ page: number; attempt: number; delay: number }>,
+    ) => event instanceof CustomEvent,
     'locale-load': (event: CustomEvent<{ locale: string }>) =>
       event instanceof CustomEvent,
     'locale-error': (event: CustomEvent<{ locale: string; error: unknown }>) =>
@@ -558,6 +567,9 @@ export const WarPagination = defineComponent({
         if (props.partStyles !== undefined) node.partStyles = props.partStyles;
         if (props.density !== undefined) node.density = props.density;
         if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.testId !== undefined) node.testId = props.testId;
+        if (props.retries !== undefined) node.retries = props.retries;
+        if (props.retryDelay !== undefined) node.retryDelay = props.retryDelay;
       },
       { flush: 'post' },
     );
@@ -655,6 +667,15 @@ export const WarPagination = defineComponent({
             event: CustomEvent<{ page: number; pageSize: number }>,
           ) => {
             emit('restored', event);
+          },
+          'on:war-retry': (
+            event: CustomEvent<{
+              page: number;
+              attempt: number;
+              delay: number;
+            }>,
+          ) => {
+            emit('retry', event);
           },
           'on:war-locale-load': (event: CustomEvent<{ locale: string }>) => {
             emit('locale-load', event);
