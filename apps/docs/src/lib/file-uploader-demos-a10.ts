@@ -1,6 +1,5 @@
 /** Framework integration demos. */
 import type { WarFileUploader } from '@warlockcode/warui';
-import { cleanupOnRemoval } from './empty-state-framework-example.js';
 import type { Demo } from './file-uploader-example.js';
 import { checkbox, sample } from './file-uploader-samples.js';
 
@@ -30,36 +29,10 @@ export const demosA10: Record<string, Demo> = {
         },
       },
     ],
-    setup: async ({ el, target, log }) => {
-      await import('@angular/compiler');
-      const [{ WarFileUploader }, core, { createApplication }] =
-        await Promise.all([
-          import('@warlockcode/warui-angular'),
-          import('@angular/core'),
-          import('@angular/platform-browser'),
-        ]);
-      class Demo {
-        add(event: CustomEvent<unknown>) {
-          const { files } = event.detail as { files: File[] };
-          log(`Angular received ${files.map((f) => f.name).join(', ')}`);
-        }
-      }
-      core.Component({
-        selector: 'file-uploader-angular-demo',
-        standalone: true,
-        imports: [WarFileUploader],
-        template: `<war-file-uploader-angular label="Angular uploader" [multiple]="true" (filesAdd)="add($event)" />`,
-      })(Demo);
-      const host = target.ownerDocument.createElement(
-        'file-uploader-angular-demo',
-      );
-      el.replaceWith(host);
-      const app = await createApplication({
-        providers: [core.provideZonelessChangeDetection()],
-      });
-      app.bootstrap(Demo, host);
-      cleanupOnRemoval(target, () => app.destroy());
-    },
+    // The Angular app lives in its own module: it loads the built wrapper
+    // package, which unit tests of this file must not need.
+    setup: async (context) =>
+      (await import('./file-uploader-angular.js')).setup(context),
     sources: {
       angular: `import { Component } from '@angular/core';
 import { WarFileUploader } from '@warlockcode/warui-angular';
