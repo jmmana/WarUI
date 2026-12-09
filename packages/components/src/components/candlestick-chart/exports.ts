@@ -13,21 +13,24 @@ export {
 } from './war-candlestick-chart.js';
 export {
   adjust,
-  detectPatterns,
   fromTrades,
-  heikinAshi,
-  lineBreak,
   merge,
-  rangeBars,
   readCandles,
-  renko,
   resample,
   validate,
   type WarCandlestickChartCandle,
   type WarCandlestickChartAdjustment,
   type WarCandlestickChartFields,
-  type WarCandlestickChartPattern,
 } from './candle-data.js';
+export { heikinAshi, lineBreak, rangeBars, renko } from './candle-shapes.js';
+export {
+  detectPatterns,
+  type WarCandlestickChartPattern,
+} from './candle-patterns.js';
+export {
+  moduleLoaders,
+  type WarCandlestickChartModuleName,
+} from './candle-modules.js';
 export {
   computeIndicator,
   ema,

@@ -216,3 +216,46 @@ describe('incremental indicators (CAND-A11-F05)', () => {
     expect(chart.indicatorStats()).toMatchObject({ full: 2, incremental: 0 });
   });
 });
+
+describe('lazy modules (CAND-A11-F09)', () => {
+  it('loads nothing until a feature needs it', async () => {
+    const chart = await mount();
+    expect(chart.loadedModules()).toEqual([]);
+  });
+
+  it('fetches the shapes module for renko and draws again', async () => {
+    const loaded: string[] = [];
+    const chart = new WarCandlestickChart();
+    chart.addEventListener('war-module-loaded', (e) =>
+      loaded.push(e.detail.name),
+    );
+    Object.assign(chart, {
+      data,
+      noAnimation: true,
+      chartType: 'renko',
+      brick: 2,
+    });
+    document.body.append(chart);
+    await chart.updateComplete;
+    const plain = chart.shadowRoot!.querySelectorAll('.mark').length;
+    await chart.loadModule('shapes');
+    await chart.updateComplete;
+    expect(loaded).toEqual(['shapes']);
+    expect(chart.loadedModules()).toEqual(['shapes']);
+    expect(chart.shadowRoot!.querySelectorAll('.mark').length).not.toBe(plain);
+  });
+
+  it('shares one request and loads patterns on demand', async () => {
+    const chart = await mount({ findPatterns: true });
+    const a = chart.loadModule('patterns');
+    expect(chart.loadModule('patterns')).toBe(a);
+    await a;
+    expect(chart.loadedModules()).toContain('patterns');
+  });
+
+  it('preloads the modules it is told to', async () => {
+    const chart = await mount({ preload: ['patterns'] });
+    await new Promise((done) => setTimeout(done, 20));
+    expect(chart.loadedModules()).toEqual(['patterns']);
+  });
+});

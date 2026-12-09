@@ -20,26 +20,26 @@ import type {
 import {
   adjust,
   defaultFields,
-  detectPatterns,
   fromTrades,
-  heikinAshi,
-  lineBreak,
   merge,
-  rangeBars,
   readCandles,
-  renko,
   resample,
   validate,
   type WarCandlestickChartCandle,
   type WarCandlestickChartAdjustment,
   type WarCandlestickChartFields,
-  type WarCandlestickChartPattern,
 } from './candle-data.js';
 import {
   computeIndicator,
   type WarCandlestickChartIndicator,
   type WarCandlestickChartIndicatorResult,
 } from './candle-indicators.js';
+import {
+  moduleLoaders,
+  type WarCandlestickChartModuleName,
+  type WarCandlestickChartModules,
+} from './candle-modules.js';
+import type { WarCandlestickChartPattern } from './candle-patterns.js';
 import { sameCandles, updateTail } from './candle-incremental.js';
 import {
   candlestickEvents,
@@ -117,6 +117,7 @@ const need: Record<string, number> = {
   vline: 1,
   note: 1,
 };
+const shapeTypes = new Set(['heikin', 'renko', 'range', 'linebreak']);
 const groups = new Map<string, Set<WarCandlestickChart>>();
 
 /**
@@ -135,6 +136,8 @@ const groups = new Map<string, Set<WarCandlestickChart>>();
  * @fires {CustomEvent} war-data-warning - The data has problems.
  * @fires {CustomEvent} war-data-error - Records could not be used.
  * @fires {CustomEvent} war-load - `source` delivered records.
+ * @fires {CustomEvent} war-module-loaded - An optional module arrived.
+ * @fires {CustomEvent} war-progress - Worker computation advanced or was cancelled.
  * @fires {CustomEvent} war-theme-change - The theme changed.
  * @slot header - Content above the chart.
  * @slot footer - Content below the chart.
@@ -231,6 +234,7 @@ export class WarCandlestickChart extends WarChartElement {
     announceInterval: { type: Number, attribute: 'announce-interval' },
     names: { attribute: false },
     eventMap: { attribute: false },
+    preload: { attribute: false },
     incremental: { type: Boolean },
     staticFallback: { type: Boolean, attribute: 'static-fallback' },
     hydrated: { type: Boolean, reflect: true },
@@ -325,6 +329,8 @@ export class WarCandlestickChart extends WarChartElement {
    * also raises `rangechange`, the style some frameworks bind to.
    */
   declare eventMap: Record<string, string> | undefined;
+  /** Optional modules to fetch as soon as the chart is on the page. */
+  declare preload: WarCandlestickChartModuleName[] | undefined;
   /**
    * When a tick changes only the newest candle or adds one, moving averages
    * and bands are updated from that candle alone. On by default.
@@ -372,6 +378,8 @@ export class WarCandlestickChart extends WarChartElement {
   private cost = 0;
   private renders = 0;
   private computed = 0;
+  private modules: Partial<WarCandlestickChartModules> = {};
+  private pendingModules = new Map<string, Promise<void>>();
   private stats = { full: 0, incremental: 0, lastBars: 0 };
   private settled = new Map<
     WarCandlestickChartIndicator,
@@ -495,6 +503,7 @@ export class WarCandlestickChart extends WarChartElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    for (const name of this.preload ?? []) void this.loadModule(name);
     this.disposables.add(() => {
       this.replayStop();
       clearTimeout(this.throttled);
@@ -653,19 +662,58 @@ export class WarCandlestickChart extends WarChartElement {
   }
 
   private shape(c: WarCandlestickChartCandle[]): WarCandlestickChartCandle[] {
+    if (this.chartType === 'candles' || !shapeTypes.has(this.chartType))
+      return c;
+    const shapes = this.modules.shapes;
+    if (!shapes) {
+      // Drawn as plain candles until the module arrives, then drawn again.
+      void this.loadModule('shapes');
+      return c;
+    }
     const size = this.brick || Math.max(1e-6, (c.at(-1)?.c ?? 100) * 0.01);
     switch (this.chartType) {
       case 'heikin':
-        return heikinAshi(c);
+        return shapes.heikinAshi(c);
       case 'renko':
-        return renko(c, size);
+        return shapes.renko(c, size);
       case 'range':
-        return rangeBars(c, size * 2);
-      case 'linebreak':
-        return lineBreak(c);
+        return shapes.rangeBars(c, size * 2);
       default:
-        return c;
+        return shapes.lineBreak(c);
     }
+  }
+
+  /** Pattern detection; the module is fetched on first use. */
+  private detected(
+    candles: WarCandlestickChartCandle[],
+  ): { index: number; pattern: WarCandlestickChartPattern }[] {
+    const module = this.modules.patterns;
+    if (!module) {
+      void this.loadModule('patterns');
+      return [];
+    }
+    return module.detectPatterns(candles);
+  }
+
+  /**
+   * Fetches an optional part of the chart. Resolves when it is ready; later
+   * calls share the same request. Raises `war-module-loaded` once per module.
+   */
+  loadModule(name: WarCandlestickChartModuleName): Promise<void> {
+    const known = this.pendingModules.get(name);
+    if (known) return known;
+    const loading = moduleLoaders[name]().then((module) => {
+      (this.modules as Record<string, unknown>)[name] = module;
+      this.emit('module-loaded', { name });
+      this.requestUpdate();
+    });
+    this.pendingModules.set(name, loading);
+    return loading;
+  }
+
+  /** Names of the optional modules that have arrived. */
+  loadedModules(): WarCandlestickChartModuleName[] {
+    return Object.keys(this.modules) as WarCandlestickChartModuleName[];
   }
 
   private colorOf(c: WarCandlestickChartCandle, i: number): string {
@@ -1165,7 +1213,7 @@ export class WarCandlestickChart extends WarChartElement {
 
   /** Candle patterns found in the shown candles. */
   getPatterns(): { time: string; pattern: WarCandlestickChartPattern }[] {
-    return detectPatterns(this.window).map((p) => ({
+    return this.detected(this.window).map((p) => ({
       time: new Date(this.window[p.index]!.t).toISOString(),
       pattern: p.pattern,
     }));
@@ -1726,7 +1774,7 @@ export class WarCandlestickChart extends WarChartElement {
         );
     }
     const avg = w.reduce((s, c) => s + c.v, 0) / (w.length || 1);
-    const patterns = this.findPatterns ? detectPatterns(w) : [];
+    const patterns = this.findPatterns ? this.detected(w) : [];
     marks.forEach((mark, i) => {
       const c = w[i]!;
       const { x, w: sw } = xs[i]!;

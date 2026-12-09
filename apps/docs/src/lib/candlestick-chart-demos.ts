@@ -1300,6 +1300,28 @@ const demos: Record<string, ChartDemo> = {
       refresh();
     },
   },
+  'A11-F09': {
+    expected:
+      'Renko bricks and pattern marks live in modules the chart fetches only when used; the panel lists them as they arrive.',
+    setup({ element, button, panel }) {
+      const out = panel('Modules');
+      const refresh = () => {
+        out.textContent = `loaded: ${element.loadedModules().join(', ') || 'none'}`;
+      };
+      element.addEventListener('war-module-loaded', (e: Event) => {
+        const name = (e as CustomEvent<{ name: string }>).detail.name;
+        out.textContent = `arrived: ${name}\nloaded: ${element.loadedModules().join(', ')}`;
+      });
+      button('Switch to renko', () => {
+        element.chartType = 'renko';
+      });
+      button('Find patterns', () => {
+        element.findPatterns = true;
+      });
+      button('loadModule(patterns)', () => void element.loadModule('patterns'));
+      refresh();
+    },
+  },
   'A10-F08': {
     expected: 'Methods add indicators, drawings and move the range.',
     setup({ element, button, panel }) {
