@@ -195,16 +195,16 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarCheckboxGroup | Selection & Pickers | [#2509](https://github.com/jmmana/warui/issues/2509) | 108 | 108 | ██████████ 100.0% |
 | WarRadioGroup | Selection & Pickers | [#66](https://github.com/jmmana/warui/issues/66) | 132 | 132 | ██████████ 100.0% |
 | WarSwitch | Selection & Pickers | [#65](https://github.com/jmmana/warui/issues/65) | 132 | 132 | ██████████ 100.0% |
-| WarSelect | Selection & Pickers | [#313](https://github.com/jmmana/warui/issues/313) | 770 | 484 | ██████░░░░ 62.9% |
-| WarComboBox | Selection & Pickers | [#12](https://github.com/jmmana/warui/issues/12) | 290 | 49 | ██░░░░░░░░ 16.9% |
+| WarSelect | Selection & Pickers | [#313](https://github.com/jmmana/warui/issues/313) | 770 | 489 | ██████░░░░ 63.5% |
+| WarComboBox | Selection & Pickers | [#12](https://github.com/jmmana/warui/issues/12) | 290 | 167 | ██████░░░░ 57.6% |
 | WarMultiSelect | Selection & Pickers | [#59](https://github.com/jmmana/warui/issues/59) | 672 | 0 | ░░░░░░░░░░ 0.0% |
 | WarAutoComplete | Selection & Pickers | [#60](https://github.com/jmmana/warui/issues/60) | 671 | 0 | ░░░░░░░░░░ 0.0% |
 | WarCascadingSelect | Selection & Pickers | [#1910](https://github.com/jmmana/warui/issues/1910) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarTransferList | Selection & Pickers | [#1136](https://github.com/jmmana/warui/issues/1136) | 267 | 0 | ░░░░░░░░░░ 0.0% |
 | WarListBox | Selection & Pickers | [#2080](https://github.com/jmmana/warui/issues/2080) | 132 | 131 | ██████████ 99.2% |
 | WarDatePicker | Date & Time | [#61](https://github.com/jmmana/warui/issues/61) | 756 | 428 | ██████░░░░ 56.6% |
-| WarDateRangePicker | Date & Time | [#272](https://github.com/jmmana/warui/issues/272) | 700 | 0 | ░░░░░░░░░░ 0.0% |
-| WarTimePicker | Date & Time | [#1131](https://github.com/jmmana/warui/issues/1131) | 292 | 0 | ░░░░░░░░░░ 0.0% |
+| WarDateRangePicker | Date & Time | [#272](https://github.com/jmmana/warui/issues/272) | 700 | 107 | ██░░░░░░░░ 15.3% |
+| WarTimePicker | Date & Time | [#1131](https://github.com/jmmana/warui/issues/1131) | 292 | 80 | ███░░░░░░░ 27.4% |
 | WarDateTimePicker | Date & Time | [#276](https://github.com/jmmana/warui/issues/276) | 777 | 200 | ███░░░░░░░ 25.7% |
 | WarCalendar | Date & Time | [#240](https://github.com/jmmana/warui/issues/240) | 769 | 27 | ░░░░░░░░░░ 3.5% |
 | WarMonthYearPicker | Date & Time | [#1053](https://github.com/jmmana/warui/issues/1053) | 745 | 0 | ░░░░░░░░░░ 0.0% |
@@ -214,7 +214,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarSidebar | Navigation | [#2312](https://github.com/jmmana/warui/issues/2312) | 132 | 130 | ██████████ 98.5% |
 | WarMenuBar | Navigation | [#90](https://github.com/jmmana/warui/issues/90) | 132 | 116 | █████████░ 87.9% |
 | WarContextMenu | Navigation | [#1785](https://github.com/jmmana/warui/issues/1785) | 132 | 116 | █████████░ 87.9% |
-| WarMegaMenu | Navigation | [#2104](https://github.com/jmmana/warui/issues/2104) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarMegaMenu | Navigation | [#2104](https://github.com/jmmana/warui/issues/2104) | 132 | 117 | █████████░ 88.6% |
 | WarBreadcrumb | Navigation | [#1886](https://github.com/jmmana/warui/issues/1886) | 132 | 132 | ██████████ 100.0% |
 | WarTabs | Navigation | [#89](https://github.com/jmmana/warui/issues/89) | 132 | 131 | ██████████ 99.2% |
 | WarStepper | Navigation | [#1127](https://github.com/jmmana/warui/issues/1127) | 291 | 0 | ░░░░░░░░░░ 0.0% |
@@ -258,17 +258,17 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarTour | Feedback & Indicators | [#2439](https://github.com/jmmana/warui/issues/2439) | 132 | 129 | ██████████ 97.7% |
 | WarLineChart | Charts & Data Viz | [#598](https://github.com/jmmana/warui/issues/598) | 738 | 0 | ░░░░░░░░░░ 0.0% |
 | WarBarChart | Charts & Data Viz | [#587](https://github.com/jmmana/warui/issues/587) | 761 | 631 | ████████░░ 82.9% |
-| WarPieChart | Charts & Data Viz | [#2185](https://github.com/jmmana/warui/issues/2185) | 132 | 0 | ░░░░░░░░░░ 0.0% |
-| WarScatterChart | Charts & Data Viz | [#2287](https://github.com/jmmana/warui/issues/2287) | 132 | 0 | ░░░░░░░░░░ 0.0% |
-| WarRadarChart | Charts & Data Viz | [#2221](https://github.com/jmmana/warui/issues/2221) | 132 | 0 | ░░░░░░░░░░ 0.0% |
-| WarHeatmap | Charts & Data Viz | [#75](https://github.com/jmmana/warui/issues/75) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarPieChart | Charts & Data Viz | [#2185](https://github.com/jmmana/warui/issues/2185) | 132 | 123 | █████████░ 93.2% |
+| WarScatterChart | Charts & Data Viz | [#2287](https://github.com/jmmana/warui/issues/2287) | 132 | 121 | █████████░ 91.7% |
+| WarRadarChart | Charts & Data Viz | [#2221](https://github.com/jmmana/warui/issues/2221) | 132 | 121 | █████████░ 91.7% |
+| WarHeatmap | Charts & Data Viz | [#75](https://github.com/jmmana/warui/issues/75) | 132 | 116 | █████████░ 87.9% |
 | WarTreemap | Charts & Data Viz | [#2452](https://github.com/jmmana/warui/issues/2452) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarSunburst | Charts & Data Viz | [#2361](https://github.com/jmmana/warui/issues/2361) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarSankeyDiagram | Charts & Data Viz | [#2274](https://github.com/jmmana/warui/issues/2274) | 132 | 0 | ░░░░░░░░░░ 0.0% |
-| WarFunnelChart | Charts & Data Viz | [#1959](https://github.com/jmmana/warui/issues/1959) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarFunnelChart | Charts & Data Viz | [#1959](https://github.com/jmmana/warui/issues/1959) | 132 | 122 | █████████░ 92.4% |
 | WarGauge | Charts & Data Viz | [#1667](https://github.com/jmmana/warui/issues/1667) | 111 | 107 | ██████████ 96.4% |
 | WarSparkline | Charts & Data Viz | [#1844](https://github.com/jmmana/warui/issues/1844) | 108 | 107 | ██████████ 99.1% |
-| WarCandlestickChart | Charts & Data Viz | [#1898](https://github.com/jmmana/warui/issues/1898) | 132 | 0 | ░░░░░░░░░░ 0.0% |
+| WarCandlestickChart | Charts & Data Viz | [#1898](https://github.com/jmmana/warui/issues/1898) | 132 | 119 | █████████░ 90.2% |
 | WarGeoMap | Charts & Data Viz | [#609](https://github.com/jmmana/warui/issues/609) | 791 | 0 | ░░░░░░░░░░ 0.0% |
 | WarOrgChart | Charts & Data Viz | [#2172](https://github.com/jmmana/warui/issues/2172) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarWordCloud | Charts & Data Viz | [#2045](https://github.com/jmmana/warui/issues/2045) | 108 | 0 | ░░░░░░░░░░ 0.0% |
