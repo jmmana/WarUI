@@ -255,7 +255,9 @@ export class WarDiagram extends WarElement {
   declare canvasWidth: number;
   declare canvasHeight: number;
   declare panEnabled: boolean;
-  declare panTriggers: readonly ('empty-drag' | 'space-drag' | 'middle-drag' | 'right-drag')[];
+  declare panTriggers: readonly (
+    'empty-drag' | 'space-drag' | 'middle-drag' | 'right-drag'
+  )[];
   declare panBoundsMode: 'none' | 'content' | 'pages';
   declare panBoundsSlack: number;
   declare showScrollbars: boolean;
@@ -281,9 +283,14 @@ export class WarDiagram extends WarElement {
   declare motionEasing: string;
   declare private animationEnabled: boolean;
 
-  private pointer: { id: number; x: number; y: number; pointerType: string } | undefined;
-  private readonly activePointers = new Map<number, { x: number; y: number; pointerType: string }>();
-  private pinchStart: { distance: number; zoom: number; anchor: DiagramPoint } | undefined;
+  private pointer:
+    { id: number; x: number; y: number; pointerType: string } | undefined;
+  private readonly activePointers = new Map<
+    number,
+    { x: number; y: number; pointerType: string }
+  >();
+  private pinchStart:
+    { distance: number; zoom: number; anchor: DiagramPoint } | undefined;
   private touchVelocity: DiagramPoint = { x: 0, y: 0 };
   private lastPointerMoveAt = 0;
   private inertiaFrame: number | undefined;
@@ -293,6 +300,7 @@ export class WarDiagram extends WarElement {
   private resizeObserver: ResizeObserver | undefined;
   private readonly viewportHistory = createDiagramViewportHistory();
   private spaceHeld = false;
+  private surfaceMeasured = false;
 
   constructor() {
     super();
@@ -340,17 +348,34 @@ export class WarDiagram extends WarElement {
     // throws otherwise), so the default tab stop is set here and never
     // replaces one the application provided.
     if (!this.hasAttribute('tabindex')) this.tabIndex = 0;
-    if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver((entries) => {
-        const rect = entries[0]?.contentRect;
-        if (!rect || rect.width <= 0 || rect.height <= 0) return;
-        const toolbar = this.shadowRoot?.querySelector('.toolbar')?.clientHeight ?? 0;
-        const height = rect.height - toolbar;
-        if (height > 0)
-          this.setViewport(resizeDiagramViewport(this.viewport, rect.width, height));
-      });
-      this.resizeObserver.observe(this);
-    }
+    void this.updateComplete.then(() => this.observeSurface());
+  }
+
+  /**
+   * Keeps the viewport size equal to the drawn surface, so pointer positions
+   * map to model coordinates exactly. The first measurement only sets the
+   * size; later ones keep the model point at the centre in place.
+   */
+  private observeSurface(): void {
+    const surface = this.shadowRoot?.querySelector('svg[part="surface"]');
+    if (!surface || !this.isConnected || this.resizeObserver) return;
+    if (typeof ResizeObserver === 'undefined') return;
+    this.resizeObserver = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect;
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
+      if (
+        rect.width === this.viewport.width &&
+        rect.height === this.viewport.height
+      )
+        return;
+      this.setViewport(
+        this.surfaceMeasured
+          ? resizeDiagramViewport(this.viewport, rect.width, rect.height)
+          : { ...this.viewport, width: rect.width, height: rect.height },
+      );
+      this.surfaceMeasured = true;
+    });
+    this.resizeObserver.observe(surface);
   }
 
   override disconnectedCallback(): void {
@@ -400,7 +425,9 @@ export class WarDiagram extends WarElement {
   ensureVisible(id: string, margin = 16): boolean {
     const node = this.model.getNode(id);
     if (!node) return false;
-    this.setViewport(ensureDiagramRectVisible(this.viewport, node, margin), { animate: true });
+    this.setViewport(ensureDiagramRectVisible(this.viewport, node, margin), {
+      animate: true,
+    });
     return true;
   }
 
@@ -420,43 +447,58 @@ export class WarDiagram extends WarElement {
 
   setViewport(
     viewport: DiagramViewportState,
-    options: { recordHistory?: boolean; animate?: boolean; forceMotion?: boolean } = {},
+    options: {
+      recordHistory?: boolean;
+      animate?: boolean;
+      forceMotion?: boolean;
+    } = {},
   ): void {
     assertDiagramViewport(viewport);
     const previous = this.viewport;
     let next = { ...viewport };
     if (this.panBoundsMode !== 'none') {
-      const bounds = this.panBoundsMode === 'pages'
-        ? { x: 0, y: 0, width: this.canvasWidth, height: this.canvasHeight }
-        : this.getContentBounds();
-      if (bounds) next = constrainDiagramViewport(next, bounds, this.panBoundsSlack);
+      const bounds =
+        this.panBoundsMode === 'pages'
+          ? { x: 0, y: 0, width: this.canvasWidth, height: this.canvasHeight }
+          : this.getContentBounds();
+      if (bounds)
+        next = constrainDiagramViewport(next, bounds, this.panBoundsSlack);
     }
     if (options.recordHistory) {
       this.viewportHistory.record(previous);
       this.viewportHistory.record(next);
     }
-    const reducedMotion = this.ownerDocument.defaultView
-      ?.matchMedia?.('(prefers-reduced-motion: reduce)')
-      .matches ?? false;
-    const canAnimate = this.motionDuration > 0 && (
-      this.motionPolicy === 'always' ||
-      (this.motionPolicy === 'system' && !reducedMotion) ||
-      (this.motionPolicy === 'never' && options.forceMotion === true)
-    );
+    const reducedMotion =
+      this.ownerDocument.defaultView?.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches ?? false;
+    const canAnimate =
+      this.motionDuration > 0 &&
+      (this.motionPolicy === 'always' ||
+        (this.motionPolicy === 'system' && !reducedMotion) ||
+        (this.motionPolicy === 'never' && options.forceMotion === true));
     this.animationEnabled = options.animate === true && canAnimate;
     if (this.animationTimer) clearTimeout(this.animationTimer);
     this.animationTimer = this.animationEnabled
-      ? setTimeout(() => { this.animationEnabled = false; }, this.motionDuration)
+      ? setTimeout(() => {
+          this.animationEnabled = false;
+        }, this.motionDuration)
       : undefined;
     this.viewport = next;
     this.emit('viewport-change', { previous, viewport: next });
   }
 
   panBy(deltaX: number, deltaY: number): void {
-    this.setViewport(panDiagramViewport(this.viewport, { x: deltaX, y: deltaY }));
+    this.setViewport(
+      panDiagramViewport(this.viewport, { x: deltaX, y: deltaY }),
+    );
   }
 
-  zoomAt(zoom: number, x = this.viewport.width / 2, y = this.viewport.height / 2): void {
+  zoomAt(
+    zoom: number,
+    x = this.viewport.width / 2,
+    y = this.viewport.height / 2,
+  ): void {
     this.setViewport(
       zoomDiagramViewportAt(
         this.viewport,
@@ -477,7 +519,15 @@ export class WarDiagram extends WarElement {
 
   fitToContent(): void {
     const bounds = this.getContentBounds();
-    if (bounds) this.setViewport(fitDiagramViewportToRect(this.viewport, bounds, { padding: 32, minZoom: this.minZoom, maxZoom: this.maxZoom }), { recordHistory: true, animate: true });
+    if (bounds)
+      this.setViewport(
+        fitDiagramViewportToRect(this.viewport, bounds, {
+          padding: 32,
+          minZoom: this.minZoom,
+          maxZoom: this.maxZoom,
+        }),
+        { recordHistory: true, animate: true },
+      );
   }
 
   fitToSelection(): void {
@@ -503,16 +553,43 @@ export class WarDiagram extends WarElement {
     if (!this.autoExpandPages)
       return { x: 0, y: 0, width: this.canvasWidth, height: this.canvasHeight };
     const bounds = this.getContentBounds();
-    const width = Number.isFinite(this.pageWidth) && this.pageWidth > 0 ? this.pageWidth : 1200;
-    const height = Number.isFinite(this.pageHeight) && this.pageHeight > 0 ? this.pageHeight : 800;
-    const columns = Math.min(100, Math.max(1, Math.ceil(Math.max(this.canvasWidth, (bounds?.x ?? 0) + (bounds?.width ?? 0)) / width)));
-    const rows = Math.min(100, Math.max(1, Math.ceil(Math.max(this.canvasHeight, (bounds?.y ?? 0) + (bounds?.height ?? 0)) / height)));
+    const width =
+      Number.isFinite(this.pageWidth) && this.pageWidth > 0
+        ? this.pageWidth
+        : 1200;
+    const height =
+      Number.isFinite(this.pageHeight) && this.pageHeight > 0
+        ? this.pageHeight
+        : 800;
+    const columns = Math.min(
+      100,
+      Math.max(
+        1,
+        Math.ceil(
+          Math.max(this.canvasWidth, (bounds?.x ?? 0) + (bounds?.width ?? 0)) /
+            width,
+        ),
+      ),
+    );
+    const rows = Math.min(
+      100,
+      Math.max(
+        1,
+        Math.ceil(
+          Math.max(
+            this.canvasHeight,
+            (bounds?.y ?? 0) + (bounds?.height ?? 0),
+          ) / height,
+        ),
+      ),
+    );
     return { x: 0, y: 0, width: columns * width, height: rows * height };
   }
 
   private onPointerDown = (event: PointerEvent): void => {
     const view = this.ownerDocument.defaultView;
-    if (this.inertiaFrame !== undefined) view?.cancelAnimationFrame(this.inertiaFrame);
+    if (this.inertiaFrame !== undefined)
+      view?.cancelAnimationFrame(this.inertiaFrame);
     this.inertiaFrame = undefined;
     this.touchVelocity = { x: 0, y: 0 };
     if (event.pointerType === 'touch') {
@@ -527,7 +604,10 @@ export class WarDiagram extends WarElement {
         const surface = event.currentTarget as SVGSVGElement;
         const dx = second.x - first.x;
         const dy = second.y - first.y;
-        const center = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+        const center = {
+          x: (first.x + second.x) / 2,
+          y: (first.y + second.y) / 2,
+        };
         const anchor = this.clientToModel(center);
         if (anchor) {
           this.pinchStart = {
@@ -549,41 +629,64 @@ export class WarDiagram extends WarElement {
     const nodeGroup = (event.target as Element).closest('.diagram-node');
     if (nodeGroup) {
       if (event.button !== 0) return;
-      if (event.pointerType === 'touch' && this.touchOneFingerAction !== 'pan') return;
+      if (event.pointerType === 'touch' && this.touchOneFingerAction !== 'pan')
+        return;
       const id = nodeGroup.getAttribute('data-node-id');
       const node = id ? this.model.getNode(id) : undefined;
       const point = this.clientToModel({ x: event.clientX, y: event.clientY });
       if (!node || !point) return;
-      this.draggedNode = { id: node.id, offset: { x: point.x - node.x, y: point.y - node.y } };
-      this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, pointerType: event.pointerType };
+      this.draggedNode = {
+        id: node.id,
+        offset: { x: point.x - node.x, y: point.y - node.y },
+      };
+      this.pointer = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        pointerType: event.pointerType,
+      };
       try {
-        (event.currentTarget as SVGSVGElement).setPointerCapture?.(event.pointerId);
+        (event.currentTarget as SVGSVGElement).setPointerCapture?.(
+          event.pointerId,
+        );
       } catch {
         // Some embedded and test DOMs do not implement pointer capture.
       }
       return;
     }
-    if (event.pointerType === 'touch' && this.touchOneFingerAction !== 'pan') return;
+    if (event.pointerType === 'touch' && this.touchOneFingerAction !== 'pan')
+      return;
     if (!this.panEnabled) return;
-    const trigger = event.button === 1
-      ? 'middle-drag'
-      : event.button === 2
-        ? 'right-drag'
-        : this.spaceHeld
-          ? 'space-drag'
-          : 'empty-drag';
+    const trigger =
+      event.button === 1
+        ? 'middle-drag'
+        : event.button === 2
+          ? 'right-drag'
+          : this.spaceHeld
+            ? 'space-drag'
+            : 'empty-drag';
     if (!this.panTriggers.includes(trigger)) return;
     if (trigger === 'right-drag') event.preventDefault();
-    this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, pointerType: event.pointerType };
+    this.pointer = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      pointerType: event.pointerType,
+    };
     try {
-      (event.currentTarget as SVGSVGElement).setPointerCapture?.(event.pointerId);
+      (event.currentTarget as SVGSVGElement).setPointerCapture?.(
+        event.pointerId,
+      );
     } catch {
       // Some embedded and test DOMs do not implement pointer capture.
     }
   };
 
   private onPointerMove = (event: PointerEvent): void => {
-    if (event.pointerType === 'touch' && this.activePointers.has(event.pointerId)) {
+    if (
+      event.pointerType === 'touch' &&
+      this.activePointers.has(event.pointerId)
+    ) {
       this.activePointers.set(event.pointerId, {
         x: event.clientX,
         y: event.clientY,
@@ -592,15 +695,23 @@ export class WarDiagram extends WarElement {
       if (this.pinchStart && this.activePointers.size >= 2) {
         const [first, second] = [...this.activePointers.values()];
         if (!first || !second) return;
-        const rect = (event.currentTarget as SVGSVGElement).getBoundingClientRect();
-        const distance = Math.max(1, Math.hypot(second.x - first.x, second.y - first.y));
+        const rect = (
+          event.currentTarget as SVGSVGElement
+        ).getBoundingClientRect();
+        const distance = Math.max(
+          1,
+          Math.hypot(second.x - first.x, second.y - first.y),
+        );
         const center = {
           x: (first.x + second.x) / 2 - rect.left,
           y: (first.y + second.y) / 2 - rect.top,
         };
         const zoom = Math.min(
           this.maxZoom,
-          Math.max(this.minZoom, this.pinchStart.zoom * (distance / this.pinchStart.distance)),
+          Math.max(
+            this.minZoom,
+            this.pinchStart.zoom * (distance / this.pinchStart.distance),
+          ),
         );
         this.setViewport({
           ...this.viewport,
@@ -622,7 +733,8 @@ export class WarDiagram extends WarElement {
           this.autoPanEdgeSize,
           this.autoPanMaxSpeed,
         );
-        if (edgePan.x !== 0 || edgePan.y !== 0) this.panBy(-edgePan.x, -edgePan.y);
+        if (edgePan.x !== 0 || edgePan.y !== 0)
+          this.panBy(-edgePan.x, -edgePan.y);
       }
       const point = this.clientToModel({ x: event.clientX, y: event.clientY });
       if (!point) return;
@@ -633,27 +745,46 @@ export class WarDiagram extends WarElement {
         y: point.y - this.draggedNode.offset.y,
       });
       this.requestUpdate();
-      this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, pointerType: event.pointerType };
+      this.pointer = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        pointerType: event.pointerType,
+      };
       return;
     }
     const deltaX = event.clientX - this.pointer.x;
     const deltaY = event.clientY - this.pointer.y;
     if (event.pointerType === 'touch') {
       const elapsed = Math.max(1, event.timeStamp - this.lastPointerMoveAt);
-      this.touchVelocity = { x: (deltaX / elapsed) * 16, y: (deltaY / elapsed) * 16 };
+      this.touchVelocity = {
+        x: (deltaX / elapsed) * 16,
+        y: (deltaY / elapsed) * 16,
+      };
       this.lastPointerMoveAt = event.timeStamp;
     }
     this.panBy(deltaX, deltaY);
-    this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, pointerType: event.pointerType };
+    this.pointer = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      pointerType: event.pointerType,
+    };
   };
 
   private onPointerUp = (event: PointerEvent): void => {
-    if (event.pointerType === 'touch') this.activePointers.delete(event.pointerId);
+    if (event.pointerType === 'touch')
+      this.activePointers.delete(event.pointerId);
     if (this.pinchStart) {
       this.pinchStart = undefined;
       const remaining = [...this.activePointers.entries()][0];
       this.pointer = remaining
-        ? { id: remaining[0], x: remaining[1].x, y: remaining[1].y, pointerType: 'touch' }
+        ? {
+            id: remaining[0],
+            x: remaining[1].x,
+            y: remaining[1].y,
+            pointerType: 'touch',
+          }
         : undefined;
       return;
     }
@@ -663,11 +794,21 @@ export class WarDiagram extends WarElement {
       if (node && this.canvasMode === 'bounded' && this.clampNodesToCanvas) {
         const bounds = this.getPageBounds();
         this.model.updateNode(node.id, {
-          x: Math.max(bounds.x, Math.min(bounds.x + bounds.width - node.width, node.x)),
-          y: Math.max(bounds.y, Math.min(bounds.y + bounds.height - node.height, node.y)),
+          x: Math.max(
+            bounds.x,
+            Math.min(bounds.x + bounds.width - node.width, node.x),
+          ),
+          y: Math.max(
+            bounds.y,
+            Math.min(bounds.y + bounds.height - node.height, node.y),
+          ),
         });
       }
-      if (node) this.emit('node-move', { id: node.id, node: this.model.getNode(node.id) });
+      if (node)
+        this.emit('node-move', {
+          id: node.id,
+          node: this.model.getNode(node.id),
+        });
     }
     this.draggedNode = undefined;
     this.pointer = undefined;
@@ -675,11 +816,13 @@ export class WarDiagram extends WarElement {
   };
 
   private startTouchInertia(): void {
-    const reducedMotion = this.ownerDocument.defaultView
-      ?.matchMedia?.('(prefers-reduced-motion: reduce)')
-      .matches ?? false;
+    const reducedMotion =
+      this.ownerDocument.defaultView?.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches ?? false;
     const view = this.ownerDocument.defaultView;
-    if (!this.touchInertia || reducedMotion || !view?.requestAnimationFrame) return;
+    if (!this.touchInertia || reducedMotion || !view?.requestAnimationFrame)
+      return;
     let x = this.touchVelocity.x;
     let y = this.touchVelocity.y;
     const step = () => {
@@ -698,8 +841,14 @@ export class WarDiagram extends WarElement {
 
   private onWheel = (event: WheelEvent): void => {
     event.preventDefault();
-    const bounds = (event.currentTarget as SVGSVGElement).getBoundingClientRect();
-    this.zoomAt(this.viewport.zoom * Math.exp(-event.deltaY * this.wheelZoomSensitivity), event.clientX - bounds.left, event.clientY - bounds.top);
+    const bounds = (
+      event.currentTarget as SVGSVGElement
+    ).getBoundingClientRect();
+    this.zoomAt(
+      this.viewport.zoom * Math.exp(-event.deltaY * this.wheelZoomSensitivity),
+      event.clientX - bounds.left,
+      event.clientY - bounds.top,
+    );
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
@@ -749,8 +898,10 @@ export class WarDiagram extends WarElement {
     const rect = svg.getBoundingClientRect();
     const bounds = this.getContentBounds();
     if (!bounds || rect.width <= 0 || rect.height <= 0) return;
-    const x = bounds.x + ((event.clientX - rect.left) / rect.width) * bounds.width;
-    const y = bounds.y + ((event.clientY - rect.top) / rect.height) * bounds.height;
+    const x =
+      bounds.x + ((event.clientX - rect.left) / rect.width) * bounds.width;
+    const y =
+      bounds.y + ((event.clientY - rect.top) / rect.height) * bounds.height;
     this.setViewport(
       {
         ...this.viewport,
@@ -782,34 +933,119 @@ export class WarDiagram extends WarElement {
     const nodeById = new Map(nodes.map((node) => [node.id, node]));
     const visible = getDiagramVisibleRect(this.viewport);
     const contentBounds = this.getContentBounds() ?? visible;
-    const pageWidth = Number.isFinite(this.pageWidth) && this.pageWidth > 0 ? this.pageWidth : 1200;
-    const pageHeight = Number.isFinite(this.pageHeight) && this.pageHeight > 0 ? this.pageHeight : 800;
-    const canvas = this.canvasMode === 'bounded' ? this.getPageBounds() : visible;
-    const pageColumns = Math.min(100, Math.max(1, Math.ceil(canvas.width / pageWidth)));
-    const pageRows = Math.min(100, Math.max(1, Math.ceil(canvas.height / pageHeight)));
+    const pageWidth =
+      Number.isFinite(this.pageWidth) && this.pageWidth > 0
+        ? this.pageWidth
+        : 1200;
+    const pageHeight =
+      Number.isFinite(this.pageHeight) && this.pageHeight > 0
+        ? this.pageHeight
+        : 800;
+    const canvas =
+      this.canvasMode === 'bounded' ? this.getPageBounds() : visible;
+    const pageColumns = Math.min(
+      100,
+      Math.max(1, Math.ceil(canvas.width / pageWidth)),
+    );
+    const pageRows = Math.min(
+      100,
+      Math.max(1, Math.ceil(canvas.height / pageHeight)),
+    );
     const renderedNodes = this.virtualizationEnabled
       ? getDiagramVisibleNodes(nodes, this.viewport, this.virtualizationBuffer)
       : nodes;
     const renderedIds = new Set(renderedNodes.map((node) => node.id));
     const offscreenNodes = nodes.filter((node) => !renderedIds.has(node.id));
-    const scrollMinX = Math.min(this.viewport.width - (contentBounds.x + contentBounds.width) * this.viewport.zoom, -contentBounds.x * this.viewport.zoom);
-    const scrollMaxX = Math.max(this.viewport.width - (contentBounds.x + contentBounds.width) * this.viewport.zoom, -contentBounds.x * this.viewport.zoom);
-    const scrollMinY = Math.min(this.viewport.height - (contentBounds.y + contentBounds.height) * this.viewport.zoom, -contentBounds.y * this.viewport.zoom);
-    const scrollMaxY = Math.max(this.viewport.height - (contentBounds.y + contentBounds.height) * this.viewport.zoom, -contentBounds.y * this.viewport.zoom);
+    const scrollMinX = Math.min(
+      this.viewport.width -
+        (contentBounds.x + contentBounds.width) * this.viewport.zoom,
+      -contentBounds.x * this.viewport.zoom,
+    );
+    const scrollMaxX = Math.max(
+      this.viewport.width -
+        (contentBounds.x + contentBounds.width) * this.viewport.zoom,
+      -contentBounds.x * this.viewport.zoom,
+    );
+    const scrollMinY = Math.min(
+      this.viewport.height -
+        (contentBounds.y + contentBounds.height) * this.viewport.zoom,
+      -contentBounds.y * this.viewport.zoom,
+    );
+    const scrollMaxY = Math.max(
+      this.viewport.height -
+        (contentBounds.y + contentBounds.height) * this.viewport.zoom,
+      -contentBounds.y * this.viewport.zoom,
+    );
     return html`
       <section class="frame" aria-label=${this.label}>
-        <div class="toolbar" role="toolbar" aria-label="Diagram viewport controls">
-          <button type="button" aria-label="Zoom out" @click=${() => this.zoomOut()}>−</button>
-          <input class="zoom-value" type="number" aria-label="Zoom percentage" min=${this.minZoom * 100} max=${this.maxZoom * 100} .value=${String(Math.round(this.viewport.zoom * 100))} @change=${(event: Event) => this.onZoomValue(event)}>
-          <span class="zoom-readout" aria-live="polite">${Math.round(this.viewport.zoom * 100)}%</span>
-          <select aria-label="Zoom preset" .value=${String(this.viewport.zoom)} @change=${(event: Event) => this.onZoomPreset(event)}>
+        <div
+          class="toolbar"
+          role="toolbar"
+          aria-label="Diagram viewport controls"
+        >
+          <button
+            type="button"
+            aria-label="Zoom out"
+            @click=${() => this.zoomOut()}
+          >
+            −
+          </button>
+          <input
+            class="zoom-value"
+            type="number"
+            aria-label="Zoom percentage"
+            min=${this.minZoom * 100}
+            max=${this.maxZoom * 100}
+            .value=${String(Math.round(this.viewport.zoom * 100))}
+            @change=${(event: Event) => this.onZoomValue(event)}
+          />
+          <span class="zoom-readout" aria-live="polite"
+            >${Math.round(this.viewport.zoom * 100)}%</span
+          >
+          <select
+            aria-label="Zoom preset"
+            .value=${String(this.viewport.zoom)}
+            @change=${(event: Event) => this.onZoomPreset(event)}
+          >
             ${this.zoomPresets.map((zoom) => html`<option value=${zoom}>${Math.round(zoom * 100)}%</option>`)}
           </select>
-          <button type="button" aria-label="Zoom in" @click=${() => this.zoomIn()}>+</button>
-          <button type="button" aria-label="Fit diagram" @click=${() => this.fitToContent()}>Fit</button>
-          <button type="button" aria-label="Fit selection" @click=${() => this.fitToSelection()}>Selection</button>
-          <button type="button" aria-label="Previous viewport" ?disabled=${!this.canNavigateBack} @click=${() => this.navigateBack()}>Back</button>
-          <button type="button" aria-label="Next viewport" ?disabled=${!this.canNavigateForward} @click=${() => this.navigateForward()}>Forward</button>
+          <button
+            type="button"
+            aria-label="Zoom in"
+            @click=${() => this.zoomIn()}
+          >
+            +
+          </button>
+          <button
+            type="button"
+            aria-label="Fit diagram"
+            @click=${() => this.fitToContent()}
+          >
+            Fit
+          </button>
+          <button
+            type="button"
+            aria-label="Fit selection"
+            @click=${() => this.fitToSelection()}
+          >
+            Selection
+          </button>
+          <button
+            type="button"
+            aria-label="Previous viewport"
+            ?disabled=${!this.canNavigateBack}
+            @click=${() => this.navigateBack()}
+          >
+            Back
+          </button>
+          <button
+            type="button"
+            aria-label="Next viewport"
+            ?disabled=${!this.canNavigateForward}
+            @click=${() => this.navigateForward()}
+          >
+            Forward
+          </button>
         </div>
         <svg
           part="surface"
@@ -824,30 +1060,54 @@ export class WarDiagram extends WarElement {
           @wheel=${this.onWheel}
           @keydown=${this.onKeyDown}
           @keyup=${this.onKeyUp}
-          style=${this.background === 'plain'
-            ? 'background-image:none'
-            : this.adaptiveGrid
-              ? `background-size:${Math.max(10, 20 * this.viewport.zoom)}px ${Math.max(10, 20 * this.viewport.zoom)}px`
-              : ''}
+          style=${
+            this.background === 'plain'
+              ? 'background-image:none'
+              : this.adaptiveGrid
+                ? `background-size:${Math.max(10, 20 * this.viewport.zoom)}px ${Math.max(10, 20 * this.viewport.zoom)}px`
+                : ''
+          }
         >
           <title>${this.label}</title>
-          <g class=${`viewport-group${this.animationEnabled ? ' animate' : ''}`} style=${`transform:translate(${this.viewport.x}px, ${this.viewport.y}px) scale(${this.viewport.zoom});--war-diagram-motion-duration:${this.motionDuration}ms;--war-diagram-motion-easing:${this.motionEasing}`}>
-          ${this.canvasMode === 'bounded' ? svg`
-            ${this.autoExpandPages
-              ? Array.from({ length: pageColumns * pageRows }, (_, index) => {
-                  return svg`<rect class="page" x=${(index % pageColumns) * pageWidth} y=${Math.floor(index / pageColumns) * pageHeight} width=${pageWidth} height=${pageHeight}></rect>`;
-                })
-              : svg`<rect class="page" x=${canvas.x} y=${canvas.y} width=${canvas.width} height=${canvas.height}></rect>`}
-          ` : ''}
+          <g
+            class=${`viewport-group${this.animationEnabled ? ' animate' : ''}`}
+            style=${`transform:translate(${this.viewport.x}px, ${this.viewport.y}px) scale(${this.viewport.zoom});--war-diagram-motion-duration:${this.motionDuration}ms;--war-diagram-motion-easing:${this.motionEasing}`}
+          >
+            ${
+              this.canvasMode === 'bounded'
+                ? svg`
+            ${
+              this.autoExpandPages
+                ? Array.from({ length: pageColumns * pageRows }, (_, index) => {
+                    return svg`<rect class="page" x=${(index % pageColumns) * pageWidth} y=${Math.floor(index / pageColumns) * pageHeight} width=${pageWidth} height=${pageHeight}></rect>`;
+                  })
+                : svg`<rect class="page" x=${canvas.x} y=${canvas.y} width=${canvas.width} height=${canvas.height}></rect>`
+            }
+          `
+                : ''
+            }
             ${this.model.connectors.map((connector) => {
               const source = nodeById.get(connector.source.nodeId);
               const target = nodeById.get(connector.target.nodeId);
               if (!source || !target) return '';
-              const start = diagramModelToScreen({ x: 0, y: 0, zoom: 1, width: 0, height: 0 }, { x: source.x + source.width / 2, y: source.y + source.height / 2 });
-              const end = diagramModelToScreen({ x: 0, y: 0, zoom: 1, width: 0, height: 0 }, { x: target.x + target.width / 2, y: target.y + target.height / 2 });
+              const start = diagramModelToScreen(
+                { x: 0, y: 0, zoom: 1, width: 0, height: 0 },
+                {
+                  x: source.x + source.width / 2,
+                  y: source.y + source.height / 2,
+                },
+              );
+              const end = diagramModelToScreen(
+                { x: 0, y: 0, zoom: 1, width: 0, height: 0 },
+                {
+                  x: target.x + target.width / 2,
+                  y: target.y + target.height / 2,
+                },
+              );
               return svg`<line class="connector" x1=${start.x} y1=${start.y} x2=${end.x} y2=${end.y}></line>`;
             })}
-            ${renderedNodes.map((node) => svg`
+            ${renderedNodes.map(
+              (node) => svg`
               <g
                 class="diagram-node"
                 data-node-id=${node.id}
@@ -860,29 +1120,84 @@ export class WarDiagram extends WarElement {
                 <rect part="node" class=${`node${this.selectedIds.includes(node.id) ? ' selected' : ''}`} x=${node.x} y=${node.y} width=${node.width} height=${node.height} rx="8"></rect>
                 <text class="node-label" x=${node.x + node.width / 2} y=${node.y + node.height / 2}>${nodeLabel(node)}</text>
               </g>
-            `)}
+            `,
+            )}
           </g>
         </svg>
-        ${this.showScrollbars ? html`
-          <div class="scrollbars" role="group" aria-label="Diagram scroll bars">
-            <input class="scrollbar-x" type="range" aria-label="Horizontal scroll" min=${scrollMinX} max=${scrollMaxX} .value=${String(this.viewport.x)} @input=${(event: Event) => this.onScrollbarInput('x', event)}>
-            <input class="scrollbar-y" type="range" aria-label="Vertical scroll" min=${scrollMinY} max=${scrollMaxY} .value=${String(this.viewport.y)} @input=${(event: Event) => this.onScrollbarInput('y', event)}>
-          </div>
-        ` : ''}
-        ${this.showMinimap && nodes.length > 0 ? html`
-          <div class="minimap" role="group" aria-label="Diagram overview">
-            <svg viewBox="0 0 160 96" aria-label="Minimap navigator" @pointerdown=${(event: PointerEvent) => this.onMinimapPointer(event, true)} @pointermove=${(event: PointerEvent) => { if (this.minimapPointer) this.onMinimapPointer(event); }} @pointerup=${() => { this.minimapPointer = false; }}>
-              ${nodes.map((node) => svg`<rect class="minimap-node" x=${((node.x - contentBounds.x) / Math.max(contentBounds.width, 1)) * 160} y=${((node.y - contentBounds.y) / Math.max(contentBounds.height, 1)) * 96} width=${Math.max(1, (node.width / Math.max(contentBounds.width, 1)) * 160)} height=${Math.max(1, (node.height / Math.max(contentBounds.height, 1)) * 96)}></rect>`)}
-              <rect class="minimap-viewport" x=${((visible.x - contentBounds.x) / Math.max(contentBounds.width, 1)) * 160} y=${((visible.y - contentBounds.y) / Math.max(contentBounds.height, 1)) * 96} width=${Math.max(2, (visible.width / Math.max(contentBounds.width, 1)) * 160)} height=${Math.max(2, (visible.height / Math.max(contentBounds.height, 1)) * 96)}></rect>
-            </svg>
-          </div>
-        ` : ''}
-        ${offscreenNodes.length > 0 ? html`
-          <div class="sr-only" role="list" aria-label="Offscreen diagram nodes">
-            ${offscreenNodes.map((node) => html`<button type="button" aria-label=${nodeLabel(node)} @click=${() => this.ensureVisible(node.id)}>${nodeLabel(node)}</button>`)}
-          </div>
-        ` : ''}
-        <span class="sr-only" aria-live="polite">Visible area ${Math.round(visible.x)}, ${Math.round(visible.y)}</span>
+        ${
+          this.showScrollbars
+            ? html`
+                <div
+                  class="scrollbars"
+                  role="group"
+                  aria-label="Diagram scroll bars"
+                >
+                  <input
+                    class="scrollbar-x"
+                    type="range"
+                    aria-label="Horizontal scroll"
+                    min=${scrollMinX}
+                    max=${scrollMaxX}
+                    .value=${String(this.viewport.x)}
+                    @input=${(event: Event) => this.onScrollbarInput('x', event)}
+                  />
+                  <input
+                    class="scrollbar-y"
+                    type="range"
+                    aria-label="Vertical scroll"
+                    min=${scrollMinY}
+                    max=${scrollMaxY}
+                    .value=${String(this.viewport.y)}
+                    @input=${(event: Event) => this.onScrollbarInput('y', event)}
+                  />
+                </div>
+              `
+            : ''
+        }
+        ${
+          this.showMinimap && nodes.length > 0
+            ? html`
+                <div class="minimap" role="group" aria-label="Diagram overview">
+                  <svg
+                    viewBox="0 0 160 96"
+                    aria-label="Minimap navigator"
+                    @pointerdown=${(event: PointerEvent) => this.onMinimapPointer(event, true)}
+                    @pointermove=${(event: PointerEvent) => {
+                      if (this.minimapPointer) this.onMinimapPointer(event);
+                    }}
+                    @pointerup=${() => {
+                      this.minimapPointer = false;
+                    }}
+                  >
+                    ${nodes.map((node) => svg`<rect class="minimap-node" x=${((node.x - contentBounds.x) / Math.max(contentBounds.width, 1)) * 160} y=${((node.y - contentBounds.y) / Math.max(contentBounds.height, 1)) * 96} width=${Math.max(1, (node.width / Math.max(contentBounds.width, 1)) * 160)} height=${Math.max(1, (node.height / Math.max(contentBounds.height, 1)) * 96)}></rect>`)}
+                    <rect
+                      class="minimap-viewport"
+                      x=${((visible.x - contentBounds.x) / Math.max(contentBounds.width, 1)) * 160}
+                      y=${((visible.y - contentBounds.y) / Math.max(contentBounds.height, 1)) * 96}
+                      width=${Math.max(2, (visible.width / Math.max(contentBounds.width, 1)) * 160)}
+                      height=${Math.max(2, (visible.height / Math.max(contentBounds.height, 1)) * 96)}
+                    ></rect>
+                  </svg>
+                </div>
+              `
+            : ''
+        }
+        ${
+          offscreenNodes.length > 0
+            ? html`
+                <div
+                  class="sr-only"
+                  role="list"
+                  aria-label="Offscreen diagram nodes"
+                >
+                  ${offscreenNodes.map((node) => html`<button type="button" aria-label=${nodeLabel(node)} @click=${() => this.ensureVisible(node.id)}>${nodeLabel(node)}</button>`)}
+                </div>
+              `
+            : ''
+        }
+        <span class="sr-only" aria-live="polite"
+          >Visible area ${Math.round(visible.x)}, ${Math.round(visible.y)}</span
+        >
       </section>
     `;
   }
