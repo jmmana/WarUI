@@ -83,7 +83,12 @@ export type DiagramDecoratorShape =
   | 'open-diamond'
   | 'circle'
   | 'bar'
-  | 'crows-foot';
+  | 'crows-foot'
+  /** Entity-relationship ends: exactly one, zero or one, zero or many, one or many. */
+  | 'er-one'
+  | 'er-zero-one'
+  | 'er-zero-many'
+  | 'er-one-many';
 
 export interface DiagramDecorator {
   shape: DiagramDecoratorShape;

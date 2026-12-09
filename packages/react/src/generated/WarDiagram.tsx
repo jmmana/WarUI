@@ -70,6 +70,11 @@ type NativeElement = HTMLElement & {
   parallelSpacing?: number;
   decoratorScaleWithStroke?: boolean;
   dashScaleWithStroke?: boolean;
+  snapToGrid?: number;
+  motion?: boolean;
+  animatedEdges?: boolean;
+  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
+  allowSelfReference?: boolean;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
 };
@@ -124,6 +129,11 @@ export interface WarDiagramProps extends Omit<
   | 'parallelSpacing'
   | 'decoratorScaleWithStroke'
   | 'dashScaleWithStroke'
+  | 'snapToGrid'
+  | 'motion'
+  | 'animatedEdges'
+  | 'relationshipRouting'
+  | 'allowSelfReference'
   | 'nodes'
   | 'connectors'
   | 'onViewportChange'
@@ -189,6 +199,11 @@ export interface WarDiagramProps extends Omit<
   parallelSpacing?: number;
   decoratorScaleWithStroke?: boolean;
   dashScaleWithStroke?: boolean;
+  snapToGrid?: number;
+  motion?: boolean;
+  animatedEdges?: boolean;
+  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
+  allowSelfReference?: boolean;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
   onViewportChange?: (
@@ -278,6 +293,11 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       parallelSpacing,
       decoratorScaleWithStroke,
       dashScaleWithStroke,
+      snapToGrid,
+      motion,
+      animatedEdges,
+      relationshipRouting,
+      allowSelfReference,
       nodes,
       connectors,
       onViewportChange,
@@ -360,6 +380,13 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         node.decoratorScaleWithStroke = decoratorScaleWithStroke;
       if (dashScaleWithStroke !== undefined)
         node.dashScaleWithStroke = dashScaleWithStroke;
+      if (snapToGrid !== undefined) node.snapToGrid = snapToGrid;
+      if (motion !== undefined) node.motion = motion;
+      if (animatedEdges !== undefined) node.animatedEdges = animatedEdges;
+      if (relationshipRouting !== undefined)
+        node.relationshipRouting = relationshipRouting;
+      if (allowSelfReference !== undefined)
+        node.allowSelfReference = allowSelfReference;
       if (nodes !== undefined) node.nodes = nodes;
       if (connectors !== undefined) node.connectors = connectors;
       const handleonViewportChange = (event: Event) => {

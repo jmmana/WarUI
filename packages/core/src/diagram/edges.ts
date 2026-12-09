@@ -519,6 +519,10 @@ export const DIAGRAM_DECORATOR_SHAPES: readonly DiagramDecoratorShape[] = [
   'circle',
   'bar',
   'crows-foot',
+  'er-one',
+  'er-zero-one',
+  'er-zero-many',
+  'er-one-many',
 ];
 
 export interface DiagramDecoratorGeometry {
@@ -575,6 +579,26 @@ export function getDiagramDecorator(
     bar: [`M${-h} ${-s / 2}L${-h} ${s / 2}`, 'none', 0],
     'crows-foot': [
       `M${-s} 0L0 ${-s / 2}M${-s} 0L0 0M${-s} 0L0 ${s / 2}`,
+      'none',
+      0,
+    ],
+    'er-one': [
+      `M${-s * 0.6} ${-s * 0.5}L${-s * 0.6} ${s * 0.5}M${-s * 0.95} ${-s * 0.5}L${-s * 0.95} ${s * 0.5}`,
+      'none',
+      0,
+    ],
+    'er-zero-one': [
+      `M${-s * 0.55} ${-s * 0.5}L${-s * 0.55} ${s * 0.5}M${-s * 0.9} 0A${s * 0.35} ${s * 0.35} 0 1 1 ${-s * 1.6} 0A${s * 0.35} ${s * 0.35} 0 1 1 ${-s * 0.9} 0Z`,
+      'surface',
+      0,
+    ],
+    'er-zero-many': [
+      `M${-s} 0L0 ${-s / 2}M${-s} 0L0 0M${-s} 0L0 ${s / 2}M${-s} 0A${s * 0.35} ${s * 0.35} 0 1 1 ${-s * 1.7} 0A${s * 0.35} ${s * 0.35} 0 1 1 ${-s} 0Z`,
+      'surface',
+      0,
+    ],
+    'er-one-many': [
+      `M${-s} 0L0 ${-s / 2}M${-s} 0L0 0M${-s} 0L0 ${s / 2}M${-s * 1.35} ${-s * 0.5}L${-s * 1.35} ${s * 0.5}`,
       'none',
       0,
     ],

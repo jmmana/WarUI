@@ -70,6 +70,11 @@ type NativeElement = HTMLElement & {
   parallelSpacing?: number;
   decoratorScaleWithStroke?: boolean;
   dashScaleWithStroke?: boolean;
+  snapToGrid?: number;
+  motion?: boolean;
+  animatedEdges?: boolean;
+  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
+  allowSelfReference?: boolean;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
 };
@@ -149,6 +154,11 @@ export class WarDiagram {
   readonly parallelSpacing = input<number>();
   readonly decoratorScaleWithStroke = input<boolean>();
   readonly dashScaleWithStroke = input<boolean>();
+  readonly snapToGrid = input<number>();
+  readonly motion = input<boolean>();
+  readonly animatedEdges = input<boolean>();
+  readonly relationshipRouting = input<'orthogonal' | 'curved' | 'straight'>();
+  readonly allowSelfReference = input<boolean>();
   readonly nodes = input<DiagramNode[]>();
   readonly connectors = input<DiagramConnector[]>();
   readonly viewportChange = output<
@@ -298,6 +308,18 @@ export class WarDiagram {
       const dashScaleWithStroke = this.dashScaleWithStroke();
       if (dashScaleWithStroke !== undefined)
         control.dashScaleWithStroke = dashScaleWithStroke;
+      const snapToGrid = this.snapToGrid();
+      if (snapToGrid !== undefined) control.snapToGrid = snapToGrid;
+      const motion = this.motion();
+      if (motion !== undefined) control.motion = motion;
+      const animatedEdges = this.animatedEdges();
+      if (animatedEdges !== undefined) control.animatedEdges = animatedEdges;
+      const relationshipRouting = this.relationshipRouting();
+      if (relationshipRouting !== undefined)
+        control.relationshipRouting = relationshipRouting;
+      const allowSelfReference = this.allowSelfReference();
+      if (allowSelfReference !== undefined)
+        control.allowSelfReference = allowSelfReference;
       const nodes = this.nodes();
       if (nodes !== undefined) control.nodes = nodes;
       const connectors = this.connectors();

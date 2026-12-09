@@ -67,6 +67,11 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public double? ParallelSpacing { get; set; }
     [Parameter] public bool? DecoratorScaleWithStroke { get; set; }
     [Parameter] public bool? DashScaleWithStroke { get; set; }
+    [Parameter] public double? SnapToGrid { get; set; }
+    [Parameter] public bool? Motion { get; set; }
+    [Parameter] public bool? AnimatedEdges { get; set; }
+    [Parameter] public string? RelationshipRouting { get; set; }
+    [Parameter] public bool? AllowSelfReference { get; set; }
     [Parameter] public JsonElement? Nodes { get; set; }
     [Parameter] public JsonElement? Connectors { get; set; }
     [Parameter] public EventCallback<JsonElement> OnViewportChange { get; set; }
@@ -121,6 +126,11 @@ public partial class WarDiagram : IAsyncDisposable
         ["parallel-spacing"] = ParallelSpacing,
         ["decorator-scale-with-stroke"] = DecoratorScaleWithStroke,
         ["dash-scale-with-stroke"] = DashScaleWithStroke,
+        ["snap-to-grid"] = SnapToGrid,
+        ["motion"] = Motion,
+        ["animated-edges"] = AnimatedEdges,
+        ["relationship-routing"] = RelationshipRouting,
+        ["allow-self-reference"] = AllowSelfReference,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -195,6 +205,11 @@ public partial class WarDiagram : IAsyncDisposable
             ["parallelSpacing"] = ParallelSpacing,
             ["decoratorScaleWithStroke"] = DecoratorScaleWithStroke,
             ["dashScaleWithStroke"] = DashScaleWithStroke,
+            ["snapToGrid"] = SnapToGrid,
+            ["motion"] = Motion,
+            ["animatedEdges"] = AnimatedEdges,
+            ["relationshipRouting"] = RelationshipRouting,
+            ["allowSelfReference"] = AllowSelfReference,
             ["nodes"] = Nodes,
             ["connectors"] = Connectors,
         });

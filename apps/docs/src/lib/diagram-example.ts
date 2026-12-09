@@ -47,6 +47,10 @@ export interface DiagramExampleElement extends HTMLElement {
   touchInertiaFriction: number;
   motionPolicy: 'system' | 'always' | 'never';
   selectedIds: string[];
+  relationshipRouting: 'orthogonal' | 'curved' | 'straight';
+  allowSelfReference: boolean;
+  motion: boolean;
+  animatedEdges: boolean;
   addNode(node: DiagramNode): void;
   fitToContent(): void;
   fitToSelection(): void;
@@ -201,6 +205,14 @@ export function createDiagramFeatureExample(
         if (typeof values.motionPolicy === 'string')
           element.motionPolicy =
             values.motionPolicy as DiagramExampleElement['motionPolicy'];
+        if (typeof values.relationshipRouting === 'string')
+          element.relationshipRouting =
+            values.relationshipRouting as DiagramExampleElement['relationshipRouting'];
+        if (typeof values.motion === 'boolean') element.motion = values.motion;
+        if (typeof values.animatedEdges === 'boolean')
+          element.animatedEdges = values.animatedEdges;
+        if (typeof values.allowSelfReference === 'boolean')
+          element.allowSelfReference = values.allowSelfReference;
         target.replaceChildren(element);
         config.setup?.(element, values, target);
       },

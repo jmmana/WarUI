@@ -68,6 +68,11 @@ type NativeElement = HTMLElement & {
   parallelSpacing?: number;
   decoratorScaleWithStroke?: boolean;
   dashScaleWithStroke?: boolean;
+  snapToGrid?: number;
+  motion?: boolean;
+  animatedEdges?: boolean;
+  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
+  allowSelfReference?: boolean;
   nodes?: DiagramNode[];
   connectors?: DiagramConnector[];
 };
@@ -142,6 +147,13 @@ export const WarDiagram = defineComponent({
     parallelSpacing: Number,
     decoratorScaleWithStroke: { type: Boolean, default: undefined },
     dashScaleWithStroke: { type: Boolean, default: undefined },
+    snapToGrid: Number,
+    motion: { type: Boolean, default: undefined },
+    animatedEdges: { type: Boolean, default: undefined },
+    relationshipRouting: {
+      type: null as unknown as PropType<'orthogonal' | 'curved' | 'straight'>,
+    },
+    allowSelfReference: { type: Boolean, default: undefined },
     nodes: { type: null as unknown as PropType<DiagramNode[]> },
     connectors: { type: null as unknown as PropType<DiagramConnector[]> },
   },
@@ -275,6 +287,14 @@ export const WarDiagram = defineComponent({
           node.decoratorScaleWithStroke = props.decoratorScaleWithStroke;
         if (props.dashScaleWithStroke !== undefined)
           node.dashScaleWithStroke = props.dashScaleWithStroke;
+        if (props.snapToGrid !== undefined) node.snapToGrid = props.snapToGrid;
+        if (props.motion !== undefined) node.motion = props.motion;
+        if (props.animatedEdges !== undefined)
+          node.animatedEdges = props.animatedEdges;
+        if (props.relationshipRouting !== undefined)
+          node.relationshipRouting = props.relationshipRouting;
+        if (props.allowSelfReference !== undefined)
+          node.allowSelfReference = props.allowSelfReference;
         if (props.nodes !== undefined) node.nodes = props.nodes;
         if (props.connectors !== undefined) node.connectors = props.connectors;
       },

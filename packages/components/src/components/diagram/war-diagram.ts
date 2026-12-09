@@ -9,6 +9,25 @@ import {
   createDiagramViewport,
   diagramPatterns,
   diagramShapes,
+  ER_NODE_TYPE,
+  deserializeDiagram,
+  exportErSql,
+  layoutErTables,
+  serializeDiagram,
+  ER_CARDINALITIES,
+  ER_SQL_TYPES,
+  createErTableNode,
+  erColumnsOf as erColumnsOfNode,
+  type ErCardinality,
+  type ErColumn,
+  ER_HEADER_HEIGHT,
+  ER_ROW_HEIGHT,
+  createErRelationship,
+  applyErRelationship,
+  erCardinalityOf,
+  erPortPoint,
+  refreshErTableNode,
+  validateErRelationship,
   ensureDiagramRectVisible,
   getDiagramContentBounds,
   getDiagramDecorator,
@@ -39,7 +58,9 @@ import {
   type DiagramConnector,
   type DiagramDecoratorGeometry,
   type DiagramLazyShapeSet,
+  type DiagramJsonValue,
   type DiagramModel,
+  type DiagramModelSnapshot,
   type DiagramNode,
   type DiagramNodeInput,
   type DiagramNodeState,
@@ -70,6 +91,18 @@ const NODE_THEME: DiagramNodeStyle = {
     disabled: { opacity: 0.5 },
   },
 };
+type ErEditor =
+  | { kind: 'edge'; id: string; x: number; y: number }
+  | { kind: 'column'; nodeId: string; columnId: string; x: number; y: number }
+  | { kind: 'table'; nodeId: string; x: number; y: number };
+
+function badgeWidth(text: string): number {
+  return 10 + text.length * 6;
+}
+
+function badgeOffset(tags: readonly string[], index: number): number {
+  return tags.slice(0, index).reduce((sum, t) => sum + badgeWidth(t) + 3, 0);
+}
 
 function nodeLabel(node: DiagramNode): string {
   const label = node.data?.label;
@@ -159,6 +192,19 @@ export class WarDiagram extends WarElement {
     hoveredConnectorId: { state: true },
     hoveredId: { state: true },
     focusedId: { state: true },
+    relationshipRouting: { attribute: 'relationship-routing' },
+    allowSelfReference: { type: Boolean, attribute: 'allow-self-reference' },
+    connectPreview: { state: true },
+    snapToGrid: { type: Number, attribute: 'snap-to-grid' },
+    motion: {
+      converter: {
+        fromAttribute: (value: string | null) =>
+          value !== 'false' && value !== 'off' && value !== '0',
+      },
+    },
+    animatedEdges: { type: Boolean, attribute: 'animated-edges' },
+    effect: { state: true },
+    editor: { state: true },
     animationEnabled: { state: true },
   };
 
@@ -202,6 +248,29 @@ export class WarDiagram extends WarElement {
       }
       .toolbar button:hover {
         background: var(--war-color-primary-container);
+      }
+      .tool-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font: 13px var(--war-font-family);
+        color: var(--war-color-on-surface);
+      }
+      .tool-check.import {
+        position: relative;
+        cursor: pointer;
+        padding: 0.25rem 0.5rem;
+        border: 1px solid var(--war-color-border-subtle);
+        border-radius: var(--war-radius-small);
+      }
+      .tool-check.import input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .toolbar {
+        flex-wrap: wrap;
       }
       .zoom-readout {
         min-inline-size: 3.5rem;
@@ -443,6 +512,180 @@ export class WarDiagram extends WarElement {
         stroke-width: 1.5;
         pointer-events: none;
       }
+      .er-table {
+        fill: var(--war-color-surface);
+        stroke: var(--war-color-border);
+        stroke-width: 1.5;
+      }
+      .er-table.selected {
+        stroke: var(--war-color-focus-ring);
+        stroke-width: 3;
+      }
+      .er-header {
+        fill: var(--war-color-primary);
+      }
+      .er-title {
+        fill: var(--war-color-on-primary);
+        font: 600 14px var(--war-font-family);
+        dominant-baseline: middle;
+        pointer-events: none;
+      }
+      .er-cell {
+        fill: var(--war-color-on-surface);
+        font: 13px var(--war-font-family);
+        dominant-baseline: middle;
+        pointer-events: none;
+      }
+      .er-type {
+        fill: var(--war-color-on-surface);
+        font: 12px var(--war-font-family);
+        dominant-baseline: middle;
+        text-anchor: end;
+        opacity: 0.7;
+        pointer-events: none;
+      }
+      .er-row-line {
+        stroke: var(--war-color-border-subtle);
+      }
+      .er-badge {
+        fill: var(--war-color-primary-container);
+        stroke: var(--war-color-primary);
+      }
+      .er-badge-text {
+        fill: var(--war-color-on-primary-container);
+        font: 600 9px var(--war-font-family);
+        text-anchor: middle;
+        dominant-baseline: middle;
+        pointer-events: none;
+      }
+      .er-port {
+        fill: var(--war-color-surface);
+        stroke: var(--war-color-primary);
+        stroke-width: 1.5;
+        opacity: 0.35;
+        cursor: crosshair;
+      }
+      .diagram-node:hover .er-port,
+      .diagram-node:focus-within .er-port,
+      .er-port.target,
+      .connecting .er-port {
+        opacity: 1;
+      }
+      .er-port.target {
+        fill: var(--war-color-success);
+      }
+      .er-resize {
+        fill: transparent;
+        cursor: ew-resize;
+      }
+      .er-ripple {
+        fill: none;
+        stroke: var(--war-color-primary);
+        stroke-width: 2;
+        opacity: 0;
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: er-ripple 1s ease-out both;
+      }
+      .er-dot {
+        fill: var(--war-color-primary);
+        stroke: var(--war-color-surface);
+        stroke-width: 1.5;
+      }
+      .diagram-connector.drawing .connector {
+        stroke-dasharray: 1;
+        animation: er-draw 0.9s ease-out both;
+      }
+      .diagram-connector.flow .connector {
+        stroke-dasharray: 8 6;
+        animation: er-flow 0.8s linear infinite;
+      }
+      @keyframes er-draw {
+        from {
+          stroke-dashoffset: 1;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+      @keyframes er-flow {
+        to {
+          stroke-dashoffset: -14;
+        }
+      }
+      @keyframes er-ripple {
+        0% {
+          opacity: 0.9;
+          transform: scale(0.4);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(5);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .er-ripple,
+        .diagram-connector.drawing .connector,
+        .diagram-connector.flow .connector {
+          animation: none;
+        }
+        .er-effect {
+          display: none;
+        }
+      }
+      .er-handle {
+        fill: var(--war-color-focus-ring);
+        stroke: var(--war-color-surface);
+        stroke-width: 2;
+        cursor: grab;
+      }
+      .er-editor {
+        position: absolute;
+        z-index: 5;
+        display: flex;
+        flex-direction: column;
+        gap: 0.375rem;
+        min-inline-size: 13rem;
+        padding: 0.625rem;
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-small);
+        background: var(--war-color-surface);
+        color: var(--war-color-on-surface);
+        font: 13px var(--war-font-family);
+      }
+      .er-editor label {
+        display: flex;
+        flex-direction: column;
+        gap: 0.125rem;
+      }
+      .er-editor label.inline {
+        flex-direction: row;
+        align-items: center;
+        gap: 0.375rem;
+      }
+      .er-editor input[type='text'],
+      .er-editor select,
+      .er-editor button {
+        font: inherit;
+        padding: 0.25rem 0.375rem;
+        color: var(--war-color-on-surface);
+        background: var(--war-color-surface);
+        border: 1px solid var(--war-color-border);
+        border-radius: var(--war-radius-small);
+      }
+      .er-editor button {
+        cursor: pointer;
+      }
+      .er-preview {
+        pointer-events: none;
+        fill: none;
+        stroke: var(--war-color-primary);
+        stroke-width: 2;
+        stroke-dasharray: 6 4;
+      }
+      .er-preview.invalid {
+        stroke: var(--war-color-danger);
+      }
       .node-label {
         fill: var(--war-color-on-surface);
         font: 14px var(--war-font-family);
@@ -533,7 +776,43 @@ export class WarDiagram extends WarElement {
   declare private hoveredConnectorId: string | undefined;
   declare private hoveredId: string | undefined;
   declare private focusedId: string | undefined;
+  declare snapToGrid: number;
+  private clipboard: DiagramModelSnapshot | undefined;
+  declare motion: boolean;
+  declare animatedEdges: boolean;
+  declare private effect:
+    { id: string; a: DiagramPoint; b: DiagramPoint } | undefined;
+  private effectTimer: ReturnType<typeof setTimeout> | undefined;
+  declare relationshipRouting: 'orthogonal' | 'curved' | 'straight';
+  declare allowSelfReference: boolean;
+  declare private connectPreview:
+    { from: DiagramPoint; to: DiagramPoint; valid: boolean } | undefined;
   declare private animationEnabled: boolean;
+  /** The selected relationship, when the selected connector is one. */
+  private get selectedEdgeId(): string | undefined {
+    const id = this.selectedConnectorIds[0];
+    return id && this.getConnector(id)?.data?.er === true ? id : undefined;
+  }
+
+  declare private editor: ErEditor | undefined;
+  private history: DiagramModelSnapshot[] = [];
+  private future: DiagramModelSnapshot[] = [];
+  private lastTap:
+    { key: string; at: number; x: number; y: number } | undefined;
+  private tableCounter = 0;
+  private connecting:
+    | {
+        nodeId: string;
+        portId: string;
+        pointerId: number;
+        reconnect?: { id: string; end: 'source' | 'target' };
+      }
+    | undefined;
+  private resizing:
+    | { id: string; startX: number; startWidth: number; pointerId: number }
+    | undefined;
+  private relationshipCounter = 0;
+  private dragSnapshot: DiagramModelSnapshot | undefined;
 
   /**
    * Shapes available to every diagram. Register custom shapes here and load
@@ -568,6 +847,7 @@ export class WarDiagram extends WarElement {
     | { id: string; offset: DiagramPoint; start: DiagramPoint; moved: boolean }
     | undefined;
   private pointerSelectedAt = -Infinity;
+  private lastPointerModel: DiagramPoint | undefined;
   private pressed: { connectorId?: string; x: number; y: number } | undefined;
   private minimapPointer = false;
   private animationTimer: ReturnType<typeof setTimeout> | undefined;
@@ -613,6 +893,11 @@ export class WarDiagram extends WarElement {
     this.motionPolicy = 'system';
     this.motionDuration = 250;
     this.motionEasing = 'ease-out';
+    this.snapToGrid = 0;
+    this.motion = true;
+    this.animatedEdges = false;
+    this.relationshipRouting = 'orthogonal';
+    this.allowSelfReference = false;
     this.animationEnabled = false;
     this.showAnchors = false;
     this.styleClasses = {};
@@ -1239,7 +1524,7 @@ export class WarDiagram extends WarElement {
     const selectable = this.connectorsSelectable;
     return svg`
       <g
-        class=${`diagram-connector${selected ? ' selected' : ''}${hover ? ' hover' : ''}${selectable ? ' selectable' : ''}`}
+        class=${`diagram-connector${this.effect?.id === connector.id ? ' drawing' : ''}${this.animatedEdges && connector.data?.er === true && this.motionAllowed() ? ' flow' : ''}${selected ? ' selected' : ''}${hover ? ' hover' : ''}${selectable ? ' selectable' : ''}`}
         data-connector-id=${connector.id}
         data-route=${route.type}
         style=${styleMap(group)}
@@ -1254,7 +1539,7 @@ export class WarDiagram extends WarElement {
         @pointerleave=${() => this.setHoveredConnector(undefined)}
       >
         <path class="connector-hit" d=${route.path} stroke-width=${Math.max(width, this.connectorHitWidth)}></path>
-        <path part="connector" class="connector" d=${route.path} style=${styleMap(line)}></path>
+        <path part="connector" class="connector" pathLength="1" d=${route.path} style=${styleMap(line)}></path>
         ${decorator(layout.sourceDecorator, route.source, 'source')}
         ${decorator(layout.targetDecorator, route.target, 'target')}
         ${labels}
@@ -1271,6 +1556,10 @@ export class WarDiagram extends WarElement {
   private activateConnector(id: string, add: boolean): void {
     this.emit('connector-click', { id });
     if (this.connectorsSelectable) this.selectConnector(id, { add });
+    if (this.getConnector(id)?.data?.er === true && !add) {
+      const at = this.lastPointerModel ?? { x: 0, y: 0 };
+      this.openEditor({ kind: 'edge', id, x: at.x, y: at.y });
+    }
   }
 
   /** Clicks without a pointer press, such as those of assistive technology. */
@@ -1380,6 +1669,103 @@ export class WarDiagram extends WarElement {
             y: event.clientY,
           }
         : undefined;
+    const target = event.target as Element;
+    this.lastPointerModel =
+      this.clientToModel({ x: event.clientX, y: event.clientY }) ?? undefined;
+    const portEl = target.closest('.er-port');
+    if (portEl && event.button === 0) {
+      const nodeId = portEl
+        .closest('.diagram-node')
+        ?.getAttribute('data-node-id');
+      const portId = portEl.getAttribute('data-port-id');
+      const node = nodeId ? this.model.getNode(nodeId) : undefined;
+      if (node && portId) {
+        const from = erPortPoint(node, portId);
+        this.connecting = {
+          nodeId: node.id,
+          portId,
+          pointerId: event.pointerId,
+        };
+        this.connectPreview = { from, to: from, valid: true };
+        try {
+          (event.currentTarget as SVGSVGElement).setPointerCapture?.(
+            event.pointerId,
+          );
+        } catch {
+          // Pointer capture is not available in every DOM.
+        }
+        return;
+      }
+    }
+    const handle = target.closest('.er-handle');
+    if (handle && event.button === 0 && this.selectedEdgeId) {
+      const connector = this.model.connectors.find(
+        (c) => c.id === this.selectedEdgeId,
+      );
+      const end =
+        handle.getAttribute('data-end') === 'source' ? 'source' : 'target';
+      if (connector) {
+        // The fixed end of the relationship stays; the moving end follows the pointer.
+        const fixed = end === 'source' ? connector.target : connector.source;
+        const fixedNode = this.model.getNode(fixed.nodeId);
+        if (fixedNode && fixed.portId) {
+          this.connecting = {
+            nodeId: fixed.nodeId,
+            portId: fixed.portId,
+            pointerId: event.pointerId,
+            reconnect: { id: connector.id, end },
+          };
+          const from = erPortPoint(fixedNode, fixed.portId);
+          this.connectPreview = { from, to: from, valid: true };
+          this.editor = undefined;
+          try {
+            (event.currentTarget as SVGSVGElement).setPointerCapture?.(
+              event.pointerId,
+            );
+          } catch {
+            // Pointer capture is not available in every DOM.
+          }
+          return;
+        }
+      }
+    }
+    if (
+      event.button === 0 &&
+      !target.closest('.er-editor') &&
+      this.handleDoubleTap(event, target)
+    )
+      return;
+    if (
+      event.button === 0 &&
+      !target.closest('.er-handle, .diagram-connector') &&
+      !target.closest('.diagram-node') &&
+      this.editor?.kind === 'edge'
+    )
+      this.editor = undefined;
+    const resizeEl = target.closest('.er-resize');
+    if (resizeEl && event.button === 0) {
+      const id = resizeEl
+        .closest('.diagram-node')
+        ?.getAttribute('data-node-id');
+      const node = id ? this.model.getNode(id) : undefined;
+      if (node) {
+        this.record();
+        this.resizing = {
+          id: node.id,
+          startX: event.clientX,
+          startWidth: node.width,
+          pointerId: event.pointerId,
+        };
+        try {
+          (event.currentTarget as SVGSVGElement).setPointerCapture?.(
+            event.pointerId,
+          );
+        } catch {
+          // Pointer capture is not available in every DOM.
+        }
+        return;
+      }
+    }
     if (nodeGroup) {
       if (event.button !== 0) return;
       if (event.pointerType === 'touch' && this.touchOneFingerAction !== 'pan')
@@ -1388,6 +1774,7 @@ export class WarDiagram extends WarElement {
       const node = id ? this.model.getNode(id) : undefined;
       const point = this.clientToModel({ x: event.clientX, y: event.clientY });
       if (!node || !point) return;
+      this.dragSnapshot = this.model.getSnapshot();
       this.draggedNode = {
         id: node.id,
         offset: { x: point.x - node.x, y: point.y - node.y },
@@ -1438,6 +1825,30 @@ export class WarDiagram extends WarElement {
   };
 
   private onPointerMove = (event: PointerEvent): void => {
+    if (this.connecting && this.connecting.pointerId === event.pointerId) {
+      const point = this.clientToModel({ x: event.clientX, y: event.clientY });
+      const source = this.model.getNode(this.connecting.nodeId);
+      if (point && source) {
+        const hit = this.portAt(event);
+        this.connectPreview = {
+          from: erPortPoint(source, this.connecting.portId),
+          to: hit ? erPortPoint(hit.node, hit.portId) : point,
+          valid: !hit || !this.relationshipError(this.connecting, hit),
+        };
+      }
+      return;
+    }
+    if (this.resizing && this.resizing.pointerId === event.pointerId) {
+      const node = this.model.getNode(this.resizing.id);
+      if (node) {
+        const width =
+          this.resizing.startWidth +
+          (event.clientX - this.resizing.startX) / this.viewport.zoom;
+        this.model.updateNode(node.id, refreshErTableNode({ ...node, width }));
+        this.requestUpdate();
+      }
+      return;
+    }
     if (
       event.pointerType === 'touch' &&
       this.activePointers.has(event.pointerId)
@@ -1488,6 +1899,8 @@ export class WarDiagram extends WarElement {
         ) < 4
       )
         return;
+      if (!this.draggedNode.moved && this.dragSnapshot)
+        this.record(this.dragSnapshot);
       this.draggedNode.moved = true;
       if (this.autoPanEnabled) {
         const surface = event.currentTarget as SVGSVGElement;
@@ -1506,8 +1919,8 @@ export class WarDiagram extends WarElement {
       const node = this.model.getNode(this.draggedNode.id);
       if (!node) return;
       this.model.updateNode(node.id, {
-        x: point.x - this.draggedNode.offset.x,
-        y: point.y - this.draggedNode.offset.y,
+        x: this.snap(point.x - this.draggedNode.offset.x),
+        y: this.snap(point.y - this.draggedNode.offset.y),
       });
       this.requestUpdate();
       this.pointer = {
@@ -1538,6 +1951,25 @@ export class WarDiagram extends WarElement {
   };
 
   private onPointerUp = (event: PointerEvent): void => {
+    if (this.resizing?.pointerId === event.pointerId) {
+      this.emit('node-resize', {
+        id: this.resizing.id,
+        node: this.model.getNode(this.resizing.id),
+      });
+      this.resizing = undefined;
+      return;
+    }
+    if (this.connecting?.pointerId === event.pointerId) {
+      const from = this.connecting;
+      this.connecting = undefined;
+      this.connectPreview = undefined;
+      if (event.type === 'pointerup') {
+        const hit = this.portAt(event);
+        if (hit && from.reconnect) this.reconnect(from, hit);
+        else if (hit) this.connectPorts(from, hit);
+      }
+      return;
+    }
     if (event.pointerType === 'touch')
       this.activePointers.delete(event.pointerId);
     if (this.pinchStart) {
@@ -1638,6 +2070,41 @@ export class WarDiagram extends WarElement {
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+      event.preventDefault();
+      if (event.shiftKey) this.redo();
+      else this.undo();
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') {
+      event.preventDefault();
+      this.redo();
+      return;
+    }
+    if (event.ctrlKey || event.metaKey) {
+      const key = event.key.toLowerCase();
+      if (key === 'a') {
+        event.preventDefault();
+        this.selectAll();
+        return;
+      }
+      if (key === 'c' && this.copySelection()) {
+        event.preventDefault();
+        return;
+      }
+      if (key === 'v') {
+        event.preventDefault();
+        this.paste();
+        return;
+      }
+    }
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+      if (this.selectedEdgeId || this.selectedIds.length) {
+        event.preventDefault();
+        this.removeSelection();
+        return;
+      }
+    }
     if (event.key === ' ' && !event.repeat) {
       this.spaceHeld = true;
       event.preventDefault();
@@ -1699,6 +2166,893 @@ export class WarDiagram extends WarElement {
   }
 
   /** Clicks without a pointer press, such as those of assistive technology. */
+  // ---- history -------------------------------------------------------
+
+  /** Pushes a snapshot (default: the current model) so the next change can be undone. */
+  private record(
+    snapshot: DiagramModelSnapshot = this.model.getSnapshot(),
+  ): void {
+    this.history.push(snapshot);
+    if (this.history.length > 100) this.history.shift();
+    this.future = [];
+  }
+
+  get canUndo(): boolean {
+    return this.history.length > 0;
+  }
+
+  get canRedo(): boolean {
+    return this.future.length > 0;
+  }
+
+  private restore(snapshot: DiagramModelSnapshot): void {
+    for (const node of this.model.nodes) this.model.removeNode(node.id);
+    for (const node of snapshot.nodes) this.model.addNode(node);
+    for (const connector of snapshot.connectors)
+      this.model.addConnector(connector);
+    this.selectedConnectorIds = [];
+    this.editor = undefined;
+    this.selectedIds = this.selectedIds.filter((id) => this.model.getNode(id));
+    this.requestUpdate();
+  }
+
+  undo(): boolean {
+    const previous = this.history.pop();
+    if (!previous) return false;
+    this.future.push(this.model.getSnapshot());
+    this.restore(previous);
+    this.emit('history-change', {
+      canUndo: this.canUndo,
+      canRedo: this.canRedo,
+    });
+    return true;
+  }
+
+  redo(): boolean {
+    const next = this.future.pop();
+    if (!next) return false;
+    this.history.push(this.model.getSnapshot());
+    this.restore(next);
+    this.emit('history-change', {
+      canUndo: this.canUndo,
+      canRedo: this.canRedo,
+    });
+    return true;
+  }
+
+  // ---- relationship editing -------------------------------------------
+
+  /** Changes a relationship's cardinalities, label or identifying flag. */
+  updateRelationship(
+    id: string,
+    patch: {
+      sourceCard?: ErCardinality;
+      targetCard?: ErCardinality;
+      label?: string;
+      identifying?: boolean;
+    },
+  ): boolean {
+    const connector = this.model.connectors.find((c) => c.id === id);
+    if (!connector) return false;
+    this.record();
+    this.replaceConnector(applyErRelationship(connector, patch));
+    this.emit('relationship-change', {
+      id,
+      connector: this.model.connectors.find((c) => c.id === id),
+    });
+    return true;
+  }
+
+  private replaceConnector(next: DiagramConnector): void {
+    const index = this.model.connectors.findIndex((c) => c.id === next.id);
+    const rest = this.model.connectors.filter((c) => c.id !== next.id);
+    for (const c of this.model.connectors) this.model.removeConnector(c.id);
+    rest.splice(index, 0, next);
+    for (const c of rest) this.model.addConnector(c);
+    this.requestUpdate();
+  }
+
+  removeRelationship(id: string): boolean {
+    if (!this.model.connectors.some((c) => c.id === id)) return false;
+    this.record();
+    this.model.removeConnector(id);
+    this.selectedConnectorIds = this.selectedConnectorIds.filter(
+      (c) => c !== id,
+    );
+    this.editor = undefined;
+    this.requestUpdate();
+    this.emit('relationship-remove', { id });
+    return true;
+  }
+
+  private reconnect(
+    from: {
+      nodeId: string;
+      portId: string;
+      reconnect?: { id: string; end: 'source' | 'target' };
+    },
+    hit: { nodeId: string; portId: string },
+  ): void {
+    if (!from.reconnect) return;
+    const connector = this.model.connectors.find(
+      (c) => c.id === from.reconnect?.id,
+    );
+    if (!connector) return;
+    const moving = from.reconnect.end;
+    const source =
+      moving === 'source' ? hit : { nodeId: from.nodeId, portId: from.portId };
+    const target =
+      moving === 'target' ? hit : { nodeId: from.nodeId, portId: from.portId };
+    const error = validateErRelationship(
+      this.model.connectors,
+      source,
+      target,
+      { allowSelfReference: this.allowSelfReference },
+      connector.id,
+    );
+    if (error) {
+      this.emit('relationship-rejected', { reason: error, source, target });
+      return;
+    }
+    this.record();
+    this.replaceConnector({ ...connector, source, target });
+    this.playConnectEffect({ ...connector, source, target });
+    this.emit('relationship-change', {
+      id: connector.id,
+      connector: this.model.connectors.find((c) => c.id === connector.id),
+    });
+  }
+
+  // ---- table editing ----------------------------------------------------
+
+  /** Adds an empty table at a model position and returns its id. */
+  addTable(position?: DiagramPoint, name?: string): string {
+    let id: string;
+    do id = `table_${(this.tableCounter += 1)}`;
+    while (this.model.getNode(id));
+    const at = position ?? {
+      x: (this.viewport.width / 2 - this.viewport.x) / this.viewport.zoom - 100,
+      y: (this.viewport.height / 3 - this.viewport.y) / this.viewport.zoom,
+    };
+    this.record();
+    this.model.addNode(
+      createErTableNode({
+        id,
+        name: name ?? id,
+        x: Math.round(at.x),
+        y: Math.round(at.y),
+        columns: [{ id: 'id', name: 'id', type: 'INTEGER', pk: true }],
+      }),
+    );
+    this.selectedIds = [id];
+    this.requestUpdate();
+    this.emit('table-add', { id });
+    return id;
+  }
+
+  /** Applies an edit to a table's columns, name or width and keeps size and ports in sync. */
+  private editTable(
+    nodeId: string,
+    edit: (
+      columns: ErColumn[],
+      name: string,
+    ) => { columns: ErColumn[]; name: string },
+  ): void {
+    const node = this.model.getNode(nodeId);
+    if (!node) return;
+    const name =
+      typeof node.data?.label === 'string' ? node.data.label : node.id;
+    const result = edit(
+      erColumnsOfNode(node).map((c) => ({ ...c })),
+      name,
+    );
+    const columnIds = new Set(result.columns.map((c) => `${c.id}:`));
+    const next = refreshErTableNode({
+      ...node,
+      data: {
+        ...node.data,
+        label: result.name,
+        columns: result.columns as unknown as DiagramJsonValue,
+      },
+    });
+    // Relationships that point at a removed column go with it.
+    for (const c of this.model.connectors) {
+      for (const end of [c.source, c.target]) {
+        if (
+          end.nodeId === nodeId &&
+          end.portId &&
+          !columnIds.has(end.portId.replace(/[lr]$/, ''))
+        ) {
+          this.model.removeConnector(c.id);
+          break;
+        }
+      }
+    }
+    this.model.updateNode(nodeId, {
+      width: next.width,
+      height: next.height,
+      ports: next.ports,
+      data: next.data,
+    });
+    this.requestUpdate();
+  }
+
+  /** Public column API: add, remove, move or change a column. */
+  addColumn(nodeId: string, column?: Partial<ErColumn>): string | undefined {
+    const node = this.model.getNode(nodeId);
+    if (!node) return undefined;
+    const existing = erColumnsOfNode(node);
+    let n = existing.length + 1;
+    while (existing.some((c) => c.id === `column_${n}`)) n += 1;
+    const id = column?.id ?? `column_${n}`;
+    this.record();
+    this.editTable(nodeId, (cols, name) => ({
+      name,
+      columns: [...cols, { id, name: id, type: 'VARCHAR(255)', ...column }],
+    }));
+    return id;
+  }
+
+  removeColumn(nodeId: string, columnId: string): void {
+    this.record();
+    this.editTable(nodeId, (cols, name) => ({
+      name,
+      columns: cols.filter((c) => c.id !== columnId),
+    }));
+    if (this.editor?.kind === 'column' && this.editor.columnId === columnId)
+      this.editor = undefined;
+  }
+
+  moveColumn(nodeId: string, columnId: string, delta: number): void {
+    this.record();
+    this.editTable(nodeId, (cols, name) => {
+      const from = cols.findIndex((c) => c.id === columnId);
+      const to = Math.max(0, Math.min(cols.length - 1, from + delta));
+      if (from >= 0) cols.splice(to, 0, ...cols.splice(from, 1));
+      return { name, columns: cols };
+    });
+  }
+
+  updateColumn(
+    nodeId: string,
+    columnId: string,
+    patch: Partial<Omit<ErColumn, 'id'>>,
+    record = true,
+  ): void {
+    if (record) this.record();
+    this.editTable(nodeId, (cols, name) => ({
+      name,
+      columns: cols.map((c) => (c.id === columnId ? { ...c, ...patch } : c)),
+    }));
+  }
+
+  renameTable(nodeId: string, name: string, record = true): void {
+    if (record) this.record();
+    this.editTable(nodeId, (cols) => ({ name, columns: cols }));
+  }
+
+  removeSelection(): void {
+    if (this.selectedEdgeId) {
+      this.removeRelationship(this.selectedEdgeId);
+      return;
+    }
+    if (!this.selectedIds.length) return;
+    this.record();
+    for (const id of this.selectedIds) this.model.removeNode(id);
+    this.selectedIds = [];
+    this.editor = undefined;
+    this.requestUpdate();
+    this.emit('selection-change', { ids: [] });
+  }
+
+  /** Two quick presses at the same spot open an editor (or add a table on the empty canvas). */
+  private handleDoubleTap(event: PointerEvent, target: Element): boolean {
+    const row = target.closest('.er-row');
+    const title = target.closest('.er-title-hit');
+    const node = target.closest('.diagram-node');
+    const key = row
+      ? `row:${node?.getAttribute('data-node-id')}:${row.getAttribute('data-column-id')}`
+      : title
+        ? `title:${node?.getAttribute('data-node-id')}`
+        : node
+          ? ''
+          : 'canvas';
+    const prev = this.lastTap;
+    this.lastTap = key
+      ? { key, at: event.timeStamp, x: event.clientX, y: event.clientY }
+      : undefined;
+    if (!key || !prev || prev.key !== key) return false;
+    if (
+      event.timeStamp - prev.at > 400 ||
+      Math.hypot(event.clientX - prev.x, event.clientY - prev.y) > 8
+    )
+      return false;
+    this.lastTap = undefined;
+    const at = this.clientToModel({ x: event.clientX, y: event.clientY });
+    if (!at) return false;
+    const nodeId = node?.getAttribute('data-node-id') ?? '';
+    if (key.startsWith('row:')) {
+      this.openEditor({
+        kind: 'column',
+        nodeId,
+        columnId: row?.getAttribute('data-column-id') ?? '',
+        x: at.x,
+        y: at.y,
+      });
+    } else if (key.startsWith('title:')) {
+      this.openEditor({ kind: 'table', nodeId, x: at.x, y: at.y });
+    } else {
+      this.addTable(at);
+    }
+    return true;
+  }
+
+  private openEditor(editor: ErEditor): void {
+    this.draggedNode = undefined;
+    this.pointer = undefined;
+    this.editor = editor;
+    this.record();
+    this.updateComplete.then(
+      () => {
+        this.shadowRoot
+          ?.querySelector<HTMLElement>('.er-editor input, .er-editor select')
+          ?.focus();
+      },
+      () => undefined,
+    );
+  }
+
+  private editorStyle(editor: ErEditor): string {
+    const svgEl = this.shadowRoot?.querySelector('svg');
+    const frame = this.shadowRoot?.querySelector('.frame');
+    const a = svgEl?.getBoundingClientRect();
+    const b = frame?.getBoundingClientRect();
+    const left =
+      (a?.left ?? 0) -
+      (b?.left ?? 0) +
+      editor.x * this.viewport.zoom +
+      this.viewport.x;
+    const top =
+      (a?.top ?? 0) -
+      (b?.top ?? 0) +
+      editor.y * this.viewport.zoom +
+      this.viewport.y;
+    return `inset-inline-start:${Math.max(0, Math.round(left))}px;inset-block-start:${Math.max(0, Math.round(top))}px`;
+  }
+
+  private renderEditor() {
+    const editor = this.editor;
+    if (!editor) return '';
+    const close = () => {
+      this.editor = undefined;
+    };
+    const keys = (event: KeyboardEvent) => {
+      event.stopPropagation();
+      if (event.key === 'Escape' || event.key === 'Enter') {
+        event.preventDefault();
+        close();
+        this.shadowRoot?.querySelector<SVGElement>('svg')?.focus();
+      }
+    };
+    if (editor.kind === 'edge') {
+      const connector = this.model.connectors.find((c) => c.id === editor.id);
+      if (!connector) return '';
+      const card = (end: 'source' | 'target', labelText: string) =>
+        html` <label
+          >${labelText}
+          <select
+            @change=${(e: Event) => this.updateRelationship(connector.id, { [end === 'source' ? 'sourceCard' : 'targetCard']: (e.target as HTMLSelectElement).value as ErCardinality })}
+          >
+            ${ER_CARDINALITIES.map((c) => html`<option value=${c} ?selected=${c === erCardinalityOf(connector, end)}>${c}</option>`)}
+          </select>
+        </label>`;
+      return html`<div
+        class="er-editor"
+        role="dialog"
+        aria-label="Edit relationship"
+        style=${this.editorStyle(editor)}
+        @keydown=${keys}
+      >
+        ${card('source', 'From end')}${card('target', 'To end')}
+        <label
+          >Name
+          <input
+            type="text"
+            .value=${typeof connector.data?.label === 'string' ? connector.data.label : ''}
+            @change=${(e: Event) => this.updateRelationship(connector.id, { label: (e.target as HTMLInputElement).value })}
+          />
+        </label>
+        <label class="inline"
+          ><input
+            type="checkbox"
+            ?checked=${connector.data?.identifying !== false}
+            @change=${(e: Event) => this.updateRelationship(connector.id, { identifying: (e.target as HTMLInputElement).checked })}
+          />
+          Identifying</label
+        >
+        <button
+          type="button"
+          @click=${() => this.removeRelationship(connector.id)}
+        >
+          Delete
+        </button>
+        <button type="button" @click=${close}>Close</button>
+      </div>`;
+    }
+    const node = this.model.getNode(editor.nodeId);
+    if (!node) return '';
+    if (editor.kind === 'table') {
+      return html`<div
+        class="er-editor"
+        role="dialog"
+        aria-label="Edit table"
+        style=${this.editorStyle(editor)}
+        @keydown=${keys}
+      >
+        <label
+          >Table name
+          <input
+            type="text"
+            .value=${nodeLabel(node)}
+            @input=${(e: Event) => this.renameTable(node.id, (e.target as HTMLInputElement).value, false)}
+          />
+        </label>
+        <button type="button" @click=${() => this.addColumn(node.id)}>
+          Add column
+        </button>
+        <button
+          type="button"
+          @click=${() => {
+            this.selectedIds = [node.id];
+            this.removeSelection();
+          }}
+        >
+          Delete table
+        </button>
+        <button type="button" @click=${close}>Close</button>
+      </div>`;
+    }
+    const column = erColumnsOfNode(node).find((c) => c.id === editor.columnId);
+    if (!column) return '';
+    const types = ER_SQL_TYPES.includes(column.type)
+      ? ER_SQL_TYPES
+      : [column.type, ...ER_SQL_TYPES];
+    const flag = (key: 'pk' | 'fk' | 'unique' | 'nullable', text: string) =>
+      html` <label class="inline"
+        ><input
+          type="checkbox"
+          ?checked=${column[key] === true}
+          @change=${(e: Event) => this.updateColumn(node.id, column.id, { [key]: (e.target as HTMLInputElement).checked })}
+        />
+        ${text}</label
+      >`;
+    return html`<div
+      class="er-editor"
+      role="dialog"
+      aria-label="Edit column"
+      style=${this.editorStyle(editor)}
+      @keydown=${keys}
+    >
+      <label
+        >Column name
+        <input
+          type="text"
+          .value=${column.name}
+          @input=${(e: Event) => this.updateColumn(node.id, column.id, { name: (e.target as HTMLInputElement).value }, false)}
+        />
+      </label>
+      <label
+        >Type
+        <select
+          @change=${(e: Event) => this.updateColumn(node.id, column.id, { type: (e.target as HTMLSelectElement).value })}
+        >
+          ${types.map((t) => html`<option value=${t} ?selected=${t === column.type}>${t}</option>`)}
+        </select>
+      </label>
+      ${flag('pk', 'PK')}${flag('fk', 'FK')}${flag('unique', 'Unique')}${flag('nullable', 'Nullable')}
+      <button
+        type="button"
+        aria-label="Move column up"
+        @click=${() => this.moveColumn(node.id, column.id, -1)}
+      >
+        Up
+      </button>
+      <button
+        type="button"
+        aria-label="Move column down"
+        @click=${() => this.moveColumn(node.id, column.id, 1)}
+      >
+        Down
+      </button>
+      <button
+        type="button"
+        @click=${() => this.removeColumn(node.id, column.id)}
+      >
+        Remove
+      </button>
+      <button type="button" @click=${close}>Close</button>
+    </div>`;
+  }
+
+  private portAt(
+    event: PointerEvent,
+  ): { nodeId: string; portId: string; node: DiagramNode } | undefined {
+    const el =
+      this.shadowRoot?.elementFromPoint?.(event.clientX, event.clientY) ??
+      this.ownerDocument.elementFromPoint(event.clientX, event.clientY);
+    const port = el?.closest?.('.er-port');
+    const nodeId = port?.closest('.diagram-node')?.getAttribute('data-node-id');
+    const portId = port?.getAttribute('data-port-id');
+    const node = nodeId ? this.model.getNode(nodeId) : undefined;
+    return node && portId ? { nodeId: node.id, portId, node } : undefined;
+  }
+
+  private relationshipError(
+    from: { nodeId: string; portId: string },
+    to: { nodeId: string; portId: string },
+  ): string | undefined {
+    return validateErRelationship(
+      this.model.connectors,
+      { nodeId: from.nodeId, portId: from.portId },
+      { nodeId: to.nodeId, portId: to.portId },
+      { allowSelfReference: this.allowSelfReference },
+    );
+  }
+
+  /** Creates a relationship between two column ports; returns its id, or undefined when invalid. */
+  connectPorts(
+    from: { nodeId: string; portId: string },
+    to: { nodeId: string; portId: string },
+    options: Parameters<typeof createErRelationship>[3] = {},
+  ): string | undefined {
+    const error = this.relationshipError(from, to);
+    if (error) {
+      this.emit('relationship-rejected', {
+        reason: error,
+        source: from,
+        target: to,
+      });
+      return undefined;
+    }
+    let id: string;
+    do id = `rel-${(this.relationshipCounter += 1)}`;
+    while (this.model.connectors.some((c) => c.id === id));
+    const connector = createErRelationship(id, from, to, {
+      routing:
+        this.relationshipRouting === 'curved'
+          ? 'bezier'
+          : this.relationshipRouting,
+      ...options,
+    });
+    this.record();
+    this.model.addConnector(connector);
+    this.requestUpdate();
+    this.playConnectEffect(connector);
+    this.emit('relationship-create', { id, connector });
+    return id;
+  }
+
+  /** True when connection effects may play: `motion` is on and the user does not prefer reduced motion. */
+  private motionAllowed(): boolean {
+    if (!this.motion || this.motionPolicy === 'never') return false;
+    if (this.motionPolicy === 'always') return true;
+    return !(
+      this.ownerDocument.defaultView?.matchMedia?.(
+        '(prefers-reduced-motion: reduce)',
+      ).matches ?? false
+    );
+  }
+
+  private playConnectEffect(connector: DiagramConnector): void {
+    if (!this.motionAllowed()) return;
+    const source = this.model.getNode(connector.source.nodeId);
+    const target = this.model.getNode(connector.target.nodeId);
+    if (!source || !target) return;
+    clearTimeout(this.effectTimer);
+    this.effect = {
+      id: connector.id,
+      a: erPortPoint(source, connector.source.portId),
+      b: erPortPoint(target, connector.target.portId),
+    };
+    this.effectTimer = setTimeout(() => {
+      this.effect = undefined;
+    }, 1600);
+  }
+
+  private renderEffect() {
+    const fx = this.effect;
+    if (!fx) return '';
+    const ripple = (c: DiagramPoint, key: string) =>
+      [0, 1, 2].map(
+        (i) =>
+          svg`<circle class="er-ripple" cx=${c.x} cy=${c.y} r="6" style=${`animation-delay:${i * 180}ms`} data-fx=${key}></circle>`,
+      );
+    const route = this.getConnectorRoute(fx.id);
+    return svg`<g class="er-effect" pointer-events="none">
+      ${ripple(fx.a, 'source')}${ripple(fx.b, 'target')}
+      ${route ? svg`<circle class="er-dot" r="4"><animateMotion dur="0.9s" begin="0s" fill="freeze" path=${route.path}></animateMotion></circle>` : ''}
+    </g>`;
+  }
+
+  private snap(value: number): number {
+    return this.snapToGrid > 0
+      ? Math.round(value / this.snapToGrid) * this.snapToGrid
+      : value;
+  }
+
+  /** Selects every table. */
+  selectAll(): void {
+    this.selectedIds = this.model.nodes.map((n) => n.id);
+    this.selectedConnectorIds = [];
+    this.emit('selection-change', { ids: this.selectedIds });
+  }
+
+  /** Copies the selected tables and the relationships between them. */
+  copySelection(): boolean {
+    const ids = new Set(this.selectedIds);
+    if (!ids.size) return false;
+    this.clipboard = {
+      nodes: this.model.nodes.filter((n) => ids.has(n.id)),
+      connectors: this.model.connectors.filter(
+        (c) => ids.has(c.source.nodeId) && ids.has(c.target.nodeId),
+      ),
+    };
+    return true;
+  }
+
+  /** Pastes the copied tables, offset so they do not cover the originals; returns the new ids. */
+  paste(offset = 32): string[] {
+    const clip = this.clipboard;
+    if (!clip) return [];
+    this.record();
+    const map = new Map<string, string>();
+    for (const node of clip.nodes) {
+      let id: string;
+      do id = `${node.id}_copy${(this.tableCounter += 1)}`;
+      while (this.model.getNode(id));
+      map.set(node.id, id);
+      this.model.addNode({
+        ...node,
+        id,
+        x: node.x + offset,
+        y: node.y + offset,
+        data: node.data && {
+          ...node.data,
+          label: `${typeof node.data.label === 'string' ? node.data.label : node.id}_copy`,
+        },
+      });
+    }
+    for (const c of clip.connectors) {
+      this.model.addConnector({
+        ...c,
+        id: `rel-${(this.relationshipCounter += 1)}-${map.get(c.source.nodeId)}`,
+        source: { ...c.source, nodeId: map.get(c.source.nodeId)! },
+        target: { ...c.target, nodeId: map.get(c.target.nodeId)! },
+      });
+    }
+    this.clipboard = {
+      nodes: clip.nodes.map((n) => ({
+        ...n,
+        x: n.x + offset,
+        y: n.y + offset,
+      })),
+      connectors: clip.connectors,
+    };
+    this.selectedIds = [...map.values()];
+    this.requestUpdate();
+    this.emit('selection-change', { ids: this.selectedIds });
+    return this.selectedIds;
+  }
+
+  /** Arranges the tables in left-to-right layers following the relationships. */
+  autoLayout(): void {
+    this.record();
+    const positions = layoutErTables(this.model.nodes, this.model.connectors);
+    for (const [id, at] of positions)
+      this.model.updateNode(id, { x: this.snap(at.x), y: this.snap(at.y) });
+    this.requestUpdate();
+    this.updateComplete.then(
+      () => this.fitToContent(),
+      () => undefined,
+    );
+  }
+
+  exportJson(): string {
+    return serializeDiagram(this.model, this.viewport);
+  }
+
+  /** Replaces the diagram with a JSON document made by exportJson(); throws on invalid input. */
+  importJson(text: string): void {
+    const doc = deserializeDiagram(text);
+    this.record();
+    this.restore(doc.model);
+    this.fitToContent();
+  }
+
+  exportSql(): string {
+    return exportErSql(this.model.nodes, this.model.connectors);
+  }
+
+  /** Standalone SVG of the content, with theme colours resolved so it renders anywhere. */
+  exportSvg(padding = 24): string {
+    const surface = this.shadowRoot?.querySelector('svg');
+    const group = surface?.querySelector('.viewport-group');
+    const bounds = this.getContentBounds();
+    if (!surface || !group || !bounds) return '';
+    const view = this.ownerDocument.defaultView;
+    const clone = group.cloneNode(true) as SVGGElement;
+    clone.removeAttribute('style');
+    const props = [
+      'fill',
+      'stroke',
+      'stroke-width',
+      'stroke-dasharray',
+      'opacity',
+      'font-family',
+      'font-size',
+      'font-weight',
+      'text-anchor',
+      'dominant-baseline',
+      'paint-order',
+    ];
+    const live = [...group.querySelectorAll('*')];
+    const copies = [...clone.querySelectorAll('*')];
+    live.forEach((el, i) => {
+      const target = copies[i];
+      if (!target || !view) return;
+      const cs = view.getComputedStyle(el);
+      target.setAttribute(
+        'style',
+        props.map((p) => `${p}:${cs.getPropertyValue(p)}`).join(';'),
+      );
+    });
+    const helpers =
+      '.er-port, .er-handle, .er-resize, .er-effect, .er-preview, .connector-hit, .er-row-hit, .er-title-hit, .page';
+    clone.querySelectorAll(helpers).forEach((e) => e.remove());
+    const x = bounds.x - padding;
+    const y = bounds.y - padding;
+    const w = bounds.width + padding * 2;
+    const h = bounds.height + padding * 2;
+    const bg =
+      view?.getComputedStyle(surface).getPropertyValue('background-color') ||
+      'none';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${bg}"/>${new XMLSerializer().serializeToString(clone)}</svg>`;
+  }
+
+  /** PNG of the content at the given pixel ratio. */
+  async exportPng(scale = 2): Promise<Blob> {
+    const svgText = this.exportSvg();
+    const match = /viewBox="[^"]*" width="([\d.]+)" height="([\d.]+)"/.exec(
+      svgText,
+    );
+    if (!match) throw new Error('Nothing to export.');
+    const image = new Image();
+    const url = URL.createObjectURL(
+      new Blob([svgText], { type: 'image/svg+xml' }),
+    );
+    try {
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () =>
+          reject(new Error('Could not render the diagram.'));
+        image.src = url;
+      });
+      const canvas = this.ownerDocument.createElement('canvas');
+      canvas.width = Math.ceil(Number(match[1]) * scale);
+      canvas.height = Math.ceil(Number(match[2]) * scale);
+      canvas
+        .getContext('2d')
+        ?.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return await new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob(
+          (b) => (b ? resolve(b) : reject(new Error('PNG failed.'))),
+          'image/png',
+        ),
+      );
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  private download(name: string, blob: Blob): void {
+    const url = URL.createObjectURL(blob);
+    const a = this.ownerDocument.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    this.emit('export', { name, size: blob.size });
+  }
+
+  private onExport(kind: 'json' | 'svg' | 'png' | 'sql'): void {
+    if (kind === 'png') {
+      this.exportPng().then(
+        (b) => this.download('diagram.png', b),
+        () => undefined,
+      );
+      return;
+    }
+    const text =
+      kind === 'json'
+        ? this.exportJson()
+        : kind === 'svg'
+          ? this.exportSvg()
+          : this.exportSql();
+    const type =
+      kind === 'json'
+        ? 'application/json'
+        : kind === 'svg'
+          ? 'image/svg+xml'
+          : 'text/plain';
+    this.download(`diagram.${kind}`, new Blob([text], { type }));
+  }
+
+  private onImportFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    file.text().then(
+      (text) => {
+        try {
+          this.importJson(text);
+        } catch (error) {
+          this.emit('import-error', {
+            message: error instanceof Error ? error.message : 'Invalid file.',
+          });
+        }
+        input.value = '';
+      },
+      () => undefined,
+    );
+  }
+
+  private renderEdgeHandles(nodeById: Map<string, DiagramNode>) {
+    const connector = this.model.connectors.find(
+      (c) => c.id === this.selectedEdgeId,
+    );
+    const source = connector && nodeById.get(connector.source.nodeId);
+    const target = connector && nodeById.get(connector.target.nodeId);
+    if (!connector || !source || !target) return '';
+    const a = erPortPoint(source, connector.source.portId);
+    const b = erPortPoint(target, connector.target.portId);
+    return svg`<circle class="er-handle" data-end="source" cx=${a.x} cy=${a.y} r="7"></circle><circle class="er-handle" data-end="target" cx=${b.x} cy=${b.y} r="7"></circle>`;
+  }
+
+  private renderErTable(node: DiagramNode) {
+    const columns = erColumnsOfNode(node);
+    const selected = this.selectedIds.includes(node.id);
+    const badges = (c: (typeof columns)[number]) =>
+      [
+        c.pk ? 'PK' : '',
+        c.fk ? 'FK' : '',
+        c.unique ? 'UQ' : '',
+        c.nullable ? 'NULL' : '',
+      ].filter(Boolean);
+    return svg`<g class="diagram-node er-node${this.connecting ? ' connecting' : ''}" data-node-id=${node.id}
+        role="button" tabindex="0"
+        aria-label=${`Table ${nodeLabel(node)}, ${columns.length} columns`}
+        @click=${(event: MouseEvent) => this.onNodeClick(node.id, event)}
+        @keydown=${(event: KeyboardEvent) => this.onNodeKeyDown(node.id, event)}>
+      <rect part="node" class=${`er-table${selected ? ' selected' : ''}`} x=${node.x} y=${node.y} width=${node.width} height=${node.height} rx="6"></rect>
+      <path class="er-header" d=${`M${node.x} ${node.y + ER_HEADER_HEIGHT}V${node.y + 6}a6 6 0 0 1 6 -6H${node.x + node.width - 6}a6 6 0 0 1 6 6V${node.y + ER_HEADER_HEIGHT}Z`}></path>
+      <rect class="er-title-hit" x=${node.x} y=${node.y} width=${node.width} height=${ER_HEADER_HEIGHT} fill="transparent"></rect>
+      <text class="er-title" x=${node.x + 12} y=${node.y + ER_HEADER_HEIGHT / 2}>${nodeLabel(node)}</text>
+      ${columns.map((c, i) => {
+        const y = node.y + ER_HEADER_HEIGHT + i * ER_ROW_HEIGHT;
+        const tags = badges(c);
+        return svg`<g class="er-row" data-column-id=${c.id}>
+          <rect class="er-row-hit" x=${node.x} y=${y} width=${node.width} height=${ER_ROW_HEIGHT} fill="transparent"></rect>
+          ${i > 0 ? svg`<line class="er-row-line" x1=${node.x} x2=${node.x + node.width} y1=${y} y2=${y}></line>` : ''}
+          ${tags.map((t, k) => svg`<rect class="er-badge" x=${node.x + 8 + badgeOffset(tags, k)} y=${y + 6} width=${badgeWidth(t)} height="14" rx="3"></rect><text class="er-badge-text" x=${node.x + 8 + badgeOffset(tags, k) + badgeWidth(t) / 2} y=${y + 13.5}>${t}</text>`)}
+          <text class="er-cell" x=${node.x + 12 + badgeOffset(tags, tags.length)} y=${y + ER_ROW_HEIGHT / 2}>${c.name}</text>
+          <text class="er-type" x=${node.x + node.width - 12} y=${y + ER_ROW_HEIGHT / 2}>${c.type}</text>
+        </g>`;
+      })}
+      <rect class="er-resize" x=${node.x + node.width - 4} y=${node.y + ER_HEADER_HEIGHT} width="8" height=${Math.max(0, node.height - ER_HEADER_HEIGHT)}></rect>
+      ${(node.ports ?? []).map((p) => svg`<circle class="er-port" data-port-id=${p.id} cx=${node.x + p.x} cy=${node.y + p.y} r="5" role="presentation"></circle>`)}
+    </g>`;
+  }
+
   private onNodeClick(id: string, event: MouseEvent): void {
     if (Math.abs(event.timeStamp - this.pointerSelectedAt) < 500) return;
     this.selectNode(id, event);
@@ -1716,6 +3070,41 @@ export class WarDiagram extends WarElement {
   }
 
   private onNodeKeyDown(id: string, event: KeyboardEvent): void {
+    const node = this.model.getNode(id);
+    if (node?.type === ER_NODE_TYPE) {
+      const step = event.shiftKey ? 40 : 10;
+      const move: Record<string, [number, number]> = {
+        ArrowLeft: [-step, 0],
+        ArrowRight: [step, 0],
+        ArrowUp: [0, -step],
+        ArrowDown: [0, step],
+      };
+      const delta = move[event.key];
+      if (delta && (event.altKey || !event.ctrlKey)) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.record();
+        this.model.updateNode(id, {
+          x: this.snap(node.x + delta[0]),
+          y: this.snap(node.y + delta[1]),
+        });
+        this.requestUpdate();
+        this.emit('node-move', { id, node: this.model.getNode(id) });
+        return;
+      }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        event.stopPropagation();
+        this.selectNode(id, event);
+        this.openEditor({
+          kind: 'table',
+          nodeId: id,
+          x: node.x + 20,
+          y: node.y + 20,
+        });
+        return;
+      }
+    }
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
     this.selectNode(id, event);
@@ -1885,6 +3274,7 @@ export class WarDiagram extends WarElement {
     index: number,
     defs: Map<string, { id: string; template: TemplateResult }>,
   ) {
+    if (node.type === ER_NODE_TYPE) return this.renderErTable(node);
     const geometry = getDiagramNodeGeometry(node, WarDiagram.shapes);
     if (geometry.pending) this.loadShapeSet(geometry.pending);
     const region = geometry.textRegion;
@@ -2045,6 +3435,71 @@ export class WarDiagram extends WarElement {
           </button>
           <button
             type="button"
+            aria-label="Add table"
+            @click=${() => this.addTable()}
+          >
+            + Table
+          </button>
+          <button
+            type="button"
+            aria-label="Auto layout"
+            @click=${() => this.autoLayout()}
+          >
+            Layout
+          </button>
+          <label class="tool-check"
+            ><input
+              type="checkbox"
+              aria-label="Snap to grid"
+              .checked=${this.snapToGrid > 0}
+              @change=${(e: Event) => {
+                this.snapToGrid = (e.target as HTMLInputElement).checked
+                  ? 20
+                  : 0;
+              }}
+            />
+            Snap</label
+          >
+          <select
+            aria-label="Export"
+            @change=${(e: Event) => {
+              const el = e.target as HTMLSelectElement;
+              if (el.value)
+                this.onExport(el.value as 'json' | 'svg' | 'png' | 'sql');
+              el.value = '';
+            }}
+          >
+            <option value="">Export</option>
+            <option value="json">JSON</option>
+            <option value="svg">SVG</option>
+            <option value="png">PNG</option>
+            <option value="sql">SQL (CREATE TABLE)</option>
+          </select>
+          <label class="tool-check import"
+            >Import<input
+              type="file"
+              accept="application/json,.json"
+              aria-label="Import JSON"
+              @change=${(e: Event) => this.onImportFile(e)}
+          /></label>
+          <button
+            type="button"
+            aria-label="Undo"
+            ?disabled=${!this.canUndo}
+            @click=${() => this.undo()}
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            aria-label="Redo"
+            ?disabled=${!this.canRedo}
+            @click=${() => this.redo()}
+          >
+            Redo
+          </button>
+          <button
+            type="button"
             aria-label="Previous viewport"
             ?disabled=${!this.canNavigateBack}
             @click=${() => this.navigateBack()}
@@ -2101,9 +3556,12 @@ export class WarDiagram extends WarElement {
             }
             ${connectors.map((connector) => this.renderConnector(connector, nodeById, parallel))}
             <defs>${[...defs.values()].map((entry) => entry.template)}</defs>
-            ${drawnNodes}
+            ${drawnNodes} ${this.renderEdgeHandles(nodeById)}
+            ${this.renderEffect()}
+            ${this.connectPreview ? svg`<path class=${`er-preview${this.connectPreview.valid ? '' : ' invalid'}`} d=${`M${this.connectPreview.from.x} ${this.connectPreview.from.y}L${this.connectPreview.to.x} ${this.connectPreview.to.y}`}></path>` : ''}
           </g>
         </svg>
+        ${this.renderEditor()}
         ${
           this.showScrollbars
             ? html`

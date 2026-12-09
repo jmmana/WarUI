@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { createDiagramModel } from '@warlockcode/warui-core';
+import { createDiagramModel, createErTableNode } from '@warlockcode/warui-core';
 import { WarDiagram } from './war-diagram.js';
 
 async function mount(): Promise<WarDiagram> {
@@ -1400,4 +1400,203 @@ test('DIAG-A01 the zoom preset list shows the current preset or Custom', async (
   await element.updateComplete;
   expect(chosen()).toBe('200%');
   expect(preset().options).toHaveLength(7);
+});
+
+test('ER renders table nodes with column ports and connects them with crow-foot markers', async () => {
+  const element = await mount();
+  const model = createDiagramModel();
+  const table = (id: string, x: number) =>
+    createErTableNode({
+      id,
+      name: id,
+      x,
+      y: 0,
+      columns: [
+        { id: 'id', name: 'id', type: 'INTEGER', pk: true },
+        { id: 'ref', name: 'ref', type: 'INTEGER', fk: true },
+      ],
+    });
+  model.addNode(table('a', 0));
+  model.addNode(table('b', 400));
+  element.nodes = model.nodes;
+  element.requestUpdate();
+  await element.updateComplete;
+  const root = element.shadowRoot!;
+  expect(root.querySelectorAll('.er-table')).toHaveLength(2);
+  expect(root.querySelectorAll('.er-port')).toHaveLength(8);
+  const events: unknown[] = [];
+  element.addEventListener('war-relationship-create', (e) => events.push(e));
+  const id = element.connectPorts(
+    { nodeId: 'a', portId: 'id:r' },
+    { nodeId: 'b', portId: 'ref:l' },
+  );
+  expect(id).toBeDefined();
+  await element.updateComplete;
+  expect(root.querySelectorAll('.diagram-connector')).toHaveLength(1);
+  expect(
+    root.querySelectorAll('.diagram-connector .connector-decorator'),
+  ).toHaveLength(2);
+  expect(events).toHaveLength(1);
+  const rejected: unknown[] = [];
+  element.addEventListener('war-relationship-rejected', (e) =>
+    rejected.push(e),
+  );
+  expect(
+    element.connectPorts(
+      { nodeId: 'a', portId: 'id:r' },
+      { nodeId: 'b', portId: 'ref:l' },
+    ),
+  ).toBeUndefined();
+  expect(
+    element.connectPorts(
+      { nodeId: 'a', portId: 'id:r' },
+      { nodeId: 'a', portId: 'ref:l' },
+    ),
+  ).toBeUndefined();
+  expect(rejected).toHaveLength(2);
+  element.allowSelfReference = true;
+  expect(
+    element.connectPorts(
+      { nodeId: 'a', portId: 'id:r' },
+      { nodeId: 'a', portId: 'ref:r' },
+    ),
+  ).toBeDefined();
+});
+
+test('ER editing API changes relationships and columns with undo and redo', async () => {
+  const element = await mount();
+  const id = element.addTable({ x: 0, y: 0 }, 'users');
+  const other = element.addTable({ x: 400, y: 0 }, 'orders');
+  const col = element.addColumn(other, {
+    id: 'user_id',
+    name: 'user_id',
+    type: 'INTEGER',
+    fk: true,
+  });
+  expect(element.model.getNode(other)?.ports).toHaveLength(4);
+  const rel = element.connectPorts(
+    { nodeId: id, portId: 'id:r' },
+    { nodeId: other, portId: `${col}:l` },
+  )!;
+  expect(
+    element.updateRelationship(rel, {
+      targetCard: 'zero-many',
+      identifying: false,
+    }),
+  ).toBe(true);
+  expect(element.model.connectors[0]?.data).toMatchObject({
+    targetCard: 'zero-many',
+    identifying: false,
+  });
+  element.moveColumn(other, 'user_id', -1);
+  expect(element.model.getNode(other)?.data?.columns).toMatchObject([
+    { id: 'user_id' },
+    { id: 'id' },
+  ]);
+  element.removeColumn(other, 'user_id');
+  expect(element.model.connectors).toHaveLength(0);
+  expect(element.undo()).toBe(true);
+  expect(element.undo()).toBe(true);
+  expect(element.model.connectors).toHaveLength(1);
+  expect(element.redo()).toBe(true);
+  element.updateColumn(id, 'id', { type: 'UUID' });
+  expect(element.model.getNode(id)?.data?.columns).toMatchObject([
+    { type: 'UUID' },
+  ]);
+  expect(element.removeRelationship('missing')).toBe(false);
+});
+
+test('ER connection effect plays only when motion is allowed', async () => {
+  const element = await mount();
+  element.motionPolicy = 'always';
+  const a = element.addTable({ x: 0, y: 0 });
+  const b = element.addTable({ x: 400, y: 0 });
+  element.connectPorts(
+    { nodeId: a, portId: 'id:r' },
+    { nodeId: b, portId: 'id:l' },
+  );
+  await element.updateComplete;
+  expect(element.shadowRoot?.querySelectorAll('.er-ripple')).toHaveLength(6);
+  expect(element.shadowRoot?.querySelector('.diagram-connector.drawing')).not.toBeNull();
+  const quiet = await mount();
+  quiet.motion = false;
+  quiet.motionPolicy = 'always';
+  const c = quiet.addTable({ x: 0, y: 0 });
+  const d = quiet.addTable({ x: 400, y: 0 });
+  quiet.connectPorts(
+    { nodeId: c, portId: 'id:r' },
+    { nodeId: d, portId: 'id:l' },
+  );
+  await quiet.updateComplete;
+  expect(quiet.shadowRoot?.querySelectorAll('.er-ripple')).toHaveLength(0);
+});
+
+test('ER tools: copy and paste, snap, layout, JSON round trip and SQL export', async () => {
+  const element = await mount();
+  const a = element.addTable({ x: 0, y: 0 }, 'users');
+  const b = element.addTable({ x: 400, y: 200 }, 'orders');
+  element.connectPorts(
+    { nodeId: a, portId: 'id:r' },
+    { nodeId: b, portId: 'id:l' },
+  );
+  element.selectAll();
+  expect(element.copySelection()).toBe(true);
+  expect(element.paste()).toHaveLength(2);
+  expect(element.model.nodes).toHaveLength(4);
+  expect(element.model.connectors).toHaveLength(2);
+  element.undo();
+  expect(element.model.nodes).toHaveLength(2);
+  element.snapToGrid = 20;
+  element.autoLayout();
+  expect(element.model.getNode(b)!.x).toBeGreaterThan(
+    element.model.getNode(a)!.x,
+  );
+  expect(element.exportSql()).toContain('CREATE TABLE users');
+  const json = element.exportJson();
+  element.removeSelection();
+  element.importJson(json);
+  expect(element.model.nodes).toHaveLength(2);
+  expect(() => element.importJson('{bad')).toThrow();
+});
+
+test('ER tables, flowchart shapes and connectors share one canvas', async () => {
+  const element = await mount();
+  const t = createErTableNode({
+    id: 'users',
+    name: 'users',
+    x: 0,
+    y: 0,
+    columns: [{ id: 'id', name: 'id', type: 'INTEGER', pk: true }],
+  });
+  element.nodes = [
+    t,
+    {
+      id: 'step',
+      type: 'process',
+      shape: 'flow.process',
+      x: 400,
+      y: 20,
+      width: 120,
+      height: 60,
+      data: { label: 'Review' },
+    },
+  ];
+  element.connectors = [
+    {
+      id: 'c1',
+      source: { nodeId: 'users', portId: 'id:r' },
+      target: { nodeId: 'step' },
+      targetDecorator: 'arrow',
+    },
+  ];
+  await element.updateComplete;
+  const root = element.shadowRoot!;
+  expect(root.querySelectorAll('.er-table')).toHaveLength(1);
+  expect(root.querySelector('[data-node-id="step"]')).not.toBeNull();
+  expect(root.querySelectorAll('.diagram-connector')).toHaveLength(1);
+  element.connectPorts(
+    { nodeId: 'users', portId: 'id:r' },
+    { nodeId: 'users', portId: 'id:l' },
+  );
+  expect(element.connectors).toHaveLength(1);
 });
