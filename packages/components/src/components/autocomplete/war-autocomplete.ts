@@ -882,7 +882,7 @@ export class WarAutocomplete extends WarElement {
     </div>`;
   }
 
-  protected renderLabel(option: OptionItem<unknown>) {
+  protected renderLabel(option: OptionItem<unknown>): unknown {
     const ranges = this.highlight ? this.matchRanges.get(option.id) : undefined;
     if (!ranges || ranges.length === 0) return option.label;
     const parts: unknown[] = [];

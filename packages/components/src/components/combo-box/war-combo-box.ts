@@ -1624,7 +1624,7 @@ export class WarComboBox extends WarAutocomplete {
     }`;
   }
 
-  protected override renderLabel(option: OptionItem<unknown>) {
+  protected override renderLabel(option: OptionItem<unknown>): unknown {
     return html`<bdi>${super.renderLabel(option)}</bdi>`;
   }
 
