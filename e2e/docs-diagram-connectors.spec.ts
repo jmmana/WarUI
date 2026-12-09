@@ -42,6 +42,11 @@ type Host = HTMLElement & {
 const diagram = (page: Page) => page.locator('war-diagram').first();
 const connector = (page: Page, id: string) =>
   diagram(page).locator(`[data-connector-id="${id}"]`);
+/** Mouse positions outside the window do nothing, so the whole diagram is brought into view. */
+const reveal = (page: Page) =>
+  diagram(page).evaluate((element) =>
+    element.scrollIntoView({ block: 'center' }),
+  );
 const selection = (page: Page) =>
   diagram(page).evaluate((element) => (element as Host).selectedConnectorIds);
 /** Page position of a point at a fraction of the drawn line. */
@@ -95,6 +100,7 @@ test('WarDiagram connectors are selected near the line, by keyboard, and cleared
   await page.goto('/components/diagram/DIAG-A03-F05/');
   await expect(connector(page, 'order-stock')).toBeVisible();
   await page.waitForLoadState('networkidle');
+  await reveal(page);
   // Six pixels beside the 2 px line is still inside the 16 px hit area.
   const first = await along(page, 'order-stock', 0.5);
   await page.mouse.move(first.x, first.y + 6);
@@ -131,6 +137,7 @@ test('WarDiagram routes follow dragged nodes and keep their geometry', async ({
   await page.goto('/components/diagram/DIAG-A03-F06/');
   await expect(connector(page, 'order-ship')).toBeVisible();
   await page.waitForLoadState('networkidle');
+  await reveal(page);
   const route = (id: string) =>
     diagram(page).evaluate(
       (element, name) => (element as Host).getConnectorRoute(name),
