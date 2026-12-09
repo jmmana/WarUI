@@ -30,9 +30,13 @@ import type {
   WarSplitButtonAppearance,
   WarSplitButtonClickDetail,
   WarSplitButtonColor,
+  WarSplitButtonLoadingPlacement,
   WarSplitButtonMode,
   WarSplitButtonSize,
+  WarSplitButtonStorage,
   WarSplitButtonToggleDetail,
+  WarSplitButtonTrackDetail,
+  WarSplitButtonType,
 } from '@warlockcode/warui';
 import {
   defineComponent,
@@ -83,6 +87,21 @@ type NativeElement = HTMLElement & {
   showDivider?: boolean;
   rotateChevron?: boolean;
   submenuPlacement?: 'start' | 'end';
+  type?: WarSplitButtonType;
+  persistSelectionKey?: string;
+  storageType?: WarSplitButtonStorage;
+  actionCompleteHook?: ((id: string) => void) | undefined;
+  actionErrorHook?: ((id: string, error: unknown) => void) | undefined;
+  trackHook?: ((detail: WarSplitButtonTrackDetail) => void) | undefined;
+  primaryShortcut?: string;
+  showShortcut?: boolean;
+  platformOverride?: 'mac' | 'other' | undefined;
+  visibleWhen?:
+    ((item: WarDropdownItem, context: unknown) => boolean) | undefined;
+  context?: unknown;
+  announceChanges?: boolean;
+  announceTemplate?: string;
+  loadingPlacement?: WarSplitButtonLoadingPlacement;
   items?: readonly WarPopoverItem[] | undefined;
   placeholder?: string;
   selectable?: boolean;
@@ -328,6 +347,38 @@ export const WarDropdownButton = defineComponent({
     showDivider: { type: Boolean, default: undefined },
     rotateChevron: { type: Boolean, default: undefined },
     submenuPlacement: { type: null as unknown as PropType<'start' | 'end'> },
+    type: { type: null as unknown as PropType<WarSplitButtonType> },
+    persistSelectionKey: String,
+    storageType: { type: null as unknown as PropType<WarSplitButtonStorage> },
+    actionCompleteHook: {
+      type: null as unknown as PropType<((id: string) => void) | undefined>,
+    },
+    actionErrorHook: {
+      type: null as unknown as PropType<
+        ((id: string, error: unknown) => void) | undefined
+      >,
+    },
+    trackHook: {
+      type: null as unknown as PropType<
+        ((detail: WarSplitButtonTrackDetail) => void) | undefined
+      >,
+    },
+    primaryShortcut: String,
+    showShortcut: { type: Boolean, default: undefined },
+    platformOverride: {
+      type: null as unknown as PropType<'mac' | 'other' | undefined>,
+    },
+    visibleWhen: {
+      type: null as unknown as PropType<
+        ((item: WarDropdownItem, context: unknown) => boolean) | undefined
+      >,
+    },
+    context: { type: null as unknown as PropType<unknown> },
+    announceChanges: { type: Boolean, default: undefined },
+    announceTemplate: String,
+    loadingPlacement: {
+      type: null as unknown as PropType<WarSplitButtonLoadingPlacement>,
+    },
     items: {
       type: null as unknown as PropType<readonly WarPopoverItem[] | undefined>,
     },
@@ -593,6 +644,10 @@ export const WarDropdownButton = defineComponent({
       event instanceof CustomEvent,
     close: (event: CustomEvent<WarSplitButtonToggleDetail>) =>
       event instanceof CustomEvent,
+    'action-complete': (event: CustomEvent<{ id: string }>) =>
+      event instanceof CustomEvent,
+    track: (event: CustomEvent<WarSplitButtonTrackDetail>) =>
+      event instanceof CustomEvent,
     select: (event: CustomEvent<{ id: string }>) =>
       event instanceof CustomEvent,
     change: (event: CustomEvent<{ value: string }>) =>
@@ -702,6 +757,31 @@ export const WarDropdownButton = defineComponent({
           node.rotateChevron = props.rotateChevron;
         if (props.submenuPlacement !== undefined)
           node.submenuPlacement = props.submenuPlacement;
+        if (props.type !== undefined) node.type = props.type;
+        if (props.persistSelectionKey !== undefined)
+          node.persistSelectionKey = props.persistSelectionKey;
+        if (props.storageType !== undefined)
+          node.storageType = props.storageType;
+        if (props.actionCompleteHook !== undefined)
+          node.actionCompleteHook = props.actionCompleteHook;
+        if (props.actionErrorHook !== undefined)
+          node.actionErrorHook = props.actionErrorHook;
+        if (props.trackHook !== undefined) node.trackHook = props.trackHook;
+        if (props.primaryShortcut !== undefined)
+          node.primaryShortcut = props.primaryShortcut;
+        if (props.showShortcut !== undefined)
+          node.showShortcut = props.showShortcut;
+        if (props.platformOverride !== undefined)
+          node.platformOverride = props.platformOverride;
+        if (props.visibleWhen !== undefined)
+          node.visibleWhen = props.visibleWhen;
+        if (props.context !== undefined) node.context = props.context;
+        if (props.announceChanges !== undefined)
+          node.announceChanges = props.announceChanges;
+        if (props.announceTemplate !== undefined)
+          node.announceTemplate = props.announceTemplate;
+        if (props.loadingPlacement !== undefined)
+          node.loadingPlacement = props.loadingPlacement;
         if (props.items !== undefined) node.items = props.items;
         if (props.placeholder !== undefined)
           node.placeholder = props.placeholder;
@@ -933,6 +1013,12 @@ export const WarDropdownButton = defineComponent({
           },
           'on:war-close': (event: CustomEvent<WarSplitButtonToggleDetail>) => {
             emit('close', event);
+          },
+          'on:war-action-complete': (event: CustomEvent<{ id: string }>) => {
+            emit('action-complete', event);
+          },
+          'on:war-track': (event: CustomEvent<WarSplitButtonTrackDetail>) => {
+            emit('track', event);
           },
           'on:war-select': (event: CustomEvent<{ id: string }>) => {
             emit('select', event);
