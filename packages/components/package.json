@@ -14,6 +14,10 @@
       "import": "./dist/components/*.js"
     },
     "./custom-elements.json": "./dist/custom-elements.json",
+    "./ssr": {
+      "types": "./dist/ssr.d.ts",
+      "import": "./dist/ssr.js"
+    },
     "./testing": {
       "types": "./dist/testing.d.ts",
       "import": "./dist/testing.js"
@@ -21,7 +25,8 @@
   },
   "sideEffects": [
     "./dist/index.js",
-    "./dist/components/**/war-*.js"
+    "./dist/components/**/war-*.js",
+    "./dist/ssr.js"
   ],
   "files": [
     "dist"

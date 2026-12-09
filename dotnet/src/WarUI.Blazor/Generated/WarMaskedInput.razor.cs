@@ -63,6 +63,7 @@ public partial class WarMaskedInput : IAsyncDisposable
     [Parameter] public bool? EscapeReverts { get; set; }
     [Parameter] public JsonElement? Clock { get; set; }
     [Parameter] public string? DefaultValue { get; set; }
+    [Parameter] public string? HydrationPolicy { get; set; }
     [Parameter] public bool? Autofocus { get; set; }
     [Parameter] public string? Mask { get; set; }
     [Parameter] public bool? Unmask { get; set; }
@@ -232,6 +233,7 @@ public partial class WarMaskedInput : IAsyncDisposable
         ["debug"] = Debug,
         ["escape-reverts"] = EscapeReverts,
         ["default-value"] = DefaultValue,
+        ["hydration-policy"] = HydrationPolicy,
         ["autofocus"] = Autofocus,
         ["mask"] = Mask,
         ["unmask"] = Unmask,
@@ -394,6 +396,7 @@ public partial class WarMaskedInput : IAsyncDisposable
             ["escapeReverts"] = EscapeReverts,
             ["clock"] = Clock,
             ["defaultValue"] = DefaultValue,
+            ["hydrationPolicy"] = HydrationPolicy,
             ["autofocus"] = Autofocus,
             ["mask"] = Mask,
             ["unmask"] = Unmask,
