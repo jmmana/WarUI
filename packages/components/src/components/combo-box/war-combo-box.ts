@@ -16,6 +16,11 @@ import { WarAutocomplete } from '../autocomplete/war-autocomplete.js';
 import { comboBoxStyles } from './combo-box-styles.js';
 import { placePopup } from './combo-popup.js';
 import {
+  applyClassNames,
+  layered,
+  type WarComboBoxClassNames,
+} from './combo-class-names.js';
+import {
   formatMessage,
   pseudoLocalize,
   type WarComboBoxCatalog,
@@ -304,6 +309,7 @@ export class WarComboBox extends WarAutocomplete {
       reflect: true,
     },
     unstyled: { type: Boolean, reflect: true },
+    classNames: { attribute: false },
     clearIcon: { attribute: 'clear-icon' },
     toggleIcon: { attribute: 'toggle-icon' },
     checkIcons: { attribute: 'check-icons' },
@@ -321,10 +327,11 @@ export class WarComboBox extends WarAutocomplete {
     showErrors: { state: true },
   };
 
-  static override styles: CSSResultGroup = [
+  /** All default styles sit in the `war-components` layer, so utility CSS wins. */
+  static override styles: CSSResultGroup = layered([
     WarAutocomplete.styles,
     comboBoxStyles,
-  ];
+  ]);
 
   declare defaultValue: string;
   declare filterMode: WarComboBoxFilterMode;
@@ -444,6 +451,9 @@ export class WarComboBox extends WarAutocomplete {
   declare statusMessage: string;
   declare floatingLabel: boolean;
   declare unstyled: boolean;
+  /** Extra classes per part name; a function receives the part state. */
+  declare classNames: WarComboBoxClassNames | undefined;
+  private readonly warnedClassNames = new Set<string>();
   declare clearIcon: string;
   declare toggleIcon: string;
   /** Checked and unchecked marks, separated by a space. */
@@ -885,6 +895,7 @@ export class WarComboBox extends WarAutocomplete {
     if (query !== undefined && query !== this.reportedQuery)
       this.emit('filter-change', { query, count: this.matchCount });
     this.reportedQuery = query;
+    applyClassNames(this.renderRoot, this.classNames, this.warnedClassNames);
     this.runValidator();
     this.resolveMissing();
     this.watchPopup();
