@@ -423,6 +423,13 @@ ${item ? `${item.label}: ${JSON.stringify(state)}` : ''}</pre>`;
       overflowLabel: (count) => this.text('moreSelected', count),
       remove: (value, source) => this.removeTag(value, source),
       expand: () => (this.expandedTags = true),
+      popover: this.overflowPopover
+        ? {
+            open: this.overflowOpen,
+            toggle: () => (this.overflowOpen = !this.overflowOpen),
+            close: () => (this.overflowOpen = false),
+          }
+        : undefined,
       focusTrigger: () => this.focusTrigger(),
       move:
         this.reorderableValues && !this.locked

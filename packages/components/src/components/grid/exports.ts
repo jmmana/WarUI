@@ -59,6 +59,7 @@ export {
   type WarGridSpreadsheetOptions,
   type WarGridGroupSyncOptions,
   type WarGridFormulaOptions,
+  type WarGridPivotOptions,
 } from './war-grid.js';
 export type {
   WarGridServerRequest,
