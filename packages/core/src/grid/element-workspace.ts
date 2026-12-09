@@ -8,6 +8,7 @@ import type { WarGridElement } from './element.js';
 import type { WarGridTexts } from './element-texts.js';
 import { formatCellText } from './local-data.js';
 import type { PopupMenuItem, PopupMenuOptions } from './popup-menu.js';
+import { protectSpreadsheetValue } from './spreadsheet-formulas.js';
 
 type Row = Record<string, unknown>;
 type Grid = WarGridElement<Row>;
@@ -54,7 +55,9 @@ export interface WarGridSideBarOptions {
   /** `end` (default) or `start`; they follow the text direction. */
   readonly position?: 'start' | 'end';
   /** Defaults to `['columns', 'filters']`. */
-  readonly panels?: readonly ('columns' | 'filters' | WarGridToolPanel)[];
+  readonly panels?: readonly (
+    'columns' | 'filters' | 'pivot' | WarGridToolPanel
+  )[];
   /** Panel open at first. */
   readonly defaultPanel?: string;
   /** Width of the open panel in px. Defaults to 260. */
@@ -122,6 +125,12 @@ export interface WarGridExportOptions {
   readonly loadRows?: () => Promise<readonly object[]>;
   /** Writes the row values instead of the formatted text. */
   readonly useRawValues?: boolean;
+  /**
+   * CSV, TSV and clipboard text: a text value that a spreadsheet would run as
+   * a formula (it starts with `=`, `+`, `-` or `@`) gets a leading quote.
+   * Numbers and dates are never changed. Defaults to true.
+   */
+  readonly formulaGuard?: boolean;
   /** Return false to cancel, or other `rows` to change what is written. */
   readonly onBeforeExport?: (
     data: WarGridExportData,
@@ -317,7 +326,9 @@ export function createWorkspace(
           ? { id: 'columns', label: text.panelColumns, render: columnsPanel }
           : panel === 'filters'
             ? { id: 'filters', label: text.panelFilters, render: filtersPanel }
-            : panel,
+            : panel === 'pivot'
+              ? { id: 'pivot', label: text.panelPivot, render: pivotPanel }
+              : panel,
     );
     const seen = new Set<string>();
     for (const panel of list) {
@@ -441,14 +452,21 @@ export function createWorkspace(
       options.columns ? options.columns.includes(column.id) : !column.hidden,
     );
     const raw = options.useRawValues || format === 'json' || format === 'xlsx';
+    // JSON is data and the workbook writer types its own cells; the text
+    // formats are opened by spreadsheets, which run what looks like a formula.
+    const guard =
+      options.formulaGuard !== false && format !== 'json' && format !== 'xlsx';
     const matrix = source.map((row) =>
       shown.map((column) => {
         const value = api.getCellValue(row, column.id);
-        return raw
+        const written = raw
           ? value
           : column.valueFormatter
             ? column.valueFormatter(value, row)
             : formatCellText(value);
+        return guard && typeof value === 'string'
+          ? protectSpreadsheetValue(written, { formulaGuard: 'prefix' })
+          : written;
       }),
     );
     const base = (options.fileName ?? 'export').replace(/\.[a-z]+$/iu, '');
@@ -768,6 +786,107 @@ export function createWorkspace(
     wrap.append(box, ` ${label}`);
     return { wrap, box };
   };
+
+  /** Chooses what the pivot of the grid uses: row groups, columns and values. */
+  function pivotPanel(container: HTMLElement): () => void {
+    const text = words();
+    const aggregators = ['sum', 'avg', 'min', 'max', 'count'] as const;
+    const current = element.pivot;
+    const roles = new Map<string, 'none' | 'row' | 'column' | 'value'>();
+    const rowIds: string[] = [...(current?.rows ?? [])];
+    const columnIds: string[] = [...(current?.columns ?? [])];
+    const valueList: { columnId: string; aggregate: string }[] = (
+      current?.values ?? []
+    ).map((value) => ({
+      columnId: value.columnId,
+      aggregate: (value.aggregate as string | undefined) ?? 'sum',
+    }));
+    const apply = () => {
+      if (rowIds.length === 0 || valueList.length === 0) {
+        element.pivot = undefined;
+        return;
+      }
+      element.pivot = {
+        ...current,
+        rows: [...rowIds],
+        columns: [...columnIds],
+        values: valueList.map((value) => ({
+          columnId: value.columnId,
+          aggregate: value.aggregate as 'sum',
+        })),
+      };
+    };
+    const setRole = (id: string, role: string) => {
+      for (const list of [rowIds, columnIds]) {
+        const at = list.indexOf(id);
+        if (at >= 0) list.splice(at, 1);
+      }
+      const at = valueList.findIndex((value) => value.columnId === id);
+      if (at >= 0) valueList.splice(at, 1);
+      if (role === 'row') rowIds.push(id);
+      else if (role === 'column') columnIds.push(id);
+      else if (role === 'value')
+        valueList.push({ columnId: id, aggregate: 'sum' });
+      apply();
+      draw();
+    };
+    const list = make('ul', 'wg-side-list');
+    const draw = () => {
+      list.replaceChildren();
+      for (const column of element.columns ?? []) {
+        const role = rowIds.includes(column.id)
+          ? 'row'
+          : columnIds.includes(column.id)
+            ? 'column'
+            : valueList.some((value) => value.columnId === column.id)
+              ? 'value'
+              : 'none';
+        roles.set(column.id, role);
+        const item = make('li', 'wg-side-item');
+        const name = column.header ?? column.id;
+        item.append(make('span', 'wg-side-name', name));
+        const choose = make('select');
+        choose.setAttribute('aria-label', `${name}: ${text.pivotRole}`);
+        for (const [value, label] of [
+          ['none', text.pivotNone],
+          ['row', text.pivotRows],
+          ['column', text.pivotColumns],
+          ['value', text.pivotValues],
+        ] as const) {
+          const option = make('option', '', label);
+          option.value = value;
+          option.selected = value === role;
+          choose.append(option);
+        }
+        choose.addEventListener('change', () =>
+          setRole(column.id, choose.value),
+        );
+        item.append(choose);
+        if (role === 'value') {
+          const entry = valueList.find(
+            (value) => value.columnId === column.id,
+          )!;
+          const how = make('select');
+          how.setAttribute('aria-label', `${name}: ${text.pivotAggregate}`);
+          for (const kind of aggregators) {
+            const option = make('option', '', kind);
+            option.value = kind;
+            option.selected = kind === entry.aggregate;
+            how.append(option);
+          }
+          how.addEventListener('change', () => {
+            entry.aggregate = how.value;
+            apply();
+          });
+          item.append(how);
+        }
+        list.append(item);
+      }
+    };
+    draw();
+    container.append(list);
+    return () => list.remove();
+  }
 
   function columnsPanel(container: HTMLElement): () => void {
     const text = words();

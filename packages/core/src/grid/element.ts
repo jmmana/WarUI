@@ -51,6 +51,7 @@ import {
 } from './element-server.js';
 import {
   mountElementSpreadsheet,
+  type WarGridRangeDetail,
   type WarGridSpreadsheetOptions,
 } from './element-spreadsheet.js';
 import {
@@ -62,6 +63,7 @@ import type {
   ElementFormulas,
   WarGridFormulaOptions,
 } from './element-formulas.js';
+import { shiftFormula } from './formula-shift.js';
 import type { ElementPivot, WarGridPivotOptions } from './element-pivot.js';
 import { mountElementA11y } from './element-a11y.js';
 import { localeFormatter, type WarGridColumnFormat } from './element-format.js';
@@ -327,6 +329,11 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   density: WarGridDensity | undefined;
   /** Rules empty rows down to the bottom of a short grid. Attribute: `empty-rows`. */
   emptyRows: boolean;
+  /**
+   * The grid is as tall as its rows, up to `height`, where it scrolls. For
+   * short lists such as the lines of a quote. Attribute: `auto-height`.
+   */
+  autoHeight: boolean;
   /** Groups the rows: group by, display mode, subtotals, aggregates, group rows. */
   grouping: WarGridGroupingOptions<TRow> | undefined;
   /** Shows the rows as a tree: parent ids or paths, lazy children, filtering, selection, aggregates. */
@@ -408,6 +415,71 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   stopEditing(cancel?: boolean): boolean;
   scrollToRow(index: number): void;
   focusRow(rowId: string, columnId?: string): boolean;
+  /** The grid's own events come typed: `event.detail` needs no cast. */
+  addEventListener<K extends keyof WarGridEventMap<TRow>>(
+    type: K,
+    listener: (
+      this: WarGridElement<TRow>,
+      event: WarGridEventMap<TRow>[K],
+    ) => void,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  addEventListener<K extends keyof HTMLElementEventMap>(
+    type: K,
+    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  removeEventListener<K extends keyof WarGridEventMap<TRow>>(
+    type: K,
+    listener: (
+      this: WarGridElement<TRow>,
+      event: WarGridEventMap<TRow>[K],
+    ) => void,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  removeEventListener<K extends keyof HTMLElementEventMap>(
+    type: K,
+    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  removeEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | EventListenerOptions,
+  ): void;
+}
+
+/** Detail of the `war-before-cell-edit` event; `preventDefault()` keeps the old value. */
+export interface WarGridBeforeCellEditDetail {
+  readonly rowId: string;
+  readonly columnId: string;
+  readonly oldValue: unknown;
+  readonly newValue: unknown;
+}
+
+/**
+ * The events of `<war-grid>` whose detail has a published type. The other
+ * events (`war-export`, `war-changes-change`...) are plain `CustomEvent`s.
+ */
+export interface WarGridEventMap<TRow extends object = Row> {
+  'war-cell-click': CustomEvent<WarCellClickDetail>;
+  'war-selection-change': CustomEvent<WarSelectionChangeDetail>;
+  'war-sort-change': CustomEvent<WarGridSortChangeDetail>;
+  'war-filter-change': CustomEvent<WarGridFilterChangeDetail>;
+  'war-page-change': CustomEvent<WarGridPageChangeDetail>;
+  'war-before-cell-edit': CustomEvent<WarGridBeforeCellEditDetail>;
+  'war-cell-edit': CustomEvent<WarGridCellEditDetail<TRow>>;
+  'war-active-cell-change': CustomEvent<WarGridActiveCellChangeDetail>;
+  'war-group-change': CustomEvent<WarGridGroupChangeDetail>;
+  'war-group-expand-change': CustomEvent<WarGridGroupExpandChangeDetail>;
+  'war-tree-expand-change': CustomEvent<WarGridTreeExpandChangeDetail>;
+  'war-range-change': CustomEvent<WarGridRangeDetail>;
+  'war-error': CustomEvent<WarGridErrorDetail>;
 }
 
 function createClass(): CustomElementConstructor {
@@ -419,6 +491,7 @@ function createClass(): CustomElementConstructor {
       'theme',
       'density',
       'empty-rows',
+      'auto-height',
       'selection-mode',
       'height',
       'label',
@@ -455,6 +528,7 @@ function createClass(): CustomElementConstructor {
     private captionText: string | undefined;
     private descriptionText: string | undefined;
     private speaks = false;
+    private idField = false;
     private virtualColumns: boolean | { overscan?: number } = false;
     private readonly folded = new Set<string>();
     /** Columns this element hid for a group, and the grid they belong to. */
@@ -985,6 +1059,7 @@ function createClass(): CustomElementConstructor {
         try {
           // Columns derived from the first row may change with the rows.
           if (this.cols || this.cfg?.columns) {
+            this.readIdField(this.rows());
             this.current.setRows(this.rows());
             // New rows from the application are the new confirmed state.
             this.current.flush();
@@ -1050,6 +1125,14 @@ function createClass(): CustomElementConstructor {
     }
     set emptyRows(value: boolean | undefined | null) {
       this.reflect('empty-rows', value ? '' : undefined);
+    }
+    get autoHeight(): boolean {
+      return this.hasAttribute('auto-height');
+    }
+    set autoHeight(value: boolean | undefined | null) {
+      this.reflect('auto-height', value ? '' : undefined);
+      // The scrolling area changes size, so the rows in view may too.
+      this.look(true);
     }
     get density(): WarGridDensity | undefined {
       return this.densityName;
@@ -1214,6 +1297,8 @@ function createClass(): CustomElementConstructor {
       } else if (name === 'height') {
         this.heightPx = positive(value === null || value === '' ? NaN : +value);
         this.look();
+      } else if (name === 'auto-height') {
+        this.look(true);
       } else if (name === 'density') {
         this.density = (value as WarGridDensity | null) ?? undefined;
       } else if (name === 'theme') {
@@ -1294,6 +1379,7 @@ function createClass(): CustomElementConstructor {
         'theme',
         'density',
         'emptyRows',
+        'autoHeight',
         'selectionMode',
         'pageSize',
         'pageIndex',
@@ -1434,6 +1520,11 @@ function createClass(): CustomElementConstructor {
         grid.subscribe(
           (state) => state.query.sort,
           (sort) => {
+            if (this.pivoted) {
+              this.pivoted.setSort(sort[0]);
+              this.current?.setRows(this.pivoted.rows());
+              this.current?.flush();
+            }
             const detail: WarGridSortChangeDetail = { sort: [...sort] };
             this.emit('war-sort-change', detail);
           },
@@ -1692,6 +1783,41 @@ function createClass(): CustomElementConstructor {
       return this.data ?? this.cfg?.rowData ?? [];
     }
 
+    /**
+     * Without a `getRowId`, rows are known by their `id` field when every row
+     * has a distinct one, and by position otherwise. Checked for each new set
+     * of rows, so rows that arrive after the grid was built are covered.
+     */
+    private defaultRowId():
+      ((row: Row, index: number) => string | number) | undefined {
+      if (this.extra?.getRowId || this.remoteData) return undefined;
+      const rows = this.rows();
+      this.readIdField(rows);
+      // Rows without ids keep the position ids and the warning of createGrid.
+      if (rows.length && !this.idField) return undefined;
+      return (row, index) => {
+        const id = row['id'];
+        return this.idField &&
+          (typeof id === 'string' || typeof id === 'number')
+          ? id
+          : index;
+      };
+    }
+
+    private readIdField(rows: readonly Row[]): void {
+      const seen = new Set<string>();
+      this.idField = rows.length > 0;
+      for (const row of rows) {
+        const id = row['id'];
+        const known = typeof id === 'string' || typeof id === 'number';
+        if (!known || seen.has(String(id))) {
+          this.idField = false;
+          return;
+        }
+        seen.add(String(id));
+      }
+    }
+
     /** Columns with their `format` turned into a formatter. */
     private definitions(): readonly WarGridColumn<Row>[] {
       const found =
@@ -1772,7 +1898,7 @@ function createClass(): CustomElementConstructor {
         this.treed = createTreeBinding<Row>({
           rows: this.rows(),
           columns: definitions,
-          getRowId: this.cfg?.getRowId,
+          getRowId: this.extra?.getRowId ?? this.cfg?.getRowId,
           tree: this.treeOpts,
           detail: this.detailOpts,
           doc: this.ownerDocument,
@@ -1780,7 +1906,7 @@ function createClass(): CustomElementConstructor {
         return this.treed.grid as unknown as GridApi<Row>;
       }
       if (this.groupOpts) {
-        const getRowId = this.cfg?.getRowId;
+        const getRowId = this.extra?.getRowId ?? this.cfg?.getRowId;
         this.grouped = createGroupedGrid<Row>({
           rows: this.rows(),
           columns: definitions,
@@ -1800,7 +1926,7 @@ function createClass(): CustomElementConstructor {
         const first = checked.errors[0];
         if (first) throw new Error(`${first.code}: ${first.message}`);
       }
-      const getRowId = this.cfg?.getRowId;
+      const getRowId = this.cfg?.getRowId ?? this.defaultRowId();
       // Getters run inside createGrid, before there is a grid to ask.
       // eslint-disable-next-line prefer-const
       let made: GridApi<Row> | undefined;
@@ -1836,6 +1962,8 @@ function createClass(): CustomElementConstructor {
       return createGrid<Row>({
         batching: 'sync',
         ...this.extra,
+        // The pivot orders the rows itself so the groups stay together.
+        manualSorting: true,
         getRowId: (row) => row['id'] as string,
         rows: this.pivoted.rows(),
         columns: this.definitions().map(coreColumn),
@@ -1933,12 +2061,7 @@ function createClass(): CustomElementConstructor {
     }
 
     /** `war-before-cell-edit` may be cancelled with `preventDefault()`. */
-    private mayEdit(detail: {
-      rowId: string;
-      columnId: string;
-      oldValue: unknown;
-      newValue: unknown;
-    }): boolean {
+    private mayEdit(detail: WarGridBeforeCellEditDetail): boolean {
       return this.dispatchEvent(
         new CustomEvent('war-before-cell-edit', {
           detail,
@@ -2192,6 +2315,31 @@ function createClass(): CustomElementConstructor {
           },
           editable: (id) =>
             this.owned && !!column(id)?.editable && field(id) !== undefined,
+          ...(this.calc && {
+            formula: (rowId: string, columnId: string) => {
+              const data = this.current?.getRowNode(rowId)?.data;
+              if (!this.calc!.accepts(columnId)) return undefined;
+              const raw = data && this.calc!.editing.raw(data, columnId);
+              return typeof raw === 'string' && /^=.{1,}/.test(raw)
+                ? raw
+                : undefined;
+            },
+            shift: (
+              text: string,
+              from: { rowId: string; columnId: string },
+              to: { rowId: string; columnId: string },
+            ) => {
+              const all = this.current?.getState().rows ?? [];
+              const rowAt = (id: string) =>
+                all.indexOf(this.current?.getRowNode(id)?.data as Row);
+              const calc = this.calc!;
+              return shiftFormula(
+                text,
+                rowAt(to.rowId) - rowAt(from.rowId),
+                calc.position(to.columnId) - calc.position(from.columnId),
+              );
+            },
+          }),
           write: (cells, anchor, block) => {
             if (this.tracking) {
               void this.tracking.api.paste(block, anchor);

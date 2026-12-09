@@ -49,7 +49,8 @@ type NativeElement = HTMLElement & {
   motionPolicy?: 'system' | 'always' | 'never';
   motionDuration?: number;
   motionEasing?: string;
-  tabIndex?: number;
+  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
+  allowSelfReference?: boolean;
 };
 
 export const WarDiagram = defineComponent({
@@ -101,7 +102,10 @@ export const WarDiagram = defineComponent({
     },
     motionDuration: Number,
     motionEasing: String,
-    tabIndex: Number,
+    relationshipRouting: {
+      type: null as unknown as PropType<'orthogonal' | 'curved' | 'straight'>,
+    },
+    allowSelfReference: { type: Boolean, default: undefined },
   },
   emits: {
     'viewport-change': (
@@ -178,7 +182,10 @@ export const WarDiagram = defineComponent({
           node.motionDuration = props.motionDuration;
         if (props.motionEasing !== undefined)
           node.motionEasing = props.motionEasing;
-        if (props.tabIndex !== undefined) node.tabIndex = props.tabIndex;
+        if (props.relationshipRouting !== undefined)
+          node.relationshipRouting = props.relationshipRouting;
+        if (props.allowSelfReference !== undefined)
+          node.allowSelfReference = props.allowSelfReference;
       },
       { flush: 'post' },
     );

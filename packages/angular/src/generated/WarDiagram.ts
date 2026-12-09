@@ -51,7 +51,8 @@ type NativeElement = HTMLElement & {
   motionPolicy?: 'system' | 'always' | 'never';
   motionDuration?: number;
   motionEasing?: string;
-  tabIndex?: number;
+  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
+  allowSelfReference?: boolean;
 };
 
 @Component({
@@ -107,7 +108,8 @@ export class WarDiagram {
   readonly motionPolicy = input<'system' | 'always' | 'never'>();
   readonly motionDuration = input<number>();
   readonly motionEasing = input<string>();
-  readonly tabIndex = input<number>();
+  readonly relationshipRouting = input<'orthogonal' | 'curved' | 'straight'>();
+  readonly allowSelfReference = input<boolean>();
   readonly viewportChange = output<
     CustomEvent<{
       previous: DiagramViewportState;
@@ -201,8 +203,12 @@ export class WarDiagram {
       if (motionDuration !== undefined) control.motionDuration = motionDuration;
       const motionEasing = this.motionEasing();
       if (motionEasing !== undefined) control.motionEasing = motionEasing;
-      const tabIndex = this.tabIndex();
-      if (tabIndex !== undefined) control.tabIndex = tabIndex;
+      const relationshipRouting = this.relationshipRouting();
+      if (relationshipRouting !== undefined)
+        control.relationshipRouting = relationshipRouting;
+      const allowSelfReference = this.allowSelfReference();
+      if (allowSelfReference !== undefined)
+        control.allowSelfReference = allowSelfReference;
     });
   }
 

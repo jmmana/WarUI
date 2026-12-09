@@ -96,6 +96,7 @@ Element, after `defineWarGrid()`:
 | `emptyRows`             | `empty-rows`     | Rules empty rows down to the bottom of a short grid                                                                                                                                                                      |
 | `locale`, `localeText`  | `locale`         | Language of every built-in text (`en`, `es`; defaults to the closest `lang`) and per-key overrides (`WarGridTexts`)                                                                                                      |
 | `height`                | `height`         | Scrolling area in px, default 400                                                                                                                                                                                        |
+| `autoHeight`            | `auto-height`    | As tall as its rows, up to `height`, where it scrolls; an empty grid keeps room for its message                                                                                                                          |
 | `rowHeight`             | `row-height`     | Sets `--war-grid-row-height`                                                                                                                                                                                             |
 | `label`                 | `label`          | Accessible name of the grid                                                                                                                                                                                              |
 | `theme`                 | `theme`          | Sets `data-war-theme` on the host: `light`, `dark`, `high-contrast` or `auto`                                                                                                                                            |
@@ -146,7 +147,8 @@ when the property is set. **Evaluation is opt-in per column**: list the ids in
 (`allowFormulas: false` wins over the list). Everything else stays literal text,
 even with `formulas={true}`. Never opt in a column that holds untrusted text: a
 formula there can read any other cell of the grid.
-Filling or pasting does not shift references, and validation sees the formula
+Filling down or right (handle, Ctrl+D, Ctrl+R) and pasting what the grid itself copied move the relative references of a formula (`$A$1`, `A$1` and `$A1` stay
+anchored; a reference pushed off the sheet gives `#REF!`). Text pasted from elsewhere is never shifted. Validation sees the formula
 text. Not combined with `grouping`, `treeData`, `detail`, `serverData` or an
 external `grid`.
 
@@ -205,7 +207,10 @@ is clean again. A new `rowData` array is a new baseline. `sync.send(change,
 { signal, attempt, version })` stores one row; reject with `{ status, message,
 server, errors }`. The log stays in memory and is never sent anywhere.
 
-Rows need a stable id (`getRowId` or an `id` field): without one a row is known
+Rows need a stable id: `gridOptions.getRowId` (or `config.getRowId`), or an `id`
+field. When every row has a distinct `id` (text or number) the grid uses it, so
+selection, events (`rowId`) and pending changes follow a row through a refreshed
+or reordered `rowData`. Without one a row is known
 by its position, which a deletion shifts. When `send` resolves with a row that
 has another id (a key assigned by the server), the row and its history follow
 it. Assigning a new `changes` object with the same shape, as a framework does on
@@ -259,7 +264,9 @@ The `filters` panel edits `filterModel`, the same model as the filter row; it
 does not host the typed filters of `filters`. There is no pivot panel; set `pivot`.
 
 `exportData` and `toolbar.export` write CSV, TSV and JSON themselves and load
-the XLSX writer on demand. `onBeforeExport` cancels any format and replaces the
+the XLSX writer on demand. In CSV, TSV and clipboard text, a text value that a
+spreadsheet would run as a formula (`=`, `+`, `-`, `@` first) gets a leading
+quote; numbers and dates are untouched and `formulaGuard: false` turns it off. `onBeforeExport` cancels any format and replaces the
 rows of all but XLSX.
 
 `getChromeState()` returns `{ version: 1, density, sideBar: { open, width },
@@ -276,6 +283,12 @@ Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
 `war-before-cell-edit` (`rowId`, `columnId`, `oldValue`, `newValue`) fires
 before an inline edit or spreadsheet write; `preventDefault()` keeps the old
 value.
+
+In TypeScript, `addEventListener` on a `WarGridElement<Row>` types the detail of
+the events listed in `WarGridEventMap` (`war-cell-edit` carries `row: Row`), so
+`event.detail` needs no cast. An edit never writes into the objects of
+`rowData`: the edited row is `event.detail.row`, and `api.getState().rows` has
+every row as the grid shows it.
 
 `syncGroup` (attribute `sync-group`) links grids of the same document or shadow
 root: they mirror selection (by row id), sorting (by column id), filters and

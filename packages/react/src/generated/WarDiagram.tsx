@@ -51,7 +51,8 @@ type NativeElement = HTMLElement & {
   motionPolicy?: 'system' | 'always' | 'never';
   motionDuration?: number;
   motionEasing?: string;
-  tabIndex?: number;
+  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
+  allowSelfReference?: boolean;
 };
 
 export interface WarDiagramProps extends Omit<
@@ -91,7 +92,8 @@ export interface WarDiagramProps extends Omit<
   | 'motionPolicy'
   | 'motionDuration'
   | 'motionEasing'
-  | 'tabIndex'
+  | 'relationshipRouting'
+  | 'allowSelfReference'
   | 'onViewportChange'
   | 'onSelectionChange'
 > {
@@ -132,7 +134,8 @@ export interface WarDiagramProps extends Omit<
   motionPolicy?: 'system' | 'always' | 'never';
   motionDuration?: number;
   motionEasing?: string;
-  tabIndex?: number;
+  relationshipRouting?: 'orthogonal' | 'curved' | 'straight';
+  allowSelfReference?: boolean;
   onViewportChange?: (
     event: CustomEvent<{
       previous: DiagramViewportState;
@@ -180,7 +183,8 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       motionPolicy,
       motionDuration,
       motionEasing,
-      tabIndex,
+      relationshipRouting,
+      allowSelfReference,
       onViewportChange,
       onSelectionChange,
       ...attributes
@@ -234,7 +238,10 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       if (motionPolicy !== undefined) node.motionPolicy = motionPolicy;
       if (motionDuration !== undefined) node.motionDuration = motionDuration;
       if (motionEasing !== undefined) node.motionEasing = motionEasing;
-      if (tabIndex !== undefined) node.tabIndex = tabIndex;
+      if (relationshipRouting !== undefined)
+        node.relationshipRouting = relationshipRouting;
+      if (allowSelfReference !== undefined)
+        node.allowSelfReference = allowSelfReference;
       const handleonViewportChange = (event: Event) => {
         onViewportChange?.(
           event as CustomEvent<{

@@ -104,6 +104,7 @@ type NativeElement = HTMLElement & {
   syncOptions?: WarGridGroupSyncOptions | undefined;
   columnGroups?: WarGridColumnGroups | undefined;
   emptyRows?: boolean;
+  autoHeight?: boolean;
 };
 
 @Component({
@@ -199,6 +200,7 @@ export class WarGrid {
   readonly syncOptions = input<WarGridGroupSyncOptions | undefined>();
   readonly columnGroups = input<WarGridColumnGroups | undefined>();
   readonly emptyRows = input<boolean>();
+  readonly autoHeight = input<boolean>();
   readonly cellClick = output<CustomEvent<WarGridCellClickDetail>>();
   readonly selectionChange =
     output<CustomEvent<WarGridSelectionChangeDetail>>();
@@ -344,6 +346,8 @@ export class WarGrid {
       if (columnGroups !== undefined) control.columnGroups = columnGroups;
       const emptyRows = this.emptyRows();
       if (emptyRows !== undefined) control.emptyRows = emptyRows;
+      const autoHeight = this.autoHeight();
+      if (autoHeight !== undefined) control.autoHeight = autoHeight;
     });
   }
 
