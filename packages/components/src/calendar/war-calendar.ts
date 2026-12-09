@@ -79,6 +79,16 @@ import {
 export type { EventApi, EventInput, EventSourceInput };
 export { registerSourceAdapter, unregisterSourceAdapter } from './events.js';
 export type {
+  BusinessOverride,
+  BusinessRange,
+  EditChange,
+  EditorContext,
+  EditorField,
+  SelectionRange,
+  SlotContext,
+} from './extra-options.js';
+export type { EditorTarget } from './editor.js';
+export type {
   RegionContent,
   RegionName,
   RegionRenderContext,
