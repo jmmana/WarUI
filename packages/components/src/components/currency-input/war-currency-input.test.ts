@@ -55,3 +55,21 @@ describe('war-currency-input', () => {
     expect(element.validationText).toContain('multiple');
   });
 });
+
+describe('war-currency-input typing aids', () => {
+  it('groups while typing and keeps the caret beside its digit', async () => {
+    const field = document.createElement('war-currency-input');
+    field.locale = 'en-US';
+    field.liveFormat = true;
+    document.body.append(field);
+    await field.updateComplete;
+    const input = field.shadowRoot!.querySelector('input')!;
+    input.focus();
+    input.value = '1234';
+    input.setSelectionRange(2, 2);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(input.value).toBe('1,234');
+    expect(input.selectionStart).toBe(3);
+    field.remove();
+  });
+});

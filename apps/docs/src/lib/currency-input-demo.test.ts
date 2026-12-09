@@ -3,7 +3,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { enter, type CurrencyExample } from './currency-input-demo.js';
 
 const modules = import.meta.glob<{ default: CurrencyExample }>(
-  '../examples/currency-input/*.ts',
+  // The Angular wrapper needs its ng-packagr build; the docs build covers it.
+  [
+    '../examples/currency-input/*.ts',
+    '!../examples/currency-input/CURR-A10-F03.ts',
+  ],
   { eager: true },
 );
 
