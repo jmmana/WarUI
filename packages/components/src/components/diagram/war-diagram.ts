@@ -1,6 +1,7 @@
 import { css, html, LitElement, nothing, svg, unsafeCSS, type TemplateResult } from 'lit';
 import { guard } from 'lit/directives/guard.js';
 import { styleMap } from 'lit/directives/style-map.js';
+import { themes } from '@warlockcode/warui-themes';
 import {
   diagramLabelAccessibility,
   diagramNodeLabels,
@@ -136,25 +137,14 @@ function badgeOffset(tags: readonly string[], index: number): number {
   return tags.slice(0, index).reduce((sum, t) => sum + badgeWidth(t) + 3, 0);
 }
 
-/** Values of the shared tokens for a diagram pinned to `light` or `dark`. */
-const PALETTES: Record<'light' | 'dark', readonly (readonly [string, string])[]> = {
-  light: [
-    ['surface', '#ffffff'], ['on-surface', '#1f2937'], ['primary', '#1d4ed8'],
-    ['on-primary', '#ffffff'], ['primary-container', '#dbeafe'],
-    ['on-primary-container', '#1e3a8a'], ['border', '#64748b'],
-    ['border-subtle', '#cbd5e1'], ['focus-ring', '#1d4ed8'],
-    ['danger', '#991b1b'], ['success', '#166534'],
-  ],
-  dark: [
-    ['surface', '#111827'], ['on-surface', '#f8fafc'], ['primary', '#93c5fd'],
-    ['on-primary', '#172554'], ['primary-container', '#1e3a8a'],
-    ['on-primary-container', '#dbeafe'], ['border', '#94a3b8'],
-    ['border-subtle', '#334155'], ['focus-ring', '#93c5fd'],
-    ['danger', '#fca5a5'], ['success', '#86efac'],
-  ],
-};
+/** Shared tokens a diagram pinned to `light` or `dark` overrides on itself. */
+const PALETTE_TOKENS = [
+  'surface', 'on-surface', 'primary', 'on-primary', 'primary-container',
+  'on-primary-container', 'border', 'border-subtle', 'focus-ring',
+  'danger', 'success',
+] as const;
 const palette = (name: 'light' | 'dark') =>
-  PALETTES[name].map(([n, v]) => `--war-color-${n}:${v};`).join('');
+  PALETTE_TOKENS.map((n) => `--war-color-${n}:${themes[name][n]};`).join('');
 
 const CHANGE_EVENTS = new Set([
   'node-add',

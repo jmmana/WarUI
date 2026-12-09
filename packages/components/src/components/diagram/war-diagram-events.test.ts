@@ -376,7 +376,7 @@ test('DIAG-A05-F03 singular data.label stays the shorthand for labels[0] and dup
 
 test('DIAG-A05-F03 an ER table shows a has-notes badge and moves it with the table', async () => {
   const element = await mountEr();
-  element.model.updateNode('orders', { labels: [{ id: 'notes', text: 'notes', anchor: 'outside-top-right', style: { background: '#fde68a', color: '#78350f' } }] });
+  element.model.updateNode('orders', { labels: [{ id: 'notes', text: 'notes', anchor: 'outside-top-right', style: { background: 'Mark', color: 'MarkText' } }] });
   element.requestUpdate();
   await element.updateComplete;
   const badge = () => element.shadowRoot!.querySelector('[data-label-id="notes"] rect')!;
