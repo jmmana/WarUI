@@ -176,7 +176,7 @@ describe('toast actions and timing', () => {
     expect(calls).toBe(0);
     buttons(region)[0]!.click();
     await wait();
-    expect(buttons(region)[0]!.textContent!.trim()).toBe('Retry');
+    expect(buttons(region)[0]!.textContent.trim()).toBe('Retry');
     region.addEventListener('war-toast-action', (e) => e.preventDefault());
     buttons(region)[0]!.click();
     await region.updateComplete;
