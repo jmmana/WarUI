@@ -136,6 +136,8 @@ public partial class WarBarChart : IAsyncDisposable
     [Parameter] public JsonElement? Accessibility { get; set; }
     [Parameter] public JsonElement? Responsive { get; set; }
     [Parameter] public bool? Unstyled { get; set; }
+    [Parameter] public JsonElement? Combo { get; set; }
+    [Parameter] public JsonElement? Sparkline { get; set; }
     [Parameter] public JsonElement? Zoom { get; set; }
     [Parameter] public JsonElement? Viewport { get; set; }
     [Parameter] public JsonElement? Drilldown { get; set; }
@@ -397,6 +399,8 @@ public partial class WarBarChart : IAsyncDisposable
             ["accessibility"] = Accessibility,
             ["responsive"] = Responsive,
             ["unstyled"] = Unstyled,
+            ["combo"] = Combo,
+            ["sparkline"] = Sparkline,
             ["zoom"] = Zoom,
             ["viewport"] = Viewport,
             ["drilldown"] = Drilldown,

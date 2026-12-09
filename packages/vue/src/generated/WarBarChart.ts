@@ -13,6 +13,7 @@ import type {
   WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
   WarBarChartColorRule,
+  WarBarChartCombo,
   WarBarChartContextMenu,
   WarBarChartDataLabels,
   WarBarChartDataPipeline,
@@ -35,6 +36,7 @@ import type {
   WarBarChartReferenceLine,
   WarBarChartResponsive,
   WarBarChartSort,
+  WarBarChartSparkline,
   WarBarChartStackLabels,
   WarBarChartStatBand,
   WarBarChartStatLine,
@@ -211,6 +213,8 @@ type NativeElement = HTMLElement & {
   accessibility?: WarBarChartAccessibility | undefined;
   responsive?: WarBarChartResponsive | undefined;
   unstyled?: boolean;
+  combo?: WarBarChartCombo | undefined;
+  sparkline?: boolean | WarBarChartSparkline | undefined;
   zoom?: WarBarChartZoom | undefined;
   viewport?: WarBarChartViewport | undefined;
   drilldown?: WarBarChartDrilldown | undefined;
@@ -545,6 +549,12 @@ export const WarBarChart = defineComponent({
       type: null as unknown as PropType<WarBarChartResponsive | undefined>,
     },
     unstyled: { type: Boolean, default: undefined },
+    combo: { type: null as unknown as PropType<WarBarChartCombo | undefined> },
+    sparkline: {
+      type: null as unknown as PropType<
+        boolean | WarBarChartSparkline | undefined
+      >,
+    },
     zoom: { type: null as unknown as PropType<WarBarChartZoom | undefined> },
     viewport: {
       type: null as unknown as PropType<WarBarChartViewport | undefined>,
@@ -814,6 +824,8 @@ export const WarBarChart = defineComponent({
           node.accessibility = props.accessibility;
         if (props.responsive !== undefined) node.responsive = props.responsive;
         if (props.unstyled !== undefined) node.unstyled = props.unstyled;
+        if (props.combo !== undefined) node.combo = props.combo;
+        if (props.sparkline !== undefined) node.sparkline = props.sparkline;
         if (props.zoom !== undefined) node.zoom = props.zoom;
         if (props.viewport !== undefined) node.viewport = props.viewport;
         if (props.drilldown !== undefined) node.drilldown = props.drilldown;

@@ -21,6 +21,9 @@ it.each(examples.map((e) => [e.featureId, e] as const))(
     await example.render(target, {});
     const chart = target.querySelector('war-bar-chart')!;
     await chart.updateComplete;
+    // Sparklines draw once their lazy part has loaded.
+    await chart.featuresReady;
+    await chart.updateComplete;
     expect(chart.shadowRoot!.querySelectorAll('.bar').length).toBeGreaterThan(
       0,
     );

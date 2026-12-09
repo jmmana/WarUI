@@ -43,3 +43,15 @@ export type {
   WarBarChartLayoutState,
   WarBarChartResponsive,
 } from './bar-chart-adapt.js';
+export { createFacetGrid, facetPanels } from './bar-chart-facets.js';
+export type {
+  FacetPanel,
+  WarBarChartFacetOptions,
+} from './bar-chart-facets.js';
+export { safeLinkUrl, sanitizeChartHtml } from './bar-chart-safe.js';
+export type { WarBarChartSanitizeOptions } from './bar-chart-safe.js';
+export type {
+  WarBarChartCombo,
+  WarBarChartOverlay,
+} from './bar-chart-combo.js';
+export type { WarBarChartSparkline } from './bar-chart-sparkline.js';

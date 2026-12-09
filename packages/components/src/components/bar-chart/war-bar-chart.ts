@@ -95,6 +95,11 @@ import type {
   WarBarChartTransaction,
 } from './bar-chart-perf-types.js';
 import { ZoomController } from './bar-chart-zoom.js';
+import type { ComboController, WarBarChartCombo } from './bar-chart-combo.js';
+import type {
+  renderSparkline,
+  WarBarChartSparkline,
+} from './bar-chart-sparkline.js';
 import type {
   AccessController,
   AccessBar,
@@ -261,6 +266,8 @@ const json = {
  */
 export class WarBarChart extends WarElement {
   static override properties = {
+    combo: { attribute: false },
+    sparkline: { attribute: false },
     appearance: { attribute: false },
     accessibility: { attribute: false },
     responsive: { attribute: false },
@@ -1314,6 +1321,15 @@ export class WarBarChart extends WarElement {
   /** No theme decoration, for your own stylesheet through parts. */
   declare unstyled: boolean;
 
+  /** Line, area, scatter and marker series over the bars. Loaded on demand. */
+  declare combo: WarBarChartCombo | undefined;
+  /** Word-sized bars without axes. Loaded on demand. */
+  declare sparkline: boolean | WarBarChartSparkline | undefined;
+  /** License of this component. No key is read or needed. */
+  static readonly license = 'Apache-2.0';
+
+  private overlays?: ComboController;
+  private spark?: typeof renderSparkline;
   private look?: LookController;
   private access?: AccessController;
   private adapt?: AdaptController;
@@ -1332,6 +1348,24 @@ export class WarBarChart extends WarElement {
 
   private loadFeatures(): void {
     const waits: Promise<unknown>[] = [this.featuresReady];
+    this.lazy(
+      'combo',
+      this.combo,
+      () =>
+        import('./bar-chart-combo.js').then(({ ComboController }) => {
+          this.overlays = new ComboController();
+        }),
+      waits,
+    );
+    this.lazy(
+      'spark',
+      this.sparkline,
+      () =>
+        import('./bar-chart-sparkline.js').then(({ renderSparkline }) => {
+          this.spark = renderSparkline;
+        }),
+      waits,
+    );
     this.lazy(
       'look',
       this.appearance,
@@ -2409,6 +2443,7 @@ export class WarBarChart extends WarElement {
   protected override updated(): void {
     this.store?.check();
     this.access?.rendered();
+    this.toggleAttribute('data-sparkline', Boolean(this.sparkline));
     this.adapt?.rendered();
     const bar = typeof this.toolbar === 'object' ? this.toolbar : undefined;
     if (this.toolbar && bar?.position === 'bottom')
@@ -2760,6 +2795,15 @@ export class WarBarChart extends WarElement {
         r.value === null ? { ...r, text: options.nullText ?? r.text } : r,
       );
     let rows = this.tooltipMode === 'shared' ? everyRow : [row(shape.series)];
+    if (this.tooltipMode === 'shared' && this.combo && this.overlays) {
+      const at = this.rows[shape.category]!;
+      rows = [
+        ...rows,
+        ...this.overlays.rows(this.combo, at, rowTotal(at), (v) =>
+          this.format(v),
+        ),
+      ];
+    }
     const extra = options.maxRows ? rows.length - options.maxRows : 0;
     if (extra > 0) rows = rows.slice(0, options.maxRows);
     const own = row(shape.series);
@@ -3152,21 +3196,41 @@ export class WarBarChart extends WarElement {
         this.format(value)
       );
     };
+    const bars = this.seriesList.length;
+    const lines =
+      this.overlays && this.combo
+        ? this.combo.series.map((item, i) => ({
+            value: undefined,
+            active: false,
+            index: bars + i,
+            label: item.label,
+            color: this.overlays!.color(this.combo!, item),
+            group: item.legendGroup,
+            hidden: this.overlays!.hidden.has(item.label),
+          }))
+        : [];
     return renderLegend(
-      this.seriesList.map((item, index) => ({
-        value: aggregate(index),
-        active: options.linkPlotHover && hovered?.series === index,
-        index,
-        label: this.seriesLabel(index),
-        color: this.seriesColor(index),
-        group: item.legendGroup,
-        hidden: this.isHidden(index),
-      })),
+      [
+        ...this.seriesList.map((item, index) => ({
+          value: aggregate(index),
+          active: options.linkPlotHover && hovered?.series === index,
+          index,
+          label: this.seriesLabel(index),
+          color: this.seriesColor(index),
+          group: item.legendGroup,
+          hidden: this.isHidden(index),
+        })),
+        ...lines,
+      ],
       options,
       {
         page: this.legendPage,
         setPage: (page) => (this.legendPage = page),
-        select: (index) => this.selectLegend(index),
+        select: (index) => {
+          if (index < bars) return this.selectLegend(index);
+          this.overlays!.toggle(lines[index - bars]!.label);
+          this.requestUpdate();
+        },
         highlight: (index) => (this.highlighted = index),
       },
     );
@@ -3297,6 +3361,16 @@ export class WarBarChart extends WarElement {
   }
 
   override render() {
+    if (this.sparkline) {
+      if (!this.spark) return nothing;
+      return this.spark(
+        this.rows.map((row) => row.values[0] ?? null),
+        this.sparkline === true ? {} : this.sparkline,
+        this.width || 100,
+        this.height === 300 ? 24 : this.height,
+        this.label,
+      );
+    }
     const side = this.legend ? this.legendOptions.position : undefined;
     const beside = side === 'left' || side === 'right' ? 140 : 0;
     const bar = typeof this.toolbar === 'object' ? this.toolbar : undefined;
@@ -3346,6 +3420,16 @@ export class WarBarChart extends WarElement {
     if (this.adapt?.hides('valueTitle'))
       valueAxis = { ...valueAxis, title: undefined };
     const horizontal = this.direct === 'horizontal';
+    const combo = this.combo;
+    const sums = combo ? this.rows.map(rowTotal) : [];
+    let secondRoom = false;
+    if (combo && this.overlays) {
+      valueAxis = {
+        ...this.overlays.extent(combo, this.rows, sums, this.isStacked),
+        ...valueAxis,
+      };
+      secondRoom = this.overlays.hasSecondary(combo) && !horizontal;
+    }
     let categoryOptions = this.adapt?.hides('categoryTitle')
       ? { ...categoryAxis, title: undefined }
       : categoryAxis;
@@ -3406,7 +3490,7 @@ export class WarBarChart extends WarElement {
         categoryRoom: plan.height,
         levelRoom,
         valueAxis,
-        padding: this.padding,
+        padding: secondRoom ? { right: 48 } : this.padding,
         gapRatio: this.categoryGapRatio,
         outerRatio: this.outerPaddingRatio,
         barPadding: this.barPadding,
@@ -3510,6 +3594,21 @@ export class WarBarChart extends WarElement {
         )
       : undefined;
 
+    const frame = combo && {
+      rows: this.rows,
+      totals: sums,
+      horizontal,
+      plot,
+      band,
+      bandStart,
+      scale,
+      ticks,
+      percent: this.layout === 'percent',
+      format: (value: number) => this.format(value),
+    };
+    const overlay = (layer: 'below' | 'above') =>
+      combo && this.overlays?.render(combo, frame!, layer);
+
     return html`${this.driller.render((key) => this.text(key))}
       ${
         this.adapt?.hides('toolbar')
@@ -3599,7 +3698,8 @@ export class WarBarChart extends WarElement {
           plot,
         )}
         ${this.renderPointer(hoveredShape, true)}
-        ${this.renderGridLines('below')} ${this.notes.under()}
+        ${this.renderGridLines('below')} ${overlay('below')}
+        ${this.notes.under()}
         <g
           aria-hidden=${
             this.editing?.reorderable ||
@@ -3864,6 +3964,7 @@ export class WarBarChart extends WarElement {
               : nothing
           }
         </g>
+        ${overlay('above')}
         ${
           this.adapt?.hides('dataLabels')
             ? nothing
@@ -3929,6 +4030,13 @@ export class WarBarChart extends WarElement {
       ${this.editor.below()} ${this.tools?.overlay() ?? nothing}
       ${this.access?.overlay() ?? nothing} ${this.adapt?.overlay() ?? nothing}
       <p class="sr">${this.summary()}</p>
+      ${
+        combo && this.overlays
+          ? html`<p class="sr overlay-summary">
+              ${this.overlays.summary(combo, this.rows, sums, (v) => this.format(v))}
+            </p>`
+          : nothing
+      }
       <p class="sr axis-summary">${this.axisSummary()}</p>
       <p class="sr data-summary">
         ${this.perf.summary(this.rows.map(rowTotal))}

@@ -206,6 +206,9 @@ export function barChartExample(demo: {
     toolbar?: WarBarChart['toolbar'];
     contextMenu?: WarBarChart['contextMenu'];
     appearance?: WarBarChart['appearance'];
+    combo?: WarBarChart['combo'];
+    tooltipOptions?: WarBarChart['tooltipOptions'];
+    sparkline?: WarBarChart['sparkline'];
     accessibility?: WarBarChart['accessibility'];
     responsive?: WarBarChart['responsive'];
   };
@@ -314,4 +317,9 @@ export {
   getThemeTokens,
   registerPalette,
   registerTheme,
+} from '@warlockcode/warui';
+export {
+  createFacetGrid,
+  safeLinkUrl,
+  sanitizeChartHtml,
 } from '@warlockcode/warui';

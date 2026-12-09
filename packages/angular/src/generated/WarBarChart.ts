@@ -22,6 +22,7 @@ import type {
   WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
   WarBarChartColorRule,
+  WarBarChartCombo,
   WarBarChartContextMenu,
   WarBarChartDataLabels,
   WarBarChartDataPipeline,
@@ -44,6 +45,7 @@ import type {
   WarBarChartReferenceLine,
   WarBarChartResponsive,
   WarBarChartSort,
+  WarBarChartSparkline,
   WarBarChartStackLabels,
   WarBarChartStatBand,
   WarBarChartStatLine,
@@ -213,6 +215,8 @@ type NativeElement = HTMLElement & {
   accessibility?: WarBarChartAccessibility | undefined;
   responsive?: WarBarChartResponsive | undefined;
   unstyled?: boolean;
+  combo?: WarBarChartCombo | undefined;
+  sparkline?: boolean | WarBarChartSparkline | undefined;
   zoom?: WarBarChartZoom | undefined;
   viewport?: WarBarChartViewport | undefined;
   drilldown?: WarBarChartDrilldown | undefined;
@@ -451,6 +455,8 @@ export class WarBarChart {
   readonly accessibility = input<WarBarChartAccessibility | undefined>();
   readonly responsive = input<WarBarChartResponsive | undefined>();
   readonly unstyled = input<boolean>();
+  readonly combo = input<WarBarChartCombo | undefined>();
+  readonly sparkline = input<boolean | WarBarChartSparkline | undefined>();
   readonly zoom = input<WarBarChartZoom | undefined>();
   readonly viewport = input<WarBarChartViewport | undefined>();
   readonly drilldown = input<WarBarChartDrilldown | undefined>();
@@ -756,6 +762,10 @@ export class WarBarChart {
       if (responsive !== undefined) control.responsive = responsive;
       const unstyled = this.unstyled();
       if (unstyled !== undefined) control.unstyled = unstyled;
+      const combo = this.combo();
+      if (combo !== undefined) control.combo = combo;
+      const sparkline = this.sparkline();
+      if (sparkline !== undefined) control.sparkline = sparkline;
       const zoom = this.zoom();
       if (zoom !== undefined) control.zoom = zoom;
       const viewport = this.viewport();

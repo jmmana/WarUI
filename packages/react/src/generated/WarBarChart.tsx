@@ -14,6 +14,7 @@ import type {
   WarBarChartBreakpoint,
   WarBarChartCategoryAxis,
   WarBarChartColorRule,
+  WarBarChartCombo,
   WarBarChartContextMenu,
   WarBarChartDataLabels,
   WarBarChartDataPipeline,
@@ -36,6 +37,7 @@ import type {
   WarBarChartReferenceLine,
   WarBarChartResponsive,
   WarBarChartSort,
+  WarBarChartSparkline,
   WarBarChartStackLabels,
   WarBarChartStatBand,
   WarBarChartStatLine,
@@ -213,6 +215,8 @@ type NativeElement = HTMLElement & {
   accessibility?: WarBarChartAccessibility | undefined;
   responsive?: WarBarChartResponsive | undefined;
   unstyled?: boolean;
+  combo?: WarBarChartCombo | undefined;
+  sparkline?: boolean | WarBarChartSparkline | undefined;
   zoom?: WarBarChartZoom | undefined;
   viewport?: WarBarChartViewport | undefined;
   drilldown?: WarBarChartDrilldown | undefined;
@@ -340,6 +344,8 @@ export interface WarBarChartProps extends Omit<
   | 'accessibility'
   | 'responsive'
   | 'unstyled'
+  | 'combo'
+  | 'sparkline'
   | 'zoom'
   | 'viewport'
   | 'drilldown'
@@ -537,6 +543,8 @@ export interface WarBarChartProps extends Omit<
   accessibility?: WarBarChartAccessibility | undefined;
   responsive?: WarBarChartResponsive | undefined;
   unstyled?: boolean;
+  combo?: WarBarChartCombo | undefined;
+  sparkline?: boolean | WarBarChartSparkline | undefined;
   zoom?: WarBarChartZoom | undefined;
   viewport?: WarBarChartViewport | undefined;
   drilldown?: WarBarChartDrilldown | undefined;
@@ -704,6 +712,8 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       accessibility,
       responsive,
       unstyled,
+      combo,
+      sparkline,
       zoom,
       viewport,
       drilldown,
@@ -889,6 +899,8 @@ export const WarBarChart = forwardRef<HTMLElement, WarBarChartProps>(
       if (accessibility !== undefined) node.accessibility = accessibility;
       if (responsive !== undefined) node.responsive = responsive;
       if (unstyled !== undefined) node.unstyled = unstyled;
+      if (combo !== undefined) node.combo = combo;
+      if (sparkline !== undefined) node.sparkline = sparkline;
       if (zoom !== undefined) node.zoom = zoom;
       if (viewport !== undefined) node.viewport = viewport;
       if (drilldown !== undefined) node.drilldown = drilldown;

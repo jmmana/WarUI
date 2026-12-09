@@ -907,4 +907,39 @@ export const barChartStyles = css`
       height: auto;
     }
   }
+  .overlays {
+    pointer-events: none;
+  }
+  .overlay-line {
+    fill: none;
+    stroke-width: 2;
+  }
+  .overlay-marker {
+    stroke-width: 3;
+  }
+  .sparkline {
+    display: inline-block;
+    vertical-align: middle;
+  }
+  .bar.spark {
+    fill: var(--war-barchart-bar-fill, var(--war-color-primary));
+  }
+  .bar.spark.max,
+  .bar.spark.last {
+    fill: var(--war-color-success);
+  }
+  .bar.spark.min,
+  .bar.spark.negative {
+    fill: var(--war-color-danger);
+  }
+  .bar.spark.first,
+  .bar.spark.draw {
+    fill: var(--war-color-warning);
+  }
+  .spark-band {
+    fill: var(--war-color-border-subtle);
+  }
+  :host([data-sparkline]) {
+    display: inline-block;
+  }
 `;
