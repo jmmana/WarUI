@@ -31,3 +31,4 @@ export type {
   WarChartTheme,
   WarChartThreshold,
 } from '../chart-kit/chart-types.js';
+export { warScatterTestKit } from './framework-test-kit.js';

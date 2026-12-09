@@ -211,12 +211,15 @@ describe('tokens and strict policies', () => {
 describe('writing modes', () => {
   it('turns the text parts and the vertical title', async () => {
     const element = await mount({
+      table: 'visible',
       writingMode: 'vertical-rl',
       yTitle: 'Nota',
       lineHeight: '2',
     });
-    expect(element.style.writingMode).toBe('vertical-rl');
     expect(element.style.lineHeight).toBe('2');
+    expect(element.style.writingMode).toBe('');
+    const table = element.shadowRoot!.querySelector<HTMLElement>('table')!;
+    expect(table.style.writingMode).toBe('vertical-rl');
     const title = element.shadowRoot!.querySelector('.vertical-title')!;
     expect(title.getAttribute('style')).toContain('vertical-rl');
     expect(title.getAttribute('transform')).toBeNull();
@@ -228,5 +231,16 @@ describe('writing modes', () => {
     const element = await mount({ yTitle: 'Score' });
     expect(element.shadowRoot!.querySelector('.vertical-title')).toBeNull();
     expect(element.style.writingMode).toBe('');
+  });
+});
+
+describe('framework test kit', () => {
+  it('lists points and clicks one', async () => {
+    const { warScatterTestKit: kit } = await import('./framework-test-kit.js');
+    const element = await mount();
+    await kit.waitForRender(element);
+    expect(kit.pointKeys(element)).toEqual(['a', 'b', 'c']);
+    expect((await kit.clickPoint(element, 'b'))?.key).toBe('b');
+    await expect(kit.clickPoint(element, 'zzz')).rejects.toThrow('No point');
   });
 });

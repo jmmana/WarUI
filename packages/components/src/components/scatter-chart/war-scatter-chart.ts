@@ -1174,10 +1174,14 @@ export class WarScatterChart extends WarChartElement {
     if (node)
       node.style.touchAction =
         this.zoomable || this.brush || this.editablePoints ? 'none' : '';
-    this.style.writingMode =
-      this.writingMode === 'horizontal-tb' ? '' : this.writingMode;
+    // Only the text parts follow the mode: the plot keeps its geometry so
+    // it is never cut off.
+    const mode = this.writingMode === 'horizontal-tb' ? '' : this.writingMode;
+    for (const part of this.renderRoot.querySelectorAll<HTMLElement>(
+      'figure > :not(.body), button, table, [part="legend"]',
+    ))
+      part.style.writingMode = mode;
     this.style.lineHeight = this.lineHeight;
-    // Only text parts follow the mode: the plot keeps its geometry.
     if (node) node.style.writingMode = 'horizontal-tb';
     for (const style of this.renderRoot.querySelectorAll('style'))
       if (this.nonce) style.setAttribute('nonce', this.nonce);
