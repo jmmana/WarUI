@@ -118,6 +118,9 @@ export const gaugeStyles = css`
     transition: fill var(--war-gauge-color-transition-duration, 200ms);
   }
   [part~='needle'] {
+    transition:
+      fill var(--war-gauge-color-transition-duration, 200ms),
+      stroke var(--war-gauge-color-transition-duration, 200ms);
     fill: var(--war-gauge-needle-color, var(--war-color-on-surface));
     stroke: var(--war-gauge-needle-color, var(--war-color-on-surface));
   }
