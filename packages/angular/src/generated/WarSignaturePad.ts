@@ -10,7 +10,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import type { WarSignaturePadTool } from '@warlockcode/warui';
+import type {
+  WarSignaturePadAssistedNote,
+  WarSignaturePadHandoff,
+  WarSignaturePadHandoffState,
+  WarSignaturePadStylusButtons,
+  WarSignaturePadTool,
+} from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
@@ -66,6 +72,15 @@ type NativeElement = HTMLElement & {
   hand?: '' | 'left' | 'right';
   lowVision?: boolean;
   onboarding?: boolean;
+  stylusButtons?: Partial<WarSignaturePadStylusButtons> | undefined;
+  noStylusButtons?: boolean;
+  stylusHint?: boolean;
+  assisted?: boolean;
+  handoff?: WarSignaturePadHandoff | undefined;
+  handoffTimeout?: number;
+  handoffState?: WarSignaturePadHandoffState;
+  assistedNote?: WarSignaturePadAssistedNote | null;
+  diagnosticsPanel?: boolean;
   labelText?: string;
   empty?: boolean;
   dirty?: boolean;
@@ -192,6 +207,17 @@ export class WarSignaturePad implements ControlValueAccessor {
   readonly hand = input<'' | 'left' | 'right'>();
   readonly lowVision = input<boolean>();
   readonly onboarding = input<boolean>();
+  readonly stylusButtons = input<
+    Partial<WarSignaturePadStylusButtons> | undefined
+  >();
+  readonly noStylusButtons = input<boolean>();
+  readonly stylusHint = input<boolean>();
+  readonly assisted = input<boolean>();
+  readonly handoff = input<WarSignaturePadHandoff | undefined>();
+  readonly handoffTimeout = input<number>();
+  readonly handoffState = input<WarSignaturePadHandoffState>();
+  readonly assistedNote = input<WarSignaturePadAssistedNote | null>();
+  readonly diagnosticsPanel = input<boolean>();
   readonly labelText = input<string>();
   readonly empty = input<boolean>();
   readonly dirty = input<boolean>();
@@ -359,6 +385,26 @@ export class WarSignaturePad implements ControlValueAccessor {
       if (lowVision !== undefined) control.lowVision = lowVision;
       const onboarding = this.onboarding();
       if (onboarding !== undefined) control.onboarding = onboarding;
+      const stylusButtons = this.stylusButtons();
+      if (stylusButtons !== undefined) control.stylusButtons = stylusButtons;
+      const noStylusButtons = this.noStylusButtons();
+      if (noStylusButtons !== undefined)
+        control.noStylusButtons = noStylusButtons;
+      const stylusHint = this.stylusHint();
+      if (stylusHint !== undefined) control.stylusHint = stylusHint;
+      const assisted = this.assisted();
+      if (assisted !== undefined) control.assisted = assisted;
+      const handoff = this.handoff();
+      if (handoff !== undefined) control.handoff = handoff;
+      const handoffTimeout = this.handoffTimeout();
+      if (handoffTimeout !== undefined) control.handoffTimeout = handoffTimeout;
+      const handoffState = this.handoffState();
+      if (handoffState !== undefined) control.handoffState = handoffState;
+      const assistedNote = this.assistedNote();
+      if (assistedNote !== undefined) control.assistedNote = assistedNote;
+      const diagnosticsPanel = this.diagnosticsPanel();
+      if (diagnosticsPanel !== undefined)
+        control.diagnosticsPanel = diagnosticsPanel;
       const labelText = this.labelText();
       if (labelText !== undefined) control.labelText = labelText;
       const empty = this.empty();
