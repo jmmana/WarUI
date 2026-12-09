@@ -57,6 +57,10 @@ type NativeElement = HTMLElement & {
   values?: string[];
   defaultValue?: string;
   closeOnSelect?: boolean;
+  menuBar?: string;
+  brand?: string;
+  lazyPanel?: boolean;
+  hoverSwitch?: boolean;
   minSelected?: number;
   maxSelected?: number;
   limitMessage?: string;
@@ -285,6 +289,10 @@ export class WarContextMenu implements ControlValueAccessor {
   readonly values = input<string[]>();
   readonly defaultValue = input<string>();
   readonly closeOnSelect = input<boolean>();
+  readonly menuBar = input<string>();
+  readonly brand = input<string>();
+  readonly lazyPanel = input<boolean>();
+  readonly hoverSwitch = input<boolean>();
   readonly minSelected = input<number>();
   readonly maxSelected = input<number>();
   readonly limitMessage = input<string>();
@@ -524,6 +532,14 @@ export class WarContextMenu implements ControlValueAccessor {
       if (defaultValue !== undefined) control.defaultValue = defaultValue;
       const closeOnSelect = this.closeOnSelect();
       if (closeOnSelect !== undefined) control.closeOnSelect = closeOnSelect;
+      const menuBar = this.menuBar();
+      if (menuBar !== undefined) control.menuBar = menuBar;
+      const brand = this.brand();
+      if (brand !== undefined) control.brand = brand;
+      const lazyPanel = this.lazyPanel();
+      if (lazyPanel !== undefined) control.lazyPanel = lazyPanel;
+      const hoverSwitch = this.hoverSwitch();
+      if (hoverSwitch !== undefined) control.hoverSwitch = hoverSwitch;
       const minSelected = this.minSelected();
       if (minSelected !== undefined) control.minSelected = minSelected;
       const maxSelected = this.maxSelected();

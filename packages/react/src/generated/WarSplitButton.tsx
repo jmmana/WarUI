@@ -96,6 +96,10 @@ type NativeElement = HTMLElement & {
   values?: string[];
   defaultValue?: string;
   closeOnSelect?: boolean;
+  menuBar?: string;
+  brand?: string;
+  lazyPanel?: boolean;
+  hoverSwitch?: boolean;
   minSelected?: number;
   maxSelected?: number;
   limitMessage?: string;
@@ -306,6 +310,10 @@ export interface WarSplitButtonProps extends Omit<
   | 'values'
   | 'defaultValue'
   | 'closeOnSelect'
+  | 'menuBar'
+  | 'brand'
+  | 'lazyPanel'
+  | 'hoverSwitch'
   | 'minSelected'
   | 'maxSelected'
   | 'limitMessage'
@@ -542,6 +550,10 @@ export interface WarSplitButtonProps extends Omit<
   values?: string[];
   defaultValue?: string;
   closeOnSelect?: boolean;
+  menuBar?: string;
+  brand?: string;
+  lazyPanel?: boolean;
+  hoverSwitch?: boolean;
   minSelected?: number;
   maxSelected?: number;
   limitMessage?: string;
@@ -791,6 +803,10 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
       values,
       defaultValue,
       closeOnSelect,
+      menuBar,
+      brand,
+      lazyPanel,
+      hoverSwitch,
       minSelected,
       maxSelected,
       limitMessage,
@@ -1041,6 +1057,10 @@ export const WarSplitButton = forwardRef<HTMLElement, WarSplitButtonProps>(
       if (values !== undefined) node.values = values;
       if (defaultValue !== undefined) node.defaultValue = defaultValue;
       if (closeOnSelect !== undefined) node.closeOnSelect = closeOnSelect;
+      if (menuBar !== undefined) node.menuBar = menuBar;
+      if (brand !== undefined) node.brand = brand;
+      if (lazyPanel !== undefined) node.lazyPanel = lazyPanel;
+      if (hoverSwitch !== undefined) node.hoverSwitch = hoverSwitch;
       if (minSelected !== undefined) node.minSelected = minSelected;
       if (maxSelected !== undefined) node.maxSelected = maxSelected;
       if (limitMessage !== undefined) node.limitMessage = limitMessage;
