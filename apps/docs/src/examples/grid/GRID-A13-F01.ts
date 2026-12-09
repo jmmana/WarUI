@@ -23,7 +23,14 @@ export default {
       name: 'formulas.columns',
       type: 'string[]',
       description:
-        'Columns that accept formulas. All field columns by default.',
+        'Columns that accept formulas. None by default: other text starting with = stays literal.',
+    },
+    {
+      kind: 'Column',
+      name: 'allowFormulas',
+      type: 'boolean',
+      description:
+        'Opts one column in. Never set it on columns holding untrusted text.',
     },
   ],
   sources: moduleSources(code),
