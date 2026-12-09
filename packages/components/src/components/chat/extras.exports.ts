@@ -1,0 +1,18 @@
+export * as warChatExtras from './extras/core.js';
+export type {
+  ChatAttachment,
+  ChatBranchSet,
+  ChatExportFormat,
+  ChatFeedbackValue,
+  ChatPlanTask,
+  MessageGroup,
+  SearchHit,
+  StreamMetrics,
+  VirtualWindow,
+} from './extras/core.js';
+export {
+  extraMessages as resolveChatExtraMessages,
+  warChatExtraLocales,
+  type WarChatExtraMessages,
+} from './extras/i18n.js';
+export * from './extras/message-tools.js';

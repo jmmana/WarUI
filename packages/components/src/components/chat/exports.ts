@@ -74,3 +74,4 @@ export {
   type MarkdownParseOptions as ChatMarkdownOptions,
 } from './markdown-core.js';
 export { warChatBundleBudgets } from './bundle-budgets.js';
+export * from './extras.exports.js';
