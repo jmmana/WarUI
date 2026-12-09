@@ -18,6 +18,7 @@ public partial class WarChatMarkdown : IAsyncDisposable
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     [Parameter] public bool? TableTools { get; set; }
+    [Parameter] public JsonElement? BlockRenderers { get; set; }
     [Parameter] public string? Source { get; set; }
     [Parameter] public bool? Streaming { get; set; }
     [Parameter] public string? IncompleteLinkMode { get; set; }
@@ -70,6 +71,7 @@ public partial class WarChatMarkdown : IAsyncDisposable
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
             ["tableTools"] = TableTools,
+            ["blockRenderers"] = BlockRenderers,
             ["source"] = Source,
             ["streaming"] = Streaming,
             ["incompleteLinkMode"] = IncompleteLinkMode,

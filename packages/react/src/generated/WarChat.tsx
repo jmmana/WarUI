@@ -4,6 +4,7 @@ import type {
   WarChatAction,
   WarChatAnnounce,
   WarChatAnnouncementKey,
+  WarChatBlockRenderer,
   WarChatCopyFormat,
   WarChatCopyOptions,
   WarChatCustomAction,
@@ -15,12 +16,15 @@ import type {
   WarChatMarkdownOptions,
   WarChatMessages,
   WarChatMotion,
+  WarChatPartRenderer,
   WarChatReasoningDefault,
+  WarChatRenderers,
   WarChatReveal,
   WarChatSourcesLayout,
   WarChatStarter,
   WarChatTheme,
   WarChatToolLabel,
+  WarChatToolRenderer,
   WarChatWaiting,
 } from '@warlockcode/warui';
 import {
@@ -60,6 +64,9 @@ type NativeElement = HTMLElement & {
   allowMidThreadRegenerate?: boolean;
   reasoningDefault?: WarChatReasoningDefault;
   toolLabels?: Record<string, WarChatToolLabel>;
+  partRenderers?: WarChatRenderers<WarChatPartRenderer> | undefined;
+  blockRenderers?: WarChatRenderers<WarChatBlockRenderer> | undefined;
+  toolRenderers?: WarChatRenderers<WarChatToolRenderer> | undefined;
   sourcesLayout?: WarChatSourcesLayout;
   sourceFavicon?: ((url: string) => string | undefined) | undefined;
   citationStyle?: 'number' | 'domain';
@@ -124,6 +131,9 @@ export interface WarChatProps extends Omit<
   | 'allowMidThreadRegenerate'
   | 'reasoningDefault'
   | 'toolLabels'
+  | 'partRenderers'
+  | 'blockRenderers'
+  | 'toolRenderers'
   | 'sourcesLayout'
   | 'sourceFavicon'
   | 'citationStyle'
@@ -202,6 +212,9 @@ export interface WarChatProps extends Omit<
   allowMidThreadRegenerate?: boolean;
   reasoningDefault?: WarChatReasoningDefault;
   toolLabels?: Record<string, WarChatToolLabel>;
+  partRenderers?: WarChatRenderers<WarChatPartRenderer> | undefined;
+  blockRenderers?: WarChatRenderers<WarChatBlockRenderer> | undefined;
+  toolRenderers?: WarChatRenderers<WarChatToolRenderer> | undefined;
   sourcesLayout?: WarChatSourcesLayout;
   sourceFavicon?: ((url: string) => string | undefined) | undefined;
   citationStyle?: 'number' | 'domain';
@@ -283,6 +296,9 @@ export const WarChat = forwardRef<HTMLElement, WarChatProps>(function WarChat(
     allowMidThreadRegenerate,
     reasoningDefault,
     toolLabels,
+    partRenderers,
+    blockRenderers,
+    toolRenderers,
     sourcesLayout,
     sourceFavicon,
     citationStyle,
@@ -374,6 +390,9 @@ export const WarChat = forwardRef<HTMLElement, WarChatProps>(function WarChat(
     if (reasoningDefault !== undefined)
       node.reasoningDefault = reasoningDefault;
     if (toolLabels !== undefined) node.toolLabels = toolLabels;
+    if (partRenderers !== undefined) node.partRenderers = partRenderers;
+    if (blockRenderers !== undefined) node.blockRenderers = blockRenderers;
+    if (toolRenderers !== undefined) node.toolRenderers = toolRenderers;
     if (sourcesLayout !== undefined) node.sourcesLayout = sourcesLayout;
     if (sourceFavicon !== undefined) node.sourceFavicon = sourceFavicon;
     if (citationStyle !== undefined) node.citationStyle = citationStyle;

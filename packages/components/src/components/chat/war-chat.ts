@@ -29,6 +29,12 @@ import {
 import { chatStyles } from './chat-styles.js';
 import './war-chat-message.js';
 import type {
+  WarChatBlockRenderer,
+  WarChatPartRenderer,
+  WarChatRenderers,
+  WarChatToolRenderer,
+} from './chat-renderers.js';
+import type {
   WarChatAction,
   WarChatCopyFormat,
   WarChatCopyOptions,
@@ -169,6 +175,9 @@ export class WarChat extends WarElement {
     },
     reasoningDefault: { attribute: 'reasoning-default' },
     toolLabels: { attribute: false },
+    partRenderers: { attribute: false },
+    blockRenderers: { attribute: false },
+    toolRenderers: { attribute: false },
     sourcesLayout: { attribute: 'sources-layout' },
     sourceFavicon: { attribute: false },
     citationStyle: { attribute: 'citation-style' },
@@ -231,6 +240,9 @@ export class WarChat extends WarElement {
   declare allowMidThreadRegenerate: boolean;
   declare reasoningDefault: WarChatReasoningDefault;
   declare toolLabels: Record<string, WarChatToolLabel>;
+  declare partRenderers: WarChatRenderers<WarChatPartRenderer> | undefined;
+  declare blockRenderers: WarChatRenderers<WarChatBlockRenderer> | undefined;
+  declare toolRenderers: WarChatRenderers<WarChatToolRenderer> | undefined;
   declare sourcesLayout: WarChatSourcesLayout;
   declare sourceFavicon: ((url: string) => string | undefined) | undefined;
   declare citationStyle: 'number' | 'domain';
@@ -363,6 +375,9 @@ export class WarChat extends WarElement {
     this.allowMidThreadRegenerate = false;
     this.reasoningDefault = 'auto';
     this.toolLabels = {};
+    this.partRenderers = undefined;
+    this.blockRenderers = undefined;
+    this.toolRenderers = undefined;
     this.sourcesLayout = 'collapsed';
     this.sourceFavicon = undefined;
     this.citationStyle = 'number';
@@ -1215,6 +1230,9 @@ export class WarChat extends WarElement {
                   .previousUserId=${previousUser?.id}
                   .reasoningDefault=${this.reasoningDefault}
                   .toolLabels=${this.toolLabels}
+                  .partRenderers=${this.partRenderers}
+                  .blockRenderers=${this.blockRenderers}
+                  .toolRenderers=${this.toolRenderers}
                   .sourcesLayout=${this.sourcesLayout}
                   .sourceFavicon=${this.sourceFavicon}
                   .citationStyle=${this.citationStyle}

@@ -11,6 +11,8 @@ import { describe, expect, test } from 'vitest';
  */
 const files: Record<string, string> = {
   'war-chat-typing-indicator': './war-chat-typing-indicator.ts',
+  'war-chat-steps': './war-chat-steps.ts',
+  'war-chat-code-block': './war-chat-code-block.ts',
   'war-chat-markdown': './war-chat-markdown.ts',
   'war-chat-composer': './war-chat-composer.ts',
   'war-chat': './war-chat.ts',

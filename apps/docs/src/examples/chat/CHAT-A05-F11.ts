@@ -1,4 +1,9 @@
-import { chatExample, chatSource, makeChat, sample } from '../../lib/chat-example.js';
+import {
+  chatExample,
+  chatSource,
+  makeChat,
+  sample,
+} from '../../lib/chat-example.js';
 
 void sample;
 
@@ -8,8 +13,7 @@ export default chatExample(
     title: 'Disabled, read-only and hidden composer',
     description:
       'disabled with disabled-reason explains why input is blocked; readonly on war-chat hides the composer and regenerate; hide-composer removes it.',
-    expectedBehavior:
-      'A read-only chat shows no composer.',
+    expectedBehavior: 'A read-only chat shows no composer.',
     controls: [],
     render(target) {
       const now = Date.now();
@@ -20,5 +24,5 @@ export default chatExample(
       chat.append(composer);
     },
   },
-  (frame) => chatSource(frame, [['readonly',true]]),
+  (frame) => chatSource(frame, [['readonly', true]]),
 );

@@ -77,6 +77,8 @@ const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
   WarChatComposer: ['WarChat'],
   WarChatMarkdown: ['WarChat'],
   WarChatTypingIndicator: ['WarChat'],
+  WarChatSteps: ['WarChat'],
+  WarChatCodeBlock: ['WarChat'],
 };
 
 /** Imports public component event/property types in generated wrappers. */

@@ -2,6 +2,7 @@
 import '@warlockcode/warui/components/chat/war-chat-message';
 import type {
   WarChatAction,
+  WarChatBlockRenderer,
   WarChatCopyFormat,
   WarChatCopyOptions,
   WarChatCustomAction,
@@ -13,10 +14,13 @@ import type {
   WarChatMarkdownOptions,
   WarChatMessages,
   WarChatMotion,
+  WarChatPartRenderer,
   WarChatReasoningDefault,
+  WarChatRenderers,
   WarChatReveal,
   WarChatSourcesLayout,
   WarChatToolLabel,
+  WarChatToolRenderer,
   WarChatWaiting,
 } from '@warlockcode/warui';
 import {
@@ -29,6 +33,9 @@ import {
 } from 'react';
 
 type NativeElement = HTMLElement & {
+  partRenderers?: WarChatRenderers<WarChatPartRenderer> | undefined;
+  blockRenderers?: WarChatRenderers<WarChatBlockRenderer> | undefined;
+  toolRenderers?: WarChatRenderers<WarChatToolRenderer> | undefined;
   message?: WarChatItem | undefined;
   layout?: WarChatLayout;
   motion?: WarChatMotion;
@@ -69,6 +76,9 @@ type NativeElement = HTMLElement & {
 
 export interface WarChatMessageProps extends Omit<
   HTMLAttributes<HTMLElement>,
+  | 'partRenderers'
+  | 'blockRenderers'
+  | 'toolRenderers'
   | 'message'
   | 'layout'
   | 'motion'
@@ -106,7 +116,11 @@ export interface WarChatMessageProps extends Omit<
   | 'locale'
   | 'roleKind'
   | 'onChatRetry'
+  | 'onChatRenderError'
 > {
+  partRenderers?: WarChatRenderers<WarChatPartRenderer> | undefined;
+  blockRenderers?: WarChatRenderers<WarChatBlockRenderer> | undefined;
+  toolRenderers?: WarChatRenderers<WarChatToolRenderer> | undefined;
   message?: WarChatItem | undefined;
   layout?: WarChatLayout;
   motion?: WarChatMotion;
@@ -144,11 +158,15 @@ export interface WarChatMessageProps extends Omit<
   locale?: string;
   roleKind?: string;
   onChatRetry?: (event: CustomEvent<unknown>) => void;
+  onChatRenderError?: (event: CustomEvent<unknown>) => void;
 }
 
 export const WarChatMessage = forwardRef<HTMLElement, WarChatMessageProps>(
   function WarChatMessage(
     {
+      partRenderers,
+      blockRenderers,
+      toolRenderers,
       message,
       layout,
       motion,
@@ -186,6 +204,7 @@ export const WarChatMessage = forwardRef<HTMLElement, WarChatMessageProps>(
       locale,
       roleKind,
       onChatRetry,
+      onChatRenderError,
       ...attributes
     },
     ref,
@@ -196,6 +215,9 @@ export const WarChatMessage = forwardRef<HTMLElement, WarChatMessageProps>(
     useLayoutEffect(() => {
       const node = element.current;
       if (!node) return;
+      if (partRenderers !== undefined) node.partRenderers = partRenderers;
+      if (blockRenderers !== undefined) node.blockRenderers = blockRenderers;
+      if (toolRenderers !== undefined) node.toolRenderers = toolRenderers;
       if (message !== undefined) node.message = message;
       if (layout !== undefined) node.layout = layout;
       if (motion !== undefined) node.motion = motion;
@@ -238,8 +260,16 @@ export const WarChatMessage = forwardRef<HTMLElement, WarChatMessageProps>(
         onChatRetry?.(event as CustomEvent<unknown>);
       };
       node.addEventListener('war-chat-retry', handleonChatRetry);
+      const handleonChatRenderError = (event: Event) => {
+        onChatRenderError?.(event as CustomEvent<unknown>);
+      };
+      node.addEventListener('war-chat-render-error', handleonChatRenderError);
       return () => {
         node.removeEventListener('war-chat-retry', handleonChatRetry);
+        node.removeEventListener(
+          'war-chat-render-error',
+          handleonChatRenderError,
+        );
       };
     });
 

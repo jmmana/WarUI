@@ -1,4 +1,9 @@
-import { chatExample, chatSource, makeChat, sample } from '../../lib/chat-example.js';
+import {
+  chatExample,
+  chatSource,
+  makeChat,
+  sample,
+} from '../../lib/chat-example.js';
 
 void sample;
 
@@ -15,9 +20,22 @@ export default chatExample(
       const now = Date.now();
       void now;
       const chat = makeChat(target, {}, []);
-      chat.addEventListener('war-chat-messages-change', () => { target.dataset.changes = String(Number(target.dataset.changes ?? 0) + 1); });
-      const id = chat.addMessage({ role: 'user', parts: [{ type: 'text', text: 'Added by addMessage' }] });
-      setTimeout(() => chat.updateMessage(id, { parts: [{ type: 'text', text: 'Updated by updateMessage' }] }), 800);
+      chat.addEventListener('war-chat-messages-change', () => {
+        target.dataset.changes = String(
+          Number(target.dataset.changes ?? 0) + 1,
+        );
+      });
+      const id = chat.addMessage({
+        role: 'user',
+        parts: [{ type: 'text', text: 'Added by addMessage' }],
+      });
+      setTimeout(
+        () =>
+          chat.updateMessage(id, {
+            parts: [{ type: 'text', text: 'Updated by updateMessage' }],
+          }),
+        800,
+      );
     },
   },
   (frame) => chatSource(frame, []),

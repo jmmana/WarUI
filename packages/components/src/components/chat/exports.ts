@@ -74,3 +74,18 @@ export {
   type MarkdownParseOptions as ChatMarkdownOptions,
 } from './markdown-core.js';
 export { warChatBundleBudgets } from './bundle-budgets.js';
+export {
+  runRenderer as runChatRenderer,
+  type WarChatBlockRenderContext,
+  type WarChatBlockRenderer,
+  type WarChatPartRenderContext,
+  type WarChatPartRenderer,
+  type WarChatRenderResult,
+  type WarChatRenderers,
+  type WarChatToolRenderContext,
+  type WarChatToolRenderer,
+} from './chat-renderers.js';
+export { summarizeSteps as summarizeChatSteps } from './chat-core.js';
+export type { WarChatStepStatus, WarChatStepsSummary } from './chat-core.js';
+export { WarChatSteps, type WarChatStep } from './war-chat-steps.js';
+export { WarChatCodeBlock } from './war-chat-code-block.js';

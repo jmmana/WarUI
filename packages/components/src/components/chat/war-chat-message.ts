@@ -30,6 +30,14 @@ import {
   type WarChatMotion,
 } from './war-chat-typing-indicator.js';
 import './war-chat-markdown.js';
+import './war-chat-steps.js';
+import {
+  runRenderer,
+  type WarChatBlockRenderer,
+  type WarChatPartRenderer,
+  type WarChatRenderers,
+  type WarChatToolRenderer,
+} from './chat-renderers.js';
 import './war-chat-typing-indicator.js';
 import type { WarChatMarkdown } from './war-chat-markdown.js';
 
@@ -102,7 +110,10 @@ interface Chunk {
  * @csspart content
  * @csspart reasoning
  * @csspart error
- * @csspart retry
+ * @csspart retry - Only shown when the error is `recoverable` (or the flag is unset).
+ * @csspart custom - Wrapper of a part drawn by `partRenderers`.
+ * @csspart steps
+ * @fires war-chat-render-error - A renderer threw; detail `{ key, error }`. The default rendering is used.
  */
 export class WarChatMessage extends WarElement {
   static override styles = [WarElement.styles, messageStyles];
@@ -143,7 +154,16 @@ export class WarChatMessage extends WarElement {
     showFollowUps: { type: Boolean, attribute: 'show-follow-ups' },
     tableTools: { attribute: 'table-tools' },
     roleKind: { attribute: 'role-kind', reflect: true },
+    partRenderers: { attribute: false },
+    blockRenderers: { attribute: false },
+    toolRenderers: { attribute: false },
   };
+  /** Render functions for `custom` parts by `kind` (CHAT-A01-F08). */
+  declare partRenderers: WarChatRenderers<WarChatPartRenderer> | undefined;
+  /** Render functions for fenced blocks by language (CHAT-A04-F11). */
+  declare blockRenderers: WarChatRenderers<WarChatBlockRenderer> | undefined;
+  /** Render functions for tool result cards by tool name (CHAT-A07-F07). */
+  declare toolRenderers: WarChatRenderers<WarChatToolRenderer> | undefined;
   declare message: WarChatItem | undefined;
   declare layout: WarChatLayout;
   declare motion: WarChatMotion;
@@ -266,6 +286,9 @@ export class WarChatMessage extends WarElement {
     this.tableTools = 'none';
     this.locale = '';
     this.roleKind = '';
+    this.partRenderers = undefined;
+    this.blockRenderers = undefined;
+    this.toolRenderers = undefined;
   }
 
   override disconnectedCallback(): void {
@@ -399,6 +422,7 @@ export class WarChatMessage extends WarElement {
               .citationMap=${this.#sources.map}
               .citationStyle=${this.citationStyle}
               .tableTools=${this.tableTools}
+              .blockRenderers=${this.blockRenderers}
             ></war-chat-markdown>`;
           const shown = Math.min(part.text.length, remaining);
           remaining -= shown;
@@ -409,13 +433,41 @@ export class WarChatMessage extends WarElement {
         case 'reasoning':
           return this.#reasoning(m, part, index);
         case 'tool':
-          return this.#tool(part, index);
+          return this.#tool(m, part, index);
         case 'source':
           return nothing as unknown as TemplateResult;
         case 'file':
           return html`<span part="part-chip">${part.name}</span>`;
-        case 'custom':
-          return html`<slot name=${`part-${part.kind}`}></slot>`;
+        case 'custom': {
+          const custom = runRenderer(
+            this.partRenderers,
+            part.kind,
+            {
+              message: m,
+              part,
+              index,
+              streaming: m.status === 'streaming',
+            },
+            this.#rendererError,
+          );
+          return custom
+            ? html`<div part="custom" data-kind=${part.kind}>${custom}</div>`
+            : html`<slot name=${`part-${part.kind}`}></slot>`;
+        }
+        case 'step': {
+          if (m.parts.findIndex((p) => p.type === 'step') !== index)
+            return nothing as unknown as TemplateResult;
+          return html`<war-chat-steps
+            part="steps"
+            .steps=${m.parts.filter(
+              (p): p is Extract<ChatPart, { type: 'step' }> =>
+                p.type === 'step',
+            )}
+            .strings=${this.strings}
+            .locale=${this.locale}
+            .motion=${this.motion}
+          ></war-chat-steps>`;
+        }
       }
     });
   }
@@ -457,7 +509,14 @@ export class WarChatMessage extends WarElement {
     </details>`;
   }
 
-  #tool(part: Extract<ChatPart, { type: 'tool' }>, index: number) {
+  #rendererError = (key: string, error: unknown) =>
+    this.emit('chat-render-error', { key, error });
+
+  #tool(
+    m: WarChatItem,
+    part: Extract<ChatPart, { type: 'tool' }>,
+    index: number,
+  ) {
     const t = this.#strings();
     const label = this.toolLabels[part.name]?.label ?? part.name;
     const state = {
@@ -517,7 +576,14 @@ export class WarChatMessage extends WarElement {
           ? html`<pre part="tool-args">${formatJson(part.input).text}</pre>`
           : block('input', part.input)
       }
-      ${block('output', part.output)}
+      ${
+        runRenderer(
+          this.toolRenderers,
+          part.name,
+          { message: m, part, index, streaming: m.status === 'streaming' },
+          this.#rendererError,
+        ) ?? block('output', part.output)
+      }
       ${
         pendingApproval
           ? html`<div part="approval">
@@ -908,9 +974,17 @@ export class WarChatMessage extends WarElement {
         m.status === 'error'
           ? html`<div part="error" role="alert">
               <span>${m.error ?? t.errorFallback}</span>
-              <button part="retry" type="button" @click=${this.#retry}>
-                ${t.retry}
-              </button>
+              ${
+                m.recoverable === undefined || m.recoverable
+                  ? html`<button
+                      part="retry"
+                      type="button"
+                      @click=${this.#retry}
+                    >
+                      ${t.retry}
+                    </button>`
+                  : nothing
+              }
             </div>`
           : nothing
       }

@@ -9,14 +9,17 @@ import {
   viewChild,
 } from '@angular/core';
 import type {
+  WarChatBlockRenderer,
   WarChatCitationStyle,
   WarChatMessages,
+  WarChatRenderers,
   WarChatSourceItem,
   WarChatUrlKind,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
   tableTools?: boolean;
+  blockRenderers?: WarChatRenderers<WarChatBlockRenderer> | undefined;
   source?: string;
   streaming?: boolean;
   incompleteLinkMode?: 'text' | 'disabled-link';
@@ -54,6 +57,9 @@ type NativeElement = HTMLElement & {
 })
 export class WarChatMarkdown {
   readonly tableTools = input<boolean>();
+  readonly blockRenderers = input<
+    WarChatRenderers<WarChatBlockRenderer> | undefined
+  >();
   readonly source = input<string>();
   readonly streaming = input<boolean>();
   readonly incompleteLinkMode = input<'text' | 'disabled-link'>();
@@ -85,6 +91,8 @@ export class WarChatMarkdown {
       if (!control) return;
       const tableTools = this.tableTools();
       if (tableTools !== undefined) control.tableTools = tableTools;
+      const blockRenderers = this.blockRenderers();
+      if (blockRenderers !== undefined) control.blockRenderers = blockRenderers;
       const source = this.source();
       if (source !== undefined) control.source = source;
       const streaming = this.streaming();

@@ -3,6 +3,7 @@ import type {
   WarChatAction,
   WarChatAnnounce,
   WarChatAnnouncementKey,
+  WarChatBlockRenderer,
   WarChatCopyFormat,
   WarChatCopyOptions,
   WarChatCustomAction,
@@ -14,12 +15,15 @@ import type {
   WarChatMarkdownOptions,
   WarChatMessages,
   WarChatMotion,
+  WarChatPartRenderer,
   WarChatReasoningDefault,
+  WarChatRenderers,
   WarChatReveal,
   WarChatSourcesLayout,
   WarChatStarter,
   WarChatTheme,
   WarChatToolLabel,
+  WarChatToolRenderer,
   WarChatWaiting,
 } from '@warlockcode/warui';
 import {
@@ -57,6 +61,9 @@ type NativeElement = HTMLElement & {
   allowMidThreadRegenerate?: boolean;
   reasoningDefault?: WarChatReasoningDefault;
   toolLabels?: Record<string, WarChatToolLabel>;
+  partRenderers?: WarChatRenderers<WarChatPartRenderer> | undefined;
+  blockRenderers?: WarChatRenderers<WarChatBlockRenderer> | undefined;
+  toolRenderers?: WarChatRenderers<WarChatToolRenderer> | undefined;
   sourcesLayout?: WarChatSourcesLayout;
   sourceFavicon?: ((url: string) => string | undefined) | undefined;
   citationStyle?: 'number' | 'domain';
@@ -130,6 +137,21 @@ export const WarChat = defineComponent({
     },
     toolLabels: {
       type: null as unknown as PropType<Record<string, WarChatToolLabel>>,
+    },
+    partRenderers: {
+      type: null as unknown as PropType<
+        WarChatRenderers<WarChatPartRenderer> | undefined
+      >,
+    },
+    blockRenderers: {
+      type: null as unknown as PropType<
+        WarChatRenderers<WarChatBlockRenderer> | undefined
+      >,
+    },
+    toolRenderers: {
+      type: null as unknown as PropType<
+        WarChatRenderers<WarChatToolRenderer> | undefined
+      >,
     },
     sourcesLayout: { type: null as unknown as PropType<WarChatSourcesLayout> },
     sourceFavicon: {
@@ -252,6 +274,12 @@ export const WarChat = defineComponent({
         if (props.reasoningDefault !== undefined)
           node.reasoningDefault = props.reasoningDefault;
         if (props.toolLabels !== undefined) node.toolLabels = props.toolLabels;
+        if (props.partRenderers !== undefined)
+          node.partRenderers = props.partRenderers;
+        if (props.blockRenderers !== undefined)
+          node.blockRenderers = props.blockRenderers;
+        if (props.toolRenderers !== undefined)
+          node.toolRenderers = props.toolRenderers;
         if (props.sourcesLayout !== undefined)
           node.sourcesLayout = props.sourcesLayout;
         if (props.sourceFavicon !== undefined)

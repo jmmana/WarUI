@@ -43,6 +43,9 @@ public partial class WarChat : IAsyncDisposable
     [Parameter] public bool? AllowMidThreadRegenerate { get; set; }
     [Parameter] public JsonElement? ReasoningDefault { get; set; }
     [Parameter] public JsonElement? ToolLabels { get; set; }
+    [Parameter] public JsonElement? PartRenderers { get; set; }
+    [Parameter] public JsonElement? BlockRenderers { get; set; }
+    [Parameter] public JsonElement? ToolRenderers { get; set; }
     [Parameter] public JsonElement? SourcesLayout { get; set; }
     [Parameter] public JsonElement? SourceFavicon { get; set; }
     [Parameter] public string? CitationStyle { get; set; }
@@ -188,6 +191,9 @@ public partial class WarChat : IAsyncDisposable
             ["allowMidThreadRegenerate"] = AllowMidThreadRegenerate,
             ["reasoningDefault"] = ReasoningDefault,
             ["toolLabels"] = ToolLabels,
+            ["partRenderers"] = PartRenderers,
+            ["blockRenderers"] = BlockRenderers,
+            ["toolRenderers"] = ToolRenderers,
             ["sourcesLayout"] = SourcesLayout,
             ["sourceFavicon"] = SourceFavicon,
             ["citationStyle"] = CitationStyle,

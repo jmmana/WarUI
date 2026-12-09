@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import type {
   WarChatAction,
+  WarChatBlockRenderer,
   WarChatCopyFormat,
   WarChatCopyOptions,
   WarChatCustomAction,
@@ -21,14 +22,20 @@ import type {
   WarChatMarkdownOptions,
   WarChatMessages,
   WarChatMotion,
+  WarChatPartRenderer,
   WarChatReasoningDefault,
+  WarChatRenderers,
   WarChatReveal,
   WarChatSourcesLayout,
   WarChatToolLabel,
+  WarChatToolRenderer,
   WarChatWaiting,
 } from '@warlockcode/warui';
 
 type NativeElement = HTMLElement & {
+  partRenderers?: WarChatRenderers<WarChatPartRenderer> | undefined;
+  blockRenderers?: WarChatRenderers<WarChatBlockRenderer> | undefined;
+  toolRenderers?: WarChatRenderers<WarChatToolRenderer> | undefined;
   message?: WarChatItem | undefined;
   layout?: WarChatLayout;
   motion?: WarChatMotion;
@@ -73,11 +80,24 @@ type NativeElement = HTMLElement & {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 
   template: `
-    <war-chat-message #control (war-chat-retry)="handleonChatRetry($event)">
+    <war-chat-message
+      #control
+      (war-chat-retry)="handleonChatRetry($event)"
+      (war-chat-render-error)="handleonChatRenderError($event)"
+    >
     </war-chat-message>
   `,
 })
 export class WarChatMessage {
+  readonly partRenderers = input<
+    WarChatRenderers<WarChatPartRenderer> | undefined
+  >();
+  readonly blockRenderers = input<
+    WarChatRenderers<WarChatBlockRenderer> | undefined
+  >();
+  readonly toolRenderers = input<
+    WarChatRenderers<WarChatToolRenderer> | undefined
+  >();
   readonly message = input<WarChatItem | undefined>();
   readonly layout = input<WarChatLayout>();
   readonly motion = input<WarChatMotion>();
@@ -119,6 +139,7 @@ export class WarChatMessage {
   readonly locale = input<string>();
   readonly roleKind = input<string>();
   readonly chatRetry = output<CustomEvent<unknown>>();
+  readonly chatRenderError = output<CustomEvent<unknown>>();
 
   private readonly control = viewChild<ElementRef<NativeElement>>('control');
 
@@ -126,6 +147,12 @@ export class WarChatMessage {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const partRenderers = this.partRenderers();
+      if (partRenderers !== undefined) control.partRenderers = partRenderers;
+      const blockRenderers = this.blockRenderers();
+      if (blockRenderers !== undefined) control.blockRenderers = blockRenderers;
+      const toolRenderers = this.toolRenderers();
+      if (toolRenderers !== undefined) control.toolRenderers = toolRenderers;
       const message = this.message();
       if (message !== undefined) control.message = message;
       const layout = this.layout();
@@ -208,5 +235,11 @@ export class WarChatMessage {
     const customEvent = event as CustomEvent<unknown>;
 
     this.chatRetry.emit(customEvent);
+  }
+
+  protected handleonChatRenderError(event: Event): void {
+    const customEvent = event as CustomEvent<unknown>;
+
+    this.chatRenderError.emit(customEvent);
   }
 }

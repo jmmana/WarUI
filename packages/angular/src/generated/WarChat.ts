@@ -12,6 +12,7 @@ import type {
   WarChatAction,
   WarChatAnnounce,
   WarChatAnnouncementKey,
+  WarChatBlockRenderer,
   WarChatCopyFormat,
   WarChatCopyOptions,
   WarChatCustomAction,
@@ -23,12 +24,15 @@ import type {
   WarChatMarkdownOptions,
   WarChatMessages,
   WarChatMotion,
+  WarChatPartRenderer,
   WarChatReasoningDefault,
+  WarChatRenderers,
   WarChatReveal,
   WarChatSourcesLayout,
   WarChatStarter,
   WarChatTheme,
   WarChatToolLabel,
+  WarChatToolRenderer,
   WarChatWaiting,
 } from '@warlockcode/warui';
 
@@ -59,6 +63,9 @@ type NativeElement = HTMLElement & {
   allowMidThreadRegenerate?: boolean;
   reasoningDefault?: WarChatReasoningDefault;
   toolLabels?: Record<string, WarChatToolLabel>;
+  partRenderers?: WarChatRenderers<WarChatPartRenderer> | undefined;
+  blockRenderers?: WarChatRenderers<WarChatBlockRenderer> | undefined;
+  toolRenderers?: WarChatRenderers<WarChatToolRenderer> | undefined;
   sourcesLayout?: WarChatSourcesLayout;
   sourceFavicon?: ((url: string) => string | undefined) | undefined;
   citationStyle?: 'number' | 'domain';
@@ -151,6 +158,15 @@ export class WarChat {
   readonly allowMidThreadRegenerate = input<boolean>();
   readonly reasoningDefault = input<WarChatReasoningDefault>();
   readonly toolLabels = input<Record<string, WarChatToolLabel>>();
+  readonly partRenderers = input<
+    WarChatRenderers<WarChatPartRenderer> | undefined
+  >();
+  readonly blockRenderers = input<
+    WarChatRenderers<WarChatBlockRenderer> | undefined
+  >();
+  readonly toolRenderers = input<
+    WarChatRenderers<WarChatToolRenderer> | undefined
+  >();
   readonly sourcesLayout = input<WarChatSourcesLayout>();
   readonly sourceFavicon = input<
     ((url: string) => string | undefined) | undefined
@@ -268,6 +284,12 @@ export class WarChat {
         control.reasoningDefault = reasoningDefault;
       const toolLabels = this.toolLabels();
       if (toolLabels !== undefined) control.toolLabels = toolLabels;
+      const partRenderers = this.partRenderers();
+      if (partRenderers !== undefined) control.partRenderers = partRenderers;
+      const blockRenderers = this.blockRenderers();
+      if (blockRenderers !== undefined) control.blockRenderers = blockRenderers;
+      const toolRenderers = this.toolRenderers();
+      if (toolRenderers !== undefined) control.toolRenderers = toolRenderers;
       const sourcesLayout = this.sourcesLayout();
       if (sourcesLayout !== undefined) control.sourcesLayout = sourcesLayout;
       const sourceFavicon = this.sourceFavicon();

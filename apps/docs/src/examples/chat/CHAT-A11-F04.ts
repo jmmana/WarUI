@@ -1,4 +1,9 @@
-import { chatExample, chatSource, makeChat, sample } from '../../lib/chat-example.js';
+import {
+  chatExample,
+  chatSource,
+  makeChat,
+  sample,
+} from '../../lib/chat-example.js';
 
 void sample;
 
@@ -8,8 +13,7 @@ export default chatExample(
     title: 'Keyboard navigation between messages',
     description:
       'From the log, ArrowUp/ArrowDown move focus between messages, Home/End jump, Escape returns to the composer; focusMessage(index) does it from code.',
-    expectedBehavior:
-      'Arrow keys move focus.',
+    expectedBehavior: 'Arrow keys move focus.',
     controls: [],
     render(target) {
       const now = Date.now();

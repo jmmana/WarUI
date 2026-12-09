@@ -10,6 +10,11 @@ export const warChatBundleBudgets: Record<
     gzipKb: 18,
     mustNotContain: ['noopener noreferrer nofollow', 'war-chat-markdown'],
   },
+  'war-chat-steps': { gzipKb: 20, mustNotContain: ['war-chat-markdown'] },
+  'war-chat-code-block': {
+    gzipKb: 20,
+    mustNotContain: ['war-chat-markdown', 'war-chat-composer'],
+  },
   'war-chat-markdown': { gzipKb: 22, mustNotContain: ['war-chat-composer'] },
   'war-chat-composer': {
     gzipKb: 21,

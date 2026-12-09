@@ -1,4 +1,9 @@
-import { chatExample, chatSource, makeChat, sample } from '../../lib/chat-example.js';
+import {
+  chatExample,
+  chatSource,
+  makeChat,
+  sample,
+} from '../../lib/chat-example.js';
 
 void sample;
 
@@ -8,8 +13,7 @@ export default chatExample(
     title: 'Insert text and draft',
     description:
       'insertText(text) inserts at the caret of the composer; draft-key keeps the draft in sessionStorage.',
-    expectedBehavior:
-      'The button inserts text into the composer.',
+    expectedBehavior: 'The button inserts text into the composer.',
     controls: [],
     render(target) {
       const now = Date.now();

@@ -17,6 +17,9 @@ public partial class WarChatMessage : IAsyncDisposable
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
+    [Parameter] public JsonElement? PartRenderers { get; set; }
+    [Parameter] public JsonElement? BlockRenderers { get; set; }
+    [Parameter] public JsonElement? ToolRenderers { get; set; }
     [Parameter] public JsonElement? Message { get; set; }
     [Parameter] public JsonElement? Layout { get; set; }
     [Parameter] public JsonElement? Motion { get; set; }
@@ -54,6 +57,7 @@ public partial class WarChatMessage : IAsyncDisposable
     [Parameter] public string? Locale { get; set; }
     [Parameter] public string? RoleKind { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChatRetry { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnChatRenderError { get; set; }
 
 
     private IReadOnlyDictionary<string, object?> ElementAttributes => new Dictionary<string, object?>
@@ -84,12 +88,16 @@ public partial class WarChatMessage : IAsyncDisposable
             await module.InvokeVoidAsync("attach", element, receiver, new Dictionary<string, string>
             {
                 ["war-chat-retry"] = nameof(ReceiveOnChatRetry),
+                ["war-chat-render-error"] = nameof(ReceiveOnChatRenderError),
             });
         }
 
         if (module is null) return;
         await module.InvokeVoidAsync("setProperties", element, new Dictionary<string, object?>
         {
+            ["partRenderers"] = PartRenderers,
+            ["blockRenderers"] = BlockRenderers,
+            ["toolRenderers"] = ToolRenderers,
             ["message"] = Message,
             ["layout"] = Layout,
             ["motion"] = Motion,
@@ -133,6 +141,12 @@ public partial class WarChatMessage : IAsyncDisposable
     public async Task ReceiveOnChatRetry(JsonElement detail)
     {
         await OnChatRetry.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnChatRenderError(JsonElement detail)
+    {
+        await OnChatRenderError.InvokeAsync(detail);
     }
 
     public async ValueTask DisposeAsync()
