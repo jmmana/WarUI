@@ -1,4 +1,5 @@
 import {
+  computeGeometry,
   containerHeight,
   itemPixelRect,
   type GridGeometry,
@@ -196,4 +197,17 @@ export const sampleItems: readonly LayoutItem[] = [
   { id: 'C', x: 8, y: 0, w: 4, h: 3 },
   { id: 'D', x: 0, y: 2, w: 4, h: 2 },
   { id: 'E', x: 4, y: 2, w: 4, h: 1 },
+];
+
+/** 12-column geometry sized for the small maps. */
+export const miniGeometry = (): GridGeometry =>
+  computeGeometry({ width: 600, columns: 12, gap: 6, rowHeight: 28 });
+
+export const dense: readonly LayoutItem[] = [
+  { id: 'A', x: 0, y: 0, w: 4, h: 2 },
+  { id: 'B', x: 4, y: 0, w: 4, h: 1 },
+  { id: 'C', x: 8, y: 0, w: 4, h: 2 },
+  { id: 'D', x: 0, y: 2, w: 6, h: 1 },
+  { id: 'E', x: 6, y: 2, w: 3, h: 2 },
+  { id: 'F', x: 9, y: 2, w: 3, h: 1 },
 ];

@@ -240,3 +240,23 @@ export function applyMaxRows<T extends LayoutItem>(
   }
   return { layout: out, overflow };
 }
+
+/** Raises an item above every other z value (F18). Pure. */
+export function bringToFront<T extends LayoutItem>(layout: readonly T[], id: string): T[] {
+  const top = layout.reduce((max, i) => Math.max(max, i.z ?? 0), 0);
+  return layout.map((i) => (i.id === id ? { ...i, z: top + 1 } : { ...i }));
+}
+
+/** Lowers an item below every other z value (F18). Pure. */
+export function sendToBack<T extends LayoutItem>(layout: readonly T[], id: string): T[] {
+  const bottom = layout.reduce((min, i) => Math.min(min, i.z ?? 0), 0);
+  return layout.map((i) => (i.id === id ? { ...i, z: bottom - 1 } : { ...i }));
+}
+
+/** Render order: ascending z, ties by input index (F18). */
+export function renderOrder<T extends LayoutItem>(layout: readonly T[]): T[] {
+  return layout
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => (a.item.z ?? 0) - (b.item.z ?? 0) || a.index - b.index)
+    .map((e) => e.item);
+}
