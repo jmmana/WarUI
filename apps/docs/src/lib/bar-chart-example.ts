@@ -113,6 +113,86 @@ function decorate(
   target.append(log);
 }
 
+type Setup = (chart: WarBarChart, target: HTMLElement) => void;
+
+/** A line of text under the chart; returns its writer. */
+export function note(target: HTMLElement, text = ''): (text: string) => void {
+  const out = target.ownerDocument.createElement('output');
+  out.style.cssText =
+    'display:block;white-space:pre-wrap;overflow-wrap:anywhere';
+  out.textContent = text;
+  target.append(out);
+  return (next) => {
+    out.textContent = next;
+  };
+}
+
+/** A button under the chart. */
+export function button(
+  target: HTMLElement,
+  text: string,
+  run: () => unknown,
+): void {
+  const node = target.ownerDocument.createElement('button');
+  node.type = 'button';
+  node.textContent = text;
+  node.addEventListener('click', () => void run());
+  target.append(node);
+}
+
+/** A second chart like the first, for linked and compared demos. */
+export function twin(
+  target: HTMLElement,
+  props: Record<string, unknown>,
+): WarBarChart {
+  const chart = create(target.ownerDocument, '') as WarBarChart;
+  Object.assign(chart, {
+    data: months,
+    categoryKey: 'month',
+    valueKey: 'sales',
+    label: 'Linked chart',
+    ...props,
+  });
+  chart.style.width = '100%';
+  target.append(chart);
+  return chart;
+}
+
+/** Storage that lives as long as the demo, so the docs site saves nothing. */
+export function memoryStorage(seed: Record<string, string> = {}) {
+  const items = new Map(Object.entries(seed));
+  return {
+    items,
+    get: (key: string) => items.get(key) ?? null,
+    set: (key: string, value: string) => void items.set(key, value),
+    remove: (key: string) => void items.delete(key),
+  };
+}
+
+/** An address bar of its own, so demos do not rewrite the page URL. */
+export function mockUrl(start = '', onWrite?: (search: string) => void) {
+  const entries = [start];
+  let at = 0;
+  const listeners = new Set<() => void>();
+  return {
+    read: () => entries[at]!,
+    write(search: string, mode: 'push' | 'replace') {
+      if (mode === 'push') entries.splice(++at, entries.length, search);
+      else entries[at] = search;
+      onWrite?.(search);
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    go(step: number) {
+      at = Math.max(0, Math.min(entries.length - 1, at + step));
+      onWrite?.(entries[at]!);
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
 /** One live `war-bar-chart` configured with the given properties. */
 export function barChartExample(demo: {
   featureId: string;
@@ -120,7 +200,12 @@ export function barChartExample(demo: {
   description: string;
   expectedBehavior: string;
   code: string;
-  props?: Record<string, unknown>;
+  props?: Record<string, unknown> & {
+    setup?: Setup;
+    stateOptions?: WarBarChart['stateOptions'];
+    toolbar?: WarBarChart['toolbar'];
+    contextMenu?: WarBarChart['contextMenu'];
+  };
 }): Example {
   const { code, props, ...meta } = demo;
   return example(
@@ -129,7 +214,7 @@ export function barChartExample(demo: {
       controls: [],
       render(target) {
         const chart = create(target.ownerDocument, '') as WarBarChart;
-        const { style, onEvent, actions, resizable, buttons, ...rest } =
+        const { style, onEvent, actions, resizable, buttons, setup, ...rest } =
           props ?? {};
         for (const [name, value] of Object.entries(style ?? {}))
           chart.style.setProperty(name, String(value));
@@ -142,6 +227,7 @@ export function barChartExample(demo: {
         });
         chart.style.width = '100%';
         decorate(chart, target, { onEvent, actions, resizable, buttons });
+        (setup as Setup | undefined)?.(chart, target);
       },
     },
     (frame) => sourceOf(frame, code),
@@ -209,3 +295,14 @@ export const many = (count: number) =>
   }));
 
 export { regressions, runBenchmark } from '@warlockcode/warui';
+export {
+  createChartStateStore,
+  decodeStateToken,
+  deserializeState,
+  diffState,
+  encodeStateToken,
+  isStateEqual,
+  serializeState,
+  stateToUrlParams,
+  urlParamsToState,
+} from '@warlockcode/warui';

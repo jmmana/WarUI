@@ -3,5 +3,16 @@
 @using Microsoft.AspNetCore.Components.Forms
 
 <war-pagination @ref="element" @attributes="ElementAttributes">
-
+    @if (InfoContent is not null)
+    {
+        <span slot="info">@InfoContent</span>
+    }
+    @if (SizeSelectorContent is not null)
+    {
+        <span slot="size-selector">@SizeSelectorContent</span>
+    }
+    @if (JumperContent is not null)
+    {
+        <span slot="jumper">@JumperContent</span>
+    }
 </war-pagination>
