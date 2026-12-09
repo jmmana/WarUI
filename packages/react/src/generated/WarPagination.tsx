@@ -2,13 +2,16 @@
 import '@warlockcode/warui/components/pagination/war-pagination';
 import type {
   WarPaginationBeforeChange,
+  WarPaginationBreakpoint,
   WarPaginationClampPolicy,
   WarPaginationDataSource,
   WarPaginationDisabledStrategy,
+  WarPaginationItem,
   WarPaginationRangeInfo,
   WarPaginationSizeStrategy,
   WarPaginationSource,
   WarPaginationState,
+  WarPaginationVariant,
 } from '@warlockcode/warui';
 import {
   createElement,
@@ -96,6 +99,27 @@ type NativeElement = HTMLElement & {
   pageSizeParam?: string;
   urlHistory?: 'push' | 'replace';
   persistKey?: string | undefined;
+  variant?: WarPaginationVariant;
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  shape?: 'rounded' | 'pill' | 'square';
+  appearance?: 'default' | 'outlined' | 'text' | 'filled';
+  align?: 'start' | 'center' | 'end' | 'between';
+  orientation?: 'horizontal' | 'vertical';
+  sizeSelectorStyle?: 'select' | 'buttons';
+  edgeContent?: 'icon' | 'text' | 'both';
+  controlsPosition?: 'split' | 'start' | 'end';
+  hideDisabledEdges?: boolean;
+  ellipsisAction?: 'none' | 'jump' | 'menu';
+  jumpStep?: number;
+  formatPage?: ((page: number) => string) | undefined;
+  getItemLabel?: ((page: number, current: boolean) => string) | undefined;
+  getPageHref?: ((page: number) => string) | undefined;
+  renderItemContent?:
+    ((item: WarPaginationItem, current: boolean) => unknown) | undefined;
+  breakpoints?: WarPaginationBreakpoint[] | undefined;
+  breakpointTarget?: 'container' | 'viewport';
+  focusStrategy?: 'sequential' | 'roving';
+  keyboardShortcuts?: boolean;
 };
 
 export interface WarPaginationProps extends Omit<
@@ -175,6 +199,26 @@ export interface WarPaginationProps extends Omit<
   | 'pageSizeParam'
   | 'urlHistory'
   | 'persistKey'
+  | 'variant'
+  | 'size'
+  | 'shape'
+  | 'appearance'
+  | 'align'
+  | 'orientation'
+  | 'sizeSelectorStyle'
+  | 'edgeContent'
+  | 'controlsPosition'
+  | 'hideDisabledEdges'
+  | 'ellipsisAction'
+  | 'jumpStep'
+  | 'formatPage'
+  | 'getItemLabel'
+  | 'getPageHref'
+  | 'renderItemContent'
+  | 'breakpoints'
+  | 'breakpointTarget'
+  | 'focusStrategy'
+  | 'keyboardShortcuts'
   | 'onPageChange'
   | 'onPageSizeChange'
   | 'onChange'
@@ -273,6 +317,27 @@ export interface WarPaginationProps extends Omit<
   pageSizeParam?: string;
   urlHistory?: 'push' | 'replace';
   persistKey?: string | undefined;
+  variant?: WarPaginationVariant;
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  shape?: 'rounded' | 'pill' | 'square';
+  appearance?: 'default' | 'outlined' | 'text' | 'filled';
+  align?: 'start' | 'center' | 'end' | 'between';
+  orientation?: 'horizontal' | 'vertical';
+  sizeSelectorStyle?: 'select' | 'buttons';
+  edgeContent?: 'icon' | 'text' | 'both';
+  controlsPosition?: 'split' | 'start' | 'end';
+  hideDisabledEdges?: boolean;
+  ellipsisAction?: 'none' | 'jump' | 'menu';
+  jumpStep?: number;
+  formatPage?: ((page: number) => string) | undefined;
+  getItemLabel?: ((page: number, current: boolean) => string) | undefined;
+  getPageHref?: ((page: number) => string) | undefined;
+  renderItemContent?:
+    ((item: WarPaginationItem, current: boolean) => unknown) | undefined;
+  breakpoints?: WarPaginationBreakpoint[] | undefined;
+  breakpointTarget?: 'container' | 'viewport';
+  focusStrategy?: 'sequential' | 'roving';
+  keyboardShortcuts?: boolean;
   onPageChange?: (
     event: CustomEvent<{
       page: number;
@@ -393,6 +458,26 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
       pageSizeParam,
       urlHistory,
       persistKey,
+      variant,
+      size,
+      shape,
+      appearance,
+      align,
+      orientation,
+      sizeSelectorStyle,
+      edgeContent,
+      controlsPosition,
+      hideDisabledEdges,
+      ellipsisAction,
+      jumpStep,
+      formatPage,
+      getItemLabel,
+      getPageHref,
+      renderItemContent,
+      breakpoints,
+      breakpointTarget,
+      focusStrategy,
+      keyboardShortcuts,
       onPageChange,
       onPageSizeChange,
       onChange,
@@ -514,6 +599,32 @@ export const WarPagination = forwardRef<HTMLElement, WarPaginationProps>(
       if (pageSizeParam !== undefined) node.pageSizeParam = pageSizeParam;
       if (urlHistory !== undefined) node.urlHistory = urlHistory;
       if (persistKey !== undefined) node.persistKey = persistKey;
+      if (variant !== undefined) node.variant = variant;
+      if (size !== undefined) node.size = size;
+      if (shape !== undefined) node.shape = shape;
+      if (appearance !== undefined) node.appearance = appearance;
+      if (align !== undefined) node.align = align;
+      if (orientation !== undefined) node.orientation = orientation;
+      if (sizeSelectorStyle !== undefined)
+        node.sizeSelectorStyle = sizeSelectorStyle;
+      if (edgeContent !== undefined) node.edgeContent = edgeContent;
+      if (controlsPosition !== undefined)
+        node.controlsPosition = controlsPosition;
+      if (hideDisabledEdges !== undefined)
+        node.hideDisabledEdges = hideDisabledEdges;
+      if (ellipsisAction !== undefined) node.ellipsisAction = ellipsisAction;
+      if (jumpStep !== undefined) node.jumpStep = jumpStep;
+      if (formatPage !== undefined) node.formatPage = formatPage;
+      if (getItemLabel !== undefined) node.getItemLabel = getItemLabel;
+      if (getPageHref !== undefined) node.getPageHref = getPageHref;
+      if (renderItemContent !== undefined)
+        node.renderItemContent = renderItemContent;
+      if (breakpoints !== undefined) node.breakpoints = breakpoints;
+      if (breakpointTarget !== undefined)
+        node.breakpointTarget = breakpointTarget;
+      if (focusStrategy !== undefined) node.focusStrategy = focusStrategy;
+      if (keyboardShortcuts !== undefined)
+        node.keyboardShortcuts = keyboardShortcuts;
       const handleonPageChange = (event: Event) => {
         onPageChange?.(
           event as CustomEvent<{
