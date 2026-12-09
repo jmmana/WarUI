@@ -98,6 +98,12 @@ const pick = <T>(
   return fallback;
 };
 
+const stripDerived = (item: DashboardItem): DashboardItem => {
+  const copy = { ...item };
+  delete copy.derived;
+  return copy;
+};
+
 const num = (value: string | null): number | undefined => {
   if (value === null || value.trim() === '') return undefined;
   const n = Number(value);
@@ -462,7 +468,7 @@ export class WarDashboardLayout extends WarKitElement {
         this.deriveStrategy,
         bp.name,
         order,
-        'scale' as ReflowStrategy,
+        'scale',
       );
       items =
         from === columns
@@ -603,7 +609,7 @@ export class WarDashboardLayout extends WarKitElement {
     const bp = this.bps.find((b) => b.name === name);
     if (!bp) return;
     this.edits[name] = this.layoutFor(bp).map(
-      ({ derived: _d, ...item }) => item,
+      (item) => stripDerived(item),
     );
     this.requestUpdate();
   }
@@ -642,7 +648,7 @@ export class WarDashboardLayout extends WarKitElement {
 
   /** Replaces the stored layout of the active breakpoint. */
   setLayout(layout: readonly LayoutItem[], reason: ChangeReason = 'api'): void {
-    this.commit(layout as DashboardItem[], reason);
+    this.commit(layout, reason);
   }
 
   moveItem(id: string, x: number, y: number): boolean {
@@ -669,10 +675,8 @@ export class WarDashboardLayout extends WarKitElement {
     const item = this.declared().find((p) => p.id === id);
     if (!item) return;
     this.items = this.items.filter((p) => p.id !== id);
-    this.children.length &&
-      Array.from(this.children)
-        .filter((c) => c instanceof WarDashboardWidget && c.item.id === id)
-        .forEach((c) => c.remove());
+    for (const child of Array.from(this.children))
+      if (child instanceof WarDashboardWidget && child.item.id === id) child.remove();
     const sibling = this.order().find((p) => p.id !== id)?.id;
     this.updateComplete.then(
       () => {
@@ -869,7 +873,7 @@ export class WarDashboardLayout extends WarKitElement {
     const name = this.view?.bp.name ?? this.buildView().bp.name;
     this.edits = {
       ...this.edits,
-      [name]: layout.map(({ derived: _d, ...item }) => ({ ...item })),
+      [name]: layout.map((item) => stripDerived(item)),
     };
     this.view = this.buildView();
     this.requestUpdate();
@@ -911,7 +915,7 @@ export class WarDashboardLayout extends WarKitElement {
       this.send('change-rejected', result.rejected);
       return false;
     }
-    this.commit(result.items as DashboardItem[], reason, id);
+    this.commit(result.items, reason, id);
     return true;
   }
 
@@ -988,7 +992,7 @@ export class WarDashboardLayout extends WarKitElement {
     }
     drag.invalid = Boolean(result.rejected);
     if (!result.rejected) {
-      drag.preview = result.items as DashboardItem[];
+      drag.preview = result.items;
       const at = drag.preview.find((p) => p.id === drag.id) as DashboardItem;
       drag.target = { x: at.x, y: at.y, w: at.w, h: at.h };
     }
