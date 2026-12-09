@@ -6,7 +6,8 @@ export default chatExample(
     title: 'Test utilities',
     description:
       'warChatTestKit finds messages, parts, the composer and quick replies through shadow roots and replays a recorded stream into a chat.',
-    expectedBehavior: 'The status line reports what the kit found after replay.',
+    expectedBehavior:
+      'The status line reports what the kit found after replay.',
     controls: [],
     async render(target) {
       const { warChatTestKit } = await import('@warlockcode/warui');

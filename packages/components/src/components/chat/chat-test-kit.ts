@@ -26,7 +26,10 @@ export const warChatTestKit = {
     deepQueryAll<HTMLElement>(root, 'war-chat-message').at(index) ?? null,
   /** Rendered parts of a message element (`[part~="part"]` children, else its text blocks). */
   parts: (message: HTMLElement) =>
-    deepQueryAll<HTMLElement>(message, '[data-part-type], [part~="text"], [part~="part"]'),
+    deepQueryAll<HTMLElement>(
+      message,
+      '[data-part-type], [part~="text"], [part~="part"]',
+    ),
   composer: (root: ParentNode) =>
     deepQueryAll<HTMLElement>(root, 'war-chat-composer')[0] ?? null,
   quickReplies: (root: ParentNode) =>
