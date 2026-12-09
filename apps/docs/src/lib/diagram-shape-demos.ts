@@ -50,7 +50,7 @@ export function diagramDemo(
     title,
     props: { label: title, ...rest.props },
     async setup(context) {
-      context.element.style.cssText = 'flex:1 1 100%;block-size:24rem';
+      context.element.style.cssText = 'flex:1 1 100%;block-size:28rem';
       await rest.setup?.(context);
     },
   });
