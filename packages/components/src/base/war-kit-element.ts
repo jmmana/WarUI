@@ -688,7 +688,7 @@ export abstract class WarKitElement extends WarElement {
     return keys;
   }
 
-  protected override willUpdate(): void {
+  protected override willUpdate(_changed?: PropertyValues): void {
     this.renderStart = globalThis.performance?.now() ?? 0;
   }
 
