@@ -25,6 +25,12 @@ export { WarSpinner } from './generated/WarSpinner.js';
 export { WarSpinnerComponent } from './war-spinner.js';
 export { WarLoadingOverlayDirective } from './war-loading-overlay.directive.js';
 export {
+  WarAlertDialogContentDirective,
+  WarAlertDialogFooterDirective,
+  WarAlertDialogTriggerDirective,
+  type WarAlertDialogRef,
+} from './war-alert-dialog-directives.js';
+export {
   WAR_UI_CONFIG,
   provideWarUI,
   type WarUIConfigOptions,
@@ -47,3 +53,4 @@ export { WarSpeedDial } from './generated/WarSpeedDial.js';
 export { WarTour } from './generated/WarTour.js';
 export { WarAnchor } from './generated/WarAnchor.js';
 export { WarAnchorLink } from './generated/WarAnchorLink.js';
+export { WarAlertDialog } from './generated/WarAlertDialog.js';

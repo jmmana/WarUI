@@ -1,6 +1,5 @@
 import { palettes } from '@warlockcode/warui-themes';
 import { html, nothing, type PropertyValues, type TemplateResult } from 'lit';
-import { styleMap } from 'lit/directives/style-map.js';
 import { defineWarElement } from '../../base/registration.js';
 import { onServer, releaseServerDialog } from '../../base/server-dialog.js';
 import { WarElement } from '../../base/war-element.js';
@@ -798,6 +797,7 @@ export class WarModal extends WarElement {
     view?.addEventListener('hashchange', this.onHistory);
     view?.addEventListener('resize', this.onViewport);
     view?.visualViewport?.addEventListener('resize', this.onViewport);
+    view?.visualViewport?.addEventListener('scroll', this.onViewport);
     if (this.hasUpdated) this.requestUpdate();
     else this.onHistory();
   }
@@ -809,6 +809,7 @@ export class WarModal extends WarElement {
     view?.removeEventListener('hashchange', this.onHistory);
     view?.removeEventListener('resize', this.onViewport);
     view?.visualViewport?.removeEventListener('resize', this.onViewport);
+    view?.visualViewport?.removeEventListener('scroll', this.onViewport);
     this.hideDialog();
     super.disconnectedCallback();
   }
@@ -830,7 +831,25 @@ export class WarModal extends WarElement {
     }
   }
 
+  /**
+   * Set through the CSSOM: a `style` attribute is blocked by a strict
+   * Content Security Policy.
+   */
+  private applySurfaceStyle(): void {
+    const dialog = this.renderRoot.querySelector('dialog');
+    if (!dialog) return;
+    const next = this.surfaceStyle();
+    for (const name of this.surfaceNames)
+      if (!(name in next)) dialog.style.removeProperty(name);
+    for (const [name, value] of Object.entries(next))
+      dialog.style.setProperty(name, value);
+    this.surfaceNames = Object.keys(next);
+  }
+
+  private surfaceNames: string[] = [];
+
   protected override updated(): void {
+    this.applySurfaceStyle();
     this.renders++;
     this.renderTime = performance.now() - this.renderTime;
     if (this.theme === 'light' || this.theme === 'dark')
@@ -1048,9 +1067,16 @@ export class WarModal extends WarElement {
       this.fullscreenBelow > 0 && view.innerWidth < this.fullscreenBelow;
     const visible = view.visualViewport?.height;
     if (!this.noKeyboardAware && this.unlock && visible) {
-      const covered = Math.max(0, view.innerHeight - visible);
-      if (this.dialog)
-        this.dialog.style.marginBottom = covered > 80 ? `${covered}px` : '';
+      const offset = view.visualViewport?.offsetTop ?? 0;
+      const covered = Math.max(0, view.innerHeight - visible - offset);
+      if (this.dialog) {
+        const keyboard = covered > 80;
+        this.dialog.style.marginBottom = keyboard ? `${covered}px` : '';
+        // A tall dialog scrolls inside what the keyboard leaves visible.
+        this.dialog.style.maxHeight = keyboard
+          ? `calc(${visible}px - env(safe-area-inset-top, 0px) - 1rem)`
+          : '';
+      }
     }
     if (update !== false) this.requestUpdate();
   };
@@ -2118,7 +2144,6 @@ export class WarModal extends WarElement {
       ?data-ssr=${onServer() && this.open}
       part="dialog"
       tabindex="-1"
-      style=${styleMap(this.surfaceStyle())}
       dir=${this.getAttribute('dir') ?? nothing}
       data-density=${this.density}
       data-testid=${this.testId || nothing}

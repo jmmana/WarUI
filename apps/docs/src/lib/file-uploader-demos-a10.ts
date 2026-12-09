@@ -1,5 +1,6 @@
 /** Framework integration demos. */
 import type { WarFileUploader } from '@warlockcode/warui';
+import { cleanupOnRemoval } from './empty-state-framework-example.js';
 import type { Demo } from './file-uploader-example.js';
 import { checkbox, sample } from './file-uploader-samples.js';
 
@@ -15,6 +16,62 @@ export const demosA10: Record<string, Demo> = {
     actions: [add],
     sources: {
       html: `<war-file-uploader></war-file-uploader>\n<script type="module">\n  import '@warlockcode/warui/components/file-uploader/war-file-uploader';\n  const el = document.querySelector('war-file-uploader');\n  el.multiple = true;\n  el.addEventListener('war-files-add', (e) => console.log(e.detail.files));\n</script>`,
+    },
+  },
+  'FILEU-A10-F03': {
+    events: [],
+    actions: [
+      {
+        label: 'Add through the Angular component',
+        run: ({ target }) => {
+          target
+            .querySelector<WarFileUploader>('war-file-uploader')
+            ?.addFiles([sample('angular.txt')]);
+        },
+      },
+    ],
+    setup: async ({ el, target, log }) => {
+      await import('@angular/compiler');
+      const [{ WarFileUploader }, core, { createApplication }] =
+        await Promise.all([
+          import('@warlockcode/warui-angular'),
+          import('@angular/core'),
+          import('@angular/platform-browser'),
+        ]);
+      class Demo {
+        add(event: CustomEvent<unknown>) {
+          const { files } = event.detail as { files: File[] };
+          log(`Angular received ${files.map((f) => f.name).join(', ')}`);
+        }
+      }
+      core.Component({
+        selector: 'file-uploader-angular-demo',
+        standalone: true,
+        imports: [WarFileUploader],
+        template: `<war-file-uploader-angular label="Angular uploader" [multiple]="true" (filesAdd)="add($event)" />`,
+      })(Demo);
+      const host = target.ownerDocument.createElement(
+        'file-uploader-angular-demo',
+      );
+      el.replaceWith(host);
+      const app = await createApplication({
+        providers: [core.provideZonelessChangeDetection()],
+      });
+      app.bootstrap(Demo, host);
+      cleanupOnRemoval(target, () => app.destroy());
+    },
+    sources: {
+      angular: `import { Component } from '@angular/core';
+import { WarFileUploader } from '@warlockcode/warui-angular';
+
+@Component({
+  selector: 'example-root',
+  imports: [WarFileUploader],
+  template: \`<war-file-uploader-angular label="Attachments" [multiple]="true" (filesAdd)="add($event)" />\`,
+})
+export class Example {
+  add(event: CustomEvent<unknown>) {}
+}`,
     },
   },
   'FILEU-A10-F04': {

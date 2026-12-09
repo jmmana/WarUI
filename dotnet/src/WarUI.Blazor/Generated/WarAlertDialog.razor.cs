@@ -88,6 +88,7 @@ public partial class WarAlertDialog : IAsyncDisposable
     [Parameter] public bool? TestMode { get; set; }
     [Parameter] public bool? GuardUnload { get; set; }
     [Parameter] public double? CooldownMs { get; set; }
+    [Parameter] public double? AnimationDuration { get; set; }
     [Parameter] public JsonElement? Steps { get; set; }
     [Parameter] public double? Step { get; set; }
     [Parameter] public string? CrossTabKey { get; set; }
@@ -177,6 +178,7 @@ public partial class WarAlertDialog : IAsyncDisposable
         ["test-mode"] = TestMode,
         ["guard-unload"] = GuardUnload,
         ["cooldown-ms"] = CooldownMs,
+        ["animation-duration"] = AnimationDuration,
         ["step"] = Step,
         ["cross-tab-key"] = CrossTabKey,
     };
@@ -278,6 +280,7 @@ public partial class WarAlertDialog : IAsyncDisposable
             ["testMode"] = TestMode,
             ["guardUnload"] = GuardUnload,
             ["cooldownMs"] = CooldownMs,
+            ["animationDuration"] = AnimationDuration,
             ["steps"] = Steps,
             ["step"] = Step,
             ["crossTabKey"] = CrossTabKey,
