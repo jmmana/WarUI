@@ -119,3 +119,4 @@ export {
   type Packing,
   type SizeConstraints,
 } from './dashboard/layout-normalize.js';
+export * from './dashboard/layout-document.js';
