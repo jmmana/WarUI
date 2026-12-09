@@ -398,3 +398,30 @@ it('registers a second tag name with its own class', () => {
   document.body.append(alias);
   expect(cells(alias)).toHaveLength(4);
 });
+
+it('types the detail of its own events and still takes any other listener', () => {
+  type Quote = { id: string; total: number };
+  const el = document.createElement(tag) as WarGridElement<Quote>;
+  const seen: unknown[] = [];
+  el.addEventListener('war-cell-edit', (event) => {
+    // Compiles only when `row` is a Quote.
+    const total: number | undefined = event.detail.row?.total;
+    seen.push(total, event.detail.rowId);
+  });
+  el.addEventListener('war-before-cell-edit', (event) => {
+    if (event.detail.newValue === 0) event.preventDefault();
+  });
+  const onSort = (event: CustomEvent<{ sort: readonly unknown[] }>) =>
+    void seen.push(event.detail.sort.length);
+  el.addEventListener('war-sort-change', onSort);
+  el.removeEventListener('war-sort-change', onSort);
+  el.addEventListener('click', (event) => void seen.push(event.clientX));
+  el.addEventListener('war-export', (event) => void seen.push(event.type));
+  el.columns = [{ id: 'total', field: 'total', editable: true }];
+  el.rowData = [{ id: 'q1', total: 1 }];
+  el.gridOptions = { getRowId: (row) => row.id };
+  document.body.append(el);
+  el.dispatchEvent(new CustomEvent('war-export'));
+  el.api!.setSort([{ columnId: 'total', direction: 'asc' }]);
+  expect(seen).toEqual(['war-export']);
+});
