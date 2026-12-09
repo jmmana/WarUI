@@ -24,6 +24,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -231,6 +232,8 @@ export interface WarTreemapProps extends Omit<
   | 'onLoad'
   | 'onFrameChange'
   | 'onThemeChange'
+  | 'headerContent'
+  | 'footerContent'
 > {
   tile?: WarTreemapTile;
   layout?:
@@ -338,6 +341,8 @@ export interface WarTreemapProps extends Omit<
   onLoad?: (event: CustomEvent) => void;
   onFrameChange?: (event: CustomEvent) => void;
   onThemeChange?: (event: CustomEvent) => void;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarTreemap = forwardRef<HTMLElement, WarTreemapProps>(
@@ -448,6 +453,9 @@ export const WarTreemap = forwardRef<HTMLElement, WarTreemapProps>(
       onLoad,
       onFrameChange,
       onThemeChange,
+      headerContent,
+      footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -614,6 +622,24 @@ export const WarTreemap = forwardRef<HTMLElement, WarTreemapProps>(
       };
     });
 
-    return createElement('war-treemap', { ...attributes, ref: element });
+    return createElement(
+      'war-treemap',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+    );
   },
 );

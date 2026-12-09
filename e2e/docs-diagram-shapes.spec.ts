@@ -117,8 +117,18 @@ test('WarDiagram shape picker changes the selected node and edges follow outline
   expect(moved.x - box.x).toBeCloseTo(60, 0);
   expect(moved.y - box.y).toBeCloseTo(-30, 0);
   expect(Math.max(...(await gaps()))).toBeLessThan(0.01);
+  // The drag distance in model units depends on the canvas zoom of the
+  // runner, so compare the listed anchor with the model instead of a literal.
+  const top = await diagram(page).evaluate((element) => {
+    const host = element as HTMLElement & {
+      getShapeAnchors(id: string): { id: string; x: number; y: number }[];
+    };
+    return host.getShapeAnchors('hub').find((anchor) => anchor.id === 'top')!;
+  });
+  expect(top.y).toBeLessThan(130);
+  expect(top.x).toBeGreaterThan(300);
   await expect(page.getByLabel('Anchors of the selected node')).toContainText(
-    "getShapeAnchors('hub'): top (360, 100)",
+    `getShapeAnchors('hub'): top (${Math.round(top.x)}, ${Math.round(top.y)})`,
   );
   expect(errors).toEqual([]);
 });

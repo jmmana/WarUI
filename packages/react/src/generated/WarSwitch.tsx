@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -283,6 +284,8 @@ export interface WarSwitchProps extends Omit<
   | 'onChange'
   | 'onConfirm'
   | 'onGroupChange'
+  | 'descriptionContent'
+  | 'helpContent'
 > {
   checked?: boolean;
   defaultChecked?: boolean | undefined;
@@ -452,6 +455,8 @@ export interface WarSwitchProps extends Omit<
       cause: 'pointer' | 'keyboard' | 'programmatic' | 'reset';
     }>,
   ) => void;
+  descriptionContent?: ReactNode;
+  helpContent?: ReactNode;
 }
 
 export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
@@ -589,6 +594,9 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       onChange,
       onConfirm,
       onGroupChange,
+      descriptionContent,
+      helpContent,
+      children,
       ...attributes
     },
     ref,
@@ -796,6 +804,24 @@ export const WarSwitch = forwardRef<HTMLElement, WarSwitchProps>(
       };
     });
 
-    return createElement('war-switch', { ...attributes, ref: element });
+    return createElement(
+      'war-switch',
+      { ...attributes, ref: element },
+      children,
+      descriptionContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'description', style: { display: 'contents' } },
+            descriptionContent,
+          )
+        : null,
+      helpContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'help', style: { display: 'contents' } },
+            helpContent,
+          )
+        : null,
+    );
   },
 );

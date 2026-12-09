@@ -16,6 +16,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -316,6 +317,13 @@ export interface WarComboBoxProps extends Omit<
   | 'onRemoved'
   | 'onWarning'
   | 'onVirtualRange'
+  | 'toggleIconContent'
+  | 'loadingContent'
+  | 'headerContent'
+  | 'footerContent'
+  | 'emptyContent'
+  | 'prefixContent'
+  | 'suffixContent'
 > {
   defaultValue?: string;
   filterMode?: WarComboBoxFilterMode;
@@ -480,6 +488,13 @@ export interface WarComboBoxProps extends Omit<
   onVirtualRange?: (
     event: CustomEvent<{ startIndex: number; endIndex: number }>,
   ) => void;
+  toggleIconContent?: ReactNode;
+  loadingContent?: ReactNode;
+  headerContent?: ReactNode;
+  footerContent?: ReactNode;
+  emptyContent?: ReactNode;
+  prefixContent?: ReactNode;
+  suffixContent?: ReactNode;
 }
 
 export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
@@ -638,6 +653,14 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       onRemoved,
       onWarning,
       onVirtualRange,
+      toggleIconContent,
+      loadingContent,
+      headerContent,
+      footerContent,
+      emptyContent,
+      prefixContent,
+      suffixContent,
+      children,
       ...attributes
     },
     ref,
@@ -888,6 +911,59 @@ export const WarComboBox = forwardRef<HTMLElement, WarComboBoxProps>(
       };
     });
 
-    return createElement('war-combo-box', { ...attributes, ref: element });
+    return createElement(
+      'war-combo-box',
+      { ...attributes, ref: element },
+      children,
+      toggleIconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'toggle-icon', style: { display: 'contents' } },
+            toggleIconContent,
+          )
+        : null,
+      loadingContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'loading', style: { display: 'contents' } },
+            loadingContent,
+          )
+        : null,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+      prefixContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'prefix', style: { display: 'contents' } },
+            prefixContent,
+          )
+        : null,
+      suffixContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'suffix', style: { display: 'contents' } },
+            suffixContent,
+          )
+        : null,
+    );
   },
 );

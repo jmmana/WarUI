@@ -16,6 +16,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -300,6 +301,9 @@ export interface WarSpinnerProps extends Omit<
   | 'onSpinnerMessageChange'
   | 'onSpinnerStall'
   | 'onSpinnerDiagnostics'
+  | 'artworkContent'
+  | 'indicatorContent'
+  | 'labelContent'
 > {
   type?: string;
   size?: string;
@@ -447,6 +451,9 @@ export interface WarSpinnerProps extends Omit<
   onSpinnerMessageChange?: (event: CustomEvent<unknown>) => void;
   onSpinnerStall?: (event: CustomEvent<unknown>) => void;
   onSpinnerDiagnostics?: (event: CustomEvent<unknown>) => void;
+  artworkContent?: ReactNode;
+  indicatorContent?: ReactNode;
+  labelContent?: ReactNode;
 }
 
 export const WarSpinner = forwardRef<HTMLElement, WarSpinnerProps>(
@@ -598,6 +605,10 @@ export const WarSpinner = forwardRef<HTMLElement, WarSpinnerProps>(
       onSpinnerMessageChange,
       onSpinnerStall,
       onSpinnerDiagnostics,
+      artworkContent,
+      indicatorContent,
+      labelContent,
+      children,
       ...attributes
     },
     ref,
@@ -838,6 +849,31 @@ export const WarSpinner = forwardRef<HTMLElement, WarSpinnerProps>(
       };
     });
 
-    return createElement('war-spinner', { ...attributes, ref: element });
+    return createElement(
+      'war-spinner',
+      { ...attributes, ref: element },
+      children,
+      artworkContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'artwork', style: { display: 'contents' } },
+            artworkContent,
+          )
+        : null,
+      indicatorContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'indicator', style: { display: 'contents' } },
+            indicatorContent,
+          )
+        : null,
+      labelContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'label', style: { display: 'contents' } },
+            labelContent,
+          )
+        : null,
+    );
   },
 );

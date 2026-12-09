@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -107,6 +108,12 @@ export interface WarToggleButtonProps extends Omit<
   | 'value'
   | 'onInput'
   | 'onChange'
+  | 'startContent'
+  | 'endContent'
+  | 'iconContent'
+  | 'pressedIconContent'
+  | 'unpressedIconContent'
+  | 'suffixContent'
 > {
   defaultPressed?: boolean;
   pressedValue?: string | undefined;
@@ -173,6 +180,12 @@ export interface WarToggleButtonProps extends Omit<
       source: 'pointer' | 'keyboard' | 'programmatic';
     }>,
   ) => void;
+  startContent?: ReactNode;
+  endContent?: ReactNode;
+  iconContent?: ReactNode;
+  pressedIconContent?: ReactNode;
+  unpressedIconContent?: ReactNode;
+  suffixContent?: ReactNode;
 }
 
 export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
@@ -222,6 +235,13 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       value,
       onInput,
       onChange,
+      startContent,
+      endContent,
+      iconContent,
+      pressedIconContent,
+      unpressedIconContent,
+      suffixContent,
+      children,
       ...attributes
     },
     ref,
@@ -306,6 +326,52 @@ export const WarToggleButton = forwardRef<HTMLElement, WarToggleButtonProps>(
       };
     });
 
-    return createElement('war-toggle-button', { ...attributes, ref: element });
+    return createElement(
+      'war-toggle-button',
+      { ...attributes, ref: element },
+      children,
+      startContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'start', style: { display: 'contents' } },
+            startContent,
+          )
+        : null,
+      endContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'end', style: { display: 'contents' } },
+            endContent,
+          )
+        : null,
+      iconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'icon', style: { display: 'contents' } },
+            iconContent,
+          )
+        : null,
+      pressedIconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'pressed-icon', style: { display: 'contents' } },
+            pressedIconContent,
+          )
+        : null,
+      unpressedIconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'unpressed-icon', style: { display: 'contents' } },
+            unpressedIconContent,
+          )
+        : null,
+      suffixContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'suffix', style: { display: 'contents' } },
+            suffixContent,
+          )
+        : null,
+    );
   },
 );

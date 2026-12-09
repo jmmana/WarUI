@@ -14,6 +14,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -363,6 +364,10 @@ export interface WarCurrencyInputProps extends Omit<
   | 'valueAsNumber'
   | 'onCurrencyChange'
   | 'onChange'
+  | 'startContent'
+  | 'endContent'
+  | 'captionContent'
+  | 'tooltipContent'
 > {
   customCurrencies?: WarCurrencyInputDefinitions | undefined;
   allowedCurrencies?: string;
@@ -539,6 +544,10 @@ export interface WarCurrencyInputProps extends Omit<
   valueAsNumber?: number;
   onCurrencyChange?: (event: CustomEvent<unknown>) => void;
   onChange?: (event: CustomEvent<unknown>) => void;
+  startContent?: ReactNode;
+  endContent?: ReactNode;
+  captionContent?: ReactNode;
+  tooltipContent?: ReactNode;
 }
 
 export const WarCurrencyInput = forwardRef<HTMLElement, WarCurrencyInputProps>(
@@ -713,6 +722,11 @@ export const WarCurrencyInput = forwardRef<HTMLElement, WarCurrencyInputProps>(
       valueAsNumber,
       onCurrencyChange,
       onChange,
+      startContent,
+      endContent,
+      captionContent,
+      tooltipContent,
+      children,
       ...attributes
     },
     ref,
@@ -915,6 +929,38 @@ export const WarCurrencyInput = forwardRef<HTMLElement, WarCurrencyInputProps>(
       };
     });
 
-    return createElement('war-currency-input', { ...attributes, ref: element });
+    return createElement(
+      'war-currency-input',
+      { ...attributes, ref: element },
+      children,
+      startContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'start', style: { display: 'contents' } },
+            startContent,
+          )
+        : null,
+      endContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'end', style: { display: 'contents' } },
+            endContent,
+          )
+        : null,
+      captionContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'caption', style: { display: 'contents' } },
+            captionContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+    );
   },
 );

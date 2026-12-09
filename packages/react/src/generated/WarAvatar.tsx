@@ -32,6 +32,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -209,6 +210,12 @@ export interface WarAvatarProps extends Omit<
   | 'onSelect'
   | 'onCopy'
   | 'onPerf'
+  | 'iconContent'
+  | 'markContent'
+  | 'placeholderContent'
+  | 'overlayContent'
+  | 'tooltipContent'
+  | 'emptyContent'
 > {
   src?: string | undefined;
   alt?: string | undefined;
@@ -302,6 +309,12 @@ export interface WarAvatarProps extends Omit<
   onSelect?: (event: CustomEvent<WarAvatarSelectDetail>) => void;
   onCopy?: (event: CustomEvent<WarAvatarCopyDetail>) => void;
   onPerf?: (event: CustomEvent<WarAvatarPerformanceDetail>) => void;
+  iconContent?: ReactNode;
+  markContent?: ReactNode;
+  placeholderContent?: ReactNode;
+  overlayContent?: ReactNode;
+  tooltipContent?: ReactNode;
+  emptyContent?: ReactNode;
 }
 
 export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
@@ -397,6 +410,13 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
       onSelect,
       onCopy,
       onPerf,
+      iconContent,
+      markContent,
+      placeholderContent,
+      overlayContent,
+      tooltipContent,
+      emptyContent,
+      children,
       ...attributes
     },
     ref,
@@ -544,6 +564,52 @@ export const WarAvatar = forwardRef<HTMLElement, WarAvatarProps>(
       };
     });
 
-    return createElement('war-avatar', { ...attributes, ref: element });
+    return createElement(
+      'war-avatar',
+      { ...attributes, ref: element },
+      children,
+      iconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'icon', style: { display: 'contents' } },
+            iconContent,
+          )
+        : null,
+      markContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'mark', style: { display: 'contents' } },
+            markContent,
+          )
+        : null,
+      placeholderContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'placeholder', style: { display: 'contents' } },
+            placeholderContent,
+          )
+        : null,
+      overlayContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'overlay', style: { display: 'contents' } },
+            overlayContent,
+          )
+        : null,
+      tooltipContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'tooltip', style: { display: 'contents' } },
+            tooltipContent,
+          )
+        : null,
+      emptyContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'empty', style: { display: 'contents' } },
+            emptyContent,
+          )
+        : null,
+    );
   },
 );

@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -77,6 +78,7 @@ export interface WarRatingProps extends Omit<
   | 'animated'
   | 'onChange'
   | 'onHoverChange'
+  | 'iconContent'
 > {
   value?: number | null;
   defaultValue?: number | null;
@@ -114,6 +116,7 @@ export interface WarRatingProps extends Omit<
   animated?: boolean;
   onChange?: (event: CustomEvent<unknown>) => void;
   onHoverChange?: (event: CustomEvent<unknown>) => void;
+  iconContent?: ReactNode;
 }
 
 export const WarRating = forwardRef<HTMLElement, WarRatingProps>(
@@ -148,6 +151,8 @@ export const WarRating = forwardRef<HTMLElement, WarRatingProps>(
       animated,
       onChange,
       onHoverChange,
+      iconContent,
+      children,
       ...attributes
     },
     ref,
@@ -200,6 +205,17 @@ export const WarRating = forwardRef<HTMLElement, WarRatingProps>(
       };
     });
 
-    return createElement('war-rating', { ...attributes, ref: element });
+    return createElement(
+      'war-rating',
+      { ...attributes, ref: element },
+      children,
+      iconContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'icon', style: { display: 'contents' } },
+            iconContent,
+          )
+        : null,
+    );
   },
 );

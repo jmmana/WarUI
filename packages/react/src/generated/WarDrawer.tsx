@@ -26,6 +26,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -166,6 +167,9 @@ export interface WarDrawerProps extends Omit<
   | 'onSwipeMove'
   | 'onSwipeEnd'
   | 'onSwipeCancel'
+  | 'headerContent'
+  | 'headerActionsContent'
+  | 'footerContent'
 > {
   open?: boolean;
   defaultOpen?: boolean;
@@ -242,6 +246,9 @@ export interface WarDrawerProps extends Omit<
   onSwipeMove?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
   onSwipeEnd?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
   onSwipeCancel?: (event: CustomEvent<WarDrawerSwipeDetail>) => void;
+  headerContent?: ReactNode;
+  headerActionsContent?: ReactNode;
+  footerContent?: ReactNode;
 }
 
 export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
@@ -322,6 +329,10 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       onSwipeMove,
       onSwipeEnd,
       onSwipeCancel,
+      headerContent,
+      headerActionsContent,
+      footerContent,
+      children,
       ...attributes
     },
     ref,
@@ -485,6 +496,31 @@ export const WarDrawer = forwardRef<HTMLElement, WarDrawerProps>(
       };
     });
 
-    return createElement('war-drawer', { ...attributes, ref: element });
+    return createElement(
+      'war-drawer',
+      { ...attributes, ref: element },
+      children,
+      headerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header', style: { display: 'contents' } },
+            headerContent,
+          )
+        : null,
+      headerActionsContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'header-actions', style: { display: 'contents' } },
+            headerActionsContent,
+          )
+        : null,
+      footerContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'footer', style: { display: 'contents' } },
+            footerContent,
+          )
+        : null,
+    );
   },
 );

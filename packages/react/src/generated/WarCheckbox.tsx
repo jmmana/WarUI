@@ -13,6 +13,7 @@ import {
   useLayoutEffect,
   useRef,
   type HTMLAttributes,
+  type ReactNode,
 } from 'react';
 
 type NativeElement = HTMLElement & {
@@ -151,6 +152,7 @@ export interface WarCheckboxProps extends Omit<
   | 'onInput'
   | 'onChange'
   | 'onCheckboxMetrics'
+  | 'labelContent'
 > {
   defaultChecked?: boolean;
   controlled?: boolean;
@@ -219,6 +221,7 @@ export interface WarCheckboxProps extends Omit<
   onInput?: (event: CustomEvent<WarCheckboxChangeDetail>) => void;
   onChange?: (event: CustomEvent<WarCheckboxChangeDetail>) => void;
   onCheckboxMetrics?: (event: CustomEvent<WarCheckboxMetricsDetail>) => void;
+  labelContent?: ReactNode;
 }
 
 export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
@@ -291,6 +294,8 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       onInput,
       onChange,
       onCheckboxMetrics,
+      labelContent,
+      children,
       ...attributes
     },
     ref,
@@ -396,6 +401,17 @@ export const WarCheckbox = forwardRef<HTMLElement, WarCheckboxProps>(
       };
     });
 
-    return createElement('war-checkbox', { ...attributes, ref: element });
+    return createElement(
+      'war-checkbox',
+      { ...attributes, ref: element },
+      children,
+      labelContent !== undefined
+        ? createElement(
+            'span',
+            { slot: 'label', style: { display: 'contents' } },
+            labelContent,
+          )
+        : null,
+    );
   },
 );
