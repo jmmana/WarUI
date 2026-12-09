@@ -83,3 +83,48 @@ it('returns to the flat rows and reports a bad combination', async () => {
   grid.pivot = { rows: ['region'], values: [{ columnId: 'revenue' }] };
   expect(failed).toHaveBeenCalled();
 });
+
+it('sorts inside every group and keeps the grand total last', async () => {
+  const grid = mount();
+  await vi.waitFor(() => expect(table(grid)).toHaveLength(3));
+  grid.querySelector<HTMLButtonElement>('[aria-label="Expand North"]')!.click();
+  const column = grid.api!.getColumns()[1]!.id;
+  grid.api!.setSort([{ columnId: '__pivot', direction: 'desc' }]);
+  expect(table(grid).map((row) => row[0])).toEqual([
+    'South',
+    'North',
+    'Mexico',
+    'Canada',
+    'Grand total',
+  ]);
+  grid.api!.setSort([{ columnId: column, direction: 'asc' }]);
+  expect(table(grid).map((row) => row[0])).toEqual([
+    'South',
+    'North',
+    'Canada',
+    'Mexico',
+    'Grand total',
+  ]);
+  grid.api!.setSort([]);
+  expect(table(grid).map((row) => row[0])[0]).toBe('North');
+});
+
+it('chooses the pivot in a tool panel', async () => {
+  const grid = mount();
+  grid.sideBar = { panels: ['pivot'] };
+  await vi.waitFor(() => expect(table(grid)).toHaveLength(3));
+  grid.openToolPanel('pivot');
+  const selects = () =>
+    [...grid.querySelectorAll<HTMLSelectElement>('select')].filter((box) =>
+      box.getAttribute('aria-label')?.endsWith('Use in pivot'),
+    );
+  await vi.waitFor(() => expect(selects()).toHaveLength(4));
+  const country = selects()[1]!;
+  country.value = 'none';
+  country.dispatchEvent(new Event('change'));
+  expect(grid.pivot?.rows).toEqual(['region']);
+  const region = selects()[0]!;
+  region.value = 'none';
+  region.dispatchEvent(new Event('change'));
+  expect(grid.pivot).toBeUndefined();
+});
