@@ -856,3 +856,4 @@ export {
   type ClassRulesOptions,
   type ClassSpec,
 } from './class-rules.js';
+export type { ValueCacheExpiry, ValueCacheOptions } from './value-cache.js';

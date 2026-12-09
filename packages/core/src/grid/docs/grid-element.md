@@ -144,6 +144,13 @@ element or an ancestor: columns, pinning, resizing and arrow keys mirror. Built-
 texts are English and Spanish; other languages pass them in `localeText` and
 `viewOptions.texts`.
 
+Slow `valueGetter`s are cached with `gridOptions.valueCache` (every getter
+column) or `columns[].cacheValue` (one column): a getter then runs once per row
+until the row object changes. `expireOn: 'anyChange'` is for getters that read
+other rows, `'manual'` keeps values by row id until
+`api.clearValueCache(rowIds?)`. Clearing does not re-sort; call
+`element.refresh()` to redraw.
+
 Two bindings connect kits that own their rows or columns:
 `attachColumnLayout(element, { rows, columnDefs, columns })` (widths, order,
 pinning, visibility, group headers over `createColumnLayout`) and
