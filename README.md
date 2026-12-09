@@ -177,7 +177,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarTextBox | Form Inputs | [#64](https://github.com/jmmana/warui/issues/64) | 291 | 266 | █████████░ 91.4% |
 | WarTextArea | Form Inputs | [#68](https://github.com/jmmana/warui/issues/68) | 132 | 132 | ██████████ 100.0% |
 | WarPasswordInput | Form Inputs | [#2645](https://github.com/jmmana/warui/issues/2645) | 108 | 108 | ██████████ 100.0% |
-| WarNumericTextBox | Form Inputs | [#62](https://github.com/jmmana/warui/issues/62) | 132 | 131 | ██████████ 99.2% |
+| WarNumericTextBox | Form Inputs | [#62](https://github.com/jmmana/warui/issues/62) | 132 | 132 | ██████████ 100.0% |
 | WarMaskedInput | Form Inputs | [#2092](https://github.com/jmmana/warui/issues/2092) | 132 | 123 | █████████░ 93.2% |
 | WarCurrencyInput | Form Inputs | [#1924](https://github.com/jmmana/warui/issues/1924) | 132 | 73 | ██████░░░░ 55.3% |
 | WarSearchBox | Form Inputs | [#2299](https://github.com/jmmana/warui/issues/2299) | 132 | 131 | ██████████ 99.2% |
@@ -211,12 +211,12 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarClock | Date & Time | [#1050](https://github.com/jmmana/warui/issues/1050) | 758 | 0 | ░░░░░░░░░░ 0.0% |
 | WarCountdown | Date & Time | [#2549](https://github.com/jmmana/warui/issues/2549) | 108 | 108 | ██████████ 100.0% |
 | WarAppBar | Navigation | [#1756](https://github.com/jmmana/warui/issues/1756) | 132 | 113 | █████████░ 85.6% |
-| WarSidebar | Navigation | [#2312](https://github.com/jmmana/warui/issues/2312) | 132 | 130 | ██████████ 98.5% |
+| WarSidebar | Navigation | [#2312](https://github.com/jmmana/warui/issues/2312) | 132 | 132 | ██████████ 100.0% |
 | WarMenuBar | Navigation | [#90](https://github.com/jmmana/warui/issues/90) | 132 | 116 | █████████░ 87.9% |
 | WarContextMenu | Navigation | [#1785](https://github.com/jmmana/warui/issues/1785) | 132 | 116 | █████████░ 87.9% |
 | WarMegaMenu | Navigation | [#2104](https://github.com/jmmana/warui/issues/2104) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarBreadcrumb | Navigation | [#1886](https://github.com/jmmana/warui/issues/1886) | 132 | 132 | ██████████ 100.0% |
-| WarTabs | Navigation | [#89](https://github.com/jmmana/warui/issues/89) | 132 | 131 | ██████████ 99.2% |
+| WarTabs | Navigation | [#89](https://github.com/jmmana/warui/issues/89) | 132 | 132 | ██████████ 100.0% |
 | WarStepper | Navigation | [#1127](https://github.com/jmmana/warui/issues/1127) | 291 | 0 | ░░░░░░░░░░ 0.0% |
 | WarPagination | Navigation | [#1124](https://github.com/jmmana/warui/issues/1124) | 272 | 13 | ░░░░░░░░░░ 4.8% |
 | WarTreeView | Navigation | [#323](https://github.com/jmmana/warui/issues/323) | 737 | 0 | ░░░░░░░░░░ 0.0% |
@@ -236,7 +236,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarResizableBox | Layout & Surfaces | [#2233](https://github.com/jmmana/warui/issues/2233) | 107 | 0 | ░░░░░░░░░░ 0.0% |
 | WarMasonry | Layout & Surfaces | [#1655](https://github.com/jmmana/warui/issues/1655) | 121 | 0 | ░░░░░░░░░░ 0.0% |
 | WarModal | Overlays & Dialogs | [#88](https://github.com/jmmana/warui/issues/88) | 132 | 132 | ██████████ 100.0% |
-| WarAlertDialog | Overlays & Dialogs | [#1735](https://github.com/jmmana/warui/issues/1735) | 108 | 102 | █████████░ 94.4% |
+| WarAlertDialog | Overlays & Dialogs | [#1735](https://github.com/jmmana/warui/issues/1735) | 108 | 103 | ██████████ 95.4% |
 | WarDrawer | Overlays & Dialogs | [#1119](https://github.com/jmmana/warui/issues/1119) | 294 | 115 | ████░░░░░░ 39.1% |
 | WarWindow | Overlays & Dialogs | [#2704](https://github.com/jmmana/warui/issues/2704) | 132 | 132 | ██████████ 100.0% |
 | WarPopover | Overlays & Dialogs | [#2197](https://github.com/jmmana/warui/issues/2197) | 132 | 118 | █████████░ 89.4% |
@@ -255,7 +255,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarAvatar | Feedback & Indicators | [#2459](https://github.com/jmmana/warui/issues/2459) | 108 | 108 | ██████████ 100.0% |
 | WarEmptyState | Feedback & Indicators | [#2589](https://github.com/jmmana/warui/issues/2589) | 108 | 108 | ██████████ 100.0% |
 | WarResultPage | Feedback & Indicators | [#2116](https://github.com/jmmana/warui/issues/2116) | 108 | 108 | ██████████ 100.0% |
-| WarTour | Feedback & Indicators | [#2439](https://github.com/jmmana/warui/issues/2439) | 132 | 129 | ██████████ 97.7% |
+| WarTour | Feedback & Indicators | [#2439](https://github.com/jmmana/warui/issues/2439) | 132 | 132 | ██████████ 100.0% |
 | WarLineChart | Charts & Data Viz | [#598](https://github.com/jmmana/warui/issues/598) | 738 | 0 | ░░░░░░░░░░ 0.0% |
 | WarBarChart | Charts & Data Viz | [#587](https://github.com/jmmana/warui/issues/587) | 761 | 427 | ██████░░░░ 56.1% |
 | WarPieChart | Charts & Data Viz | [#2185](https://github.com/jmmana/warui/issues/2185) | 132 | 0 | ░░░░░░░░░░ 0.0% |
@@ -266,7 +266,7 @@ A feature counts as developed when its live example is on the docs portal. Run `
 | WarSunburst | Charts & Data Viz | [#2361](https://github.com/jmmana/warui/issues/2361) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarSankeyDiagram | Charts & Data Viz | [#2274](https://github.com/jmmana/warui/issues/2274) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarFunnelChart | Charts & Data Viz | [#1959](https://github.com/jmmana/warui/issues/1959) | 132 | 0 | ░░░░░░░░░░ 0.0% |
-| WarGauge | Charts & Data Viz | [#1667](https://github.com/jmmana/warui/issues/1667) | 111 | 107 | ██████████ 96.4% |
+| WarGauge | Charts & Data Viz | [#1667](https://github.com/jmmana/warui/issues/1667) | 111 | 109 | ██████████ 98.2% |
 | WarSparkline | Charts & Data Viz | [#1844](https://github.com/jmmana/warui/issues/1844) | 108 | 107 | ██████████ 99.1% |
 | WarCandlestickChart | Charts & Data Viz | [#1898](https://github.com/jmmana/warui/issues/1898) | 132 | 0 | ░░░░░░░░░░ 0.0% |
 | WarGeoMap | Charts & Data Viz | [#609](https://github.com/jmmana/warui/issues/609) | 791 | 0 | ░░░░░░░░░░ 0.0% |
