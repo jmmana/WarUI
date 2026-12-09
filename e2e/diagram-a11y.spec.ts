@@ -6,6 +6,8 @@ const activeNode = (page: import('@playwright/test').Page) =>
 
 test('DIAG-A23-F01 one Tab enters the diagram, one Tab leaves it, no keyboard trap', async ({ page }) => {
   await page.goto('/e2e/fixtures/war-diagram.html');
+  // Wait for the element to upgrade and render before sending keys.
+  await expect(page.locator('war-diagram [data-node-id="n0"]')).toBeAttached();
   await page.locator('#before').focus();
   await page.keyboard.press('Tab'); // the toolbar is one stop of its own
   await page.keyboard.press('Tab');
