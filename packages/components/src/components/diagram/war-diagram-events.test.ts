@@ -495,3 +495,77 @@ test('DIAG-A19-F01 disabled tooltips never appear and the tooltip never takes fo
   await element.updateComplete;
   expect(tip(element)!.hasAttribute('tabindex')).toBe(false);
 });
+
+// ---- DIAG-A11-F28 read-only mode ----
+test('DIAG-A11-F28 readOnly blocks UI mutations: toolbar, shortcuts, drag and editors', async () => {
+  const element = await mountEr();
+  element.readOnly = true;
+  await element.updateComplete;
+  const before = JSON.stringify(element.model.getSnapshot());
+  for (const label of ['Add table', 'Auto layout', 'Undo', 'Redo'])
+    expect(element.shadowRoot!.querySelector(`button[aria-label="${label}"]`)!.hasAttribute('disabled')).toBe(true);
+  const svg = element.shadowRoot!.querySelector('svg')!;
+  const title = element.shadowRoot!.querySelector('.er-title-hit')!;
+  element.select(['orders']);
+  svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+  title.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  pointer(title, 'pointerdown', { clientX: 60, clientY: 60 });
+  pointer(svg, 'pointermove', { clientX: 200, clientY: 200 });
+  pointer(svg, 'pointerup', { clientX: 200, clientY: 200 });
+  svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, bubbles: true }));
+  await element.updateComplete;
+  expect(JSON.stringify(element.model.getSnapshot())).toBe(before);
+  expect(element.shadowRoot!.querySelector('.er-editor')).toBeNull();
+});
+
+test('DIAG-A11-F28 selection and navigation stay usable in read-only mode', async () => {
+  const element = await mountEr();
+  element.readOnly = true;
+  await element.updateComplete;
+  const log = listen(element, 'selection-change');
+  const group = element.shadowRoot!.querySelector('.diagram-node')!;
+  group.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  expect(log).toHaveLength(1);
+  element.panBy(10, 0);
+  expect(element.viewport.x).toBe(10);
+});
+
+test('DIAG-A11-F28 nodes on an exception layer stay editable while the rest is locked', async () => {
+  const element = await mountEr();
+  element.model.updateNode('orders', { data: { layer: 'Comments' } });
+  element.readOnly = true;
+  element.readOnlyExceptions = { layers: ['Comments'] };
+  expect(element.isLocked('orders')).toBe(false);
+  expect(element.isLocked()).toBe(true);
+  element.readOnlyExceptions = { layers: [] };
+  expect(element.isLocked('orders')).toBe(true);
+});
+
+test('DIAG-A11-F28 programmatic changes work unless strictLock is on', async () => {
+  const element = await mountEr();
+  element.readOnly = true;
+  element.select(['orders']);
+  element.removeSelection();
+  expect(element.model.nodes).toHaveLength(0);
+  const second = await mountEr();
+  second.readOnly = true;
+  second.strictLock = true;
+  second.select(['orders']);
+  second.removeSelection();
+  expect(second.model.nodes).toHaveLength(1);
+});
+
+test('DIAG-A11-F28 read-only-change fires on toggle and the root exposes aria-readonly with a View only indicator', async () => {
+  const element = await mountEr();
+  const log = listen(element, 'read-only-change') as unknown as { readOnly: boolean }[];
+  element.readOnly = true;
+  await element.updateComplete;
+  expect(log).toEqual([{ readOnly: true }]);
+  expect(element.shadowRoot!.querySelector('svg')!.getAttribute('aria-readonly')).toBe('true');
+  expect(element.shadowRoot!.querySelector('.read-only-badge')!.textContent).toBe('View only');
+  element.readOnly = false;
+  await element.updateComplete;
+  expect(log).toHaveLength(2);
+  expect(element.shadowRoot!.querySelector('svg')!.hasAttribute('aria-readonly')).toBe(false);
+  expect(element.shadowRoot!.querySelector('button[aria-label="Add table"]')!.hasAttribute('disabled')).toBe(false);
+});

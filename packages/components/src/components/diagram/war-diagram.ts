@@ -133,6 +133,7 @@ function nodeLabel(node: DiagramNode): string {
  * @fires {CustomEvent<{targetType: string, nodeId?: string, connectorId?: string, text: string}>} war-tooltip-shown - A tooltip is visible.
  * @fires {CustomEvent<{targetType: string, nodeId?: string, connectorId?: string}>} war-tooltip-hidden - A tooltip was removed.
  * @cssprop --war-diagram-tooltip-max-width - Widest a tooltip grows before its text wraps.
+ * @fires {CustomEvent<{readOnly: boolean}>} war-read-only-change - Read-only mode was switched on or off.
  * @csspart surface - The interactive diagram surface.
  * @fires {CustomEvent<{id: string, node: DiagramNode}>} war-node-move - A node was dragged to a new position.
  * @fires {CustomEvent<{id: string, previous: {width: number, height: number}, size: {width: number, height: number}, clamped: boolean}>} war-node-resize - A node changed size.
@@ -160,6 +161,9 @@ export class WarDiagram extends WarElement {
     clearOnBackgroundClick: { type: Boolean, attribute: 'clear-on-background-click' },
     selectionAnnouncement: { state: true },
     pointerBubbling: { type: Boolean, attribute: 'pointer-bubbling' },
+    readOnly: { type: Boolean, attribute: 'read-only', reflect: true },
+    readOnlyExceptions: { attribute: false },
+    strictLock: { type: Boolean, attribute: 'strict-lock' },
     tooltipEnabled: { type: Boolean, attribute: 'tooltip-enabled' },
     tooltipTargets: { attribute: 'tooltip-targets' },
     tooltipTextField: { attribute: 'tooltip-text-field' },
@@ -731,6 +735,17 @@ export class WarDiagram extends WarElement {
         white-space: pre-wrap;
         pointer-events: none;
       }
+      .read-only-badge {
+        position: absolute;
+        inset-block-start: 0.5rem;
+        inset-inline-end: 0.5rem;
+        padding: 0.125rem 0.5rem;
+        border-radius: 999px;
+        background: var(--war-color-surface-variant, #e5e7eb);
+        color: var(--war-color-on-surface);
+        font: 0.75rem var(--war-font-family);
+        pointer-events: none;
+      }
       .sr-only {
         position: absolute;
         inline-size: 1px;
@@ -755,6 +770,12 @@ export class WarDiagram extends WarElement {
   declare selectionAnnouncement: string;
   /** When true a port or column event is also reported for its table. */
   declare pointerBubbling: boolean;
+  /** View-only: gestures, shortcuts and toolbar commands that change the model are blocked. */
+  declare readOnly: boolean;
+  /** Layers (`node.data.layer`) that stay editable and actions that stay usable in read-only mode. */
+  declare readOnlyExceptions: { actions?: string[]; layers?: string[] };
+  /** Also blocks programmatic mutations while read-only. */
+  declare strictLock: boolean;
   /** Shows a tooltip when the pointer rests on an item. */
   declare tooltipEnabled: boolean;
   /** Which items show tooltips. */
@@ -923,6 +944,9 @@ export class WarDiagram extends WarElement {
     this.clearOnBackgroundClick = true;
     this.selectionAnnouncement = '';
     this.pointerBubbling = false;
+    this.readOnly = false;
+    this.readOnlyExceptions = {};
+    this.strictLock = false;
     this.tooltipEnabled = false;
     this.tooltipTargets = 'both';
     this.tooltipTextField = 'description';
@@ -1017,7 +1041,25 @@ export class WarDiagram extends WarElement {
     this.resizeObserver.observe(surface);
   }
 
-  protected override updated(): void {
+  /** Whether read-only mode blocks edits of this node (or of the canvas with no id). */
+  isLocked(nodeId?: string): boolean {
+    if (!this.readOnly) return false;
+    const layer = nodeId ? this.model.getNode(nodeId)?.data?.layer : undefined;
+    return !(
+      typeof layer === 'string' && this.readOnlyExceptions.layers?.includes(layer)
+    );
+  }
+
+  private strictBlocked(): boolean {
+    return this.readOnly && this.strictLock;
+  }
+
+  protected override updated(changed: Map<PropertyKey, unknown>): void {
+    if (
+      changed.has('readOnly') &&
+      (changed.get('readOnly') !== undefined || this.readOnly)
+    )
+      this.emit('read-only-change', { readOnly: this.readOnly });
     // An item removed while hovered reports leave before it is gone.
     const tip = this.tooltip;
     if (
@@ -2064,8 +2106,11 @@ export class WarDiagram extends WarElement {
     const target = event.target as Element;
     this.lastPointerModel =
       this.clientToModel({ x: event.clientX, y: event.clientY }) ?? undefined;
+    const lockedNode = this.isLocked(
+      target.closest('.diagram-node')?.getAttribute('data-node-id') ?? undefined,
+    );
     const portEl = target.closest('.er-port');
-    if (portEl && event.button === 0) {
+    if (portEl && event.button === 0 && !lockedNode) {
       const nodeId = portEl
         .closest('.diagram-node')
         ?.getAttribute('data-node-id');
@@ -2089,7 +2134,7 @@ export class WarDiagram extends WarElement {
         return;
       }
     }
-    const handle = target.closest('.er-handle');
+    const handle = this.readOnly ? null : target.closest('.er-handle');
     if (handle && event.button === 0 && this.selectedEdgeId) {
       const connector = this.model.connectors.find(
         (c) => c.id === this.selectedEdgeId,
@@ -2124,6 +2169,7 @@ export class WarDiagram extends WarElement {
     if (
       event.button === 0 &&
       !target.closest('.er-editor') &&
+      !lockedNode &&
       this.handleDoubleTap(event, target)
     )
       return;
@@ -2139,7 +2185,7 @@ export class WarDiagram extends WarElement {
       const id = resizeEl
         .closest('.diagram-node')
         ?.getAttribute('data-node-id');
-      const node = id ? this.model.getNode(id) : undefined;
+      const node = id && !this.isLocked(id) ? this.model.getNode(id) : undefined;
       if (node) {
         this.record();
         this.resizing = {
@@ -2284,6 +2330,7 @@ export class WarDiagram extends WarElement {
       }
     }
     if (!this.pointer || this.pointer.id !== event.pointerId) return;
+    if (this.draggedNode && this.isLocked(this.draggedNode.id)) return;
     if (this.draggedNode) {
       // A press that barely moves is a click, not a drag.
       if (
@@ -2470,6 +2517,7 @@ export class WarDiagram extends WarElement {
     this.keyboardPointerEvents(event);
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
       event.preventDefault();
+      if (this.readOnly) return;
       if (event.shiftKey) this.redo();
       else this.undo();
       return;
@@ -2492,11 +2540,12 @@ export class WarDiagram extends WarElement {
       }
       if (key === 'v') {
         event.preventDefault();
-        this.paste();
+        if (!this.readOnly) this.paste();
         return;
       }
     }
     if (event.key === 'Delete' || event.key === 'Backspace') {
+      if (this.readOnly) return;
       if (this.selectedEdgeId || this.selectedIds.length) {
         event.preventDefault();
         this.removeSelection();
@@ -2833,6 +2882,7 @@ export class WarDiagram extends WarElement {
   }
 
   removeSelection(): void {
+    if (this.strictBlocked()) return;
     if (this.selectedEdgeId) {
       this.removeRelationship(this.selectedEdgeId);
       return;
@@ -2888,6 +2938,7 @@ export class WarDiagram extends WarElement {
   }
 
   private openEditor(editor: ErEditor): void {
+    if (this.isLocked('nodeId' in editor ? editor.nodeId : undefined)) return;
     this.draggedNode = undefined;
     this.pointer = undefined;
     this.editor = editor;
@@ -3247,6 +3298,7 @@ export class WarDiagram extends WarElement {
 
   /** Arranges the tables in left-to-right layers following the relationships. */
   autoLayout(): void {
+    if (this.strictBlocked()) return;
     this.record();
     const positions = layoutErTables(this.model.nodes, this.model.connectors);
     for (const [id, at] of positions)
@@ -3500,6 +3552,7 @@ export class WarDiagram extends WarElement {
 
   private onNodeKeyDown(id: string, event: KeyboardEvent): void {
     this.keyboardPointerEvents(event);
+    if (this.isLocked(id) && event.key !== 'Enter' && event.key !== ' ') return;
     const node = this.model.getNode(id);
     if (node?.type === ER_NODE_TYPE) {
       const step = event.shiftKey ? 40 : 10;
@@ -3869,6 +3922,8 @@ export class WarDiagram extends WarElement {
           <button
             type="button"
             aria-label="Add table"
+            ?disabled=${this.readOnly}
+            aria-disabled=${this.readOnly ? 'true' : nothing}
             @click=${() => this.addTable()}
           >
             + Table
@@ -3876,6 +3931,8 @@ export class WarDiagram extends WarElement {
           <button
             type="button"
             aria-label="Auto layout"
+            ?disabled=${this.readOnly}
+            aria-disabled=${this.readOnly ? 'true' : nothing}
             @click=${() => this.autoLayout()}
           >
             Layout
@@ -3913,12 +3970,13 @@ export class WarDiagram extends WarElement {
               type="file"
               accept="application/json,.json"
               aria-label="Import JSON"
+              ?disabled=${this.readOnly}
               @change=${(e: Event) => this.onImportFile(e)}
           /></label>
           <button
             type="button"
             aria-label="Undo"
-            ?disabled=${!this.canUndo}
+            ?disabled=${!this.canUndo || this.readOnly}
             @click=${() => this.undo()}
           >
             Undo
@@ -3926,7 +3984,7 @@ export class WarDiagram extends WarElement {
           <button
             type="button"
             aria-label="Redo"
-            ?disabled=${!this.canRedo}
+            ?disabled=${!this.canRedo || this.readOnly}
             @click=${() => this.redo()}
           >
             Redo
@@ -3953,6 +4011,7 @@ export class WarDiagram extends WarElement {
           role="application"
           tabindex="0"
           aria-label=${`${this.label}; ${nodes.length} nodes`}
+          aria-readonly=${this.readOnly ? 'true' : nothing}
           viewBox=${`0 0 ${this.viewport.width} ${this.viewport.height}`}
           @click=${this.onSurfaceClick}
           @dblclick=${(e: MouseEvent) => this.emitPointerEvent('item-double-click', e)}
@@ -4074,6 +4133,7 @@ export class WarDiagram extends WarElement {
             : ''
         }
         ${this.tooltip ? html`<div class="tooltip" id="war-diagram-tooltip" role="tooltip" style=${`left:${this.tooltip.x}px;top:${this.tooltip.y}px`}>${this.tooltip.text}</div>` : nothing}
+        ${this.readOnly ? html`<span class="read-only-badge" part="read-only">View only</span>` : nothing}
         <span class="sr-only" role="status" aria-live="polite"
           >${this.selectionAnnouncement}</span
         >
