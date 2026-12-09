@@ -623,7 +623,7 @@ export function decorateTimeGrid(input: TimeDecorateInput): void {
     label.style.setProperty('text-align', 'end');
     label.style.setProperty('padding-inline-end', '0.25rem');
     row.append(label);
-    const segments = layoutRow(options.events, days, true);
+    const segments = layoutRow(options.events.filter((e) => e.allDay), days, false);
     const lanes = segments.reduce((m, s) => Math.max(m, s.lane + 1), 0);
     const limit = options.allDayMaxRows;
     days.forEach((day, col) => {

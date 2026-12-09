@@ -198,4 +198,22 @@ describe('WarCalendar events', () => {
     expect(fails).toEqual([true]);
     expect(c.getEvents()).toHaveLength(1);
   });
+  it('puts all-day events in the lane and splits midnight-crossing timed events per day', () => {
+    const c = make({
+      view: 'week',
+      allDayMaxRows: 1,
+      events: [
+        { id: 'a1', title: 'A1', start: '2025-03-12' },
+        { id: 'a2', title: 'A2', start: '2025-03-12' },
+        { id: 'n', title: 'Night', start: '2025-03-12T22:00', end: '2025-03-13T06:00' },
+        { id: 'o1', title: 'O1', start: '2025-03-12T09:00', end: '2025-03-12T11:00' },
+        { id: 'o2', title: 'O2', start: '2025-03-12T10:00', end: '2025-03-12T12:00' },
+      ],
+    });
+    const body = c.getRegionElement('body')!;
+    expect(body.querySelectorAll('.war-calendar__allday .war-calendar__event')).toHaveLength(2);
+    expect(body.querySelector('.war-calendar__more')?.textContent).toBe('+1 more');
+    expect(body.querySelectorAll('[data-event-id="n"]')).toHaveLength(2);
+    expect(body.querySelector<HTMLElement>('[data-event-id="o1"]')?.dataset.columns).toBe('2');
+  });
 });
