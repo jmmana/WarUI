@@ -150,3 +150,43 @@ export const motionControl: Control = {
     label: value,
   })),
 };
+
+export type ComposerEl = HTMLElement & { value: string; busy: boolean };
+
+export function makeComposer(
+  target: HTMLElement,
+  attributes: Record<string, string | boolean> = {},
+): ComposerEl {
+  const composer = target.ownerDocument.createElement(
+    'war-chat-composer',
+  ) as ComposerEl;
+  for (const [name, value] of Object.entries(attributes))
+    if (value === true) composer.setAttribute(name, '');
+    else if (value !== false) composer.setAttribute(name, String(value));
+  target.append(composer);
+  return composer;
+}
+
+export function composerSource(
+  frame: Framework,
+  attributes: readonly Attribute[] = [],
+): string {
+  const tag = {
+    html: 'war-chat-composer',
+    react: 'WarChatComposer',
+    angular: 'war-chat-composer-angular',
+    vue: 'WarChatComposer',
+    blazor: 'WarChatComposer',
+  }[frame];
+  const props = attributes
+    .map(([n, v]) => (v === true ? ` ${n}` : ` ${n}="${v}"`))
+    .join('');
+  return `<${tag}${props}></${tag}>`;
+}
+
+export function composerExample(
+  demo: Omit<Example, 'element' | 'status' | 'sources'>,
+  source: (frame: Framework) => string,
+): Example {
+  return { ...chatExample(demo, source), element: 'war-chat-composer' };
+}

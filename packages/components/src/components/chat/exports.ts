@@ -28,3 +28,8 @@ export {
   type ChatStatus,
 } from './chat-core.js';
 export { warChatLocales, type WarChatMessages } from './chat-messages.js';
+export {
+  WarChatComposer,
+  type WarChatSendDetail,
+  type WarChatSubmitKey,
+} from './war-chat-composer.js';
