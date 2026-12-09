@@ -12,6 +12,7 @@ public sealed record WarGridSaveErrorDetail([property: JsonPropertyName("rowId")
 public sealed record WarGridMenuFocusDetail([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("label")] string Label);
 public sealed record WarGridToolPanelResizeDetail([property: JsonPropertyName("width")] double Width);
 public sealed record WarGridExportDetail([property: JsonPropertyName("format")] string Format, [property: JsonPropertyName("fileName")] string FileName, [property: JsonPropertyName("rows")] double Rows);
+public sealed record WarGridColumnGroupChangeDetail([property: JsonPropertyName("key")] string Key, [property: JsonPropertyName("collapsed")] bool Collapsed);
 
 public partial class WarGrid : IAsyncDisposable
 {
@@ -47,7 +48,6 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public JsonElement? CommandPalette { get; set; }
     [Parameter] public JsonElement? MenuOptions { get; set; }
     [Parameter] public JsonElement? ServerData { get; set; }
-    [Parameter] public JsonElement? RefreshServerData { get; set; }
     [Parameter] public JsonElement? Persistence { get; set; }
     [Parameter] public JsonElement? Toolbar { get; set; }
     [Parameter] public JsonElement? StatusBar { get; set; }
@@ -57,6 +57,13 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public JsonElement? LocaleText { get; set; }
     [Parameter] public string? Label { get; set; }
     [Parameter] public string? Theme { get; set; }
+    [Parameter] public string? Density { get; set; }
+    [Parameter] public JsonElement? ColumnVirtualization { get; set; }
+    [Parameter] public string? Caption { get; set; }
+    [Parameter] public string? Description { get; set; }
+    [Parameter] public bool? Announce { get; set; }
+    [Parameter] public JsonElement? Spreadsheet { get; set; }
+    [Parameter] public JsonElement? ColumnGroups { get; set; }
     [Parameter] public EventCallback<JsonElement> OnCellClick { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSelectionChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnSortChange { get; set; }
@@ -78,6 +85,8 @@ public partial class WarGrid : IAsyncDisposable
     [Parameter] public EventCallback<WarGridExportDetail> OnExport { get; set; }
     [Parameter] public EventCallback<JsonElement> OnServerStateChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnChromeStateChange { get; set; }
+    [Parameter] public EventCallback<WarGridColumnGroupChangeDetail> OnColumnGroupChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRangeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnError { get; set; }
 
 
@@ -88,6 +97,10 @@ public partial class WarGrid : IAsyncDisposable
         ["locale"] = Locale,
         ["label"] = Label,
         ["theme"] = Theme,
+        ["density"] = Density,
+        ["caption"] = Caption,
+        ["description"] = Description,
+        ["announce"] = Announce,
     };
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -119,6 +132,8 @@ public partial class WarGrid : IAsyncDisposable
                 ["war-export"] = nameof(ReceiveOnExport),
                 ["war-server-state-change"] = nameof(ReceiveOnServerStateChange),
                 ["war-chrome-state-change"] = nameof(ReceiveOnChromeStateChange),
+                ["war-column-group-change"] = nameof(ReceiveOnColumnGroupChange),
+                ["war-range-change"] = nameof(ReceiveOnRangeChange),
                 ["war-error"] = nameof(ReceiveOnError),
             });
         }
@@ -152,7 +167,6 @@ public partial class WarGrid : IAsyncDisposable
             ["commandPalette"] = CommandPalette,
             ["menuOptions"] = MenuOptions,
             ["serverData"] = ServerData,
-            ["refreshServerData"] = RefreshServerData,
             ["persistence"] = Persistence,
             ["toolbar"] = Toolbar,
             ["statusBar"] = StatusBar,
@@ -162,6 +176,13 @@ public partial class WarGrid : IAsyncDisposable
             ["localeText"] = LocaleText,
             ["label"] = Label,
             ["theme"] = Theme,
+            ["density"] = Density,
+            ["columnVirtualization"] = ColumnVirtualization,
+            ["caption"] = Caption,
+            ["description"] = Description,
+            ["announce"] = Announce,
+            ["spreadsheet"] = Spreadsheet,
+            ["columnGroups"] = ColumnGroups,
         });
     }
 
@@ -289,6 +310,18 @@ public partial class WarGrid : IAsyncDisposable
     public async Task ReceiveOnChromeStateChange(JsonElement detail)
     {
         await OnChromeStateChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnColumnGroupChange(WarGridColumnGroupChangeDetail detail)
+    {
+        await OnColumnGroupChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRangeChange(JsonElement detail)
+    {
+        await OnRangeChange.InvokeAsync(detail);
     }
 
     [JSInvokable]

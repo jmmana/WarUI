@@ -29,6 +29,7 @@ import type {
   WarSelectOptionState,
   WarSelectPageLoader,
   WarSelectPanelContext,
+  WarSelectPersistTarget,
   WarSelectPredicate,
   WarSelectRecentStorage,
   WarSelectRule,
@@ -36,12 +37,36 @@ import type {
   WarSelectSearchField,
   WarSelectSection,
   WarSelectSortChoice,
+  WarSelectState,
+  WarSelectStateKey,
   WarSelectTieBreaker,
   WarSelectValidator,
 } from '@warlockcode/warui';
 import { NG_VALUE_ACCESSOR, type ControlValueAccessor } from '@angular/forms';
 
 type NativeElement = HTMLElement & {
+  initialState?: WarSelectState | undefined;
+  persistKey?: string | undefined;
+  persistNamespace?: string | undefined;
+  persistAdapter?: WarSelectPersistTarget | undefined;
+  persistKeys?: readonly WarSelectStateKey[] | undefined;
+  persistDebounce?: number | undefined;
+  persistTtl?: number | undefined;
+  persistExclude?: ((value: unknown) => boolean) | undefined;
+  persistConsent?: boolean | undefined;
+  stateVersion?: number | undefined;
+  migrate?:
+    ((state: WarSelectState, from: number) => WarSelectState) | undefined;
+  syncTabs?: boolean | undefined;
+  urlParam?: string | undefined;
+  urlEncoding?: 'repeat' | 'comma' | undefined;
+  historyMode?: 'replace' | 'push' | undefined;
+  resetTarget?: 'default' | 'persisted' | undefined;
+  clearOnReset?: boolean | undefined;
+  recentSearches?: readonly string[] | undefined;
+  recentSearchesMax?: number | undefined;
+  undoDepth?: number | undefined;
+  undoTimeout?: number | undefined;
   hasMore?: boolean;
   scrollEndThreshold?: number;
   closedArrowBehavior?: 'open' | 'step' | 'none';
@@ -299,6 +324,14 @@ type NativeElement = HTMLElement & {
   template: `
     <war-select
       #control
+      (war-state-restore)="handleonStateRestore($event)"
+      (war-persist)="handleonPersist($event)"
+      (war-persist-error)="handleonPersistError($event)"
+      (war-recent-search-select)="handleonRecentSearchSelect($event)"
+      (war-recent-searches-change)="handleonRecentSearchesChange($event)"
+      (war-history-change)="handleonHistoryChange($event)"
+      (war-removal-undone)="handleonRemovalUndone($event)"
+      (war-undo-expired)="handleonUndoExpired($event)"
       (war-before-select-all)="handleonBeforeSelectAll($event)"
       (war-select-all)="handleonSelectAll($event)"
       (war-before-clear-all)="handleonBeforeClearAll($event)"
@@ -355,6 +388,29 @@ type NativeElement = HTMLElement & {
   `,
 })
 export class WarSelect implements ControlValueAccessor {
+  readonly initialState = input<WarSelectState | undefined>();
+  readonly persistKey = input<string | undefined>();
+  readonly persistNamespace = input<string | undefined>();
+  readonly persistAdapter = input<WarSelectPersistTarget | undefined>();
+  readonly persistKeys = input<readonly WarSelectStateKey[] | undefined>();
+  readonly persistDebounce = input<number | undefined>();
+  readonly persistTtl = input<number | undefined>();
+  readonly persistExclude = input<((value: unknown) => boolean) | undefined>();
+  readonly persistConsent = input<boolean | undefined>();
+  readonly stateVersion = input<number | undefined>();
+  readonly migrate = input<
+    ((state: WarSelectState, from: number) => WarSelectState) | undefined
+  >();
+  readonly syncTabs = input<boolean | undefined>();
+  readonly urlParam = input<string | undefined>();
+  readonly urlEncoding = input<'repeat' | 'comma' | undefined>();
+  readonly historyMode = input<'replace' | 'push' | undefined>();
+  readonly resetTarget = input<'default' | 'persisted' | undefined>();
+  readonly clearOnReset = input<boolean | undefined>();
+  readonly recentSearches = input<readonly string[] | undefined>();
+  readonly recentSearchesMax = input<number | undefined>();
+  readonly undoDepth = input<number | undefined>();
+  readonly undoTimeout = input<number | undefined>();
   readonly hasMore = input<boolean>();
   readonly scrollEndThreshold = input<number>();
   readonly closedArrowBehavior = input<'open' | 'step' | 'none'>();
@@ -651,6 +707,17 @@ export class WarSelect implements ControlValueAccessor {
   readonly mobileMode = input<'dropdown' | 'sheet' | 'fullscreen'>();
   readonly mobileBreakpoint = input<number>();
   readonly pendingTimeout = input<number>();
+  readonly stateRestore =
+    output<CustomEvent<{ state: object; source: string }>>();
+  readonly persist = output<CustomEvent<{ state: object }>>();
+  readonly persistError =
+    output<CustomEvent<{ reason: string; error: unknown }>>();
+  readonly recentSearchSelect = output<CustomEvent<{ term: string }>>();
+  readonly recentSearchesChange = output<CustomEvent<{ terms: string[] }>>();
+  readonly historyChange =
+    output<CustomEvent<{ canUndo: boolean; canRedo: boolean }>>();
+  readonly removalUndone = output<CustomEvent<{ value: unknown }>>();
+  readonly undoExpired = output<CustomEvent<void>>();
   readonly beforeSelectAll = output<CustomEvent<{ values: unknown[] }>>();
   readonly selectAllEvent =
     output<CustomEvent<{ values: unknown[]; selected: boolean }>>();
@@ -722,6 +789,51 @@ export class WarSelect implements ControlValueAccessor {
     effect(() => {
       const control = this.control()?.nativeElement;
       if (!control) return;
+      const initialState = this.initialState();
+      if (initialState !== undefined) control.initialState = initialState;
+      const persistKey = this.persistKey();
+      if (persistKey !== undefined) control.persistKey = persistKey;
+      const persistNamespace = this.persistNamespace();
+      if (persistNamespace !== undefined)
+        control.persistNamespace = persistNamespace;
+      const persistAdapter = this.persistAdapter();
+      if (persistAdapter !== undefined) control.persistAdapter = persistAdapter;
+      const persistKeys = this.persistKeys();
+      if (persistKeys !== undefined) control.persistKeys = persistKeys;
+      const persistDebounce = this.persistDebounce();
+      if (persistDebounce !== undefined)
+        control.persistDebounce = persistDebounce;
+      const persistTtl = this.persistTtl();
+      if (persistTtl !== undefined) control.persistTtl = persistTtl;
+      const persistExclude = this.persistExclude();
+      if (persistExclude !== undefined) control.persistExclude = persistExclude;
+      const persistConsent = this.persistConsent();
+      if (persistConsent !== undefined) control.persistConsent = persistConsent;
+      const stateVersion = this.stateVersion();
+      if (stateVersion !== undefined) control.stateVersion = stateVersion;
+      const migrate = this.migrate();
+      if (migrate !== undefined) control.migrate = migrate;
+      const syncTabs = this.syncTabs();
+      if (syncTabs !== undefined) control.syncTabs = syncTabs;
+      const urlParam = this.urlParam();
+      if (urlParam !== undefined) control.urlParam = urlParam;
+      const urlEncoding = this.urlEncoding();
+      if (urlEncoding !== undefined) control.urlEncoding = urlEncoding;
+      const historyMode = this.historyMode();
+      if (historyMode !== undefined) control.historyMode = historyMode;
+      const resetTarget = this.resetTarget();
+      if (resetTarget !== undefined) control.resetTarget = resetTarget;
+      const clearOnReset = this.clearOnReset();
+      if (clearOnReset !== undefined) control.clearOnReset = clearOnReset;
+      const recentSearches = this.recentSearches();
+      if (recentSearches !== undefined) control.recentSearches = recentSearches;
+      const recentSearchesMax = this.recentSearchesMax();
+      if (recentSearchesMax !== undefined)
+        control.recentSearchesMax = recentSearchesMax;
+      const undoDepth = this.undoDepth();
+      if (undoDepth !== undefined) control.undoDepth = undoDepth;
+      const undoTimeout = this.undoTimeout();
+      if (undoTimeout !== undefined) control.undoTimeout = undoTimeout;
       const hasMore = this.hasMore();
       if (hasMore !== undefined) control.hasMore = hasMore;
       const scrollEndThreshold = this.scrollEndThreshold();
@@ -1242,6 +1354,60 @@ export class WarSelect implements ControlValueAccessor {
   setDisabledState(disabled: boolean): void {
     this.formDisabled.set(disabled);
   }
+  protected handleonStateRestore(event: Event): void {
+    const customEvent = event as CustomEvent<{ state: object; source: string }>;
+
+    this.stateRestore.emit(customEvent);
+  }
+
+  protected handleonPersist(event: Event): void {
+    const customEvent = event as CustomEvent<{ state: object }>;
+
+    this.persist.emit(customEvent);
+  }
+
+  protected handleonPersistError(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      reason: string;
+      error: unknown;
+    }>;
+
+    this.persistError.emit(customEvent);
+  }
+
+  protected handleonRecentSearchSelect(event: Event): void {
+    const customEvent = event as CustomEvent<{ term: string }>;
+
+    this.recentSearchSelect.emit(customEvent);
+  }
+
+  protected handleonRecentSearchesChange(event: Event): void {
+    const customEvent = event as CustomEvent<{ terms: string[] }>;
+
+    this.recentSearchesChange.emit(customEvent);
+  }
+
+  protected handleonHistoryChange(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      canUndo: boolean;
+      canRedo: boolean;
+    }>;
+
+    this.historyChange.emit(customEvent);
+  }
+
+  protected handleonRemovalUndone(event: Event): void {
+    const customEvent = event as CustomEvent<{ value: unknown }>;
+
+    this.removalUndone.emit(customEvent);
+  }
+
+  protected handleonUndoExpired(event: Event): void {
+    const customEvent = event as CustomEvent<void>;
+
+    this.undoExpired.emit(customEvent);
+  }
+
   protected handleonBeforeSelectAll(event: Event): void {
     const customEvent = event as CustomEvent<{ values: unknown[] }>;
 

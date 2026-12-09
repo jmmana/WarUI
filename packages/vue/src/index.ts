@@ -5,6 +5,7 @@ export { WarCheckbox } from './generated/WarCheckbox.js';
 export { WarChip } from './generated/WarChip.js';
 export { WarPasswordInput } from './generated/WarPasswordInput.js';
 export { WarEmptyState } from './generated/WarEmptyState.js';
+export { WarSignaturePad } from './generated/WarSignaturePad.js';
 export { WarGrid } from './war-grid.js';
 
 export { WarCollapse } from './generated/WarCollapse.js';
@@ -22,6 +23,7 @@ export {
   type WarUIConfigOptions,
 } from './war-ui-config.js';
 export { WarFileUploader } from './generated/WarFileUploader.js';
+export { WarImageViewer } from './generated/WarImageViewer.js';
 export { WarDrawer } from './generated/WarDrawer.js';
 export { WarResultPage } from './generated/WarResultPage.js';
 export { WarGauge } from './generated/WarGauge.js';
@@ -35,6 +37,7 @@ export { WarListBox } from './generated/WarListBox.js';
 export { WarRangeSlider } from './generated/WarRangeSlider.js';
 export { WarLightbox } from './generated/WarLightbox.js';
 export { WarDropdownButton } from './generated/WarDropdownButton.js';
+export { WarImageComparer } from './generated/WarImageComparer.js';
 export { WarSpeedDial } from './generated/WarSpeedDial.js';
 export { WarTour } from './generated/WarTour.js';
 export { WarAnchor } from './generated/WarAnchor.js';

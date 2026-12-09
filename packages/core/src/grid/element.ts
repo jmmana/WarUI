@@ -49,6 +49,18 @@ import {
   type WarGridServerState,
 } from './element-server.js';
 import {
+  mountElementSpreadsheet,
+  type WarGridSpreadsheetOptions,
+} from './element-spreadsheet.js';
+import { mountElementA11y } from './element-a11y.js';
+import { localeFormatter, type WarGridColumnFormat } from './element-format.js';
+import {
+  columnGroupsModel,
+  type ColumnGroupsModel,
+  type WarGridColumnGroups,
+} from './element-column-groups.js';
+import { mountElementServerBlocks } from './element-server-blocks.js';
+import {
   createElementChanges,
   type ElementChanges,
   type WarGridChanges,
@@ -105,16 +117,25 @@ export type WarGridPaginationOptions = Partial<
 export type WarGridFilterOptions<TRow extends object = Row> =
   FilterStoreOptions<TRow>;
 
+export type WarGridDensity = 'compact' | 'standard' | 'comfortable';
+
 export type WarGridSelectionMode = 'none' | 'single' | 'multiple';
 
 /** A column of `<war-grid>`: a core column plus what the element draws for it. */
 export type WarGridColumn<TRow extends object = Row> = ColumnDef<TRow> & {
   /** Opens an inline editor on double-click, Enter, F2 or typing. */
   readonly editable?: boolean;
+  /** Shows numbers, money or dates in the language of `locale`. */
+  readonly format?: WarGridColumnFormat;
   /** Keeps the column visible while the grid scrolls sideways. */
   readonly pinned?: 'left' | 'right';
-  /** Header shown over adjacent columns with the same name. */
-  readonly group?: string;
+  /**
+   * Header shown over adjacent columns with the same name. A list nests
+   * groups, outermost first. See the `columnGroups` property.
+   */
+  readonly group?: string | readonly string[];
+  /** Inside a collapsible group: only while `open`, or only while `closed`. */
+  readonly groupShow?: 'open' | 'closed';
   /** Editor of an `editable` column: `text` (default), `number`, `date`, `select`, `checkbox` or `textarea`. */
   readonly editor?: GridViewEditor['type'];
   /** Choices of a `select` editor. */
@@ -277,8 +298,10 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   filterModel: WarGridFilterModel;
   /** Keeps the rows where any cell contains this text. Attribute: `quick-filter`. */
   quickFilter: string;
-  /** `light`, `dark` or `high-contrast`; omit it to follow the page. Attribute: `theme`. */
+  /** `light`, `dark`, `high-contrast` or `auto`; omit it to follow the page. Attribute: `theme`. */
   theme: string | undefined;
+  /** Row density: `compact`, `standard` or `comfortable`; omit it to follow the page. Attribute: `density`. */
+  density: WarGridDensity | undefined;
   /** Groups the rows: group by, display mode, subtotals, aggregates, group rows. */
   grouping: WarGridGroupingOptions<TRow> | undefined;
   /** Shows the rows as a tree: parent ids or paths, lazy children, filtering, selection, aggregates. */
@@ -305,6 +328,19 @@ export interface WarGridElement<TRow extends object = Row> extends HTMLElement {
   menuOptions: WarGridMenuOptions | undefined;
   /** Keeps density, sidebar and recent commands in a storage. */
   persistence: WarGridPersistenceOptions | undefined;
+  /** Draws only the columns in view (GRID-A06). Attribute: `column-virtualization`. */
+  columnVirtualization: boolean | { overscan?: number };
+  /** Visible title above the grid; names it when there is no `label`. */
+  caption: string | undefined;
+  /** Hidden text read with the grid name (`aria-describedby`). */
+  description: string | undefined;
+  /** Speaks sort and filter changes in a polite live region. */
+  announce: boolean;
+  /** Cell ranges, clipboard, fill and range totals (GRID-A12). */
+  spreadsheet: boolean | WarGridSpreadsheetOptions | undefined;
+  /** Collapsible column groups, keyed by group path (`'2027/Q1'`). */
+  columnGroups: WarGridColumnGroups | undefined;
+  toggleColumnGroup(key: string, collapsed?: boolean): void;
   registerCommand(command: WarGridCommand): void;
   unregisterCommand(id: string): boolean;
   /** Runs a command; false when it does not exist or is disabled. */
@@ -339,12 +375,18 @@ function createClass(): CustomElementConstructor {
     static observedAttributes = [
       'row-height',
       'theme',
+      'density',
       'selection-mode',
       'height',
       'label',
       'aria-label',
       'page-size',
       'filterable',
+      'column-virtualization',
+      'caption',
+      'description',
+      'announce',
+      'dir',
       'quick-filter',
       'locale',
     ];
@@ -360,9 +402,20 @@ function createClass(): CustomElementConstructor {
     private extra: WarGridOptions<Row> | undefined;
     private external: GridApi<Row> | undefined;
     private hooks: WarGridViewOptions<Row> | undefined;
+    private groupSettings: WarGridColumnGroups | undefined;
+    private sheet: boolean | WarGridSpreadsheetOptions | undefined;
+    private captionText: string | undefined;
+    private descriptionText: string | undefined;
+    private speaks = false;
+    private virtualColumns: boolean | { overscan?: number } = false;
+    private readonly folded = new Set<string>();
+    /** Columns this element hid for a group, and the grid they belong to. */
+    private foldHidden = new Set<string>();
+    private foldGrid: unknown;
     private rowPx: number | undefined;
     private heightPx: number | undefined;
     private themeName: string | undefined;
+    private densityName: WarGridDensity | undefined;
     private mode: string | undefined;
     private name: string | undefined;
     private reflecting = false;
@@ -455,6 +508,102 @@ function createClass(): CustomElementConstructor {
     set menuOptions(value: WarGridMenuOptions | undefined | null) {
       this.menus = value ?? undefined;
     }
+    get spreadsheet(): boolean | WarGridSpreadsheetOptions | undefined {
+      return this.sheet;
+    }
+    set spreadsheet(
+      value: boolean | WarGridSpreadsheetOptions | undefined | null,
+    ) {
+      const next = value ?? undefined;
+      if (JSON.stringify(next) === JSON.stringify(this.sheet)) return;
+      this.sheet = next;
+      this.remount();
+    }
+    get caption(): string | undefined {
+      return this.captionText;
+    }
+    set caption(value: string | undefined | null) {
+      const next = value || undefined;
+      if (next === this.captionText) return;
+      this.captionText = next;
+      this.reflect('caption', next);
+      this.remount();
+    }
+    get description(): string | undefined {
+      return this.descriptionText;
+    }
+    set description(value: string | undefined | null) {
+      const next = value || undefined;
+      if (next === this.descriptionText) return;
+      this.descriptionText = next;
+      this.reflect('description', next);
+      this.remount();
+    }
+    get announce(): boolean {
+      return this.speaks;
+    }
+    set announce(value: boolean) {
+      const next = Boolean(value);
+      if (next === this.speaks) return;
+      this.speaks = next;
+      this.reflect('announce', next ? '' : undefined);
+      this.remount();
+    }
+    get columnVirtualization(): boolean | { overscan?: number } {
+      return this.virtualColumns;
+    }
+    set columnVirtualization(
+      value: boolean | { overscan?: number } | undefined | null,
+    ) {
+      const next = value ?? false;
+      if (JSON.stringify(next) === JSON.stringify(this.virtualColumns)) return;
+      this.virtualColumns = next;
+      this.reflect('column-virtualization', next ? '' : undefined);
+      this.remount();
+    }
+    get columnGroups(): WarGridColumnGroups | undefined {
+      return this.groupSettings;
+    }
+    set columnGroups(value: WarGridColumnGroups | undefined | null) {
+      const next = value ?? undefined;
+      // Frameworks assign on every render: keep what the user collapsed.
+      if (JSON.stringify(next) === JSON.stringify(this.groupSettings)) return;
+      this.groupSettings = next;
+      this.folded.clear();
+      for (const [key, group] of Object.entries(next ?? {}))
+        if (group.collapsed) this.folded.add(key);
+      this.remount();
+    }
+    toggleColumnGroup(key: string, collapsed?: boolean): void {
+      const next = collapsed ?? !this.folded.has(key);
+      if (next === this.folded.has(key)) return;
+      if (next) this.folded.add(key);
+      else this.folded.delete(key);
+      if (this.current && this.owned) this.fold(this.groupModel());
+      this.currentView?.refresh();
+      this.emit('war-column-group-change', { key, collapsed: next });
+    }
+    private groupModel(): ColumnGroupsModel {
+      return columnGroupsModel(
+        this.owned ? this.definitions() : [],
+        this.groupSettings ?? {},
+        this.folded,
+        (key) => this.toggleColumnGroup(key),
+      );
+    }
+    private fold(model: ColumnGroupsModel): void {
+      const grid = this.current;
+      if (!grid) return;
+      if (this.foldGrid !== grid) this.foldHidden = new Set();
+      this.foldGrid = grid;
+      const hide = model.hidden();
+      const change: Record<string, boolean> = {};
+      for (const id of this.foldHidden) if (!hide.has(id)) change[id] = false;
+      for (const id of hide) if (!this.foldHidden.has(id)) change[id] = true;
+      this.foldHidden = new Set(hide);
+      if (Object.keys(change).length) grid.setColumnsHidden(change);
+    }
+
     get persistence(): WarGridPersistenceOptions | undefined {
       return this.persist;
     }
@@ -812,6 +961,18 @@ function createClass(): CustomElementConstructor {
       this.reflect('height', this.heightPx?.toString());
       this.look();
     }
+    get density(): WarGridDensity | undefined {
+      return this.densityName;
+    }
+    set density(value: WarGridDensity | undefined | null) {
+      const next = value || undefined;
+      if (next === this.densityName) return;
+      this.densityName = next;
+      this.reflect('density', next);
+      // Only an unset after a set removes the attribute the toolbar also uses.
+      if (!next) delete this.dataset['warDensity'];
+      this.look(true);
+    }
     get theme(): string | undefined {
       return this.themeName;
     }
@@ -963,6 +1124,8 @@ function createClass(): CustomElementConstructor {
       } else if (name === 'height') {
         this.heightPx = positive(value === null || value === '' ? NaN : +value);
         this.look();
+      } else if (name === 'density') {
+        this.density = (value as WarGridDensity | null) ?? undefined;
       } else if (name === 'theme') {
         this.themeName = value || undefined;
         this.look();
@@ -984,6 +1147,29 @@ function createClass(): CustomElementConstructor {
           this.showFilters = value !== null;
           this.remount();
         }
+      } else if (name === 'column-virtualization') {
+        if ((value !== null) !== Boolean(this.virtualColumns)) {
+          this.virtualColumns = value !== null;
+          this.remount();
+        }
+      } else if (name === 'caption') {
+        if ((value || undefined) !== this.captionText) {
+          this.captionText = value || undefined;
+          this.remount();
+        }
+      } else if (name === 'description') {
+        if ((value || undefined) !== this.descriptionText) {
+          this.descriptionText = value || undefined;
+          this.remount();
+        }
+      } else if (name === 'announce') {
+        if ((value !== null) !== this.speaks) {
+          this.speaks = value !== null;
+          this.remount();
+        }
+      } else if (name === 'dir') {
+        // Scroll offsets and keyboard direction are read on redraw.
+        this.look(true);
       } else if (name === 'quick-filter') {
         if ((value ?? '') !== this.quick) {
           this.quick = value ?? '';
@@ -1015,6 +1201,7 @@ function createClass(): CustomElementConstructor {
         'height',
         'label',
         'theme',
+        'density',
         'selectionMode',
         'pageSize',
         'pageIndex',
@@ -1039,6 +1226,12 @@ function createClass(): CustomElementConstructor {
         'commandPalette',
         'menuOptions',
         'persistence',
+        'columnGroups',
+        'spreadsheet',
+        'columnVirtualization',
+        'caption',
+        'description',
+        'announce',
       ]) {
         if (Object.prototype.hasOwnProperty.call(this, name)) {
           const holder = this as unknown as Record<string, unknown>;
@@ -1102,6 +1295,7 @@ function createClass(): CustomElementConstructor {
       if (this.rowPx === undefined)
         this.style.removeProperty('--war-grid-row-height');
       else this.style.setProperty('--war-grid-row-height', `${this.rowPx}px`);
+      if (this.densityName) this.dataset['warDensity'] = this.densityName;
       if (this.themeName) this.dataset['warTheme'] = this.themeName;
       else delete this.dataset['warTheme'];
       const view = this.currentView;
@@ -1327,8 +1521,17 @@ function createClass(): CustomElementConstructor {
     private mountServer(grid: GridApi<Row>, view: GridView<Row>): void {
       let failure: unknown;
       let shown = this.pageAt;
-      const server = mountElementServer<Row>(grid, view.element, {
-        data: this.remoteData!,
+      const data = this.remoteData!;
+      const blocks = data.mode === 'infinite' || data.mode === 'window';
+      const options = {
+        data,
+        idOf: (row: Row) => {
+          const id = this.extra?.getRowId?.(row, 0) ?? row['id'];
+          return typeof id === 'string' || typeof id === 'number'
+            ? String(id)
+            : undefined;
+        },
+        height: () => this.heightPx ?? 400,
         pageIndex: this.pageAt,
         pageSize: this.pagePx,
         filters: () => ({
@@ -1336,13 +1539,13 @@ function createClass(): CustomElementConstructor {
           quickFilter: this.quick,
         }),
         texts: () => this.texts(),
-        changed: (state) => {
+        changed: (state: WarGridServerState) => {
           this.pageAt = state.pageIndex;
           if (state.error !== undefined && state.error !== failure)
             this.fail(state.error);
           failure = state.error;
           this.emit('war-server-state-change', { ...state });
-          if (!state.loading && state.pageIndex !== shown) {
+          if (!blocks && !state.loading && state.pageIndex !== shown) {
             shown = state.pageIndex;
             const detail: WarGridPageChangeDetail = {
               pageIndex: state.pageIndex,
@@ -1352,13 +1555,16 @@ function createClass(): CustomElementConstructor {
             this.emit('war-page-change', detail);
           }
         },
-      });
+      };
+      const server: ElementServer = blocks
+        ? mountElementServerBlocks<Row>(grid, view, options)
+        : mountElementServer<Row>(grid, view.element, options);
       this.server = server;
-      const { host, drawn } = this.drawPager(view, server.query);
+      const pager = blocks ? undefined : this.drawPager(view, server.query);
       this.releases.push(() => {
         server.destroy();
-        drawn.destroy();
-        host.remove();
+        pager?.drawn.destroy();
+        pager?.host.remove();
         this.server = undefined;
       });
     }
@@ -1390,7 +1596,23 @@ function createClass(): CustomElementConstructor {
       return this.data ?? this.cfg?.rowData ?? [];
     }
 
+    /** Columns with their `format` turned into a formatter. */
     private definitions(): readonly WarGridColumn<Row>[] {
+      const found = this.rawDefinitions();
+      if (!found.some((column) => column.format)) return found;
+      return found.map((column) =>
+        column.format && !column.valueFormatter
+          ? {
+              ...column,
+              valueFormatter: localeFormatter(column.format, () =>
+                this.activeLocale(),
+              ),
+            }
+          : column,
+      );
+    }
+
+    private rawDefinitions(): readonly WarGridColumn<Row>[] {
       if (this.cols) return this.cols;
       const configured = this.cfg?.columns;
       if (configured)
@@ -1574,10 +1796,12 @@ function createClass(): CustomElementConstructor {
       const idOf = (row: Row) =>
         this.idOf(row, grid.getState().rows.indexOf(row));
       const byId = new Map(definitions.map((column) => [column.id, column]));
+      const groups = this.groupModel();
+      if (this.owned) this.fold(groups);
       const view = mountGridView<Row>(this, grid, {
         ...(editable.length > 0 && { editable }),
         ...(definitions.some((column) => column.group) && {
-          headerGroup: (id: string) => byId.get(id)?.group,
+          headerGroup: (id: string) => groups.header(id),
         }),
         editorFor: (id: string) => {
           const column = byId.get(id);
@@ -1586,6 +1810,9 @@ function createClass(): CustomElementConstructor {
             : undefined;
         },
         ...(hasPinned && { pinned: () => pinned }),
+        ...(this.virtualColumns && {
+          columnVirtualization: this.virtualColumns,
+        }),
         ...merged,
         texts,
         ...(checking?.blocks && {
@@ -1643,6 +1870,13 @@ function createClass(): CustomElementConstructor {
             );
           },
         }),
+        ...(this.remoteData?.mode === 'window' && {
+          getRows: (current: GridApi<Row>) =>
+            (this.server?.rows?.() as readonly Row[] | undefined) ??
+            current.getVisibleRows(),
+          isPlaceholder: (row: Row) =>
+            this.server?.isPlaceholder?.(row) ?? false,
+        }),
         label: this.accessibleName(),
         selection: this.selectionMode,
         height: this.heightPx ?? 400,
@@ -1677,6 +1911,138 @@ function createClass(): CustomElementConstructor {
       this.watch(grid);
       this.look();
       this.mountExtras(view);
+      if (this.captionText || this.descriptionText || this.speaks)
+        this.releases.push(
+          mountElementA11y({
+            element: this,
+            frame: view.element,
+            gridElement: view.gridElement,
+            grid: grid as unknown as GridApi<object>,
+            texts: () => this.texts(),
+            caption: this.captionText,
+            description: this.descriptionText,
+            announce: this.speaks,
+            named: !!(this.name ?? this.getAttribute('aria-label')),
+          }),
+        );
+      if (this.sheet && !group && !tree) this.mountSheet(view);
+    }
+
+    private mountSheet(view: GridView<Row>): void {
+      const own = this.sheet === true ? {} : this.sheet || {};
+      const columns = () =>
+        (this.current?.getColumns() ?? []).filter((column) => !column.hidden);
+      const column = (id: string) =>
+        this.definitions().find((item) => item.id === id);
+      const field = (id: string) => {
+        const found = column(id)?.field;
+        return typeof found === 'string' ? found : undefined;
+      };
+      const options =
+        // `changes.paste` already takes pasted blocks, with validation.
+        this.trackOpts?.paste ? { ...own, paste: false } : own;
+      this.releases.push(
+        mountElementSpreadsheet(options, {
+          frame: view.element,
+          grid: view.gridElement,
+          rowIds: () => {
+            const grid = this.current;
+            if (!grid) return [];
+            const all = grid.getState().rows;
+            return grid
+              .getVisibleRows()
+              .map((row) => this.idOf(row, all.indexOf(row)) ?? '');
+          },
+          columnIds: () => columns().map((item) => item.id),
+          value: (rowId, columnId) => {
+            const row = this.current?.getRowNode(rowId)?.data;
+            return row && this.current?.getCellValue(row, columnId);
+          },
+          editable: (id) =>
+            this.owned && !!column(id)?.editable && field(id) !== undefined,
+          write: (cells, anchor, block) => {
+            if (this.tracking) {
+              void this.tracking.api.paste(block, anchor);
+              return;
+            }
+            for (const cell of cells)
+              this.writeCell(cell.rowId, cell.columnId, cell.text);
+          },
+          changed: (range) => this.emit('war-range-change', range),
+          summaryText: (range) => {
+            const texts = this.texts();
+            const number = new Intl.NumberFormat(this.activeLocale(), {
+              maximumFractionDigits: 2,
+            });
+            const shown = own.aggregates ?? ['count', 'sum', 'average'];
+            const labels = {
+              sum: texts.rangeSum,
+              average: texts.rangeAverage,
+              min: texts.rangeMin,
+              max: texts.rangeMax,
+            };
+            return shown
+              .map((name) => {
+                if (name === 'count')
+                  return `${texts.rangeCells}: ${range.cells}`;
+                const value = range[name];
+                return (
+                  value !== undefined &&
+                  `${labels[name]}: ${number.format(value)}`
+                );
+              })
+              .filter(Boolean)
+              .join(' · ');
+          },
+        }),
+      );
+    }
+
+    /** One typed value, checked and reported like an inline edit. */
+    private writeCell(rowId: string, columnId: string, text: string): void {
+      const grid = this.current;
+      const row = grid?.getRowNode(rowId)?.data;
+      const found = this.definitions().find((item) => item.id === columnId);
+      if (!grid || !row || typeof found?.field !== 'string') return;
+      const field = found.field;
+      const old = row[field];
+      let value: unknown = text;
+      // An emptied cell still belongs to a number column.
+      const sample =
+        old ??
+        grid.getState().rows.find((item) => item[field] != null)?.[field];
+      if (typeof sample === 'number' || found.editor === 'number') {
+        value = text.trim() ? Number(text) : null;
+        if (value !== null && !Number.isFinite(value)) return;
+      } else if (typeof sample === 'boolean') {
+        const word = text.trim().toLowerCase();
+        if (word !== 'true' && word !== 'false') return;
+        value = word === 'true';
+      }
+      if (Object.is(old, value)) return;
+      const apply = () => {
+        const next = { ...grid.getRowNode(rowId)!.data, [field]: value };
+        grid.setRows(
+          grid
+            .getState()
+            .rows.map((item, index) =>
+              this.idOf(item, index) === rowId ? next : item,
+            ),
+        );
+        grid.flush();
+        this.emit('war-cell-edit', {
+          rowId,
+          columnId,
+          oldValue: old,
+          newValue: value,
+          row: next,
+          header: found.header ?? columnId,
+        });
+        void this.checking?.edited(rowId, columnId, value);
+      };
+      if (this.checking?.blocks)
+        this.checking.gate(rowId, columnId, value, apply);
+      else apply();
     }
 
     private mountExtras(view: GridView<Row>): void {
@@ -1827,7 +2193,16 @@ function sameColumns(
 ): boolean {
   if (left === right) return true;
   if (!left || !right || left.length !== right.length) return false;
-  return left.every((column, index) => sameShallow(column, right[index]));
+  // `group` paths are usually literals, new on every render.
+  const plain = (column: object) => {
+    const group = (column as { group?: unknown }).group;
+    return Array.isArray(group)
+      ? { ...column, group: JSON.stringify(group) }
+      : column;
+  };
+  return left.every((column, index) =>
+    sameShallow(plain(column), plain(right[index]!)),
+  );
 }
 
 /** Drops what only the element understands before the core validates the column. */
@@ -1838,6 +2213,7 @@ function coreColumn(column: WarGridColumn<Row>): ColumnDef<Row> {
   delete copy['editable'];
   delete copy['pinned'];
   delete copy['group'];
+  delete copy['groupShow'];
   delete copy['editor'];
   delete copy['editorOptions'];
   return copy as unknown as ColumnDef<Row>;

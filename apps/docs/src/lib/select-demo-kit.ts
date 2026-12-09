@@ -153,6 +153,8 @@ export function selectDemo(
         'war-open',
         'war-close',
         'war-pin-change',
+        'war-state-restore',
+        'war-persist',
         'focusout',
       ])
         element.addEventListener(name, () => setTimeout(refresh));

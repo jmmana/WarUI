@@ -69,6 +69,23 @@ describe('Vue WarGrid', () => {
     expect(seen).toEqual([1]);
   });
 
+  it('forwards caption, grouping, density and column virtualization', async () => {
+    const grid = await mount(() =>
+      h(WarGrid, {
+        columns,
+        rowData,
+        caption: 'People',
+        density: 'compact',
+        columnVirtualization: true,
+        grouping: { groupBy: ['age'] },
+      }),
+    );
+    expect(grid.textContent).toContain('People');
+    expect(grid.getAttribute('density')).toBe('compact');
+    expect(grid.hasAttribute('column-virtualization')).toBe(true);
+    expect(grid.groupingApi).toBeDefined();
+  });
+
   it('keeps the sort across KeepAlive and disposes the grid on unmount', async () => {
     const show = shallowRef(true);
     await mount(() =>

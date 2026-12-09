@@ -60,9 +60,12 @@ export const drawerStyles = css`
     pointer-events: auto;
     background: var(--war-drawer-background, var(--war-color-surface));
     color: var(--war-drawer-color, var(--war-color-on-surface));
-    box-shadow: var(--war-drawer-shadow-offset)
-      var(--war-drawer-shadow-blur, 24px)
-      color-mix(in srgb, var(--war-color-on-surface) 25%, transparent);
+    box-shadow: var(
+      --war-drawer-elevation,
+      var(--war-drawer-shadow-offset) var(--war-drawer-shadow-blur, 24px)
+        color-mix(in srgb, var(--war-color-on-surface) 25%, transparent)
+    );
+    contain: layout style;
     transform-origin: var(--war-drawer-origin, center);
     transition-property: transform, opacity, translate;
     transition-duration: var(--war-drawer-duration, 220ms);
@@ -72,6 +75,32 @@ export const drawerStyles = css`
   .panel.right {
     top: 0;
     bottom: 0;
+    padding-block: var(--war-drawer-safe-top, env(safe-area-inset-top, 0px))
+      var(--war-drawer-safe-bottom, env(safe-area-inset-bottom, 0px));
+  }
+  .panel.top {
+    padding-block-start: var(
+      --war-drawer-safe-top,
+      env(safe-area-inset-top, 0px)
+    );
+  }
+  .panel.bottom {
+    padding-block-end: var(
+      --war-drawer-safe-bottom,
+      env(safe-area-inset-bottom, 0px)
+    );
+  }
+  .panel.left {
+    border-radius: 0 var(--war-drawer-radius, 0) var(--war-drawer-radius, 0) 0;
+  }
+  .panel.right {
+    border-radius: var(--war-drawer-radius, 0) 0 0 var(--war-drawer-radius, 0);
+  }
+  .panel.top {
+    border-radius: 0 0 var(--war-drawer-radius, 0) var(--war-drawer-radius, 0);
+  }
+  .panel.bottom {
+    border-radius: var(--war-drawer-radius, 0) var(--war-drawer-radius, 0) 0 0;
   }
   .panel.top,
   .panel.bottom {
@@ -299,7 +328,102 @@ export const drawerStyles = css`
     min-block-size: 0;
     overflow: auto;
     overscroll-behavior: contain;
-    padding: var(--war-space-4, 1rem);
+    padding: var(--war-drawer-padding, var(--war-space-4, 1rem));
+  }
+  :host([unstyled]) .panel {
+    background: transparent;
+    box-shadow: none;
+    border: 0;
+    border-radius: 0;
+  }
+  :host([unstyled]) header,
+  :host([unstyled]) footer,
+  :host([unstyled]) .body {
+    padding: 0;
+  }
+  .close:focus-visible,
+  .handle:focus-visible,
+  .panel:focus-visible {
+    outline: 2px solid var(--war-color-focus, currentColor);
+    outline-offset: -2px;
+  }
+  .handle::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .left .handle::after,
+  .right .handle::after {
+    inset-inline: -8px;
+  }
+  .top .handle::after,
+  .bottom .handle::after {
+    inset-block: -8px;
+  }
+  .grabber {
+    align-self: center;
+    flex: none;
+    inline-size: 3rem;
+    block-size: 0.375rem;
+    margin-block-start: var(--war-space-2, 0.5rem);
+    border-radius: 1rem;
+    background: color-mix(
+      in srgb,
+      var(--war-color-on-surface) 35%,
+      transparent
+    );
+    cursor: grab;
+    touch-action: none;
+  }
+  .left header,
+  .right header {
+    touch-action: pan-y;
+  }
+  .top header,
+  .bottom header {
+    touch-action: none;
+  }
+  .left .body,
+  .right .body {
+    touch-action: pan-y;
+  }
+  .edge {
+    position: fixed;
+    z-index: var(--war-drawer-layer, 1000);
+    touch-action: none;
+  }
+  :host([contained]) .edge {
+    position: absolute;
+  }
+  .edge.left,
+  .edge.right {
+    inset-block: 0;
+    inline-size: var(--size);
+  }
+  .edge.top,
+  .edge.bottom {
+    inset-inline: 0;
+    block-size: var(--size);
+  }
+  .edge.left {
+    left: var(--war-drawer-edge-offset, 0);
+  }
+  .edge.right {
+    right: var(--war-drawer-edge-offset, 0);
+  }
+  .edge.top {
+    top: var(--war-drawer-edge-offset, 0);
+  }
+  .edge.bottom {
+    bottom: var(--war-drawer-edge-offset, 0);
+  }
+  .live {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   footer:not(.filled) {
     display: none;
@@ -317,6 +441,10 @@ export const drawerStyles = css`
   @media (forced-colors: active) {
     .panel {
       border: 1px solid CanvasText;
+    }
+    .handle,
+    .grabber {
+      background: CanvasText;
     }
   }
 `;

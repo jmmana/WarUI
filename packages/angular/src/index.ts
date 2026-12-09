@@ -14,6 +14,7 @@ export {
   type WarGridSelectionChangeDetail,
 } from './war-grid-options.js';
 export { WarPasswordInput } from './generated/WarPasswordInput.js';
+export { WarSignaturePad } from './generated/WarSignaturePad.js';
 export { WarEmptyState } from './generated/WarEmptyState.js';
 
 export { WarCollapse } from './generated/WarCollapse.js';
@@ -24,6 +25,7 @@ export { WarSplitter } from './generated/WarSplitter.js';
 export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './generated/WarSpinner.js';
 export { WarSpinnerComponent } from './war-spinner.js';
+export { WarImageViewer } from './generated/WarImageViewer.js';
 export { WarLoadingOverlayDirective } from './war-loading-overlay.directive.js';
 export {
   WAR_UI_CONFIG,
@@ -42,6 +44,7 @@ export { WarWindowTaskbar } from './generated/WarWindowTaskbar.js';
 export { WarInputGroup } from './generated/WarInputGroup.js';
 export { WarListBox } from './generated/WarListBox.js';
 export { WarRangeSlider } from './generated/WarRangeSlider.js';
+export { WarImageComparer } from './generated/WarImageComparer.js';
 export { WarLightbox } from './generated/WarLightbox.js';
 export { WarDropdownButton } from './generated/WarDropdownButton.js';
 export { WarSpeedDial } from './generated/WarSpeedDial.js';

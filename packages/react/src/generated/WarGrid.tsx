@@ -8,6 +8,7 @@ import type {
   WarGridChangesOptions,
   WarGridChromeState,
   WarGridColumn,
+  WarGridColumnGroups,
   WarGridCommand,
   WarGridCommandPaletteOptions,
   WarGridConfig,
@@ -26,12 +27,14 @@ import type {
   WarGridPageChangeDetail,
   WarGridPaginationOptions,
   WarGridPersistenceOptions,
+  WarGridRangeDetail,
   WarGridRow,
   WarGridSelectionChangeDetail,
   WarGridServerData,
   WarGridServerState,
   WarGridSideBarOptions,
   WarGridSortChangeDetail,
+  WarGridSpreadsheetOptions,
   WarGridStatusBarOptions,
   WarGridTexts,
   WarGridToolbarOptions,
@@ -77,7 +80,6 @@ type NativeElement = HTMLElement & {
   commandPalette?: boolean | WarGridCommandPaletteOptions | undefined;
   menuOptions?: WarGridMenuOptions | undefined;
   serverData?: WarGridServerData<Record<string, unknown>> | undefined;
-  refreshServerData?: () => Promise<void>;
   persistence?: WarGridPersistenceOptions | undefined;
   toolbar?: WarGridToolbarOptions | undefined;
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
@@ -87,6 +89,13 @@ type NativeElement = HTMLElement & {
   localeText?: Partial<WarGridTexts> | undefined;
   label?: string | undefined;
   theme?: string | undefined;
+  density?: 'compact' | 'standard' | 'comfortable' | undefined;
+  columnVirtualization?: boolean | { overscan?: number };
+  caption?: string | undefined;
+  description?: string | undefined;
+  announce?: boolean;
+  spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
+  columnGroups?: WarGridColumnGroups | undefined;
 };
 
 export interface WarGridProps extends Omit<
@@ -117,7 +126,6 @@ export interface WarGridProps extends Omit<
   | 'commandPalette'
   | 'menuOptions'
   | 'serverData'
-  | 'refreshServerData'
   | 'persistence'
   | 'toolbar'
   | 'statusBar'
@@ -127,6 +135,13 @@ export interface WarGridProps extends Omit<
   | 'localeText'
   | 'label'
   | 'theme'
+  | 'density'
+  | 'columnVirtualization'
+  | 'caption'
+  | 'description'
+  | 'announce'
+  | 'spreadsheet'
+  | 'columnGroups'
   | 'onCellClick'
   | 'onSelectionChange'
   | 'onSortChange'
@@ -148,6 +163,8 @@ export interface WarGridProps extends Omit<
   | 'onExport'
   | 'onServerStateChange'
   | 'onChromeStateChange'
+  | 'onColumnGroupChange'
+  | 'onRangeChange'
   | 'onError'
 > {
   columns?: readonly WarGridColumn[] | undefined;
@@ -176,7 +193,6 @@ export interface WarGridProps extends Omit<
   commandPalette?: boolean | WarGridCommandPaletteOptions | undefined;
   menuOptions?: WarGridMenuOptions | undefined;
   serverData?: WarGridServerData<Record<string, unknown>> | undefined;
-  refreshServerData?: () => Promise<void>;
   persistence?: WarGridPersistenceOptions | undefined;
   toolbar?: WarGridToolbarOptions | undefined;
   statusBar?: boolean | WarGridStatusBarOptions | undefined;
@@ -186,6 +202,13 @@ export interface WarGridProps extends Omit<
   localeText?: Partial<WarGridTexts> | undefined;
   label?: string | undefined;
   theme?: string | undefined;
+  density?: 'compact' | 'standard' | 'comfortable' | undefined;
+  columnVirtualization?: boolean | { overscan?: number };
+  caption?: string | undefined;
+  description?: string | undefined;
+  announce?: boolean;
+  spreadsheet?: boolean | WarGridSpreadsheetOptions | undefined;
+  columnGroups?: WarGridColumnGroups | undefined;
   onCellClick?: (event: CustomEvent<WarGridCellClickDetail>) => void;
   onSelectionChange?: (
     event: CustomEvent<WarGridSelectionChangeDetail>,
@@ -234,6 +257,10 @@ export interface WarGridProps extends Omit<
   onChromeStateChange?: (
     event: CustomEvent<{ state: WarGridChromeState }>,
   ) => void;
+  onColumnGroupChange?: (
+    event: CustomEvent<{ key: string; collapsed: boolean }>,
+  ) => void;
+  onRangeChange?: (event: CustomEvent<WarGridRangeDetail | undefined>) => void;
   onError?: (event: CustomEvent<WarGridErrorDetail>) => void;
 }
 
@@ -265,7 +292,6 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     commandPalette,
     menuOptions,
     serverData,
-    refreshServerData,
     persistence,
     toolbar,
     statusBar,
@@ -275,6 +301,13 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     localeText,
     label,
     theme,
+    density,
+    columnVirtualization,
+    caption,
+    description,
+    announce,
+    spreadsheet,
+    columnGroups,
     onCellClick,
     onSelectionChange,
     onSortChange,
@@ -296,6 +329,8 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     onExport,
     onServerStateChange,
     onChromeStateChange,
+    onColumnGroupChange,
+    onRangeChange,
     onError,
     ...attributes
   },
@@ -333,8 +368,6 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (commandPalette !== undefined) node.commandPalette = commandPalette;
     if (menuOptions !== undefined) node.menuOptions = menuOptions;
     if (serverData !== undefined) node.serverData = serverData;
-    if (refreshServerData !== undefined)
-      node.refreshServerData = refreshServerData;
     if (persistence !== undefined) node.persistence = persistence;
     if (toolbar !== undefined) node.toolbar = toolbar;
     if (statusBar !== undefined) node.statusBar = statusBar;
@@ -344,6 +377,14 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
     if (localeText !== undefined) node.localeText = localeText;
     if (label !== undefined) node.label = label;
     if (theme !== undefined) node.theme = theme;
+    if (density !== undefined) node.density = density;
+    if (columnVirtualization !== undefined)
+      node.columnVirtualization = columnVirtualization;
+    if (caption !== undefined) node.caption = caption;
+    if (description !== undefined) node.description = description;
+    if (announce !== undefined) node.announce = announce;
+    if (spreadsheet !== undefined) node.spreadsheet = spreadsheet;
+    if (columnGroups !== undefined) node.columnGroups = columnGroups;
     const handleonCellClick = (event: Event) => {
       onCellClick?.(event as CustomEvent<WarGridCellClickDetail>);
     };
@@ -451,6 +492,16 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
       );
     };
     node.addEventListener('war-chrome-state-change', handleonChromeStateChange);
+    const handleonColumnGroupChange = (event: Event) => {
+      onColumnGroupChange?.(
+        event as CustomEvent<{ key: string; collapsed: boolean }>,
+      );
+    };
+    node.addEventListener('war-column-group-change', handleonColumnGroupChange);
+    const handleonRangeChange = (event: Event) => {
+      onRangeChange?.(event as CustomEvent<WarGridRangeDetail | undefined>);
+    };
+    node.addEventListener('war-range-change', handleonRangeChange);
     const handleonError = (event: Event) => {
       onError?.(event as CustomEvent<WarGridErrorDetail>);
     };
@@ -501,6 +552,11 @@ export const WarGrid = forwardRef<HTMLElement, WarGridProps>(function WarGrid(
         'war-chrome-state-change',
         handleonChromeStateChange,
       );
+      node.removeEventListener(
+        'war-column-group-change',
+        handleonColumnGroupChange,
+      );
+      node.removeEventListener('war-range-change', handleonRangeChange);
       node.removeEventListener('war-error', handleonError);
     };
   });

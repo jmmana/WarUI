@@ -28,6 +28,8 @@ Component({
     [pageSize]="2"
     [filterable]="true"
     [height]="300"
+    caption="People"
+    [announce]="true"
     [quickFilter]="quick()"
     (filterChange)="counts.push($event.detail.rowCount)"
   />`,
@@ -52,6 +54,8 @@ it('draws the real <war-grid> and forwards properties and events', async () => {
     [...grid.querySelectorAll('[role=gridcell]')].map((c) => c.textContent);
   expect(names()).toEqual(['Ada', 'Grace']);
   expect(grid.textContent).toContain('Person');
+  expect(grid.textContent).toContain('People');
+  expect(grid.hasAttribute('announce')).toBe(true);
   expect(grid.querySelector('.wg-pager')).not.toBeNull();
   expect(grid.querySelectorAll('input[type=search]')).toHaveLength(1);
   fixture.componentInstance.quick.set('alan');
