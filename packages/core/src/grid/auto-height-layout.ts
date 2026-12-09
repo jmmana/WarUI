@@ -26,6 +26,12 @@ export interface AutoHeightOptions {
   readonly fixedHeight?: number;
   /** Row count above which auto-height warns. Defaults to 100. */
   readonly rowThreshold?: number;
+  /** Auto-height keeps room for at least this many rows. */
+  readonly minVisibleRows?: number;
+  /** Auto-height stops growing after this many rows and scrolls. */
+  readonly maxVisibleRows?: number;
+  /** Cap of the whole grid in px; the smaller of both caps wins. */
+  readonly maxHeight?: number;
   readonly development?: boolean;
   readonly onWarning?: (message: string) => void;
   readonly onHeightChange?: (event: HeightChangeEvent) => void;
@@ -35,7 +41,7 @@ export interface AutoHeightLayout {
   getLayout(): GridLayout;
   /** Height of the whole grid in px. */
   getHeight(): number;
-  /** False in auto-height: every row renders, so virtualization is bypassed. */
+  /** False in auto-height while every row renders; true once a cap scrolls. */
   isVirtualized(): boolean;
   /** Value for aria-rowcount: all rows plus the header row. */
   getAriaRowCount(): number;
@@ -82,6 +88,11 @@ export function createAutoHeightLayout(
   const dev = options.development ?? isDevelopment();
   const warn =
     options.onWarning ?? ((message: string) => console.warn(message));
+  const optional = (path: string, v: number | undefined) =>
+    v === undefined ? undefined : positive(path, v);
+  const minRows = optional('minVisibleRows', options.minVisibleRows);
+  const maxRows = optional('maxVisibleRows', options.maxVisibleRows);
+  const maxHeight = optional('maxHeight', options.maxHeight);
   let measured: number | undefined;
   const listeners = new Set<(e: HeightChangeEvent) => void>();
   if (options.onHeightChange) listeners.add(options.onHeightChange);
@@ -91,10 +102,21 @@ export function createAutoHeightLayout(
 
   const height = (): number => {
     if (layout === 'fixed') return fixedHeight;
-    const body = measured ?? rows * rowHeight;
-    return headerHeight + (rows === 0 ? emptyHeight : body);
+    return headerHeight + Math.min(Math.max(content(), floor()), cap());
   };
-  const over = () => layout === 'auto-height' && rows > threshold;
+  const content = () =>
+    rows === 0 ? emptyHeight : (measured ?? rows * rowHeight);
+  const floor = () => (minRows ?? 0) * rowHeight;
+  // A cap wins over the minimum.
+  const cap = () =>
+    Math.min(
+      maxRows === undefined ? Infinity : maxRows * rowHeight,
+      maxHeight === undefined
+        ? Infinity
+        : Math.max(0, maxHeight - headerHeight),
+    );
+  const capped = () => layout === 'auto-height' && content() > cap();
+  const over = () => layout === 'auto-height' && !capped() && rows > threshold;
   const checkWarning = () => {
     if (!over()) {
       warned = false;
@@ -108,23 +130,21 @@ export function createAutoHeightLayout(
     }
   };
   const paint = (el: HTMLElement) => {
-    if (layout === 'auto-height') {
-      el.style.height = `${height()}px`;
-      el.style.overflowY = 'visible';
-      el.style.overflowX = 'auto';
-    } else {
-      el.style.height = `${fixedHeight}px`;
-      el.style.overflowY = 'auto';
-      el.style.overflowX = 'auto';
-    }
+    // Only height and overflow change, so scroll position and focus stay.
+    el.style.height = `${height()}px`;
+    el.style.overflowY =
+      layout === 'auto-height' && !capped() ? 'visible' : 'auto';
+    el.style.overflowX = 'auto';
   };
   let last = height();
+  let lastCapped = capped();
   checkWarning();
   const update = (force = false) => {
     if (disposed) return;
     checkWarning();
     const next = height();
-    if (next === last && !force) return;
+    if (next === last && capped() === lastCapped && !force) return;
+    lastCapped = capped();
     const event: HeightChangeEvent = {
       height: next,
       previous: last,
@@ -149,7 +169,7 @@ export function createAutoHeightLayout(
   return {
     getLayout: () => layout,
     getHeight: height,
-    isVirtualized: () => layout === 'fixed',
+    isVirtualized: () => layout === 'fixed' || capped(),
     getAriaRowCount: () => rows + 1,
     getBanner: () =>
       over()

@@ -4,6 +4,10 @@ export {
   type WarDrawerBackdropDetail,
   type WarDrawerLifecycleDetail,
   type WarDrawerMode,
+  type WarDrawerOptions,
+  type WarDrawerRef,
+  type WarDrawerMetrics,
+  type WarDrawerModeBasis,
   type WarDrawerContentBehavior,
   type WarDrawerModeDetail,
   type WarDrawerModeMap,
@@ -19,3 +23,7 @@ export {
   type WarDrawerState,
   type WarDrawerStateDetail,
 } from './war-drawer.js';
+export type {
+  WarDrawerDragRegion,
+  WarDrawerSwipeDetail,
+} from './drawer-swipe.js';

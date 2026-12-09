@@ -69,6 +69,12 @@ export const accordionItemStyles = css`
     border-inline-end: 2px solid currentColor;
     border-block-end: 2px solid currentColor;
     transform: rotate(45deg);
+    transition: transform var(--war-accordion-indicator-duration, 200ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .indicator {
+      transition: none;
+    }
   }
   button[aria-expanded='true'] .indicator {
     transform: rotate(225deg);

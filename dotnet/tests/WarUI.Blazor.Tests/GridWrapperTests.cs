@@ -24,6 +24,8 @@ public sealed class GridWrapperTests
             .Add(grid => grid.PageSize, 20)
             .Add(grid => grid.Filterable, true)
             .Add(grid => grid.SelectionMode, "single")
+            .Add(grid => grid.Caption, "People")
+            .Add(grid => grid.ColumnVirtualization, JsonSerializer.SerializeToElement(true))
             .Add(grid => grid.OnPageChange,
                 EventCallback.Factory.Create<JsonElement>(this, detail =>
                 {
@@ -33,7 +35,7 @@ public sealed class GridWrapperTests
         Assert.True(wrapper.Find("war-grid").HasAttribute("filterable"));
         Assert.Contains(module.Invocations, invocation => invocation.Identifier == "setProperties" &&
             invocation.Arguments[1] is IReadOnlyDictionary<string, object?> properties &&
-            properties["pageSize"] is 20d && properties["selectionMode"] is "single");
+            properties["pageSize"] is 20d && properties.ContainsKey("columnVirtualization") && properties["selectionMode"] is "single");
         await wrapper.InvokeAsync(() => wrapper.Instance.ReceiveOnPageChange(
             JsonSerializer.SerializeToElement(new { pageIndex = 2 })));
         Assert.Equal(2, page);

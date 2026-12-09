@@ -1,0 +1,4 @@
+import { timeDemos2 } from '../../lib/time-demos-2.js';
+import { featureExample } from '../../lib/datetime-feature.js';
+
+export default featureExample('TIME-A09-F02', timeDemos2['TIME-A09-F02']!);

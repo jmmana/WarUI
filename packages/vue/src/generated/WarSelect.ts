@@ -9,22 +9,30 @@ import type {
   WarSelectComparator,
   WarSelectContext,
   WarSelectCounts,
+  WarSelectDataAdapter,
+  WarSelectDuplicatePolicy,
   WarSelectFilter,
   WarSelectGroupContext,
   WarSelectGroupState,
   WarSelectLoader,
+  WarSelectMapOrder,
   WarSelectMessageOverrides,
   WarSelectOptionAction,
   WarSelectOptionState,
   WarSelectPageLoader,
   WarSelectPanelContext,
+  WarSelectPersistTarget,
   WarSelectPredicate,
+  WarSelectReactivityAdapter,
   WarSelectRecentStorage,
   WarSelectRule,
   WarSelectScorer,
   WarSelectSearchField,
   WarSelectSection,
   WarSelectSortChoice,
+  WarSelectSource,
+  WarSelectState,
+  WarSelectStateKey,
   WarSelectTieBreaker,
   WarSelectValidator,
 } from '@warlockcode/warui';
@@ -37,8 +45,35 @@ import {
 } from 'vue';
 
 type NativeElement = HTMLElement & {
+  initialState?: WarSelectState | undefined;
+  persistKey?: string | undefined;
+  persistNamespace?: string | undefined;
+  persistAdapter?: WarSelectPersistTarget | undefined;
+  persistKeys?: readonly WarSelectStateKey[] | undefined;
+  persistDebounce?: number | undefined;
+  persistTtl?: number | undefined;
+  persistExclude?: ((value: unknown) => boolean) | undefined;
+  persistConsent?: boolean | undefined;
+  stateVersion?: number | undefined;
+  migrate?:
+    ((state: WarSelectState, from: number) => WarSelectState) | undefined;
+  syncTabs?: boolean | undefined;
+  urlParam?: string | undefined;
+  urlEncoding?: 'repeat' | 'comma' | undefined;
+  historyMode?: 'replace' | 'push' | undefined;
+  resetTarget?: 'default' | 'persisted' | undefined;
+  clearOnReset?: boolean | undefined;
+  recentSearches?: readonly string[] | undefined;
+  recentSearchesMax?: number | undefined;
+  undoDepth?: number | undefined;
+  undoTimeout?: number | undefined;
   hasMore?: boolean;
   scrollEndThreshold?: number;
+  tree?: boolean | undefined;
+  cascade?: boolean | undefined;
+  expandedValues?: readonly unknown[] | undefined;
+  childLoader?:
+    ((option: unknown) => PromiseLike<readonly unknown[]>) | undefined;
   closedArrowBehavior?: 'open' | 'step' | 'none';
   enterBehavior?: 'toggle' | 'toggle-close' | 'close';
   closeOnSelect?: boolean;
@@ -101,6 +136,18 @@ type NativeElement = HTMLElement & {
   actionShortcuts?: Partial<Record<WarSelectActionName, string>>;
   disableShortcuts?: boolean;
   actionItems?: readonly WarSelectActionItem[];
+  source?: WarSelectSource | undefined;
+  mapOrder?: WarSelectMapOrder | undefined;
+  mapValueMode?: 'key' | 'entry' | undefined;
+  valueCoercion?: 'strict' | 'loose' | 'custom' | undefined;
+  coerceValue?: ((value: unknown) => unknown) | undefined;
+  duplicatePolicy?: WarSelectDuplicatePolicy | undefined;
+  orphanPolicy?: 'keep' | 'clear' | 'fallback' | undefined;
+  orphanFallbackValue?: unknown;
+  optionsVersion?: number | undefined;
+  reactivityAdapter?: WarSelectReactivityAdapter | undefined;
+  dataAdapter?: WarSelectDataAdapter | undefined;
+  diffMode?: 'off' | 'counts' | 'full' | undefined;
   sortBy?: WarSelectAccessor | undefined;
   sortComparator?: WarSelectComparator | undefined;
   sortNulls?: 'first' | 'last';
@@ -233,6 +280,7 @@ type NativeElement = HTMLElement & {
   selectionBehavior?: 'toggle' | 'replace';
   optionLocked?: string | ((option: unknown, index: number) => unknown);
   maxTags?: number;
+  overflowPopover?: boolean;
   tagDisplay?: 'chips' | 'summary';
   summaryThreshold?: number;
   tagOrder?:
@@ -284,8 +332,65 @@ export const WarSelect = defineComponent({
   name: 'WarSelect',
   inheritAttrs: false,
   props: {
+    initialState: {
+      type: null as unknown as PropType<WarSelectState | undefined>,
+    },
+    persistKey: { type: null as unknown as PropType<string | undefined> },
+    persistNamespace: { type: null as unknown as PropType<string | undefined> },
+    persistAdapter: {
+      type: null as unknown as PropType<WarSelectPersistTarget | undefined>,
+    },
+    persistKeys: {
+      type: null as unknown as PropType<
+        readonly WarSelectStateKey[] | undefined
+      >,
+    },
+    persistDebounce: { type: null as unknown as PropType<number | undefined> },
+    persistTtl: { type: null as unknown as PropType<number | undefined> },
+    persistExclude: {
+      type: null as unknown as PropType<
+        ((value: unknown) => boolean) | undefined
+      >,
+    },
+    persistConsent: { type: null as unknown as PropType<boolean | undefined> },
+    stateVersion: { type: null as unknown as PropType<number | undefined> },
+    migrate: {
+      type: null as unknown as PropType<
+        ((state: WarSelectState, from: number) => WarSelectState) | undefined
+      >,
+    },
+    syncTabs: { type: null as unknown as PropType<boolean | undefined> },
+    urlParam: { type: null as unknown as PropType<string | undefined> },
+    urlEncoding: {
+      type: null as unknown as PropType<'repeat' | 'comma' | undefined>,
+    },
+    historyMode: {
+      type: null as unknown as PropType<'replace' | 'push' | undefined>,
+    },
+    resetTarget: {
+      type: null as unknown as PropType<'default' | 'persisted' | undefined>,
+    },
+    clearOnReset: { type: null as unknown as PropType<boolean | undefined> },
+    recentSearches: {
+      type: null as unknown as PropType<readonly string[] | undefined>,
+    },
+    recentSearchesMax: {
+      type: null as unknown as PropType<number | undefined>,
+    },
+    undoDepth: { type: null as unknown as PropType<number | undefined> },
+    undoTimeout: { type: null as unknown as PropType<number | undefined> },
     hasMore: { type: Boolean, default: undefined },
     scrollEndThreshold: Number,
+    tree: { type: null as unknown as PropType<boolean | undefined> },
+    cascade: { type: null as unknown as PropType<boolean | undefined> },
+    expandedValues: {
+      type: null as unknown as PropType<readonly unknown[] | undefined>,
+    },
+    childLoader: {
+      type: null as unknown as PropType<
+        ((option: unknown) => PromiseLike<readonly unknown[]>) | undefined
+      >,
+    },
     closedArrowBehavior: {
       type: null as unknown as PropType<'open' | 'step' | 'none'>,
     },
@@ -420,6 +525,42 @@ export const WarSelect = defineComponent({
     disableShortcuts: { type: Boolean, default: undefined },
     actionItems: {
       type: null as unknown as PropType<readonly WarSelectActionItem[]>,
+    },
+    source: { type: null as unknown as PropType<WarSelectSource | undefined> },
+    mapOrder: {
+      type: null as unknown as PropType<WarSelectMapOrder | undefined>,
+    },
+    mapValueMode: {
+      type: null as unknown as PropType<'key' | 'entry' | undefined>,
+    },
+    valueCoercion: {
+      type: null as unknown as PropType<
+        'strict' | 'loose' | 'custom' | undefined
+      >,
+    },
+    coerceValue: {
+      type: null as unknown as PropType<
+        ((value: unknown) => unknown) | undefined
+      >,
+    },
+    duplicatePolicy: {
+      type: null as unknown as PropType<WarSelectDuplicatePolicy | undefined>,
+    },
+    orphanPolicy: {
+      type: null as unknown as PropType<
+        'keep' | 'clear' | 'fallback' | undefined
+      >,
+    },
+    orphanFallbackValue: { type: null as unknown as PropType<unknown> },
+    optionsVersion: { type: null as unknown as PropType<number | undefined> },
+    reactivityAdapter: {
+      type: null as unknown as PropType<WarSelectReactivityAdapter | undefined>,
+    },
+    dataAdapter: {
+      type: null as unknown as PropType<WarSelectDataAdapter | undefined>,
+    },
+    diffMode: {
+      type: null as unknown as PropType<'off' | 'counts' | 'full' | undefined>,
     },
     sortBy: {
       type: null as unknown as PropType<WarSelectAccessor | undefined>,
@@ -685,6 +826,7 @@ export const WarSelect = defineComponent({
       >,
     },
     maxTags: Number,
+    overflowPopover: { type: Boolean, default: undefined },
     tagDisplay: { type: null as unknown as PropType<'chips' | 'summary'> },
     summaryThreshold: Number,
     tagOrder: {
@@ -781,6 +923,42 @@ export const WarSelect = defineComponent({
     pendingTimeout: Number,
   },
   emits: {
+    'tree-toggle': (
+      event: CustomEvent<{ value: unknown; expanded: boolean }>,
+    ) => event instanceof CustomEvent,
+    'tree-error': (event: CustomEvent<{ value: unknown; error: unknown }>) =>
+      event instanceof CustomEvent,
+    'selection-orphaned': (
+      event: CustomEvent<{ values: unknown[]; policy: string }>,
+    ) => event instanceof CustomEvent,
+    'options-change': (
+      event: CustomEvent<{
+        added: unknown;
+        removed: unknown;
+        updated: unknown;
+        moved: unknown;
+      }>,
+    ) => event instanceof CustomEvent,
+    'source-change': (event: CustomEvent<{ previous: string; kind: string }>) =>
+      event instanceof CustomEvent,
+    'source-error': (event: CustomEvent<{ error: unknown }>) =>
+      event instanceof CustomEvent,
+    'state-restore': (event: CustomEvent<{ state: object; source: string }>) =>
+      event instanceof CustomEvent,
+    persist: (event: CustomEvent<{ state: object }>) =>
+      event instanceof CustomEvent,
+    'persist-error': (event: CustomEvent<{ reason: string; error: unknown }>) =>
+      event instanceof CustomEvent,
+    'recent-search-select': (event: CustomEvent<{ term: string }>) =>
+      event instanceof CustomEvent,
+    'recent-searches-change': (event: CustomEvent<{ terms: string[] }>) =>
+      event instanceof CustomEvent,
+    'history-change': (
+      event: CustomEvent<{ canUndo: boolean; canRedo: boolean }>,
+    ) => event instanceof CustomEvent,
+    'removal-undone': (event: CustomEvent<{ value: unknown }>) =>
+      event instanceof CustomEvent,
+    'undo-expired': (event: CustomEvent<void>) => event instanceof CustomEvent,
     'before-select-all': (event: CustomEvent<{ values: unknown[] }>) =>
       event instanceof CustomEvent,
     'select-all': (
@@ -891,9 +1069,51 @@ export const WarSelect = defineComponent({
       () => {
         const node = control.value;
         if (!node) return;
+        if (props.initialState !== undefined)
+          node.initialState = props.initialState;
+        if (props.persistKey !== undefined) node.persistKey = props.persistKey;
+        if (props.persistNamespace !== undefined)
+          node.persistNamespace = props.persistNamespace;
+        if (props.persistAdapter !== undefined)
+          node.persistAdapter = props.persistAdapter;
+        if (props.persistKeys !== undefined)
+          node.persistKeys = props.persistKeys;
+        if (props.persistDebounce !== undefined)
+          node.persistDebounce = props.persistDebounce;
+        if (props.persistTtl !== undefined) node.persistTtl = props.persistTtl;
+        if (props.persistExclude !== undefined)
+          node.persistExclude = props.persistExclude;
+        if (props.persistConsent !== undefined)
+          node.persistConsent = props.persistConsent;
+        if (props.stateVersion !== undefined)
+          node.stateVersion = props.stateVersion;
+        if (props.migrate !== undefined) node.migrate = props.migrate;
+        if (props.syncTabs !== undefined) node.syncTabs = props.syncTabs;
+        if (props.urlParam !== undefined) node.urlParam = props.urlParam;
+        if (props.urlEncoding !== undefined)
+          node.urlEncoding = props.urlEncoding;
+        if (props.historyMode !== undefined)
+          node.historyMode = props.historyMode;
+        if (props.resetTarget !== undefined)
+          node.resetTarget = props.resetTarget;
+        if (props.clearOnReset !== undefined)
+          node.clearOnReset = props.clearOnReset;
+        if (props.recentSearches !== undefined)
+          node.recentSearches = props.recentSearches;
+        if (props.recentSearchesMax !== undefined)
+          node.recentSearchesMax = props.recentSearchesMax;
+        if (props.undoDepth !== undefined) node.undoDepth = props.undoDepth;
+        if (props.undoTimeout !== undefined)
+          node.undoTimeout = props.undoTimeout;
         if (props.hasMore !== undefined) node.hasMore = props.hasMore;
         if (props.scrollEndThreshold !== undefined)
           node.scrollEndThreshold = props.scrollEndThreshold;
+        if (props.tree !== undefined) node.tree = props.tree;
+        if (props.cascade !== undefined) node.cascade = props.cascade;
+        if (props.expandedValues !== undefined)
+          node.expandedValues = props.expandedValues;
+        if (props.childLoader !== undefined)
+          node.childLoader = props.childLoader;
         if (props.closedArrowBehavior !== undefined)
           node.closedArrowBehavior = props.closedArrowBehavior;
         if (props.enterBehavior !== undefined)
@@ -1007,6 +1227,27 @@ export const WarSelect = defineComponent({
           node.disableShortcuts = props.disableShortcuts;
         if (props.actionItems !== undefined)
           node.actionItems = props.actionItems;
+        if (props.source !== undefined) node.source = props.source;
+        if (props.mapOrder !== undefined) node.mapOrder = props.mapOrder;
+        if (props.mapValueMode !== undefined)
+          node.mapValueMode = props.mapValueMode;
+        if (props.valueCoercion !== undefined)
+          node.valueCoercion = props.valueCoercion;
+        if (props.coerceValue !== undefined)
+          node.coerceValue = props.coerceValue;
+        if (props.duplicatePolicy !== undefined)
+          node.duplicatePolicy = props.duplicatePolicy;
+        if (props.orphanPolicy !== undefined)
+          node.orphanPolicy = props.orphanPolicy;
+        if (props.orphanFallbackValue !== undefined)
+          node.orphanFallbackValue = props.orphanFallbackValue;
+        if (props.optionsVersion !== undefined)
+          node.optionsVersion = props.optionsVersion;
+        if (props.reactivityAdapter !== undefined)
+          node.reactivityAdapter = props.reactivityAdapter;
+        if (props.dataAdapter !== undefined)
+          node.dataAdapter = props.dataAdapter;
+        if (props.diffMode !== undefined) node.diffMode = props.diffMode;
         if (props.sortBy !== undefined) node.sortBy = props.sortBy;
         if (props.sortComparator !== undefined)
           node.sortComparator = props.sortComparator;
@@ -1203,6 +1444,8 @@ export const WarSelect = defineComponent({
         if (props.optionLocked !== undefined)
           node.optionLocked = props.optionLocked;
         if (props.maxTags !== undefined) node.maxTags = props.maxTags;
+        if (props.overflowPopover !== undefined)
+          node.overflowPopover = props.overflowPopover;
         if (props.tagDisplay !== undefined) node.tagDisplay = props.tagDisplay;
         if (props.summaryThreshold !== undefined)
           node.summaryThreshold = props.summaryThreshold;
@@ -1262,6 +1505,73 @@ export const WarSelect = defineComponent({
         {
           ...attrs,
           ref: control,
+          'on:war-tree-toggle': (
+            event: CustomEvent<{ value: unknown; expanded: boolean }>,
+          ) => {
+            emit('tree-toggle', event);
+          },
+          'on:war-tree-error': (
+            event: CustomEvent<{ value: unknown; error: unknown }>,
+          ) => {
+            emit('tree-error', event);
+          },
+          'on:war-selection-orphaned': (
+            event: CustomEvent<{ values: unknown[]; policy: string }>,
+          ) => {
+            emit('selection-orphaned', event);
+          },
+          'on:war-options-change': (
+            event: CustomEvent<{
+              added: unknown;
+              removed: unknown;
+              updated: unknown;
+              moved: unknown;
+            }>,
+          ) => {
+            emit('options-change', event);
+          },
+          'on:war-source-change': (
+            event: CustomEvent<{ previous: string; kind: string }>,
+          ) => {
+            emit('source-change', event);
+          },
+          'on:war-source-error': (event: CustomEvent<{ error: unknown }>) => {
+            emit('source-error', event);
+          },
+          'on:war-state-restore': (
+            event: CustomEvent<{ state: object; source: string }>,
+          ) => {
+            emit('state-restore', event);
+          },
+          'on:war-persist': (event: CustomEvent<{ state: object }>) => {
+            emit('persist', event);
+          },
+          'on:war-persist-error': (
+            event: CustomEvent<{ reason: string; error: unknown }>,
+          ) => {
+            emit('persist-error', event);
+          },
+          'on:war-recent-search-select': (
+            event: CustomEvent<{ term: string }>,
+          ) => {
+            emit('recent-search-select', event);
+          },
+          'on:war-recent-searches-change': (
+            event: CustomEvent<{ terms: string[] }>,
+          ) => {
+            emit('recent-searches-change', event);
+          },
+          'on:war-history-change': (
+            event: CustomEvent<{ canUndo: boolean; canRedo: boolean }>,
+          ) => {
+            emit('history-change', event);
+          },
+          'on:war-removal-undone': (event: CustomEvent<{ value: unknown }>) => {
+            emit('removal-undone', event);
+          },
+          'on:war-undo-expired': (event: CustomEvent<void>) => {
+            emit('undo-expired', event);
+          },
           'on:war-before-select-all': (
             event: CustomEvent<{ values: unknown[] }>,
           ) => {

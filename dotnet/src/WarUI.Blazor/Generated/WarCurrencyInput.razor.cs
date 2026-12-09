@@ -37,6 +37,8 @@ public partial class WarCurrencyInput : IAsyncDisposable
     [Parameter] public bool? NoZero { get; set; }
     [Parameter] public JsonElement? StepMultiple { get; set; }
     [Parameter] public JsonElement? MaxIntegerDigits { get; set; }
+    [Parameter] public bool? LiveFormat { get; set; }
+    [Parameter] public bool? Scrub { get; set; }
     [Parameter] public JsonElement? MinorUnits { get; set; }
     [Parameter] public JsonElement? Money { get; set; }
     [Parameter] public JsonElement? Format { get; set; }
@@ -205,6 +207,8 @@ public partial class WarCurrencyInput : IAsyncDisposable
         ["sign-toggle"] = SignToggle,
         ["snap-to-step"] = SnapToStep,
         ["no-zero"] = NoZero,
+        ["live-format"] = LiveFormat,
+        ["scrub"] = Scrub,
         ["currency"] = Currency,
         ["name"] = Name,
         ["step"] = Step,
@@ -355,6 +359,8 @@ public partial class WarCurrencyInput : IAsyncDisposable
             ["noZero"] = NoZero,
             ["stepMultiple"] = StepMultiple,
             ["maxIntegerDigits"] = MaxIntegerDigits,
+            ["liveFormat"] = LiveFormat,
+            ["scrub"] = Scrub,
             ["minorUnits"] = MinorUnits,
             ["money"] = Money,
             ["format"] = Format,

@@ -56,6 +56,16 @@ export interface ElementModel {
 
 const inheritedTypePrefixes: Readonly<Record<string, readonly string[]>> = {
   WarMaskedInput: ['WarTextBox'],
+  WarPieChart: ['WarChart'],
+  WarScatterChart: ['WarChart', 'WarScatter'],
+  WarRadarChart: ['WarChart'],
+  WarFunnelChart: ['WarChart'],
+  WarWordCloud: ['WarChart'],
+  WarOrgChart: ['WarChart'],
+  WarHeatmap: ['WarChart'],
+  WarTreemap: ['WarChart', 'WarHierarchy'],
+  WarSunburst: ['WarChart', 'WarHierarchy'],
+  WarCandlestickChart: ['WarChart'],
   WarCurrencyInput: ['WarNumericTextBox'],
   WarDropdown: ['WarPopover'],
   WarContextMenu: ['WarDropdown', 'WarPopover'],
