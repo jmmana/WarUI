@@ -29,8 +29,16 @@ export function exifSegment(opts: {
   const ifd0Size = 2 + count * 12 + 4;
   const stringBase = ifd0 + ifd0Size;
   for (const p of pending) {
-    const { at, count: n } = stringAt(p.text);
-    entries.push([p.tag, 2, n, stringBase + at]);
+    // Up to four bytes live inside the entry itself, longer text follows the table.
+    if (p.text.length + 1 <= 4) {
+      let packed = 0;
+      for (let i = 0; i < p.text.length; i++)
+        packed |= p.text.charCodeAt(i) << (8 * i);
+      entries.push([p.tag, 2, p.text.length + 1, packed >>> 0]);
+    } else {
+      const { at, count: n } = stringAt(p.text);
+      entries.push([p.tag, 2, n, stringBase + at]);
+    }
   }
   if (opts.orientation) entries.push([0x0112, 3, 1, opts.orientation]);
   const gpsBase = stringBase + strings.length;
