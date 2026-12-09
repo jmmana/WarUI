@@ -175,4 +175,46 @@ describe('war-drawer resizing and scroll lock', () => {
     a.remove();
     b.remove();
   });
+
+  it('moves the previous sibling with content-behavior and restores it', async () => {
+    const page = document.createElement('div');
+    const drawer = document.createElement('war-drawer');
+    drawer.mode = 'persistent';
+    drawer.contentBehavior = 'shrink';
+    drawer.animation = 'none';
+    document.body.append(page, drawer);
+    await drawer.show();
+    await drawer.updateComplete;
+    expect(page.style.marginRight).not.toBe('');
+    drawer.remove();
+    expect(page.getAttribute('style') ?? '').toBe('');
+    page.remove();
+  });
+
+  it('picks the mode from modeMap and reports the change', async () => {
+    const drawer = document.createElement('war-drawer');
+    const seen: string[] = [];
+    drawer.addEventListener('war-mode-change', (event) =>
+      seen.push((event as CustomEvent<{ mode: string }>).detail.mode),
+    );
+    drawer.modeMap = { 0: 'persistent' };
+    document.body.append(drawer);
+    await drawer.updateComplete;
+    expect(drawer.mode).toBe('persistent');
+    expect(seen).toEqual(['persistent']);
+    drawer.remove();
+  });
+
+  it('marks a drawer covered while a nested one is open', async () => {
+    const parent = await mount({ animation: 'none' });
+    const child = document.createElement('war-drawer');
+    child.animation = 'none';
+    parent.append(child);
+    await parent.show();
+    await child.show();
+    expect(parent.hasAttribute('data-covered')).toBe(true);
+    await child.hide();
+    expect(parent.hasAttribute('data-covered')).toBe(false);
+    parent.remove();
+  });
 });
