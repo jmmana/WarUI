@@ -14,13 +14,20 @@ const mount = () => {
   const grid = document.createElement('war-grid') as WarGridElement<Row>;
   grid.gridOptions = { getRowId: (row) => row.id };
   grid.columns = [
-    { id: 'qty', field: 'qty', editable: true, editor: 'number' },
+    {
+      id: 'qty',
+      field: 'qty',
+      editable: true,
+      editor: 'number',
+      allowFormulas: true,
+    },
     { id: 'price', field: 'price' },
     {
       id: 'total',
       field: 'total',
       editable: true,
       format: { type: 'number' },
+      allowFormulas: true,
     },
   ];
   grid.rowData = [
@@ -77,5 +84,25 @@ it('never runs cell text and leaves unlisted columns as text', async () => {
   edit(grid, 'total', '=alert(1)');
   expect(totals(grid)[0]).toBe('#NAME?');
   grid.formulas = false;
+  expect(totals(grid)[0]).toBe('=A1*B1');
+});
+
+it('evaluates only the columns that opt in', async () => {
+  const grid = mount();
+  grid.columns = [
+    { id: 'qty', field: 'qty' },
+    { id: 'price', field: 'price' },
+    { id: 'total', field: 'total', editable: true },
+  ];
+  await new Promise((done) => setTimeout(done, 50));
+  expect(totals(grid)[0]).toBe('=A1*B1');
+  edit(grid, 'total', '=1+1');
+  expect(totals(grid)[0]).toBe('=1+1');
+  grid.formulas = { columns: ['total'] };
+  await vi.waitFor(() => expect(totals(grid)[0]).toBe(20));
+  grid.columns = grid.columns.map((column) => ({
+    ...column,
+    allowFormulas: false,
+  }));
   expect(totals(grid)[0]).toBe('=A1*B1');
 });

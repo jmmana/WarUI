@@ -13,6 +13,8 @@ public sealed record WarComboBoxFilterChangeDetail([property: JsonPropertyName("
 public sealed record WarComboBoxLimitDetail([property: JsonPropertyName("kind")] string Kind, [property: JsonPropertyName("limit")] double Limit);
 public sealed record WarComboBoxRejectDetail([property: JsonPropertyName("text")] string Text, [property: JsonPropertyName("message")] string Message);
 public sealed record WarComboBoxStateChangeDetail([property: JsonPropertyName("dirty")] bool Dirty, [property: JsonPropertyName("touched")] bool Touched);
+public sealed record WarComboBoxOpenRequestDetail([property: JsonPropertyName("open")] bool Open);
+public sealed record WarComboBoxFilteringDetail([property: JsonPropertyName("query")] string Query);
 public sealed record WarComboBoxVirtualRangeDetail([property: JsonPropertyName("startIndex")] double StartIndex, [property: JsonPropertyName("endIndex")] double EndIndex);
 
 public partial class WarComboBox : IAsyncDisposable
@@ -73,6 +75,42 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public string? SerializeMode { get; set; }
     [Parameter] public bool? Strict { get; set; }
     [Parameter] public bool? Loading { get; set; }
+    [Parameter] public JsonElement? PopupOpen { get; set; }
+    [Parameter] public string? Placement { get; set; }
+    [Parameter] public string? Align { get; set; }
+    [Parameter] public double? Offset { get; set; }
+    [Parameter] public bool? NoFlip { get; set; }
+    [Parameter] public bool? NoShift { get; set; }
+    [Parameter] public JsonElement? Boundary { get; set; }
+    [Parameter] public bool? CloseWhenHidden { get; set; }
+    [Parameter] public string? PopupWidth { get; set; }
+    [Parameter] public double? PopupMaxHeight { get; set; }
+    [Parameter] public string? Strategy { get; set; }
+    [Parameter] public bool? Animated { get; set; }
+    [Parameter] public string? MobileMode { get; set; }
+    [Parameter] public double? MobileBreakpoint { get; set; }
+    [Parameter] public JsonElement? ItemTemplate { get; set; }
+    [Parameter] public JsonElement? GroupTemplate { get; set; }
+    [Parameter] public JsonElement? HeaderTemplate { get; set; }
+    [Parameter] public JsonElement? FooterTemplate { get; set; }
+    [Parameter] public JsonElement? EmptyTemplate { get; set; }
+    [Parameter] public JsonElement? ValueTemplate { get; set; }
+    [Parameter] public JsonElement? Columns { get; set; }
+    [Parameter] public string? IconField { get; set; }
+    [Parameter] public string? AvatarField { get; set; }
+    [Parameter] public string? BadgeField { get; set; }
+    [Parameter] public string? SeparatorField { get; set; }
+    [Parameter] public string? ReadonlyField { get; set; }
+    [Parameter] public bool? StickyGroups { get; set; }
+    [Parameter] public bool? CollapsibleGroups { get; set; }
+    [Parameter] public bool? SelectableGroups { get; set; }
+    [Parameter] public JsonElement? SourceOptions { get; set; }
+    [Parameter] public JsonElement? SourceParams { get; set; }
+    [Parameter] public JsonElement? PrepareRequest { get; set; }
+    [Parameter] public bool? InfiniteScroll { get; set; }
+    [Parameter] public string? LoadMoreText { get; set; }
+    [Parameter] public JsonElement? ResolveLabels { get; set; }
+    [Parameter] public JsonElement? KeyBindings { get; set; }
     [Parameter] public JsonElement? Options { get; set; }
     [Parameter] public string? Value { get; set; }
     [Parameter] public string? Placeholder { get; set; }
@@ -110,7 +148,17 @@ public partial class WarComboBox : IAsyncDisposable
     [Parameter] public EventCallback<WarComboBoxLimitDetail> OnLimit { get; set; }
     [Parameter] public EventCallback<WarComboBoxRejectDetail> OnReject { get; set; }
     [Parameter] public EventCallback<WarComboBoxStateChangeDetail> OnStateChange { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeOpen { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnBeforeClose { get; set; }
+    [Parameter] public EventCallback<WarComboBoxOpenRequestDetail> OnOpenRequest { get; set; }
+    [Parameter] public EventCallback<WarComboBoxFilteringDetail> OnFiltering { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnSelecting { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnCreated { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnRemoved { get; set; }
     [Parameter] public EventCallback<WarComboBoxVirtualRangeDetail> OnVirtualRange { get; set; }
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+    [Parameter] public RenderFragment? FooterContent { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
     [Parameter] public RenderFragment? PrefixContent { get; set; }
     [Parameter] public RenderFragment? SuffixContent { get; set; }
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
@@ -152,6 +200,28 @@ public partial class WarComboBox : IAsyncDisposable
         ["serialize-mode"] = SerializeMode,
         ["strict"] = Strict,
         ["loading"] = Loading,
+        ["placement"] = Placement,
+        ["align"] = Align,
+        ["offset"] = Offset,
+        ["no-flip"] = NoFlip,
+        ["no-shift"] = NoShift,
+        ["close-when-hidden"] = CloseWhenHidden,
+        ["popup-width"] = PopupWidth,
+        ["popup-max-height"] = PopupMaxHeight,
+        ["strategy"] = Strategy,
+        ["animated"] = Animated,
+        ["mobile-mode"] = MobileMode,
+        ["mobile-breakpoint"] = MobileBreakpoint,
+        ["icon-field"] = IconField,
+        ["avatar-field"] = AvatarField,
+        ["badge-field"] = BadgeField,
+        ["separator-field"] = SeparatorField,
+        ["readonly-field"] = ReadonlyField,
+        ["sticky-groups"] = StickyGroups,
+        ["collapsible-groups"] = CollapsibleGroups,
+        ["selectable-groups"] = SelectableGroups,
+        ["infinite-scroll"] = InfiniteScroll,
+        ["load-more-text"] = LoadMoreText,
         ["value"] = Value,
         ["placeholder"] = Placeholder,
         ["label"] = Label,
@@ -195,6 +265,13 @@ public partial class WarComboBox : IAsyncDisposable
                 ["war-limit"] = nameof(ReceiveOnLimit),
                 ["war-reject"] = nameof(ReceiveOnReject),
                 ["war-state-change"] = nameof(ReceiveOnStateChange),
+                ["war-before-open"] = nameof(ReceiveOnBeforeOpen),
+                ["war-before-close"] = nameof(ReceiveOnBeforeClose),
+                ["war-open-request"] = nameof(ReceiveOnOpenRequest),
+                ["war-filtering"] = nameof(ReceiveOnFiltering),
+                ["war-selecting"] = nameof(ReceiveOnSelecting),
+                ["war-created"] = nameof(ReceiveOnCreated),
+                ["war-removed"] = nameof(ReceiveOnRemoved),
                 ["war-virtual-range"] = nameof(ReceiveOnVirtualRange),
             });
         }
@@ -252,6 +329,42 @@ public partial class WarComboBox : IAsyncDisposable
             ["serializeMode"] = SerializeMode,
             ["strict"] = Strict,
             ["loading"] = Loading,
+            ["popupOpen"] = PopupOpen,
+            ["placement"] = Placement,
+            ["align"] = Align,
+            ["offset"] = Offset,
+            ["noFlip"] = NoFlip,
+            ["noShift"] = NoShift,
+            ["boundary"] = Boundary,
+            ["closeWhenHidden"] = CloseWhenHidden,
+            ["popupWidth"] = PopupWidth,
+            ["popupMaxHeight"] = PopupMaxHeight,
+            ["strategy"] = Strategy,
+            ["animated"] = Animated,
+            ["mobileMode"] = MobileMode,
+            ["mobileBreakpoint"] = MobileBreakpoint,
+            ["itemTemplate"] = ItemTemplate,
+            ["groupTemplate"] = GroupTemplate,
+            ["headerTemplate"] = HeaderTemplate,
+            ["footerTemplate"] = FooterTemplate,
+            ["emptyTemplate"] = EmptyTemplate,
+            ["valueTemplate"] = ValueTemplate,
+            ["columns"] = Columns,
+            ["iconField"] = IconField,
+            ["avatarField"] = AvatarField,
+            ["badgeField"] = BadgeField,
+            ["separatorField"] = SeparatorField,
+            ["readonlyField"] = ReadonlyField,
+            ["stickyGroups"] = StickyGroups,
+            ["collapsibleGroups"] = CollapsibleGroups,
+            ["selectableGroups"] = SelectableGroups,
+            ["sourceOptions"] = SourceOptions,
+            ["sourceParams"] = SourceParams,
+            ["prepareRequest"] = PrepareRequest,
+            ["infiniteScroll"] = InfiniteScroll,
+            ["loadMoreText"] = LoadMoreText,
+            ["resolveLabels"] = ResolveLabels,
+            ["keyBindings"] = KeyBindings,
             ["options"] = Options,
             ["value"] = Value,
             ["placeholder"] = Placeholder,
@@ -337,6 +450,48 @@ public partial class WarComboBox : IAsyncDisposable
     public async Task ReceiveOnStateChange(WarComboBoxStateChangeDetail detail)
     {
         await OnStateChange.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeOpen(JsonElement detail)
+    {
+        await OnBeforeOpen.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnBeforeClose(JsonElement detail)
+    {
+        await OnBeforeClose.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnOpenRequest(WarComboBoxOpenRequestDetail detail)
+    {
+        await OnOpenRequest.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnFiltering(WarComboBoxFilteringDetail detail)
+    {
+        await OnFiltering.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnSelecting(JsonElement detail)
+    {
+        await OnSelecting.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnCreated(JsonElement detail)
+    {
+        await OnCreated.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnRemoved(JsonElement detail)
+    {
+        await OnRemoved.InvokeAsync(detail);
     }
 
     [JSInvokable]

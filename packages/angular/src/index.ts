@@ -23,13 +23,13 @@ export { WarAccordionList } from './generated/WarAccordionList.js';
 export { WarModal } from './generated/WarModal.js';
 export { WarPieChart } from './generated/WarPieChart.js';
 export { WarResizableBox } from './generated/WarResizableBox.js';
+export { WarMasonry } from './generated/WarMasonry.js';
 export { WarSplitter } from './generated/WarSplitter.js';
 export { WarTabs } from './generated/WarTabs.js';
 export { WarSpinner } from './generated/WarSpinner.js';
 export { WarSpinnerComponent } from './war-spinner.js';
 export { WarImageViewer } from './generated/WarImageViewer.js';
 export { WarLoadingOverlayDirective } from './war-loading-overlay.directive.js';
-export {
   WAR_UI_CONFIG,
   provideWarUI,
   type WarUIConfigOptions,
@@ -55,5 +55,6 @@ export { WarLightbox } from './generated/WarLightbox.js';
 export { WarDropdownButton } from './generated/WarDropdownButton.js';
 export { WarSpeedDial } from './generated/WarSpeedDial.js';
 export { WarTour } from './generated/WarTour.js';
+export { WarCandlestickChart } from './generated/WarCandlestickChart.js';
 export { WarAnchor } from './generated/WarAnchor.js';
 export { WarAnchorLink } from './generated/WarAnchorLink.js';
