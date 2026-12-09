@@ -24,6 +24,6 @@ export default {
   },
   render(target) {
     const doc = target.ownerDocument;
-    mountCalendar(doc, target, (host) => new WarCalendar(host, { events: sampleEvents(), dayCellClassNames: ({ events }) => (events.length ? 'war-demo-busy' : null), dayCellStyle: ({ weekend, outside }) => (weekend || outside ? { opacity: '0.6' } : { 'background': 'color-mix(in srgb, var(--war-color-primary, Highlight) 6%, transparent)' }) }));
+    mountCalendar(doc, target, (host) => new WarCalendar(host, { events: sampleEvents(), dayCellClassNames: ({ events }) => (events.length ? 'war-demo-busy' : null), dayCellStyle: ({ weekend, outside }): Record<string, string> => (weekend || outside ? { opacity: '0.6' } : { 'background': 'color-mix(in srgb, var(--war-color-primary, Highlight) 6%, transparent)' }) }));
   },
 } satisfies Example;
