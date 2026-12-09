@@ -19,6 +19,7 @@ import type {
   DiagramNodeStyle,
   DiagramReconcileMode,
   DiagramThemeName,
+  DiagramTransformOptions,
   DiagramViewportState,
 } from '@warlockcode/warui-core';
 
@@ -26,6 +27,7 @@ type NativeElement = HTMLElement & {
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
+  transformOptions?: DiagramTransformOptions;
   selectionMode?: 'none' | 'single' | 'multiple';
   clearOnBackgroundClick?: boolean;
   selectionAnnouncement?: string;
@@ -160,6 +162,10 @@ type NativeElement = HTMLElement & {
       (war-read-only-change)="handleonReadOnlyChange($event)"
       (war-node-move)="handleonNodeMove($event)"
       (war-node-resize)="handleonNodeResize($event)"
+      (war-marquee-select)="handleonMarqueeSelect($event)"
+      (war-lasso-select)="handleonLassoSelect($event)"
+      (war-transform-resize)="handleonTransformResize($event)"
+      (war-transform-rotate)="handleonTransformRotate($event)"
       (war-shape-change)="handleonShapeChange($event)"
       (war-node-state-change)="handleonNodeStateChange($event)"
     >
@@ -170,6 +176,7 @@ export class WarDiagram {
   readonly model = input<DiagramModel>();
   readonly viewport = input<DiagramViewportState>();
   readonly selectedIds = input<string[]>();
+  readonly transformOptions = input<DiagramTransformOptions>();
   readonly selectionMode = input<'none' | 'single' | 'multiple'>();
   readonly clearOnBackgroundClick = input<boolean>();
   readonly selectionAnnouncement = input<string>();
@@ -343,6 +350,12 @@ export class WarDiagram {
       clamped: boolean;
     }>
   >();
+  readonly marqueeSelect = output<CustomEvent<{ ids: string[] }>>();
+  readonly lassoSelect = output<CustomEvent<{ ids: string[] }>>();
+  readonly transformResize =
+    output<CustomEvent<{ ids: string[]; nodes: unknown[] }>>();
+  readonly transformRotate =
+    output<CustomEvent<{ ids: string[]; nodes: unknown[] }>>();
   readonly shapeChange =
     output<
       CustomEvent<{ id: string; previous: string | null; shape: string | null }>
@@ -362,6 +375,9 @@ export class WarDiagram {
       if (viewport !== undefined) control.viewport = viewport;
       const selectedIds = this.selectedIds();
       if (selectedIds !== undefined) control.selectedIds = selectedIds;
+      const transformOptions = this.transformOptions();
+      if (transformOptions !== undefined)
+        control.transformOptions = transformOptions;
       const selectionMode = this.selectionMode();
       if (selectionMode !== undefined) control.selectionMode = selectionMode;
       const clearOnBackgroundClick = this.clearOnBackgroundClick();
@@ -700,6 +716,36 @@ export class WarDiagram {
     }>;
 
     this.nodeResize.emit(customEvent);
+  }
+
+  protected handleonMarqueeSelect(event: Event): void {
+    const customEvent = event as CustomEvent<{ ids: string[] }>;
+
+    this.marqueeSelect.emit(customEvent);
+  }
+
+  protected handleonLassoSelect(event: Event): void {
+    const customEvent = event as CustomEvent<{ ids: string[] }>;
+
+    this.lassoSelect.emit(customEvent);
+  }
+
+  protected handleonTransformResize(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      ids: string[];
+      nodes: unknown[];
+    }>;
+
+    this.transformResize.emit(customEvent);
+  }
+
+  protected handleonTransformRotate(event: Event): void {
+    const customEvent = event as CustomEvent<{
+      ids: string[];
+      nodes: unknown[];
+    }>;
+
+    this.transformRotate.emit(customEvent);
   }
 
   protected handleonShapeChange(event: Event): void {

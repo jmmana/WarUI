@@ -23,6 +23,7 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public JsonElement? Model { get; set; }
     [Parameter] public JsonElement? Viewport { get; set; }
     [Parameter] public JsonElement? SelectedIds { get; set; }
+    [Parameter] public JsonElement? TransformOptions { get; set; }
     [Parameter] public string? SelectionMode { get; set; }
     [Parameter] public bool? ClearOnBackgroundClick { get; set; }
     [Parameter] public string? SelectionAnnouncement { get; set; }
@@ -131,6 +132,10 @@ public partial class WarDiagram : IAsyncDisposable
     [Parameter] public EventCallback<WarDiagramReadOnlyChangeDetail> OnReadOnlyChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNodeMove { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNodeResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnMarqueeSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnLassoSelect { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTransformResize { get; set; }
+    [Parameter] public EventCallback<JsonElement> OnTransformRotate { get; set; }
     [Parameter] public EventCallback<JsonElement> OnShapeChange { get; set; }
     [Parameter] public EventCallback<JsonElement> OnNodeStateChange { get; set; }
 
@@ -234,6 +239,10 @@ public partial class WarDiagram : IAsyncDisposable
                 ["war-read-only-change"] = nameof(ReceiveOnReadOnlyChange),
                 ["war-node-move"] = nameof(ReceiveOnNodeMove),
                 ["war-node-resize"] = nameof(ReceiveOnNodeResize),
+                ["war-marquee-select"] = nameof(ReceiveOnMarqueeSelect),
+                ["war-lasso-select"] = nameof(ReceiveOnLassoSelect),
+                ["war-transform-resize"] = nameof(ReceiveOnTransformResize),
+                ["war-transform-rotate"] = nameof(ReceiveOnTransformRotate),
                 ["war-shape-change"] = nameof(ReceiveOnShapeChange),
                 ["war-node-state-change"] = nameof(ReceiveOnNodeStateChange),
             });
@@ -245,6 +254,7 @@ public partial class WarDiagram : IAsyncDisposable
             ["model"] = Model,
             ["viewport"] = Viewport,
             ["selectedIds"] = SelectedIds,
+            ["transformOptions"] = TransformOptions,
             ["selectionMode"] = SelectionMode,
             ["clearOnBackgroundClick"] = ClearOnBackgroundClick,
             ["selectionAnnouncement"] = SelectionAnnouncement,
@@ -414,6 +424,30 @@ public partial class WarDiagram : IAsyncDisposable
     public async Task ReceiveOnNodeResize(JsonElement detail)
     {
         await OnNodeResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnMarqueeSelect(JsonElement detail)
+    {
+        await OnMarqueeSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnLassoSelect(JsonElement detail)
+    {
+        await OnLassoSelect.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTransformResize(JsonElement detail)
+    {
+        await OnTransformResize.InvokeAsync(detail);
+    }
+
+    [JSInvokable]
+    public async Task ReceiveOnTransformRotate(JsonElement detail)
+    {
+        await OnTransformRotate.InvokeAsync(detail);
     }
 
     [JSInvokable]

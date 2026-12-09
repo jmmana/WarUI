@@ -10,6 +10,7 @@ import type {
   DiagramNodeStyle,
   DiagramReconcileMode,
   DiagramThemeName,
+  DiagramTransformOptions,
   DiagramViewportState,
 } from '@warlockcode/warui-core';
 import {
@@ -24,6 +25,7 @@ type NativeElement = HTMLElement & {
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
+  transformOptions?: DiagramTransformOptions;
   selectionMode?: 'none' | 'single' | 'multiple';
   clearOnBackgroundClick?: boolean;
   selectionAnnouncement?: string;
@@ -145,6 +147,9 @@ export const WarDiagram = defineComponent({
     model: { type: null as unknown as PropType<DiagramModel> },
     viewport: { type: null as unknown as PropType<DiagramViewportState> },
     selectedIds: { type: null as unknown as PropType<string[]> },
+    transformOptions: {
+      type: null as unknown as PropType<DiagramTransformOptions>,
+    },
     selectionMode: {
       type: null as unknown as PropType<'none' | 'single' | 'multiple'>,
     },
@@ -364,6 +369,16 @@ export const WarDiagram = defineComponent({
         clamped: boolean;
       }>,
     ) => event instanceof CustomEvent,
+    'marquee-select': (event: CustomEvent<{ ids: string[] }>) =>
+      event instanceof CustomEvent,
+    'lasso-select': (event: CustomEvent<{ ids: string[] }>) =>
+      event instanceof CustomEvent,
+    'transform-resize': (
+      event: CustomEvent<{ ids: string[]; nodes: unknown[] }>,
+    ) => event instanceof CustomEvent,
+    'transform-rotate': (
+      event: CustomEvent<{ ids: string[]; nodes: unknown[] }>,
+    ) => event instanceof CustomEvent,
     'shape-change': (
       event: CustomEvent<{
         id: string;
@@ -385,6 +400,8 @@ export const WarDiagram = defineComponent({
         if (props.viewport !== undefined) node.viewport = props.viewport;
         if (props.selectedIds !== undefined)
           node.selectedIds = props.selectedIds;
+        if (props.transformOptions !== undefined)
+          node.transformOptions = props.transformOptions;
         if (props.selectionMode !== undefined)
           node.selectionMode = props.selectionMode;
         if (props.clearOnBackgroundClick !== undefined)
@@ -646,6 +663,22 @@ export const WarDiagram = defineComponent({
             }>,
           ) => {
             emit('node-resize', event);
+          },
+          'on:war-marquee-select': (event: CustomEvent<{ ids: string[] }>) => {
+            emit('marquee-select', event);
+          },
+          'on:war-lasso-select': (event: CustomEvent<{ ids: string[] }>) => {
+            emit('lasso-select', event);
+          },
+          'on:war-transform-resize': (
+            event: CustomEvent<{ ids: string[]; nodes: unknown[] }>,
+          ) => {
+            emit('transform-resize', event);
+          },
+          'on:war-transform-rotate': (
+            event: CustomEvent<{ ids: string[]; nodes: unknown[] }>,
+          ) => {
+            emit('transform-rotate', event);
           },
           'on:war-shape-change': (
             event: CustomEvent<{

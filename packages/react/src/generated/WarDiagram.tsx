@@ -11,6 +11,7 @@ import type {
   DiagramNodeStyle,
   DiagramReconcileMode,
   DiagramThemeName,
+  DiagramTransformOptions,
   DiagramViewportState,
 } from '@warlockcode/warui-core';
 import {
@@ -26,6 +27,7 @@ type NativeElement = HTMLElement & {
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
+  transformOptions?: DiagramTransformOptions;
   selectionMode?: 'none' | 'single' | 'multiple';
   clearOnBackgroundClick?: boolean;
   selectionAnnouncement?: string;
@@ -145,6 +147,7 @@ export interface WarDiagramProps extends Omit<
   | 'model'
   | 'viewport'
   | 'selectedIds'
+  | 'transformOptions'
   | 'selectionMode'
   | 'clearOnBackgroundClick'
   | 'selectionAnnouncement'
@@ -253,12 +256,17 @@ export interface WarDiagramProps extends Omit<
   | 'onReadOnlyChange'
   | 'onNodeMove'
   | 'onNodeResize'
+  | 'onMarqueeSelect'
+  | 'onLassoSelect'
+  | 'onTransformResize'
+  | 'onTransformRotate'
   | 'onShapeChange'
   | 'onNodeStateChange'
 > {
   model?: DiagramModel;
   viewport?: DiagramViewportState;
   selectedIds?: string[];
+  transformOptions?: DiagramTransformOptions;
   selectionMode?: 'none' | 'single' | 'multiple';
   clearOnBackgroundClick?: boolean;
   selectionAnnouncement?: string;
@@ -426,6 +434,14 @@ export interface WarDiagramProps extends Omit<
       clamped: boolean;
     }>,
   ) => void;
+  onMarqueeSelect?: (event: CustomEvent<{ ids: string[] }>) => void;
+  onLassoSelect?: (event: CustomEvent<{ ids: string[] }>) => void;
+  onTransformResize?: (
+    event: CustomEvent<{ ids: string[]; nodes: unknown[] }>,
+  ) => void;
+  onTransformRotate?: (
+    event: CustomEvent<{ ids: string[]; nodes: unknown[] }>,
+  ) => void;
   onShapeChange?: (
     event: CustomEvent<{
       id: string;
@@ -444,6 +460,7 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       model,
       viewport,
       selectedIds,
+      transformOptions,
       selectionMode,
       clearOnBackgroundClick,
       selectionAnnouncement,
@@ -552,6 +569,10 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       onReadOnlyChange,
       onNodeMove,
       onNodeResize,
+      onMarqueeSelect,
+      onLassoSelect,
+      onTransformResize,
+      onTransformRotate,
       onShapeChange,
       onNodeStateChange,
       ...attributes
@@ -567,6 +588,8 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
       if (model !== undefined) node.model = model;
       if (viewport !== undefined) node.viewport = viewport;
       if (selectedIds !== undefined) node.selectedIds = selectedIds;
+      if (transformOptions !== undefined)
+        node.transformOptions = transformOptions;
       if (selectionMode !== undefined) node.selectionMode = selectionMode;
       if (clearOnBackgroundClick !== undefined)
         node.clearOnBackgroundClick = clearOnBackgroundClick;
@@ -789,6 +812,26 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         );
       };
       node.addEventListener('war-node-resize', handleonNodeResize);
+      const handleonMarqueeSelect = (event: Event) => {
+        onMarqueeSelect?.(event as CustomEvent<{ ids: string[] }>);
+      };
+      node.addEventListener('war-marquee-select', handleonMarqueeSelect);
+      const handleonLassoSelect = (event: Event) => {
+        onLassoSelect?.(event as CustomEvent<{ ids: string[] }>);
+      };
+      node.addEventListener('war-lasso-select', handleonLassoSelect);
+      const handleonTransformResize = (event: Event) => {
+        onTransformResize?.(
+          event as CustomEvent<{ ids: string[]; nodes: unknown[] }>,
+        );
+      };
+      node.addEventListener('war-transform-resize', handleonTransformResize);
+      const handleonTransformRotate = (event: Event) => {
+        onTransformRotate?.(
+          event as CustomEvent<{ ids: string[]; nodes: unknown[] }>,
+        );
+      };
+      node.addEventListener('war-transform-rotate', handleonTransformRotate);
       const handleonShapeChange = (event: Event) => {
         onShapeChange?.(
           event as CustomEvent<{
@@ -827,6 +870,16 @@ export const WarDiagram = forwardRef<HTMLElement, WarDiagramProps>(
         );
         node.removeEventListener('war-node-move', handleonNodeMove);
         node.removeEventListener('war-node-resize', handleonNodeResize);
+        node.removeEventListener('war-marquee-select', handleonMarqueeSelect);
+        node.removeEventListener('war-lasso-select', handleonLassoSelect);
+        node.removeEventListener(
+          'war-transform-resize',
+          handleonTransformResize,
+        );
+        node.removeEventListener(
+          'war-transform-rotate',
+          handleonTransformRotate,
+        );
         node.removeEventListener('war-shape-change', handleonShapeChange);
         node.removeEventListener(
           'war-node-state-change',
