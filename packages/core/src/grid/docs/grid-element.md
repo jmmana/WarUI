@@ -96,6 +96,7 @@ Element, after `defineWarGrid()`:
 | `emptyRows`             | `empty-rows`     | Rules empty rows down to the bottom of a short grid                                                                                                                                                                      |
 | `locale`, `localeText`  | `locale`         | Language of every built-in text (`en`, `es`; defaults to the closest `lang`) and per-key overrides (`WarGridTexts`)                                                                                                      |
 | `height`                | `height`         | Scrolling area in px, default 400                                                                                                                                                                                        |
+| `autoHeight`            | `auto-height`    | As tall as its rows, up to `height`, where it scrolls; an empty grid keeps room for its message                                                                                                                          |
 | `rowHeight`             | `row-height`     | Sets `--war-grid-row-height`                                                                                                                                                                                             |
 | `label`                 | `label`          | Accessible name of the grid                                                                                                                                                                                              |
 | `theme`                 | `theme`          | Sets `data-war-theme` on the host: `light`, `dark`, `high-contrast` or `auto`                                                                                                                                            |
@@ -282,6 +283,12 @@ Events (bubbling, composed): `war-cell-click`, `war-selection-change`,
 `war-before-cell-edit` (`rowId`, `columnId`, `oldValue`, `newValue`) fires
 before an inline edit or spreadsheet write; `preventDefault()` keeps the old
 value.
+
+In TypeScript, `addEventListener` on a `WarGridElement<Row>` types the detail of
+the events listed in `WarGridEventMap` (`war-cell-edit` carries `row: Row`), so
+`event.detail` needs no cast. An edit never writes into the objects of
+`rowData`: the edited row is `event.detail.row`, and `api.getState().rows` has
+every row as the grid shows it.
 
 `syncGroup` (attribute `sync-group`) links grids of the same document or shadow
 root: they mirror selection (by row id), sorting (by column id), filters and
