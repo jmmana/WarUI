@@ -1,4 +1,5 @@
 import { svg, type PropertyDeclarations, type SVGTemplateResult } from 'lit';
+import { exportTokens, themes } from '@warlockcode/warui-themes';
 import { defineWarElement } from '../../base/registration.js';
 import { niceTicks } from '../bar-chart/bar-chart-layout.js';
 import {
@@ -34,6 +35,23 @@ import {
 } from './scatter-math.js';
 
 export type WarScatterShape = WarSparklineShape | 'cross';
+
+function luminance(hex: string | undefined): number | null {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex ?? '');
+  if (!m) return null;
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(m[1]!.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/** WCAG contrast ratio of two hex colours, or null when they are not plain hex. */
+function contrast(a: string | undefined, b: string | undefined): number | null {
+  const [x, y] = [luminance(a), luminance(b)];
+  if (x === null || y === null) return null;
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
 
 export interface WarScatterSeries {
   name: string;
@@ -141,6 +159,9 @@ export class WarScatterChart extends WarChartElement {
     invertX: { type: Boolean, attribute: 'invert-x' },
     invertY: { type: Boolean, attribute: 'invert-y' },
     axisBreaks: { attribute: false },
+    nonce: { type: String },
+    writingMode: { type: String, attribute: 'writing-mode' },
+    lineHeight: { type: String, attribute: 'line-height' },
     breakLabel: { type: String, attribute: 'break-label' },
     xTitle: { type: String, attribute: 'x-title' },
     yTitle: { type: String, attribute: 'y-title' },
@@ -193,6 +214,12 @@ export class WarScatterChart extends WarChartElement {
   declare invertY: boolean;
   /** Ranges skipped on an axis; a mark is drawn at each cut. */
   declare axisBreaks: WarScatterBreak[];
+  /** Nonce for any style element the page's content policy asks for. */
+  declare nonce: string;
+  /** Writing mode of the text parts; the plot itself stays horizontal. */
+  declare writingMode: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr';
+  /** Line height for tall scripts, any CSS value. */
+  declare lineHeight: string;
   /** Every n-th point is drawn: 1 means all points in view. */
   detailStep = 1;
   /** Announcement of a cut; `{axis}`, `{from}` and `{to}` are replaced. */
@@ -270,6 +297,9 @@ export class WarScatterChart extends WarChartElement {
     this.invertX = false;
     this.invertY = false;
     this.axisBreaks = [];
+    this.nonce = '';
+    this.writingMode = 'horizontal-tb';
+    this.lineHeight = '';
     this.breakLabel = 'Scale cut on the {axis} axis: {from} to {to} is skipped';
     this.xTitle = '';
     this.yTitle = '';
@@ -679,7 +709,11 @@ export class WarScatterChart extends WarChartElement {
           }</g>`;
       })}
       <text x=${(f.left + f.right) / 2} y=${box.height - 3} text-anchor="middle">${this.xTitle}</text>
-      <text transform="translate(11 ${(f.top + f.bottom) / 2}) rotate(-90)" text-anchor="middle">${this.yTitle}</text>
+      ${
+        this.writingMode === 'horizontal-tb'
+          ? svg`<text transform="translate(11 ${(f.top + f.bottom) / 2}) rotate(-90)" text-anchor="middle">${this.yTitle}</text>`
+          : svg`<text class="vertical-title" x="11" y=${(f.top + f.bottom) / 2} text-anchor="middle" dominant-baseline="central" style=${`writing-mode:${this.writingMode}`}>${this.yTitle}</text>`
+      }
       <text transform="translate(${box.width - 4} ${(f.top + f.bottom) / 2}) rotate(-90)" text-anchor="middle">${y2 ? this.y2Title : ''}</text>
     </g>`);
     return out;
@@ -1099,11 +1133,54 @@ export class WarScatterChart extends WarChartElement {
     });
   }
 
+  /** The tokens of the theme in use as CSS custom properties, with contrast data. */
+  exportTokens(scope = ':root'): string {
+    const dark = this.ownerDocument.defaultView?.matchMedia?.(
+      '(prefers-color-scheme: dark)',
+    ).matches;
+    const name =
+      this.theme === 'auto' || !this.theme
+        ? dark
+          ? 'dark'
+          : 'light'
+        : this.theme;
+    const css = exportTokens(name as 'light' | 'dark', scope);
+    const palette =
+      (themes as Record<string, Record<string, string>>)[name] ?? {};
+    const ratio = contrast(palette['on-surface'], palette['surface']);
+    return ratio
+      ? `/* contrast on-surface on surface: ${ratio.toFixed(2)}:1 */\n${css}`
+      : css;
+  }
+
+  /** What a strict content policy cares about: style elements and attributes. */
+  styleReport(): {
+    styleElements: number;
+    adoptedSheets: number;
+    styleAttributes: number;
+    nonce: string;
+  } {
+    const root = this.renderRoot as ShadowRoot;
+    return {
+      styleElements: root.querySelectorAll('style').length,
+      adoptedSheets: root.adoptedStyleSheets?.length ?? 0,
+      styleAttributes: root.querySelectorAll('[style]').length,
+      nonce: this.nonce,
+    };
+  }
+
   protected override updated(): void {
     const node = this.renderRoot.querySelector<SVGSVGElement>('svg');
     if (node)
       node.style.touchAction =
         this.zoomable || this.brush || this.editablePoints ? 'none' : '';
+    this.style.writingMode =
+      this.writingMode === 'horizontal-tb' ? '' : this.writingMode;
+    this.style.lineHeight = this.lineHeight;
+    // Only text parts follow the mode: the plot keeps its geometry.
+    if (node) node.style.writingMode = 'horizontal-tb';
+    for (const style of this.renderRoot.querySelectorAll('style'))
+      if (this.nonce) style.setAttribute('nonce', this.nonce);
   }
 }
 

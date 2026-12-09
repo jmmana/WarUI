@@ -1025,6 +1025,42 @@ const demos: Record<string, ChartDemo> = {
       refresh();
     },
   },
+  'A08-F12': {
+    expected:
+      'Export tokens lists every token with contrast data; Style policy shows the nonce and how many style elements the chart creates.',
+    props: { nonce: 'abc123', theme: 'dark', yTitle: 'Score' },
+    setup({ element, button, panel }) {
+      const out = panel('Result');
+      button('Export tokens', () => {
+        const css = element.exportTokens('.my-chart');
+        out.textContent = `${css.split('\n').length} lines\n${css.split('\n').slice(0, 8).join('\n')}`;
+      });
+      button('Style policy', () => {
+        const r = element.styleReport();
+        out.textContent = `${r.styleElements} style tags, ${r.adoptedSheets} adopted sheets, nonce ${r.nonce}`;
+      });
+    },
+  },
+  'A09-F12': {
+    expected:
+      'The text parts turn with the writing mode, the y title stands upright in vertical modes, and tall scripts are not clipped.',
+    props: {
+      ...{ xTitle: '時間', yTitle: '点数', table: 'toggle' },
+      data: data.map((d, i) => ({
+        ...d,
+        label: ['東京', 'ภาษาไทย', 'العربية', 'Ada'][i % 4] + i,
+      })),
+    },
+    controls: [
+      choice('mode', 'Writing mode', 'vertical-rl', [
+        'horizontal-tb',
+        'vertical-rl',
+        'vertical-lr',
+      ]),
+      choice('height', 'Line height', '1.8', ['1.2', '1.8', '2.4']),
+    ],
+    from: (v) => ({ writingMode: v.mode, lineHeight: v.height }),
+  },
 };
 
 export const scatterExamples = chartExamples(

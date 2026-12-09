@@ -191,3 +191,42 @@ describe('large data', () => {
     ).toBeGreaterThan(100);
   });
 });
+
+describe('tokens and strict policies', () => {
+  it('exports the tokens with contrast data', async () => {
+    const element = await mount({ theme: 'dark' });
+    const css = element.exportTokens('.chart');
+    expect(css).toContain('--war-color-surface');
+    expect(css).toContain('.chart');
+    expect(css).toMatch(/contrast on-surface on surface: \d+\.\d\d:1/);
+  });
+  it('reports its style use and keeps the nonce', async () => {
+    const element = await mount({ nonce: 'abc123' });
+    const report = element.styleReport();
+    expect(report.nonce).toBe('abc123');
+    expect(report.styleElements).toBe(0);
+  });
+});
+
+describe('writing modes', () => {
+  it('turns the text parts and the vertical title', async () => {
+    const element = await mount({
+      writingMode: 'vertical-rl',
+      yTitle: 'Nota',
+      lineHeight: '2',
+    });
+    expect(element.style.writingMode).toBe('vertical-rl');
+    expect(element.style.lineHeight).toBe('2');
+    const title = element.shadowRoot!.querySelector('.vertical-title')!;
+    expect(title.getAttribute('style')).toContain('vertical-rl');
+    expect(title.getAttribute('transform')).toBeNull();
+    expect(element.shadowRoot!.querySelector('svg')!.style.writingMode).toBe(
+      'horizontal-tb',
+    );
+  });
+  it('keeps the rotated title in horizontal text', async () => {
+    const element = await mount({ yTitle: 'Score' });
+    expect(element.shadowRoot!.querySelector('.vertical-title')).toBeNull();
+    expect(element.style.writingMode).toBe('');
+  });
+});
